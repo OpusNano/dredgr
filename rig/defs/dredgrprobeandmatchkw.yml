@@ -1,0 +1,60 @@
+---
+# Probe for the dredgr rig: `andmatch` after `keywordsfilters` that change a word (`hello` to
+# `bonjour`; 15 upstream definitions with `andmatch` filter their keywords), twin of
+# `dredgrprobeandmatch` (its header says what the probe asks): which keywords the row filter and
+# the term filter read. Served by dredgr-mock; never points at a real site.
+id: dredgrprobeandmatchkw
+name: dredgr probe andmatchkw
+description: "Probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probeandmatchkw/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+    - {id: 2, cat: TV}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+
+settings: []
+
+search:
+  paths:
+    - path: api/andmatch
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  keywordsfilters:
+    - name: replace
+      args: ["hello", "bonjour"]
+
+  rows:
+    selector: data
+    filters:
+      - name: andmatch
+
+  fields:
+    _id:
+      selector: id
+    category:
+      text: 1
+    title:
+      selector: t
+    download:
+      text: "dl.php?id={{ .Result._id }}"
+    date:
+      text: "2024-11-07 10:00:00"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 3
+# JSON mock

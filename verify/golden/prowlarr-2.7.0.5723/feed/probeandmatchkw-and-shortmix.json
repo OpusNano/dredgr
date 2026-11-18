@@ -1,0 +1,28 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The Matrix 1999</title>\n      <description />\n      <guid>http://127.0.9.202:18100/site/probeandmatchkw/api/dl.php?id=11</guid>\n      <prowlarrindexer id=\"533\" type=\"private\">probeandmatchkw</prowlarrindexer>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/533/download?apikey={APIKEY}&amp;link=SG44d0JudVJoYlpLNEdSY3kzQitZV1EzZkkrenhWRE5xNmF5LytWcktTdzFPNTJ0RWR5SDhtS0RHeWpUL0diSzhLMzRoQ016NHBDSm9jM0MzVjhIdnJtUGxyY3M1S2pxWEtBOEJPODJIZTA9&amp;file=The+Matrix+1999</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/533/download?apikey={APIKEY}&amp;link=SG44d0JudVJoYlpLNEdSY3kzQitZV1EzZkkrenhWRE5xNmF5LytWcktTdzFPNTJ0RWR5SDhtS0RHeWpUL0diSzhLMzRoQ016NHBDSm9jM0MzVjhIdnJtUGxyY3M1S2pxWEtBOEJPODJIZTA9&amp;file=The+Matrix+1999\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"3\" />\n    </item>\n    <item>\n      <title>Matrix Reloaded</title>\n      <description />\n      <guid>http://127.0.9.202:18100/site/probeandmatchkw/api/dl.php?id=12</guid>\n      <prowlarrindexer id=\"533\" type=\"private\">probeandmatchkw</prowlarrindexer>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/533/download?apikey={APIKEY}&amp;link=VzBWREVERG9tMlBZZURBL1I2R0NnQ2RRSWN5S2k1cDg1aXcyV2hWSlY5S0JPeUlEQy81T2NHUWI1MElLY0laamh2WTRXYis5L0sxSm5HUms0UHJOTjkxZDRmWWNEb09SaEUzTU9DNkNTR2M9&amp;file=Matrix+Reloaded</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/533/download?apikey={APIKEY}&amp;link=VzBWREVERG9tMlBZZURBL1I2R0NnQ2RRSWN5S2k1cDg1aXcyV2hWSlY5S0JPeUlEQy81T2NHUWI1MElLY0laamh2WTRXYis5L0sxSm5HUms0UHJOTjkxZDRmWWNEb09SaEUzTU9DNkNTR2M9&amp;file=Matrix+Reloaded\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"3\" />\n    </item>\n  </channel>\n</rss>",
+  "case": "and-shortmix",
+  "definition": "dredgrprobeandmatchkw",
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 26 Oct 2026 18:06:59 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "indexer_id": 533,
+  "prowlarr": "2.7.0.5723",
+  "query": "/533/api?t=search&q=a+matrix&extended=1&apikey={APIKEY}",
+  "site": "probeandmatchkw",
+  "status": 200
+}

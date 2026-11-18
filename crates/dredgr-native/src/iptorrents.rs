@@ -472,58 +472,10 @@ pub(crate) fn clean_title(title: &str) -> String {
     t.trim_matches([' ', '-', ':']).to_string()
 }
 
-/// A time-ago text as Prowlarr reads IPTorrents' (observed `rows`, `ago-*`, `sub-*`): lowercased;
-/// any text holding `now`, or without an amount, is now (`Just now`, `yesterday`, `sometime`);
-/// `,`, `ago` and `and` dropped (`1,5 hours` is 15); then each amount (digits and points) and the
-/// unit after it, spaces between them allowed: seconds, minutes, hours, days, weeks (7 days),
-/// months (30 days), years (365 days), fractions too (`1.5 months` is 45 days). A unit it does
-/// not know fails the search (`ago-date`: `2026-11-10` is 2026 of `-`). The amounts are taken
-/// from the local wall-clock time (`4.1 weeks` before a DST change is an hour more).
+/// A time-ago text as Prowlarr reads IPTorrents' (observed `rows`, `ago-*`, `sub-*`): the
+/// engine's `timeago`, the same reader (a unit it does not know fails the search: `ago-date`).
 pub(crate) fn time_ago(text: &str, clock: &Clock<'_>) -> Result<dredgr_engine::date::Timestamp, SearchError> {
-    let lower = text.to_lowercase();
-    if lower.contains("now") {
-        return Ok(clock.now);
-    }
-    let lower = lower.replace(',', "").replace("ago", "").replace("and", "");
-    let mut secs = 0.0f64;
-    let mut rest = lower.as_str();
-    while let Some(start) = rest.find(|c: char| c.is_ascii_digit() || c == '.') {
-        let after = &rest[start..];
-        let end = after.find(|c: char| !(c.is_ascii_digit() || c == '.')).unwrap_or(after.len());
-        let (number, tail) = after.split_at(end);
-        let tail = tail.trim_start();
-        let unit_len = tail.find(|c: char| c.is_ascii_digit() || c == '.' || c.is_whitespace()).unwrap_or(tail.len());
-        if unit_len == 0 {
-            // An amount without a unit ends the text.
-            break;
-        }
-        let unit = &tail[..unit_len];
-        let amount: f64 = number.parse().map_err(|_| SearchError::Row(format!("time ago {text:?}: {number:?} is not an amount")))?;
-        let size = if unit.contains("sec") || unit == "s" {
-            1.0
-        } else if unit.contains("min") || unit == "m" {
-            60.0
-        } else if unit.contains("hour") || unit.contains("hr") || unit == "h" {
-            3600.0
-        } else if unit.contains("day") || unit == "d" {
-            86_400.0
-        } else if unit.contains("week") || unit.contains("wk") || unit == "w" {
-            604_800.0
-        } else if unit.contains("month") || unit == "mo" {
-            2_592_000.0
-        } else if unit.contains("year") || unit.contains("yr") || unit == "y" {
-            31_536_000.0
-        } else {
-            return Err(SearchError::Row(format!("time ago {text:?}: unknown unit {unit:?}")));
-        };
-        secs += amount * size;
-        rest = &tail[unit_len..];
-    }
-    // From the local wall-clock time, then back to an instant.
-    let now = clock.now.0;
-    let local = now + i64::from(clock.zone.offset_at(now)) - secs.round() as i64;
-    let first = local - i64::from(clock.zone.offset_at(local));
-    Ok(dredgr_engine::date::Timestamp(local - i64::from(clock.zone.offset_at(first))))
+    dredgr_engine::date::timeago(text, clock).map_err(|e| SearchError::Row(format!("time ago: {e}")))
 }
 
 /// An IPTorrents grab: the file at its link with the cookie, redirects followed (a magnet given

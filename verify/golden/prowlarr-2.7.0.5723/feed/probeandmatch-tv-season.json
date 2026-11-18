@@ -1,0 +1,28 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The Show S01E02 720p</title>\n      <description />\n      <guid>http://127.0.9.200:18100/site/probeandmatch/api/dl.php?id=8</guid>\n      <prowlarrindexer id=\"531\" type=\"private\">probeandmatch</prowlarrindexer>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/531/download?apikey={APIKEY}&amp;link=RzNDK2JGOW5EMmJkN01sbnZRK0VCaWdKOE1uRTBnVTRpWVFUQmFoVlZSQXdmWVRLRDhMQUh1VHZJVzRSbjZSREdmbXV2QmtScVorTk9uKzF3akRORmE0WGNtcE5VV2VMSCt2aXdQWExmNHM9&amp;file=The+Show+S01E02+720p</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/531/download?apikey={APIKEY}&amp;link=RzNDK2JGOW5EMmJkN01sbnZRK0VCaWdKOE1uRTBnVTRpWVFUQmFoVlZSQXdmWVRLRDhMQUh1VHZJVzRSbjZSREdmbXV2QmtScVorTk9uKzF3akRORmE0WGNtcE5VV2VMSCt2aXdQWExmNHM9&amp;file=The+Show+S01E02+720p\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"3\" />\n    </item>\n    <item>\n      <title>The Show S03 1080p</title>\n      <description />\n      <guid>http://127.0.9.200:18100/site/probeandmatch/api/dl.php?id=9</guid>\n      <prowlarrindexer id=\"531\" type=\"private\">probeandmatch</prowlarrindexer>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/531/download?apikey={APIKEY}&amp;link=RVN0R3BRbUlNazNyQjRna3l3M2NDY3Nob2hTeU9VajFNN0s5ZUp1TGxsOW55UFJNKzZ4MytZMXFxRGV3eGZyTkJyWG9VaVQvUHdqejFrTVppWWN5a2ZadWF2OGdpTFlndDMrQmJhODR3REU9&amp;file=The+Show+S03+1080p</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/531/download?apikey={APIKEY}&amp;link=RVN0R3BRbUlNazNyQjRna3l3M2NDY3Nob2hTeU9VajFNN0s5ZUp1TGxsOW55UFJNKzZ4MytZMXFxRGV3eGZyTkJyWG9VaVQvUHdqejFrTVppWWN5a2ZadWF2OGdpTFlndDMrQmJhODR3REU9&amp;file=The+Show+S03+1080p\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"3\" />\n    </item>\n    <item>\n      <title>Daily Show 2024.01.15</title>\n      <description />\n      <guid>http://127.0.9.200:18100/site/probeandmatch/api/dl.php?id=10</guid>\n      <prowlarrindexer id=\"531\" type=\"private\">probeandmatch</prowlarrindexer>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/531/download?apikey={APIKEY}&amp;link=VW92NUV5eWQ2T09vVVZGRkx3M1ROSUc2SEVuQzdsaXpDdi9HaGFRclVlTXc1KzRoRFNsTTVOMUpKdHBtQ1V3dUhxQ2V2dVFxaTFKQ0gxU0Z0MHROWVVlVW44Mk91NkFOZGhXSGpTQ29pWkE9&amp;file=Daily+Show+2024.01.15</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/531/download?apikey={APIKEY}&amp;link=VW92NUV5eWQ2T09vVVZGRkx3M1ROSUc2SEVuQzdsaXpDdi9HaGFRclVlTXc1KzRoRFNsTTVOMUpKdHBtQ1V3dUhxQ2V2dVFxaTFKQ0gxU0Z0MHROWVVlVW44Mk91NkFOZGhXSGpTQ29pWkE9&amp;file=Daily+Show+2024.01.15\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"3\" />\n    </item>\n  </channel>\n</rss>",
+  "case": "tv-season",
+  "definition": "dredgrprobeandmatch",
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 26 Oct 2026 18:06:59 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "indexer_id": 531,
+  "prowlarr": "2.7.0.5723",
+  "query": "/531/api?t=tvsearch&q=The+Show&season=3&extended=1&apikey={APIKEY}",
+  "site": "probeandmatch",
+  "status": 200
+}

@@ -11,7 +11,7 @@
       "attr:seeders": "3",
       "category": "2000",
       "comments": "http://127.0.8.13:18100/site/probefilter13/api/details.php?id=1",
-      "description": "z=|p=Sun, 15 Nov 2026 01:05:00 +1|d=",
+      "description": "z=|p=Wed, 18 Nov 2026 01:05:00 +1|d=",
       "enclosure": "length=1073741824 type=application/x-bittorrent",
       "guid": "http://127.0.8.13:18100/site/probefilter13/api/dl.php?id=1",
       "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
@@ -21,7 +21,7 @@
       "title": "Filter probe 1"
     }
   ],
-  "now": 1794765527,
+  "now": 1795017204,
   "params": [
     [
       "t",

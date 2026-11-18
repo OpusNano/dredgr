@@ -383,6 +383,17 @@ impl CompiledDefinition {
         self.unsupported.as_deref()
     }
 
+    /// Whether Prowlarr filters this definition's releases by the search's term at the end of a
+    /// search: those with an `andmatch` row filter (observed, `cargo xt compare`,
+    /// `dredgrprobeandmatch*`, AC-b1). The kept releases are exactly the term filter's
+    /// ([`crate::term::Words`], the query's own term, not the keywords `keywordsfilters` made;
+    /// `andmatch`'s length changes nothing): no row is dropped for lacking a word of three when
+    /// it holds two (`and-three`), a term of short or common words keeps none (`and-short`,
+    /// `and-common`, `x`), a TV search's season is not part of it (`tv-season`).
+    pub fn term_filtered(&self) -> bool {
+        self.definition.search.rows.filters.iter().any(|f| matches!(f.compiled, Some(filter::Filter::AndMatch(_))))
+    }
+
     /// Start a search. Nothing is sent until the caller asks for the first [`Step`]. The session
     /// holds the indexer's cookies; a login during the search updates it.
     pub fn search<'a>(&'a self, config: &'a Config, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> SearchRun<'a> {
@@ -1064,6 +1075,13 @@ impl<'a> SearchRun<'a> {
                     // freejavtorrent's four rows with one download link gave one item).
                     // **Probe**: several rows with no guid at all (kept here).
                     self.outcome.releases.dedup_by_guid();
+                    // Prowlarr's term filter on a definition with `andmatch`, after every page.
+                    if self.error.is_none()
+                        && self.compiled.term_filtered()
+                        && let Some(words) = crate::term::Words::of(self.vars.query)
+                    {
+                        self.outcome.releases.retain_by_title(|t| words.kept(t));
+                    }
                     let result = match self.error.take() {
                         Some(e) => Err(e),
                         None => Ok(std::mem::take(&mut self.outcome)),
@@ -1908,9 +1926,6 @@ impl<'a> SearchRun<'a> {
             s.fields.push((field.name.as_str(), value));
             s.field_slots.push(info.slot);
         }
-        if !self.row_filters_pass(&s.fields) {
-            return Ok(());
-        }
         self.release(out, &s.fields, &s.field_slots, (&s.raw, s.genre_done), &s.categories, &s.descs, date_header, page_url)
     }
 
@@ -2151,26 +2166,6 @@ impl<'a> SearchRun<'a> {
             }
         }
         Ok(())
-    }
-
-    /// `andmatch`: keep a row only if its title holds every word of the keywords, ignoring case.
-    /// The argument limits how many characters of the keywords are compared. **Probe**: the word
-    /// split, which keywords (after filters here), and what happens with no keywords (pass).
-    fn row_filters_pass(&self, result: &[(&str, Option<String>)]) -> bool {
-        for f in &self.compiled.definition.search.rows.filters {
-            if let Some(filter::Filter::AndMatch(limit)) = &f.compiled {
-                let mut kw: String = self.vars.keywords.clone();
-                if let Some(n) = limit {
-                    kw = kw.chars().take(*n).collect();
-                }
-                let title = result.iter().rev().find(|(n, _)| *n == "title").and_then(|(_, v)| v.as_deref()).unwrap_or("").to_lowercase();
-                let words = kw.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty());
-                if !words.map(str::to_lowercase).all(|w| title.contains(&w)) {
-                    return false;
-                }
-            }
-        }
-        true
     }
 
     /// Build the release from a row's fields into `out`, and keep it when it is in a wanted

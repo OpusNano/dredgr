@@ -166,16 +166,6 @@ impl Civil {
     }
 }
 
-/// `secs` (wall-clock seconds) moved by whole calendar months, clamping the day to the month's
-/// length (the .NET `AddMonths` rule).
-fn add_months(secs: i64, months: i64) -> i64 {
-    let c = Civil::from_secs(secs);
-    let total = c.year * 12 + i64::from(c.month - 1) + months;
-    let year = total.div_euclid(12);
-    let month = total.rem_euclid(12) as u32 + 1;
-    Civil { year, month, day: c.day.min(days_in_month(year, month)), ..c }.to_secs()
-}
-
 const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DAYS: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -745,152 +735,65 @@ impl Fields {
 
 // ----- free text: timeago -----
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Unit {
-    Second,
-    Minute,
-    Hour,
-    Day,
-    Week,
-    Month,
-    Year,
-}
-
-fn unit(word: &str) -> Option<Unit> {
-    Some(match word {
-        "s" | "sec" | "secs" | "second" | "seconds" => Unit::Second,
-        "m" | "min" | "mins" | "minute" | "minutes" => Unit::Minute,
-        "h" | "hr" | "hrs" | "hour" | "hours" => Unit::Hour,
-        "d" | "day" | "days" => Unit::Day,
-        "w" | "wk" | "wks" | "week" | "weeks" => Unit::Week,
-        "mo" | "month" | "months" => Unit::Month,
-        "y" | "yr" | "yrs" | "year" | "years" => Unit::Year,
-        _ => return None,
-    })
-}
-
-/// Words a time-ago text may contain besides amounts and units.
-const FILLER: &[&str] = &["ago", "and"];
-
-/// The words of lowercased text: runs of letters and runs of digits (with a decimal point; one
-/// trailing point is not part of the word). Everything else separates words.
-#[derive(Clone)]
-struct Words<'a> {
-    text: &'a str,
-    pos: usize,
-    /// The kind of the character before `pos`: 0 a separator, 1 a letter, 2 a digit or a point.
-    kind: u8,
-    /// Where the word being read started.
-    start: Option<usize>,
-}
-
-impl<'a> Words<'a> {
-    fn new(text: &'a str) -> Self {
-        Words { text, pos: 0, kind: 0, start: None }
-    }
-}
-
-impl<'a> Iterator for Words<'a> {
-    type Item = &'a str;
-
-    fn next(&mut self) -> Option<&'a str> {
-        let word = |w: &'a str| w.strip_suffix('.').unwrap_or(w);
-        while let Some(c) = self.text[self.pos..].chars().next() {
-            let k = if c.is_alphabetic() {
-                1
-            } else if c.is_ascii_digit() || (c == '.' && self.kind == 2) {
-                2
-            } else {
-                0
-            };
-            let at = self.pos;
-            self.pos += c.len_utf8();
-            let ended = if k != self.kind { self.start.take() } else { None };
-            self.kind = k;
-            if k != 0 && self.start.is_none() {
-                self.start = Some(at);
-            }
-            if let Some(st) = ended {
-                return Some(word(&self.text[st..at]));
-            }
-        }
-        self.start.take().map(|st| word(&self.text[st..]))
-    }
-}
-
-/// A time-ago text: `now`, or amounts with units (`2 hours and 1 day`, `9hr,12m,39s`, `4 years
-/// ago`, `an hour ago`), counted back from now. Units from seconds to weeks are exact durations
-/// and may be fractional; months and years are calendar steps and must be whole. Words other than
-/// amounts, units, `ago` and `and` make the text unreadable (**Probe**: Prowlarr may skip them).
+/// A time-ago text as Prowlarr reads it, for the `timeago` filter, the date field's texts with
+/// `ago` and IPTorrents (observed, `cargo xt compare`, `dredgrprobefilter` rows 34 to 52, AC-b1;
+/// the same reader as IPTorrents' `ago-*`, `sub-*`, D-247): lowercased; any text holding `now`,
+/// or without an amount, is now (`Just now`, `yesterday`, `sometime`, `an hour ago`); `,`, `ago`
+/// and `and` dropped (`1,5 hours` is 15); then each amount (digits and points) and the unit
+/// after it, spaces between them allowed, words before and between them skipped (`Uploaded 3
+/// days ago`): a unit holding `sec` is seconds (`2 parsecs` too), `min` minutes, `hour` or `hr`
+/// hours, `day` days, `week` or `wk` weeks, `month` (or `mo`) 30 days, `year` or `yr` 365 days;
+/// `s`, `m`, `h`, `d`, `w`, `y` alone; fractions everywhere (`1.5 months` is 45 days). A unit it
+/// does not know fails. The amounts are taken from the local wall-clock time (`8 weeks ago`
+/// across the end of summer time keeps the time of day).
 pub fn timeago(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError> {
-    timeago_in(input, clock, true)
-}
-
-/// [`timeago`]; without `explain` a failure carries no message (nothing is allocated for it:
-/// [`fuzzytime`] tries every text as a time-ago text first and drops the failure).
-fn timeago_in(input: &str, clock: &Clock<'_>, explain: bool) -> Result<Timestamp, DateError> {
-    let why = |m: &dyn Fn() -> String| Err(DateError(if explain { m() } else { String::new() }));
-    // Lowercased on the stack when it is short ASCII text, as nearly every date is.
-    let mut stack = [0u8; 128];
-    let heap: String;
-    let lowered: &str = if input.len() <= stack.len() && input.is_ascii() {
-        let b = &mut stack[..input.len()];
-        b.copy_from_slice(input.as_bytes());
-        b.make_ascii_lowercase();
-        std::str::from_utf8(b).expect("ASCII")
-    } else {
-        heap = input.chars().flat_map(char::to_lowercase).collect();
-        &heap
-    };
-    let mut w = Words::new(lowered);
-    let mut probe = w.clone();
-    match (probe.next(), probe.next(), probe.next()) {
-        (None, _, _) => return why(&|| format!("`{input}` is not a time-ago text")),
-        (Some("now"), None, _) | (Some("just"), Some("now"), None) => return Ok(clock.now),
-        _ => {}
+    let lower = input.to_lowercase();
+    if lower.contains("now") {
+        return Ok(clock.now);
     }
-    let mut secs: f64 = 0.0;
-    let mut months: i64 = 0;
-    let mut found = false;
-    while let Some(word) = w.next() {
-        if FILLER.contains(&word) {
-            continue;
+    let lower = lower.replace(',', "").replace("ago", "").replace("and", "");
+    let mut secs = 0.0f64;
+    let mut rest = lower.as_str();
+    while let Some(start) = rest.find(|c: char| c.is_ascii_digit() || c == '.') {
+        let after = &rest[start..];
+        let end = after.find(|c: char| !(c.is_ascii_digit() || c == '.')).unwrap_or(after.len());
+        let (number, tail) = after.split_at(end);
+        let tail = tail.trim_start();
+        let unit_len = tail.find(|c: char| c.is_ascii_digit() || c == '.' || c.is_whitespace()).unwrap_or(tail.len());
+        if unit_len == 0 {
+            // An amount without a unit ends the text.
+            break;
         }
-        let amount: f64 = if word == "a" || word == "an" {
+        let unit = &tail[..unit_len];
+        let amount: f64 = number.parse().map_err(|_| DateError(format!("`{input}`: `{number}` is not an amount")))?;
+        let size = if unit.contains("sec") || unit == "s" {
             1.0
+        } else if unit.contains("min") || unit == "m" {
+            60.0
+        } else if unit.contains("hour") || unit.contains("hr") || unit == "h" {
+            3600.0
+        } else if unit.contains("day") || unit == "d" {
+            86_400.0
+        } else if unit.contains("week") || unit.contains("wk") || unit == "w" {
+            604_800.0
+        } else if unit.contains("month") || unit == "mo" {
+            2_592_000.0
+        } else if unit.contains("year") || unit.contains("yr") || unit == "y" {
+            31_536_000.0
         } else {
-            match word.parse::<f64>() {
-                Ok(v) if word.as_bytes()[0].is_ascii_digit() => v,
-                _ => return why(&|| format!("`{input}`: `{word}` is not part of a time-ago text")),
-            }
+            return Err(DateError(format!("`{input}`: unknown unit `{unit}`")));
         };
-        let Some(u) = w.next().and_then(unit) else {
-            return why(&|| format!("`{input}`: `{word}` has no unit after it"));
-        };
-        match u {
-            Unit::Month | Unit::Year if amount.fract() != 0.0 => return why(&|| format!("`{input}`: fractional months or years")),
-            Unit::Month => months += amount as i64,
-            Unit::Year => months += amount as i64 * 12,
-            Unit::Second => secs += amount,
-            Unit::Minute => secs += amount * 60.0,
-            Unit::Hour => secs += amount * 3600.0,
-            Unit::Day => secs += amount * 86_400.0,
-            Unit::Week => secs += amount * 604_800.0,
-        }
-        found = true;
+        secs += amount * size;
+        rest = &tail[unit_len..];
     }
-    if !found {
-        return why(&|| format!("`{input}` is not a time-ago text"));
-    }
-    // Calendar steps are taken on local wall-clock time, then the exact duration.
-    let local = add_months(clock.local_now(), -months);
-    Ok(Timestamp(clock.local_to_utc(local) - secs.round() as i64))
+    // From the local wall-clock time, then back to an instant.
+    Ok(Timestamp(clock.local_to_utc(clock.local_now() - secs.round() as i64)))
 }
 
 // ----- free text: fuzzytime and the general reader -----
 
 /// A fuzzy date text, tried in this order:
-/// 1. A time-ago text ([`timeago`]).
+/// 1. A time-ago text ([`timeago`]): one holding `ago`; `now` and `just now`.
 /// 2. `today`, `yesterday` or `tomorrow` (`Today,` too), optionally followed by a time (with or
 ///    without `at`) and a zone; without a time, midnight.
 /// 3. A day name followed by a time (`Wednesday at 15:30`): the most recent such day, today
@@ -902,8 +805,14 @@ fn timeago_in(input: &str, clock: &Clock<'_>, explain: bool) -> Result<Timestamp
 /// month first. All of this is **Probe**.
 pub fn fuzzytime(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError> {
     let text = input.trim();
-    if let Ok(t) = timeago_in(text, clock, false) {
-        return Ok(t);
+    // A text with `ago` goes to Prowlarr's time-ago reader; one without is no time-ago text
+    // (observed, `dredgrprobefilter` rows 65 to 72, AC-b1: `an hour ago` now, `2 parsecs ago` 2 s,
+    // `Uploaded 3 days ago` 3 days; `3 days` and `sometime` not read). **Probe**: `now`.
+    if text.as_bytes().windows(3).any(|w| w.eq_ignore_ascii_case(b"ago")) {
+        return timeago(text, clock);
+    }
+    if text.eq_ignore_ascii_case("now") || text.eq_ignore_ascii_case("just now") {
+        return Ok(clock.now);
     }
     if !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit()) {
         return text.parse::<i64>().map(Timestamp).or_else(|_| fail(format!("`{input}`: timestamp out of range")));
@@ -1322,22 +1231,40 @@ mod tests {
         assert_eq!(parse("yy", "50"), Ok(ts(1950, 1, 1, 0, 0, 0)));
     }
 
+    /// Prowlarr's reader (`cargo xt compare`, `dredgrprobefilter`, AC-b1), on its recorded
+    /// clock: 2026-11-18 16:46:39 in the rig's zone, after the end of summer time.
     #[test]
-    fn timeago_forms_from_the_reference() {
-        let c = clock(&UTC);
-        let now = Timestamp(NOW);
-        assert_eq!(timeago("now", &c), Ok(now));
-        assert_eq!(timeago("2 hours and 1 day", &c), Ok(ts(2017, 9, 17, 17, 17, 24)));
-        assert_eq!(timeago("4 years ago", &c), Ok(ts(2013, 9, 18, 19, 17, 24)));
-        assert_eq!(timeago("1 week", &c), Ok(ts(2017, 9, 11, 19, 17, 24)));
-        assert_eq!(timeago("5 months", &c), Ok(ts(2017, 4, 18, 19, 17, 24)));
-        assert_eq!(timeago("9hr,12m,39s", &c), Ok(Timestamp(NOW - 9 * 3600 - 12 * 60 - 39)));
-        assert_eq!(timeago("8 days 3 hours 12 minutes 10 seconds", &c), Ok(Timestamp(NOW - 8 * 86_400 - 3 * 3600 - 12 * 60 - 10)));
-        assert_eq!(timeago("an hour ago", &c), Ok(Timestamp(NOW - 3600)));
-        assert_eq!(timeago("1.5 hours ago", &c), Ok(Timestamp(NOW - 5400)));
-        assert!(timeago("", &c).is_err());
-        assert!(timeago("2 parsecs ago", &c).is_err());
-        assert!(timeago("ago", &c).is_err());
+    fn timeago_as_prowlarr_reads_it() {
+        struct Cet;
+        impl Zone for Cet {
+            fn offset_at(&self, utc: i64) -> i32 {
+                // Summer time in 2026: from 29 March to 25 October, 01:00 UTC.
+                if (1_774_746_000..1_792_890_000).contains(&utc) { 7200 } else { 3600 }
+            }
+        }
+        let now = 1_795_016_799;
+        let c = Clock { now: Timestamp(now), zone: &Cet };
+        let at = |t: &str| timeago(t, &c).map(|t| t.0);
+        // Sat, 19 Sep 2026 16:46:39 +0200: 60 days of wall clock, not two calendar months.
+        assert_eq!(at("2 months ago"), Ok(1_789_829_199));
+        assert_eq!(at("2 mo ago"), Ok(1_789_829_199));
+        assert_eq!(at("60 days ago"), Ok(1_789_829_199));
+        // Mon, 19 Oct 2026 16:46:39 +0200.
+        assert_eq!(at("1 month ago"), Ok(1_792_421_199));
+        assert_eq!(at("1 year ago"), Ok(now - 365 * 86_400));
+        // Wed, 23 Sep 2026 16:46:39 +0200; Tue, 20 Oct 2026 23:58:39 +0200.
+        assert_eq!(at("8 weeks ago"), Ok(1_790_174_799));
+        assert_eq!(at("4.1 weeks ago"), Ok(1_792_533_519));
+        assert_eq!(at("1.5 months ago"), Ok(1_791_125_199));
+        assert_eq!(at("3 hours ago"), Ok(now - 3 * 3600));
+        assert_eq!(at("1 day 2 hours ago"), Ok(now - 86_400 - 7200));
+        assert_eq!(at("Uploaded 3 days ago"), Ok(now - 3 * 86_400));
+        assert_eq!(at("3 days"), Ok(now - 3 * 86_400));
+        for t in ["an hour ago", "yesterday", "sometime", "just now"] {
+            assert_eq!(at(t), Ok(now), "{t}");
+        }
+        assert_eq!(at("2 parsecs ago"), Ok(now - 2));
+        assert!(at("2 xyz ago").is_err());
     }
 
     #[test]
@@ -1355,7 +1282,9 @@ mod tests {
         assert_eq!(fuzzytime("1 Jan", &c), Ok(ts(2017, 1, 1, 0, 0, 0)));
         assert_eq!(fuzzytime("Wednesday at 15:30", &c), Ok(ts(2017, 9, 13, 15, 30, 0)));
         assert_eq!(fuzzytime("Monday at 15:30", &c), Ok(ts(2017, 9, 18, 15, 30, 0)));
-        assert_eq!(fuzzytime("4 years ago", &c), Ok(ts(2013, 9, 18, 19, 17, 24)));
+        // 365-day years (AC-b1): 2016 had 366 days.
+        assert_eq!(fuzzytime("4 years ago", &c), Ok(ts(2013, 9, 19, 19, 17, 24)));
+        assert!(fuzzytime("3 days", &c).is_err(), "no `ago`: no time-ago text");
         assert!(fuzzytime("not a date", &c).is_err());
     }
 

@@ -87,8 +87,9 @@ pub enum Filter {
     JsonJoinArray { path: crate::json::Selector, separator: Template },
     /// `strdump` and `hexdump`: debugging output in Prowlarr's log; the value passes unchanged.
     Dump,
-    /// `andmatch`: a row filter, applied by the search flow to whole rows, not to values. The
-    /// argument limits how many characters of the keywords are compared.
+    /// `andmatch`: a row filter; a definition with it gets Prowlarr's term filter at the end of
+    /// each search ([`crate::search::CompiledDefinition::term_filtered`]). The argument (a length
+    /// of the keywords) is checked and changes nothing (observed, `dredgrprobeandmatchn`).
     AndMatch(Option<usize>),
 }
 
@@ -425,10 +426,12 @@ impl Filter {
                 let t = date::timeago(&input, &env.clock).or_else(|e| err(name, e.0))?;
                 reuse_for_date(input, t, env.clock.zone)
             }
-            Filter::FuzzyTime => {
-                let t = date::fuzzytime(&input, &env.clock).or_else(|e| err(name, e.0))?;
-                reuse_for_date(input, t, env.clock.zone)
-            }
+            // A text it cannot read gives an empty value, not a failed row (observed,
+            // `dredgrprobefilter` rows 70 and 72, AC-b1: `3 days`, `sometime`).
+            Filter::FuzzyTime => match date::fuzzytime(&input, &env.clock) {
+                Ok(t) => reuse_for_date(input, t, env.clock.zone),
+                Err(_) => String::new(),
+            },
             Filter::HtmlDecode => html_decode(&input),
             Filter::HtmlEncode => html_encode(&input),
             // In the definition's encoding (observed, D-124: `%CF%F0%E8` is `При` on a
@@ -1085,14 +1088,15 @@ mod tests {
     }
 
     #[test]
-    fn date_filters_fail_on_unreadable_values() {
+    fn date_filters_on_unreadable_values() {
         let none = Vars(Vec::new());
         // `dateparse` and `timeparse` pass what they cannot read through (D-108).
         assert_eq!(run_with("dateparse", &["yyyy-MM-dd"], "yesterday", &none).unwrap(), "yesterday");
         assert_eq!(run_with("timeparse", &["HH:mm zzz"], " 8:05 +08:00", &none).unwrap(), " 8:05 +08:00");
         assert_eq!(run("timeparse", &["yyyy-MM-dd HH:mm:ss zzz"], " 2017-09-18 19:17:24 +00:00 "), "Mon, 18 Sep 2017 19:17:24 +0");
-        assert!(run_with("timeago", &[], "", &none).is_err());
-        assert!(run_with("fuzzytime", &[], "soon", &none).is_err());
+        // `timeago` fails on a unit it does not know; `fuzzytime` gives an empty value (AC-b1).
+        assert!(run_with("timeago", &[], "2 fortnights ago", &none).is_err());
+        assert_eq!(run_with("fuzzytime", &[], "soon", &none).unwrap(), "");
     }
 
     #[test]

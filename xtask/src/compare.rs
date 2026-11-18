@@ -276,7 +276,101 @@ const FILTER_PROBES: &[&str] = &[
     r#"{"ct": "Ärger"}"#,
     r#"{"ct": "ärger"}"#,
     r#"{"ct": "ÄRGER"}"#,
+    // `timeago` (AC-b1): calendar or 30-day months and 365-day years, exact durations or the
+    // wall clock across the end of summer time (late October), texts without an amount, words
+    // it does not know; and the general date reader on the same texts.
+    r#"{"ta": "2 months ago"}"#,
+    r#"{"ta": "1 month ago"}"#,
+    r#"{"ta": "1 year ago"}"#,
+    r#"{"ta": "8 weeks ago"}"#,
+    r#"{"ta": "4.1 weeks ago"}"#,
+    r#"{"ta": "60 days ago"}"#,
+    r#"{"ta": "3 hours ago"}"#,
+    r#"{"ta": "1 day 2 hours ago"}"#,
+    r#"{"ta": "an hour ago"}"#,
+    r#"{"ta": "2 mo ago"}"#,
+    r#"{"ta": "1.5 months ago"}"#,
+    r#"{"ta": "yesterday"}"#,
+    r#"{"ta": "sometime"}"#,
+    r#"{"ta": "just now"}"#,
+    r#"{"ta": "2 parsecs ago"}"#,
+    r#"{"ta": "Uploaded 3 days ago"}"#,
+    r#"{"ta": "3 days"}"#,
+    r#"{"dt": "2 months ago"}"#,
+    r#"{"dt": "8 weeks ago"}"#,
+    r#"{"dt": "yesterday"}"#,
+    // Which texts the general reader and `fuzzytime` take as time-ago texts, and how.
+    r#"{"dt": "an hour ago"}"#,
+    r#"{"dt": "1.5 months ago"}"#,
+    r#"{"dt": "2 parsecs ago"}"#,
+    r#"{"dt": "Uploaded 3 days ago"}"#,
+    r#"{"dt": "3 days"}"#,
+    r#"{"dt": "sometime"}"#,
+    r#"{"dt": "2 mo ago"}"#,
+    r#"{"dt": "1 day 2 hours ago"}"#,
+    r#"{"dt": "just now"}"#,
+    r#"{"dt": "4.1 weeks ago"}"#,
+    r#"{"dt": "3 hours"}"#,
+    r#"{"fz": "2 months ago"}"#,
+    r#"{"fz": "an hour ago"}"#,
+    r#"{"fz": "1.5 months ago"}"#,
+    r#"{"fz": "2 parsecs ago"}"#,
+    r#"{"fz": "8 weeks ago"}"#,
+    r#"{"fz": "3 days"}"#,
+    r#"{"fz": "Uploaded 3 days ago"}"#,
+    r#"{"fz": "sometime"}"#,
 ];
+
+/// `andmatch` probes (AC-b1): the definitions, each its own indexer on the one page of
+/// [`ANDMATCH_TITLES`].
+const ANDMATCH_PROBES: &[&str] = &["dredgrprobeandmatch", "dredgrprobeandmatchn", "dredgrprobeandmatchkw"];
+
+/// The titles of the `andmatch` probes' page, made so that each query below keeps a different
+/// set under the row filter alone and under the row filter followed by the term filter of
+/// Prowlarr's native trackers (`term::Words`): word order, words run together, short and common
+/// words, a word changed by `keywordsfilters`, case outside ASCII, punctuation.
+const ANDMATCH_TITLES: &[&str] = &[
+    "Hello World 1080p",
+    "hello.world.S01E02.720p",
+    "World Hello",
+    "HelloWorld",
+    "Hello",
+    "Bonjour World",
+    "Hello Bonjour World",
+    "The Show S01E02 720p",
+    "The Show S03 1080p",
+    "Daily Show 2024.01.15",
+    "The Matrix 1999",
+    "Matrix Reloaded",
+    "Spider-Man 2002",
+    "Ünïcode Hello World 2024 more's",
+    "x264 release",
+    "Of The An",
+    "CAFÉ Straße",
+    "a b c release",
+    "Alpha Beta",
+    "Spider Man Homecoming",
+    "spiderman",
+];
+
+/// The `andmatch` probes' own queries (beside the matrix's keyword cases, which they also run):
+/// only short words, only common words, three words of which a title holds two, a hyphen, case
+/// and `ß` outside ASCII, one word, words with their order changed.
+fn andmatch_cases() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
+    vec![
+        ("and-short", vec![("t", "search"), ("q", "a b")]),
+        ("and-common", vec![("t", "search"), ("q", "the of")]),
+        ("and-three", vec![("t", "search"), ("q", "hello world bonjour")]),
+        ("and-dash", vec![("t", "search"), ("q", "Spider-Man")]),
+        ("and-case", vec![("t", "search"), ("q", "CAFÉ strasse")]),
+        ("and-one", vec![("t", "search"), ("q", "matrix")]),
+        ("and-order", vec![("t", "search"), ("q", "world HELLO")]),
+        ("and-shortmix", vec![("t", "search"), ("q", "a matrix")]),
+    ]
+}
+
+/// The matrix's cases the `andmatch` probes run besides their own.
+const ANDMATCH_MATRIX: &[&str] = &["rss", "keyword", "punctuation", "tv-episode", "tv-season", "tv-daily", "movie-ids", "movie-keyword", "cat-parent"];
 
 /// Rows of `dredgrprobeqs`, one per page: a `querystring` whose key the link lacks (D-110).
 const QS_PROBES: &[&str] = &[
@@ -610,6 +704,7 @@ fn install(data: &Path, targets: &[Target]) {
             .into_iter()
             .chain(ENC_PROBES.iter().map(|(d, _, _)| *d))
             .chain(ONE_PAGE_PROBES.iter().map(|(d, _, _, _)| *d))
+            .chain(ANDMATCH_PROBES.iter().copied())
             .collect::<Vec<_>>(),
         &links,
     );
@@ -1318,6 +1413,23 @@ pub fn run() -> bool {
             add_mock: Some(json!({"kind": "json", "total": 0, "routes": [{"path": "api/pre", "content_type": content_type, "body": body(add_page)}, {"path": "api/nr", "content_type": content_type, "body": body(add_page)}]})),
         });
     }
+    // `andmatch` (AC-b1): one page of titles for every query, an indexer per definition.
+    let andmatch_page = json!({"data": ANDMATCH_TITLES.iter().enumerate().map(|(i, t)| json!({"id": i + 1, "t": t})).collect::<Vec<_>>()});
+    for (k, def_name) in ANDMATCH_PROBES.iter().enumerate() {
+        let site = def_name.trim_start_matches("dredgr").to_string();
+        targets.push(Target {
+            def_name,
+            url: format!("http://127.0.9.{}:{}/site/{site}/", 200 + k, rig::MOCK_PORT),
+            site,
+            settings: Vec::new(),
+            probe: None,
+            prowlarr_id: 0,
+            add_error: None,
+            compiled: load(def_name),
+            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/andmatch", "content_type": "application/json", "body": andmatch_page.to_string()}]}),
+            add_mock: None,
+        });
+    }
     targets.push(Target {
         def_name: "dredgrprobepathenc",
         site: "probepathenc".into(),
@@ -1410,8 +1522,12 @@ pub fn run() -> bool {
     let mut value_table: Vec<String> = Vec::new();
     let mut items_compared = 0usize;
 
-    for (case, params) in matrix() {
+    for (case, params) in matrix().into_iter().chain(andmatch_cases()) {
         for t in &targets {
+            let andmatch = ANDMATCH_PROBES.contains(&t.def_name);
+            if andmatch != case.starts_with("and-") && !(andmatch && ANDMATCH_MATRIX.contains(&case)) {
+                continue;
+            }
             // Risky probes only need one search each.
             let main = t.settings.iter().any(|(k, v)| *k == "mode" && v == "main");
             if t.def_name == "dredgrprobejson" && !main && case != "rss" {

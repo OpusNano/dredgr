@@ -1,0 +1,28 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Spider-Man 2002</title>\n      <description />\n      <guid>http://127.0.9.202:18100/site/probeandmatchkw/api/dl.php?id=13</guid>\n      <prowlarrindexer id=\"533\" type=\"private\">probeandmatchkw</prowlarrindexer>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/533/download?apikey={APIKEY}&amp;link=ZXFSZERpb1dsUzUzOXBqN0krMnlZaWpObTJVbnlkMEdwc3lNTXFxbDlpWVRzQ1JHNDY2VVN2S0VSWDhpaVYzZ2NLdnRWOVpkV29FdXpGYjdBZG1aZ0ZzTERLbGU0Z2paUGt5SDQ4QitDNG89&amp;file=Spider-Man+2002</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/533/download?apikey={APIKEY}&amp;link=ZXFSZERpb1dsUzUzOXBqN0krMnlZaWpObTJVbnlkMEdwc3lNTXFxbDlpWVRzQ1JHNDY2VVN2S0VSWDhpaVYzZ2NLdnRWOVpkV29FdXpGYjdBZG1aZ0ZzTERLbGU0Z2paUGt5SDQ4QitDNG89&amp;file=Spider-Man+2002\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"3\" />\n    </item>\n    <item>\n      <title>Spider Man Homecoming</title>\n      <description />\n      <guid>http://127.0.9.202:18100/site/probeandmatchkw/api/dl.php?id=20</guid>\n      <prowlarrindexer id=\"533\" type=\"private\">probeandmatchkw</prowlarrindexer>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/533/download?apikey={APIKEY}&amp;link=YWlYNFVKWHhFZmpSUklSWW53Z0xnRGxhQjNDKzZMRnh0QWFNSkh4SjJTRFZCc0srN1I1NHZzTmV5elVpa3dVQm9IV3VqcEFtSWE2NUt4c1pxYzBMUGlqRkFoWk5KdFltRnJ6dDd4aVZiTzQ9&amp;file=Spider+Man+Homecoming</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/533/download?apikey={APIKEY}&amp;link=YWlYNFVKWHhFZmpSUklSWW53Z0xnRGxhQjNDKzZMRnh0QWFNSkh4SjJTRFZCc0srN1I1NHZzTmV5elVpa3dVQm9IV3VqcEFtSWE2NUt4c1pxYzBMUGlqRkFoWk5KdFltRnJ6dDd4aVZiTzQ9&amp;file=Spider+Man+Homecoming\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"3\" />\n    </item>\n    <item>\n      <title>spiderman</title>\n      <description />\n      <guid>http://127.0.9.202:18100/site/probeandmatchkw/api/dl.php?id=21</guid>\n      <prowlarrindexer id=\"533\" type=\"private\">probeandmatchkw</prowlarrindexer>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/533/download?apikey={APIKEY}&amp;link=UDM4dkI5MzBkckRzcGk5cWZDTXRoZUcxWGpHeXRwUGQ5bm9oMXhKUGI5ZGc3UEJqNlA0VnVFQXdMM2JZNzRsaGtwTFpBK0QwTmJjcEM0d2tBY1JUVDUxL290YmpCQW1yNWJ6WU5VTTl5Rkk9&amp;file=spiderman</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/533/download?apikey={APIKEY}&amp;link=UDM4dkI5MzBkckRzcGk5cWZDTXRoZUcxWGpHeXRwUGQ5bm9oMXhKUGI5ZGc3UEJqNlA0VnVFQXdMM2JZNzRsaGtwTFpBK0QwTmJjcEM0d2tBY1JUVDUxL290YmpCQW1yNWJ6WU5VTTl5Rkk9&amp;file=spiderman\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"3\" />\n    </item>\n  </channel>\n</rss>",
+  "case": "and-dash",
+  "definition": "dredgrprobeandmatchkw",
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 26 Oct 2026 18:06:59 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "indexer_id": 533,
+  "prowlarr": "2.7.0.5723",
+  "query": "/533/api?t=search&q=Spider-Man&extended=1&apikey={APIKEY}",
+  "site": "probeandmatchkw",
+  "status": 200
+}

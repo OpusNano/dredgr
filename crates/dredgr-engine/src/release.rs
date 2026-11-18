@@ -304,6 +304,12 @@ impl Releases {
         self.items.truncate(n);
     }
 
+    /// Keep only the releases whose title `keep` accepts (their text stays in the buffer).
+    pub fn retain_by_title(&mut self, mut keep: impl FnMut(&str) -> bool) {
+        let text = self.text.as_str();
+        self.items.retain(|v| keep(&text[v.title.start as usize..v.title.end as usize]));
+    }
+
     /// Keep only the first release of each guid (the site's own, else the download link, else
     /// the magnet, else the details link, as the feed writes it); releases with none of them are all kept. Their text
     /// stays in the buffer.
@@ -695,7 +701,10 @@ pub fn parse_date(text: &str, clock: &Clock<'_>) -> Result<Timestamp, date::Date
             None => {}
         }
     }
-    if t.eq_ignore_ascii_case("now") {
+    // `just now` too (observed, `dredgrprobefilter` row 62, AC-b1); a text with `ago` is read by
+    // Prowlarr's time-ago reader (rows 51 to 63: `an hour ago` is now, `1.5 months ago` 45 days),
+    // one without fails (`3 days`, `3 hours`, `sometime`: the search fails).
+    if t.eq_ignore_ascii_case("now") || t.eq_ignore_ascii_case("just now") {
         return Ok(clock.now);
     }
     if t.as_bytes().windows(3).any(|w| w.eq_ignore_ascii_case(b"ago")) {

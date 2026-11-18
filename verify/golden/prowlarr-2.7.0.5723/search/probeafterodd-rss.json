@@ -4,8 +4,8 @@
     "text/html; charset=utf-8"
   ],
   "definition": "dredgrprobeafter",
-  "items": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/15/2026 19:00:13 due to recent failures.\" />",
-  "now": 1794765553,
+  "items": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 16:54:53 due to recent failures.\" />",
+  "now": 1795017233,
   "params": [
     [
       "t",

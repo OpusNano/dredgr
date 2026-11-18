@@ -7,6 +7,8 @@
 # `other` against the mapping `Other`). One row per page, each value optional (`fz`, `tp`, `dt`,
 # `ct`, and `dp`: `dateparse` as `tp` has it); `.Result` of the filtered fields shows in the
 # description. D-110: the case of a `categorydesc` (`cd`) and of an id with letters outside ASCII.
+# AC-b1: `timeago` (`ta`, the date) on months, years, weeks across a change of summer time, texts
+# without an amount and unknown words.
 # Served by dredgr-mock; never points at a real site.
 id: dredgrprobefilter
 name: dredgr probe filter
@@ -83,8 +85,15 @@ search:
     _dt:
       selector: dt
       optional: true
-    date:
+    _ta:
+      selector: ta
+      optional: true
+      filters:
+        - name: timeago
+    _dd:
       text: "{{ if .Result._dt }}{{ .Result._dt }}{{ else }}2024-11-07 10:00:00{{ end }}"
+    date:
+      text: "{{ if .Result._ta }}{{ .Result._ta }}{{ else }}{{ .Result._dd }}{{ end }}"
     size:
       text: "1 GB"
     seeders:

@@ -27,4 +27,5 @@ pub mod release;
 pub mod search;
 pub mod sha1;
 pub mod template;
+pub mod term;
 pub mod yaml;

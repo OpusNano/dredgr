@@ -1,0 +1,32 @@
+{
+  "case": "movie-ids",
+  "content_types": [],
+  "definition": "dredgrprobeandmatchkw",
+  "items": [],
+  "now": 1795017336,
+  "params": [
+    [
+      "t",
+      "movie"
+    ],
+    [
+      "imdbid",
+      "0133093"
+    ],
+    [
+      "tmdbid",
+      "603"
+    ],
+    [
+      "year",
+      "1999"
+    ]
+  ],
+  "prowlarr": "2.7.0.5723",
+  "responses": [],
+  "settings": [],
+  "status": 200,
+  "upstream": [],
+  "url": "http://127.0.9.202:18100/site/probeandmatchkw/",
+  "zone": "the rig's local zone, Central European time"
+}
