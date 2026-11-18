@@ -18,6 +18,7 @@ mod compare_backup;
 mod compare_imported;
 mod compare_arrversion;
 mod compare_sync;
+mod compare_syncmore;
 mod compare_tags;
 mod compare_upstream;
 mod compare_presets;
@@ -109,6 +110,7 @@ fn main() -> std::process::ExitCode {
                 Some("restart") => compare_restart::run(),
                 Some("tags") => compare_tags::run(),
                 Some("sync") => compare_sync::run(),
+                Some("syncmore") => compare_syncmore::run(),
                 Some("arrversion") => compare_arrversion::run(),
                 Some("appdown") => compare_appdown::run(),
                 Some("backup") => compare_backup::run(),

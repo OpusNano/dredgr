@@ -3,7 +3,7 @@
 # Talks to GitHub only. Nothing here contacts a tracker or indexer.
 #
 #   rig/fetch.sh            # everything
-#   rig/fetch.sh prowlarr   # one item: prowlarr | sonarr | radarr | definitions | html5lib-tests
+#   rig/fetch.sh prowlarr   # one item: prowlarr | sonarr | radarr | lidarr | whisparr | definitions | html5lib-tests
 #                           #   | sonarr3-src (not in `all`: read as data for D-180 only)
 #                           #   | prowlarr-src (not in `all`: the native trackers, read as data, D-235)
 set -euo pipefail
@@ -47,6 +47,14 @@ fetch_sonarr() {
 
 fetch_radarr() {
   fetch_arr radarr Radarr "$RADARR_VERSION" "$RADARR_SHA256" "Radarr.$RADARR_BRANCH.$RADARR_VERSION.linux-core-x64.tar.gz"
+}
+
+fetch_lidarr() {
+  fetch_arr lidarr Lidarr "$LIDARR_VERSION" "$LIDARR_SHA256" "Lidarr.$LIDARR_BRANCH.$LIDARR_VERSION.linux-core-x64.tar.gz"
+}
+
+fetch_whisparr() {
+  fetch_arr whisparr Whisparr "$WHISPARR_VERSION" "$WHISPARR_SHA256" "Whisparr.$WHISPARR_VERSION.linux-x64.tar.gz"
 }
 
 # Sonarr v3's source tree (src/ only) into vendor/sonarr-src/3.0.10/: data to read, never built
@@ -98,11 +106,13 @@ case "${1:-all}" in
   prowlarr) fetch_prowlarr ;;
   sonarr) fetch_sonarr ;;
   radarr) fetch_radarr ;;
-  arr) fetch_sonarr; fetch_radarr ;;
+  lidarr) fetch_lidarr ;;
+  whisparr) fetch_whisparr ;;
+  arr) fetch_sonarr; fetch_radarr; fetch_lidarr; fetch_whisparr ;;
   sonarr3-src) fetch_sonarr3_src ;;
   prowlarr-src) fetch_prowlarr_src ;;
   definitions) fetch_definitions ;;
   html5lib-tests) fetch_html5lib_tests ;;
-  all) fetch_prowlarr; fetch_sonarr; fetch_radarr; fetch_definitions; fetch_html5lib_tests ;;
+  all) fetch_prowlarr; fetch_sonarr; fetch_radarr; fetch_lidarr; fetch_whisparr; fetch_definitions; fetch_html5lib_tests ;;
   *) echo "unknown item: $1" >&2; exit 2 ;;
 esac

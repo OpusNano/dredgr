@@ -642,7 +642,7 @@ impl Load {
     }
 }
 
-/// A real *arr client (Sonarr or Radarr) of the pinned release, started inside the rig.
+/// A real *arr client (Sonarr, Radarr, Lidarr, Whisparr) of the pinned release, started inside the rig.
 pub struct Arr {
     pub name: &'static str,
     pub version: String,
@@ -659,9 +659,15 @@ impl Arr {
     pub fn url(&self, path: &str) -> String {
         format!("http://127.0.0.1:{}{path}", self.port)
     }
+
+    /// The root of the app's API: Lidarr's is v1, the others' v3.
+    pub fn api(&self) -> &'static str {
+        if self.name == "lidarr" { "/api/v1" } else { "/api/v3" }
+    }
 }
 
-/// Start the pinned Sonarr (`"sonarr"`) or Radarr (`"radarr"`) on its data directory at `data`
+/// Start the pinned Sonarr (`"sonarr"`), Radarr (`"radarr"`), Lidarr (`"lidarr"`) or Whisparr
+/// (`"whisparr"`) on its data directory at `data`
 /// (emptied first when `fresh`), on its usual port, and wait until it answers. Their only
 /// outside traffic (metadata and update services) fails on DNS inside the namespace; the API is
 /// served regardless.
@@ -669,6 +675,8 @@ pub fn start_arr(app: &'static str, data: &Path, fresh: bool) -> Arr {
     let (dir, port, pin_key) = match app {
         "sonarr" => ("Sonarr", 8989, "SONARR_VERSION"),
         "radarr" => ("Radarr", 7878, "RADARR_VERSION"),
+        "lidarr" => ("Lidarr", 8686, "LIDARR_VERSION"),
+        "whisparr" => ("Whisparr", 6969, "WHISPARR_VERSION"),
         _ => panic!("unknown *arr app {app}"),
     };
     let version = pin(pin_key);

@@ -231,12 +231,17 @@ fn serve(app: &'static str, stream: TcpStream, upstream: u16, log: &Log, version
 }
 
 /// A caps category: id, name, subcategories (id, name).
-type Category = (u32, &'static str, &'static [(u32, &'static str)]);
+pub(crate) type Category = (u32, &'static str, &'static [(u32, &'static str)]);
 
 /// Caps with the searching section of `tzcaps-all.xml` and these categories.
 fn caps(cats: &[Category]) -> String {
-    let all = page("tzcaps-all.xml");
-    let (head, rest) = all.split_once("  <categories>").expect("categories in tzcaps-all.xml");
+    caps_from("tzcaps-all.xml", cats)
+}
+
+/// Caps with everything but the categories from `rig/pages/<base>`, and these categories.
+pub(crate) fn caps_from(base: &str, cats: &[Category]) -> String {
+    let all = page(base);
+    let (head, rest) = all.split_once("  <categories>").unwrap_or_else(|| panic!("categories in {base}"));
     let (_, tail) = rest.split_once("</categories>").expect("end of categories");
     let mut out = format!("{head}  <categories>\n");
     for (id, name, subs) in cats {
@@ -491,7 +496,7 @@ fn full_sync(run: &Run, actions: &mut Vec<Value>) {
 /// A user's own Torznab entry in an app, saved with `forceSave` (the app still refuses a feed
 /// that fails): the request as recorded and the app's status.
 pub(crate) fn user_entry(app: &Arr, name: &str, base_url: &str, key: &str, cats: &[u32]) -> (Value, u16) {
-    let schema = api(&app.url(""), &app.key, "GET", "/api/v3/indexer/schema", None).json();
+    let schema = api(&app.url(""), &app.key, "GET", &format!("{}/indexer/schema", app.api()), None).json();
     let mut item = schema.as_array().and_then(|a| a.iter().find(|i| i["implementation"] == "Torznab")).expect("Torznab in the app's schema").clone();
     item["name"] = json!(name);
     item["enableRss"] = json!(true);
@@ -501,8 +506,11 @@ pub(crate) fn user_entry(app: &Arr, name: &str, base_url: &str, key: &str, cats:
     set_field(&mut item, "apiPath", json!("/api"));
     set_field(&mut item, "apiKey", json!(key));
     set_field(&mut item, "categories", json!(cats));
-    let r = api(&app.url(""), &app.key, "POST", "/api/v3/indexer?forceSave=true", Some(&item.to_string()));
+    let r = api(&app.url(""), &app.key, "POST", &format!("{}/indexer?forceSave=true", app.api()), Some(&item.to_string()));
     eprintln!("  {} POST the user's entry {name} -> {}", app.name, r.status);
+    if r.status >= 300 {
+        eprintln!("    {:.600}", r.body);
+    }
     (entry(&item), r.status)
 }
 
