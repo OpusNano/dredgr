@@ -229,14 +229,14 @@ async fn once_now(state: &std::sync::Arc<crate::api::State>, via: &Transport, ur
         match &done {
             Ok(done) => {
                 if let Done::Installed(i) = done {
-                    eprintln!("dredgr: definitions: {} from {url} ({} written, {} removed, {} kept for the indexers using them)", i.files, i.written, i.removed, i.kept);
+                    crate::log!(Info, "definitions: {} from {url} ({} written, {} removed, {} kept for the indexers using them)", i.files, i.written, i.removed, i.kept);
                 }
                 *status = Status { url: url.to_string(), last_try: Some(now), last_done: Some(*done), failures: 0, error: None };
             }
             Err(why) => {
                 status.failures = status.failures.saturating_add(1);
                 let kept = meta.as_ref().filter(|_| folder).map_or_else(|| "none downloaded yet".to_string(), |m| format!("the {} downloaded before stay in use", m.files));
-                eprintln!("dredgr: definitions: {url}: {why}; {kept}; tried again in {} min", retry_after(status.failures) / 60);
+                crate::log!(Warn, "definitions: {url}: {why}; {kept}; tried again in {} min", retry_after(status.failures) / 60);
                 status.error = Some(why.clone());
             }
         }
@@ -278,7 +278,7 @@ async fn take_changed_now(state: &std::sync::Arc<crate::api::State>) -> usize {
         }
     }
     for ix in &renewed {
-        eprintln!("dredgr: indexer {} ({}): its definition file changed; taken", ix.id, ix.name);
+        crate::log!(Info, "indexer {} ({}): its definition file changed; taken", ix.id, ix.name);
         crate::native::indexers::compile(ix).await;
     }
     if !renewed.is_empty() {
@@ -352,7 +352,7 @@ async fn fetch_now(transport: &Transport, data_dir: &Path, url: &str, meta: Opti
             Some(s) => Done::Installed(Installed { files: s.names.len(), written: s.written, removed, kept, skipped: s.skipped }),
             None => {
                 if removed > 0 {
-                    eprintln!("dredgr: definitions: {removed} the source dropped removed (no indexer uses them now)");
+                    crate::log!(Info, "definitions: {removed} the source dropped removed (no indexer uses them now)");
                 }
                 Done::Unchanged
             }

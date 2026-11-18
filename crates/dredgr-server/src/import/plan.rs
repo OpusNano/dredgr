@@ -188,8 +188,23 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
             Err(why) => note("config.xml UrlBase".into(), Outcome::NotImported, why),
         }
     }
-    if let Some(level) = xml("LogLevel") {
-        note("config.xml LogLevel".into(), Outcome::NotImported, format!("{level:?}: dredgr's log levels come with OP-a"));
+    // Prowlarr writes `debug` at its first start (observed in the rig's backup, which never set
+    // it): that says nothing of the user's wish, and dredgr's `debug` logs every request, so it
+    // stays at dredgr's default. `trace` (turned up) is dredgr's `debug`, its most (D-260).
+    match xml("LogLevel").filter(|l| !l.is_empty()) {
+        Some(level) if level.eq_ignore_ascii_case("debug") => {
+            note("config.xml LogLevel".into(), Outcome::Changed, format!("Prowlarr's own default, debug; dredgr logs at its default, {} (set logLevel to debug for every request and query)", values.text(Name::LogLevel)))
+        }
+        Some(level) => match values.set(Name::LogLevel, level) {
+            Ok(()) => {
+                settings.push((Name::LogLevel, values.text(Name::LogLevel)));
+                if level.eq_ignore_ascii_case("trace") {
+                    note("config.xml LogLevel".into(), Outcome::Changed, "trace: dredgr's debug, its most".into());
+                }
+            }
+            Err(why) => note("config.xml LogLevel".into(), Outcome::NotImported, why),
+        },
+        None => {}
     }
     let ssl = xml("EnableSsl").is_some_and(|v| v.eq_ignore_ascii_case("true"));
     for (key, value) in &backup.config_xml {
@@ -1036,6 +1051,25 @@ mod tests {
             let p = planned(&b);
             assert_eq!(days(&p), None, "{v:?}");
             assert!(notes_of(&p, "history cleanup days").iter().any(|(o, w)| *o == Outcome::NotImported && w.ends_with("dredgr keeps 30 days")), "{v:?}: {:?}", p.notes);
+        }
+    }
+
+    /// OP-a2 (D-260): Prowlarr's `LogLevel`: its default `debug` leaves dredgr's default (and
+    /// says so), `trace` is dredgr's `debug`, `info` is taken; a level dredgr has not is reported.
+    #[test]
+    fn the_log_level_as_the_user_chose_it_in_prowlarr() {
+        let def = summary();
+        let planned = |b: &Backup| plan(b, |id| (id == "site").then(|| Arc::clone(&def)), 100_000);
+        let level = |p: &Plan| p.settings.iter().find(|(n, _)| *n == Name::LogLevel).map(|(_, v)| v.clone());
+        let mut b = backup();
+        assert_eq!(level(&planned(&b)), None);
+        for (v, want, said) in [("debug", None, Some(Outcome::Changed)), ("Debug", None, Some(Outcome::Changed)), ("trace", Some("debug"), Some(Outcome::Changed)), ("info", Some("info"), None), ("Warn", Some("warn"), None), ("", None, None), ("fatal", None, Some(Outcome::NotImported))] {
+            b.config_xml.retain(|(k, _)| k != "LogLevel");
+            b.config_xml.push(("LogLevel".into(), v.into()));
+            let p = planned(&b);
+            assert_eq!(level(&p).as_deref(), want, "{v:?}");
+            let notes = notes_of(&p, "config.xml LogLevel");
+            assert_eq!(notes.first().map(|n| n.0), said, "{v:?}: {notes:?}");
         }
     }
 

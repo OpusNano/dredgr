@@ -213,6 +213,8 @@ python3 -I tools/gen_encodings.py <dump> > crates/dredgr-engine/src/encoding_tab
                              # the encoding tables from a COMPARE_ONLY=dredgrprobeenc
                              # COMPARE_ENC_FIT=1 COMPARE_DUMP=<dump> run (D-122)
 target/release/dredgr --config dredgr.json   # the server; only inside the rig (rig/in.sh)
+                             # Its log: stdout and <data_dir>/logs/dredgr.txt ("log_level":
+                             # "debug" for every request, query and grab; D-260)
                              # Its config sets "definitions_url": "" (no download of the upstream
                              # definitions, D-229), as every rig and bench config does; to try the
                              # download, serve a package.zip from 127.0.0.1 (`python3 -I -m

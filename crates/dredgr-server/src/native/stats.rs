@@ -98,7 +98,7 @@ pub(super) async fn stats(call: Call) -> Result<Stats, Problem> {
         saver.flush().await;
     }
     let summary = store.call(move |c| crate::store::history::summary(c, since, until, &indexers)).await.map_err(|e| {
-        eprintln!("dredgr: summing the history: {e}");
+        crate::log!(Error, "summing the history: {e}");
         Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store could not read the history; dredgr's log says why.")
     })?;
     let indexers = summary

@@ -58,7 +58,7 @@ pub fn prune_old(store: &super::Store, days: u32, now_ms: i64) {
     let before = now_ms - i64::from(days) * 86_400_000;
     store.submit(move |c| {
         if let Err(e) = prune(c, before) {
-            eprintln!("dredgr: pruning the history: {e}");
+            crate::log!(Error, "pruning the history: {e}");
         }
     });
 }

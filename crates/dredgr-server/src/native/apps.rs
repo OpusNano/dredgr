@@ -404,7 +404,7 @@ async fn run(call: &Call, op: Op) -> Result<Result<Found, Error>, Problem> {
 }
 
 fn failed(e: impl std::fmt::Display) -> Problem {
-    eprintln!("dredgr: apps or sync profiles in the store: {e}");
+    crate::log!(Error, "apps or sync profiles in the store: {e}");
     Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store refused the work; dredgr's log says why. Nothing was changed.")
 }
 
@@ -487,7 +487,7 @@ async fn save_app(call: Call, input: AppInput, change: bool) -> Result<App, Prob
     } else {
         drop(edit);
         if let Err(why) = sync::run::test(&call.state, &app).await {
-            eprintln!("dredgr: app {} not {} through the API: its test failed: {why}", app.name, if change { "changed" } else { "added" });
+            crate::log!(Warn, "app {} not {} through the API: its test failed: {why}", app.name, if change { "changed" } else { "added" });
             return Err(bad(format!("The app's test failed, so it was not saved: {why}. Correct it, or send the request again with ?forceSave=true to save it as it is.")));
         }
         let edit = call.state.system.edit.lock().await;
@@ -505,7 +505,7 @@ async fn save_app(call: Call, input: AppInput, change: bool) -> Result<App, Prob
         saved.status = status_of(&health, saved.id, saved.sync_level == SyncLevel::Disabled, crate::indexer::unix_now());
     }
     drop(edit);
-    eprintln!("dredgr: app {} ({}) {} through the API", saved.id, saved.name, if change { "changed" } else { "added" });
+    crate::log!(Info, "app {} ({}) {} through the API", saved.id, saved.name, if change { "changed" } else { "added" });
     if saved.sync_level != SyncLevel::Disabled {
         sync::run::soon(&call.state, sync::run::Which::App(saved.id));
     }
@@ -526,7 +526,7 @@ pub(super) async fn delete_app(call: Call) -> Result<NoContent, Problem> {
     match answer(run(&call, Op::DeleteApp(id)).await?, "app")? {
         Found::Deleted(true) => {
             sync::run::health(&call.state).forget(id);
-            eprintln!("dredgr: app {id} deleted through the API (its indexer entries stay in the app)");
+            crate::log!(Info, "app {id} deleted through the API (its indexer entries stay in the app)");
             Ok(NoContent)
         }
         _ => Err(missing("app", id)),
@@ -544,11 +544,11 @@ pub(super) async fn test_app(call: Call) -> Result<AppTest, Problem> {
         Ok(Err(why)) | Err(sync::run::Failed::App(why)) => AppTest { ok: false, version: None, reason: Some(why) },
         Err(sync::run::Failed::NoApp) => return Err(missing("app", id)),
         Err(sync::run::Failed::Store(e)) => {
-            eprintln!("dredgr: app {id} not tested: the store: {e}");
+            crate::log!(Error, "app {id} not tested: the store: {e}");
             return Err(stopped());
         }
     };
-    eprintln!("dredgr: app {id} tested through the API: {}", if test.ok { "works" } else { "does not work" });
+    crate::log!(Info, "app {id} tested through the API: {}", if test.ok { "works" } else { "does not work" });
     Ok(test)
 }
 
@@ -556,12 +556,12 @@ pub(super) async fn test_apps(call: Call) -> Result<Vec<AppTested>, Problem> {
     let tested = match sync::run::test_all(&call.state).await {
         Ok(t) => t,
         Err(e) => {
-            eprintln!("dredgr: the apps not tested: {e}");
+            crate::log!(Error, "the apps not tested: {e}");
             return Err(stopped());
         }
     };
     let failing = tested.iter().filter(|(_, o)| o.is_err()).count();
-    eprintln!("dredgr: {} app(s) tested through the API, {failing} not working", tested.len());
+    crate::log!(Info, "{} app(s) tested through the API, {failing} not working", tested.len());
     Ok(tested
         .into_iter()
         .map(|(a, o)| {
@@ -583,11 +583,11 @@ pub(super) async fn sync_app(call: Call) -> Result<SyncReport, Problem> {
         }
         Err(sync::run::Failed::NoApp) => Err(missing("app", id)),
         Err(sync::run::Failed::Store(e)) => {
-            eprintln!("dredgr: app {id} not synced: the store: {e}");
+            crate::log!(Error, "app {id} not synced: the store: {e}");
             Err(stopped())
         }
         Err(sync::run::Failed::App(why)) => {
-            eprintln!("dredgr: app {id} not synced: {why}");
+            crate::log!(Warn, "app {id} not synced: {why}");
             Err(Problem::new(StatusCode::BAD_GATEWAY, format!("The app could not be synced, nothing was written: {why}")))
         }
     }

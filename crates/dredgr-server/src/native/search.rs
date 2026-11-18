@@ -449,7 +449,7 @@ async fn searched(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_roo
 fn failed(state: &State, ix: &Indexer, f: &Failure) -> Skipped {
     let message = ix.redact(&f.message).into_owned();
     if !f.unsupported {
-        eprintln!("dredgr: indexer {} ({}): search failed: {message} ({})", ix.id, ix.name, ix.redact(&ix.history()));
+        crate::log!(Warn, "indexer {} ({}): search failed: {message} ({})", ix.id, ix.name, ix.redact(&ix.history()));
     }
     (SearchStatus::Failed, message, ix.disabled(state.now_ms()).map(|(left, _)| left.max(1)))
 }

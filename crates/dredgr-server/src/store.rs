@@ -454,7 +454,7 @@ impl Store {
                             // Closing checkpoints the journal into the file.
                             queue.close();
                             if let Err((_, e)) = conn.close() {
-                                eprintln!("dredgr: closing the store: {e}");
+                                crate::log!(Error, "closing the store: {e}");
                             }
                             let _ = done.send(());
                             return;
@@ -565,7 +565,7 @@ fn tighten(path: &Path) -> std::io::Result<()> {
         use std::os::unix::fs::PermissionsExt as _;
         let mode = std::fs::metadata(path)?.permissions().mode();
         if mode & 0o077 != 0 {
-            eprintln!("dredgr: {} was readable by others; made owner-only", path.display());
+            crate::log!(Warn, "{} was readable by others; made owner-only", path.display());
             std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode & 0o700))?;
         }
     }

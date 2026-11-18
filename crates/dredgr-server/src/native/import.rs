@@ -168,13 +168,13 @@ pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
         .map_err(|refused| match refused {
             Refused::NotEmpty(_) => Problem::new(StatusCode::CONFLICT, refused.to_string()),
             Refused::Store(_) => {
-                eprintln!("dredgr: import: {refused}");
+                crate::log!(Warn, "import: {refused}");
                 Problem::new(StatusCode::INTERNAL_SERVER_ERROR, refused.to_string())
             }
         })?;
     let made = serve(&call, loaded, &settings, &apps);
     drop(edit);
-    eprintln!("dredgr: Prowlarr backup imported through the API: {} indexer(s), {} app(s), {} tag(s), {} sync profile(s), {} prox{}", report.indexers, report.apps, report.tags, report.sync_profiles, report.proxies, if report.proxies == 1 { "y" } else { "ies" });
+    crate::log!(Info, "Prowlarr backup imported through the API: {} indexer(s), {} app(s), {} tag(s), {} sync profile(s), {} prox{}", report.indexers, report.apps, report.tags, report.sync_profiles, report.proxies, if report.proxies == 1 { "y" } else { "ies" });
     // Compiled now, as an indexer added through the API is, so its first search does not wait.
     for ix in &made {
         compile(ix).await;
@@ -219,7 +219,7 @@ fn serve(call: &Call, loaded: Loaded, settings: &[(crate::settings::Name, String
             if s.source(*name) != Source::File
                 && let Err(why) = s.set(*name, value, Source::Api)
             {
-                eprintln!("dredgr: import: setting {}: {why}", name.key());
+                crate::log!(Warn, "import: setting {}: {why}", name.key());
             }
         }
         call.state.deadline.set(s.values.deadline());
@@ -238,7 +238,7 @@ fn serve(call: &Call, loaded: Loaded, settings: &[(crate::settings::Name, String
 }
 
 fn failed(e: impl std::fmt::Display) -> Problem {
-    eprintln!("dredgr: import: the store: {e}");
+    crate::log!(Error, "import: the store: {e}");
     Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store refused the work; dredgr's log says why. Nothing was imported.")
 }
 

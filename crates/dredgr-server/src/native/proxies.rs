@@ -283,7 +283,7 @@ enum Op {
 }
 
 fn failed(e: impl std::fmt::Display) -> Problem {
-    eprintln!("dredgr: proxies in the store: {e}");
+    crate::log!(Error, "proxies in the store: {e}");
     Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store refused the work; dredgr's log says why. Nothing was changed.")
 }
 
@@ -358,7 +358,7 @@ async fn rebind(call: &Call, all: Proxies) {
         if let Some(s) = &by.solver {
             how.push_str(&format!(", past bot checks with the FlareSolverr at {}", crate::transport::without_query(&s.url)));
         }
-        eprintln!("dredgr: indexer {} ({}) now reaches its site {how}", ix.id, ix.name);
+        crate::log!(Info, "indexer {} ({}) now reaches its site {how}", ix.id, ix.name);
         super::indexers::compile(&ix).await;
     }
 }
@@ -431,7 +431,7 @@ async fn save(call: Call, input: ProxyInput, change: bool) -> Result<Proxy, Prob
         drop(edit);
         let tested = test(&call, &candidate, &all).await;
         if let Some(why) = tested.reason {
-            eprintln!("dredgr: proxy {} not {} through the API: its test failed: {why}", p.name, if change { "changed" } else { "added" });
+            crate::log!(Warn, "proxy {} not {} through the API: its test failed: {why}", p.name, if change { "changed" } else { "added" });
             return Err(bad(format!("The proxy's test failed, so it was not saved: {why}. Correct it, or send the request again with ?forceSave=true to save it as it is.")));
         }
         let edit = call.state.system.edit.lock().await;
@@ -446,7 +446,7 @@ async fn save(call: Call, input: ProxyInput, change: bool) -> Result<Proxy, Prob
     rebind(&call, Proxies::new(all)).await;
     drop(edit);
     let saved = shown(&call, |q| q.id == id).pop().ok_or_else(|| missing(id))?;
-    eprintln!("dredgr: proxy {} ({}) {} through the API{}", saved.id, saved.name, if change { "changed" } else { "added" }, if force { ", untested (forceSave)" } else { "" });
+    crate::log!(Info, "proxy {} ({}) {} through the API{}", saved.id, saved.name, if change { "changed" } else { "added" }, if force { ", untested (forceSave)" } else { "" });
     Ok(saved)
 }
 
@@ -553,7 +553,7 @@ pub(super) async fn test_proxy(call: Call) -> Result<ProxyTest, Problem> {
     let all = call.state.system.proxies.lock().expect("proxies lock").clone();
     let p = all.all().iter().find(|p| p.id == id).cloned().ok_or_else(|| missing(id))?;
     let tested = test(&call, &p, &all).await;
-    eprintln!("dredgr: proxy {id} ({}) tested through the API: {}", p.name, tested.reason.as_deref().unwrap_or("works"));
+    crate::log!(Info, "proxy {id} ({}) tested through the API: {}", p.name, tested.reason.as_deref().unwrap_or("works"));
     Ok(tested)
 }
 
@@ -562,6 +562,6 @@ pub(super) async fn delete_proxy(call: Call) -> Result<NoContent, Problem> {
     let _edit = call.state.system.edit.lock().await;
     let (_, all) = run(&call, Op::Delete(id)).await?.ok_or_else(|| missing(id))?;
     rebind(&call, Proxies::new(all)).await;
-    eprintln!("dredgr: proxy {id} deleted through the API");
+    crate::log!(Info, "proxy {id} deleted through the API");
     Ok(NoContent)
 }

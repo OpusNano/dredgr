@@ -1721,6 +1721,16 @@
         ],
         "type": "object"
       },
+      "Level": {
+        "description": "How much dredgr logs: each level adds to the one before.\n\n- `error`: Only what failed that the user must act on (the store, a start).\n- `warn`: Also what failed that dredgr goes on from: a search, a grab, a sync, a definition.\n- `info`: Also what changed: the start, the changes through the API, the apps' syncs.\n- `debug`: Also every request served and every query and grab, with times.",
+        "enum": [
+          "error",
+          "warn",
+          "info",
+          "debug"
+        ],
+        "type": "string"
+      },
       "LimitsUnit": {
         "description": "The window an indexer's query and grab limits count back over from now (rolling, not the calendar hour or day).\n\n- `hour`\n- `day`",
         "enum": [
@@ -2644,6 +2654,9 @@
           "listen": {
             "$ref": "#/components/schemas/Source"
           },
+          "logLevel": {
+            "$ref": "#/components/schemas/Source"
+          },
           "urlBase": {
             "$ref": "#/components/schemas/Source"
           }
@@ -2655,7 +2668,8 @@
           "urlBase",
           "globalProxy",
           "definitionsUrl",
-          "historyDays"
+          "historyDays",
+          "logLevel"
         ],
         "type": "object"
       },
@@ -2700,6 +2714,10 @@
             "description": "The address and port dredgr listens on now.",
             "type": "string"
           },
+          "logLevel": {
+            "$ref": "#/components/schemas/Level",
+            "description": "How much dredgr logs, to stdout and to `logs/dredgr.txt` in its data directory (1 MiB a file, the 4 before it kept as `dredgr.1.txt` to `dredgr.4.txt`)."
+          },
           "sources": {
             "$ref": "#/components/schemas/SettingSources",
             "description": "Where each value comes from."
@@ -2723,7 +2741,8 @@
           "urlBaseInUse",
           "globalProxy",
           "definitionsUrl",
-          "historyDays"
+          "historyDays",
+          "logLevel"
         ],
         "type": "object"
       },
@@ -2784,6 +2803,17 @@
               "string",
               "null"
             ]
+          },
+          "logLevel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Level"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "At once."
           },
           "urlBase": {
             "description": "Path segments of letters, digits and `-._~` (`/dredgr`; a missing first `/` is added, a last one dropped); empty for none. At the next start.",

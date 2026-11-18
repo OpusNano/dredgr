@@ -47,7 +47,7 @@ fn store_of(call: &Call) -> Result<crate::store::Store, Problem> {
 }
 
 fn failed(e: impl std::fmt::Display) -> Problem {
-    eprintln!("dredgr: tags in the store: {e}");
+    crate::log!(Error, "tags in the store: {e}");
     Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store refused the work; dredgr's log says why. Nothing was changed.")
 }
 

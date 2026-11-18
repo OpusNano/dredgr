@@ -91,7 +91,7 @@ fn main() {
     let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(workers).enable_all().build().expect("tokio runtime");
     match runtime.block_on(serve(config, std::path::PathBuf::from(config_path), workers, started)) {
         Err(e) => {
-            eprintln!("dredgr: {e}");
+            dredgr_server::log!(Error, "{e}");
             std::process::exit(1);
         }
         Ok(()) => restart(),
@@ -110,7 +110,7 @@ fn restart() -> ! {
     // SAFETY: `argv` is a null-terminated array of NUL-terminated strings that outlive the call;
     // `execv` returns only when it failed.
     unsafe { libc::execv(c"/proc/self/exe".as_ptr(), argv.as_ptr()) };
-    eprintln!("dredgr: starting again: {}", std::io::Error::last_os_error());
+    dredgr_server::log!(Error, "starting again: {}", std::io::Error::last_os_error());
     std::process::exit(1);
 }
 
@@ -152,9 +152,15 @@ async fn restore_command(config: ServiceConfig, config_path: &std::path::Path, b
 
 /// Serve until a restore asks to start again (`Ok`), or fail.
 async fn serve(mut config: ServiceConfig, config_path: std::path::PathBuf, workers: usize, started: std::time::SystemTime) -> Result<(), String> {
+    // The log file first, so it holds all that follows (OP-a2, D-260); at `info` until the
+    // settings are read.
+    let logs = dredgr_server::log::dir(&config.data_dir);
+    if let Err(e) = dredgr_server::log::to_file(&logs) {
+        dredgr_server::log!(Warn, "the log file in {}: {e}; lines go to stdout only", logs.display());
+    }
     // A restore staged before (D-259) is put in place before anything is read.
     if let Some(applied) = dredgr_server::backup::apply_staged(&config.data_dir).map_err(|e| format!("restoring the staged backup: {e}"))? {
-        eprintln!("dredgr: the staged backup restored; the files it replaced are kept as *{}", applied.kept_as);
+        dredgr_server::log!(Info, "the staged backup restored; the files it replaced are kept as *{}", applied.kept_as);
     }
     let store = Store::open(&config.data_dir).map_err(|e| e.to_string())?;
     // The file's indexers into the store; the snapshot from everything the store holds.
@@ -166,16 +172,17 @@ async fn serve(mut config: ServiceConfig, config_path: std::path::PathBuf, worke
         .map_err(|e| e.to_string())??;
     let dredgr_server::store::Start { indexers: stored, indexers_done: done, proxies, proxies_done, sessions, mut statuses, mut uses, settings, api_key: stored_key } = start;
     if !done.is_empty() {
-        eprintln!("dredgr: indexers from the config file: {} added, {} changed, {} removed", done.added, done.changed, done.removed);
+        dredgr_server::log!(Info, "indexers from the config file: {} added, {} changed, {} removed", done.added, done.changed, done.removed);
     }
     if proxies_done != Default::default() {
-        eprintln!("dredgr: proxies from the config file: {} added, {} changed, {} removed", proxies_done.added, proxies_done.changed, proxies_done.removed);
+        dredgr_server::log!(Info, "proxies from the config file: {} added, {} changed, {} removed", proxies_done.added, proxies_done.changed, proxies_done.removed);
     }
     let proxies = dredgr_server::proxy::Proxies::new(proxies);
     if sessions.dropped > 0 {
-        eprintln!("dredgr: {} saved session(s) dropped: their indexer's site or settings changed", sessions.dropped);
+        dredgr_server::log!(Info, "{} saved session(s) dropped: their indexer's site or settings changed", sessions.dropped);
     }
     let settings = Settings::resolve(&config.settings(), &settings)?;
+    dredgr_server::log::set_level(settings.values.log_level);
     let api_key = dredgr_server::settings::api_key(config.api_key.as_deref(), stored_key)?;
     let values = settings.values.clone();
     let mut kept = sessions.sessions;
@@ -185,7 +192,7 @@ async fn serve(mut config: ServiceConfig, config_path: std::path::PathBuf, worke
         format!("cannot listen on {}{set}: {e}", values.listen)
     })?;
     let zone = LocalZone::from_host().unwrap_or_else(|e| {
-        eprintln!("dredgr: time zone: {e}; using UTC");
+        dredgr_server::log!(Warn, "time zone: {e}; using UTC");
         LocalZone::utc()
     });
     let links = LinkKey::load_or_create(&config.data_dir.join("link.key")).map_err(|e| format!("download-link key: {e}"))?;
@@ -204,7 +211,7 @@ async fn serve(mut config: ServiceConfig, config_path: std::path::PathBuf, worke
     let state = Arc::new(State { api_key, deadline: values.deadline().into(), url_base: values.url_base, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links, system });
     // The worker count follows the cores the process may use (its affinity mask), which the
     // one-core bench row checks here (D-115).
-    eprintln!("dredgr {}: listening on {}, {} indexer(s), zone {}, {workers} worker(s)", env!("CARGO_PKG_VERSION"), values.listen, state.config.with(|c| c.indexers.len()), state.zone.name);
+    dredgr_server::log!(Info, "dredgr {}: listening on {}, {} indexer(s), zone {}, {workers} worker(s)", env!("CARGO_PKG_VERSION"), values.listen, state.config.with(|c| c.indexers.len()), state.zone.name);
 
     // SIGTERM and SIGINT end the process through `exit`, so exit handlers run (the training
     // build of profile-guided optimisation writes its profile there, D-075; the sessions and
@@ -215,7 +222,7 @@ async fn serve(mut config: ServiceConfig, config_path: std::path::PathBuf, worke
         let (store, saver) = (store.clone(), Arc::clone(&saver));
         tokio::spawn(async move {
             signal.recv().await;
-            eprintln!("dredgr: stopping on signal");
+            dredgr_server::log!(Info, "stopping on signal");
             saver.flush().await;
             store.close().await;
             std::process::exit(0);
@@ -233,11 +240,11 @@ async fn serve(mut config: ServiceConfig, config_path: std::path::PathBuf, worke
         // The snapshot as it was at start, dropped after (a later one is the API's to compile).
         for ix in bg.config.load().indexers.values().filter(|ix| !ix.is_generic()) {
             if let Err(e) = ix.ready().await {
-                eprintln!("dredgr: indexer {} ({}): {}", ix.id, ix.name, ix.redact(&e));
+                dredgr_server::log!(Warn, "indexer {} ({}): {}", ix.id, ix.name, ix.redact(&e));
             } else if let Ok(r) = ix.ready().await
                 && let Some(why) = &r.unsupported
             {
-                eprintln!("dredgr: indexer {} ({}): cannot be searched yet: {why}", ix.id, ix.name);
+                dredgr_server::log!(Warn, "indexer {} ({}): cannot be searched yet: {why}", ix.id, ix.name);
             }
         }
         // Then, for good: idle upstream connections past their time are closed, not kept until
@@ -284,7 +291,7 @@ async fn serve(mut config: ServiceConfig, config_path: std::path::PathBuf, worke
         let (stream, _) = match accepted {
             Ok(s) => s,
             Err(e) => {
-                eprintln!("dredgr: accept: {e}");
+                dredgr_server::log!(Warn, "accept: {e}");
                 continue;
             }
         };
@@ -293,7 +300,7 @@ async fn serve(mut config: ServiceConfig, config_path: std::path::PathBuf, worke
     // A restore is staged: what is pending is stored (into the store it replaces, kept beside)
     // and the store closed, then `main` starts dredgr again.
     drop(listener);
-    eprintln!("dredgr: starting again");
+    dredgr_server::log!(Info, "starting again");
     if let Some(saver) = &state.system.saver {
         saver.flush().await;
     }

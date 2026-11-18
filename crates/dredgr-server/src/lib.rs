@@ -19,6 +19,7 @@ pub mod history;
 pub mod import;
 pub mod indexer;
 pub mod limits;
+pub mod log;
 pub mod links;
 pub mod metrics;
 pub mod presets;

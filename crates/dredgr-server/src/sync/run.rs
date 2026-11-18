@@ -461,9 +461,9 @@ async fn exchange(state: &State, app: &stored::App, profiles: &[stored::SyncProf
 
 /// Log what a sync of app `id` did (`how`: what started it).
 pub fn log(id: u32, how: &str, r: &Report) {
-    eprintln!("dredgr: app {id} synced {how}: {} added, {} updated, {} deleted, {} warning(s), {} problem(s)", r.added.len(), r.updated.len(), r.deleted.len(), r.warnings.len(), r.problems.len());
+    crate::log!(Info, "app {id} synced {how}: {} added, {} updated, {} deleted, {} warning(s), {} problem(s)", r.added.len(), r.updated.len(), r.deleted.len(), r.warnings.len(), r.problems.len());
     for line in r.warnings.iter().chain(&r.problems) {
-        eprintln!("dredgr: app {id}: {line}");
+        crate::log!(Warn, "app {id}: {line}");
     }
 }
 
@@ -569,21 +569,21 @@ async fn drain(state: Arc<State>) {
                 // store is in the health checks).
                 Err(_) if !all => continue,
                 Err(e) => {
-                    eprintln!("dredgr: the apps not synced automatically: {e}");
+                    crate::log!(Error, "the apps not synced automatically: {e}");
                     continue;
                 }
             }
         }
         for id in ids {
             if health(state).skip(id, unix_now()) {
-                eprintln!("dredgr: app {id} not synced now: it is in back-off after failures; synced when that ends");
+                crate::log!(Warn, "app {id} not synced now: it is in back-off after failures; synced when that ends");
                 continue;
             }
             match sync(state, id).await {
                 Ok(r) => log(id, "automatically", &r),
                 // Deleted meanwhile.
                 Err(Failed::NoApp) => {}
-                Err(e) => eprintln!("dredgr: app {id} not synced automatically: {e}"),
+                Err(e) => crate::log!(Warn, "app {id} not synced automatically: {e}"),
             }
         }
     }

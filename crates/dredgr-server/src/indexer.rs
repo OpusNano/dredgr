@@ -717,9 +717,30 @@ impl Indexer {
     /// Hand a query's or grab's history entry to the store (D-257); never waits for it. Call
     /// where the request is counted ([`Indexer::count`]).
     pub fn remember(&self, entry: crate::history::Entry) {
+        if crate::log::enabled(crate::log::Level::Debug) {
+            crate::log!(Debug, "{}", self.entry_line(&entry));
+        }
         if let Some(saver) = &self.saver {
             saver.save_history(entry);
         }
+    }
+
+    /// A history entry as a `debug` line (D-260). Out of line: it costs the request path
+    /// nothing at other levels.
+    #[cold]
+    fn entry_line(&self, e: &crate::history::Entry) -> String {
+        use crate::history::What;
+        let what = match &e.what {
+            What::Query(q) => crate::history::query_text(q),
+            What::Title(t) => t.clone(),
+        };
+        let outcome = match (&e.error, e.results) {
+            (Some(why), _) => format!("failed: {why}"),
+            (None, Some(n)) => format!("{n} release(s)"),
+            (None, None) => "handed out".into(),
+        };
+        let source = if e.source.is_empty() { "-" } else { e.source.as_str() };
+        format!("indexer {} ({}): {} {what:?} from {source} ({}): {outcome} in {} ms, site {}", self.id, self.name, e.event.word(), e.route.word(), e.elapsed_ms, e.upstream.word())
     }
 
     /// The uses counted now (tests, and the store's tests).
@@ -1369,6 +1390,26 @@ mod tests {
         b.fail(&Failure { upstream_429: Some(None), ..Failure::new("429") }, UnixMs(0), true);
         b.fail(&fail, UnixMs::from_s(4_000), true);
         assert_eq!(b.until, Some(UnixMs::from_s(4_000 + 3_600)));
+    }
+
+    /// A query's or grab's `debug` line (D-260): who asked what, what came of it, how long it
+    /// took, whether the site was asked; the failure as the history keeps it (redacted).
+    #[test]
+    fn a_query_and_a_grab_as_debug_lines() {
+        use crate::history::{Entry, Event, Route, Upstream, What};
+        let cfg = IndexerConfig { id: 4, name: "s".into(), definition: None, torznab: Some(Default::default()), native: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let ix = Indexer::new(cfg);
+        let query = Query { kind: dredgr_engine::search::SearchType::Tv, q: Some("show".into()), season: Some("1".into()), ..Query::default() };
+        let mut e = Entry { at_ms: 0, indexer: 4, event: Event::Query, route: Route::Feed, source: "Sonarr".into(), what: What::Query(Box::new(query)), successful: true, results: Some(12), elapsed_ms: 340, upstream: Upstream::Asked, error: None, status: None, answer: None };
+        assert_eq!(ix.entry_line(&e), "indexer 4 (s): query \"t=tvsearch&q=show&season=1\" from Sonarr (feed): 12 release(s) in 340 ms, site asked");
+        e.successful = false;
+        e.results = None;
+        e.error = Some("HTTP 500 from the site".into());
+        e.source.clear();
+        e.upstream = Upstream::Shared;
+        assert_eq!(ix.entry_line(&e), "indexer 4 (s): query \"t=tvsearch&q=show&season=1\" from - (feed): failed: HTTP 500 from the site in 340 ms, site shared");
+        let grab = Entry { event: Event::Grab, route: Route::Search, what: What::Title("Show.S01E01".into()), successful: true, error: None, upstream: Upstream::NotAsked, elapsed_ms: 2, ..e };
+        assert_eq!(ix.entry_line(&grab), "indexer 4 (s): grab \"Show.S01E01\" from - (search): handed out in 2 ms, site none");
     }
 
     /// The status the API shows (D-167): when the site started failing (cleared once it answers),

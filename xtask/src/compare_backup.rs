@@ -880,7 +880,7 @@ pub(crate) mod plan_replay {
             ("app 3 (Lidarr)", not),
             ("config.xml AuthenticationMethod", not),
             ("config.xml BindAddress", changed),
-            ("config.xml LogLevel", not),
+            ("config.xml LogLevel", changed),
             ("indexer 4 (0DayFiles)", changed),
             ("table DownloadClients", not),
             ("table Notifications", not),

@@ -1525,9 +1525,9 @@ mod tests {
         let got = ask(s, "GET", "/dredgr/v1/settings", Some("k/y+1")).await;
         assert_eq!(got.body, json!({
             "deadlineSeconds": 95, "certificateValidation": "disabled", "listen": "127.0.0.1:9696", "urlBase": "",
-            "sources": { "deadlineSeconds": "default", "certificateValidation": "file", "listen": "default", "urlBase": "default", "globalProxy": "default", "definitionsUrl": "default", "historyDays": "default" },
+            "sources": { "deadlineSeconds": "default", "certificateValidation": "file", "listen": "default", "urlBase": "default", "globalProxy": "default", "definitionsUrl": "default", "historyDays": "default", "logLevel": "default" },
             "listenInUse": "127.0.0.1:9696", "urlBaseInUse": "", "globalProxy": null,
-            "definitionsUrl": "https://indexers.prowlarr.com/master/12/package.zip", "historyDays": 30,
+            "definitionsUrl": "https://indexers.prowlarr.com/master/12/package.zip", "historyDays": 30, "logLevel": "info",
         }));
         assert!(!got.body.to_string().contains("k/y+1"));
 
@@ -1536,7 +1536,7 @@ mod tests {
         assert_eq!(got.status, StatusCode::OK, "{}", got.body);
         assert_eq!((got.body["deadlineSeconds"].clone(), got.body["listen"].clone(), got.body["urlBase"].clone(), got.body["historyDays"].clone()), (json!(30), json!("0.0.0.0:9697"), json!("/dredgr"), json!(0)));
         assert_eq!((got.body["listenInUse"].clone(), got.body["urlBaseInUse"].clone()), (json!("127.0.0.1:9696"), json!("")));
-        assert_eq!(got.body["sources"], json!({ "deadlineSeconds": "api", "certificateValidation": "file", "listen": "api", "urlBase": "api", "globalProxy": "default", "definitionsUrl": "default", "historyDays": "api" }));
+        assert_eq!(got.body["sources"], json!({ "deadlineSeconds": "api", "certificateValidation": "file", "listen": "api", "urlBase": "api", "globalProxy": "default", "definitionsUrl": "default", "historyDays": "api", "logLevel": "default" }));
         assert_eq!(s.deadline.get(), Duration::from_secs(30), "in use at once");
         assert_eq!(s.system.settings.lock().expect("lock").values.history_days, 0, "in use at once");
         assert_eq!(s.url_base, "", "the URL base waits for the next start");
@@ -1563,6 +1563,16 @@ mod tests {
         assert_eq!(s.deadline.get(), Duration::from_secs(30), "nothing changed");
         assert_eq!(rows().await, saved, "nothing saved");
         assert_eq!(send_json(s, "PATCH", "/dredgr/v1/settings", json!({})).await.status, StatusCode::OK);
+        assert_eq!(rows().await, saved);
+
+        // The log level (D-260): at once, back to info by DELETE; a level it has not is refused.
+        let got = send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "logLevel": "warn" })).await;
+        assert_eq!((got.status, got.body["logLevel"].clone(), got.body["sources"]["logLevel"].clone()), (StatusCode::OK, json!("warn"), json!("api")));
+        assert_eq!(crate::log::level(), crate::log::Level::Warn, "in use at once");
+        assert_problem(&doc, &send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "logLevel": "trace" })).await, StatusCode::BAD_REQUEST, "trace");
+        let got = ask(s, "DELETE", "/dredgr/v1/settings/logLevel", Some("k/y+1")).await;
+        assert_eq!((got.status, got.body["logLevel"].clone()), (StatusCode::OK, json!("info")));
+        assert_eq!(crate::log::level(), crate::log::Level::Info);
         assert_eq!(rows().await, saved);
 
         // The definitions' source (D-229): at once, empty for none, back to Prowlarr's by DELETE.

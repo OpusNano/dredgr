@@ -230,7 +230,7 @@ async fn imported(config: &crate::config::ServiceConfig, read: &super::Backup, s
         } else {
             let got = crate::upstream::refresh_stopped(&via, &config.data_dir, &url, now).await;
             if let Ok(crate::upstream::Done::Installed(i)) = &got {
-                eprintln!("dredgr: definitions: {} from {url} ({} written, {} removed)", i.files, i.written, i.removed);
+                crate::log!(Info, "definitions: {} from {url} ({} written, {} removed)", i.files, i.written, i.removed);
             }
             Some(got.map(|_| ()))
         };

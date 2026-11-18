@@ -129,7 +129,7 @@ pub(super) async fn list_history(call: Call) -> Result<History, Problem> {
     }
     let filter = Filter { indexers, events, successful, before, since_ms: None, limit };
     let listed = store.call(move |c| crate::store::history::list(c, &filter)).await.map_err(|e| {
-        eprintln!("dredgr: reading the history: {e}");
+        crate::log!(Error, "reading the history: {e}");
         Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store could not read the history; dredgr's log says why.")
     })?;
     let next = (listed.len() == limit as usize).then(|| listed.last().map(|l| l.id)).flatten();

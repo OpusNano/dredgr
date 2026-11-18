@@ -64,14 +64,14 @@ pub(super) async fn get_backup(call: Call) -> Result<BackupFile, Problem> {
         backup::make(&store, sys.saver.as_ref(), &sys.data_dir, sys.config_path.as_deref(), call.state.now_ms().0 / 1000).await
     };
     let archive = archive.map_err(|e| {
-        eprintln!("dredgr: backup: {e}");
+        crate::log!(Error, "backup: {e}");
         Problem::new(StatusCode::INTERNAL_SERVER_ERROR, format!("The backup could not be made: {e}."))
     })?;
     let (name, size) = (archive.name.clone(), archive.size());
     let (tx, pieces) = tokio::sync::mpsc::channel(PIECES_WAITING);
     tokio::task::spawn_blocking(move || {
         if let Err(e) = archive.write(&mut |b| tx.blocking_send(b).is_ok()) {
-            eprintln!("dredgr: backup: {e}");
+            crate::log!(Error, "backup: {e}");
         }
     });
     Ok(BackupFile { name, size, pieces })
@@ -178,7 +178,7 @@ pub(super) async fn restore(call: Call) -> Result<Restarting, Problem> {
                 return;
             }
         };
-        eprintln!("dredgr: restore: the backup made {} by dredgr {} is staged; starting again with it", staged.made, staged.made_by);
+        crate::log!(Info, "restore: the backup made {} by dredgr {} is staged; starting again with it", staged.made, staged.made_by);
         let (sent, gone) = tokio::sync::oneshot::channel();
         // A client gone before its answer drops it, and `sent` with it: dredgr starts again at once.
         let _ = told.send(Ok((staged, sent)));
@@ -194,7 +194,7 @@ pub(super) async fn restore(call: Call) -> Result<Restarting, Problem> {
                 Refused::Unreadable(_) => StatusCode::BAD_REQUEST,
                 Refused::WouldNotStart(_) => StatusCode::CONFLICT,
                 Refused::Io(_) => {
-                    eprintln!("dredgr: {refused}");
+                    crate::log!(Warn, "{refused}");
                     StatusCode::INTERNAL_SERVER_ERROR
                 }
             };

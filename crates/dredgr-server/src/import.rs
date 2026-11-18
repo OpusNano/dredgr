@@ -60,7 +60,7 @@ pub const CONFIG_XML: &[(&str, Use, &str)] = &[
     ("Port", Use::Imported, "the port dredgr listens on"),
     ("BindAddress", Use::Imported, "the address dredgr listens on (* is every one)"),
     ("UrlBase", Use::Imported, "the URL base"),
-    ("LogLevel", Use::Imported, "the log level (OP-a)"),
+    ("LogLevel", Use::Imported, "the log level (Prowlarr's default, debug, as dredgr's default, D-260)"),
     ("EnableSsl", Use::Reported, "HTTPS served by Prowlarr itself: dredgr serves HTTP (a reverse proxy adds HTTPS)"),
     ("SslPort", Use::Reported, "the HTTPS port (with EnableSsl)"),
     ("SslCertPath", Use::Reported, "the HTTPS certificate (with EnableSsl)"),

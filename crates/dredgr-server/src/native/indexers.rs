@@ -1076,7 +1076,7 @@ pub(super) fn store_of(call: &Call) -> Result<crate::store::Store, Problem> {
 }
 
 fn store_failed(e: impl std::fmt::Display) -> Problem {
-    eprintln!("dredgr: changing an indexer in the store: {e}");
+    crate::log!(Error, "changing an indexer in the store: {e}");
     Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store refused the change; dredgr's log says why. Nothing was changed.")
 }
 
@@ -1140,10 +1140,10 @@ pub(crate) async fn compile(ix: &crate::indexer::Indexer) {
         return;
     }
     match ix.ready().await {
-        Err(e) => eprintln!("dredgr: indexer {} ({}): {}", ix.id, ix.name, ix.redact(&e)),
+        Err(e) => crate::log!(Warn, "indexer {} ({}): {}", ix.id, ix.name, ix.redact(&e)),
         Ok(r) => {
             if let Some(why) = &r.unsupported {
-                eprintln!("dredgr: indexer {} ({}): cannot be searched yet: {why}", ix.id, ix.name);
+                crate::log!(Warn, "indexer {} ({}): cannot be searched yet: {why}", ix.id, ix.name);
             }
         }
     }
@@ -1196,7 +1196,7 @@ async fn save(call: Call, input: IndexerInput, change: bool) -> Result<Indexer, 
         drop(edit);
         let deadline = tokio::time::Instant::now() + call.state.deadline.get();
         if let Err(f) = tested.test(&call.state, deadline).await {
-            eprintln!("dredgr: indexer {} not {} through the API: its test failed", cfg.name, if change { "changed" } else { "added" });
+            crate::log!(Warn, "indexer {} not {} through the API: its test failed", cfg.name, if change { "changed" } else { "added" });
             return Err(bad(format!("The indexer's test failed, so it was not saved: {}. Correct it, or send the request again with ?forceSave=true to save it as it is.", tested.redact(&f.message))));
         }
         edit = call.state.system.edit.lock().await;
@@ -1233,7 +1233,7 @@ async fn save(call: Call, input: IndexerInput, change: bool) -> Result<Indexer, 
     }
     swap(&call.state, ix.id, Some(Arc::clone(&ix)));
     drop(edit);
-    eprintln!("dredgr: indexer {} ({}) {} through the API{}", ix.id, ix.name, if change { "changed" } else { "added" }, if force { " (forceSave)" } else { "" });
+    crate::log!(Info, "indexer {} ({}) {} through the API{}", ix.id, ix.name, if change { "changed" } else { "added" }, if force { " (forceSave)" } else { "" });
     compile(&ix).await;
     // After the compile: the sync reads the categories from the compiled definition.
     crate::sync::run::soon(&call.state, crate::sync::run::Which::All);
@@ -1249,7 +1249,7 @@ pub(super) async fn delete_indexer(call: Call) -> Result<NoContent, Problem> {
         return Err(store_failed(format!("indexer {id} is not the API's in the store")));
     }
     swap(&call.state, id, None);
-    eprintln!("dredgr: indexer {id} ({}) deleted through the API", old.name);
+    crate::log!(Info, "indexer {id} ({}) deleted through the API", old.name);
     crate::sync::run::soon(&call.state, crate::sync::run::Which::All);
     Ok(NoContent)
 }
@@ -1307,7 +1307,7 @@ async fn tested(call: &Call, ix: &crate::indexer::Indexer) -> Result<IndexerTest
         Ok(r) => IndexerTest { ok: true, releases: u32::try_from(r.len()).unwrap_or(u32::MAX), reason: None, disabled_until, captcha },
         Err(f) => IndexerTest { ok: false, releases: 0, reason: Some(ix.redact(&f.message).into_owned()), disabled_until, captcha },
     };
-    eprintln!("dredgr: indexer {} ({}) tested through the API: {}", ix.id, ix.name, if test.ok { "works" } else { "does not work" });
+    crate::log!(Info, "indexer {} ({}) tested through the API: {}", ix.id, ix.name, if test.ok { "works" } else { "does not work" });
     Ok(test)
 }
 
@@ -1379,7 +1379,7 @@ pub(super) async fn fetch_captcha(call: Call) -> Result<CaptchaCheck, Problem> {
     let deadline = tokio::time::Instant::now() + call.state.deadline.get();
     match ix.fetch_captcha(&call.state, deadline).await {
         Ok(c) => {
-            eprintln!("dredgr: indexer {} ({}): captcha fetched through the API: {}", ix.id, ix.name, if c.is_some() { "one shown" } else { "none shown" });
+            crate::log!(Info, "indexer {} ({}): captcha fetched through the API: {}", ix.id, ix.name, if c.is_some() { "one shown" } else { "none shown" });
             Ok(CaptchaCheck { captcha: c.map(captcha_of) })
         }
         Err(f) => Err(Problem::new(StatusCode::BAD_GATEWAY, format!("The site's login page or captcha could not be fetched: {}", ix.redact(&f.message)))),
@@ -1400,6 +1400,6 @@ pub(super) async fn answer_captcha(call: Call, input: CaptchaAnswer) -> Result<I
         };
         return Err(Problem::new(StatusCode::CONFLICT, detail));
     }
-    eprintln!("dredgr: indexer {} ({}): captcha answered through the API", ix.id, ix.name);
+    crate::log!(Info, "indexer {} ({}): captcha answered through the API", ix.id, ix.name);
     tested(&call, &ix).await
 }

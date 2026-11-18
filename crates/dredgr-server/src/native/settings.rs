@@ -39,6 +39,9 @@ api_object! {
         /// How many days of history are kept (`/history`), 30 by default; 0 keeps everything.
         /// Older entries go within the hour.
         pub history_days: u32,
+        /// How much dredgr logs, to stdout and to `logs/dredgr.txt` in its data directory
+        /// (1 MiB a file, the 4 before it kept as `dredgr.1.txt` to `dredgr.4.txt`).
+        pub log_level: crate::log::Level,
     }
 }
 
@@ -99,6 +102,7 @@ api_object! {
         pub global_proxy: Source,
         pub definitions_url: Source,
         pub history_days: Source,
+        pub log_level: Source,
     }
 }
 
@@ -123,6 +127,8 @@ api_input! {
         pub definitions_url: Option<String>,
         /// Days, 0 (keep everything) to 36500; at once (older entries go within the hour).
         pub history_days: Option<u32>,
+        /// At once.
+        pub log_level: Option<crate::log::Level>,
     }
 }
 
@@ -135,7 +141,7 @@ fn view(call: &Call) -> Settings {
         certificate_validation: v.certificate_validation,
         listen: v.listen.to_string(),
         url_base: v.url_base.clone(),
-        sources: SettingSources { deadline_seconds: s.source(Name::DeadlineSeconds), certificate_validation: s.source(Name::CertificateValidation), listen: s.source(Name::Listen), url_base: s.source(Name::UrlBase), global_proxy: s.source(Name::GlobalProxy), definitions_url: s.source(Name::DefinitionsUrl), history_days: s.source(Name::HistoryDays) },
+        sources: SettingSources { deadline_seconds: s.source(Name::DeadlineSeconds), certificate_validation: s.source(Name::CertificateValidation), listen: s.source(Name::Listen), url_base: s.source(Name::UrlBase), global_proxy: s.source(Name::GlobalProxy), definitions_url: s.source(Name::DefinitionsUrl), history_days: s.source(Name::HistoryDays), log_level: s.source(Name::LogLevel) },
         listen_in_use: sys.listen.to_string(),
         url_base_in_use: call.state.url_base.clone(),
         global_proxy: v.global_proxy.as_ref().map(|g| {
@@ -144,6 +150,7 @@ fn view(call: &Call) -> Settings {
         }),
         definitions_url: v.definitions_url.clone(),
         history_days: v.history_days,
+        log_level: v.log_level,
     }
 }
 
@@ -176,9 +183,12 @@ async fn apply(call: &Call, changes: Vec<(Name, Option<String>)>) -> Result<(), 
     };
     let rows: Vec<(&'static str, Option<String>)> = changes.iter().map(|(n, v)| (n.key(), v.clone())).collect();
     if let Err(e) = store.call(move |c| crate::store::settings::save(c, &rows)).await {
-        eprintln!("dredgr: settings in the store: {e}");
+        crate::log!(Error, "settings in the store: {e}");
         return Err(Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store refused the work; dredgr's log says why. Nothing was changed."));
     }
+    // Names only: the global proxy's text holds its password.
+    let names: Vec<&str> = changes.iter().filter(|(_, v)| v.is_some()).map(|(n, _)| n.key()).collect();
+    let reset: Vec<&str> = changes.iter().filter(|(_, v)| v.is_none()).map(|(n, _)| n.key()).collect();
     let sys = &call.state.system;
     let mut s = sys.settings.lock().expect("settings lock");
     for (name, value) in changes {
@@ -190,7 +200,14 @@ async fn apply(call: &Call, changes: Vec<(Name, Option<String>)>) -> Result<(), 
     call.state.deadline.set(s.values.deadline());
     sys.validation.set(s.values.certificate_validation);
     sys.global_proxy.set(s.values.global_proxy.clone());
+    crate::log::set_level(s.values.log_level);
     drop(s);
+    if !names.is_empty() {
+        crate::log!(Info, "settings changed through the API: {}", names.join(", "));
+    }
+    if !reset.is_empty() {
+        crate::log!(Info, "settings back to their defaults through the API: {}", reset.join(", "));
+    }
     super::proxies::forget_unused(sys);
     // A new source is asked at once (an unchanged one keeps its schedule).
     sys.definitions.wake();
@@ -217,6 +234,7 @@ pub(super) async fn update_settings(call: Call, input: SettingsInput) -> Result<
         (Name::GlobalProxy, global),
         (Name::DefinitionsUrl, input.definitions_url),
         (Name::HistoryDays, input.history_days.map(|d| d.to_string())),
+        (Name::LogLevel, input.log_level.map(|l| l.word().to_string())),
     ];
     let given: Vec<(Name, String)> = given.into_iter().filter_map(|(n, v)| v.map(|v| (n, v))).collect();
     let mut changes = Vec::with_capacity(given.len());

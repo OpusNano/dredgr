@@ -66,7 +66,14 @@ pub async fn serve_connection(state: Arc<State>, stream: tokio::net::TcpStream, 
         async move {
             // Counted for the idle sweep's trim (`alloc::Trim`, D-211).
             let _busy = crate::alloc::Busy::begin();
-            Ok::<_, std::convert::Infallible>(handle(state, req).await)
+            // At `debug`, each request with its status and time to the answer's head (D-260);
+            // the path only: a query string can hold the API key.
+            let seen = crate::log::enabled(crate::log::Level::Debug).then(|| (req.method().clone(), req.uri().path().to_string(), std::time::Instant::now()));
+            let answer = handle(state, req).await;
+            if let Some((method, path, t0)) = seen {
+                crate::log!(Debug, "{method} {path}: {} in {:.1} ms", answer.status().as_u16(), t0.elapsed().as_secs_f64() * 1000.0);
+            }
+            Ok::<_, std::convert::Infallible>(answer)
         }
     });
     let _ = hyper::server::conn::http1::Builder::new()
@@ -687,7 +694,7 @@ fn failure_answer(state: &State, ix: &Indexer, f: &crate::indexer::Failure) -> A
     if f.unsupported {
         return error_doc(StatusCode::OK, 900, &message);
     }
-    eprintln!("dredgr: indexer {} ({}): search failed: {message} ({})", ix.id, ix.name, ix.redact(&ix.history()));
+    crate::log!(Warn, "indexer {} ({}): search failed: {message} ({})", ix.id, ix.name, ix.redact(&ix.history()));
     match ix.disabled(state.now_ms()) {
         Some((left, until)) => disabled(state, left, until),
         None => error_doc(StatusCode::OK, 900, &message),
@@ -824,7 +831,7 @@ fn grab_failed(state: &State, ix: &Indexer, f: &crate::indexer::Failure) -> (Ans
     if f.unsupported {
         return (error_doc(StatusCode::NOT_IMPLEMENTED, 900, &message), false);
     }
-    eprintln!("dredgr: indexer {} ({}): grab failed: {message}", ix.id, ix.name);
+    crate::log!(Warn, "indexer {} ({}): grab failed: {message}", ix.id, ix.name);
     if f.local {
         return match ix.disabled(state.now_ms()) {
             Some((left, until)) => (disabled(state, left, until), false),

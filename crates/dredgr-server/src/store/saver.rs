@@ -149,30 +149,30 @@ impl Saver {
         if !batch.sessions.is_empty() {
             let sessions: Vec<(u32, [u8; 32], Cookies)> = batch.sessions.into_iter().map(|(id, (c, k))| (id, c, k)).collect();
             if let Err(e) = sessions::write(conn, &sessions, now) {
-                eprintln!("dredgr: saving {} session(s): {e}", sessions.len());
+                crate::log!(Error, "saving {} session(s): {e}", sessions.len());
             }
         }
         if !batch.statuses.is_empty() {
             let statuses: Vec<(u32, Backoff)> = batch.statuses.into_iter().collect();
             if let Err(e) = status::write(conn, &statuses) {
-                eprintln!("dredgr: saving {} indexer status(es): {e}", statuses.len());
+                crate::log!(Error, "saving {} indexer status(es): {e}", statuses.len());
             }
         }
         if !batch.uses.is_empty()
             && let Err(e) = uses::write(conn, &batch.uses, now)
         {
-            eprintln!("dredgr: saving {} indexer use(s): {e}", batch.uses.len());
+            crate::log!(Error, "saving {} indexer use(s): {e}", batch.uses.len());
         }
         // Counted whether or not the write below works: they happened.
         self.metrics.add(&batch.history);
         if batch.history_dropped > 0 {
             self.metrics.add_dropped(batch.history_dropped);
-            eprintln!("dredgr: {} history entr(ies) not saved: the store fell behind", batch.history_dropped);
+            crate::log!(Warn, "{} history entr(ies) not saved: the store fell behind", batch.history_dropped);
         }
         if !batch.history.is_empty()
             && let Err(e) = history::write(conn, &batch.history)
         {
-            eprintln!("dredgr: saving {} history entr(ies): {e}", batch.history.len());
+            crate::log!(Error, "saving {} history entr(ies): {e}", batch.history.len());
         }
     }
 }

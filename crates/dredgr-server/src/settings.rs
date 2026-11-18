@@ -25,10 +25,11 @@ pub enum Name {
     GlobalProxy,
     DefinitionsUrl,
     HistoryDays,
+    LogLevel,
 }
 
 impl Name {
-    pub const ALL: [Name; 7] = [Name::DeadlineSeconds, Name::CertificateValidation, Name::Listen, Name::UrlBase, Name::GlobalProxy, Name::DefinitionsUrl, Name::HistoryDays];
+    pub const ALL: [Name; 8] = [Name::DeadlineSeconds, Name::CertificateValidation, Name::Listen, Name::UrlBase, Name::GlobalProxy, Name::DefinitionsUrl, Name::HistoryDays, Name::LogLevel];
 
     /// The name in the API and the store.
     pub fn key(self) -> &'static str {
@@ -40,6 +41,7 @@ impl Name {
             Name::GlobalProxy => "globalProxy",
             Name::DefinitionsUrl => "definitionsUrl",
             Name::HistoryDays => "historyDays",
+            Name::LogLevel => "logLevel",
         }
     }
 
@@ -53,6 +55,7 @@ impl Name {
             Name::GlobalProxy => "global_proxy",
             Name::DefinitionsUrl => "definitions_url",
             Name::HistoryDays => "history_days",
+            Name::LogLevel => "log_level",
         }
     }
 
@@ -62,7 +65,7 @@ impl Name {
 
     /// Whether a change takes effect at once; otherwise at the next start.
     pub fn live(self) -> bool {
-        matches!(self, Name::DeadlineSeconds | Name::CertificateValidation | Name::GlobalProxy | Name::DefinitionsUrl | Name::HistoryDays)
+        matches!(self, Name::DeadlineSeconds | Name::CertificateValidation | Name::GlobalProxy | Name::DefinitionsUrl | Name::HistoryDays | Name::LogLevel)
     }
 
     /// `value` (this setting's text) as a report may show it: the global proxy's password
@@ -125,11 +128,13 @@ pub struct Values {
     /// How many days of history are kept (HI-a1, D-257): Prowlarr's 30 by default (observed,
     /// its `historyCleanupDays`); 0 keeps everything.
     pub history_days: u32,
+    /// How much is logged (OP-a2, D-260): `info` by default.
+    pub log_level: crate::log::Level,
 }
 
 impl Default for Values {
     fn default() -> Values {
-        Values { deadline_s: 95, certificate_validation: Validation::Enabled, listen: SocketAddr::from(([127, 0, 0, 1], 9696)), url_base: String::new(), global_proxy: None, definitions_url: crate::upstream::DEFAULT_URL.to_string(), history_days: 30 }
+        Values { deadline_s: 95, certificate_validation: Validation::Enabled, listen: SocketAddr::from(([127, 0, 0, 1], 9696)), url_base: String::new(), global_proxy: None, definitions_url: crate::upstream::DEFAULT_URL.to_string(), history_days: 30, log_level: crate::log::Level::Info }
     }
 }
 
@@ -165,6 +170,7 @@ impl Values {
                 }
                 self.history_days = d;
             }
+            Name::LogLevel => self.log_level = crate::log::Level::from_word(text).ok_or_else(|| format!("{text:?} is not error, warn, info or debug"))?,
         }
         Ok(())
     }
@@ -179,6 +185,7 @@ impl Values {
             Name::GlobalProxy => self.global_proxy.as_ref().map_or_else(String::new, crate::proxy::Global::text),
             Name::DefinitionsUrl => self.definitions_url.clone(),
             Name::HistoryDays => self.history_days.to_string(),
+            Name::LogLevel => self.log_level.word().to_string(),
         }
     }
 
@@ -291,9 +298,9 @@ mod tests {
         let file = vec![(Name::DeadlineSeconds, "30".to_string())];
         let stored = texts(&[("deadlineSeconds", "60"), ("urlBase", "/x"), ("certificateValidation", "disabled")]);
         let s = Settings::resolve(&file, &stored).expect("resolves");
-        assert_eq!(s.values, Values { deadline_s: 30, certificate_validation: Validation::Disabled, listen: "127.0.0.1:9696".parse().unwrap(), url_base: "/x".into(), global_proxy: None, definitions_url: crate::upstream::DEFAULT_URL.into(), history_days: 30 });
+        assert_eq!(s.values, Values { deadline_s: 30, certificate_validation: Validation::Disabled, listen: "127.0.0.1:9696".parse().unwrap(), url_base: "/x".into(), global_proxy: None, definitions_url: crate::upstream::DEFAULT_URL.into(), history_days: 30, log_level: crate::log::Level::Info });
         let sources: Vec<Source> = Name::ALL.iter().map(|&n| s.source(n)).collect();
-        assert_eq!(sources, [Source::File, Source::Api, Source::Default, Source::Api, Source::Default, Source::Default, Source::Default]);
+        assert_eq!(sources, [Source::File, Source::Api, Source::Default, Source::Api, Source::Default, Source::Default, Source::Default, Source::Default]);
         // A stored value the file overrides is not even read.
         let s = Settings::resolve(&file, &texts(&[("deadlineSeconds", "nonsense")])).expect("the file's");
         assert_eq!(s.values.deadline_s, 30);
@@ -321,6 +328,8 @@ mod tests {
             (Name::GlobalProxy, r#"{"kind":"http","host":"proxy.lan","port":3128}"#, r#"{"kind":"http","host":"proxy.lan","port":3128,"bypass":[],"bypass_local":true}"#),
             (Name::GlobalProxy, r#"{"kind":"socks5","host":"::1","port":1080,"username":"u","password":"p","bypass":["*.example.org","192.168.1.*"],"bypass_local":false}"#, r#"{"kind":"socks5","host":"::1","port":1080,"username":"u","password":"p","bypass":["*.example.org","192.168.1.*"],"bypass_local":false}"#),
             (Name::GlobalProxy, "", ""),
+            (Name::LogLevel, "warn", "warn"),
+            (Name::LogLevel, "Trace", "debug"),
             (Name::DefinitionsUrl, "https://indexers.prowlarr.com/master/12/package.zip", "https://indexers.prowlarr.com/master/12/package.zip"),
             (Name::DefinitionsUrl, "http://127.0.0.1:8080/defs.zip?x=1", "http://127.0.0.1:8080/defs.zip?x=1"),
             (Name::DefinitionsUrl, "", ""),
@@ -365,6 +374,8 @@ mod tests {
             (Name::DefinitionsUrl, "https:///p.zip"),
             (Name::DefinitionsUrl, "https://a/p q.zip"),
             (Name::DefinitionsUrl, "https://a/p.zip\n"),
+            (Name::LogLevel, "verbose"),
+            (Name::LogLevel, ""),
         ] {
             assert!(v.set(name, text).is_err(), "{name:?} {text:?} taken");
         }

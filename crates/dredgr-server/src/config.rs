@@ -61,6 +61,10 @@ pub struct ServiceConfig {
     /// out: the default, or the one set through the API.
     #[serde(default)]
     pub history_days: Option<u32>,
+    /// How much is logged (OP-a2, D-260): `error`, `warn`, `info` (the default) or `debug`.
+    /// Left out: the default, or the one set through the API.
+    #[serde(default)]
+    pub log_level: Option<String>,
 }
 
 /// A proxy the config file lists. The API's proxies are bound by tags; the file's indexers
@@ -409,6 +413,7 @@ impl std::fmt::Debug for ServiceConfig {
             .field("global_proxy", &self.global_proxy.as_ref().map(|_| SET))
             .field("definitions_url", &self.definitions_url)
             .field("history_days", &self.history_days)
+            .field("log_level", &self.log_level)
             .finish()
     }
 }
@@ -523,6 +528,7 @@ impl ServiceConfig {
         out.extend(self.global_proxy.as_ref().map(|g| (Name::GlobalProxy, g.to_string())));
         out.extend(self.definitions_url.clone().map(|u| (Name::DefinitionsUrl, u)));
         out.extend(self.history_days.map(|d| (Name::HistoryDays, d.to_string())));
+        out.extend(self.log_level.clone().map(|l| (Name::LogLevel, l)));
         out
     }
 
