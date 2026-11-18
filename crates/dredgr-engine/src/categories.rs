@@ -222,6 +222,18 @@ impl CategoryMap {
         }
     }
 
+    /// The categories of a native tracker's release whose site category is named `desc`: every
+    /// mapping of that name (without regard to case, as [`Self::add_desc_categories`]), its
+    /// standard category then its custom one, repeats kept, as Prowlarr writes them for its own
+    /// trackers (observed FileList `rows`: `RO Dubbed`, mapped to 2010 and 5020, gave 2010,
+    /// 100028, 5020, 100028).
+    pub fn desc_categories_repeated(&self, desc: &str, out: &mut Vec<u32>) {
+        for m in self.mappings.iter().filter(|m| m.desc.as_deref().is_some_and(|d| eq_ignore_case(d, desc))) {
+            out.push(m.standard);
+            out.extend(m.custom);
+        }
+    }
+
     /// The categories of a release whose `categorydesc` is `desc`: of the mapping (or mappings)
     /// with that description only, its standard category then its custom one, not every mapping
     /// of the same tracker id (observed 2026-11-14, `cargo xtask corpus`, L3: nethd's `Movie` and

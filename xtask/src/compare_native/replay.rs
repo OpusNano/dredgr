@@ -53,6 +53,11 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("hdbits", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED hdbits-negative-count: dredgr writes a negative count as 0"),
     ("beyondhd", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED beyondhd-negative-count: dredgr writes a negative count as 0"),
     ("beyondhd", "times-neg", "times-neg", &["attr:grabs"], "EXPLAINED beyondhd-negative-count: dredgr writes a negative count as 0"),
+    ("filelist", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED filelist-negative-values: dredgr writes a negative count as 0"),
+    ("filelist", "imdb-neg", "imdb-neg", &["attr:imdb", "order"], "EXPLAINED filelist-negative-values: dredgr writes no negative IMDb id"),
+    ("filelist", "files-big", "files-big", &["attr:files"], "EXPLAINED filelist-big-counts: dredgr writes the site's count above 2^31"),
+    ("filelist", "times-big", "times-big", &["attr:grabs"], "EXPLAINED filelist-big-counts: dredgr writes the site's count above 2^31"),
+    ("filelist", "leechers-sum", "leechers-sum", &["attr:peers"], "EXPLAINED filelist-big-counts: dredgr writes the sum above 2^31"),
 ];
 
 /// Groups whose searches differ from Prowlarr's on purpose: (tracker, group, why). dredgr
@@ -178,7 +183,7 @@ fn their_retry_after(s: &Value) -> Option<i64> {
 /// (EXPLAINED `native-5xx-asked-again`).
 ///
 /// A search's body is part of it (BroadcasTheNet's JSON-RPC calls all go to `POST /`), the
-/// call's `id`, new for every call on both sides, left out.
+/// call's `id`, new for every call on both sides, left out; Basic credentials (FileList's) kept with it.
 fn searches<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, Option<&'a str>, u16, &'a str)>, login: &str, prowlarr: bool) -> Vec<String> {
     let is_login = |method: &str, uri: &str| method == "POST" && uri.trim_start_matches('/') == login;
     let all: Vec<_> = upstream.collect();
@@ -192,7 +197,9 @@ fn searches<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, Option<&'a str
         }
         let times = if prowlarr && was_after && status >= 500 && method == "GET" { 1 + dredgr_server::transport::RETRIES_5XX } else { 1 };
         let body = if body.is_empty() { String::new() } else { format!(" {}", without_call_id(body)) };
-        out.extend((0..times).map(|_| format!("{method} {uri}{body}")));
+        // Basic credentials are the tracker's protocol and the same on both sides (FileList's).
+        let basic = auth.filter(|a| a.starts_with("Basic ")).map_or(String::new(), |a| format!(" [{a}]"));
+        out.extend((0..times).map(|_| format!("{method} {uri}{basic}{body}")));
     }
     out
 }
@@ -543,7 +550,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         let login_path = match t.name {
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
             // No login: a path no request has.
-            "ptp" | "btn" | "hdbits" | "beyondhd" => "-",
+            "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" => "-",
             other => panic!("{other}: its login path"),
         };
         let table = phase.groups(t);

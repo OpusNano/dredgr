@@ -895,7 +895,7 @@ mod tests {
                 indexer(2, "Mirror", "AvistaZ", json!({"baseUrl": "https://avistaz.example/", "username": "me", "password": "pw", "pid": "p1d", "freeleechOnly": null, "vipExpiration": "2027-01-01"})),
                 indexer(3, "NoPid", "AvistaZ", json!({"username": "me", "password": "pw", "pid": null})),
                 indexer(4, "Odd", "AvistaZ", json!({"username": "me", "password": "pw", "pid": "p1d", "freeleechOnly": "yes"})),
-                indexer(5, "FileList", "FileList", json!({"username": "me", "passkey": "pk"})),
+                indexer(5, "IPT", "IPTorrents", json!({"cookie": "c"})),
                 // As Prowlarr stores it (`apiUser`, where its schema says `aPIUser`; golden
                 // `native/ptp.json`, `stored_settings`).
                 indexer(6, "PTP", "PassThePopcorn", json!({"apiUser": "me", "apiKey": "k3y", "freeleechOnly": false, "goldenPopcornOnly": true, "baseSettings": {"queryLimit": 150, "limitsUnit": 1}})),
@@ -911,13 +911,16 @@ mod tests {
                 // the 32 characters its validator wants, and one of 31.
                 indexer(10, "BHD", "BeyondHD", json!({"apiKey": "k".repeat(32), "rssKey": "r".repeat(32), "freeleechOnly": true, "limitedOnly": false, "refundOnly": false, "rewindOnly": false, "searchTypes": [8, 0]})),
                 indexer(11, "BHD2", "BeyondHD", json!({"apiKey": "k".repeat(31), "rssKey": "r".repeat(32)})),
+                // As Prowlarr stores it (golden `native/filelist.json`, `stored_settings`), with
+                // its query limit (150 an hour, Prowlarr's default for it).
+                indexer(12, "FL", "FileList", json!({"username": "me", "passkey": "pk", "freeleechOnly": false, "baseSettings": {"queryLimit": 150, "limitsUnit": 1}})),
             ],
             apps: vec![PApp { id: 1, name: "Sonarr".into(), implementation: "Sonarr".into(), config_contract: String::new(), settings: json!({"baseUrl": "http://sonarr:8989", "apiKey": "sk", "syncCategories": [5000]}), sync_level: 2, tags: vec![] }],
             mappings: vec![Mapping { indexer_id: 1, app_id: 1, remote_indexer_id: 40, remote_indexer_name: None }],
             ..backup()
         };
         let p = plan(&backup, |_| None, 100_000);
-        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 6, 7, 8, 9, 10]);
+        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 6, 7, 8, 9, 10, 12]);
         let az = &p.indexers[0];
         assert_eq!((az.native.as_deref(), az.base_url.as_str(), az.definition.as_deref()), (Some("avistaz"), "https://avistaz.to/", None));
         assert_eq!(az.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("pid".into(), "p1d".into()), ("freeleechOnly".into(), "true".into())]);
@@ -936,7 +939,7 @@ mod tests {
         let read = native_settings(&json!({"username": "me", "password": ["secretpart"], "pid": 7}), spec, &mut changes);
         assert_eq!(read.iter().map(|s| (s.name.as_str(), s.value.as_deref())).collect::<Vec<_>>(), [("pid", Some("7")), ("username", Some("me"))]);
         assert_eq!(changes, ["setting \"password\": a value is not what it takes: left unset"]);
-        assert!(notes_of(&p, "indexer 5 (FileList)")[0].1.contains("dredgr has none for it yet"));
+        assert!(notes_of(&p, "indexer 5 (IPT)")[0].1.contains("dredgr has none for it yet"));
         let ptp = &p.indexers[3];
         assert_eq!((ptp.native.as_deref(), ptp.base_url.as_str()), (Some("ptp"), "https://passthepopcorn.me/"));
         assert_eq!(ptp.settings, [("apiUser".to_string(), "me".to_string()), ("apiKey".into(), "k3y".into()), ("freeleechOnly".into(), "false".into()), ("goldenPopcornOnly".into(), "true".into())]);
@@ -959,6 +962,11 @@ mod tests {
         assert!(bhd.settings.iter().any(|(k, v)| k == "searchTypes" && v == "8,0"), "{:?}", bhd.settings);
         assert!(notes_of(&p, "indexer 10 (BHD)").is_empty(), "{:?}", p.notes);
         assert_eq!(notes_of(&p, "indexer 11 (BHD2)"), [(Outcome::NotImported, "settings: BeyondHD: setting apiKey must be 32 characters long, not 31.")]);
+        let fl = &p.indexers[8];
+        assert_eq!((fl.id, fl.native.as_deref(), fl.base_url.as_str()), (12, Some("filelist"), "https://filelist.io/"));
+        assert_eq!(fl.settings, [("username".to_string(), "me".to_string()), ("passkey".into(), "pk".into()), ("freeleechOnly".into(), "false".into())]);
+        assert_eq!((fl.options.query_limit, fl.options.limits_unit), (Some(150), crate::config::LimitsUnit::Hour));
+        assert!(notes_of(&p, "indexer 12 (FL)").is_empty(), "{:?}", p.notes);
     }
 
     fn proxy(id: u32, name: &str, implementation: &str, settings: Value, tags: Vec<u32>) -> super::super::Proxy {

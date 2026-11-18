@@ -29,9 +29,11 @@ use dredgr_engine::search::{Query, Response, Run, Step};
 pub mod avistaz;
 pub mod beyondhd;
 pub mod btn;
+pub mod filelist;
 pub mod hdbits;
 mod lenient;
 pub mod ptp;
+mod strict;
 pub mod term;
 
 /// What kind of value a setting takes.
@@ -102,7 +104,7 @@ pub struct Spec {
 }
 
 /// Every native tracker, in the v1 batch's order (D-158 (4)).
-pub const TRACKERS: &[&Spec] = &[&avistaz::AVISTAZ.spec, &avistaz::CINEMAZ.spec, &avistaz::PRIVATEHD.spec, &avistaz::EXOTICAZ.spec, &avistaz::ANIMEZ.spec, &ptp::SPEC, &btn::SPEC, &hdbits::SPEC, &beyondhd::SPEC];
+pub const TRACKERS: &[&Spec] = &[&avistaz::AVISTAZ.spec, &avistaz::CINEMAZ.spec, &avistaz::PRIVATEHD.spec, &avistaz::EXOTICAZ.spec, &avistaz::ANIMEZ.spec, &ptp::SPEC, &btn::SPEC, &hdbits::SPEC, &beyondhd::SPEC, &filelist::SPEC];
 
 /// The tracker of that id.
 pub fn spec(id: &str) -> Option<&'static Spec> {
@@ -122,6 +124,8 @@ pub enum Native {
     HdBits(hdbits::HdBits),
     /// BeyondHD.
     BeyondHd(beyondhd::BeyondHd),
+    /// FileList.
+    FileList(filelist::FileList),
 }
 
 impl Native {
@@ -180,6 +184,9 @@ impl Native {
         if spec.id == beyondhd::SPEC.id {
             return Ok(Native::BeyondHd(beyondhd::BeyondHd::new(base, get)));
         }
+        if spec.id == filelist::SPEC.id {
+            return Ok(Native::FileList(filelist::FileList::new(base, get)));
+        }
         match avistaz::MEMBERS.iter().find(|m| m.spec.id == spec.id) {
             Some(member) => Ok(Native::AvistaZ(avistaz::AvistaZ::new(member, base, get))),
             None => unreachable!("every tracker of TRACKERS is built here"),
@@ -193,6 +200,7 @@ impl Native {
             Native::Btn(_) => &btn::SPEC,
             Native::HdBits(_) => &hdbits::SPEC,
             Native::BeyondHd(_) => &beyondhd::SPEC,
+            Native::FileList(_) => &filelist::SPEC,
         }
     }
 
@@ -204,6 +212,7 @@ impl Native {
             Native::Btn(t) => &t.caps,
             Native::HdBits(t) => &t.caps,
             Native::BeyondHd(t) => &t.caps,
+            Native::FileList(t) => &t.caps,
         }
     }
 
@@ -216,6 +225,7 @@ impl Native {
             Native::Btn(_) => btn::SPACING,
             Native::HdBits(_) => hdbits::SPACING,
             Native::BeyondHd(_) => beyondhd::SPACING,
+            Native::FileList(_) => filelist::SPACING,
         }
     }
 
@@ -227,6 +237,7 @@ impl Native {
             Native::Btn(t) => &t.base,
             Native::HdBits(t) => &t.base,
             Native::BeyondHd(t) => &t.base,
+            Native::FileList(t) => &t.base,
         }
     }
 
@@ -238,6 +249,7 @@ impl Native {
             Native::Btn(t) => t.secrets(),
             Native::HdBits(t) => t.secrets(),
             Native::BeyondHd(t) => t.secrets(),
+            Native::FileList(t) => t.secrets(),
         }
     }
 
@@ -249,6 +261,7 @@ impl Native {
             Native::Btn(t) => NativeRun(Inner::Btn(t.search(query), session)),
             Native::HdBits(t) => NativeRun(Inner::HdBits(t.search(query, clock), session)),
             Native::BeyondHd(t) => NativeRun(Inner::BeyondHd(t.search(query), session)),
+            Native::FileList(t) => NativeRun(Inner::FileList(t.search(query), session)),
         }
     }
 
@@ -267,6 +280,8 @@ impl Native {
             // Files at the torrent's `download_url`, the RSS key in it (observed `rows`: no
             // header).
             Native::BeyondHd(_) => None,
+            // Files at `download.php`, the passkey in the link (observed `rows`: no header).
+            Native::FileList(_) => None,
         }
     }
 }
@@ -286,6 +301,8 @@ pub(crate) enum Inner<'a> {
     HdBits(hdbits::SearchRun<'a>, &'a mut Session),
     /// A BeyondHD search (no login).
     BeyondHd(beyondhd::SearchRun<'a>, &'a mut Session),
+    /// A FileList search (no login).
+    FileList(filelist::SearchRun<'a>, &'a mut Session),
 }
 
 impl NativeRun<'_> {
@@ -297,6 +314,7 @@ impl NativeRun<'_> {
             Inner::Btn(..) => "BroadcasTheNet",
             Inner::HdBits(..) => "HDBits",
             Inner::BeyondHd(..) => "BeyondHD",
+            Inner::FileList(..) => "FileList.io",
         }
     }
 }
@@ -317,6 +335,7 @@ macro_rules! each {
             Inner::Btn($r, _) => $call,
             Inner::HdBits($r, _) => $call,
             Inner::BeyondHd($r, _) => $call,
+            Inner::FileList($r, _) => $call,
         }
     };
 }
@@ -332,28 +351,28 @@ impl Run for NativeRun<'_> {
         match &self.0 {
             Inner::AvistaZ(r) => r.login_due(),
             Inner::AvistaZGrab(r) => r.login_due(),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) => false,
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) => false,
         }
     }
     fn logging_in(&self) -> bool {
         match &self.0 {
             Inner::AvistaZ(r) => r.logging_in(),
             Inner::AvistaZGrab(r) => r.logging_in(),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) => false,
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) => false,
         }
     }
     fn adopt_session(&mut self, session: Session) {
         match &mut self.0 {
             Inner::AvistaZ(r) => r.adopt_session(session),
             Inner::AvistaZGrab(r) => r.adopt_session(session),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) => panic!("{}: no login to adopt", self.name()),
         }
     }
     fn session(&self) -> &Session {
         match &self.0 {
             Inner::AvistaZ(r) => r.session(),
             Inner::AvistaZGrab(r) => r.session(),
-            Inner::Ptp(_, s) | Inner::PtpGrab(_, s) | Inner::Btn(_, s) | Inner::HdBits(_, s) | Inner::BeyondHd(_, s) => s,
+            Inner::Ptp(_, s) | Inner::PtpGrab(_, s) | Inner::Btn(_, s) | Inner::HdBits(_, s) | Inner::BeyondHd(_, s) | Inner::FileList(_, s) => s,
         }
     }
     fn failed(&self) -> bool {

@@ -694,11 +694,11 @@ pub(crate) mod plan_replay {
         let (b, doc, p, _catalogue) = planned();
         let api = &doc["api"];
         let mut diffs = Vec::new();
-        // Indexers: all but FileList (a native tracker dredgr has not yet; PassThePopcorn, 8, is
-        // dredgr's since NT-c1, D-241), each on or off as in Prowlarr: the proxies that carried
+        // Indexers: all (the native trackers FileList, 7, and PassThePopcorn, 8, are dredgr's since
+        // NT-g, D-246, and NT-c1, D-241), each on or off as in Prowlarr: the proxies that carried
         // them are imported (PX-c1, D-225).
         let ids: Vec<u32> = p.indexers.iter().map(|i| i.id).collect();
-        assert_eq!(ids, [1, 2, 3, 4, 5, 6, 8, 9, 10, 11]);
+        assert_eq!(ids, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
         let switched_off: [u32; 0] = [];
         for got in &p.indexers {
             let want = api["indexers"].as_array().unwrap().iter().find(|i| i["id"] == got.id).expect("in the API view");
@@ -879,7 +879,6 @@ pub(crate) mod plan_replay {
             ("config.xml BindAddress", changed),
             ("config.xml LogLevel", not),
             ("indexer 4 (0DayFiles)", changed),
-            ("indexer 7 (FileList)", not),
             ("table DownloadClients", not),
             ("table Notifications", not),
             ("table Users", not),

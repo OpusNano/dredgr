@@ -584,3 +584,17 @@ prowlarr = "writes the negative number (`seeders` -3, peers 1; `grabs` -1; verif
 dredgr = "writes 0 for it; the peers stay the sum the site gives (1 for -3 and 4, as Prowlarr's)"
 reason = "As btn-negative-count and hdbits-negative-count: a count of people or downloads below zero is no count, and dredgr's releases hold counts as unsigned numbers. D-245."
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seeders-neg`, attr:grabs of `times-neg`, the rest equal); dredgr-native beyondhd::tests"
+
+[[difference]]
+what = "filelist-negative-values: a FileList torrent whose seeders the API gives as a negative number, or whose IMDb id reads as one (`tt-5`)"
+prowlarr = "writes the negative numbers (`seeders` -3, peers 1; `imdb` -0000005; verify/golden/.../native/filelist.json: `seeders-neg`, `imdb-neg`)"
+dredgr = "writes 0 seeders (the peers stay the site's sum, 1 as Prowlarr's) and no IMDb id"
+reason = "As beyondhd-negative-count: a count of people below zero is no count, and an IMDb id below zero names no title; an app reading `-0000005` would search for nothing. D-246."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seeders-neg`, attr:imdb and the attributes' order of `imdb-neg`, the rest equal); dredgr-native filelist::tests"
+
+[[difference]]
+what = "filelist-big-counts: a FileList torrent whose files or times completed are above 2,147,483,647 (the API's unsigned numbers), or whose seeders and leechers add up beyond it"
+prowlarr = "casts them to a signed 32-bit number and writes it negative (`files` and `grabs` -1294967296 for 3000000000; peers -2147483631 for 25 and 2147483640; verify/golden/.../native/filelist.json: `files-big`, `times-big`, `leechers-sum`)"
+dredgr = "writes the site's number (3000000000; peers 2147483665)"
+reason = "The site's count is the right answer; a negative count is an overflow in Prowlarr's cast, not a value. Real counts this large do not occur, so the apps see no difference in practice. D-246."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:files of `files-big`, attr:grabs of `times-big`, attr:peers of `leechers-sum`, the rest equal); dredgr-native filelist::tests"
