@@ -27,10 +27,10 @@ use serde_json::Value;
 use crate::{Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "apiUser", label: "API User", kind: SettingKind::Text, help: "The API user of your PassThePopcorn account", required: true },
-    Setting { name: "apiKey", label: "API Key", kind: SettingKind::Password, help: "The API key of your PassThePopcorn account", required: true },
-    Setting { name: "freeleechOnly", label: "Freeleech Only", kind: SettingKind::Checkbox, help: "Search freeleech releases only", required: false },
-    Setting { name: "goldenPopcornOnly", label: "Golden Popcorn only", kind: SettingKind::Checkbox, help: "Search Golden Popcorn releases only (the site's highest quality rules)", required: false },
+    Setting { name: "apiUser", label: "API User", kind: SettingKind::Text, help: "The API user of your PassThePopcorn account", required: true, default: "" },
+    Setting { name: "apiKey", label: "API Key", kind: SettingKind::Password, help: "The API key of your PassThePopcorn account", required: true, default: "" },
+    Setting { name: "freeleechOnly", label: "Freeleech Only", kind: SettingKind::Checkbox, help: "Search freeleech releases only", required: false, default: "false" },
+    Setting { name: "goldenPopcornOnly", label: "Golden Popcorn only", kind: SettingKind::Checkbox, help: "Search Golden Popcorn releases only (the site's highest quality rules)", required: false, default: "false" },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -487,7 +487,7 @@ mod tests {
         format!(r#"{{"TotalResults":"{}","Movies":[{{"GroupId":"9","CategoryId":"1","Year":"2006","ImdbId":"0468492","Tags":["a","b"],"Cover":"https://c/x.jpg"{film_extra},"Torrents":[{}]}}]}}"#, torrents.len(), torrents.join(","))
     }
 
-    fn read_page(t: &Ptp, resp: &Response, requested: &[u32]) -> Result<Vec<(String, u8)>, SearchError> {
+    fn read_page(t: &Ptp, resp: &Response, requested: &[u32]) -> Result<Vec<(String, u16)>, SearchError> {
         let clock = Clock { now: Timestamp(0), zone: &UTC };
         read(&t.caps.map, resp, &clock, requested, t.freeleech, &t.base).map(|r| r.iter().map(|r| (r.title().to_string(), r.tags)).collect())
     }

@@ -40,6 +40,7 @@ mod animez;
 mod avistaz;
 mod btn;
 mod family;
+mod hdbits;
 mod ptp;
 #[cfg(test)]
 mod replay;
@@ -92,7 +93,7 @@ impl Phase {
 }
 
 /// Every tracker the harness records, in the v1 batch's order (D-158 (4)).
-pub const TRACKERS: &[Tracker] = &[avistaz::TRACKER, family::CINEMAZ, family::PRIVATEHD, family::EXOTICAZ, animez::TRACKER, ptp::TRACKER, btn::TRACKER];
+pub const TRACKERS: &[Tracker] = &[avistaz::TRACKER, family::CINEMAZ, family::PRIVATEHD, family::EXOTICAZ, animez::TRACKER, ptp::TRACKER, btn::TRACKER, hdbits::TRACKER];
 
 /// A group of steps on one host and one indexer, run in order.
 #[derive(Serialize)]
@@ -520,8 +521,18 @@ mod tests {
                     dredgr_native::SettingKind::Text => &[("textbox", "userName"), ("textbox", "normal")],
                     dredgr_native::SettingKind::Password => &[("password", "password"), ("textbox", "apiKey")],
                     dredgr_native::SettingKind::Checkbox => &[("checkbox", "normal")],
+                    dredgr_native::SettingKind::MultiSelect(_) => &[("select", "normal")],
                 };
                 assert!(want.iter().any(|(ty, privacy)| f["type"] == *ty && f["privacy"] == *privacy), "{}: {}: {} {}", t.name, s.name, f["type"], f["privacy"]);
+                // A multi-select offers Prowlarr's options; a checkbox defaults as Prowlarr's
+                // (HDBits' `useFilenames` is ticked).
+                if let dredgr_native::SettingKind::MultiSelect(options) = s.kind {
+                    let theirs: Vec<String> = f["selectOptions"].as_array().expect("selectOptions").iter().map(|o| o["value"].to_string()).collect();
+                    assert_eq!(options.iter().map(|(v, _)| (*v).to_string()).collect::<Vec<_>>(), theirs, "{}: {}", t.name, s.name);
+                }
+                if s.kind == dredgr_native::SettingKind::Checkbox {
+                    assert_eq!(s.default, f["value"].to_string(), "{}: {}: the default", t.name, s.name);
+                }
             }
             for f in fields.iter().filter_map(|f| f["name"].as_str()) {
                 assert!(spec.settings.iter().any(|s| s.name.eq_ignore_ascii_case(f)) || f == "baseUrl" || f.starts_with("baseSettings.") || f.starts_with("torrentBaseSettings."), "{}: Prowlarr's field {f} is not one of dredgr's settings", t.name);

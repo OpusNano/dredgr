@@ -41,10 +41,10 @@ use crate::{Setting, SettingKind, Spec, push_pair, term};
 
 /// The settings every member asks for (Prowlarr's `AvistazSettings`).
 const SETTINGS: &[Setting] = &[
-    Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username (only member rank and above can use the API on this indexer)", required: true },
-    Setting { name: "password", label: "Password", kind: SettingKind::Password, help: "Site Password", required: true },
-    Setting { name: "pid", label: "PID", kind: SettingKind::Password, help: "PID from My Account or My Profile page", required: true },
-    Setting { name: "freeleechOnly", label: "Freeleech Only", kind: SettingKind::Checkbox, help: "Search freeleech releases only", required: false },
+    Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username (only member rank and above can use the API on this indexer)", required: true, default: "" },
+    Setting { name: "password", label: "Password", kind: SettingKind::Password, help: "Site Password", required: true, default: "" },
+    Setting { name: "pid", label: "PID", kind: SettingKind::Password, help: "PID from My Account or My Profile page", required: true, default: "" },
+    Setting { name: "freeleechOnly", label: "Freeleech Only", kind: SettingKind::Checkbox, help: "Search freeleech releases only", required: false, default: "false" },
 ];
 
 const DECLARED: &[&str] = &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty"];
@@ -318,7 +318,7 @@ impl AvistaZ {
 /// (`season=2024&ep=01/15`). Season 0 is no season. An episode with no season is left out (CinemaZ,
 /// PrivateHD, ExoticaZ: `Running Man`), except where the member has episodes without a season
 /// (`bare`, AvistaZ's `Running Man E323`): `E<ep>` as given.
-fn episode_term(q: &Query, bare: bool) -> String {
+pub(crate) fn episode_term(q: &Query, bare: bool) -> String {
     let season = q.season.as_deref().map(str::trim).filter(|s| !s.is_empty()).and_then(|s| s.parse::<u32>().ok());
     let ep = q.ep.as_deref().map(str::trim).filter(|s| !s.is_empty());
     match (season, ep) {

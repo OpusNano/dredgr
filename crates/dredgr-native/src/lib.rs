@@ -28,6 +28,8 @@ use dredgr_engine::search::{Query, Response, Run, Step};
 
 pub mod avistaz;
 pub mod btn;
+pub mod hdbits;
+mod lenient;
 pub mod ptp;
 pub mod term;
 
@@ -39,6 +41,9 @@ pub enum SettingKind {
     Password,
     /// `true` or `false`.
     Checkbox,
+    /// Any of these options, `(value, label)`, written as values joined by commas (HDBits'
+    /// codecs, NT-e); none chosen is no filter.
+    MultiSelect(&'static [(&'static str, &'static str)]),
 }
 
 /// A setting a native tracker asks for, as its schema lists it.
@@ -50,6 +55,9 @@ pub struct Setting {
     pub help: &'static str,
     /// The add is refused without a value (one of spaces only counts as none).
     pub required: bool,
+    /// The value an indexer that does not set it has, as text (`false`, `true` for a checkbox);
+    /// empty for none.
+    pub default: &'static str,
 }
 
 impl Setting {
@@ -90,7 +98,7 @@ pub struct Spec {
 }
 
 /// Every native tracker, in the v1 batch's order (D-158 (4)).
-pub const TRACKERS: &[&Spec] = &[&avistaz::AVISTAZ.spec, &avistaz::CINEMAZ.spec, &avistaz::PRIVATEHD.spec, &avistaz::EXOTICAZ.spec, &avistaz::ANIMEZ.spec, &ptp::SPEC, &btn::SPEC];
+pub const TRACKERS: &[&Spec] = &[&avistaz::AVISTAZ.spec, &avistaz::CINEMAZ.spec, &avistaz::PRIVATEHD.spec, &avistaz::EXOTICAZ.spec, &avistaz::ANIMEZ.spec, &ptp::SPEC, &btn::SPEC, &hdbits::SPEC];
 
 /// The tracker of that id.
 pub fn spec(id: &str) -> Option<&'static Spec> {
@@ -106,6 +114,8 @@ pub enum Native {
     Ptp(ptp::Ptp),
     /// BroadcasTheNet.
     Btn(btn::Btn),
+    /// HDBits.
+    HdBits(hdbits::HdBits),
 }
 
 impl Native {
@@ -119,6 +129,13 @@ impl Native {
         }
         if let Some((k, v)) = settings.iter().find(|(k, v)| spec.settings.iter().any(|s| s.name == k && s.kind == SettingKind::Checkbox) && v != "true" && v != "false") {
             return Err(format!("{}: setting {k} is a checkbox: true or false, not {v:?}", spec.name));
+        }
+        for (k, v) in settings {
+            if let Some(SettingKind::MultiSelect(options)) = spec.settings.iter().find(|s| s.name == k).map(|s| s.kind)
+                && !multi_values(v).all(|x| options.iter().any(|(o, _)| *o == x))
+            {
+                return Err(format!("{}: setting {k} takes options among {} joined by commas, not {v:?}", spec.name, options.iter().map(|(o, _)| *o).collect::<Vec<_>>().join(", ")));
+            }
         }
         let missing: Vec<&str> = spec.settings.iter().filter(|s| s.required && settings.iter().find(|(k, _)| k == s.name).is_none_or(|(_, v)| v.trim().is_empty())).map(|s| s.name).collect();
         match missing[..] {
@@ -141,6 +158,9 @@ impl Native {
         if spec.id == btn::SPEC.id {
             return Ok(Native::Btn(btn::Btn::new(base, get)));
         }
+        if spec.id == hdbits::SPEC.id {
+            return Ok(Native::HdBits(hdbits::HdBits::new(base, get)));
+        }
         match avistaz::MEMBERS.iter().find(|m| m.spec.id == spec.id) {
             Some(member) => Ok(Native::AvistaZ(avistaz::AvistaZ::new(member, base, get))),
             None => unreachable!("every tracker of TRACKERS is built here"),
@@ -152,6 +172,7 @@ impl Native {
             Native::AvistaZ(t) => &t.member.spec,
             Native::Ptp(_) => &ptp::SPEC,
             Native::Btn(_) => &btn::SPEC,
+            Native::HdBits(_) => &hdbits::SPEC,
         }
     }
 
@@ -161,6 +182,7 @@ impl Native {
             Native::AvistaZ(t) => &t.caps,
             Native::Ptp(t) => &t.caps,
             Native::Btn(t) => &t.caps,
+            Native::HdBits(t) => &t.caps,
         }
     }
 
@@ -171,6 +193,7 @@ impl Native {
             Native::AvistaZ(_) => avistaz::SPACING,
             Native::Ptp(_) => ptp::SPACING,
             Native::Btn(_) => btn::SPACING,
+            Native::HdBits(_) => hdbits::SPACING,
         }
     }
 
@@ -180,6 +203,7 @@ impl Native {
             Native::AvistaZ(t) => &t.base,
             Native::Ptp(t) => &t.base,
             Native::Btn(t) => &t.base,
+            Native::HdBits(t) => &t.base,
         }
     }
 
@@ -189,6 +213,7 @@ impl Native {
             Native::AvistaZ(t) => t.secrets(),
             Native::Ptp(t) => t.secrets(),
             Native::Btn(t) => t.secrets(),
+            Native::HdBits(t) => t.secrets(),
         }
     }
 
@@ -198,6 +223,7 @@ impl Native {
             Native::AvistaZ(t) => NativeRun(Inner::AvistaZ(t.search(session, query, clock))),
             Native::Ptp(t) => NativeRun(Inner::Ptp(t.search(query, clock), session)),
             Native::Btn(t) => NativeRun(Inner::Btn(t.search(query), session)),
+            Native::HdBits(t) => NativeRun(Inner::HdBits(t.search(query, clock), session)),
         }
     }
 
@@ -211,6 +237,8 @@ impl Native {
             Native::Ptp(t) => Some(NativeRun(Inner::PtpGrab(t.grab(link), session))),
             // Files at the torrent's link, the passkey in it (observed: no header).
             Native::Btn(_) => None,
+            // Files at the link, the passkey in it (observed `rows`: no header).
+            Native::HdBits(_) => None,
         }
     }
 }
@@ -226,6 +254,25 @@ pub(crate) enum Inner<'a> {
     PtpGrab(ptp::GrabRun<'a>, &'a mut Session),
     /// A BroadcasTheNet search (no login).
     Btn(btn::SearchRun<'a>, &'a mut Session),
+    /// An HDBits search (no login).
+    HdBits(hdbits::SearchRun<'a>, &'a mut Session),
+}
+
+impl NativeRun<'_> {
+    /// The tracker's name, for messages.
+    fn name(&self) -> &'static str {
+        match self.0 {
+            Inner::AvistaZ(_) | Inner::AvistaZGrab(_) => "AvistaZ",
+            Inner::Ptp(..) | Inner::PtpGrab(..) => "PassThePopcorn",
+            Inner::Btn(..) => "BroadcasTheNet",
+            Inner::HdBits(..) => "HDBits",
+        }
+    }
+}
+
+/// A multi-select's values: the text split at commas, empty parts dropped.
+pub fn multi_values(text: &str) -> impl Iterator<Item = &str> {
+    text.split(',').map(str::trim).filter(|x| !x.is_empty())
 }
 
 /// The same call on whichever run it is.
@@ -237,6 +284,7 @@ macro_rules! each {
             Inner::Ptp($r, _) => $call,
             Inner::PtpGrab($r, _) => $call,
             Inner::Btn($r, _) => $call,
+            Inner::HdBits($r, _) => $call,
         }
     };
 }
@@ -252,28 +300,28 @@ impl Run for NativeRun<'_> {
         match &self.0 {
             Inner::AvistaZ(r) => r.login_due(),
             Inner::AvistaZGrab(r) => r.login_due(),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) => false,
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) => false,
         }
     }
     fn logging_in(&self) -> bool {
         match &self.0 {
             Inner::AvistaZ(r) => r.logging_in(),
             Inner::AvistaZGrab(r) => r.logging_in(),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) => false,
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) => false,
         }
     }
     fn adopt_session(&mut self, session: Session) {
         match &mut self.0 {
             Inner::AvistaZ(r) => r.adopt_session(session),
             Inner::AvistaZGrab(r) => r.adopt_session(session),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) => panic!("{}: no login to adopt", if matches!(self.0, Inner::Btn(..)) { "BroadcasTheNet" } else { "PassThePopcorn" }),
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) => panic!("{}: no login to adopt", self.name()),
         }
     }
     fn session(&self) -> &Session {
         match &self.0 {
             Inner::AvistaZ(r) => r.session(),
             Inner::AvistaZGrab(r) => r.session(),
-            Inner::Ptp(_, s) | Inner::PtpGrab(_, s) | Inner::Btn(_, s) => s,
+            Inner::Ptp(_, s) | Inner::PtpGrab(_, s) | Inner::Btn(_, s) | Inner::HdBits(_, s) => s,
         }
     }
     fn failed(&self) -> bool {

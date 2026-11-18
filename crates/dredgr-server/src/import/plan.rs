@@ -628,7 +628,7 @@ fn indexer_input(ix: &super::Indexer, kind: IndexerKind, summary: Option<&Summar
 /// A native tracker's settings from Prowlarr's stored settings (NT-a3), which keeps them by the
 /// names its API's schema shows, the names dredgr's tracker takes
 /// (`compare_native::tests::native_settings_are_prowlarrs_fields`): text as written, a checkbox
-/// `true`/`false`. What is null or missing is left out (a required one then refuses the indexer,
+/// `true`/`false`, a multi-select's list of options joined by commas. What is null or missing is left out (a required one then refuses the indexer,
 /// named); what dredgr's tracker does not take is dropped and reported, except Prowlarr's own
 /// fields every indexer has (`baseUrl`, `baseSettings`, `torrentBaseSettings`), read elsewhere.
 fn native_settings(stored: &Value, spec: &dredgr_native::Spec, changes: &mut Vec<String>) -> Vec<SettingInput> {
@@ -647,6 +647,19 @@ fn native_settings(stored: &Value, spec: &dredgr_native::Spec, changes: &mut Vec
             (SettingKind::Checkbox, Value::Bool(b)) => Some(b.to_string()),
             (SettingKind::Text | SettingKind::Password, Value::String(t)) => Some(t.clone()),
             (SettingKind::Text | SettingKind::Password, Value::Number(n)) => Some(n.to_string()),
+            // A multi-select's values as Prowlarr stores them, a list of numbers (HDBits'
+            // codecs, observed `native/hdbits.json` `filters`): joined by commas, when each is
+            // one of the options.
+            (SettingKind::MultiSelect(options), Value::Array(list)) => {
+                let values: Option<Vec<String>> = list.iter().map(|x| x.as_u64().map(|n| n.to_string()).or_else(|| x.as_str().map(str::to_string)).filter(|x| options.iter().any(|(o, _)| o == x))).collect();
+                match values {
+                    Some(values) => Some(values.join(",")),
+                    None => {
+                        changes.push(format!("setting {name:?}: {v} is not among its options: left unset"));
+                        None
+                    }
+                }
+            }
             (_, other) => {
                 // A secret's value is never written to the report.
                 let shown = if setting.secret() { "a value".to_string() } else { other.to_string() };
@@ -889,13 +902,18 @@ mod tests {
                 // By Prowlarr's implementation name, which is not the name it shows
                 // (`BroadcasTheNet`; golden `native/btn.json`, `schema`).
                 indexer(7, "BTN", "BroadcastheNet", json!({"apiKey": "btnk3y", "baseSettings": {"queryLimit": 150, "limitsUnit": 1}})),
+                // Multi-selects as Prowlarr stores them, lists of numbers (golden
+                // `native/hdbits.json`, `filters`); an empty one; one with a value that is no
+                // option.
+                indexer(8, "HDB", "HDBits", json!({"username": "me", "apiKey": "pk", "codecs": [1, 5], "mediums": [], "origins": [0, 1], "freeleechOnly": false, "useFilenames": true})),
+                indexer(9, "HDB2", "HDBits", json!({"username": "me", "apiKey": "pk", "codecs": [9], "mediums": [3]})),
             ],
             apps: vec![PApp { id: 1, name: "Sonarr".into(), implementation: "Sonarr".into(), config_contract: String::new(), settings: json!({"baseUrl": "http://sonarr:8989", "apiKey": "sk", "syncCategories": [5000]}), sync_level: 2, tags: vec![] }],
             mappings: vec![Mapping { indexer_id: 1, app_id: 1, remote_indexer_id: 40, remote_indexer_name: None }],
             ..backup()
         };
         let p = plan(&backup, |_| None, 100_000);
-        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 6, 7]);
+        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 6, 7, 8, 9]);
         let az = &p.indexers[0];
         assert_eq!((az.native.as_deref(), az.base_url.as_str(), az.definition.as_deref()), (Some("avistaz"), "https://avistaz.to/", None));
         assert_eq!(az.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("pid".into(), "p1d".into()), ("freeleechOnly".into(), "true".into())]);
@@ -923,6 +941,15 @@ mod tests {
         let btn = &p.indexers[4];
         assert_eq!((btn.native.as_deref(), btn.base_url.as_str(), btn.settings.as_slice()), (Some("btn"), "https://api.broadcasthe.net/", &[("apiKey".to_string(), "btnk3y".to_string())][..]));
         assert!(notes_of(&p, "indexer 7 (BTN)").is_empty(), "{:?}", p.notes);
+        let hdb = &p.indexers[5];
+        assert_eq!((hdb.native.as_deref(), hdb.base_url.as_str()), (Some("hdbits"), "https://hdbits.org/"));
+        let mut got = hdb.settings.clone();
+        got.sort();
+        let want: Vec<(String, String)> = [("apiKey", "pk"), ("codecs", "1,5"), ("freeleechOnly", "false"), ("mediums", ""), ("origins", "0,1"), ("useFilenames", "true"), ("username", "me")].iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        assert_eq!(got, want);
+        assert!(notes_of(&p, "indexer 8 (HDB)").is_empty(), "{:?}", p.notes);
+        assert_eq!(notes_of(&p, "indexer 9 (HDB2)"), [(Outcome::Changed, "setting \"codecs\": [9] is not among its options: left unset")]);
+        assert!(p.indexers[6].settings.iter().any(|(k, v)| k == "mediums" && v == "3"));
     }
 
     fn proxy(id: u32, name: &str, implementation: &str, settings: Value, tags: Vec<u32>) -> super::super::Proxy {

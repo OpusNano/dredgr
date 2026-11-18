@@ -39,6 +39,7 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
     ("terms-b", "movie-tmdb-bad", "Prowlarr's API refuses a TMDb id that is not a number (400, every indexer); dredgr's takes it (After v1)"),
     ("terms-b", "tv-tvdb-bad", "Prowlarr's API refuses a TVDb id that is not a number (400, every indexer); dredgr's takes it (After v1)"),
     ("terms-b", "tv-season-text", "Prowlarr's API refuses a season that is not a number (400, every indexer); dredgr's takes it (After v1)"),
+    ("modes-b", "movie-imdb-0", "Prowlarr's API refuses the IMDb id tt0000000 (400, every indexer); dredgr's searches the term (After v1)"),
 ];
 
 /// Searches answered with another status than Prowlarr's on purpose: (tracker, group, case,
@@ -47,7 +48,10 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, &str)] = &[("btn", "downl
 
 /// Searches whose items differ from Prowlarr's in these attributes only, on purpose: (tracker,
 /// group, case, attributes, why). The attributes must differ; the rest is compared.
-const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[("btn", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED btn-negative-count: dredgr writes a negative count as 0")];
+const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
+    ("btn", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED btn-negative-count: dredgr writes a negative count as 0"),
+    ("hdbits", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED hdbits-negative-count: dredgr writes a negative count as 0"),
+];
 
 /// Groups whose searches differ from Prowlarr's on purpose: (tracker, group, why). dredgr
 /// answers each with releases where Prowlarr failed and then held the indexer in back-off.
@@ -216,7 +220,14 @@ fn settings(g: &Group, spec: &dredgr_native::Spec) -> Vec<(String, String)> {
         .iter()
         .map(|(k, v)| {
             let name = spec.settings.iter().find(|s| s.name.eq_ignore_ascii_case(k)).map_or(*k, |s| s.name);
-            (name.to_string(), v.as_str().map_or_else(|| v.to_string(), str::to_string))
+            // A list (a multi-select's options, HDBits' codecs) as dredgr writes it: joined by
+            // commas.
+            let text = match v {
+                Value::String(t) => t.clone(),
+                Value::Array(list) => list.iter().map(|x| x.as_str().map_or_else(|| x.to_string(), str::to_string)).collect::<Vec<_>>().join(","),
+                other => other.to_string(),
+            };
+            (name.to_string(), text)
         })
         .collect()
 }
@@ -530,7 +541,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         let login_path = match t.name {
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
             // No login: a path no request has.
-            "ptp" | "btn" => "-",
+            "ptp" | "btn" | "hdbits" => "-",
             other => panic!("{other}: its login path"),
         };
         let table = phase.groups(t);

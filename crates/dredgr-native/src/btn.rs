@@ -26,9 +26,11 @@ use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 use serde::de::{self, Deserializer, IgnoredAny, MapAccess, Visitor};
 
+use crate::lenient::{Lenient, parse_int32};
+
 use crate::{Setting, SettingKind, Spec};
 
-const SETTINGS: &[Setting] = &[Setting { name: "apiKey", label: "API Key", kind: SettingKind::Password, help: "The API key of your BroadcasTheNet account", required: true }];
+const SETTINGS: &[Setting] = &[Setting { name: "apiKey", label: "API Key", kind: SettingKind::Password, help: "The API key of your BroadcasTheNet account", required: true, default: "" }];
 
 pub const SPEC: Spec = Spec {
     id: "btn",
@@ -169,7 +171,7 @@ impl Btn {
 
 /// A daily show's month and day: the season a year of four digits and the episode `MM/dd`, a
 /// date that exists (Prowlarr's `ParseExact("yyyy MM/dd")`, observed `tv-daily`, `tv-daily-bad`).
-fn daily(season: i32, ep: &str) -> Option<(u32, u32)> {
+pub(crate) fn daily(season: i32, ep: &str) -> Option<(u32, u32)> {
     let (m, d) = ep.split_once('/')?;
     let two = |t: &str| (t.len() == 2 && t.bytes().all(|b| b.is_ascii_digit())).then(|| t.parse::<u32>().ok()).flatten();
     let (m, d) = (two(m)?, two(d)?);
@@ -189,7 +191,7 @@ fn call_id() -> String {
 /// A JSON string as Prowlarr's writer escapes it: `"` and `\`, control characters (`\n`, `\t`
 /// and the like by name, the rest as `\u00XX`), U+0085, U+2028 and U+2029; other characters
 /// as they are.
-fn push_json_string(out: &mut String, s: &str) {
+pub(crate) fn push_json_string(out: &mut String, s: &str) {
     out.push('"');
     for c in s.chars() {
         match c {
@@ -431,17 +433,6 @@ fn contains_ignore_case(hay: &[u8], needle: &[u8]) -> bool {
     hay.windows(needle.len()).any(|w| w.eq_ignore_ascii_case(needle))
 }
 
-/// A whole number as .NET's `int.Parse` reads it (spaces around, a sign).
-fn parse_int32(t: &str) -> Option<i32> {
-    let t = t.trim_matches(|c: char| matches!(c, ' ' | '\t'..='\r'));
-    t.strip_prefix('+').unwrap_or(t).parse::<i32>().ok().filter(|_| !t.starts_with("+-") && !t.starts_with("++"))
-}
-
-fn parse_int64(t: &str) -> Option<i64> {
-    let t = t.trim_matches(|c: char| matches!(c, ' ' | '\t'..='\r'));
-    t.strip_prefix('+').unwrap_or(t).parse::<i64>().ok().filter(|_| !t.starts_with("+-") && !t.starts_with("++"))
-}
-
 /// The JSON-RPC answer: whether `error` is set (not null), and `result`.
 struct Answer {
     error: bool,
@@ -473,94 +464,6 @@ struct Torrent {
     imdb: Option<String>,
     info_hash: Option<String>,
     download_url: Option<String>,
-}
-
-/// A value as Prowlarr's reader converts it: whole numbers from a number (a fraction rounded
-/// half to even, observed `time-float`) or a text (`int.Parse`; empty is none, observed
-/// `seeders-empty`, `group-empty`; anything else fails, `size-text`, `size-float`); texts from a
-/// text or a number (`hash-number`); null is none.
-enum Lenient {
-    None,
-    Int(i64),
-    Text(String),
-    /// A value of a kind no field takes (an object, a list, `true`) or a number out of range.
-    Bad,
-}
-
-impl<'de> serde::Deserialize<'de> for Lenient {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Lenient;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a JSON value")
-            }
-            fn visit_unit<E>(self) -> Result<Lenient, E> {
-                Ok(Lenient::None)
-            }
-            fn visit_none<E>(self) -> Result<Lenient, E> {
-                Ok(Lenient::None)
-            }
-            fn visit_i64<E>(self, v: i64) -> Result<Lenient, E> {
-                Ok(Lenient::Int(v))
-            }
-            fn visit_u64<E>(self, v: u64) -> Result<Lenient, E> {
-                Ok(i64::try_from(v).map_or(Lenient::Bad, Lenient::Int))
-            }
-            fn visit_f64<E>(self, v: f64) -> Result<Lenient, E> {
-                let r = v.round_ties_even();
-                Ok(if r.is_finite() && r.abs() < 9.2e18 { Lenient::Int(r as i64) } else { Lenient::Bad })
-            }
-            fn visit_bool<E>(self, _: bool) -> Result<Lenient, E> {
-                Ok(Lenient::Bad)
-            }
-            fn visit_str<E>(self, v: &str) -> Result<Lenient, E> {
-                Ok(Lenient::Text(v.to_string()))
-            }
-            fn visit_string<E>(self, v: String) -> Result<Lenient, E> {
-                Ok(Lenient::Text(v))
-            }
-            fn visit_seq<A: de::SeqAccess<'de>>(self, mut a: A) -> Result<Lenient, A::Error> {
-                while a.next_element::<IgnoredAny>()?.is_some() {}
-                Ok(Lenient::Bad)
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Lenient, A::Error> {
-                while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
-                Ok(Lenient::Bad)
-            }
-        }
-        d.deserialize_any(V)
-    }
-}
-
-impl Lenient {
-    fn int<E: de::Error>(self, field: &str, range: fn(i64) -> bool) -> Result<Option<i64>, E> {
-        let n = match self {
-            Lenient::None => return Ok(None),
-            Lenient::Int(n) => Some(n),
-            Lenient::Text(t) if t.is_empty() => return Ok(None),
-            Lenient::Text(t) => parse_int64(&t),
-            Lenient::Bad => None,
-        };
-        n.filter(|&n| range(n)).map(Some).ok_or_else(|| E::custom(format!("`{field}` is not a whole number the API sends")))
-    }
-
-    fn int32<E: de::Error>(self, field: &str) -> Result<Option<i32>, E> {
-        self.int(field, |n| i32::try_from(n).is_ok()).map(|n| n.map(|n| n as i32))
-    }
-
-    fn int64<E: de::Error>(self, field: &str) -> Result<Option<i64>, E> {
-        self.int(field, |_| true)
-    }
-
-    fn text<E: de::Error>(self, field: &str) -> Result<Option<String>, E> {
-        match self {
-            Lenient::None => Ok(None),
-            Lenient::Int(n) => Ok(Some(n.to_string())),
-            Lenient::Text(t) => Ok(Some(t)),
-            Lenient::Bad => Err(E::custom(format!("`{field}` is not a text the API sends"))),
-        }
-    }
 }
 
 impl<'de> serde::Deserialize<'de> for Answer {

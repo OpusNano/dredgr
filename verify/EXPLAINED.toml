@@ -570,3 +570,10 @@ prowlarr = "the search fails inside its API with HTTP 500 (\"Invalid URI: The fo
 dredgr = "the search fails as a site's unreadable answer does: the indexer backs off and the apps get Prowlarr's back-off answer (429)"
 reason = "The site's answer is broken; an unhandled error with a stack trace tells the apps nothing and leaves the indexer to be asked again at once. Resolving the link against the API's address would point at the wrong host (the files are on broadcasthe.net, the API on api.broadcasthe.net). D-243."
 compared = "xtask compare_native::replay (DIFFERENT: Prowlarr 500, dredgr 429); dredgr-native btn::tests::links_take_the_requests_scheme"
+
+[[difference]]
+what = "hdbits-negative-count: an HDBits torrent whose seeders or leechers the API gives as a negative number"
+prowlarr = "writes the negative number (`seeders` -3, peers 1; verify/golden/.../native/hdbits.json: `seeders-neg`)"
+dredgr = "writes 0 for it; the peers stay the sum the site gives (1 for -3 and 4, as Prowlarr's)"
+reason = "As btn-negative-count: a count of people below zero is no count, and dredgr's releases hold counts as unsigned numbers. D-244."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seeders-neg`, the rest equal); dredgr-native hdbits::tests"

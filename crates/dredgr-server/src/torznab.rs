@@ -477,6 +477,10 @@ fn write_item<const USENET: bool>(out: &mut String, source: &str, r: &ReleaseRef
         if r.tags & tags::INTERNAL != 0 || r.description().is_some_and(|d| d.starts_with("Internal")) {
             out.push_str(whole_attr!("tag", "internal"));
         }
+        // HDBits' exclusive flag, after `internal` (observed `native/hdbits.json` `rows`).
+        if r.tags & tags::EXCLUSIVE != 0 {
+            out.push_str(whole_attr!("tag", "exclusive"));
+        }
     }
     if !USENET && r.tags & tags::STATED == 0 {
         match r.download_volume_factor {

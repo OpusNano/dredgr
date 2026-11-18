@@ -456,11 +456,15 @@ fn native_definition(spec: &dredgr_native::Spec) -> Definition {
                     SettingKind::Text => "text",
                     SettingKind::Password => "password",
                     SettingKind::Checkbox => "checkbox",
+                    SettingKind::MultiSelect(_) => "multi-select",
                 }
                 .into(),
                 label: Some(d.label.into()),
-                default: (d.kind == SettingKind::Checkbox).then(|| "false".into()),
-                options: Vec::new(),
+                default: (!d.default.is_empty()).then(|| d.default.into()),
+                options: match d.kind {
+                    SettingKind::MultiSelect(options) => options.iter().map(|&(value, label)| SettingOption { value: value.into(), label: label.into() }).collect(),
+                    _ => Vec::new(),
+                },
                 secret: d.secret(),
                 required: d.required,
                 help: Some(d.help.into()),
@@ -1012,7 +1016,7 @@ fn settings(given: &[SettingInput], held: &[(String, String)], s: &Summary) -> R
 }
 
 /// A native tracker's settings from the request, in its schema's order: names it has, each once;
-/// a checkbox `true` or `false`. A secret left out, and any setting sent as null, keeps the
+/// a checkbox `true` or `false`; a multi-select options joined by commas. A secret left out, and any setting sent as null, keeps the
 /// value in `held`; the required ones are checked by the tracker ([`dredgr_native::Native::new`]).
 fn native_settings(given: &[SettingInput], held: &[(String, String)], spec: &dredgr_native::Spec) -> Result<Vec<(String, String)>, Problem> {
     for (i, g) in given.iter().enumerate() {
@@ -1036,6 +1040,10 @@ fn native_settings(given: &[SettingInput], held: &[(String, String)], spec: &dre
         let value = match (s.kind, value) {
             (dredgr_native::SettingKind::Checkbox, Some(v)) if v.eq_ignore_ascii_case("true") || v.eq_ignore_ascii_case("false") => Some(v.to_ascii_lowercase()),
             (dredgr_native::SettingKind::Checkbox, Some(v)) => return Err(bad(format!("settings: {:?} is a checkbox: give true or false, not {v:?}.", s.name))),
+            (dredgr_native::SettingKind::MultiSelect(options), Some(v)) if !dredgr_native::multi_values(&v).all(|x| options.iter().any(|(o, _)| *o == x)) => {
+                let offered = options.iter().map(|(o, _)| format!("{o:?}")).collect::<Vec<_>>().join(", ");
+                return Err(bad(format!("settings: {:?} takes options among {offered} joined by commas, not {v:?}.", s.name)));
+            }
             (_, v) => v,
         };
         if let Some(v) = value {

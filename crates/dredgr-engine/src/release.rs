@@ -63,26 +63,30 @@ pub struct Release {
     /// description and the factors, as for definitions. Without [`tags::STATED`] a native
     /// tracker's own flags ([`tags::GOLDEN`], [`tags::APPROVED`], [`tags::SCENE`]) are written
     /// around the derived ones.
-    pub tags: u8,
+    pub tags: u16,
 }
 
 /// Indexer flags a site states itself (Generic Torznab, D-138), written as `tag` attributes in
 /// the order of these bits; [`STATED`] marks the set as given.
 pub mod tags {
-    pub const STATED: u8 = 0x80;
-    pub const DOUBLE_UPLOAD: u8 = 1;
-    pub const HALF_LEECH: u8 = 2;
-    pub const FREELEECH: u8 = 4;
-    pub const INTERNAL: u8 = 8;
-    pub const SCENE: u8 = 16;
+    pub const STATED: u16 = 0x80;
+    pub const DOUBLE_UPLOAD: u16 = 1;
+    pub const HALF_LEECH: u16 = 2;
+    pub const FREELEECH: u16 = 4;
+    pub const INTERNAL: u16 = 8;
+    pub const SCENE: u16 = 16;
     /// Each flag with its tag text, in the order they are written.
-    pub const NAMES: [(u8, &str); 5] = [(DOUBLE_UPLOAD, "doubleupload"), (HALF_LEECH, "halfleech"), (FREELEECH, "freeleech"), (INTERNAL, "internal"), (SCENE, "scene")];
+    pub const NAMES: [(u16, &str); 5] = [(DOUBLE_UPLOAD, "doubleupload"), (HALF_LEECH, "halfleech"), (FREELEECH, "freeleech"), (INTERNAL, "internal"), (SCENE, "scene")];
     /// A native tracker's flags, set without [`STATED`] (PassThePopcorn's, NT-c1): written
     /// `golden`, `approved` before the tags derived from the factors and `scene` after them
     /// (observed, `native/ptp.json` `rows`: `golden,approved,freeleech,neutralleech`,
     /// `approved,halfleech,scene`).
-    pub const GOLDEN: u8 = 32;
-    pub const APPROVED: u8 = 64;
+    pub const GOLDEN: u16 = 32;
+    pub const APPROVED: u16 = 64;
+    /// A native tracker's exclusive flag (HDBits', NT-e): written `exclusive` after `internal`,
+    /// before the tags derived from the factors (observed, `native/hdbits.json` `rows`:
+    /// `internal,exclusive,halfleech`).
+    pub const EXCLUSIVE: u16 = 0x100;
 }
 
 impl Release {
@@ -159,7 +163,7 @@ pub struct ReleaseValues {
     pub douban: Option<u64>,
     pub year: Option<u32>,
     /// As [`Release::tags`].
-    pub tags: u8,
+    pub tags: u16,
 }
 
 /// One release of a [`Releases`]: the numbers through `Deref`, the text through methods named as
