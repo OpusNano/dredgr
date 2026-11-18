@@ -1270,7 +1270,7 @@ mod replay {
 
     fn indexer(id: u32, name: &str, base: &str, solver: Option<dredgr_server::solver::Solver>, shared: &dredgr_server::proxy::Shared) -> Arc<Indexer> {
         let generic = TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None };
-        let cfg = IndexerConfig { id, name: name.into(), definition: None, torznab: Some(generic), newznab: None, base_url: base.trim_end_matches('/').to_string(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let cfg = IndexerConfig { id, name: name.into(), definition: None, torznab: Some(generic), native: None, newznab: None, base_url: base.trim_end_matches('/').to_string(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
         Arc::new(Indexer::with_limits(cfg, limits()).globally(shared.clone()).solving(solver))
     }
 

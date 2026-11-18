@@ -783,6 +783,7 @@ pub(crate) mod replay {
                 name: name.to_string(),
                 definition: None,
                 torznab,
+                native: None,
                 newznab,
                 base_url: format!("http://{addr}/{path}"),
                 settings: Vec::new(),

@@ -29,14 +29,20 @@ pub type Cookies = Vec<(String, String)>;
 /// order, names and values). `None` for an indexer that keeps no session (a Generic Torznab or
 /// Newznab site, which sends its API key with every request).
 pub fn credentials(ix: &IndexerConfig) -> Option<[u8; 32]> {
-    let definition = ix.definition.as_deref()?;
+    // A definition by its file, a native tracker by its id (marked, so that no file name gives
+    // the same bytes); a Generic site keeps no session.
+    let what: Vec<u8> = match (&ix.definition, &ix.native) {
+        (Some(definition), _) => definition.as_os_str().as_encoded_bytes().to_vec(),
+        (None, Some(native)) => [b"\0native:".as_slice(), native.as_bytes()].concat(),
+        (None, None) => return None,
+    };
     let mut d = ring::digest::Context::new(&ring::digest::SHA256);
     // Each part with its length first, so that no two lists of values give the same bytes.
     let mut part = |bytes: &[u8]| {
         d.update(&(bytes.len() as u64).to_le_bytes());
         d.update(bytes);
     };
-    part(definition.as_os_str().as_encoded_bytes());
+    part(&what);
     part(ix.base_url.as_bytes());
     for (name, value) in &ix.settings {
         part(name.as_bytes());
@@ -126,6 +132,7 @@ mod tests {
             name: format!("site {id}"),
             definition: Some("/defs/site.yml".into()),
             torznab: None,
+            native: None,
             newznab: None,
             base_url: format!("https://site{id}.example/"),
             settings: vec![("username".into(), user.into()), ("password".into(), "secret".into())],

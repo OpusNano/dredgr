@@ -20,7 +20,7 @@
 
 use std::fmt;
 
-use crate::categories::{CategoryMap, Mapping, STANDARD};
+use crate::categories::{CategoryMap, Mapping, STANDARD, wanted};
 use crate::date::{self, Clock, Timestamp};
 use crate::html::{Document, NodeId};
 use crate::release::{self, ReleaseValues, Releases, tags};
@@ -320,7 +320,39 @@ impl Caps {
         Ok(caps)
     }
 
-    fn mode(&self, kind: SearchType) -> &Mode {
+    /// Whether a search is answered empty without asking the site (Prowlarr's, observed for
+    /// Generic sites, D-138, and native trackers, D-236): categories were asked for and the site
+    /// has none of them, or a parameter other than `q`, `season` and `ep` is given that the
+    /// mode does not take (`imdbid` with a TV mode that lacks it, `artist` where music search
+    /// is not available, `year` with a movie mode without it).
+    pub fn answers_empty(&self, q: &Query) -> bool {
+        if !q.categories.is_empty() && self.map.tracker_categories(&q.categories).is_empty() {
+            return true;
+        }
+        let mode = self.mode(q.kind);
+        let others = [
+            ("imdbid", &q.imdbid),
+            ("tvdbid", &q.tvdbid),
+            ("tmdbid", &q.tmdbid),
+            ("rid", &q.rid),
+            ("tvmazeid", &q.tvmazeid),
+            ("traktid", &q.traktid),
+            ("doubanid", &q.doubanid),
+            ("year", &q.year),
+            ("genre", &q.genre),
+            ("album", &q.album),
+            ("artist", &q.artist),
+            ("label", &q.label),
+            ("track", &q.track),
+            ("author", &q.author),
+            ("title", &q.title),
+            ("publisher", &q.publisher),
+        ];
+        others.iter().any(|(name, v)| nonblank(v).is_some() && !mode.takes(name))
+    }
+
+    /// The mode a search of this kind uses.
+    pub fn mode(&self, kind: SearchType) -> &Mode {
         match kind {
             SearchType::Search => &self.search,
             SearchType::Tv => &self.tv,
@@ -422,32 +454,11 @@ impl Indexer {
     /// the term is a space (Prowlarr sends `%20` as text, D-138).
     pub fn request(&self, q: &Query) -> Option<Request> {
         let caps = &self.caps;
+        if caps.answers_empty(q) {
+            return None;
+        }
         let cats = if q.categories.is_empty() { Vec::new() } else { caps.map.tracker_categories(&q.categories) };
-        if !q.categories.is_empty() && cats.is_empty() {
-            return None;
-        }
         let mode = caps.mode(q.kind);
-        let others = [
-            ("imdbid", &q.imdbid),
-            ("tvdbid", &q.tvdbid),
-            ("tmdbid", &q.tmdbid),
-            ("rid", &q.rid),
-            ("tvmazeid", &q.tvmazeid),
-            ("traktid", &q.traktid),
-            ("doubanid", &q.doubanid),
-            ("year", &q.year),
-            ("genre", &q.genre),
-            ("album", &q.album),
-            ("artist", &q.artist),
-            ("label", &q.label),
-            ("track", &q.track),
-            ("author", &q.author),
-            ("title", &q.title),
-            ("publisher", &q.publisher),
-        ];
-        if others.iter().any(|(name, v)| nonblank(v).is_some() && !mode.takes(name)) {
-            return None;
-        }
         let imdb = nonblank(&q.imdbid).map(|v| v.strip_prefix("tt").unwrap_or(v).to_string());
         let mut params: Vec<(&str, String)> = Vec::new();
         let mut put = |name: &'static str, v: Option<String>| {
@@ -556,13 +567,6 @@ impl Indexer {
         }
         Ok(out)
     }
-}
-
-/// A release belongs in the answer when it has a category and, if the client asked for some,
-/// one of them or a child of one (as for definitions).
-fn wanted(categories: &[u32], requested: &[u32]) -> bool {
-    !categories.is_empty()
-        && (requested.is_empty() || categories.iter().any(|&c| requested.contains(&c) || (c < crate::categories::CUSTOM_BASE && requested.contains(&crate::categories::parent(c)))))
 }
 
 const TORRENT: &str = "application/x-bittorrent";

@@ -347,6 +347,7 @@ fn engine_categories(engine: &Engine) -> Vec<u32> {
     match engine {
         Engine::Definition { def, .. } => caps_categories(&def.categories),
         Engine::Torznab(site) => caps_categories(&site.caps.map),
+        Engine::Native(native) => caps_categories(&native.caps().map),
     }
 }
 

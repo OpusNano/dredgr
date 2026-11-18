@@ -919,6 +919,7 @@ mod tests {
             name: name.into(),
             definition,
             torznab: None,
+            native: None,
             newznab: None,
             base_url: format!("http://127.0.0.1:9/{name}/"),
             settings: setting_pairs(settings),

@@ -78,11 +78,14 @@ pub struct Limits {
     pub fixed: Option<Duration>,
     /// The least time between two requests to one host: [`HOST_SPACING`] (tests use less).
     pub spacing: Duration,
+    /// Whether a native tracker's own limit between requests (AvistaZ's 6.1 s) widens
+    /// `spacing`; off only in tests that replay many requests.
+    pub tracker_spacing: bool,
 }
 
 impl Default for Limits {
     fn default() -> Limits {
-        Limits { connect: Duration::from_secs(10), stall: Duration::from_secs(30), learned_floor: Duration::from_secs(20), fixed: None, spacing: HOST_SPACING }
+        Limits { connect: Duration::from_secs(10), stall: Duration::from_secs(30), learned_floor: Duration::from_secs(20), fixed: None, spacing: HOST_SPACING, tracker_spacing: true }
     }
 }
 
@@ -427,6 +430,11 @@ impl Transport {
     /// The least time between two requests to one host.
     pub fn spacing(&self) -> Duration {
         self.limits.spacing
+    }
+
+    /// The least time between two requests to a native tracker whose own limit is `own`.
+    pub fn tracker_spacing(&self, own: Duration) -> Duration {
+        if self.limits.tracker_spacing { own.max(self.limits.spacing) } else { self.limits.spacing }
     }
 
     pub fn new(limits: Limits) -> Transport {
@@ -1152,7 +1160,7 @@ pub(crate) mod tests {
     }
 
     fn short(connect: u64, stall: u64, floor: u64) -> Limits {
-        Limits { connect: Duration::from_millis(connect), stall: Duration::from_millis(stall), learned_floor: Duration::from_millis(floor), fixed: None, spacing: HOST_SPACING }
+        Limits { connect: Duration::from_millis(connect), stall: Duration::from_millis(stall), learned_floor: Duration::from_millis(floor), fixed: None, spacing: HOST_SPACING, tracker_spacing: true }
     }
 
     async fn get(t: &Transport, url: &str, within: Duration) -> Result<Response, TransportError> {

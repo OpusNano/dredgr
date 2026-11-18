@@ -359,7 +359,7 @@ pub(crate) mod replay {
         let base = format!("http://{addr}/site/tzopt/");
         *site.base.lock().unwrap() = base.clone();
         let generic = TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None };
-        let mut cfg = IndexerConfig { id: 1, name: "tzopt".into(), definition: None, torznab: Some(generic), newznab: None, base_url: format!("http://{addr}/site/tzopt"), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let mut cfg = IndexerConfig { id: 1, name: "tzopt".into(), definition: None, torznab: Some(generic), native: None, newznab: None, base_url: format!("http://{addr}/site/tzopt"), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
         let s = Arc::new(State {
             api_key: "k".into(),
             url_base: String::new(),

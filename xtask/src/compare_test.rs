@@ -350,7 +350,7 @@ mod replay {
         let site = Arc::new(Site { caps: crate::compare_newznab::page(g["caps_page"].as_str().expect("caps_page")), mode: Mutex::new("ok"), ..Site::default() });
         let addr = serve(Arc::clone(&site)).await;
         let generic = TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None };
-        let cfg = IndexerConfig { id: 1, name: "tztest".into(), definition: None, torznab: Some(generic), newznab: None, base_url: format!("http://{addr}/site/tztest"), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let cfg = IndexerConfig { id: 1, name: "tztest".into(), definition: None, torznab: Some(generic), native: None, newznab: None, base_url: format!("http://{addr}/site/tztest"), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
         let s = state(vec![cfg]);
         let mut modes = ["failing", "ok", "empty", "ok"].into_iter();
         let mut found = BTreeSet::new();

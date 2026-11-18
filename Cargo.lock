@@ -469,6 +469,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "dredgr-native"
+version = "0.0.0"
+dependencies = [
+ "dredgr-engine",
+ "serde_json",
+]
+
+[[package]]
 name = "dredgr-server"
 version = "0.0.0"
 dependencies = [
@@ -478,6 +486,7 @@ dependencies = [
  "brotli-decompressor 6.3.1",
  "bytes",
  "dredgr-engine",
+ "dredgr-native",
  "flate2",
  "html5ever",
  "http-body-util",

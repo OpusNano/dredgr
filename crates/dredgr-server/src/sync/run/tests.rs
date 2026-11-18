@@ -235,6 +235,7 @@ fn indexer(id: u32, name: &str, base_url: &str) -> IndexerConfig {
         name: name.into(),
         definition: None,
         torznab: None,
+        native: None,
         newznab: None,
         base_url: base_url.into(),
         settings: Vec::new(),

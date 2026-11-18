@@ -86,11 +86,11 @@ pub fn sync_file(conn: &mut Connection, file: &[IndexerConfig]) -> Result<(Vec<I
             Some((source, other)) if source != "file" => return Err(SyncError::TakenByApi { id: ix.id, name: other.name }),
             Some((_, other)) if other == *ix => {}
             Some(_) => {
-                row.write(&tx, "UPDATE indexer SET name = ?2, kind = ?3, definition = ?4, base_url = ?5, settings = ?6, api_path = ?7, api_key = ?8, additional_parameters = ?9, request_timeout_s = ?10, sync_profile = ?11, enable = ?12, priority = ?13, minimum_seeders = ?14, seed_ratio = ?15, seed_time = ?16, pack_seed_time = ?17, prefer_magnet = ?18, query_limit = ?19, grab_limit = ?20, limits_unit = ?21, redirect = ?22 WHERE id = ?1")?;
+                row.write(&tx, "UPDATE indexer SET name = ?2, kind = ?3, definition = ?4, base_url = ?5, settings = ?6, api_path = ?7, api_key = ?8, additional_parameters = ?9, request_timeout_s = ?10, sync_profile = ?11, enable = ?12, priority = ?13, minimum_seeders = ?14, seed_ratio = ?15, seed_time = ?16, pack_seed_time = ?17, prefer_magnet = ?18, query_limit = ?19, grab_limit = ?20, limits_unit = ?21, redirect = ?22, native = ?23 WHERE id = ?1")?;
                 done.changed += 1;
             }
             None => {
-                row.write(&tx, "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, query_limit, grab_limit, limits_unit, redirect, source) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, 'file')")?;
+                row.write(&tx, "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, query_limit, grab_limit, limits_unit, redirect, native, source) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, 'file')")?;
                 done.added += 1;
             }
         }
@@ -117,7 +117,7 @@ pub fn insert(conn: &mut Connection, ix: &IndexerConfig) -> Result<u32, SyncErro
     let tx = conn.transaction()?;
     known_profile(&tx, ix.sync_profile)?;
     // The id is NULL in the statement (`?1` unused), so AUTOINCREMENT picks it.
-    row.write(&tx, "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, query_limit, grab_limit, limits_unit, redirect, source) VALUES (NULL, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, 'api')")?;
+    row.write(&tx, "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, query_limit, grab_limit, limits_unit, redirect, native, source) VALUES (NULL, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, 'api')")?;
     // The table's CHECK keeps ids within u32; past the last one the insert fails instead.
     let id = u32::try_from(tx.last_insert_rowid()).map_err(|_| SyncError::Invalid { id: 0, why: "no indexer id is left" })?;
     write_tags(&tx, id, &ix.tags)?;
@@ -131,7 +131,7 @@ pub fn insert(conn: &mut Connection, ix: &IndexerConfig) -> Result<u32, SyncErro
 pub(crate) fn import(conn: &Connection, ix: &IndexerConfig) -> Result<(), SyncError> {
     let row = Stored::of(ix)?;
     known_profile(conn, ix.sync_profile)?;
-    row.write(conn, "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, query_limit, grab_limit, limits_unit, redirect, source) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, 'api')")?;
+    row.write(conn, "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, query_limit, grab_limit, limits_unit, redirect, native, source) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, 'api')")?;
     write_tags(conn, ix.id, &ix.tags)
 }
 
@@ -142,7 +142,7 @@ pub fn update(conn: &mut Connection, ix: &IndexerConfig) -> Result<bool, SyncErr
     let row = Stored::of(ix)?;
     let tx = conn.transaction()?;
     known_profile(&tx, ix.sync_profile)?;
-    let n = row.write(&tx, "UPDATE indexer SET name = ?2, kind = ?3, definition = ?4, base_url = ?5, settings = ?6, api_path = ?7, api_key = ?8, additional_parameters = ?9, request_timeout_s = ?10, sync_profile = ?11, enable = ?12, priority = ?13, minimum_seeders = ?14, seed_ratio = ?15, seed_time = ?16, pack_seed_time = ?17, prefer_magnet = ?18, query_limit = ?19, grab_limit = ?20, limits_unit = ?21, redirect = ?22 WHERE id = ?1 AND source = 'api'")?;
+    let n = row.write(&tx, "UPDATE indexer SET name = ?2, kind = ?3, definition = ?4, base_url = ?5, settings = ?6, api_path = ?7, api_key = ?8, additional_parameters = ?9, request_timeout_s = ?10, sync_profile = ?11, enable = ?12, priority = ?13, minimum_seeders = ?14, seed_ratio = ?15, seed_time = ?16, pack_seed_time = ?17, prefer_magnet = ?18, query_limit = ?19, grab_limit = ?20, limits_unit = ?21, redirect = ?22, native = ?23 WHERE id = ?1 AND source = 'api'")?;
     if n != 1 {
         return Ok(false);
     }
@@ -190,7 +190,7 @@ pub fn load(conn: &Connection) -> rusqlite::Result<Vec<IndexerConfig>> {
     Ok(all)
 }
 
-const COLUMNS: &str = "id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, source, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, query_limit, grab_limit, limits_unit, redirect";
+const COLUMNS: &str = "id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, source, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, query_limit, grab_limit, limits_unit, redirect, native";
 
 /// One indexer as its columns hold it.
 struct Stored<'a> {
@@ -205,11 +205,12 @@ struct Stored<'a> {
 impl<'a> Stored<'a> {
     fn of(ix: &'a IndexerConfig) -> Result<Stored<'a>, SyncError> {
         let invalid = |why| SyncError::Invalid { id: ix.id, why };
-        let (kind, generic) = match (&ix.definition, &ix.torznab, &ix.newznab) {
-            (Some(_), None, None) => ("definition", None),
-            (None, Some(t), None) => ("torznab", Some(t)),
-            (None, None, Some(n)) => ("newznab", Some(n)),
-            _ => return Err(invalid("needs exactly one of a definition, torznab or newznab settings")),
+        let (kind, generic) = match (&ix.definition, &ix.torznab, &ix.newznab, &ix.native) {
+            (Some(_), None, None, None) => ("definition", None),
+            (None, Some(t), None, None) => ("torznab", Some(t)),
+            (None, None, Some(n), None) => ("newznab", Some(n)),
+            (None, None, None, Some(_)) => ("native", None),
+            _ => return Err(invalid("needs exactly one of a definition, torznab, newznab or native settings")),
         };
         let definition = ix.definition.as_deref().map(|d| d.to_str().ok_or_else(|| invalid("the definition's path is not UTF-8"))).transpose()?;
         let timeout = ix.request_timeout_s.map(|s| i64::try_from(s).map_err(|_| invalid("request_timeout_s is too large"))).transpose()?;
@@ -248,7 +249,8 @@ impl<'a> Stored<'a> {
                 o.query_limit,
                 o.grab_limit,
                 o.limits_unit.word(),
-                o.redirect
+                o.redirect,
+                self.ix.native
             ],
         )
     }
@@ -267,10 +269,11 @@ fn read(r: &Row<'_>, at: usize) -> rusqlite::Result<IndexerConfig> {
         _ => return Err(bad(10, "unknown source")),
     };
     let generic = || -> rusqlite::Result<TorznabConfig> { Ok(TorznabConfig { api_path: r.get(at + 6)?, api_key: r.get(at + 7)?, additional_parameters: r.get(at + 8)? }) };
-    let (definition, torznab, newznab) = match kind.as_str() {
-        "definition" => (Some(std::path::PathBuf::from(r.get::<_, String>(at + 3)?)), None, None),
-        "torznab" => (None, Some(generic()?), None),
-        "newznab" => (None, None, Some(generic()?)),
+    let (definition, torznab, newznab, native) = match kind.as_str() {
+        "definition" => (Some(std::path::PathBuf::from(r.get::<_, String>(at + 3)?)), None, None, None),
+        "torznab" => (None, Some(generic()?), None, None),
+        "newznab" => (None, None, Some(generic()?), None),
+        "native" => (None, None, None, Some(r.get::<_, String>(at + 23)?)),
         _ => return Err(bad(2, "unknown indexer kind")),
     };
     Ok(IndexerConfig {
@@ -278,6 +281,7 @@ fn read(r: &Row<'_>, at: usize) -> rusqlite::Result<IndexerConfig> {
         name: r.get(at + 1)?,
         definition,
         torznab,
+        native,
         newznab,
         base_url: r.get(at + 4)?,
         settings,
@@ -327,6 +331,7 @@ mod tests {
             name: name.into(),
             definition: Some(format!("/defs/{name}.yml").into()),
             torznab: None,
+            native: None,
             newznab: None,
             base_url: format!("https://{name}.example/"),
             settings: settings.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
@@ -340,7 +345,7 @@ mod tests {
 
     fn generic(id: u32, newznab: bool) -> IndexerConfig {
         let g = TorznabConfig { api_path: "/api".into(), api_key: Some("k3y-secret".into()), additional_parameters: Some("&extended=1".into()) };
-        IndexerConfig { id, name: format!("generic {id}"), definition: None, torznab: (!newznab).then(|| g.clone()), newznab: newznab.then_some(g), base_url: "http://site.example/".into(), settings: Vec::new(), request_timeout_s: Some(30), tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() }
+        IndexerConfig { id, name: format!("generic {id}"), definition: None, native: None, torznab: (!newznab).then(|| g.clone()), newznab: newznab.then_some(g), base_url: "http://site.example/".into(), settings: Vec::new(), request_timeout_s: Some(30), tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() }
     }
 
     fn sync(store: &Store, file: Vec<IndexerConfig>) -> Result<(Vec<IndexerConfig>, FileSync), SyncError> {
@@ -487,6 +492,48 @@ mod tests {
         assert_eq!(all.iter().map(|i| (i.id, i.options.clone())).collect::<Vec<_>>(), [(3, crate::config::IndexerOptions::default()), (4, crate::config::IndexerOptions::default())]);
         assert!(rt().block_on(store.call(|c| c.execute("UPDATE indexer SET seed_ratio = 1.0 WHERE id = 4", []))).is_err(), "no seeding for nzb files");
         assert!(rt().block_on(store.call(|c| c.execute("UPDATE indexer SET redirect = 0 WHERE id = 4", []))).is_err(), "nzb grabs redirected");
+        rt().block_on(store.close());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// Migration 12 (D-236): the indexer table made anew for native trackers keeps its rows,
+    /// its id counter, and its indexers' sessions, status, tags and uses; a native indexer is
+    /// stored and read back; the new rules hold.
+    #[test]
+    fn native_indexers_are_stored_and_migration_12_keeps_everything() {
+        let d = dir("migrate12");
+        let path = d.join(crate::store::FILE_NAME);
+        let old = Store::open_with(&path, &MIGRATIONS[..11]).expect("v11");
+        rt().block_on(old.call(|c| {
+            c.execute_batch(
+                "INSERT INTO indexer (id, name, kind, definition, base_url, source, priority) VALUES (7, 'def', 'definition', '/defs/a.yml', 'http://a/', 'api', 3);
+                 INSERT INTO indexer (id, name, kind, base_url, api_path, api_key, source) VALUES (9, 'tz', 'torznab', 'http://t/', '/api', 'k', 'api');
+                 DELETE FROM indexer WHERE id = 9;
+                 INSERT INTO session (indexer, credentials, cookies, saved) VALUES (7, zeroblob(32), '[[\"a\",\"b\"]]', 5);
+                 INSERT INTO indexer_status (indexer, level, disabled_until) VALUES (7, 2, 99);
+                 INSERT INTO tag (id, label) VALUES (1, 'x');
+                 INSERT INTO indexer_tag (indexer, tag) VALUES (7, 1);
+                 INSERT INTO indexer_use (indexer, grab, at) VALUES (7, 1, 42);",
+            )
+        }))
+        .expect("rows");
+        rt().block_on(old.close());
+        let store = Store::open(&d).expect("v12");
+        let counts: (i64, i64, i64, i64, i64) = rt()
+            .block_on(store.call(|c| c.query_row("SELECT (SELECT priority FROM indexer WHERE id = 7), (SELECT count(*) FROM session), (SELECT level FROM indexer_status), (SELECT count(*) FROM indexer_tag), (SELECT at FROM indexer_use)", [], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))))
+            .expect("kept");
+        assert_eq!(counts, (3, 1, 2, 1, 42));
+        let mut az = definition(0, "az", &[("username", "u"), ("password", "p"), ("pid", "x")]);
+        az.definition = None;
+        az.native = Some("avistaz".into());
+        az.source = Source::Api;
+        let id = rt().block_on(store.call(move |c| Ok(insert(c, &az)))).expect("store").expect("insert");
+        assert_eq!(id, 10, "the counter kept: 9 is never given again");
+        let all = rt().block_on(store.call(|c| load(c))).expect("load");
+        assert_eq!((all[1].native.as_deref(), all[1].definition.as_ref(), all[1].settings.len()), (Some("avistaz"), None, 3));
+        for bad in ["INSERT INTO indexer (name, kind, base_url, source) VALUES ('n', 'native', 'u', 'api')", "INSERT INTO indexer (name, kind, base_url, native, api_path, source) VALUES ('n', 'native', 'u', 'avistaz', '/api', 'api')", "INSERT INTO indexer (name, kind, definition, base_url, native, source) VALUES ('n', 'definition', '/d.yml', 'u', 'avistaz', 'api')"] {
+            assert!(rt().block_on(store.call(move |c| c.execute(bad, []))).is_err(), "{bad}");
+        }
         rt().block_on(store.close());
         let _ = std::fs::remove_dir_all(&d);
     }

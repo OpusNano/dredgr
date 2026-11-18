@@ -484,6 +484,13 @@ fn write_item<const USENET: bool>(out: &mut String, source: &str, r: &ReleaseRef
         push_attr(out, language);
         out.push_str(ATTR_END);
     }
+    // Subtitle languages, one attribute each (a native tracker's; observed after the languages,
+    // `native/avistaz.json`).
+    for sub in r.subs().into_iter().flat_map(|l| l.split('\n')) {
+        out.push_str(attr!("subs"));
+        push_attr(out, sub);
+        out.push_str(ATTR_END);
+    }
     // Always written, empty when the release has none (observed).
     out.push_str(attr!("genre"));
     push_attr(out, r.genre().unwrap_or(""));

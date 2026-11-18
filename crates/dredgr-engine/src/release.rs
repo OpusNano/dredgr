@@ -56,6 +56,9 @@ pub struct Release {
     pub track: Option<String>,
     /// Languages the site names, one per line (a Torznab feed's `language` attributes).
     pub languages: Option<String>,
+    /// Subtitle languages the site names, one per line (a native tracker's, written as `subs`
+    /// attributes, NT-a2).
+    pub subs: Option<String>,
     /// Indexer flags the site states itself ([`tags`]); 0 when they are derived from the
     /// description and the factors, as for definitions.
     pub tags: u8,
@@ -110,6 +113,7 @@ pub struct ReleaseValues {
     pub(crate) title: Span,
     pub(crate) guid: Option<Span>,
     pub(crate) languages: Option<Span>,
+    pub(crate) subs: Option<Span>,
     pub(crate) download: Option<Span>,
     pub(crate) magnet: Option<Span>,
     pub(crate) infohash: Option<Span>,
@@ -185,7 +189,7 @@ impl<'a> ReleaseRef<'a> {
         self.at(self.values.title)
     }
 
-    text_getters!(guid, download, magnet, infohash, details, poster, description, genre, author, book_title, publisher, album, artist, label, track, languages);
+    text_getters!(guid, download, magnet, infohash, details, poster, description, genre, author, book_title, publisher, album, artist, label, track, languages, subs);
 
     /// Standard and custom category ids, in the order they are reported.
     pub fn categories(&self) -> &'a [u32] {
@@ -237,6 +241,7 @@ impl<'a> ReleaseRef<'a> {
             label: own(self.label()),
             track: own(self.track()),
             languages: own(self.languages()),
+            subs: own(self.subs()),
             tags: v.tags,
         }
     }
@@ -351,12 +356,19 @@ impl Releases {
 
     /// Add an owned release (tests, and callers that build releases themselves).
     pub fn push(&mut self, r: &Release) {
+        self.push_with_peers(r, r.peers());
+    }
+
+    /// [`Releases::push`] with the Torznab `peers` value as the site gives it, where it is not
+    /// seeders plus leechers (a native tracker that has none when either count is missing).
+    pub fn push_with_peers(&mut self, r: &Release, peers: Option<u64>) {
         let mark = self.mark();
         let opt = |me: &mut Releases, s: &Option<String>| s.as_deref().map(|v| me.push_text(v));
         let mut v = ReleaseValues {
             title: self.push_text(&r.title),
             guid: opt(self, &r.guid),
             languages: opt(self, &r.languages),
+            subs: opt(self, &r.subs),
             download: opt(self, &r.download),
             magnet: opt(self, &r.magnet),
             infohash: opt(self, &r.infohash),
@@ -377,7 +389,7 @@ impl Releases {
             grabs: r.grabs,
             seeders: r.seeders,
             leechers: r.leechers,
-            peers: r.peers(),
+            peers,
             published: r.published,
             download_volume_factor: r.download_volume_factor,
             upload_volume_factor: r.upload_volume_factor,

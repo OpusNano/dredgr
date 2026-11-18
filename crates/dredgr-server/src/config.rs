@@ -153,7 +153,7 @@ pub struct IndexerConfig {
     pub id: u32,
     pub name: String,
     /// The definition's YAML file; or, for a site that speaks Torznab or Newznab itself,
-    /// `torznab` or `newznab` (exactly one of the three).
+    /// `torznab` or `newznab`; or `native` (exactly one of the four).
     #[serde(default)]
     pub definition: Option<PathBuf>,
     /// A Generic Torznab indexer: the site answers the Torznab API, so searches are passed
@@ -163,6 +163,9 @@ pub struct IndexerConfig {
     /// A Generic Newznab indexer: the same for a Usenet site and its nzb files (D-140).
     #[serde(default)]
     pub newznab: Option<TorznabConfig>,
+    /// A native tracker (`dredgr-native`, NT-a2): its id (`avistaz`), its settings in `settings`.
+    #[serde(default)]
+    pub native: Option<String>,
     /// The site address to use (one of the definition's `links`, or another mirror; for
     /// Torznab, the address the API path follows).
     pub base_url: String,
@@ -413,6 +416,7 @@ impl std::fmt::Debug for IndexerConfig {
             .field("definition", &self.definition)
             .field("torznab", &self.torznab)
             .field("newznab", &self.newznab)
+            .field("native", &self.native)
             .field("base_url", &self.base_url)
             .field("settings", &settings)
             .field("request_timeout_s", &self.request_timeout_s)
@@ -455,8 +459,13 @@ impl ServiceConfig {
             return Err(format!("{}: indexer id {} is used twice", path.display(), w[0]));
         }
         for i in &c.indexers {
-            if [i.definition.is_some(), i.torznab.is_some(), i.newznab.is_some()].iter().filter(|&&k| k).count() != 1 {
-                return Err(format!("{}: indexer {} needs exactly one of a definition, torznab or newznab settings", path.display(), i.id));
+            if [i.definition.is_some(), i.torznab.is_some(), i.newznab.is_some(), i.native.is_some()].iter().filter(|&&k| k).count() != 1 {
+                return Err(format!("{}: indexer {} needs exactly one of a definition, torznab, newznab or native settings", path.display(), i.id));
+            }
+            if let Some(n) = &i.native
+                && let Err(e) = dredgr_native::Native::new(n, &i.base_url, &i.settings)
+            {
+                return Err(format!("{}: indexer {}: {e}", path.display(), i.id));
             }
             if let Some(p) = i.options.problem(i.newznab.is_some()) {
                 return Err(format!("{}: indexer {} options ({}): {}", path.display(), i.id, p.file, p.why));
@@ -560,6 +569,23 @@ mod tests {
         assert_eq!(set, vec![(Name::DeadlineSeconds, "0".to_string()), (Name::Listen, "[::]:9696".to_string())]);
         assert!(crate::settings::Settings::resolve(&set, &[]).is_err(), "a deadline of 0 is refused at start");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A native tracker by its id, its settings checked when the file is read (NT-a2): an
+    /// unknown tracker, an unknown setting, a missing credential are refused; one kind only.
+    #[test]
+    fn a_native_indexer_is_read_and_checked() {
+        let ok = r#"{"id": 1, "name": "a", "base_url": "https://avistaz.to/", "native": "avistaz", "settings": [["username", "u"], ["password", "p"], ["pid", "x"], ["freeleechOnly", "true"]]}"#;
+        assert_eq!(load(ok).expect("loads").indexers[0].native.as_deref(), Some("avistaz"));
+        for (bad, why) in [
+            (ok.replace("\"avistaz\", \"settings", "\"nosuch\", \"settings"), "no native tracker nosuch"),
+            (ok.replace("freeleechOnly", "freeleech"), "no setting freeleech"),
+            (ok.replace(r#"["pid", "x"], "#, ""), "setting pid is required"),
+            (ok.replace(r#""native": "avistaz""#, r#""native": "avistaz", "torznab": {}"#), "exactly one of"),
+        ] {
+            let e = load(&bad).expect_err(why);
+            assert!(e.contains(why), "{e}");
+        }
     }
 
     /// An indexer is a definition, a Torznab site or a Newznab site, exactly one; a Torznab or

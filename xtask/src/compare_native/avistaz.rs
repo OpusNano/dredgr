@@ -280,6 +280,74 @@ fn groups() -> Vec<Group> {
             ],
         },
     ];
+    // How Prowlarr cleans the term and reads the other parameters (NT-a2): every ASCII mark,
+    // letters and digits beyond ASCII, spaces around and inside, the limit, a daily episode, a
+    // season 0, the music and movie extras, ids that are not numbers. Two groups, so they run at
+    // once.
+    g.push(Group {
+        name: "terms-a",
+        settings: login(&[]),
+        steps: vec![
+            Step::Site { site: site("tokta", &few()) },
+            Step::Add { force: false },
+            search("punct", &[("t", "search"), ("q", "a!b#c$d%e'f(g)h*i,j-k.l/m:n;o<p=q>r?s@t[u\\v]w^x_y`z{1|2}3~4")]),
+            search("unicode", &[("t", "search"), ("q", "Ünïcödé 日本語 ٣５ ß")]),
+            search("spaces", &[("t", "search"), ("q", "  lead  and   trail  ")]),
+            search("limit-20", &[("t", "search"), ("q", "x"), ("limit", "20")]),
+            search("limit-0", &[("t", "search"), ("q", "x"), ("limit", "0")]),
+            search("tv-daily", &[("t", "tvsearch"), ("q", "Show"), ("season", "2024"), ("ep", "01/15")]),
+            search("tv-season0", &[("t", "tvsearch"), ("q", "Show"), ("season", "0"), ("ep", "5")]),
+        ],
+    });
+    g.push(Group {
+        name: "terms-b",
+        settings: login(&[]),
+        steps: vec![
+            Step::Site { site: site("toktb", &few()) },
+            Step::Add { force: false },
+            search("music-extras", &[("t", "music"), ("q", "Some"), ("artist", "Artist"), ("album", "Album")]),
+            search("movie-year", &[("t", "movie"), ("q", "The Host"), ("year", "2006")]),
+            search("movie-imdb-bad", &[("t", "movie"), ("imdbid", "abc")]),
+            search("movie-tmdb-bad", &[("t", "movie"), ("tmdbid", "12x")]),
+            search("tv-tvdb-bad", &[("t", "tvsearch"), ("tvdbid", "x1"), ("season", "1")]),
+            search("tv-ep-text", &[("t", "tvsearch"), ("q", "Show"), ("season", "1"), ("ep", "2a")]),
+            search("tv-season-text", &[("t", "tvsearch"), ("q", "Show"), ("season", "one")]),
+        ],
+    });
+    // Marks beyond ASCII and controls in the term (`terms-a` showed which ASCII marks go).
+    g.push(Group {
+        name: "terms-c",
+        settings: login(&[]),
+        steps: vec![
+            Step::Site { site: site("toktc", &few()) },
+            Step::Add { force: false },
+            search("unicode-punct", &[("t", "search"), ("q", "a’b–c…d«e»f¿g¡h·i©j€k§l°m×n†o")]),
+            search("controls", &[("t", "search"), ("q", "a\tb\u{7f}c\u{a0}d")]),
+        ],
+    });
+    // Row 101's date (and type, quality, title) in other shapes, each in a group of its own (a
+    // failure backs the indexer off): which fail the search, which are read and how.
+    let variants: [(&'static str, &'static str, Value); 9] = [
+        ("date-null", "created_at_iso", Value::Null),
+        ("date-garbage", "created_at_iso", json!("yesterday-ish")),
+        ("date-only", "created_at_iso", json!("2026-11-10")),
+        ("date-nozone-t", "created_at_iso", json!("2026-11-10T12:34:56")),
+        ("date-offset", "created_at_iso", json!("2026-11-10T12:34:56+05:30")),
+        ("date-us", "created_at_iso", json!("11/10/2026 12:34:56")),
+        ("type-null", "type", Value::Null),
+        ("quality-upper", "video_quality", json!("1080P")),
+        ("title-null", "file_name", Value::Null),
+    ];
+    for (n, (case, field, value)) in variants.into_iter().enumerate() {
+        let token = format!("tokd{n}");
+        let mut r = rows()[0].clone();
+        r[field] = value;
+        g.push(Group {
+            name: case,
+            settings: login(&[]),
+            steps: vec![Step::Site { site: site(&token, &few()) }, Step::Add { force: false }, Step::Site { site: site(&token, &[r, rows()[1].clone()]) }, search(case, &[("t", "search"), ("q", case)])],
+        });
+    }
     // The login refused or broken, then right again.
     for (name, status, ctype, body) in [
         ("auth401", 401, "application/json", r#"{"message":"Invalid username or password."}"#),

@@ -245,6 +245,62 @@ pub const MIGRATIONS: &[&str] = &[
     INSERT INTO proxy_tag (proxy, tag) SELECT proxy, tag FROM temp.proxy_tag_kept;
     DROP TABLE temp.proxy_tag_kept;
     DROP TABLE temp.proxy_seq_kept;",
+    // 12 (D-236): native trackers among the indexers (`dredgr-native`): `kind` 'native' with the
+    // tracker's id in `native` and its settings in `settings`, no definition, API path, key or
+    // additional parameters. The table is made anew (SQLite cannot change a CHECK), as the
+    // proxies' in 11: its rows, its AUTOINCREMENT counter, and the sessions, status, tags and
+    // uses of its indexers (the drop's cascade takes them) kept.
+    "CREATE TABLE indexer_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id BETWEEN 0 AND 4294967295),
+        name TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('definition', 'torznab', 'newznab', 'native')),
+        definition TEXT,
+        base_url TEXT NOT NULL,
+        settings TEXT NOT NULL DEFAULT '[]',
+        api_path TEXT,
+        api_key TEXT,
+        additional_parameters TEXT,
+        request_timeout_s INTEGER CHECK (request_timeout_s >= 0),
+        source TEXT NOT NULL CHECK (source IN ('file', 'api')),
+        sync_profile INTEGER REFERENCES sync_profile (id),
+        enable INTEGER NOT NULL DEFAULT 1 CHECK (enable IN (0, 1)),
+        priority INTEGER NOT NULL DEFAULT 25 CHECK (priority BETWEEN 1 AND 50),
+        minimum_seeders INTEGER CHECK (minimum_seeders IS NULL OR (minimum_seeders BETWEEN 0 AND 2147483647 AND kind <> 'newznab')),
+        seed_ratio REAL CHECK (seed_ratio IS NULL OR (seed_ratio > 0 AND seed_ratio <= 1e9 AND kind <> 'newznab')),
+        seed_time INTEGER CHECK (seed_time IS NULL OR (seed_time BETWEEN 1 AND 2147483647 AND kind <> 'newznab')),
+        pack_seed_time INTEGER CHECK (pack_seed_time IS NULL OR (pack_seed_time BETWEEN 1 AND 2147483647 AND kind <> 'newznab')),
+        prefer_magnet INTEGER NOT NULL DEFAULT 0 CHECK (prefer_magnet IN (0, 1) AND (prefer_magnet = 0 OR kind <> 'newznab')),
+        query_limit INTEGER CHECK (query_limit IS NULL OR query_limit BETWEEN 1 AND 2147483647),
+        grab_limit INTEGER CHECK (grab_limit IS NULL OR grab_limit BETWEEN 1 AND 2147483647),
+        limits_unit TEXT NOT NULL DEFAULT 'day' CHECK (limits_unit IN ('hour', 'day')),
+        redirect INTEGER CHECK (redirect IS NULL OR (redirect IN (0, 1) AND (redirect = 1 OR kind <> 'newznab'))),
+        native TEXT,
+        CHECK ((kind = 'definition') = (definition IS NOT NULL)),
+        CHECK ((kind = 'native') = (native IS NOT NULL AND native <> '')),
+        CHECK ((kind IN ('torznab', 'newznab')) = (api_path IS NOT NULL)),
+        CHECK (kind IN ('torznab', 'newznab') OR (api_key IS NULL AND additional_parameters IS NULL))
+    ) STRICT;
+    INSERT INTO indexer_new (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, source, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, query_limit, grab_limit, limits_unit, redirect)
+        SELECT id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, source, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, query_limit, grab_limit, limits_unit, redirect FROM indexer;
+    CREATE TEMP TABLE session_kept AS SELECT * FROM session;
+    CREATE TEMP TABLE indexer_status_kept AS SELECT * FROM indexer_status;
+    CREATE TEMP TABLE indexer_tag_kept AS SELECT * FROM indexer_tag;
+    CREATE TEMP TABLE indexer_use_kept AS SELECT * FROM indexer_use;
+    CREATE TEMP TABLE indexer_seq_kept AS SELECT seq FROM sqlite_sequence WHERE name = 'indexer';
+    DROP TABLE indexer;
+    ALTER TABLE indexer_new RENAME TO indexer;
+    CREATE INDEX indexer_by_sync_profile ON indexer (sync_profile);
+    DELETE FROM sqlite_sequence WHERE name = 'indexer';
+    INSERT INTO sqlite_sequence (name, seq) SELECT 'indexer', seq FROM temp.indexer_seq_kept;
+    INSERT INTO session SELECT * FROM temp.session_kept;
+    INSERT INTO indexer_status SELECT * FROM temp.indexer_status_kept;
+    INSERT INTO indexer_tag SELECT * FROM temp.indexer_tag_kept;
+    INSERT INTO indexer_use SELECT * FROM temp.indexer_use_kept;
+    DROP TABLE temp.session_kept;
+    DROP TABLE temp.indexer_status_kept;
+    DROP TABLE temp.indexer_tag_kept;
+    DROP TABLE temp.indexer_use_kept;
+    DROP TABLE temp.indexer_seq_kept;",
 ];
 
 /// Work queued for the writer thread before senders wait (each job is small; the API awaits its

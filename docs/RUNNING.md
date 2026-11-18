@@ -281,10 +281,11 @@ cargo xt compare presets  # Prowlarr's Generic Newznab and Torznab presets (its 
 cargo xt compare native [<tracker>...] # Prowlarr's native trackers (NT-a1, D-235): per tracker
                              # a mock model and case table (xtask/src/compare_native/<tracker>.rs),
                              # each group on its own host and indexer, all groups at once (avistaz:
-                             # 26 groups, ~80 s); to verify/golden/.../native/<tracker>.json and
+                             # 38 groups, ~80 s); to verify/golden/.../native/<tracker>.json and
                              # native/<tracker>/; a tracker whose digest is unchanged is skipped
-                             # (NATIVE_FRESH=1 records it anyway); rule in `cargo test -p xtask
-                             # compare_native`
+                             # (NATIVE_FRESH=1 records it anyway; never two runs at once: a second
+                             # empties the first's body folder); rule and replay through dredgr in
+                             # `cargo test -p xtask compare_native`
 cargo xt arr grabfail        # real Sonarr 4 and Radarr 6 straight on mock Torznab sites: which grab
                              # answers (404, 410, 5xx, 429, not a torrent) count as the indexer's
                              # failure (~2 min; D-205); to verify/golden/.../grab/apps.json, checked

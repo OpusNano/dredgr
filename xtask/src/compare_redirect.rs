@@ -551,7 +551,7 @@ mod replay {
         let url = format!("{base}/site/{site}/");
         let generic = |key: Option<&str>| TorznabConfig { api_path: "/api".into(), api_key: key.map(str::to_string), additional_parameters: None };
         let defs = rig::root().join("rig/defs");
-        let mut cfg = IndexerConfig { id, name: site.into(), definition: None, torznab: None, newznab: None, base_url: url, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: IndexerOptions::default(), source: Default::default() };
+        let mut cfg = IndexerConfig { id, name: site.into(), definition: None, torznab: None, native: None, newznab: None, base_url: url, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: IndexerOptions::default(), source: Default::default() };
         match (site, kind) {
             (_, "newznab") => cfg.newznab = Some(generic(Some(SITE_KEY))),
             ("rdpub", _) => cfg.definition = Some(defs.join("dredgrbenchjson.yml")),

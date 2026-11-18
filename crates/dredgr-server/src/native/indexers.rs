@@ -26,6 +26,8 @@ api_enum! {
         Torznab = "torznab",
         /// The site answers the Newznab API itself (Generic Newznab, nzb files).
         Newznab = "newznab",
+        /// A tracker dredgr runs from its own code (AvistaZ), verified against Prowlarr only.
+        Native = "native",
     }
 }
 
@@ -568,11 +570,7 @@ async fn definition_refresh(call: Call, now: bool) -> Result<DefinitionRefresh, 
 /// read, and then every setting is a secret).
 fn indexer_of(ix: &crate::indexer::Indexer, summary: Option<&Summary>) -> Indexer {
     let c = &ix.cfg;
-    let kind = match (&c.torznab, &c.newznab) {
-        (Some(_), _) => IndexerKind::Torznab,
-        (_, Some(_)) => IndexerKind::Newznab,
-        _ => IndexerKind::Definition,
-    };
+    let kind = kind_of(c);
     Indexer {
         id: c.id,
         name: c.name.clone(),
@@ -822,7 +820,7 @@ pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, s
             None => Ok(url.clone()),
         }
     };
-    let mut cfg = IndexerConfig { id: current.map_or(0, |c| c.id), name: name.to_string(), definition: None, torznab: None, newznab: None, base_url: String::new(), settings: Vec::new(), request_timeout_s: timeout, tags: Vec::new(), sync_profile: input.sync_profile_id.unwrap_or(crate::store::apps::DEFAULT_PROFILE), options: Default::default(), source: Source::Api };
+    let mut cfg = IndexerConfig { id: current.map_or(0, |c| c.id), name: name.to_string(), definition: None, torznab: None, native: None, newznab: None, base_url: String::new(), settings: Vec::new(), request_timeout_s: timeout, tags: Vec::new(), sync_profile: input.sync_profile_id.unwrap_or(crate::store::apps::DEFAULT_PROFILE), options: Default::default(), source: Source::Api };
     let t = input.torrent.as_ref();
     cfg.options = crate::config::IndexerOptions {
         enable: input.enable.unwrap_or(true),
@@ -837,6 +835,9 @@ pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, s
         limits_unit: input.limits_unit.map_or_else(Default::default, Into::into),
         redirect: input.redirect,
     };
+    if input.kind == IndexerKind::Native {
+        return Err(bad("kind: a native tracker is set up in the configuration file for now; the API takes it in the next version."));
+    }
     if let Some(p) = cfg.options.problem(input.kind == IndexerKind::Newznab) {
         return Err(bad(format!("{}: {}.", p.api, p.why)));
     }
@@ -931,9 +932,10 @@ fn settings(given: &[SettingInput], held: &[(String, String)], s: &Summary) -> R
 }
 
 fn kind_of(c: &IndexerConfig) -> IndexerKind {
-    match (&c.torznab, &c.newznab) {
-        (Some(_), _) => IndexerKind::Torznab,
-        (_, Some(_)) => IndexerKind::Newznab,
+    match (&c.torznab, &c.newznab, &c.native) {
+        (Some(_), _, _) => IndexerKind::Torznab,
+        (_, Some(_), _) => IndexerKind::Newznab,
+        (_, _, Some(_)) => IndexerKind::Native,
         _ => IndexerKind::Definition,
     }
 }

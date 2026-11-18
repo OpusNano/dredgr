@@ -129,7 +129,7 @@ async fn replay(g: &Value) -> Vec<String> {
     let path = g["url"].as_str().expect("url").splitn(4, '/').nth(3).expect("a path");
     let def = rig::root().join(format!("rig/defs/{}.yml", g["definition"].as_str().expect("definition")));
     let settings = g["settings"].as_array().expect("settings").iter().map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string())).collect();
-    let cfg = IndexerConfig { id: 1, name: name.into(), definition: Some(def), torznab: None, newznab: None, base_url: format!("http://{addr}/{path}"), settings, request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+    let cfg = IndexerConfig { id: 1, name: name.into(), definition: Some(def), torznab: None, native: None, newznab: None, base_url: format!("http://{addr}/{path}"), settings, request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
     let state = Arc::new(State {
         api_key: "k".into(),
         url_base: String::new(),

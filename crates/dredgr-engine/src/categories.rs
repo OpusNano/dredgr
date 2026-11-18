@@ -112,6 +112,13 @@ pub fn parent(id: u32) -> u32 {
     id - id % 1000
 }
 
+/// Whether a release with these categories belongs in the answer to a search for `requested`:
+/// it has a category and, if the client asked for some, one of them or a child of one (observed
+/// for definitions, Generic sites and native trackers).
+pub fn wanted(categories: &[u32], requested: &[u32]) -> bool {
+    !categories.is_empty() && (requested.is_empty() || categories.iter().any(|&c| requested.contains(&c) || (c < CUSTOM_BASE && requested.contains(&parent(c)))))
+}
+
 /// One tracker category and what it maps to.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Mapping {

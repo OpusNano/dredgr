@@ -493,8 +493,14 @@ where
     }
     let deadline = Instant::now() + state.deadline.get();
     // A Torznab or Newznab site is asked for `limit` and `offset` too, so they are part of what
-    // is shared.
-    let key = if generic { query.clone() } else { flight_key(&query) };
+    // is shared; a native tracker is asked for `limit` (AvistaZ, observed: `limit=20`).
+    let key = if generic {
+        query.clone()
+    } else if ix.cfg.native.is_some() {
+        Query { offset: None, ..query.clone() }
+    } else {
+        flight_key(&query)
+    };
     let t_pre = std::time::Instant::now();
     let (searched, led) = ix.search(&state, query, key, deadline).await;
     // Every query let through counts, a failed one too, dated when it ended (D-185); not one
@@ -613,7 +619,7 @@ async fn grab(state: &Arc<State>, ix: &Indexer, link: SiteLink) -> (Answer, bool
     }
     let deadline = Instant::now() + state.deadline.get();
     let got = match &ready {
-        None => ix.grab_link(state, &link, deadline).await,
+        None => ix.grab_link(state, &link, ix.spacing(), deadline).await,
         // The grab logs in when the site turned it away (D-145) and runs the definition's
         // `download` block when it has one (D-201, D-202).
         Some(ready) => ix.grab(state, ready, &link, deadline).await,
@@ -834,7 +840,7 @@ mod tests {
             std::future::pending::<()>().await;
         });
         let definition = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml"));
-        let cfg = crate::config::IndexerConfig { id: 3, name: "x".into(), definition: Some(definition), torznab: None, newznab: None, base_url: new_base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let cfg = crate::config::IndexerConfig { id: 3, name: "x".into(), definition: Some(definition), torznab: None, native: None, newznab: None, base_url: new_base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
         let key = LinkKey::from_bytes([7; crate::links::KEY_LEN]);
         let state = Arc::new(State {
             api_key: "k".into(),
@@ -914,7 +920,7 @@ mod tests {
 
     fn one_indexer(base: String, deadline: Duration) -> Arc<State> {
         let definition = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml"));
-        let cfg = crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(definition), torznab: None, newznab: None, base_url: base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let cfg = crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(definition), torznab: None, native: None, newznab: None, base_url: base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
         Arc::new(State {
             api_key: "k".into(),
             url_base: String::new(),
@@ -940,7 +946,7 @@ mod tests {
         let path = dir.join("redact.yml");
         std::fs::write(&path, def.replace("settings: []\n", settings)).expect("write");
         let set = |pairs: &[(&str, &str)]| pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
-        let cfg = crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(path), torznab: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: set(&[("username", "alice.b"), ("password", "s3cr3t pw&x"), ("passkey", "0123abcd"), ("pin", "42"), ("sort", "seeders"), ("freeleech", "true")]), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let cfg = crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(path), torznab: None, native: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: set(&[("username", "alice.b"), ("password", "s3cr3t pw&x"), ("passkey", "0123abcd"), ("pin", "42"), ("sort", "seeders"), ("freeleech", "true")]), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
         let ix = Indexer::new(cfg);
         let ready = ix.ready().await.expect("compiles");
         for v in ["alice.b", "s3cr3t pw&x", "0123abcd"] {
@@ -957,7 +963,7 @@ mod tests {
         assert!(body.contains("passkey=&lt;redacted&gt;&amp;pw=&lt;redacted&gt; for &lt;redacted&gt; (&lt;redacted&gt;), sort seeders, true, pin 42"), "{body}");
 
         let tz = crate::config::TorznabConfig { api_path: "/api".into(), api_key: Some("k/y+1".into()), additional_parameters: None };
-        let ix = Indexer::new(crate::config::IndexerConfig { id: 2, name: "tz".into(), definition: None, torznab: Some(tz), newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() });
+        let ix = Indexer::new(crate::config::IndexerConfig { id: 2, name: "tz".into(), definition: None, torznab: Some(tz), native: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() });
         assert_eq!(ix.redact("GET /api?t=caps&apikey=k%2Fy%2B1 (k/y+1)"), "GET /api?t=caps&apikey=<redacted> (<redacted>)");
         assert!(matches!(ix.redact("nothing here"), std::borrow::Cow::Borrowed(_)));
 
@@ -965,7 +971,7 @@ mod tests {
         // value for a name no definition declares is hidden too.
         let bare = dir.join("bare.yml");
         std::fs::write(&bare, def.replace("settings: []\n", "")).expect("write");
-        let cfg = crate::config::IndexerConfig { id: 3, name: "bare".into(), definition: Some(bare), torznab: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: set(&[("username", "bob.c"), ("password", "hunter22"), ("other", "x-other-1")]), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let cfg = crate::config::IndexerConfig { id: 3, name: "bare".into(), definition: Some(bare), torznab: None, native: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: set(&[("username", "bob.c"), ("password", "hunter22"), ("other", "x-other-1")]), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
         let ix = Indexer::new(cfg);
         ix.ready().await.expect("compiles");
         assert_eq!(ix.redact("bob.c hunter22 x-other-1"), "<redacted> <redacted> <redacted>");
@@ -1143,7 +1149,7 @@ mod tests {
     fn login_config(base: String, password: &str) -> crate::config::IndexerConfig {
         let definition = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchlogin.yml"));
         let settings = vec![("username".to_string(), "u".to_string()), ("password".to_string(), password.to_string())];
-        crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(definition), torznab: None, newznab: None, base_url: base, settings, request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() }
+        crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(definition), torznab: None, native: None, newznab: None, base_url: base, settings, request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() }
     }
 
     fn login_indexer_with(cfg: crate::config::IndexerConfig) -> Indexer {
@@ -1267,6 +1273,89 @@ mod tests {
         let done = burst(&state, 3, "d").await;
         assert!(done.iter().all(|(s, _)| s.result.is_ok()));
         assert_eq!(site.logins.load(SeqCst), logins, "a valid session costs no login");
+    }
+
+    /// An AvistaZ-shaped site (`dredgr-native`): `POST api/v1/jackett/auth` hands out a new
+    /// token (`t<n>`), `GET api/v1/jackett/torrents` answers one row with the current token's
+    /// `Bearer` and 401 without it. Counts logins and searches.
+    async fn avistaz_site() -> (String, Arc<LoginSite>) {
+        use std::sync::atomic::Ordering::SeqCst;
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        const ROWS: &str = r#"{"data":[{"url":"https://a.test/torrents/1","download":"https://a.test/dl/1.torrent","created_at_iso":"2026-11-10T12:00:00+00:00","file_name":"Row One 1080p","file_size":1073741824,"seed":5,"leech":1,"type":"Movie","video_quality":"1080p","subtitle":[{"language":"English"}]}]}"#;
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let base = format!("http://{}/", listener.local_addr().expect("addr"));
+        let site = Arc::new(LoginSite::default());
+        let shared = Arc::clone(&site);
+        tokio::spawn(async move {
+            loop {
+                let (mut s, _) = listener.accept().await.expect("accept");
+                let site = Arc::clone(&shared);
+                tokio::spawn(async move {
+                    let mut buf = Vec::new();
+                    let mut chunk = [0u8; 4096];
+                    loop {
+                        while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                            let head = String::from_utf8_lossy(&buf[..end]).to_string();
+                            let length = head.lines().find_map(|l| l.to_ascii_lowercase().strip_prefix("content-length:").and_then(|v| v.trim().parse::<usize>().ok())).unwrap_or(0);
+                            if buf.len() < end + 4 + length {
+                                break;
+                            }
+                            buf.drain(..end + 4 + length);
+                            let line = head.lines().next().unwrap_or_default().to_string();
+                            let current = site.session.load(SeqCst);
+                            let bearer = format!("authorization: bearer t{current}");
+                            let has_token = current != 0 && head.lines().any(|l| l.to_ascii_lowercase() == bearer);
+                            let (status, body) = if line.starts_with("POST /api/v1/jackett/auth") {
+                                site.logins.fetch_add(1, SeqCst);
+                                let n = site.session.fetch_add(1, SeqCst) + 1;
+                                (200, format!("{{\"token\":\"t{n}\"}}"))
+                            } else if line.starts_with("GET /api/v1/jackett/torrents?") {
+                                site.searches.fetch_add(1, SeqCst);
+                                if has_token { (200, ROWS.to_string()) } else { (401, r#"{"message":"Unauthenticated."}"#.to_string()) }
+                            } else {
+                                (404, String::new())
+                            };
+                            let answer = format!("HTTP/1.1 {status} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{body}", body.len());
+                            if s.write_all(answer.as_bytes()).await.is_err() {
+                                return;
+                            }
+                        }
+                        match s.read(&mut chunk).await {
+                            Ok(0) | Err(_) => return,
+                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                        }
+                    }
+                });
+            }
+        });
+        (base, site)
+    }
+
+    /// A native tracker's searches log in as a definition's do (D-134, D-236): a burst on an
+    /// indexer with no token logs in once before searching (no search goes out without the
+    /// token); when the site ends the token, the burst's searches are each turned away once and
+    /// share one login. The feed carries the row as AvistaZ reads it.
+    #[tokio::test]
+    async fn native_searches_share_one_login() {
+        use std::sync::atomic::Ordering::SeqCst;
+        let (base, site) = avistaz_site().await;
+        let settings = vec![("username".to_string(), "u".to_string()), ("password".to_string(), "p".to_string()), ("pid".to_string(), " x ".to_string())];
+        let cfg = crate::config::IndexerConfig { id: 1, name: "az".into(), definition: None, torznab: None, native: Some("avistaz".into()), newznab: None, base_url: base, settings, request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let limits = crate::transport::Limits { spacing: Duration::from_millis(20), tracker_spacing: false, ..crate::transport::Limits::default() };
+        let state = login_state(Indexer::with_limits(cfg, limits));
+        let ready = state.indexer(1).expect("indexer").ready().await.expect("native");
+        assert!(ready.caps.contains("<tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,genre\" />"), "{}", ready.caps);
+        let done = burst(&state, 5, "a").await;
+        assert!(done.iter().all(|(s, _)| s.result.as_ref().is_ok_and(|r| r.len() == 1)));
+        // A search without the token would be refused and asked again: 5 searches is none.
+        assert_eq!((site.logins.load(SeqCst), site.searches.load(SeqCst)), (1, 5), "one login first, no search without the token");
+        site.session.fetch_add(100, SeqCst);
+        let done = burst(&state, 5, "b").await;
+        assert!(done.iter().all(|(s, _)| s.result.is_ok()));
+        assert_eq!((site.logins.load(SeqCst), site.searches.load(SeqCst)), (2, 15), "each turned away once, one login between them");
+        let (status, feed) = get(&state, "/1/api?t=search&q=c&apikey=k").await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(feed.contains("<torznab:attr name=\"subs\" value=\"English\" />") && feed.contains("<category>2040</category>") && feed.contains("<torznab:attr name=\"minimumseedtime\" value=\"266400\" />"), "{feed}");
     }
 
     /// A login the site refuses is tried once for a burst, not once per search: the failure puts
@@ -1512,7 +1601,7 @@ mod tests {
     fn torznab_indexer_with(base: String, usenet: bool, spacing: Duration, options: crate::config::IndexerOptions) -> Arc<State> {
         let tz = crate::config::TorznabConfig { api_path: "/api".into(), ..Default::default() };
         let (torznab, newznab) = if usenet { (None, Some(tz)) } else { (Some(tz), None) };
-        let cfg = crate::config::IndexerConfig { id: 1, name: "tz".into(), definition: None, torznab, newznab, base_url: base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options, source: Default::default() };
+        let cfg = crate::config::IndexerConfig { id: 1, name: "tz".into(), definition: None, torznab, native: None, newznab, base_url: base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options, source: Default::default() };
         let limits = crate::transport::Limits { spacing, ..crate::transport::Limits::default() };
         state_of(Indexer::with_limits(cfg, limits))
     }

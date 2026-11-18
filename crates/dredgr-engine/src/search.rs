@@ -2658,6 +2658,52 @@ fn is_ancestor(doc: &Document, a: NodeId, mut b: NodeId) -> bool {
     false
 }
 
+/// A search or grab in progress as the caller drives it: a definition's [`SearchRun`], or a
+/// native tracker's run (`dredgr-native`, DESIGN 3.2), which speak the same steps: requests out,
+/// answers in, one login at a time per indexer (D-134).
+pub trait Run {
+    /// The next thing the run needs ([`SearchRun::step`]).
+    fn step(&mut self) -> Step;
+    /// The answer to the request of the last [`Step::Request`] ([`SearchRun::feed`]).
+    fn feed(&mut self, response: Response);
+    /// Whether the next step is the first request of a login that another run of the same
+    /// indexer may have done meanwhile ([`SearchRun::login_due`]).
+    fn login_due(&self) -> bool;
+    /// Whether a login is under way ([`SearchRun::logging_in`]).
+    fn logging_in(&self) -> bool;
+    /// Take the session another run logged in with instead of the login that is due
+    /// ([`SearchRun::adopt_session`]).
+    fn adopt_session(&mut self, session: Session);
+    /// The session as it stands.
+    fn session(&self) -> &Session;
+    /// Whether the run has failed (it ends with the next step).
+    fn failed(&self) -> bool;
+}
+
+impl Run for SearchRun<'_> {
+    fn step(&mut self) -> Step {
+        SearchRun::step(self)
+    }
+    fn feed(&mut self, response: Response) {
+        SearchRun::feed(self, response);
+    }
+    fn login_due(&self) -> bool {
+        SearchRun::login_due(self)
+    }
+    fn logging_in(&self) -> bool {
+        SearchRun::logging_in(self)
+    }
+    fn adopt_session(&mut self, session: Session) {
+        SearchRun::adopt_session(self, session);
+    }
+    fn session(&self) -> &Session {
+        SearchRun::session(self)
+    }
+    fn failed(&self) -> bool {
+        SearchRun::failed(self)
+    }
+}
+
 /// Run a search to the end with a function that answers requests. Convenient for tests and for
 /// callers without an async runtime.
 pub fn run_blocking(mut run: SearchRun<'_>, mut send: impl FnMut(&Request) -> Response) -> Result<Outcome, SearchError> {

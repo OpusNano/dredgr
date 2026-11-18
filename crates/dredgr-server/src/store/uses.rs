@@ -64,7 +64,7 @@ mod tests {
     }
 
     fn generic(id: u32) -> IndexerConfig {
-        IndexerConfig { id, name: format!("site {id}"), definition: None, torznab: Some(Default::default()), newznab: None, base_url: "http://x/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: crate::store::apps::DEFAULT_PROFILE, options: Default::default(), source: Default::default() }
+        IndexerConfig { id, name: format!("site {id}"), definition: None, torznab: Some(Default::default()), native: None, newznab: None, base_url: "http://x/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: crate::store::apps::DEFAULT_PROFILE, options: Default::default(), source: Default::default() }
     }
 
     /// Uses counted by an indexer reach the store with the saver's next job (none of their

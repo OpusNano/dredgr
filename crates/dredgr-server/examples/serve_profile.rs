@@ -320,6 +320,7 @@ fn main() {
                 name: format!("{}{i}", kind_of(i)),
                 definition: Some(root.join(format!("rig/defs/dredgrbench{}.yml", kind_of(i)))),
                 torznab: None,
+                native: None,
                 newznab: None,
                 base_url: if tls {
                     format!("https://127.0.3.{}:{MOCK_TLS_PORT}/site/{}{i}/", i + 1, kind_of(i))

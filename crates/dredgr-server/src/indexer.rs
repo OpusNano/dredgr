@@ -33,7 +33,7 @@ use dredgr_engine::definition::Privacy;
 use dredgr_engine::login::Session;
 use dredgr_engine::newznab::{self, FeedError};
 use dredgr_engine::release::Releases;
-use dredgr_engine::search::{CompiledDefinition, Config, Grabbed, Outcome, Query, SearchError, SearchRun, Step};
+use dredgr_engine::search::{CompiledDefinition, Config, Grabbed, Outcome, Query, Run, SearchError, Step};
 use tokio::sync::OnceCell;
 use tokio::time::Instant;
 
@@ -142,6 +142,8 @@ pub enum Engine {
     Definition { def: CompiledDefinition, config: Config },
     /// A Generic Torznab or Newznab site, with the caps it sent.
     Torznab(newznab::Indexer),
+    /// A native tracker (`dredgr-native`, NT-a2) with its settings.
+    Native(dredgr_native::Native),
 }
 
 /// What is compiled (or, for Torznab, fetched) once per indexer.
@@ -432,6 +434,9 @@ impl Indexer {
     /// The compiled definition, compiling it on a blocking thread the first time.
     /// A Torznab indexer is ready only once its caps were fetched ([`Indexer::ready_for`]).
     pub async fn ready(&self) -> Result<Arc<Ready>, String> {
+        if let Some(id) = &self.cfg.native {
+            return self.ready.get_or_init(|| async { native_ready(id, &self.cfg.base_url, &self.cfg.settings, &self.transport) }).await.clone();
+        }
         let Some(path) = self.cfg.definition.clone() else {
             return self.ready.get().cloned().unwrap_or_else(|| Err("the site's caps have not been fetched yet".to_string()));
         };
@@ -758,6 +763,9 @@ impl Indexer {
         let (def, config) = match &ready.engine {
             Engine::Definition { def, config } => (def, config),
             Engine::Torznab(tz) => return self.run_torznab(ctx, tz, ready.gap, query, deadline, times, heed).await,
+            // Boxed: a native search's future stays out of this one, which every definition
+            // search carries (D-101).
+            Engine::Native(native) => return Box::pin(self.run_native(ctx, native, ready.gap, query, deadline, times, heed)).await,
         };
         // Searches run on a copy of the session, so concurrent searches do not wait for each
         // other; a login during the search stores the new session at once (D-134).
@@ -779,8 +787,12 @@ impl Indexer {
     /// turn as searches (D-145); a 5xx is not asked again (D-205 (2)). The outcome is not
     /// recorded in the back-off here: the caller does ([`Indexer::record_grab`]).
     pub async fn grab(&self, ctx: &crate::api::State, ready: &Ready, link: &str, deadline: Instant) -> Result<Grabbed, Failure> {
-        let Engine::Definition { def, config } = &ready.engine else {
-            return Err(Failure { unsupported: true, ..Failure::new("not a definition") });
+        let (def, config) = match &ready.engine {
+            Engine::Definition { def, config } => (def, config),
+            // A native tracker's file is fetched as it is linked, without the session (AvistaZ:
+            // observed, `native/avistaz.json`), spaced as its searches.
+            Engine::Native(_) => return self.grab_link(ctx, link, ready.gap, deadline).await,
+            Engine::Torznab(_) => return Err(Failure { unsupported: true, ..Failure::new("not a definition") }),
         };
         let (mut session, mut seen) = self.session_copy();
         let before = session.clone();
@@ -826,7 +838,7 @@ impl Indexer {
     /// is due waits for the turn and takes the session another run got meanwhile instead of
     /// logging in again; a login that ends stores its session at once (D-134).
     #[allow(clippy::too_many_arguments)]
-    async fn drive(&self, ctx: &crate::api::State, run: &mut SearchRun<'_>, gap: Duration, deadline: Instant, seen: &mut u64, times: &mut SearchTimes, heed: bool, retries_5xx: u32) -> Result<Outcome, Failure> {
+    async fn drive(&self, ctx: &crate::api::State, run: &mut impl Run, gap: Duration, deadline: Instant, seen: &mut u64, times: &mut SearchTimes, heed: bool, retries_5xx: u32) -> Result<Outcome, Failure> {
         let mut login_turn: Option<tokio::sync::MutexGuard<'_, ()>> = None;
         let mut last_429: Option<Option<u64>> = None;
         let stopped = || heed && self.disabled(ctx.now()).is_some();
@@ -910,6 +922,23 @@ impl Indexer {
         times.engine += t.elapsed();
         read.map_err(|e| Failure::feed(e, retry))
     }
+
+    /// A native tracker's search, driven as a definition's: on a copy of the session, one login
+    /// at a time (D-134), a 5xx asked again as for definitions (AvistaZ: three times, observed).
+    #[allow(clippy::too_many_arguments)]
+    async fn run_native(&self, ctx: &crate::api::State, native: &dredgr_native::Native, gap: Duration, query: &Query, deadline: Instant, times: &mut SearchTimes, heed: bool) -> SearchResult {
+        let (mut session, mut seen) = self.session_copy();
+        let before = session.clone();
+        let clock = Clock { now: Timestamp(ctx.now()), zone: &ctx.zone };
+        let outcome = {
+            let t = std::time::Instant::now();
+            let mut run = native.search(&mut session, query, clock);
+            times.engine += t.elapsed();
+            self.drive(ctx, &mut run, gap, deadline, &mut seen, times, heed, RETRIES_5XX).await
+        };
+        self.keep_session(session, &before, seen);
+        outcome.map(|o| o.releases)
+    }
 }
 
 /// For a 429 answer, its `Retry-After` in seconds if it has a readable one.
@@ -928,10 +957,9 @@ impl Indexer {
     /// hosts, each hop spaced as any request to its host; a redirect to a magnet link is the
     /// grab's answer; the fifth redirect ends it; a 5xx is not asked again. The site's file
     /// whatever it holds (the caller checks it), or the failure with the site's status.
-    pub async fn grab_link(&self, ctx: &crate::api::State, link: &str, deadline: Instant) -> Result<Grabbed, Failure> {
+    pub async fn grab_link(&self, ctx: &crate::api::State, link: &str, gap: Duration, deadline: Instant) -> Result<Grabbed, Failure> {
         let stopped = || self.disabled(ctx.now()).is_some();
         let stop = Stop { wake: &self.failed, stopped: &stopped };
-        let gap = self.transport.spacing();
         let mut req = dredgr_engine::search::Request { method: dredgr_engine::search::Method::Get, url: link.to_string(), headers: Vec::new(), body: None };
         let mut hops = 0;
         loop {
@@ -1044,6 +1072,20 @@ impl Stamp {
     }
 }
 
+/// A native tracker made ready: its caps written, its spacing the larger of the service's and
+/// the tracker's own limit, its credentials secret.
+fn native_ready(id: &str, base: &str, settings: &[(String, String)], transport: &Transport) -> Result<Arc<Ready>, String> {
+    let native = dredgr_native::Native::new(id, base, settings)?;
+    let mut caps = String::new();
+    crate::torznab::write_torznab_caps(&mut caps, native.caps());
+    let mut secrets = Vec::new();
+    for s in native.secrets().into_iter().filter(|s| s.len() >= SECRET_MIN) {
+        add_secret(&mut secrets, s);
+    }
+    let (sitelink, privacy, gap) = (native.base_url().to_string(), Some(native.spec().privacy), transport.tracker_spacing(native.spacing()));
+    Ok(Arc::new(Ready { engine: Engine::Native(native), caps, sitelink, privacy, unsupported: None, gap, secrets }))
+}
+
 fn compile(path: &std::path::Path, base: &str, settings: &[(String, String)], spacing: Duration) -> Result<Arc<Ready>, String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let def = CompiledDefinition::compile(&text).map_err(|d| {
@@ -1148,7 +1190,7 @@ mod tests {
     #[test]
     fn the_status_follows_failures_and_successes() {
         let tz = crate::config::TorznabConfig { api_path: "/api".into(), api_key: Some("KEY-SECRET".into()), additional_parameters: None };
-        let cfg = IndexerConfig { id: 4, name: "s".into(), definition: None, torznab: Some(tz), newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let cfg = IndexerConfig { id: 4, name: "s".into(), definition: None, torznab: Some(tz), native: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
         let ix = Indexer::new(cfg.clone());
         assert_eq!(ix.status(1_000), Status::default());
         ix.record(&Err(Failure::new("refused for /api?apikey=KEY-SECRET")), 1_000);
@@ -1198,6 +1240,7 @@ mod tests {
             name: name.into(),
             definition: Some("/defs/login.yml".into()),
             torznab: None,
+            native: None,
             newznab: None,
             base_url: base.into(),
             settings: vec![("username".into(), "me".into()), ("password".into(), password.into())],

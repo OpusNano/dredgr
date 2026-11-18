@@ -521,3 +521,10 @@ prowlarr = "a running indexer keeps the definition it was made with while it is 
 dredgr = "an indexer whose definition file changed since it was compiled (a refresh wrote it, or a user edited a custom file: looked at on the 15 s idle sweep) is made anew on the file at once, its session, back-off and counted uses carried over; the apps are then synced"
 reason = "A changed definition upstream is usually a fix for a site that changed; the user gets it at the refresh, not after an idle spell that a busy indexer may never have, and what runs is always what a restart would run. D-231."
 compared = "dredgr-server upstream::tests::an_indexer_takes_its_changed_definition; xtask compare_upstream::replay::the_recorded_timeline_through_dredgr (version 2 searched right after the refresh), tests::running_indexers_keep_the_old_definition_while_used (Prowlarr's rule)"
+
+[[difference]]
+what = "native-login-first: a native tracker's search when dredgr holds no token for it (AvistaZ)"
+prowlarr = "searches with a bare `Authorization: Bearer`, is turned away (401), logs in and searches again: four requests for an add (whose token it does not keep), two more for a search after a restart without a stored token (verify/golden/.../native/avistaz.json: every add, `auth-notoken`)"
+dredgr = "logs in first and searches with the token: two requests; a login answered without a token fails at once instead of searching with a bare `Bearer`"
+reason = "The site is asked less (C4) and the user's account sends no request the site is sure to refuse; every search dredgr sends carries the token of the indexer's last login, as Prowlarr's do once logged in. D-236."
+compared = "xtask compare_native::replay::every_group_answers_as_prowlarr (the site's searches without those Prowlarr sent token-less and the site refused; never more logins than Prowlarr in a group)"

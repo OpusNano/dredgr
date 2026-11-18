@@ -79,6 +79,7 @@ mod tests {
             name: format!("site {id}"),
             definition: None,
             torznab: Some(crate::config::TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None }),
+            native: None,
             newznab: None,
             base_url: format!("https://site{id}.example/"),
             settings: Vec::new(),

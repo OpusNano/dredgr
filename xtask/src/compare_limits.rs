@@ -611,7 +611,7 @@ mod replay {
         *site.base.lock().unwrap() = base.clone();
         let generic = TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None };
         let options = IndexerOptions { query_limit: Some(QUERY_LIMIT as u32), grab_limit: Some(GRAB_LIMIT as u32), limits_unit: LimitsUnit::Hour, ..IndexerOptions::default() };
-        let mut cfg = IndexerConfig { id: 1, name: "tzlim".into(), definition: None, torznab: Some(generic), newznab: None, base_url: format!("http://{addr}/site/tzlim"), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options, source: Default::default() };
+        let mut cfg = IndexerConfig { id: 1, name: "tzlim".into(), definition: None, torznab: Some(generic), native: None, newznab: None, base_url: format!("http://{addr}/site/tzlim"), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options, source: Default::default() };
 
         let dir = std::env::temp_dir().join(format!("dredgr-xtask-limits-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);

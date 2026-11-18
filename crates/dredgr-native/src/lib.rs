@@ -1,0 +1,220 @@
+//! dredgr-native: the trackers dredgr runs from code rather than from a definition (DESIGN 3.2).
+//!
+//! Each tracker is written after reading Prowlarr's implementation of it for the tracker's
+//! protocol and edge cases (the custom-code rule) and is checked against Prowlarr in the mock
+//! only, never against the live site: its coverage level is `prowlarr-only` (D-158 (4)).
+//!
+//! A tracker speaks the engine's step shape ([`dredgr_engine::search::Run`]): it says which
+//! request it needs next, the caller sends it and feeds back the answer, and at the end it gives
+//! releases or a typed error. No I/O happens here. The session is the engine's
+//! [`Session`]: a tracker that logs in with a token keeps it there under a name of its own
+//! (AvistaZ: `token`), so the server keeps and saves it as it keeps a definition's cookies (D-161),
+//! and runs one login at a time per indexer (D-134).
+//!
+//! ```
+//! use dredgr_native::Native;
+//! let settings = [("username".to_string(), "u".to_string()), ("password".to_string(), "p".to_string()), ("pid".to_string(), "x".to_string())];
+//! let avistaz = Native::new("avistaz", "https://avistaz.to/", &settings).expect("valid settings");
+//! assert_eq!(avistaz.spec().name, "AvistaZ");
+//! ```
+
+use std::time::Duration;
+
+use dredgr_engine::date::Clock;
+use dredgr_engine::definition::Privacy;
+use dredgr_engine::login::Session;
+use dredgr_engine::newznab::Caps;
+use dredgr_engine::search::{Query, Response, Run, Step};
+
+pub mod avistaz;
+pub mod term;
+
+/// What kind of value a setting takes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SettingKind {
+    Text,
+    /// Text that is a secret: never shown back or logged.
+    Password,
+    /// `true` or `false`.
+    Checkbox,
+}
+
+/// A setting a native tracker asks for, as its schema lists it.
+#[derive(Clone, Copy, Debug)]
+pub struct Setting {
+    pub name: &'static str,
+    pub label: &'static str,
+    pub kind: SettingKind,
+    pub help: &'static str,
+    /// The add is refused without a value.
+    pub required: bool,
+}
+
+/// A native tracker as the catalogue lists it.
+#[derive(Debug)]
+pub struct Spec {
+    /// The name an indexer's configuration names it by (`avistaz`).
+    pub id: &'static str,
+    /// Its name as Prowlarr shows it (`AvistaZ`, also Prowlarr's `implementation`).
+    pub name: &'static str,
+    pub description: &'static str,
+    /// The site's addresses, the first the default.
+    pub links: &'static [&'static str],
+    pub privacy: Privacy,
+    pub settings: &'static [Setting],
+}
+
+/// Every native tracker, in the v1 batch's order (D-158 (4)).
+pub const TRACKERS: &[&Spec] = &[&avistaz::SPEC];
+
+/// The tracker of that id.
+pub fn spec(id: &str) -> Option<&'static Spec> {
+    TRACKERS.iter().copied().find(|s| s.id == id)
+}
+
+/// A configured native tracker: its settings read and checked, its caps built.
+#[derive(Debug)]
+pub enum Native {
+    AvistaZ(avistaz::AvistaZ),
+}
+
+impl Native {
+    /// The tracker `id` at `base_url` with `settings` (by name, as text; checkboxes `true` or
+    /// `false`). Refused: an unknown tracker, a base URL that is not absolute, a setting the
+    /// tracker does not have, a required one missing or empty.
+    pub fn new(id: &str, base_url: &str, settings: &[(String, String)]) -> Result<Native, String> {
+        let spec = spec(id).ok_or_else(|| format!("no native tracker {id} (known: {})", TRACKERS.iter().map(|s| s.id).collect::<Vec<_>>().join(", ")))?;
+        if let Some((k, _)) = settings.iter().find(|(k, _)| !spec.settings.iter().any(|s| s.name == k)) {
+            return Err(format!("{}: no setting {k}", spec.name));
+        }
+        for s in spec.settings.iter().filter(|s| s.required) {
+            if settings.iter().find(|(k, _)| k == s.name).is_none_or(|(_, v)| v.trim().is_empty()) {
+                return Err(format!("{}: setting {} is required", spec.name, s.name));
+            }
+        }
+        let mut base = base_url.trim().to_string();
+        if !base.ends_with('/') {
+            base.push('/');
+        }
+        let scheme_ok = base.strip_prefix("http://").or_else(|| base.strip_prefix("https://")).is_some_and(|rest| !rest.starts_with('/') && rest.len() > 1);
+        if !scheme_ok {
+            return Err(format!("base URL {base} is not an absolute http or https URL"));
+        }
+        let get = |name: &str| settings.iter().find(|(k, _)| k == name).map_or("", |(_, v)| v.as_str());
+        match spec.id {
+            "avistaz" => Ok(Native::AvistaZ(avistaz::AvistaZ::new(base, get))),
+            _ => unreachable!("every tracker of TRACKERS is built here"),
+        }
+    }
+
+    pub fn spec(&self) -> &'static Spec {
+        match self {
+            Native::AvistaZ(_) => &avistaz::SPEC,
+        }
+    }
+
+    /// The caps the tracker answers with (Prowlarr's for it).
+    pub fn caps(&self) -> &Caps {
+        match self {
+            Native::AvistaZ(t) => &t.caps,
+        }
+    }
+
+    /// The least time between two requests to the site: the tracker's own limit, as Prowlarr's
+    /// implementation keeps it.
+    pub fn spacing(&self) -> Duration {
+        match self {
+            Native::AvistaZ(_) => avistaz::SPACING,
+        }
+    }
+
+    /// The base URL, with a trailing slash.
+    pub fn base_url(&self) -> &str {
+        match self {
+            Native::AvistaZ(t) => &t.base,
+        }
+    }
+
+    /// The setting values never written to a log or an error answer (credentials, keys).
+    pub fn secrets(&self) -> Vec<&str> {
+        match self {
+            Native::AvistaZ(t) => t.secrets(),
+        }
+    }
+
+    /// Start a search on `session` (the indexer's, which a login changes).
+    pub fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> NativeRun<'a> {
+        match self {
+            Native::AvistaZ(t) => NativeRun(Inner::AvistaZ(t.search(session, query, clock))),
+        }
+    }
+}
+
+/// A native tracker's search in progress; driven as a definition's ([`Run`]).
+pub struct NativeRun<'a>(Inner<'a>);
+
+enum Inner<'a> {
+    AvistaZ(avistaz::SearchRun<'a>),
+}
+
+impl Run for NativeRun<'_> {
+    fn step(&mut self) -> Step {
+        match &mut self.0 {
+            Inner::AvistaZ(r) => r.step(),
+        }
+    }
+    fn feed(&mut self, response: Response) {
+        match &mut self.0 {
+            Inner::AvistaZ(r) => r.feed(response),
+        }
+    }
+    fn login_due(&self) -> bool {
+        match &self.0 {
+            Inner::AvistaZ(r) => r.login_due(),
+        }
+    }
+    fn logging_in(&self) -> bool {
+        match &self.0 {
+            Inner::AvistaZ(r) => r.logging_in(),
+        }
+    }
+    fn adopt_session(&mut self, session: Session) {
+        match &mut self.0 {
+            Inner::AvistaZ(r) => r.adopt_session(session),
+        }
+    }
+    fn session(&self) -> &Session {
+        match &self.0 {
+            Inner::AvistaZ(r) => r.session(),
+        }
+    }
+    fn failed(&self) -> bool {
+        match &self.0 {
+            Inner::AvistaZ(r) => r.failed(),
+        }
+    }
+}
+
+/// Run a search to the end with a function that answers requests (tests).
+pub fn run_blocking(mut run: impl Run, mut send: impl FnMut(&dredgr_engine::search::Request) -> Response) -> Result<dredgr_engine::search::Outcome, dredgr_engine::search::SearchError> {
+    loop {
+        match run.step() {
+            Step::Request(req) => {
+                let resp = send(&req);
+                run.feed(resp);
+            }
+            Step::Done(outcome) => return outcome,
+        }
+    }
+}
+
+/// A query string's pair: the key as written (`discount[]` keeps its brackets, as Prowlarr
+/// sends it) and the value form-encoded (.NET's `WebUtility.UrlEncode`: a space as `+`).
+pub(crate) fn push_pair(out: &mut String, key: &str, value: &str) {
+    if !out.is_empty() && !out.ends_with('?') {
+        out.push('&');
+    }
+    out.push_str(key);
+    out.push('=');
+    dredgr_engine::filter::push_url_encoded(value, out);
+}

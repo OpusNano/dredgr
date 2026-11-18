@@ -342,7 +342,7 @@ fn keeps_a_dropped_definition_an_indexer_uses() {
 fn name(r: &crate::indexer::Ready) -> String {
     match &r.engine {
         crate::indexer::Engine::Definition { def, .. } => def.definition.name.clone(),
-        crate::indexer::Engine::Torznab(_) => unreachable!("a definition"),
+        crate::indexer::Engine::Torznab(_) | crate::indexer::Engine::Native(_) => unreachable!("a definition"),
     }
 }
 
@@ -353,7 +353,7 @@ async fn an_indexer_takes_its_changed_definition() {
     let data = scratch("changed");
     let path = data.join("x.yml");
     std::fs::write(&path, rig_def("dredgrbenchhtml")).expect("write");
-    let cfg = crate::config::IndexerConfig { id: 4, name: "x".into(), definition: Some(path.clone()), torznab: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+    let cfg = crate::config::IndexerConfig { id: 4, name: "x".into(), definition: Some(path.clone()), torznab: None, native: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
     let st = state(&data, "");
     crate::native::indexers::swap(&st, 4, Some(Arc::new(crate::indexer::Indexer::new(cfg))));
     let old = st.indexer(4).expect("indexer");
