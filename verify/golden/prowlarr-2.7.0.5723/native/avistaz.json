@@ -1,5 +1,5 @@
 {
-  "digest": "2b599d8e900409b04d2c7d4852015584c290c7bd",
+  "digest": "55815b2590b028e6553739c942ba58a839660889",
   "groups": [
     {
       "base": "http://127.11.110.95:18100/",
@@ -25,8 +25,8 @@
         },
         {
           "force": false,
-          "indexer_id": 4,
-          "ms": 18806,
+          "indexer_id": 5,
+          "ms": 18791,
           "status": 201,
           "step": "add",
           "stored": {
@@ -314,14 +314,14 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6044,
+          "ms": 6506,
           "params": [
             [
               "t",
               "search"
             ]
           ],
-          "query": "/4/api?t=search&extended=1&apikey={APIKEY}",
+          "query": "/5/api?t=search&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -422,7 +422,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6047,
+          "ms": 5672,
           "params": [
             [
               "t",
@@ -441,7 +441,7 @@
               "2"
             ]
           ],
-          "query": "/4/api?t=tvsearch&q=Running+Man&season=1&ep=2&extended=1&apikey={APIKEY}",
+          "query": "/5/api?t=tvsearch&q=Running+Man&season=1&ep=2&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -542,7 +542,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6098,
+          "ms": 6854,
           "params": [
             [
               "t",
@@ -557,7 +557,7 @@
               "323"
             ]
           ],
-          "query": "/4/api?t=tvsearch&q=Running+Man&ep=323&extended=1&apikey={APIKEY}",
+          "query": "/5/api?t=tvsearch&q=Running+Man&ep=323&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -658,7 +658,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6126,
+          "ms": 5295,
           "params": [
             [
               "t",
@@ -673,7 +673,7 @@
               "2"
             ]
           ],
-          "query": "/4/api?t=tvsearch&q=Old+Show&season=2&extended=1&apikey={APIKEY}",
+          "query": "/5/api?t=tvsearch&q=Old+Show&season=2&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -774,7 +774,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6087,
+          "ms": 6107,
           "params": [
             [
               "t",
@@ -793,7 +793,7 @@
               "2"
             ]
           ],
-          "query": "/4/api?t=tvsearch&imdbid=tt1234567&season=1&ep=2&extended=1&apikey={APIKEY}",
+          "query": "/5/api?t=tvsearch&imdbid=tt1234567&season=1&ep=2&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -894,7 +894,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6082,
+          "ms": 6129,
           "params": [
             [
               "t",
@@ -909,7 +909,7 @@
               "1"
             ]
           ],
-          "query": "/4/api?t=tvsearch&tvdbid=81189&season=1&extended=1&apikey={APIKEY}",
+          "query": "/5/api?t=tvsearch&tvdbid=81189&season=1&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -1010,7 +1010,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6109,
+          "ms": 6078,
           "params": [
             [
               "t",
@@ -1025,7 +1025,7 @@
               "ignored"
             ]
           ],
-          "query": "/4/api?t=tvsearch&tvdbid=81189&q=ignored&extended=1&apikey={APIKEY}",
+          "query": "/5/api?t=tvsearch&tvdbid=81189&q=ignored&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -1126,7 +1126,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6075,
+          "ms": 6085,
           "params": [
             [
               "t",
@@ -1141,7 +1141,7 @@
               "Drama"
             ]
           ],
-          "query": "/4/api?t=tvsearch&q=Drama+Show&genre=Drama&extended=1&apikey={APIKEY}",
+          "query": "/5/api?t=tvsearch&q=Drama+Show&genre=Drama&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -1193,7 +1193,7 @@
         {
           "force": false,
           "indexer_id": 1,
-          "ms": 18804,
+          "ms": 18770,
           "status": 201,
           "step": "add",
           "stored": {
@@ -1481,7 +1481,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6067,
+          "ms": 6847,
           "params": [
             [
               "t",
@@ -1593,7 +1593,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6020,
+          "ms": 5310,
           "params": [
             [
               "t",
@@ -1705,7 +1705,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6112,
+          "ms": 7071,
           "params": [
             [
               "t",
@@ -1817,7 +1817,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6105,
+          "ms": 5190,
           "params": [
             [
               "t",
@@ -1933,7 +1933,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6089,
+          "ms": 6045,
           "params": [
             [
               "t",
@@ -2045,7 +2045,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6102,
+          "ms": 6084,
           "params": [
             [
               "t",
@@ -2161,7 +2161,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6088,
+          "ms": 6078,
           "params": [
             [
               "t",
@@ -2219,7 +2219,7 @@
             ]
           ],
           "items": [],
-          "ms": 311,
+          "ms": 310,
           "params": [
             [
               "t",
@@ -2261,8 +2261,8 @@
         },
         {
           "force": false,
-          "indexer_id": 6,
-          "ms": 18832,
+          "indexer_id": 2,
+          "ms": 18773,
           "status": 201,
           "step": "add",
           "stored": {
@@ -2494,7 +2494,7 @@
               "Kestrel"
             ]
           ],
-          "ms": 337,
+          "ms": 326,
           "status": 200,
           "step": "caps",
           "upstream": []
@@ -2548,7 +2548,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 5751,
+          "ms": 6311,
           "params": [
             [
               "t",
@@ -2563,7 +2563,7 @@
               "2040"
             ]
           ],
-          "query": "/6/api?t=search&q=x&cat=2040&extended=1&apikey={APIKEY}",
+          "query": "/2/api?t=search&q=x&cat=2040&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -2638,7 +2638,7 @@
               "title": "Running Man E323 720p WEB-DL"
             }
           ],
-          "ms": 6024,
+          "ms": 5528,
           "params": [
             [
               "t",
@@ -2653,7 +2653,7 @@
               "2045,5040"
             ]
           ],
-          "query": "/6/api?t=search&q=x&cat=2045%2C5040&extended=1&apikey={APIKEY}",
+          "query": "/2/api?t=search&q=x&cat=2045%2C5040&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -2727,7 +2727,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6129,
+          "ms": 6408,
           "params": [
             [
               "t",
@@ -2742,7 +2742,7 @@
               "2000"
             ]
           ],
-          "query": "/6/api?t=search&q=x&cat=2000&extended=1&apikey={APIKEY}",
+          "query": "/2/api?t=search&q=x&cat=2000&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -2817,7 +2817,7 @@
               "title": "Running Man E323 720p WEB-DL"
             }
           ],
-          "ms": 6070,
+          "ms": 5779,
           "params": [
             [
               "t",
@@ -2832,7 +2832,7 @@
               "2030,5000"
             ]
           ],
-          "query": "/6/api?t=search&q=x&cat=2030%2C5000&extended=1&apikey={APIKEY}",
+          "query": "/2/api?t=search&q=x&cat=2030%2C5000&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -2879,7 +2879,7 @@
             ]
           ],
           "items": [],
-          "ms": 6093,
+          "ms": 6118,
           "params": [
             [
               "t",
@@ -2894,7 +2894,7 @@
               "5030"
             ]
           ],
-          "query": "/6/api?t=tvsearch&q=x&cat=5030&extended=1&apikey={APIKEY}",
+          "query": "/2/api?t=tvsearch&q=x&cat=5030&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -2956,7 +2956,7 @@
               "8000"
             ]
           ],
-          "query": "/6/api?t=search&q=x&cat=8000&extended=1&apikey={APIKEY}",
+          "query": "/2/api?t=search&q=x&cat=8000&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": []
@@ -2983,7 +2983,7 @@
             ]
           ],
           "items": [],
-          "ms": 309,
+          "ms": 314,
           "params": [
             [
               "t",
@@ -3002,7 +3002,7 @@
               "40"
             ]
           ],
-          "query": "/6/api?t=search&q=x&limit=20&offset=40&extended=1&apikey={APIKEY}",
+          "query": "/2/api?t=search&q=x&limit=20&offset=40&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": []
@@ -3083,7 +3083,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 5487,
+          "ms": 5461,
           "params": [
             [
               "t",
@@ -3098,7 +3098,7 @@
               "100"
             ]
           ],
-          "query": "/6/api?t=search&q=x&limit=100&extended=1&apikey={APIKEY}",
+          "query": "/2/api?t=search&q=x&limit=100&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -3199,7 +3199,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6098,
+          "ms": 6088,
           "params": [
             [
               "t",
@@ -3210,7 +3210,7 @@
               "Café & co +1 \"quoted\""
             ]
           ],
-          "query": "/6/api?t=search&q=Caf%C3%A9+%26+co+%2B1+%22quoted%22&extended=1&apikey={APIKEY}",
+          "query": "/2/api?t=search&q=Caf%C3%A9+%26+co+%2B1+%22quoted%22&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -3261,8 +3261,8 @@
         },
         {
           "force": false,
-          "indexer_id": 5,
-          "ms": 18804,
+          "indexer_id": 12,
+          "ms": 19014,
           "status": 201,
           "step": "add",
           "stored": {
@@ -3778,14 +3778,14 @@
               "title": "No Quality At All"
             }
           ],
-          "ms": 6091,
+          "ms": 6448,
           "params": [
             [
               "t",
               "search"
             ]
           ],
-          "query": "/5/api?t=search&extended=1&apikey={APIKEY}",
+          "query": "/12/api?t=search&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -3835,7 +3835,7 @@
             ]
           ],
           "item": 0,
-          "ms": 6040,
+          "ms": 5745,
           "status": 200,
           "step": "grab",
           "upstream": [
@@ -3876,7 +3876,7 @@
             ]
           ],
           "item": 5,
-          "ms": 6165,
+          "ms": 7389,
           "status": 200,
           "step": "grab",
           "upstream": [
@@ -3918,8 +3918,8 @@
         },
         {
           "force": false,
-          "indexer_id": 13,
-          "ms": 18940,
+          "indexer_id": 9,
+          "ms": 18818,
           "status": 201,
           "step": "add",
           "stored": {
@@ -4207,14 +4207,14 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 5909,
+          "ms": 6571,
           "params": [
             [
               "t",
               "search"
             ]
           ],
-          "query": "/13/api?t=search&extended=1&apikey={APIKEY}",
+          "query": "/9/api?t=search&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -4264,7 +4264,7 @@
             ]
           ],
           "item": 0,
-          "ms": 6061,
+          "ms": 5619,
           "status": 200,
           "step": "grab",
           "upstream": [
@@ -4301,7 +4301,7 @@
             ]
           ],
           "item": 1,
-          "ms": 6099,
+          "ms": 6570,
           "status": 500,
           "step": "grab",
           "upstream": [
@@ -4343,8 +4343,8 @@
         },
         {
           "force": false,
-          "indexer_id": 18,
-          "ms": 19241,
+          "indexer_id": 3,
+          "ms": 18768,
           "status": 201,
           "step": "add",
           "stored": {
@@ -4633,7 +4633,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6107,
+          "ms": 6526,
           "params": [
             [
               "t",
@@ -4644,7 +4644,7 @@
               "movie_tv"
             ]
           ],
-          "query": "/18/api?t=search&q=movie_tv&extended=1&apikey={APIKEY}",
+          "query": "/3/api?t=search&q=movie_tv&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -4747,7 +4747,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6079,
+          "ms": 5654,
           "params": [
             [
               "t",
@@ -4758,7 +4758,7 @@
               "audio"
             ]
           ],
-          "query": "/18/api?t=search&q=audio&extended=1&apikey={APIKEY}",
+          "query": "/3/api?t=search&q=audio&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -4861,7 +4861,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6105,
+          "ms": 6663,
           "params": [
             [
               "t",
@@ -4872,7 +4872,7 @@
               "subtitle"
             ]
           ],
-          "query": "/18/api?t=search&q=subtitle&extended=1&apikey={APIKEY}",
+          "query": "/3/api?t=search&q=subtitle&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -4950,7 +4950,7 @@
               "title": "Running Man E323 720p WEB-DL"
             }
           ],
-          "ms": 6091,
+          "ms": 5496,
           "params": [
             [
               "t",
@@ -4961,7 +4961,7 @@
               "file_size"
             ]
           ],
-          "query": "/18/api?t=search&q=file_size&extended=1&apikey={APIKEY}",
+          "query": "/3/api?t=search&q=file_size&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -5064,7 +5064,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6120,
+          "ms": 6173,
           "params": [
             [
               "t",
@@ -5075,7 +5075,7 @@
               "file_count"
             ]
           ],
-          "query": "/18/api?t=search&q=file_count&extended=1&apikey={APIKEY}",
+          "query": "/3/api?t=search&q=file_count&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -5177,7 +5177,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6084,
+          "ms": 6019,
           "params": [
             [
               "t",
@@ -5188,7 +5188,7 @@
               "seed"
             ]
           ],
-          "query": "/18/api?t=search&q=seed&extended=1&apikey={APIKEY}",
+          "query": "/3/api?t=search&q=seed&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -5291,7 +5291,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6119,
+          "ms": 6097,
           "params": [
             [
               "t",
@@ -5302,7 +5302,7 @@
               "leech"
             ]
           ],
-          "query": "/18/api?t=search&q=leech&extended=1&apikey={APIKEY}",
+          "query": "/3/api?t=search&q=leech&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -5405,7 +5405,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6072,
+          "ms": 6108,
           "params": [
             [
               "t",
@@ -5416,7 +5416,7 @@
               "completed"
             ]
           ],
-          "query": "/18/api?t=search&q=completed&extended=1&apikey={APIKEY}",
+          "query": "/3/api?t=search&q=completed&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -5519,7 +5519,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6125,
+          "ms": 6064,
           "params": [
             [
               "t",
@@ -5530,7 +5530,7 @@
               "info_hash"
             ]
           ],
-          "query": "/18/api?t=search&q=info_hash&extended=1&apikey={APIKEY}",
+          "query": "/3/api?t=search&q=info_hash&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -5633,7 +5633,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6136,
+          "ms": 6098,
           "params": [
             [
               "t",
@@ -5644,7 +5644,7 @@
               "download_multiply"
             ]
           ],
-          "query": "/18/api?t=search&q=download_multiply&extended=1&apikey={APIKEY}",
+          "query": "/3/api?t=search&q=download_multiply&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -5695,8 +5695,8 @@
         },
         {
           "force": false,
-          "indexer_id": 11,
-          "ms": 18892,
+          "indexer_id": 6,
+          "ms": 18794,
           "status": 201,
           "step": "add",
           "stored": {
@@ -5912,7 +5912,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 02:26:48 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 03:01:34 due to recent failures.\" />",
           "case": "keyword",
           "headers": [
             [
@@ -5937,7 +5937,7 @@
             ]
           ],
           "items": null,
-          "ms": 5978,
+          "ms": 6548,
           "params": [
             [
               "t",
@@ -5948,7 +5948,7 @@
               "x"
             ]
           ],
-          "query": "/11/api?t=search&q=x&extended=1&apikey={APIKEY}",
+          "query": "/6/api?t=search&q=x&extended=1&apikey={APIKEY}",
           "status": 429,
           "step": "search",
           "upstream": [
@@ -6003,8 +6003,8 @@
         },
         {
           "force": false,
-          "indexer_id": 21,
-          "ms": 19708,
+          "indexer_id": 15,
+          "ms": 19216,
           "status": 201,
           "step": "add",
           "stored": {
@@ -6266,7 +6266,7 @@
               "title": "Running Man E323 720p WEB-DL"
             }
           ],
-          "ms": 6093,
+          "ms": 6310,
           "params": [
             [
               "t",
@@ -6281,7 +6281,7 @@
               "5040"
             ]
           ],
-          "query": "/21/api?t=search&q=x&cat=5040&extended=1&apikey={APIKEY}",
+          "query": "/15/api?t=search&q=x&cat=5040&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -6332,8 +6332,8 @@
         },
         {
           "force": false,
-          "indexer_id": 8,
-          "ms": 18838,
+          "indexer_id": 7,
+          "ms": 18801,
           "status": 201,
           "step": "add",
           "stored": {
@@ -6621,14 +6621,14 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6021,
+          "ms": 6576,
           "params": [
             [
               "t",
               "search"
             ]
           ],
-          "query": "/8/api?t=search&extended=1&apikey={APIKEY}",
+          "query": "/7/api?t=search&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -6679,8 +6679,8 @@
         },
         {
           "force": false,
-          "indexer_id": 24,
-          "ms": 20198,
+          "indexer_id": 10,
+          "ms": 18838,
           "status": 201,
           "step": "add",
           "stored": {
@@ -6968,7 +6968,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6105,
+          "ms": 6597,
           "params": [
             [
               "t",
@@ -6979,7 +6979,7 @@
               "x"
             ]
           ],
-          "query": "/24/api?t=search&q=x&extended=1&apikey={APIKEY}",
+          "query": "/10/api?t=search&q=x&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -7083,7 +7083,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 18304,
+          "ms": 17810,
           "params": [
             [
               "t",
@@ -7094,7 +7094,7 @@
               "x"
             ]
           ],
-          "query": "/24/api?t=search&q=x&extended=1&apikey={APIKEY}",
+          "query": "/10/api?t=search&q=x&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -7159,7 +7159,7 @@
         },
         {
           "errors": null,
-          "ms": 24388,
+          "ms": 24390,
           "status": 200,
           "step": "test",
           "upstream": [
@@ -7317,7 +7317,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6102,
+          "ms": 6100,
           "params": [
             [
               "t",
@@ -7328,7 +7328,7 @@
               "y"
             ]
           ],
-          "query": "/24/api?t=search&q=y&extended=1&apikey={APIKEY}",
+          "query": "/10/api?t=search&q=y&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -7379,8 +7379,8 @@
         },
         {
           "force": false,
-          "indexer_id": 2,
-          "ms": 18803,
+          "indexer_id": 20,
+          "ms": 19707,
           "status": 201,
           "step": "add",
           "stored": {
@@ -7671,7 +7671,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 18205,
+          "ms": 18399,
           "params": [
             [
               "t",
@@ -7682,7 +7682,7 @@
               "x"
             ]
           ],
-          "query": "/2/api?t=search&q=x&extended=1&apikey={APIKEY}",
+          "query": "/20/api?t=search&q=x&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -7777,7 +7777,7 @@
             }
           ],
           "force": false,
-          "ms": 19819,
+          "ms": 18767,
           "status": 400,
           "step": "add",
           "upstream": [
@@ -7864,8 +7864,8 @@
         },
         {
           "force": false,
-          "indexer_id": 37,
-          "ms": 24401,
+          "indexer_id": 31,
+          "ms": 24376,
           "status": 201,
           "step": "retry",
           "stored": {
@@ -8080,6 +8080,384 @@
       ]
     },
     {
+      "base": "http://127.11.28.105:18100/",
+      "host": "127.11.28.105",
+      "name": "force-fails",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "errors": [
+            {
+              "errorMessage": "Unable to connect to indexer, indexer's server is unavailable. Try again later. HTTP request failed: [500:InternalServerError] [GET] at [http://127.11.28.105:18100/api/v1/jackett/torrents?in=1&type=0&limit=50&search=]",
+              "propertyName": ""
+            }
+          ],
+          "force": true,
+          "ms": 18694,
+          "status": 400,
+          "step": "add",
+          "upstream": [
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz/1eee3a875660ca85ad770c7480be393363eee3e9",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/auth"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz/8cd52c68a113f8e4b3d8f141784dab663d3fd5cb",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search="
+            },
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz/1eee3a875660ca85ad770c7480be393363eee3e9",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/auth"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz/4d67783fdd3d692ee19b1c3fad74cb01f39c0197",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokff"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 500,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search="
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.11.56.25:18100/",
+      "host": "127.11.56.25",
+      "name": "add-empty",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ],
+        [
+          "freeleechOnly",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "errors": [
+            {
+              "errorMessage": "Query successful, but no results were returned from your indexer. This may be an issue with the indexer, your indexer category settings, or other indexer settings such as search freeleech only etc. See the FAQ for details.",
+              "propertyName": ""
+            }
+          ],
+          "force": false,
+          "ms": 18766,
+          "status": 400,
+          "step": "add",
+          "upstream": [
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz/e488ffff08ee6960a2d87192f8973ebaf3e77f7c",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/auth"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz/8cd52c68a113f8e4b3d8f141784dab663d3fd5cb",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&discount[]=1&search="
+            },
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz/e488ffff08ee6960a2d87192f8973ebaf3e77f7c",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/auth"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz/1050253aec7b29caff644806927dabfa81406eee",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokae"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&discount[]=1&search="
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.11.9.117:18100/",
+      "host": "127.11.9.117",
+      "name": "add-none",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "errors": [
+            {
+              "errorMessage": "'Username' must not be empty.",
+              "propertyName": "Username"
+            },
+            {
+              "errorMessage": "'Password' must not be empty.",
+              "propertyName": "Password"
+            },
+            {
+              "errorMessage": "'Pid' must not be empty.",
+              "propertyName": "Pid"
+            }
+          ],
+          "force": false,
+          "ms": 2038,
+          "status": 400,
+          "step": "add",
+          "upstream": []
+        }
+      ]
+    },
+    {
+      "base": "http://127.11.27.182:18100/",
+      "host": "127.11.27.182",
+      "name": "add-blank",
+      "settings": [
+        [
+          "username",
+          "  "
+        ],
+        [
+          "password",
+          " "
+        ],
+        [
+          "pid",
+          "   "
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "errors": [
+            {
+              "errorMessage": "'Username' must not be empty.",
+              "propertyName": "Username"
+            },
+            {
+              "errorMessage": "'Password' must not be empty.",
+              "propertyName": "Password"
+            },
+            {
+              "errorMessage": "'Pid' must not be empty.",
+              "propertyName": "Pid"
+            }
+          ],
+          "force": false,
+          "ms": 2038,
+          "status": 400,
+          "step": "add",
+          "upstream": []
+        }
+      ]
+    },
+    {
+      "base": "http://127.11.27.230:18100/",
+      "host": "127.11.27.230",
+      "name": "add-nopid",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          ""
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "errors": [
+            {
+              "errorMessage": "'Pid' must not be empty.",
+              "propertyName": "Pid"
+            }
+          ],
+          "force": false,
+          "ms": 2038,
+          "status": 400,
+          "step": "add",
+          "upstream": []
+        }
+      ]
+    },
+    {
+      "base": "http://127.11.56.73:18100/",
+      "host": "127.11.56.73",
+      "name": "add-none-force",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "errors": [
+            {
+              "errorMessage": "'Username' must not be empty.",
+              "propertyName": "Username"
+            },
+            {
+              "errorMessage": "'Password' must not be empty.",
+              "propertyName": "Password"
+            },
+            {
+              "errorMessage": "'Pid' must not be empty.",
+              "propertyName": "Pid"
+            }
+          ],
+          "force": true,
+          "ms": 2038,
+          "status": 400,
+          "step": "add",
+          "upstream": []
+        }
+      ]
+    },
+    {
       "base": "http://127.11.221.128:18100/",
       "host": "127.11.221.128",
       "name": "terms-a",
@@ -8103,8 +8481,8 @@
         },
         {
           "force": false,
-          "indexer_id": 7,
-          "ms": 18833,
+          "indexer_id": 4,
+          "ms": 18780,
           "status": 201,
           "step": "add",
           "stored": {
@@ -8392,7 +8770,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6098,
+          "ms": 6562,
           "params": [
             [
               "t",
@@ -8403,7 +8781,7 @@
               "a!b#c$d%e'f(g)h*i,j-k.l/m:n;o<p=q>r?s@t[u\\v]w^x_y`z{1|2}3~4"
             ]
           ],
-          "query": "/7/api?t=search&q=a!b%23c%24d%25e%27f(g)h*i%2Cj-k.l%2Fm%3An%3Bo%3Cp%3Dq%3Er%3Fs%40t%5Bu%5Cv%5Dw%5Ex_y%60z%7B1%7C2%7D3%7E4&extended=1&apikey={APIKEY}",
+          "query": "/4/api?t=search&q=a!b%23c%24d%25e%27f(g)h*i%2Cj-k.l%2Fm%3An%3Bo%3Cp%3Dq%3Er%3Fs%40t%5Bu%5Cv%5Dw%5Ex_y%60z%7B1%7C2%7D3%7E4&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -8504,7 +8882,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6019,
+          "ms": 5642,
           "params": [
             [
               "t",
@@ -8515,7 +8893,7 @@
               "Ünïcödé 日本語 ٣５ ß"
             ]
           ],
-          "query": "/7/api?t=search&q=%C3%9Cn%C3%AFc%C3%B6d%C3%A9+%E6%97%A5%E6%9C%AC%E8%AA%9E+%D9%A3%EF%BC%95+%C3%9F&extended=1&apikey={APIKEY}",
+          "query": "/4/api?t=search&q=%C3%9Cn%C3%AFc%C3%B6d%C3%A9+%E6%97%A5%E6%9C%AC%E8%AA%9E+%D9%A3%EF%BC%95+%C3%9F&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -8616,7 +8994,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6079,
+          "ms": 6922,
           "params": [
             [
               "t",
@@ -8627,7 +9005,7 @@
               "  lead  and   trail  "
             ]
           ],
-          "query": "/7/api?t=search&q=++lead++and+++trail++&extended=1&apikey={APIKEY}",
+          "query": "/4/api?t=search&q=++lead++and+++trail++&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -8728,7 +9106,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6102,
+          "ms": 5255,
           "params": [
             [
               "t",
@@ -8743,7 +9121,7 @@
               "20"
             ]
           ],
-          "query": "/7/api?t=search&q=x&limit=20&extended=1&apikey={APIKEY}",
+          "query": "/4/api?t=search&q=x&limit=20&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -8844,7 +9222,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6089,
+          "ms": 6097,
           "params": [
             [
               "t",
@@ -8859,7 +9237,7 @@
               "0"
             ]
           ],
-          "query": "/7/api?t=search&q=x&limit=0&extended=1&apikey={APIKEY}",
+          "query": "/4/api?t=search&q=x&limit=0&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -8960,7 +9338,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6092,
+          "ms": 6104,
           "params": [
             [
               "t",
@@ -8979,7 +9357,7 @@
               "01/15"
             ]
           ],
-          "query": "/7/api?t=tvsearch&q=Show&season=2024&ep=01%2F15&extended=1&apikey={APIKEY}",
+          "query": "/4/api?t=tvsearch&q=Show&season=2024&ep=01%2F15&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -9099,7 +9477,7 @@
               "5"
             ]
           ],
-          "query": "/7/api?t=tvsearch&q=Show&season=0&ep=5&extended=1&apikey={APIKEY}",
+          "query": "/4/api?t=tvsearch&q=Show&season=0&ep=5&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -9150,8 +9528,8 @@
         },
         {
           "force": false,
-          "indexer_id": 15,
-          "ms": 18994,
+          "indexer_id": 8,
+          "ms": 18812,
           "status": 201,
           "step": "add",
           "stored": {
@@ -9385,7 +9763,7 @@
             ]
           ],
           "items": [],
-          "ms": 309,
+          "ms": 323,
           "params": [
             [
               "t",
@@ -9404,7 +9782,7 @@
               "Album"
             ]
           ],
-          "query": "/15/api?t=music&q=Some&artist=Artist&album=Album&extended=1&apikey={APIKEY}",
+          "query": "/8/api?t=music&q=Some&artist=Artist&album=Album&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": []
@@ -9431,7 +9809,7 @@
             ]
           ],
           "items": [],
-          "ms": 309,
+          "ms": 307,
           "params": [
             [
               "t",
@@ -9446,7 +9824,7 @@
               "2006"
             ]
           ],
-          "query": "/15/api?t=movie&q=The+Host&year=2006&extended=1&apikey={APIKEY}",
+          "query": "/8/api?t=movie&q=The+Host&year=2006&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": []
@@ -9473,7 +9851,7 @@
             ]
           ],
           "items": null,
-          "ms": 304,
+          "ms": 302,
           "params": [
             [
               "t",
@@ -9484,13 +9862,13 @@
               "abc"
             ]
           ],
-          "query": "/15/api?t=movie&imdbid=abc&extended=1&apikey={APIKEY}",
+          "query": "/8/api?t=movie&imdbid=abc&extended=1&apikey={APIKEY}",
           "status": 400,
           "step": "search",
           "upstream": []
         },
         {
-          "body": "{\n  \"type\": \"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\n  \"title\": \"One or more validation errors occurred.\",\n  \"status\": 400,\n  \"errors\": {\n    \"tmdbid\": [\n      \"The value '12x' is not valid for tmdbid.\"\n    ]\n  },\n  \"traceId\": \"00-84762429dd1b5cb22167e31142986f40-9e879b183c7e83a5-00\"\n}",
+          "body": "{\n  \"type\": \"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\n  \"title\": \"One or more validation errors occurred.\",\n  \"status\": 400,\n  \"errors\": {\n    \"tmdbid\": [\n      \"The value '12x' is not valid for tmdbid.\"\n    ]\n  },\n  \"traceId\": \"00-9cfa3c5aa81f230aa256ad17608384cb-6d101795bc2d2053-00\"\n}",
           "case": "movie-tmdb-bad",
           "headers": [
             [
@@ -9511,7 +9889,7 @@
             ]
           ],
           "items": null,
-          "ms": 317,
+          "ms": 315,
           "params": [
             [
               "t",
@@ -9522,13 +9900,13 @@
               "12x"
             ]
           ],
-          "query": "/15/api?t=movie&tmdbid=12x&extended=1&apikey={APIKEY}",
+          "query": "/8/api?t=movie&tmdbid=12x&extended=1&apikey={APIKEY}",
           "status": 400,
           "step": "search",
           "upstream": []
         },
         {
-          "body": "{\n  \"type\": \"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\n  \"title\": \"One or more validation errors occurred.\",\n  \"status\": 400,\n  \"errors\": {\n    \"tvdbid\": [\n      \"The value 'x1' is not valid for tvdbid.\"\n    ]\n  },\n  \"traceId\": \"00-ad474dadd30a74a44e02d99907fd14bf-1c6015c44960ca97-00\"\n}",
+          "body": "{\n  \"type\": \"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\n  \"title\": \"One or more validation errors occurred.\",\n  \"status\": 400,\n  \"errors\": {\n    \"tvdbid\": [\n      \"The value 'x1' is not valid for tvdbid.\"\n    ]\n  },\n  \"traceId\": \"00-02be8709bff0377c227fa0b92e7c8f97-34b74d024e483f7c-00\"\n}",
           "case": "tv-tvdb-bad",
           "headers": [
             [
@@ -9564,7 +9942,7 @@
               "1"
             ]
           ],
-          "query": "/15/api?t=tvsearch&tvdbid=x1&season=1&extended=1&apikey={APIKEY}",
+          "query": "/8/api?t=tvsearch&tvdbid=x1&season=1&extended=1&apikey={APIKEY}",
           "status": 400,
           "step": "search",
           "upstream": []
@@ -9645,7 +10023,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 4558,
+          "ms": 4996,
           "params": [
             [
               "t",
@@ -9664,7 +10042,7 @@
               "2a"
             ]
           ],
-          "query": "/15/api?t=tvsearch&q=Show&season=1&ep=2a&extended=1&apikey={APIKEY}",
+          "query": "/8/api?t=tvsearch&q=Show&season=1&ep=2a&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -9690,7 +10068,7 @@
           ]
         },
         {
-          "body": "{\n  \"type\": \"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\n  \"title\": \"One or more validation errors occurred.\",\n  \"status\": 400,\n  \"errors\": {\n    \"season\": [\n      \"The value 'one' is not valid for season.\"\n    ]\n  },\n  \"traceId\": \"00-c29911670c86ccd272984bc5348a7c4f-8964bc54dfe8c120-00\"\n}",
+          "body": "{\n  \"type\": \"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\n  \"title\": \"One or more validation errors occurred.\",\n  \"status\": 400,\n  \"errors\": {\n    \"season\": [\n      \"The value 'one' is not valid for season.\"\n    ]\n  },\n  \"traceId\": \"00-9154b8a7739731878962385193739502-f70cba3d89da26d5-00\"\n}",
           "case": "tv-season-text",
           "headers": [
             [
@@ -9726,7 +10104,7 @@
               "one"
             ]
           ],
-          "query": "/15/api?t=tvsearch&q=Show&season=one&extended=1&apikey={APIKEY}",
+          "query": "/8/api?t=tvsearch&q=Show&season=one&extended=1&apikey={APIKEY}",
           "status": 400,
           "step": "search",
           "upstream": []
@@ -9757,8 +10135,8 @@
         },
         {
           "force": false,
-          "indexer_id": 19,
-          "ms": 19398,
+          "indexer_id": 21,
+          "ms": 19826,
           "status": 201,
           "step": "add",
           "stored": {
@@ -10046,7 +10424,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6109,
+          "ms": 6110,
           "params": [
             [
               "t",
@@ -10057,7 +10435,7 @@
               "a’b–c…d«e»f¿g¡h·i©j€k§l°m×n†o"
             ]
           ],
-          "query": "/19/api?t=search&q=a%E2%80%99b%E2%80%93c%E2%80%A6d%C2%ABe%C2%BBf%C2%BFg%C2%A1h%C2%B7i%C2%A9j%E2%82%ACk%C2%A7l%C2%B0m%C3%97n%E2%80%A0o&extended=1&apikey={APIKEY}",
+          "query": "/21/api?t=search&q=a%E2%80%99b%E2%80%93c%E2%80%A6d%C2%ABe%C2%BBf%C2%BFg%C2%A1h%C2%B7i%C2%A9j%E2%82%ACk%C2%A7l%C2%B0m%C3%97n%E2%80%A0o&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -10158,7 +10536,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6091,
+          "ms": 6115,
           "params": [
             [
               "t",
@@ -10169,7 +10547,7 @@
               "a\tbc d"
             ]
           ],
-          "query": "/19/api?t=search&q=a%09b%7Fc%C2%A0d&extended=1&apikey={APIKEY}",
+          "query": "/21/api?t=search&q=a%09b%7Fc%C2%A0d&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -10220,8 +10598,8 @@
         },
         {
           "force": false,
-          "indexer_id": 9,
-          "ms": 18842,
+          "indexer_id": 18,
+          "ms": 19493,
           "status": 201,
           "step": "add",
           "stored": {
@@ -10437,7 +10815,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 02:26:48 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 03:01:34 due to recent failures.\" />",
           "case": "date-null",
           "headers": [
             [
@@ -10462,7 +10840,7 @@
             ]
           ],
           "items": null,
-          "ms": 6081,
+          "ms": 6116,
           "params": [
             [
               "t",
@@ -10473,7 +10851,7 @@
               "date-null"
             ]
           ],
-          "query": "/9/api?t=search&q=date-null&extended=1&apikey={APIKEY}",
+          "query": "/18/api?t=search&q=date-null&extended=1&apikey={APIKEY}",
           "status": 429,
           "step": "search",
           "upstream": [
@@ -10524,8 +10902,8 @@
         },
         {
           "force": false,
-          "indexer_id": 10,
-          "ms": 18856,
+          "indexer_id": 17,
+          "ms": 19453,
           "status": 201,
           "step": "add",
           "stored": {
@@ -10741,7 +11119,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 02:26:48 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 03:01:34 due to recent failures.\" />",
           "case": "date-garbage",
           "headers": [
             [
@@ -10766,7 +11144,7 @@
             ]
           ],
           "items": null,
-          "ms": 6116,
+          "ms": 6106,
           "params": [
             [
               "t",
@@ -10777,7 +11155,7 @@
               "date-garbage"
             ]
           ],
-          "query": "/10/api?t=search&q=date-garbage&extended=1&apikey={APIKEY}",
+          "query": "/17/api?t=search&q=date-garbage&extended=1&apikey={APIKEY}",
           "status": 429,
           "step": "search",
           "upstream": [
@@ -10828,8 +11206,8 @@
         },
         {
           "force": false,
-          "indexer_id": 16,
-          "ms": 19075,
+          "indexer_id": 14,
+          "ms": 19150,
           "status": 201,
           "step": "add",
           "stored": {
@@ -11120,7 +11498,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6109,
+          "ms": 6351,
           "params": [
             [
               "t",
@@ -11131,7 +11509,7 @@
               "date-only"
             ]
           ],
-          "query": "/16/api?t=search&q=date-only&extended=1&apikey={APIKEY}",
+          "query": "/14/api?t=search&q=date-only&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -11182,8 +11560,8 @@
         },
         {
           "force": false,
-          "indexer_id": 14,
-          "ms": 18946,
+          "indexer_id": 22,
+          "ms": 20074,
           "status": 201,
           "step": "add",
           "stored": {
@@ -11474,7 +11852,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6100,
+          "ms": 6101,
           "params": [
             [
               "t",
@@ -11485,7 +11863,7 @@
               "date-nozone-t"
             ]
           ],
-          "query": "/14/api?t=search&q=date-nozone-t&extended=1&apikey={APIKEY}",
+          "query": "/22/api?t=search&q=date-nozone-t&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -11536,8 +11914,8 @@
         },
         {
           "force": false,
-          "indexer_id": 22,
-          "ms": 19946,
+          "indexer_id": 11,
+          "ms": 18947,
           "status": 201,
           "step": "add",
           "stored": {
@@ -11828,7 +12206,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6108,
+          "ms": 6638,
           "params": [
             [
               "t",
@@ -11839,7 +12217,7 @@
               "date-offset"
             ]
           ],
-          "query": "/22/api?t=search&q=date-offset&extended=1&apikey={APIKEY}",
+          "query": "/11/api?t=search&q=date-offset&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -11890,8 +12268,8 @@
         },
         {
           "force": false,
-          "indexer_id": 20,
-          "ms": 19601,
+          "indexer_id": 19,
+          "ms": 19611,
           "status": 201,
           "step": "add",
           "stored": {
@@ -12182,7 +12560,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6130,
+          "ms": 6094,
           "params": [
             [
               "t",
@@ -12193,7 +12571,7 @@
               "date-us"
             ]
           ],
-          "query": "/20/api?t=search&q=date-us&extended=1&apikey={APIKEY}",
+          "query": "/19/api?t=search&q=date-us&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -12244,8 +12622,8 @@
         },
         {
           "force": false,
-          "indexer_id": 12,
-          "ms": 18895,
+          "indexer_id": 23,
+          "ms": 20197,
           "status": 201,
           "step": "add",
           "stored": {
@@ -12461,7 +12839,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 02:26:48 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 03:01:35 due to recent failures.\" />",
           "case": "type-null",
           "headers": [
             [
@@ -12486,7 +12864,7 @@
             ]
           ],
           "items": null,
-          "ms": 6114,
+          "ms": 6112,
           "params": [
             [
               "t",
@@ -12497,7 +12875,7 @@
               "type-null"
             ]
           ],
-          "query": "/12/api?t=search&q=type-null&extended=1&apikey={APIKEY}",
+          "query": "/23/api?t=search&q=type-null&extended=1&apikey={APIKEY}",
           "status": 429,
           "step": "search",
           "upstream": [
@@ -12548,8 +12926,8 @@
         },
         {
           "force": false,
-          "indexer_id": 3,
-          "ms": 18803,
+          "indexer_id": 16,
+          "ms": 19295,
           "status": 201,
           "step": "add",
           "stored": {
@@ -12840,7 +13218,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6154,
+          "ms": 6238,
           "params": [
             [
               "t",
@@ -12851,7 +13229,7 @@
               "quality-upper"
             ]
           ],
-          "query": "/3/api?t=search&q=quality-upper&extended=1&apikey={APIKEY}",
+          "query": "/16/api?t=search&q=quality-upper&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -12902,8 +13280,8 @@
         },
         {
           "force": false,
-          "indexer_id": 17,
-          "ms": 19176,
+          "indexer_id": 13,
+          "ms": 19076,
           "status": 201,
           "step": "add",
           "stored": {
@@ -13168,7 +13546,7 @@
               "title": "Running Man E323 720p WEB-DL"
             }
           ],
-          "ms": 6082,
+          "ms": 6434,
           "params": [
             [
               "t",
@@ -13179,7 +13557,7 @@
               "title-null"
             ]
           ],
-          "query": "/17/api?t=search&q=title-null&extended=1&apikey={APIKEY}",
+          "query": "/13/api?t=search&q=title-null&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -13236,7 +13614,7 @@
             }
           ],
           "force": false,
-          "ms": 2811,
+          "ms": 2143,
           "status": 400,
           "step": "add",
           "upstream": [
@@ -13266,8 +13644,8 @@
         },
         {
           "force": false,
-          "indexer_id": 27,
-          "ms": 22582,
+          "indexer_id": 25,
+          "ms": 23904,
           "status": 201,
           "step": "retry",
           "stored": {
@@ -13555,7 +13933,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6107,
+          "ms": 6111,
           "params": [
             [
               "t",
@@ -13566,7 +13944,7 @@
               "x"
             ]
           ],
-          "query": "/27/api?t=search&q=x&extended=1&apikey={APIKEY}",
+          "query": "/25/api?t=search&q=x&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -13623,7 +14001,7 @@
             }
           ],
           "force": false,
-          "ms": 2834,
+          "ms": 2124,
           "status": 400,
           "step": "add",
           "upstream": [
@@ -13653,8 +14031,8 @@
         },
         {
           "force": false,
-          "indexer_id": 28,
-          "ms": 22759,
+          "indexer_id": 24,
+          "ms": 23302,
           "status": 201,
           "step": "retry",
           "stored": {
@@ -13942,7 +14320,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6105,
+          "ms": 5669,
           "params": [
             [
               "t",
@@ -13953,7 +14331,7 @@
               "x"
             ]
           ],
-          "query": "/28/api?t=search&q=x&extended=1&apikey={APIKEY}",
+          "query": "/24/api?t=search&q=x&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -14010,7 +14388,7 @@
             }
           ],
           "force": false,
-          "ms": 2886,
+          "ms": 803,
           "status": 400,
           "step": "add",
           "upstream": [
@@ -14041,7 +14419,7 @@
         {
           "force": false,
           "indexer_id": 26,
-          "ms": 22014,
+          "ms": 23917,
           "status": 201,
           "step": "retry",
           "stored": {
@@ -14329,7 +14707,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6092,
+          "ms": 6140,
           "params": [
             [
               "t",
@@ -14397,7 +14775,7 @@
             }
           ],
           "force": false,
-          "ms": 2697,
+          "ms": 799,
           "status": 400,
           "step": "add",
           "upstream": [
@@ -14427,8 +14805,8 @@
         },
         {
           "force": false,
-          "indexer_id": 29,
-          "ms": 23749,
+          "indexer_id": 28,
+          "ms": 23953,
           "status": 201,
           "step": "retry",
           "stored": {
@@ -14716,7 +15094,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6109,
+          "ms": 6084,
           "params": [
             [
               "t",
@@ -14727,7 +15105,7 @@
               "x"
             ]
           ],
-          "query": "/29/api?t=search&q=x&extended=1&apikey={APIKEY}",
+          "query": "/28/api?t=search&q=x&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -14784,7 +15162,7 @@
             }
           ],
           "force": false,
-          "ms": 2824,
+          "ms": 813,
           "status": 400,
           "step": "add",
           "upstream": [
@@ -14814,8 +15192,8 @@
         },
         {
           "force": false,
-          "indexer_id": 30,
-          "ms": 23927,
+          "indexer_id": 27,
+          "ms": 23921,
           "status": 201,
           "step": "retry",
           "stored": {
@@ -15103,7 +15481,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6102,
+          "ms": 6113,
           "params": [
             [
               "t",
@@ -15114,7 +15492,7 @@
               "x"
             ]
           ],
-          "query": "/30/api?t=search&q=x&extended=1&apikey={APIKEY}",
+          "query": "/27/api?t=search&q=x&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -15171,7 +15549,7 @@
             }
           ],
           "force": false,
-          "ms": 20797,
+          "ms": 18608,
           "status": 400,
           "step": "add",
           "upstream": [
@@ -15259,7 +15637,7 @@
         {
           "force": false,
           "indexer_id": 38,
-          "ms": 24406,
+          "ms": 24403,
           "status": 201,
           "step": "retry",
           "stored": {
@@ -15547,7 +15925,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6106,
+          "ms": 6108,
           "params": [
             [
               "t",
@@ -15609,8 +15987,8 @@
         },
         {
           "force": false,
-          "indexer_id": 23,
-          "ms": 20075,
+          "indexer_id": 29,
+          "ms": 18967,
           "status": 201,
           "step": "add",
           "stored": {
@@ -15847,7 +16225,7 @@
             ]
           ],
           "items": [],
-          "ms": 6097,
+          "ms": 5748,
           "params": [
             [
               "t",
@@ -15858,7 +16236,7 @@
               "x"
             ]
           ],
-          "query": "/23/api?t=search&q=x&extended=1&apikey={APIKEY}",
+          "query": "/29/api?t=search&q=x&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -15909,8 +16287,8 @@
         },
         {
           "force": false,
-          "indexer_id": 25,
-          "ms": 20499,
+          "indexer_id": 30,
+          "ms": 18972,
           "status": 201,
           "step": "add",
           "stored": {
@@ -16126,7 +16504,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 03:25:50 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 04:00:52 due to recent failures.\" />",
           "case": "keyword",
           "headers": [
             [
@@ -16151,7 +16529,7 @@
             ]
           ],
           "items": null,
-          "ms": 6104,
+          "ms": 5749,
           "params": [
             [
               "t",
@@ -16162,7 +16540,7 @@
               "x"
             ]
           ],
-          "query": "/25/api?t=search&q=x&extended=1&apikey={APIKEY}",
+          "query": "/30/api?t=search&q=x&extended=1&apikey={APIKEY}",
           "status": 429,
           "step": "search",
           "upstream": [
@@ -16213,8 +16591,8 @@
         },
         {
           "force": false,
-          "indexer_id": 31,
-          "ms": 18612,
+          "indexer_id": 32,
+          "ms": 18618,
           "status": 201,
           "step": "add",
           "stored": {
@@ -16430,7 +16808,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 02:27:28 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 03:02:11 due to recent failures.\" />",
           "case": "keyword",
           "headers": [
             [
@@ -16455,7 +16833,7 @@
             ]
           ],
           "items": null,
-          "ms": 20622,
+          "ms": 18489,
           "params": [
             [
               "t",
@@ -16466,7 +16844,7 @@
               "x"
             ]
           ],
-          "query": "/31/api?t=search&q=x&extended=1&apikey={APIKEY}",
+          "query": "/32/api?t=search&q=x&extended=1&apikey={APIKEY}",
           "status": 429,
           "step": "search",
           "upstream": [
@@ -16555,8 +16933,8 @@
         },
         {
           "force": false,
-          "indexer_id": 32,
-          "ms": 18611,
+          "indexer_id": 33,
+          "ms": 18615,
           "status": 201,
           "step": "add",
           "stored": {
@@ -16772,7 +17150,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 02:27:30 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 03:02:15 due to recent failures.\" />",
           "case": "keyword",
           "headers": [
             [
@@ -16797,7 +17175,7 @@
             ]
           ],
           "items": null,
-          "ms": 22967,
+          "ms": 22840,
           "params": [
             [
               "t",
@@ -16808,7 +17186,7 @@
               "x"
             ]
           ],
-          "query": "/32/api?t=search&q=x&extended=1&apikey={APIKEY}",
+          "query": "/33/api?t=search&q=x&extended=1&apikey={APIKEY}",
           "status": 429,
           "step": "search",
           "upstream": [
@@ -16897,8 +17275,8 @@
         },
         {
           "force": false,
-          "indexer_id": 33,
-          "ms": 18610,
+          "indexer_id": 34,
+          "ms": 18624,
           "status": 201,
           "step": "add",
           "stored": {
@@ -17114,7 +17492,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 02:27:13 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 03:01:58 due to recent failures.\" />",
           "case": "keyword",
           "headers": [
             [
@@ -17139,7 +17517,7 @@
             ]
           ],
           "items": null,
-          "ms": 6114,
+          "ms": 6179,
           "params": [
             [
               "t",
@@ -17150,7 +17528,7 @@
               "x"
             ]
           ],
-          "query": "/33/api?t=search&q=x&extended=1&apikey={APIKEY}",
+          "query": "/34/api?t=search&q=x&extended=1&apikey={APIKEY}",
           "status": 429,
           "step": "search",
           "upstream": [
@@ -17201,8 +17579,8 @@
         },
         {
           "force": false,
-          "indexer_id": 34,
-          "ms": 18614,
+          "indexer_id": 35,
+          "ms": 18623,
           "status": 201,
           "step": "add",
           "stored": {
@@ -17418,7 +17796,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 02:27:13 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 03:01:58 due to recent failures.\" />",
           "case": "keyword",
           "headers": [
             [
@@ -17443,7 +17821,7 @@
             ]
           ],
           "items": null,
-          "ms": 6111,
+          "ms": 6140,
           "params": [
             [
               "t",
@@ -17454,7 +17832,7 @@
               "x"
             ]
           ],
-          "query": "/34/api?t=search&q=x&extended=1&apikey={APIKEY}",
+          "query": "/35/api?t=search&q=x&extended=1&apikey={APIKEY}",
           "status": 429,
           "step": "search",
           "upstream": [
@@ -17505,8 +17883,8 @@
         },
         {
           "force": false,
-          "indexer_id": 35,
-          "ms": 18611,
+          "indexer_id": 36,
+          "ms": 18614,
           "status": 201,
           "step": "add",
           "stored": {
@@ -17722,7 +18100,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 02:27:13 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 03:01:58 due to recent failures.\" />",
           "case": "keyword",
           "headers": [
             [
@@ -17747,7 +18125,7 @@
             ]
           ],
           "items": null,
-          "ms": 6120,
+          "ms": 6141,
           "params": [
             [
               "t",
@@ -17758,7 +18136,7 @@
               "x"
             ]
           ],
-          "query": "/35/api?t=search&q=x&extended=1&apikey={APIKEY}",
+          "query": "/36/api?t=search&q=x&extended=1&apikey={APIKEY}",
           "status": 429,
           "step": "search",
           "upstream": [
@@ -17809,8 +18187,8 @@
         },
         {
           "force": false,
-          "indexer_id": 36,
-          "ms": 18631,
+          "indexer_id": 37,
+          "ms": 18610,
           "status": 201,
           "step": "add",
           "stored": {
@@ -18047,7 +18425,7 @@
             ]
           ],
           "items": [],
-          "ms": 6124,
+          "ms": 6144,
           "params": [
             [
               "t",
@@ -18058,7 +18436,7 @@
               "x"
             ]
           ],
-          "query": "/36/api?t=search&q=x&extended=1&apikey={APIKEY}",
+          "query": "/37/api?t=search&q=x&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [

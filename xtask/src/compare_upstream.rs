@@ -696,7 +696,8 @@ mod replay {
     async fn listed(state: &Arc<State>) -> Vec<String> {
         let (status, all) = native(state, "GET", "/definitions", None).await;
         assert_eq!(status, 200);
-        all.as_array().expect("list").iter().map(|d| d["id"].as_str().expect("id").to_string()).collect()
+        // The files: the native trackers (`kind` native) come from no package.
+        all.as_array().expect("list").iter().filter(|d| d["kind"] == "definition").map(|d| d["id"].as_str().expect("id").to_string()).collect()
     }
 
     /// The golden's list after a step, without what only the index offered (dredgr lists the

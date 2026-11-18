@@ -528,3 +528,24 @@ prowlarr = "searches with a bare `Authorization: Bearer`, is turned away (401), 
 dredgr = "logs in first and searches with the token: two requests; a login answered without a token fails at once instead of searching with a bare `Bearer`"
 reason = "The site is asked less (C4) and the user's account sends no request the site is sure to refuse; every search dredgr sends carries the token of the indexer's last login, as Prowlarr's do once logged in. D-236."
 compared = "xtask compare_native::replay::every_group_answers_as_prowlarr (the site's searches without those Prowlarr sent token-less and the site refused; never more logins than Prowlarr in a group)"
+
+[[difference]]
+what = "native-5xx-asked-again: a native tracker's search answered 5xx right after a login (AvistaZ)"
+prowlarr = "asks the search that follows a login once, also when it fails with a 5xx; any other search answered 5xx it asks three times (verify/golden/.../native/avistaz.json: `test-fails` and `force-fails` adds against `e500`, `e503-html`)"
+dredgr = "asks every search answered 5xx three times, the one after a login too (a login, a POST, is asked once in both)"
+reason = "One rule for every search: a passing 5xx is as likely after a login as before it, and dredgr's first search on a new or restarted indexer always follows a login (native-login-first). Two more requests only while the site fails. NT-a2b."
+compared = "xtask compare_native::replay::every_group_answers_as_prowlarr (Prowlarr's GET right after a login answered 5xx counts three times)"
+
+[[difference]]
+what = "native-force-save: adding or changing a native tracker with `forceSave` when its test would fail (AvistaZ)"
+prowlarr = "tests it anyway and refuses it (400, the test's error), `forceSave` or not; a disabled one is saved untested (verify/golden/.../native/avistaz.json: `force-fails`)"
+dredgr = "saves it untested (`POST /dredgr/v1/indexers?forceSave=true`), as dredgr's `forceSave` does for apps and proxies; without it, tests and refuses as Prowlarr"
+reason = "The user asked for it by name: a tracker in maintenance can be set up now and serve when it is back, without the disable-then-enable detour Prowlarr needs; a failing search then backs off as any. NT-a2b."
+compared = "xtask compare_native::replay (DIFFERENT_ADDS: Prowlarr 400, dredgr 201 and the site not asked); native::tests::native_trackers_are_listed_made_and_tested"
+
+[[difference]]
+what = "native-add-empty: adding or changing a native tracker whose test the site answers with no releases (AvistaZ, freeleech only)"
+prowlarr = "refuses it (400 \"Query successful, but no results were returned from your indexer...\"; verify/golden/.../native/avistaz.json: `add-empty`)"
+dredgr = "saves it; the test action (`POST /dredgr/v1/indexers/{id}/test`) still says `ok` false with the reason"
+reason = "P9: an empty answer is a right answer (no freeleech release now is a fact about the site, not a failure); refusing it would keep a working tracker out until something is free. As dredgr's test does not back off on it (D-166 (4)). NT-a2b."
+compared = "xtask compare_native::replay (DIFFERENT_ADDS: Prowlarr 400, dredgr 201); native::tests::native_trackers_are_listed_made_and_tested (a change to freeleech only on an empty site saved)"

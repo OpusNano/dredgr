@@ -167,6 +167,9 @@ pub struct System {
     /// The upstream definitions' refresh (`crate::upstream`, D-229): its state, and the bell a
     /// change of its setting rings.
     pub definitions: crate::upstream::Refresh,
+    /// The transport limits of the indexers the API builds (`native::indexers::build`): the
+    /// defaults, an indexer's own request timeout over them; replays use shorter spacing.
+    pub limits: crate::transport::Limits,
 }
 
 impl System {
@@ -198,6 +201,7 @@ impl Default for System {
             proxies: Default::default(),
             global_proxy,
             definitions: Default::default(),
+            limits: Default::default(),
         }
     }
 }

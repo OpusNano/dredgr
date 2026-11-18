@@ -231,7 +231,7 @@ pub static ROUTES: &[Route] = &[
         "GET" "/definitions" => list_definitions -> Vec<indexers::Definition>,
         id: "listDefinitions", tag: "definitions", public: false,
         summary: "The definitions indexers can be made of.",
-        description: "Every definition in the definition folders (the data directory's `definitions/custom` first, then the configured ones; the first folder holding a name has it), by id, with the settings an indexer of it takes and how far it is verified. A file the loader refuses is not offered, nor one its source dropped (kept while an indexer uses it); `/definition-files` lists both. Read when asked, not at start: the first answer after a start, or after the files change, takes longer.",
+        description: "Every definition in the definition folders (the data directory's `definitions/custom` first, then the configured ones; the first folder holding a name has it), by id, with the settings an indexer of it takes and how far it is verified. A file the loader refuses is not offered, nor one its source dropped (kept while an indexer uses it); `/definition-files` lists both. dredgr's native trackers (`kind` `native`, AvistaZ) are listed among them, at the level `prowlarrOnly`. Read when asked, not at start: the first answer after a start, or after the files change, takes longer.",
         errors: [],
     },
     route! {
@@ -259,9 +259,9 @@ pub static ROUTES: &[Route] = &[
         "GET" "/definitions/{id}" => get_definition -> indexers::Definition,
         id: "getDefinition", tag: "definitions", public: false,
         summary: "One definition and the settings it takes.",
-        description: "The definition `id` as the definition folders offer it.",
-        params: [("id", String, "The definition's id: its file's name without `.yml`.")],
-        errors: [(404, "No definition folder offers this id.")],
+        description: "The definition `id` as the definition folders offer it, or dredgr's native tracker of that id when no folder does.",
+        params: [("id", String, "The definition's id: its file's name without `.yml`, or a native tracker's id.")],
+        errors: [(404, "Neither a definition folder nor dredgr's native trackers offer this id.")],
     },
     route! {
         "GET" "/presets" => list_presets -> Vec<indexers::Preset>,
@@ -289,9 +289,10 @@ pub static ROUTES: &[Route] = &[
         "POST" "/indexers" => create_indexer(indexers::IndexerInput) -> indexers::Indexer, 201,
         id: "createIndexer", tag: "indexers", public: false,
         summary: "Add an indexer.",
-        description: "Saves a new indexer and serves it at once; its id is given by dredgr and never given again, even after it is deleted. A definition indexer's settings are checked against its definition. Every app not disabled is then synced in the background (`POST /apps/{id}/sync`). The answer is the indexer as `GET /indexers/{id}` shows it.",
+        description: "Saves a new indexer and serves it at once; its id is given by dredgr and never given again, even after it is deleted. A definition or native indexer's settings are checked against its definition. A native tracker (`kind` `native`) that is enabled is tested first, as `POST /indexers/{id}/test` does, and not saved when the test fails (the detail says why), unless `forceSave` is true; the session of its test's login is kept. Every app not disabled is then synced in the background (`POST /apps/{id}/sync`). The answer is the indexer as `GET /indexers/{id}` shows it.",
+        query: [("forceSave", bool, "Save a native tracker without testing it (Prowlarr refuses one whose test fails even so). Left out: false.")],
         errors: [
-            (400, "The body is not an indexer, or a value is not one the indexer takes; the detail names it."),
+            (400, "The body is not an indexer, a value is not one the indexer takes, or a native tracker's test failed; the detail names it."),
             (409, "Another indexer has this name."),
             (413, "The body is too large."),
             (415, "The body is not sent as JSON."),
@@ -302,12 +303,13 @@ pub static ROUTES: &[Route] = &[
         "PUT" "/indexers/{id}" => update_indexer(indexers::IndexerInput) -> indexers::Indexer,
         id: "updateIndexer", tag: "indexers", public: false,
         summary: "Change an indexer.",
-        description: "Saves the indexer as the body gives it and serves it so at once: values left out take their default, except secrets (secret settings and the API key), which keep their value unless given. A search under way finishes as it started. The session is kept only while the definition, base URL and settings stay the same, and so is a back-off the site caused. An indexer the config file lists is changed in the file, not here. When anything changed, every app not disabled is then synced in the background.",
+        description: "Saves the indexer as the body gives it and serves it so at once: values left out take their default, except secrets (secret settings and the API key), which keep their value unless given. Unless the body changes nothing, a native tracker that is enabled is tested first and not saved when the test fails, unless `forceSave` is true, as for `POST /indexers`. A search under way finishes as it started. The session is kept only while the definition, base URL and settings stay the same, and so is a back-off the site caused. An indexer the config file lists is changed in the file, not here. When anything changed, every app not disabled is then synced in the background.",
         params: [("id", u32, "The indexer's id, as in its feed's URL (`/{id}/api`).")],
+        query: [("forceSave", bool, "Save a native tracker without testing it (Prowlarr refuses one whose test fails even so). Left out: false.")],
         errors: [
-            (400, "The body is not an indexer, or a value is not one the indexer takes; the detail names it."),
+            (400, "The body is not an indexer, a value is not one the indexer takes, or a native tracker's test failed; the detail names it."),
             (404, "No indexer has this id."),
-            (409, "The config file lists this indexer, or another indexer has this name."),
+            (409, "The config file lists this indexer, another indexer has this name, or another request changed the indexer while a native tracker's test ran."),
             (413, "The body is too large."),
             (415, "The body is not sent as JSON."),
             (503, "dredgr's store has stopped: nothing can be changed."),
@@ -1497,14 +1499,15 @@ mod tests {
         let all = ask(&s, "GET", "/dredgr/v1/definitions", Some("k/y+1")).await;
         let files = std::fs::read_dir(RIG_DEFS).expect("rig").filter(|e| e.as_ref().is_ok_and(|e| e.path().extension().is_some_and(|x| x == "yml"))).count();
         let list = all.body.as_array().expect("array");
-        assert_eq!(list.len(), files);
+        assert_eq!(list.len(), files + dredgr_native::TRACKERS.len(), "the files and the native trackers");
+        assert_eq!(list.iter().filter(|d| d["kind"] == "definition").count(), files);
         let probe = list.iter().find(|d| d["id"] == "dredgrprobejson").expect("probe listed");
         let one = ask(&s, "GET", "/dredgr/v1/definitions/dredgrprobejson", Some("k/y+1")).await;
         assert_eq!(&one.body, probe);
         let setting = |name: &str| probe["settings"].as_array().expect("settings").iter().find(|x| x["name"] == name).cloned().expect(name);
-        assert_eq!(setting("flag"), json!({ "name": "flag", "type": "checkbox", "label": "A checkbox that is ticked by default", "default": "true", "options": [], "secret": false }));
+        assert_eq!(setting("flag"), json!({ "name": "flag", "type": "checkbox", "label": "A checkbox that is ticked by default", "default": "true", "options": [], "secret": false, "required": false, "help": null }));
         assert_eq!(setting("unflag")["default"], "false");
-        assert_eq!(setting("word"), json!({ "name": "word", "type": "text", "label": "A text setting", "default": "hello world", "options": [], "secret": true }));
+        assert_eq!(setting("word"), json!({ "name": "word", "type": "text", "label": "A text setting", "default": "hello world", "options": [], "secret": true, "required": false, "help": null }));
         assert_eq!(setting("mode")["options"], json!([{ "value": "main", "label": "main" }, { "value": "failfield", "label": "failfield" }]));
         assert_eq!(setting("mode")["secret"], false);
         let login = ask(&s, "GET", "/dredgr/v1/definitions/dredgrbenchlogin", Some("k/y+1")).await.body;
@@ -1526,7 +1529,7 @@ mod tests {
         assert_eq!(multi["settings"][0]["default"], "b,a");
         assert_eq!(multi["settings"][0]["options"][2], json!({ "value": "c", "label": "C" }));
         assert_eq!((&multi["settings"][0]["secret"], &multi["settings"][1]["default"]), (&json!(false), &json!("false")));
-        assert_eq!(multi["settings"][2], json!({ "name": "note", "type": "info", "label": "Note", "default": "Read this", "options": [], "secret": true }));
+        assert_eq!(multi["settings"][2], json!({ "name": "note", "type": "info", "label": "Note", "default": "Read this", "options": [], "secret": true, "required": false, "help": null }));
         let bare = ask(&s, "GET", "/dredgr/v1/definitions/bare", Some("k/y+1")).await.body;
         assert_eq!(bare["settings"].as_array().expect("settings").iter().map(|x| (x["name"].as_str(), x["type"].as_str(), x["secret"].as_bool())).collect::<Vec<_>>(), [(Some("username"), Some("text"), Some(true)), (Some("password"), Some("password"), Some(true))]);
         let _ = std::fs::remove_dir_all(&dir);
@@ -2667,6 +2670,185 @@ mod tests {
         }
         fx.done().await;
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// What an AvistaZ-shaped site does now and what it was asked (NT-a2b).
+    #[derive(Default)]
+    struct TrackerSite {
+        /// Tokens handed out (`t<n>`); a search needs the last.
+        logins: std::sync::atomic::AtomicUsize,
+        searches: std::sync::atomic::AtomicUsize,
+        /// The login answers 401 with the site's message.
+        refuse: std::sync::atomic::AtomicBool,
+        /// Searches answer 500.
+        fail: std::sync::atomic::AtomicBool,
+        /// Searches answer no rows.
+        empty: std::sync::atomic::AtomicBool,
+    }
+
+    async fn tracker_site() -> (String, Arc<TrackerSite>) {
+        use std::sync::atomic::Ordering::SeqCst;
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        const ROW: &str = r#"{"url":"https://a.test/torrents/1","download":"https://a.test/dl/1.torrent","created_at_iso":"2026-11-10T12:00:00+00:00","file_name":"Row One 1080p","file_size":1073741824,"seed":5,"leech":1,"type":"Movie","video_quality":"1080p"}"#;
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let base = format!("http://{}/", listener.local_addr().expect("addr"));
+        let site = Arc::new(TrackerSite::default());
+        let shared = Arc::clone(&site);
+        tokio::spawn(async move {
+            loop {
+                let (mut s, _) = listener.accept().await.expect("accept");
+                let site = Arc::clone(&shared);
+                tokio::spawn(async move {
+                    let mut buf = Vec::new();
+                    let mut chunk = [0u8; 4096];
+                    loop {
+                        while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                            let head = String::from_utf8_lossy(&buf[..end]).to_string();
+                            let length = head.lines().find_map(|l| l.to_ascii_lowercase().strip_prefix("content-length:").and_then(|v| v.trim().parse::<usize>().ok())).unwrap_or(0);
+                            if buf.len() < end + 4 + length {
+                                break;
+                            }
+                            buf.drain(..end + 4 + length);
+                            let line = head.lines().next().unwrap_or_default().to_string();
+                            let token = format!("authorization: bearer t{}", site.logins.load(SeqCst));
+                            let (status, body) = if line.starts_with("POST /api/v1/jackett/auth") {
+                                if site.refuse.load(SeqCst) {
+                                    (401, r#"{"message":"Invalid username or password."}"#.to_string())
+                                } else {
+                                    let n = site.logins.fetch_add(1, SeqCst) + 1;
+                                    (200, format!("{{\"token\":\"t{n}\"}}"))
+                                }
+                            } else if line.starts_with("GET /api/v1/jackett/torrents?") {
+                                site.searches.fetch_add(1, SeqCst);
+                                if !head.lines().any(|l| l.to_ascii_lowercase() == token) {
+                                    (401, r#"{"message":"Unauthenticated."}"#.to_string())
+                                } else if site.fail.load(SeqCst) {
+                                    (500, r#"{"message":"Server Error"}"#.to_string())
+                                } else {
+                                    (200, format!("{{\"data\":[{}]}}", if site.empty.load(SeqCst) { "" } else { ROW }))
+                                }
+                            } else {
+                                (404, String::new())
+                            };
+                            let answer = format!("HTTP/1.1 {status} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{body}", body.len());
+                            if s.write_all(answer.as_bytes()).await.is_err() {
+                                return;
+                            }
+                        }
+                        match s.read(&mut chunk).await {
+                            Ok(0) | Err(_) => return,
+                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                        }
+                    }
+                });
+            }
+        });
+        (base, site)
+    }
+
+    /// A native tracker through the API (NT-a2b): listed among the definitions at `prowlarrOnly`
+    /// with its schema; made only with its required settings (all named), tested first unless
+    /// `forceSave` (a failing test saves nothing and says why, the site's own words kept), the
+    /// token of the test's login kept and saved, so the first search does not log in; the user
+    /// name shown, the password and PID never; a change tested again, an unchanged one not.
+    #[tokio::test]
+    async fn native_trackers_are_listed_made_and_tested() {
+        use std::sync::atomic::Ordering::SeqCst;
+        let fx = Stored::empty_with("native-tracker", |s| s.limits = crate::transport::Limits { spacing: Duration::from_millis(5), tracker_spacing: false, ..Default::default() }).await;
+        let s = &fx.state;
+        let (base, site) = tracker_site().await;
+        let doc = document("");
+
+        let all = ask(s, "GET", "/dredgr/v1/definitions", Some("k/y+1")).await;
+        assert_valid(&doc, &json!({ "type": "array", "items": { "$ref": "#/components/schemas/Definition" } }), &all.body, "definitions");
+        let az = all.body.as_array().expect("list").iter().find(|d| d["id"] == "avistaz").expect("avistaz listed").clone();
+        assert_eq!((az["kind"].as_str(), az["name"].as_str(), az["privacy"].as_str(), az["links"].clone()), (Some("native"), Some("AvistaZ"), Some("private"), json!(["https://avistaz.to/"])));
+        assert_eq!(az["verification"], json!({ "level": "prowlarrOnly", "comparedWith": "2.7.0.5723", "declaredDifferences": ["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty"], "stoppedBy": null }));
+        let shape: Vec<(String, String, bool, bool, Option<String>)> = az["settings"].as_array().expect("settings").iter().map(|d| (d["name"].as_str().unwrap().into(), d["type"].as_str().unwrap().into(), d["secret"] == true, d["required"] == true, d["default"].as_str().map(str::to_string))).collect();
+        let want = [("username", "text", false, true, None), ("password", "password", true, true, None), ("pid", "password", true, true, None), ("freeleechOnly", "checkbox", false, false, Some("false"))];
+        assert_eq!(shape, want.map(|(n, t, s, r, d)| (n.to_string(), t.to_string(), s, r, d.map(str::to_string))));
+        assert_eq!(ask(s, "GET", "/dredgr/v1/definitions/avistaz", Some("k/y+1")).await.body, az);
+        let ids: Vec<&str> = all.body.as_array().unwrap().iter().map(|d| d["id"].as_str().unwrap()).collect();
+        assert!(ids.is_sorted(), "{ids:?}");
+
+        let input = |settings: Value| json!({ "name": "az", "kind": "native", "definition": "avistaz", "baseUrl": base, "settings": settings });
+        let creds = json!([{ "name": "username", "value": "me" }, { "name": "password", "value": "pw-SECRET" }, { "name": "pid", "value": " pid-SECRET " }]);
+        // Refused before the site is asked.
+        for (body, words) in [
+            (input(json!([])), vec!["username, password, pid are required"]),
+            (input(json!([{ "name": "username", "value": " " }, { "name": "password", "value": "p" }, { "name": "pid", "value": "x" }])), vec!["setting username is required"]),
+            (input(json!([{ "name": "username", "value": "u" }, { "name": "password", "value": "p" }, { "name": "pid", "value": "x" }, { "name": "freeleechOnly", "value": "yes" }])), vec!["\"freeleechOnly\" is a checkbox"]),
+            (input(json!([{ "name": "passkey", "value": "x" }])), vec!["\"passkey\" is not a setting of AvistaZ"]),
+            (json!({ "name": "az", "kind": "native", "definition": "nosuch" }), vec!["native tracker", "avistaz"]),
+            (json!({ "name": "az", "kind": "native", "definition": "avistaz", "settings": creds, "generic": {} }), vec!["generic"]),
+        ] {
+            let got = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", body).await;
+            assert_problem(&doc, &got, StatusCode::BAD_REQUEST, "refused");
+            let detail = got.body["detail"].as_str().unwrap_or_default();
+            assert!(words.iter().all(|w| detail.contains(w)), "{detail}");
+        }
+        assert_eq!(site.logins.load(SeqCst) + site.searches.load(SeqCst), 0, "nothing asked");
+        // A login the site refuses, a search that fails: not saved, the reason given.
+        site.refuse.store(true, SeqCst);
+        let got = send_json(s, "POST", "/dredgr/v1/indexers", input(creds.clone())).await;
+        assert_problem(&doc, &got, StatusCode::BAD_REQUEST, "refused login");
+        let detail = got.body["detail"].as_str().unwrap_or_default();
+        assert!(detail.contains("test failed") && detail.contains("Invalid username or password.") && detail.contains("forceSave") && !detail.contains("SECRET"), "{detail}");
+        site.refuse.store(false, SeqCst);
+        site.fail.store(true, SeqCst);
+        let got = send_json(s, "POST", "/dredgr/v1/indexers", input(creds.clone())).await;
+        assert_problem(&doc, &got, StatusCode::BAD_REQUEST, "failing search");
+        assert!(got.body["detail"].as_str().unwrap_or_default().contains("500"), "{}", got.body);
+        assert_eq!((site.logins.load(SeqCst), site.searches.load(SeqCst)), (1, 3), "one login, the failing search asked three times");
+        assert!(fx.stored().await.is_empty(), "nothing saved");
+        // forceSave: saved untested; disabled: saved untested.
+        let forced = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", input(creds.clone())).await;
+        assert_eq!(forced.status, StatusCode::CREATED, "{}", forced.body);
+        let mut off = input(creds.clone());
+        off["name"] = json!("az off");
+        off["enable"] = json!(false);
+        assert_eq!(send_json(s, "POST", "/dredgr/v1/indexers", off).await.status, StatusCode::CREATED);
+        assert_eq!((site.logins.load(SeqCst), site.searches.load(SeqCst)), (1, 3), "neither tested");
+        site.fail.store(false, SeqCst);
+
+        // Tested, saved, the token kept: the first search needs no login.
+        let mut good = input(creds.clone());
+        good["name"] = json!("az good");
+        let made = send_json(s, "POST", "/dredgr/v1/indexers", good.clone()).await;
+        assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
+        assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Indexer" }), &made.body, "native indexer");
+        assert!(!made.body.to_string().contains("SECRET"), "{}", made.body);
+        assert_eq!((made.body["kind"].as_str(), made.body["definition"].as_str(), made.body["definitionFile"].clone()), (Some("native"), Some("avistaz"), Value::Null));
+        assert_eq!(
+            made.body["settings"],
+            json!([{ "name": "username", "value": "me", "secret": false, "set": true }, { "name": "password", "value": null, "secret": true, "set": true }, { "name": "pid", "value": null, "secret": true, "set": true }])
+        );
+        assert_eq!((site.logins.load(SeqCst), site.searches.load(SeqCst)), (2, 4), "the test: one login, one search");
+        let id = made.body["id"].as_u64().expect("id");
+        let feed = serve(Arc::clone(s), Request::builder().uri(format!("/{id}/api?t=search&q=row&apikey=k/y%2B1")).header("host", "localhost:9696").body(Full::new(Bytes::new())).expect("request")).await;
+        assert_eq!(feed.status(), StatusCode::OK);
+        let feed = String::from_utf8(feed.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8");
+        assert!(feed.contains("<title>Row One 1080p</title>"), "{feed}");
+        assert_eq!((site.logins.load(SeqCst), site.searches.load(SeqCst)), (2, 5), "the add's token used");
+        fx.state.system.saver.as_ref().expect("saver").flush().await;
+        let saved: Vec<u32> = fx.store.call(|c| c.prepare("SELECT indexer FROM session")?.query_map([], |r| r.get(0))?.collect()).await.expect("sessions");
+        assert_eq!(saved, vec![id as u32], "the add's session saved");
+        // A change left as it is: no test; a changed one: tested (secrets left out kept).
+        let path = format!("/dredgr/v1/indexers/{id}");
+        let same = send_json(s, "PUT", &path, good.clone()).await;
+        assert_eq!(same.status, StatusCode::OK, "{}", same.body);
+        assert_eq!(site.logins.load(SeqCst) + site.searches.load(SeqCst), 7, "unchanged: not tested");
+        let mut freeleech = good.clone();
+        freeleech["settings"] = json!([{ "name": "username", "value": "me" }, { "name": "freeleechOnly", "value": "TRUE" }]);
+        site.empty.store(true, SeqCst);
+        let changed = send_json(s, "PUT", &path, freeleech).await;
+        assert_eq!(changed.status, StatusCode::OK, "no releases is not a failure (P9): {}", changed.body);
+        assert_eq!(changed.body["settings"][3], json!({ "name": "freeleechOnly", "value": "true", "secret": false, "set": true }));
+        assert_eq!(changed.body["settings"][2]["set"], true, "the PID kept");
+        assert_eq!((site.logins.load(SeqCst), site.searches.load(SeqCst)), (3, 6), "tested again: other settings, a new login");
+        let tested = ask(s, "POST", &format!("{path}/test"), Some("k/y+1")).await;
+        assert_eq!((tested.status, tested.body["ok"].clone()), (StatusCode::OK, json!(false)), "{}", tested.body);
+        fx.done().await;
     }
 
     /// Changes at once each get their own id and all end in the snapshot (the edit lock: without

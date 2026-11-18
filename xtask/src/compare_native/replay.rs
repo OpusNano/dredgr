@@ -9,9 +9,16 @@
 //!   no token, where Prowlarr searches with a bare `Bearer`, is turned away and logs in. So the
 //!   site's search requests are compared without those Prowlarr sent with no token and the site
 //!   turned away, and dredgr never logs in more often than Prowlarr in a group.
-//! - **Adds and tests** go through the native API (NT-a2b): not replayed here. What an add that
-//!   Prowlarr saved leaves behind, a token from the site as it was then, is had by a search of
-//!   dredgr's on that site (`q=` empty, not compared), so later searches start as Prowlarr's did.
+//! - **A 5xx after a login** (EXPLAINED `native-5xx-asked-again`): Prowlarr asks a search that
+//!   follows a login once even when it fails with a 5xx, where it asks any other three times;
+//!   dredgr asks every search three times. So Prowlarr's request after a login answered 5xx
+//!   counts three times.
+//! - **Adds and tests** go through dredgr's API (`POST /dredgr/v1/indexers`, with `forceSave`
+//!   where Prowlarr's add had it; `POST /dredgr/v1/indexers/{id}/test`), on a store of the
+//!   group's own: saved where Prowlarr saved (201), refused where it refused (400), the fields
+//!   Prowlarr names named, and the site's own message wherever Prowlarr quotes one dredgr got
+//!   too; tests working where Prowlarr's did. Declared otherwise ([`DIFFERENT_ADDS`]): an add
+//!   with `forceSave` whose test would fail, and one whose test finds no releases, are saved.
 //! - **Ids that are not numbers** ([`DIFFERENT`]): Prowlarr's API refuses them for every indexer
 //!   (400); dredgr's API takes them (After v1).
 
@@ -32,6 +39,13 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
     ("terms-b", "tv-season-text", "Prowlarr's API refuses a season that is not a number (400, every indexer); dredgr's takes it (After v1)"),
 ];
 
+/// Adds Prowlarr refuses and dredgr saves on purpose: (group, why). The site is not asked for
+/// them by dredgr where `forceSave` was given.
+const DIFFERENT_ADDS: &[(&str, &str)] = &[
+    ("force-fails", "EXPLAINED native-force-save: Prowlarr refuses an add whose test fails even with forceSave; dredgr saves it untested"),
+    ("add-empty", "EXPLAINED native-add-empty: Prowlarr refuses an add whose test finds no releases; dredgr saves it (P9)"),
+];
+
 /// A request the local site got.
 #[derive(Clone, Debug)]
 struct Asked {
@@ -40,6 +54,8 @@ struct Asked {
     headers: Vec<(String, String)>,
     body: String,
     status: u16,
+    /// The site's answer.
+    answer: String,
 }
 
 /// The local site: the model it plays now and what it was asked.
@@ -96,7 +112,7 @@ async fn serve(site: Arc<Site>) -> std::net::SocketAddr {
                         buf.drain(..end + 4 + length);
                         let (method, target) = (first.first().copied().unwrap_or("").to_string(), first.get(1).copied().unwrap_or("").to_string());
                         let (status, ct, data) = site.answer(&method, &target, &headers);
-                        site.asked.lock().unwrap().push(Asked { method, uri: target, headers, body, status });
+                        site.asked.lock().unwrap().push(Asked { method, uri: target, headers, body, status, answer: String::from_utf8_lossy(&data).into_owned() });
                         let mut out = format!("HTTP/1.1 {status} X\r\ncontent-type: {ct}\r\ncontent-length: {}\r\n\r\n", data.len()).into_bytes();
                         out.extend_from_slice(&data);
                         if s.write_all(&out).await.is_err() {
@@ -123,9 +139,26 @@ fn golden(t: &Tracker) -> Value {
 }
 
 /// The site's search requests of a step that count: not logins, not those Prowlarr sent with a
-/// bare `Bearer` that the site turned away.
-fn searches<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, Option<&'a str>, u16)>, login: &str) -> Vec<String> {
-    upstream.filter(|(method, uri, auth, status)| !(*method == "POST" && uri.trim_start_matches('/') == login) && !(matches!(status, 401 | 412) && auth.is_some_and(|a| a.trim() == "Bearer"))).map(|(m, u, _, _)| format!("{m} {u}")).collect()
+/// bare `Bearer` that the site turned away. With `prowlarr`, a GET right after a login answered
+/// 5xx counts as many times as dredgr asks it (EXPLAINED `native-5xx-asked-again`).
+fn searches<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, Option<&'a str>, u16)>, login: &str, prowlarr: bool) -> Vec<String> {
+    let is_login = |method: &str, uri: &str| method == "POST" && uri.trim_start_matches('/') == login;
+    let mut out = Vec::new();
+    let mut after_login = false;
+    for (method, uri, auth, status) in upstream {
+        let was_after = std::mem::replace(&mut after_login, is_login(method, uri));
+        if is_login(method, uri) || (matches!(status, 401 | 412) && auth.is_some_and(|a| a.trim() == "Bearer")) {
+            continue;
+        }
+        let times = if prowlarr && was_after && status >= 500 && method == "GET" { 1 + dredgr_server::transport::RETRIES_5XX } else { 1 };
+        out.extend((0..times).map(|_| format!("{method} {uri}")));
+    }
+    out
+}
+
+/// The `message` of a JSON answer of the site, if it has one.
+fn site_message(body: &str) -> Option<String> {
+    serde_json::from_str::<Value>(body).ok()?.get("message")?.as_str().map(str::to_string)
 }
 
 /// The text form of a group's settings.
@@ -136,44 +169,59 @@ fn settings(g: &Group) -> Vec<(String, String)> {
 /// One group through dredgr: the differences from Prowlarr's recording.
 async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str) -> Vec<String> {
     use dredgr_server::api::{self, State};
-    use dredgr_server::config::IndexerConfig;
-    use dredgr_server::indexer::Indexer;
     use http_body_util::BodyExt as _;
 
     let site = Arc::new(Site::default());
     let addr = serve(Arc::clone(&site)).await;
     let base = format!("http://{addr}/");
     let theirs_base = rec["base"].as_str().expect("base").to_string();
-    let id = rec["steps"].as_array().expect("steps").iter().find_map(|s| s["indexer_id"].as_u64()).unwrap_or(1) as u32;
     let name = format!("{}-{}", t.name, table.name);
-    let cfg = IndexerConfig { id, name, definition: None, torznab: None, newznab: None, native: Some(t.name.into()), base_url: base.clone(), settings: settings(table), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
-    let limits = dredgr_server::transport::Limits { spacing: Duration::from_millis(5), tracker_spacing: false, ..Default::default() };
+    // A store of the group's own, as a new data directory's; the API builds the indexer with
+    // short spacing and no tracker spacing (replays only).
+    let dir = std::env::temp_dir().join(format!("dredgr-replay-native-{}-{}", std::process::id(), name));
+    let _ = std::fs::remove_dir_all(&dir);
+    let store = dredgr_server::store::Store::open(&dir).expect("store");
+    let system = dredgr_server::api::System {
+        store: Some(store.clone()),
+        saver: Some(dredgr_server::store::Saver::new(store.clone())),
+        data_dir: dir.clone(),
+        limits: dredgr_server::transport::Limits { spacing: Duration::from_millis(5), tracker_spacing: false, ..Default::default() },
+        ..Default::default()
+    };
     let berlin = dredgr_server::tz::LocalZone::from_tzif("Europe/Berlin", &std::fs::read("/usr/share/zoneinfo/Europe/Berlin").expect("Europe/Berlin zone file")).expect("zone");
     let state = Arc::new(State {
         api_key: "k".into(),
         url_base: String::new(),
         deadline: Duration::from_secs(20).into(),
-        config: dredgr_server::store::Current::new(dredgr_server::api::Snapshot { indexers: std::collections::HashMap::from([(id, Arc::new(Indexer::with_limits(cfg, limits)))]) }),
+        config: dredgr_server::store::Current::new(dredgr_server::api::Snapshot { indexers: Default::default() }),
         hosts: Default::default(),
         zone: berlin,
         links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
-        system: Default::default(),
+        system,
     });
-    let ask = |uri: String| {
+    let send = |method: &'static str, uri: String, body: Option<Value>| {
         let state = Arc::clone(&state);
         async move {
-            let req = hyper::Request::builder().uri(&uri).header("host", "localhost:9696").body(http_body_util::Empty::<hyper::body::Bytes>::new()).expect("request");
+            let mut req = hyper::Request::builder().method(method).uri(&uri).header("host", "localhost:9696").header("x-api-key", "k");
+            if body.is_some() {
+                req = req.header("content-type", "application/json");
+            }
+            let bytes = body.map_or_else(Vec::new, |b| b.to_string().into_bytes());
+            let req = req.body(http_body_util::Full::new(hyper::body::Bytes::from(bytes))).expect("request");
             let answer = api::handle(state, req).await;
             let status = answer.status().as_u16();
             let retry_after = answer.headers().contains_key("retry-after");
             (status, retry_after, answer.into_body().collect().await.expect("body").to_bytes().to_vec())
         }
     };
+    let ask = |uri: String| send("GET", uri, None);
     let clock = dredgr_engine::date::Clock { now: dredgr_engine::date::Timestamp(0), zone: &crate::compare::CentralEurope };
     let mut diffs = Vec::new();
     let mut last_feed = String::new();
     let mut last_query: Option<String> = None;
     let (mut their_logins, mut our_logins) = (0usize, 0usize);
+    // Prowlarr's indexer id and dredgr's, once added.
+    let mut ids: Option<(u64, u64)> = None;
     let steps = rec["steps"].as_array().expect("steps");
     assert_eq!(steps.len(), table.steps.len(), "{}: the golden is of another table", table.name);
     for (step, s) in table.steps.iter().zip(steps) {
@@ -186,16 +234,55 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str)
                 *site.model.lock().unwrap() = serde_json::from_str(&model.to_string().replace("{BASE}", &base)).expect("site JSON");
                 continue;
             }
-            // NT-a2b: the add and the test action through the native API. A saved add leaves a
-            // token behind: had here by a search on the add's site, not compared.
-            Step::Add { .. } | Step::Retry if s["status"] == 201 => {
-                let _ = ask(format!("/{id}/api?t=search&q=&extended=1&apikey=k")).await;
-                our_logins = 0;
-                continue;
+            Step::Add { .. } | Step::Retry => {
+                let force = matches!(step, Step::Add { force: true });
+                let body = serde_json::json!({"name": name, "kind": "native", "definition": t.name, "baseUrl": base,
+                    "settings": settings(table).into_iter().map(|(k, v)| serde_json::json!({"name": k, "value": v})).collect::<Vec<_>>()});
+                let (status, _, answer) = send("POST", format!("/dredgr/v1/indexers{}", if force { "?forceSave=true" } else { "" }), Some(body)).await;
+                let answer: Value = serde_json::from_slice(&answer).unwrap_or(Value::Null);
+                let theirs = s["status"].as_u64().expect("status");
+                if let Some((_, why)) = DIFFERENT_ADDS.iter().find(|(g, _)| *g == table.name) {
+                    if (theirs, status) != (400, 201) {
+                        diffs.push(format!("{label}: declared ({why}) but prowlarr {theirs} | dredgr {status}"));
+                    }
+                } else if u64::from(status) != theirs {
+                    diffs.push(format!("{label}: status: prowlarr {theirs} | dredgr {status}: {answer}"));
+                } else if status == 400 {
+                    let detail = answer["detail"].as_str().unwrap_or("").to_lowercase();
+                    let errors = s["errors"].as_array().cloned().unwrap_or_default();
+                    for e in &errors {
+                        if let Some(field) = e["propertyName"].as_str().filter(|f| !f.is_empty())
+                            && !detail.contains(&field.to_lowercase())
+                        {
+                            diffs.push(format!("{label}: Prowlarr names {field}, dredgr does not: {detail:?}"));
+                        }
+                    }
+                    let quoted: Vec<String> = site.asked.lock().unwrap().iter().filter_map(|a| site_message(&a.answer)).collect();
+                    for m in quoted.iter().filter(|m| errors.iter().any(|e| e["errorMessage"].as_str().is_some_and(|x| x.contains(m.as_str())))) {
+                        if !detail.contains(&m.to_lowercase()) {
+                            diffs.push(format!("{label}: Prowlarr quotes the site's {m:?}, dredgr does not: {detail:?}"));
+                        }
+                    }
+                }
+                if status == 201 {
+                    ids = Some((s["indexer_id"].as_u64().unwrap_or(0), answer["id"].as_u64().expect("id")));
+                }
+                if force && status == 201 && !site.asked.lock().unwrap().is_empty() {
+                    diffs.push(format!("{label}: an add with forceSave asked the site"));
+                }
             }
-            Step::Add { .. } | Step::Retry | Step::Test => continue,
+            Step::Test => {
+                let (_, ours) = ids.unwrap_or_else(|| panic!("{label}: a test before the add"));
+                let (status, _, answer) = send("POST", format!("/dredgr/v1/indexers/{ours}/test"), None).await;
+                let answer: Value = serde_json::from_slice(&answer).expect("test answer");
+                let (theirs_ok, ok) = (s["status"] == 200, status == 200 && answer["ok"] == true);
+                if theirs_ok != ok {
+                    diffs.push(format!("{label}: works: prowlarr {theirs_ok} | dredgr {ok}: {answer}"));
+                }
+            }
             Step::Search { case, .. } => {
-                let query = s["query"].as_str().expect("query").replace("{APIKEY}", "k");
+                let (theirs_id, ours_id) = ids.unwrap_or_else(|| panic!("{label}: a search before the add"));
+                let query = s["query"].as_str().expect("query").replace("{APIKEY}", "k").replacen(&format!("/{theirs_id}/"), &format!("/{ours_id}/"), 1);
                 // Prowlarr's searches were 6.1 s apart: one identical to the last would share its
                 // result here (D-022) unless it waits out the spacing too.
                 if last_query.as_deref() == Some(query.as_str()) {
@@ -231,7 +318,8 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str)
                 }
             }
             Step::Caps => {
-                let (status, _, body) = ask(format!("/{id}/api?t=caps&apikey=k")).await;
+                let (_, ours_id) = ids.unwrap_or_else(|| panic!("{label}: caps before the add"));
+                let (status, _, body) = ask(format!("/{ours_id}/api?t=caps&apikey=k")).await;
                 let ours = String::from_utf8(body).expect("UTF-8").replace(&format!("<server title=\"{}\" />", dredgr_server::torznab::SERVER_TITLE), "<server title=\"Prowlarr\" />");
                 if u64::from(status) != s["status"].as_u64().expect("status") {
                     diffs.push(format!("{label}: status: prowlarr {} | dredgr {status}", s["status"]));
@@ -256,9 +344,11 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str)
         }
         let asked = site.asked.lock().unwrap().clone();
         our_logins += asked.iter().filter(|a| a.method == "POST" && a.uri.trim_start_matches('/') == login_path).count();
-        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16)), login_path);
-        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status)), login_path);
-        if theirs != ours {
+        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16)), login_path, true);
+        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status)), login_path, false);
+        // An add dredgr saves where Prowlarr refused it (declared) is not compared.
+        let declared_add = matches!(step, Step::Add { .. }) && DIFFERENT_ADDS.iter().any(|(g, _)| *g == table.name);
+        if theirs != ours && !declared_add {
             diffs.push(format!("{label}: the site's requests:\n    prowlarr {theirs:?}\n    dredgr   {ours:?}"));
         }
         // Every login dredgr sent is Prowlarr's form.
@@ -283,6 +373,8 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str)
     if our_logins > their_logins {
         diffs.push(format!("{}/{}: dredgr logged in {our_logins} times, Prowlarr {their_logins}", t.name, table.name));
     }
+    store.close().await;
+    let _ = std::fs::remove_dir_all(&dir);
     diffs
 }
 
@@ -295,6 +387,14 @@ async fn every_group_answers_as_prowlarr() {
     for t in super::TRACKERS {
         let doc = golden(t);
         assert_eq!(doc["digest"], super::digest(t).as_str(), "{}: the golden is of another model: `cargo xt compare native {}`", t.name, t.name);
+        // What the API says of the tracker (`/definitions`) is what this golden shows: the
+        // Prowlarr it was compared with, the differences declared in EXPLAINED.
+        let spec = dredgr_native::spec(t.name).unwrap_or_else(|| panic!("{}: not a native tracker of dredgr's", t.name));
+        assert_eq!(spec.compared_with, rig::pin("PROWLARR_VERSION"), "{}: compared_with", t.name);
+        let explained = std::fs::read_to_string(rig::root().join("verify/EXPLAINED.toml")).expect("EXPLAINED.toml");
+        for d in spec.declared {
+            assert!(explained.contains(&format!("what = \"{d}: ")), "{}: {d} is not in verify/EXPLAINED.toml", t.name);
+        }
         let login_path = match t.name {
             "avistaz" => "api/v1/jackett/auth",
             other => panic!("{other}: its login path"),
@@ -308,6 +408,6 @@ async fn every_group_answers_as_prowlarr() {
         }
         groups += table.len();
     }
-    assert!(groups >= 38, "{groups}");
+    assert!(groups >= 44, "{groups}");
     assert!(diffs.is_empty(), "{} differences from Prowlarr:\n{}", diffs.len(), diffs.join("\n"));
 }

@@ -46,8 +46,17 @@ pub struct Setting {
     pub label: &'static str,
     pub kind: SettingKind,
     pub help: &'static str,
-    /// The add is refused without a value.
+    /// The add is refused without a value (one of spaces only counts as none).
     pub required: bool,
+}
+
+impl Setting {
+    /// Whether the value is a secret, written and never shown again: a password's. A user name
+    /// is shown, as Prowlarr shows it, but kept out of logs and error answers with the secrets
+    /// ([`Native::secrets`]).
+    pub fn secret(&self) -> bool {
+        self.kind == SettingKind::Password
+    }
 }
 
 /// A native tracker as the catalogue lists it.
@@ -58,10 +67,17 @@ pub struct Spec {
     /// Its name as Prowlarr shows it (`AvistaZ`, also Prowlarr's `implementation`).
     pub name: &'static str,
     pub description: &'static str,
+    /// The site's language (`en-US`).
+    pub language: &'static str,
     /// The site's addresses, the first the default.
     pub links: &'static [&'static str],
     pub privacy: Privacy,
     pub settings: &'static [Setting],
+    /// The Prowlarr version its golden was recorded with (`verify/golden/prowlarr-<v>/native/`):
+    /// what it is verified against, in the mock only (`prowlarr-only`, D-158 (4)).
+    pub compared_with: &'static str,
+    /// The differences from Prowlarr kept deliberately, as `verify/EXPLAINED.toml` names them.
+    pub declared: &'static [&'static str],
 }
 
 /// Every native tracker, in the v1 batch's order (D-158 (4)).
@@ -87,10 +103,14 @@ impl Native {
         if let Some((k, _)) = settings.iter().find(|(k, _)| !spec.settings.iter().any(|s| s.name == k)) {
             return Err(format!("{}: no setting {k}", spec.name));
         }
-        for s in spec.settings.iter().filter(|s| s.required) {
-            if settings.iter().find(|(k, _)| k == s.name).is_none_or(|(_, v)| v.trim().is_empty()) {
-                return Err(format!("{}: setting {} is required", spec.name, s.name));
-            }
+        if let Some((k, v)) = settings.iter().find(|(k, v)| spec.settings.iter().any(|s| s.name == k && s.kind == SettingKind::Checkbox) && v != "true" && v != "false") {
+            return Err(format!("{}: setting {k} is a checkbox: true or false, not {v:?}", spec.name));
+        }
+        let missing: Vec<&str> = spec.settings.iter().filter(|s| s.required && settings.iter().find(|(k, _)| k == s.name).is_none_or(|(_, v)| v.trim().is_empty())).map(|s| s.name).collect();
+        match missing[..] {
+            [] => {}
+            [one] => return Err(format!("{}: setting {one} is required", spec.name)),
+            _ => return Err(format!("{}: settings {} are required", spec.name, missing.join(", "))),
         }
         let mut base = base_url.trim().to_string();
         if !base.ends_with('/') {

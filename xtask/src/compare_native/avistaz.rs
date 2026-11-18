@@ -279,7 +279,25 @@ fn groups() -> Vec<Group> {
                 Step::Retry,
             ],
         },
+        // The same add saved with `forceSave` (NT-a2b): whether the failing test still refuses it.
+        Group {
+            name: "force-fails",
+            settings: login(&[]),
+            steps: vec![Step::Site { site: site_with("tokff", json_route(None, TORRENTS, 500, &json!({"message": "Server Error"}), true), 401) }, Step::Add { force: true }],
+        },
+        // An add whose test the site answers with no releases (freeleech only, none free now).
+        Group { name: "add-empty", settings: login(&[("freeleechOnly", json!(true))]), steps: vec![Step::Site { site: site("tokae", &[]) }, Step::Add { force: false }] },
     ];
+    // Adds without the credentials the schema requires (NT-a2b): none set, only spaces, the PID
+    // alone empty, and none set with `forceSave`. What Prowlarr refuses before asking the site.
+    for (name, settings, force) in [
+        ("add-none", Vec::new(), false),
+        ("add-blank", vec![("username", json!("  ")), ("password", json!(" ")), ("pid", json!("   "))], false),
+        ("add-nopid", vec![("username", json!("dredgruser")), ("password", json!("dredgrpass")), ("pid", json!(""))], false),
+        ("add-none-force", Vec::new(), true),
+    ] {
+        g.push(Group { name, settings, steps: vec![Step::Site { site: site(&format!("tok{name}"), &few()) }, Step::Add { force }] });
+    }
     // How Prowlarr cleans the term and reads the other parameters (NT-a2): every ASCII mark,
     // letters and digits beyond ASCII, spaces around and inside, the limit, a daily episode, a
     // season 0, the music and movie extras, ids that are not numbers. Two groups, so they run at
@@ -543,6 +561,27 @@ mod tests {
             assert_eq!(asked, query.map(|q| format!("{base}{q}")).into_iter().collect::<Vec<_>>(), "{g} {case}");
             assert_eq!(s["status"], 200, "{g} {case}");
         }
+    }
+
+    /// An add (NT-a2b) without a required credential (none, spaces only, the PID empty) is
+    /// refused naming each one, before the site is asked, `forceSave` or not; with them, an add
+    /// whose test fails is refused even with `forceSave`, and so is one whose test finds no
+    /// releases (freeleech only).
+    #[test]
+    fn an_add_needs_its_credentials_and_a_test_with_releases() {
+        let doc = golden();
+        let add = |name: &str| steps(group(&doc, name), "add").next().unwrap_or_else(|| panic!("{name}: add")).clone();
+        let fields = |s: &Value| -> Vec<String> { s["errors"].as_array().expect("errors").iter().map(|e| e["propertyName"].as_str().unwrap().to_string()).collect() };
+        for (name, force, want) in [("add-none", false, &["Username", "Password", "Pid"][..]), ("add-blank", false, &["Username", "Password", "Pid"]), ("add-nopid", false, &["Pid"]), ("add-none-force", true, &["Username", "Password", "Pid"])] {
+            let s = add(name);
+            assert_eq!((s["status"].as_u64(), s["force"].as_bool(), s["upstream"].as_array().map(Vec::len)), (Some(400), Some(force), Some(0)), "{name}");
+            assert_eq!(fields(&s), want, "{name}");
+        }
+        let forced = add("force-fails");
+        assert_eq!((forced["status"].as_u64(), forced["force"].as_bool(), forced["upstream"].as_array().map(Vec::len)), (Some(400), Some(true), Some(4)), "tested and refused despite forceSave");
+        let empty = add("add-empty");
+        assert_eq!(empty["status"], 400);
+        assert!(empty["errors"][0]["errorMessage"].as_str().is_some_and(|m| m.starts_with("Query successful, but no results were returned")), "{}", empty["errors"]);
     }
 
     /// A row without a size is not in the feed (row 103, and row 101 with only `file_size`

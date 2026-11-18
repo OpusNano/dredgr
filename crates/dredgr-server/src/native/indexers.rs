@@ -106,17 +106,28 @@ api_object! {
         pub default: Option<String>,
         /// For a select or a multi-select: the values it takes, in the definition's order.
         pub options: Vec<SettingOption>,
-        /// Whether its value is a secret: written, and never shown again (every type but
-        /// checkbox, select and multi-select).
+        /// Whether its value is a secret: written, and never shown again (for a definition,
+        /// every type but checkbox, select and multi-select; for a native tracker, passwords and
+        /// keys).
         pub secret: bool,
+        /// Whether an indexer is refused without a value for it (a native tracker's credentials;
+        /// a definition's settings never are).
+        pub required: bool,
+        /// What to give, as the tracker's settings explain it; null for a definition's.
+        pub help: Option<String>,
     }
 }
 
 api_object! {
-    /// A definition: a site dredgr can search, and the settings an indexer of it takes.
+    /// A definition: a site dredgr can search, and the settings an indexer of it takes. Most are
+    /// definition files; a native tracker is one dredgr runs from its own code.
     pub struct Definition {
-        /// The definition's id: its file's name without `.yml`.
+        /// The definition's id: its file's name without `.yml`, or the native tracker's
+        /// (`avistaz`). An indexer of it names it in `definition`.
         pub id: String,
+        /// `definition` for a definition file, `native` for a native tracker: the `kind` an
+        /// indexer of it is made with.
+        pub kind: IndexerKind,
         /// The site's name.
         pub name: String,
         pub description: String,
@@ -146,6 +157,10 @@ api_enum! {
         L2 = "L2",
         /// The releases it reads from a page made from its own selectors equal Prowlarr's.
         L3 = "L3",
+        /// A native tracker: its requests, logins, answers, errors and grabs equal Prowlarr's in
+        /// a model of the site made from Prowlarr's own code for it; never checked against the
+        /// site itself (no account), so both may misread it alike.
+        ProwlarrOnly = "prowlarrOnly",
     }
 }
 
@@ -153,9 +168,9 @@ api_object! {
     /// How far a definition is verified, and against what.
     pub struct Verification {
         pub level: VerificationLevel,
-        /// The Prowlarr version this file was compared with; null when this file's text never
-        /// was (a custom definition, or one changed since dredgr's comparison run): its level is
-        /// then what loading it shows.
+        /// The Prowlarr version this file (or native tracker) was compared with; null when this
+        /// file's text never was (a custom definition, or one changed since dredgr's comparison
+        /// run): its level is then what loading it shows.
         pub compared_with: Option<String>,
         /// Differences from Prowlarr found for this definition and kept deliberately (`custom
         /// category order`: the site's own categories are listed in the definition's order).
@@ -252,8 +267,9 @@ api_object! {
         pub name: String,
         /// Its value as text; null when it is a secret, which is never shown.
         pub value: Option<String>,
-        /// Whether the value is a secret (every setting but a checkbox's or a select's, and every
-        /// setting when the definition cannot be read).
+        /// Whether the value is a secret (for a definition, every setting but a checkbox's or a
+        /// select's, and every setting when the definition cannot be read; for a native tracker,
+        /// its passwords and keys).
         pub secret: bool,
         /// Whether it has a value that is not empty.
         pub set: bool,
@@ -279,15 +295,15 @@ api_object! {
         pub id: u32,
         pub name: String,
         pub kind: IndexerKind,
-        /// For `definition`: the definition's id (its file's name without `.yml`); otherwise
-        /// null.
+        /// For `definition`: the definition's id (its file's name without `.yml`); for `native`:
+        /// the tracker's id (`avistaz`); otherwise null.
         pub definition: Option<String>,
         /// For `definition`: the definition's file; otherwise null.
         pub definition_file: Option<String>,
         /// The site's address the indexer uses.
         pub base_url: String,
-        /// For `definition`: the settings set, in the order they are applied; settings not
-        /// listed have the definition's default. Empty for the other kinds.
+        /// For `definition` and `native`: the settings set, in the order they are applied;
+        /// settings not listed have the definition's default. Empty for the other kinds.
         pub settings: Vec<IndexerSetting>,
         /// For `torznab` and `newznab`: the site's own settings; otherwise null.
         pub generic: Option<GenericSettings>,
@@ -380,6 +396,7 @@ fn definition_of(s: &Summary) -> Definition {
     use dredgr_engine::definition::Privacy as P;
     Definition {
         id: s.id.clone(),
+        kind: IndexerKind::Definition,
         name: s.name.clone(),
         description: s.description.clone(),
         language: s.language.clone(),
@@ -405,9 +422,51 @@ fn definition_of(s: &Summary) -> Definition {
                 },
                 options: d.options.iter().map(|(value, label)| SettingOption { value: value.clone(), label: label.clone() }).collect(),
                 secret: s.is_secret(&d.name),
+                required: false,
+                help: None,
             })
             .collect(),
         verification: verification_of(&s.verification),
+    }
+}
+
+/// A native tracker as `/definitions` lists it (NT-a2b): its settings from its schema, its level
+/// `prowlarrOnly`.
+fn native_definition(spec: &dredgr_native::Spec) -> Definition {
+    use dredgr_engine::definition::Privacy as P;
+    use dredgr_native::SettingKind;
+    Definition {
+        id: spec.id.into(),
+        kind: IndexerKind::Native,
+        name: spec.name.into(),
+        description: spec.description.into(),
+        language: spec.language.into(),
+        privacy: Some(match spec.privacy {
+            P::Public => Privacy::Public,
+            P::SemiPrivate => Privacy::SemiPrivate,
+            P::Private => Privacy::Private,
+        }),
+        links: spec.links.iter().map(|l| (*l).to_string()).collect(),
+        settings: spec
+            .settings
+            .iter()
+            .map(|d| DefinitionSetting {
+                name: d.name.into(),
+                r#type: match d.kind {
+                    SettingKind::Text => "text",
+                    SettingKind::Password => "password",
+                    SettingKind::Checkbox => "checkbox",
+                }
+                .into(),
+                label: Some(d.label.into()),
+                default: (d.kind == SettingKind::Checkbox).then(|| "false".into()),
+                options: Vec::new(),
+                secret: d.secret(),
+                required: d.required,
+                help: Some(d.help.into()),
+            })
+            .collect(),
+        verification: Verification { level: VerificationLevel::ProwlarrOnly, compared_with: Some(spec.compared_with.into()), declared_differences: spec.declared.iter().map(|d| (*d).to_string()).collect(), stopped_by: None },
     }
 }
 
@@ -426,7 +485,9 @@ pub(super) async fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send 
 pub(super) async fn list_definitions(call: Call) -> Result<Vec<Definition>, Problem> {
     let catalogue = Arc::clone(&call.state.system.catalogue);
     let all = blocking(move || catalogue.list()).await?;
-    Ok(all.iter().map(|s| definition_of(s)).collect())
+    let mut out: Vec<Definition> = all.iter().map(|s| definition_of(s)).chain(dredgr_native::TRACKERS.iter().map(|t| native_definition(t))).collect();
+    out.sort_by(|a, b| a.id.cmp(&b.id));
+    Ok(out)
 }
 
 pub(super) async fn list_definition_files(call: Call) -> Result<Vec<DefinitionFile>, Problem> {
@@ -454,7 +515,8 @@ pub(super) async fn get_definition(call: Call) -> Result<Definition, Problem> {
         let id = id.clone();
         blocking(move || catalogue.find(&id)).await?
     };
-    found.map(|s| definition_of(&s)).ok_or_else(|| Problem::new(StatusCode::NOT_FOUND, format!("No definition folder offers a definition {id:?}.")))
+    // A file first (none upstream has a native tracker's id), then the native trackers.
+    found.map(|s| definition_of(&s)).or_else(|| dredgr_native::spec(&id).map(native_definition)).ok_or_else(|| Problem::new(StatusCode::NOT_FOUND, format!("Neither a definition folder nor dredgr's native trackers offer a definition {id:?}.")))
 }
 
 api_enum! {
@@ -571,18 +633,22 @@ async fn definition_refresh(call: Call, now: bool) -> Result<DefinitionRefresh, 
 fn indexer_of(ix: &crate::indexer::Indexer, summary: Option<&Summary>) -> Indexer {
     let c = &ix.cfg;
     let kind = kind_of(c);
+    let native = c.native.as_deref().and_then(dredgr_native::spec);
     Indexer {
         id: c.id,
         name: c.name.clone(),
         kind,
-        definition: c.definition.as_ref().map(|p| p.file_stem().map_or_else(String::new, |s| s.to_string_lossy().into_owned())),
+        definition: c.definition.as_ref().map(|p| p.file_stem().map_or_else(String::new, |s| s.to_string_lossy().into_owned())).or_else(|| c.native.clone()),
         definition_file: c.definition.as_ref().map(|p| p.display().to_string()),
         base_url: c.base_url.clone(),
         settings: c
             .settings
             .iter()
             .map(|(name, value)| {
-                let secret = summary.is_none_or(|s| s.is_secret(name));
+                let secret = match native {
+                    Some(spec) => spec.settings.iter().find(|s| s.name == name).is_none_or(dredgr_native::Setting::secret),
+                    None => summary.is_none_or(|s| s.is_secret(name)),
+                };
                 IndexerSetting { name: name.clone(), value: (!secret).then(|| value.clone()), secret, set: !value.is_empty() }
             })
             .collect(),
@@ -691,14 +757,17 @@ api_input! {
         pub name: String,
         /// How dredgr searches the site; an indexer's kind cannot change.
         pub kind: IndexerKind,
-        /// For `definition`: the definition's id, as `/definitions` lists it. Null otherwise.
+        /// For `definition` and `native`: the id `/definitions` lists (of that kind). Null
+        /// otherwise.
         pub definition: Option<String>,
         /// The site's address (`http://` or `https://`, no user name, query or fragment). For
-        /// `definition`, left out for the definition's first link; required for the others.
+        /// `definition` and `native`, left out for the definition's first link; required for the
+        /// others.
         pub base_url: Option<String>,
-        /// For `definition`: the settings to set, each named once; settings left out have the
-        /// definition's default, but secrets left out keep their value. Null or empty for the
-        /// other kinds.
+        /// For `definition` and `native`: the settings to set, each named once; settings left
+        /// out have the definition's default, but secrets left out keep their value; a native
+        /// tracker's required settings must have a value that is not only spaces. Null or empty
+        /// for the other kinds.
         pub settings: Option<Vec<SettingInput>>,
         /// For `torznab` and `newznab`: the site's own settings (left out: `/api`, no key, no
         /// additional parameters). Null for `definition`.
@@ -835,9 +904,6 @@ pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, s
         limits_unit: input.limits_unit.map_or_else(Default::default, Into::into),
         redirect: input.redirect,
     };
-    if input.kind == IndexerKind::Native {
-        return Err(bad("kind: a native tracker is set up in the configuration file for now; the API takes it in the next version."));
-    }
     if let Some(p) = cfg.options.problem(input.kind == IndexerKind::Newznab) {
         return Err(bad(format!("{}: {}.", p.api, p.why)));
     }
@@ -856,8 +922,22 @@ pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, s
         cfg.settings = settings(input.settings.as_deref().unwrap_or_default(), current.map_or(&[][..], |c| &c.settings), s)?;
         return Ok(cfg);
     }
+    if input.kind == IndexerKind::Native {
+        if input.generic.is_some() {
+            return Err(bad("generic: only a torznab or newznab indexer takes it."));
+        }
+        let known = || dredgr_native::TRACKERS.iter().map(|t| t.id).collect::<Vec<_>>().join(", ");
+        let spec = input.definition.as_deref().and_then(dredgr_native::spec).ok_or_else(|| bad(format!("definition: give the id of a native tracker `/definitions` lists ({}).", known())))?;
+        let first = spec.links.first().map(|l| (*l).to_string());
+        cfg.base_url = base_url(first.as_ref())?;
+        cfg.native = Some(spec.id.to_string());
+        cfg.settings = native_settings(input.settings.as_deref().unwrap_or_default(), current.map_or(&[][..], |c| &c.settings), spec)?;
+        // The tracker's own check: its required settings (all named at once).
+        dredgr_native::Native::new(spec.id, &cfg.base_url, &cfg.settings).map_err(|e| bad(format!("settings: {e}.")))?;
+        return Ok(cfg);
+    }
     if input.definition.is_some() {
-        return Err(bad("definition: only a definition indexer takes it."));
+        return Err(bad("definition: only a definition or native indexer takes it."));
     }
     if input.settings.as_ref().is_some_and(|s| !s.is_empty()) {
         return Err(bad("settings: a torznab or newznab indexer takes its own in `generic`."));
@@ -931,6 +1011,40 @@ fn settings(given: &[SettingInput], held: &[(String, String)], s: &Summary) -> R
     Ok(out)
 }
 
+/// A native tracker's settings from the request, in its schema's order: names it has, each once;
+/// a checkbox `true` or `false`. A secret left out, and any setting sent as null, keeps the
+/// value in `held`; the required ones are checked by the tracker ([`dredgr_native::Native::new`]).
+fn native_settings(given: &[SettingInput], held: &[(String, String)], spec: &dredgr_native::Spec) -> Result<Vec<(String, String)>, Problem> {
+    for (i, g) in given.iter().enumerate() {
+        if !spec.settings.iter().any(|s| s.name == g.name) {
+            let names = spec.settings.iter().map(|s| s.name).collect::<Vec<_>>().join(", ");
+            return Err(bad(format!("settings: {:?} is not a setting of {} (it takes {names}).", g.name, spec.name)));
+        }
+        if given[..i].iter().any(|o| o.name == g.name) {
+            return Err(bad(format!("settings: {:?} is given twice.", g.name)));
+        }
+    }
+    let held_value = |name: &str| held.iter().rev().find(|(n, _)| n == name).map(|(_, v)| v.clone());
+    let mut out = Vec::new();
+    for s in spec.settings {
+        let value = match given.iter().find(|g| g.name == s.name) {
+            Some(SettingInput { value: Some(v), .. }) => Some(v.clone()),
+            Some(SettingInput { value: None, .. }) => held_value(s.name),
+            None if s.secret() => held_value(s.name),
+            None => None,
+        };
+        let value = match (s.kind, value) {
+            (dredgr_native::SettingKind::Checkbox, Some(v)) if v.eq_ignore_ascii_case("true") || v.eq_ignore_ascii_case("false") => Some(v.to_ascii_lowercase()),
+            (dredgr_native::SettingKind::Checkbox, Some(v)) => return Err(bad(format!("settings: {:?} is a checkbox: give true or false, not {v:?}.", s.name))),
+            (_, v) => v,
+        };
+        if let Some(v) = value {
+            out.push((s.name.to_string(), v));
+        }
+    }
+    Ok(out)
+}
+
 fn kind_of(c: &IndexerConfig) -> IndexerKind {
     match (&c.torznab, &c.newznab, &c.native) {
         (Some(_), _, _) => IndexerKind::Torznab,
@@ -977,16 +1091,23 @@ fn name_taken(call: &Call, id: Option<u32>, name: &str) -> bool {
 /// added or changed is tested so, its test as its searches will run), its session saved, and
 /// taking over from `old` when it replaces one.
 pub(crate) fn build(state: &crate::api::State, cfg: IndexerConfig, old: Option<&crate::indexer::Indexer>) -> Arc<crate::indexer::Indexer> {
+    Arc::new(made(state, cfg, old, true))
+}
+
+/// [`build`]'s indexer, not shared; `saving`: whether it saves its session and back-off (not an
+/// indexer only tested before it is saved, which has no id in the store yet).
+fn made(state: &crate::api::State, cfg: IndexerConfig, old: Option<&crate::indexer::Indexer>, saving: bool) -> crate::indexer::Indexer {
     let sys = &state.system;
     let by = sys.carriage_for(&cfg);
-    let mut ix = crate::indexer::Indexer::new(cfg).validating(sys.validation.clone()).globally(sys.global_proxy.clone()).by(by);
-    if let Some(saver) = &sys.saver {
+    let limits = crate::transport::Limits { fixed: cfg.request_timeout_s.map(std::time::Duration::from_secs), ..sys.limits };
+    let mut ix = crate::indexer::Indexer::with_limits(cfg, limits).validating(sys.validation.clone()).globally(sys.global_proxy.clone()).by(by);
+    if let Some(saver) = sys.saver.as_ref().filter(|_| saving) {
         ix = ix.saving(saver, None, None, None);
     }
     if let Some(old) = old {
         ix = ix.continuing(old);
     }
-    Arc::new(ix)
+    ix
 }
 
 /// Swap in a snapshot with indexer `id` put in (or taken out, with None). Under the edit lock.
@@ -1034,11 +1155,15 @@ pub(super) async fn update_indexer(call: Call, input: IndexerInput) -> Result<In
 }
 
 /// Make an indexer, or change the one the path names: checked, written to the store, then
-/// served (one future for both routes: each async handler is ~12 KB of binary, D-165).
+/// served (one future for both routes: each async handler is ~12 KB of binary, D-165). A native
+/// tracker that is enabled is tested first unless the request says `forceSave` (NT-a2b, as
+/// Prowlarr tests it), outside the edit lock: on an indexer of its own that saves nothing, whose
+/// session (the token of its login) and back-off the saved one takes over.
 async fn save(call: Call, input: IndexerInput, change: bool) -> Result<Indexer, Problem> {
+    let force = call.flag("forceSave")?;
     let store = store_of(&call)?;
     let summary = definition_for(&call, &input, change).await?;
-    let edit = call.state.system.edit.lock().await;
+    let mut edit = call.state.system.edit.lock().await;
     // A refresh removes the files its source dropped that no indexer uses, under the lock
     // (D-231): one read before it may be gone now.
     if let Some(s) = summary.as_ref().filter(|s| !s.path.is_file()) {
@@ -1046,12 +1171,32 @@ async fn save(call: Call, input: IndexerInput, change: bool) -> Result<Indexer, 
     }
     // Looked up under the lock: the indexer as the last change left it.
     let old = if change { Some(changeable(&call)?) } else { None };
-    let mut cfg = configure(&input, old.as_ref().map(|o| &o.cfg), summary.as_deref(), |n| name_taken(&call, old.as_ref().map(|o| o.id), n))?;
+    let configured = |old: Option<&Arc<crate::indexer::Indexer>>| configure(&input, old.map(|o| &o.cfg), summary.as_deref(), |n| name_taken(&call, old.map(|o| o.id), n));
+    let mut cfg = configured(old.as_ref())?;
     if let Some(old) = old.as_ref().filter(|o| o.cfg == cfg) {
         // Nothing changes: the indexer keeps running as it is (compiled, its caps, connections).
         drop(edit);
         return Ok(indexer_of(old, summary.as_deref()));
     }
+    let tested = if cfg.native.is_some() && cfg.options.enable && !force {
+        let tested = made(&call.state, cfg.clone(), old.as_deref(), false);
+        drop(edit);
+        let deadline = tokio::time::Instant::now() + call.state.deadline.get();
+        if let Err(f) = tested.test(&call.state, deadline).await {
+            eprintln!("dredgr: indexer {} not {} through the API: its test failed", cfg.name, if change { "changed" } else { "added" });
+            return Err(bad(format!("The indexer's test failed, so it was not saved: {}. Correct it, or send the request again with ?forceSave=true to save it as it is.", tested.redact(&f.message))));
+        }
+        edit = call.state.system.edit.lock().await;
+        let now = if change { Some(changeable(&call)?) } else { None };
+        if !now.iter().zip(&old).all(|(a, b)| Arc::ptr_eq(a, b)) {
+            return Err(Problem::new(StatusCode::CONFLICT, "The indexer was changed by another request while this one tested it: nothing was saved. Send the change again."));
+        }
+        // Another indexer may have taken the name meanwhile.
+        cfg = configured(old.as_ref())?;
+        Some(tested)
+    } else {
+        None
+    };
     let row = cfg.clone();
     let written = store
         .call(move |c| {
@@ -1069,10 +1214,13 @@ async fn save(call: Call, input: IndexerInput, change: bool) -> Result<Indexer, 
             e => store_failed(e),
         })?;
     cfg.id = written.ok_or_else(|| store_failed(format!("indexer {} is not the API's in the store", cfg.id)))?;
-    let ix = build(&call.state, cfg, old.as_deref());
+    let ix = build(&call.state, cfg, tested.as_ref().or(old.as_deref()));
+    if tested.is_some() {
+        ix.save_now();
+    }
     swap(&call.state, ix.id, Some(Arc::clone(&ix)));
     drop(edit);
-    eprintln!("dredgr: indexer {} ({}) {} through the API", ix.id, ix.name, if change { "changed" } else { "added" });
+    eprintln!("dredgr: indexer {} ({}) {} through the API{}", ix.id, ix.name, if change { "changed" } else { "added" }, if force { " (forceSave)" } else { "" });
     compile(&ix).await;
     // After the compile: the sync reads the categories from the compiled definition.
     crate::sync::run::soon(&call.state, crate::sync::run::Which::All);

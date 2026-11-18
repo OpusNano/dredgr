@@ -33,6 +33,7 @@ pub const SPEC: Spec = Spec {
     id: "avistaz",
     name: "AvistaZ",
     description: "Aka AsiaTorrents",
+    language: "en-US",
     links: &["https://avistaz.to/"],
     privacy: Privacy::Private,
     settings: &[
@@ -41,6 +42,8 @@ pub const SPEC: Spec = Spec {
         Setting { name: "pid", label: "PID", kind: SettingKind::Password, help: "PID from My Account or My Profile page", required: true },
         Setting { name: "freeleechOnly", label: "Freeleech Only", kind: SettingKind::Checkbox, help: "Search freeleech releases only", required: false },
     ],
+    compared_with: "2.7.0.5723",
+    declared: &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty"],
 };
 
 /// The tracker's own limit between requests (Prowlarr's `RateLimit` for the family).

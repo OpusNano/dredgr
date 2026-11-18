@@ -367,6 +367,22 @@ impl Indexer {
         self
     }
 
+    /// Hand the session and the back-off as they stand to the store: for an indexer that took
+    /// over ([`Indexer::continuing`]) from one tested before it was saved, which saved nothing
+    /// (NT-a2b: the token of the add's login is kept, as Prowlarr keeps it).
+    pub fn save_now(&self) {
+        {
+            let shared = self.session.lock().expect("session lock");
+            if !shared.session.cookies().is_empty() {
+                self.save_session(&shared.session);
+            }
+        }
+        let b = self.backoff.lock().expect("backoff lock");
+        if *b != Backoff::default() {
+            self.save_backoff(&b);
+        }
+    }
+
     /// `text` with the indexer's secrets (its API key, its definition's text and password
     /// settings) replaced by `<redacted>`: for every line logged about the indexer and every error
     /// answered for it, whatever the site or the engine put in the message (a redirect's

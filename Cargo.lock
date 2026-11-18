@@ -2155,6 +2155,7 @@ name = "xtask"
 version = "0.0.0"
 dependencies = [
  "dredgr-engine",
+ "dredgr-native",
  "dredgr-server",
  "http-body-util",
  "hyper",

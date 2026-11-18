@@ -328,14 +328,18 @@
         "type": "object"
       },
       "Definition": {
-        "description": "A definition: a site dredgr can search, and the settings an indexer of it takes.",
+        "description": "A definition: a site dredgr can search, and the settings an indexer of it takes. Most are definition files; a native tracker is one dredgr runs from its own code.",
         "properties": {
           "description": {
             "type": "string"
           },
           "id": {
-            "description": "The definition's id: its file's name without `.yml`.",
+            "description": "The definition's id: its file's name without `.yml`, or the native tracker's (`avistaz`). An indexer of it names it in `definition`.",
             "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/IndexerKind",
+            "description": "`definition` for a definition file, `native` for a native tracker: the `kind` an indexer of it is made with."
           },
           "language": {
             "description": "The site's language, as the definition gives it (`en-US`).",
@@ -376,6 +380,7 @@
         },
         "required": [
           "id",
+          "kind",
           "name",
           "description",
           "language",
@@ -534,6 +539,13 @@
               "null"
             ]
           },
+          "help": {
+            "description": "What to give, as the tracker's settings explain it; null for a definition's.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "label": {
             "description": "What to call it.",
             "type": [
@@ -552,8 +564,12 @@
             },
             "type": "array"
           },
+          "required": {
+            "description": "Whether an indexer is refused without a value for it (a native tracker's credentials; a definition's settings never are).",
+            "type": "boolean"
+          },
           "secret": {
-            "description": "Whether its value is a secret: written, and never shown again (every type but checkbox, select and multi-select).",
+            "description": "Whether its value is a secret: written, and never shown again (for a definition, every type but checkbox, select and multi-select; for a native tracker, passwords and keys).",
             "type": "boolean"
           },
           "type": {
@@ -567,7 +583,9 @@
           "label",
           "default",
           "options",
-          "secret"
+          "secret",
+          "required",
+          "help"
         ],
         "type": "object"
       },
@@ -960,7 +978,7 @@
             "type": "string"
           },
           "definition": {
-            "description": "For `definition`: the definition's id (its file's name without `.yml`); otherwise null.",
+            "description": "For `definition`: the definition's id (its file's name without `.yml`); for `native`: the tracker's id (`avistaz`); otherwise null.",
             "type": [
               "string",
               "null"
@@ -1042,7 +1060,7 @@
             ]
           },
           "settings": {
-            "description": "For `definition`: the settings set, in the order they are applied; settings not listed have the definition's default. Empty for the other kinds.",
+            "description": "For `definition` and `native`: the settings set, in the order they are applied; settings not listed have the definition's default. Empty for the other kinds.",
             "items": {
               "$ref": "#/components/schemas/IndexerSetting"
             },
@@ -1115,14 +1133,14 @@
         "description": "An indexer as it should be: a new one, or every value of one to change (what is left out takes its default), except secrets, which are written and never shown: a secret setting left out or sent as null, and an API key left out, keep the value the indexer has.",
         "properties": {
           "baseUrl": {
-            "description": "The site's address (`http://` or `https://`, no user name, query or fragment). For `definition`, left out for the definition's first link; required for the others.",
+            "description": "The site's address (`http://` or `https://`, no user name, query or fragment). For `definition` and `native`, left out for the definition's first link; required for the others.",
             "type": [
               "string",
               "null"
             ]
           },
           "definition": {
-            "description": "For `definition`: the definition's id, as `/definitions` lists it. Null otherwise.",
+            "description": "For `definition` and `native`: the id `/definitions` lists (of that kind). Null otherwise.",
             "type": [
               "string",
               "null"
@@ -1209,7 +1227,7 @@
             ]
           },
           "settings": {
-            "description": "For `definition`: the settings to set, each named once; settings left out have the definition's default, but secrets left out keep their value. Null or empty for the other kinds.",
+            "description": "For `definition` and `native`: the settings to set, each named once; settings left out have the definition's default, but secrets left out keep their value; a native tracker's required settings must have a value that is not only spaces. Null or empty for the other kinds.",
             "items": {
               "$ref": "#/components/schemas/SettingInput"
             },
@@ -1275,7 +1293,7 @@
             "type": "string"
           },
           "secret": {
-            "description": "Whether the value is a secret (every setting but a checkbox's or a select's, and every setting when the definition cannot be read).",
+            "description": "Whether the value is a secret (for a definition, every setting but a checkbox's or a select's, and every setting when the definition cannot be read; for a native tracker, its passwords and keys).",
             "type": "boolean"
           },
           "set": {
@@ -2357,7 +2375,7 @@
         "description": "How far a definition is verified, and against what.",
         "properties": {
           "comparedWith": {
-            "description": "The Prowlarr version this file was compared with; null when this file's text never was (a custom definition, or one changed since dredgr's comparison run): its level is then what loading it shows.",
+            "description": "The Prowlarr version this file (or native tracker) was compared with; null when this file's text never was (a custom definition, or one changed since dredgr's comparison run): its level is then what loading it shows.",
             "type": [
               "string",
               "null"
@@ -2390,12 +2408,13 @@
         "type": "object"
       },
       "VerificationLevel": {
-        "description": "How far a definition file is verified, on dredgr's coverage ladder; each level includes the ones below it. Every comparison runs against a model of the site, never the site itself.\n\n- `L0`: It loads: dredgr's loader reads it whole, and every template, selector, regex and date format in it compiles.\n- `L1`: Its capabilities (search modes, parameters, categories) equal Prowlarr's.\n- `L2`: The requests it sends the site, logins included, equal Prowlarr's for every query of the test matrix.\n- `L3`: The releases it reads from a page made from its own selectors equal Prowlarr's.",
+        "description": "How far a definition file is verified, on dredgr's coverage ladder; each level includes the ones below it. Every comparison runs against a model of the site, never the site itself.\n\n- `L0`: It loads: dredgr's loader reads it whole, and every template, selector, regex and date format in it compiles.\n- `L1`: Its capabilities (search modes, parameters, categories) equal Prowlarr's.\n- `L2`: The requests it sends the site, logins included, equal Prowlarr's for every query of the test matrix.\n- `L3`: The releases it reads from a page made from its own selectors equal Prowlarr's.\n- `prowlarrOnly`: A native tracker: its requests, logins, answers, errors and grabs equal Prowlarr's in a model of the site made from Prowlarr's own code for it; never checked against the site itself (no account), so both may misread it alike.",
         "enum": [
           "L0",
           "L1",
           "L2",
-          "L3"
+          "L3",
+          "prowlarrOnly"
         ],
         "type": "string"
       }
@@ -3218,7 +3237,7 @@
     },
     "/definitions": {
       "get": {
-        "description": "Every definition in the definition folders (the data directory's `definitions/custom` first, then the configured ones; the first folder holding a name has it), by id, with the settings an indexer of it takes and how far it is verified. A file the loader refuses is not offered, nor one its source dropped (kept while an indexer uses it); `/definition-files` lists both. Read when asked, not at start: the first answer after a start, or after the files change, takes longer.",
+        "description": "Every definition in the definition folders (the data directory's `definitions/custom` first, then the configured ones; the first folder holding a name has it), by id, with the settings an indexer of it takes and how far it is verified. A file the loader refuses is not offered, nor one its source dropped (kept while an indexer uses it); `/definition-files` lists both. dredgr's native trackers (`kind` `native`, AvistaZ) are listed among them, at the level `prowlarrOnly`. Read when asked, not at start: the first answer after a start, or after the files change, takes longer.",
         "operationId": "listDefinitions",
         "responses": {
           "200": {
@@ -3263,11 +3282,11 @@
     },
     "/definitions/{id}": {
       "get": {
-        "description": "The definition `id` as the definition folders offer it.",
+        "description": "The definition `id` as the definition folders offer it, or dredgr's native tracker of that id when no folder does.",
         "operationId": "getDefinition",
         "parameters": [
           {
-            "description": "The definition's id: its file's name without `.yml`.",
+            "description": "The definition's id: its file's name without `.yml`, or a native tracker's id.",
             "in": "path",
             "name": "id",
             "required": true,
@@ -3305,7 +3324,7 @@
                 }
               }
             },
-            "description": "No definition folder offers this id."
+            "description": "Neither a definition folder nor dredgr's native trackers offer this id."
           },
           "default": {
             "content": {
@@ -3556,8 +3575,19 @@
         ]
       },
       "post": {
-        "description": "Saves a new indexer and serves it at once; its id is given by dredgr and never given again, even after it is deleted. A definition indexer's settings are checked against its definition. Every app not disabled is then synced in the background (`POST /apps/{id}/sync`). The answer is the indexer as `GET /indexers/{id}` shows it.",
+        "description": "Saves a new indexer and serves it at once; its id is given by dredgr and never given again, even after it is deleted. A definition or native indexer's settings are checked against its definition. A native tracker (`kind` `native`) that is enabled is tested first, as `POST /indexers/{id}/test` does, and not saved when the test fails (the detail says why), unless `forceSave` is true; the session of its test's login is kept. Every app not disabled is then synced in the background (`POST /apps/{id}/sync`). The answer is the indexer as `GET /indexers/{id}` shows it.",
         "operationId": "createIndexer",
+        "parameters": [
+          {
+            "description": "Save a native tracker without testing it (Prowlarr refuses one whose test fails even so). Left out: false.",
+            "in": "query",
+            "name": "forceSave",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3587,7 +3617,7 @@
                 }
               }
             },
-            "description": "The body is not an indexer, or a value is not one the indexer takes; the detail names it."
+            "description": "The body is not an indexer, a value is not one the indexer takes, or a native tracker's test failed; the detail names it."
           },
           "401": {
             "content": {
@@ -3797,7 +3827,7 @@
         ]
       },
       "put": {
-        "description": "Saves the indexer as the body gives it and serves it so at once: values left out take their default, except secrets (secret settings and the API key), which keep their value unless given. A search under way finishes as it started. The session is kept only while the definition, base URL and settings stay the same, and so is a back-off the site caused. An indexer the config file lists is changed in the file, not here. When anything changed, every app not disabled is then synced in the background.",
+        "description": "Saves the indexer as the body gives it and serves it so at once: values left out take their default, except secrets (secret settings and the API key), which keep their value unless given. Unless the body changes nothing, a native tracker that is enabled is tested first and not saved when the test fails, unless `forceSave` is true, as for `POST /indexers`. A search under way finishes as it started. The session is kept only while the definition, base URL and settings stay the same, and so is a back-off the site caused. An indexer the config file lists is changed in the file, not here. When anything changed, every app not disabled is then synced in the background.",
         "operationId": "updateIndexer",
         "parameters": [
           {
@@ -3809,6 +3839,15 @@
               "maximum": 4294967295,
               "minimum": 0,
               "type": "integer"
+            }
+          },
+          {
+            "description": "Save a native tracker without testing it (Prowlarr refuses one whose test fails even so). Left out: false.",
+            "in": "query",
+            "name": "forceSave",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -3841,7 +3880,7 @@
                 }
               }
             },
-            "description": "The body is not an indexer, or a value is not one the indexer takes; the detail names it."
+            "description": "The body is not an indexer, a value is not one the indexer takes, or a native tracker's test failed; the detail names it."
           },
           "401": {
             "content": {
@@ -3871,7 +3910,7 @@
                 }
               }
             },
-            "description": "The config file lists this indexer, or another indexer has this name."
+            "description": "The config file lists this indexer, another indexer has this name, or another request changed the indexer while a native tracker's test ran."
           },
           "413": {
             "content": {
