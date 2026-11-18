@@ -9,6 +9,174 @@
   "budget: ready_ms, ready_ms_throttled, render_after (an API path) with render_ms, inp_ms (default 100)."
  ],
  "url_base": "",
- "storage": {},
- "screens": []
+ "storage": {
+  "dredgr.apiKey": "guifixture0000000000000000000000"
+ },
+ "screens": [
+  {
+   "name": "system",
+   "path": "#/system",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready]",
+   "interact": [
+    {
+     "click": "#health-button"
+    },
+    {
+     "click": "#health-button"
+    }
+   ],
+   "budget": {
+    "ready_ms": 200,
+    "ready_ms_throttled": 500,
+    "render_after": "/dredgr/v1/system/status",
+    "render_ms": 50
+   }
+  },
+  {
+   "name": "system-issues",
+   "path": "#/system",
+   "scenario": "failing",
+   "ready": "#content[data-state=ready]",
+   "steps": [
+    {
+     "wait": "#health-button:not([hidden])"
+    },
+    {
+     "click": "#health-button"
+    },
+    {
+     "wait": "#health-panel:popover-open"
+    }
+   ]
+  },
+  {
+   "name": "not-found",
+   "path": "#/nowhere",
+   "scenario": "imported",
+   "ready": "#content[data-state=missing]"
+  },
+  {
+   "name": "gate",
+   "path": "#/system",
+   "scenario": "empty",
+   "storage": {
+    "dredgr.apiKey": ""
+   },
+   "ready": "#gate-key"
+  },
+  {
+   "name": "gate-enter",
+   "path": "#/system",
+   "scenario": "empty",
+   "storage": {
+    "dredgr.apiKey": ""
+   },
+   "ready": "#gate-key",
+   "steps": [
+    {
+     "fill": [
+      "#gate-key",
+      "guifixture0000000000000000000000"
+     ]
+    },
+    {
+     "press": "Enter"
+    },
+    {
+     "wait": "#content[data-state=ready]"
+    }
+   ]
+  },
+  {
+   "name": "gate-wrong",
+   "path": "#/system",
+   "scenario": "empty",
+   "storage": {
+    "dredgr.apiKey": ""
+   },
+   "ready": "#gate-key",
+   "steps": [
+    {
+     "fill": [
+      "#gate-key",
+      "not-the-key"
+     ]
+    },
+    {
+     "press": "Enter"
+    },
+    {
+     "wait": "#gate-error:not(:empty)"
+    }
+   ],
+   "allow_console": [
+    "Failed to load resource: the server responded with a status of 401"
+   ],
+   "allow_status": [
+    401
+   ]
+  },
+  {
+   "name": "gate-refused",
+   "path": "#/system",
+   "scenario": "empty",
+   "storage": {
+    "dredgr.apiKey": "a-key-dredgr-no-longer-takes"
+   },
+   "ready": "#gate-error:not(:empty)",
+   "allow_console": [
+    "Failed to load resource: the server responded with a status of 401"
+   ],
+   "allow_status": [
+    401
+   ]
+  },
+  {
+   "name": "down",
+   "path": "#/system",
+   "scenario": "down",
+   "ready": "#content[data-state=unreachable]",
+   "allow_console": [
+    "Failed to load resource: net::ERR_EMPTY_RESPONSE"
+   ],
+   "allow_failed": [
+    "/dredgr/v1/"
+   ]
+  },
+  {
+   "name": "forget-key",
+   "path": "#/system",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready]",
+   "steps": [
+    {
+     "click": ".side-foot .btn.quiet"
+    },
+    {
+     "wait": "dialog[open]"
+    }
+   ],
+   "viewports": [
+    "desktop"
+   ]
+  },
+  {
+   "name": "menu-open",
+   "path": "#/system",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready]",
+   "steps": [
+    {
+     "click": ".menu-button"
+    },
+    {
+     "wait": ".side-body.open"
+    }
+   ],
+   "viewports": [
+    "mobile"
+   ]
+  }
+ ]
 }

@@ -1,0 +1,111 @@
+// The only way the GUI builds DOM (docs/GUI.md, "Hostile text"): text goes in as text nodes, never
+// as markup. Names, messages and titles come from trackers and sites; nothing here parses HTML.
+// tools/gui/lint.py refuses innerHTML, outerHTML, insertAdjacentHTML, document.write and inline
+// style attributes in the GUI's scripts.
+
+const SVG = "http://www.w3.org/2000/svg";
+
+function append(el, kids) {
+  for (const k of kids) {
+    if (k == null || k === false) continue;
+    if (Array.isArray(k)) append(el, k);
+    else el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  }
+}
+
+function props(el, p) {
+  for (const [k, v] of Object.entries(p || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+    else if (k === "style") throw new Error("h: no style attribute (the CSP refuses it); use a class");
+    else el.setAttribute(k, v === true ? "" : String(v));
+  }
+}
+
+/** An element: h("a", {href: "#/x", class: "link", onclick: f}, "text", child, [more]). */
+export function h(tag, p, ...kids) {
+  const el = document.createElement(tag);
+  props(el, p);
+  append(el, kids);
+  return el;
+}
+
+/** Replaces the children of `el` with `kids` (text or nodes). */
+export function fill(el, ...kids) {
+  el.replaceChildren();
+  append(el, kids);
+  return el;
+}
+
+// 24 px stroke icons; each status icon is drawn differently, so status never rests on colour alone.
+const ICONS = {
+  ok: ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M8 12.5l2.7 2.7L16.2 9.5"],
+  warning: ["M10.3 4.2L2.6 17.6A2 2 0 0 0 4.3 20.6h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z", "M12 9.5v4", "M12 17h.01"],
+  error: ["M8.1 2.8h7.8l5.3 5.3v7.8l-5.3 5.3H8.1l-5.3-5.3V8.1z", "M15 9l-6 6", "M9 9l6 6"],
+  notice: ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M12 11v5.5", "M12 7.5h.01"],
+  menu: ["M4 6.5h16", "M4 12h16", "M4 17.5h16"],
+  close: ["M6 6l12 12", "M18 6L6 18"],
+  refresh: ["M20 11.5A8 8 0 0 0 6.1 6.6L4 8.5", "M4 4v4.5h4.5", "M4 12.5a8 8 0 0 0 13.9 4.9l2.1-1.9", "M20 20v-4.5h-4.5"],
+  eye: ["M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"],
+  eyeOff: ["M3 3l18 18", "M10.6 5.6A9.9 9.9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3 3.8", "M6.6 6.6A16.4 16.4 0 0 0 2.5 12s3.5 6.5 9.5 6.5a9.4 9.4 0 0 0 4.4-1.1", "M9.9 9.9a3 3 0 0 0 4.2 4.2"],
+  logout: ["M9.5 20.5H5.5a1.5 1.5 0 0 1-1.5-1.5V5a1.5 1.5 0 0 1 1.5-1.5h4", "M16 16.5l4.5-4.5L16 7.5", "M20.5 12H9.5"],
+  server: ["M4 4.5h16v6H4z", "M4 13.5h16v6H4z", "M7.5 7.5h.01", "M7.5 16.5h.01"],
+};
+
+/** An icon, hidden from assistive technology (the text beside it says the same). */
+export function icon(name, cls) {
+  const s = document.createElementNS(SVG, "svg");
+  s.setAttribute("viewBox", "0 0 24 24");
+  s.setAttribute("aria-hidden", "true");
+  s.setAttribute("focusable", "false");
+  s.setAttribute("class", "icon" + (cls ? " " + cls : ""));
+  for (const d of ICONS[name] || []) {
+    const p = document.createElementNS(SVG, "path");
+    p.setAttribute("d", d);
+    s.append(p);
+  }
+  return s;
+}
+
+/** A file path that may wrap after each "/" (and only inside a part too long for the line). */
+export function path(text) {
+  const parts = String(text).split("/");
+  return h("span", {class: "mono path"}, parts.flatMap((p, i) => i ? [document.createElement("wbr"), "/" + p] : [p]));
+}
+
+const rel = new Intl.RelativeTimeFormat("en", {numeric: "auto"});
+const abs = new Intl.DateTimeFormat("en", {dateStyle: "medium", timeStyle: "medium"});
+const STEPS = [[60, "second"], [60, "minute"], [24, "hour"], [7, "day"], [4.348, "week"], [12, "month"], [Infinity, "year"]];
+
+/** A relative time ("5 minutes ago") with the absolute one as its tooltip, in a <time>. */
+export function when(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return h("span", null, String(iso));
+  let v = (d.getTime() - Date.now()) / 1000;
+  let unit = "second";
+  for (const [n, u] of STEPS) {
+    unit = u;
+    if (Math.abs(v) < n) break;
+    v /= n;
+  }
+  return h("time", {datetime: d.toISOString(), title: abs.format(d)}, rel.format(Math.round(v), unit));
+}
+
+const num = new Intl.NumberFormat("en");
+export const count = n => num.format(n);
+
+/** "1 indexer", "2 indexers". */
+export const plural = (n, one, many) => `${count(n)} ${n === 1 ? one : many || one + "s"}`;
+
+/**
+ * Shows `skeleton()` in `el` only if `promise` takes longer than 300 ms (docs/GUI.md, States:
+ * nothing for quick loads), then whatever the caller renders. Resolves to the promise's value.
+ */
+export async function pending(el, promise, skeleton) {
+  const t = setTimeout(() => fill(el, skeleton()), 300);
+  try {
+    return await promise;
+  } finally {
+    clearTimeout(t);
+  }
+}

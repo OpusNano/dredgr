@@ -130,16 +130,17 @@ def stop():
 
 
 def start(cmd, log, env=None):
+    """The started process (its Popen: whether it exited is asked of it, not of /proc, whose cmdline
+    can read empty or the parent's while the exec is still under way on a busy machine)."""
     with open(log, "ab") as f:
-        p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT,
-                             env=env, start_new_session=True, cwd=ROOT)
-    return p.pid
+        return subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT,
+                                env=env, start_new_session=True, cwd=ROOT)
 
 
-def wait_ready(client, path, what, pid, name, log):
+def wait_ready(client, path, what, proc, log):
     deadline = time.monotonic() + 60
     while time.monotonic() < deadline:
-        if not alive(pid, name):
+        if proc.poll() is not None:
             die(f"{what} exited at start; its log ({log}):\n{log.read_text()[-2000:]}")
         try:
             if client.call("GET", path, timeout=2)[0] == 200:
@@ -161,9 +162,9 @@ def bring_up(scenario, dredgr_port, mock_port):
     mock_log, dredgr_log = data / "mock.log", data / "dredgr.log"
     # Every address of the namespace's loopback (as the rig's mock): each indexer has a host of its
     # own, since dredgr spaces requests per host (2 s, as Prowlarr) and queues the rest.
-    mock_pid = start([str(ROOT / "target/release/dredgr-mock"), "--listen", f"0.0.0.0:{mock_port}"], mock_log)
+    mock_proc = start([str(ROOT / "target/release/dredgr-mock"), "--listen", f"0.0.0.0:{mock_port}"], mock_log)
     mock = Http(mock_port)
-    wait_ready(mock, "/__mock/health", "dredgr-mock", mock_pid, "dredgr-mock", mock_log)
+    wait_ready(mock, "/__mock/health", "dredgr-mock", mock_proc, mock_log)
     folders = [str(DEFS / "v12"), str(DEFS / "v11")]
     if scenario == "failing":
         folders.insert(0, str(ROOT / "rig/defs"))  # the captcha site's definition
@@ -174,11 +175,11 @@ def bring_up(scenario, dredgr_port, mock_port):
               "definitions": folders}
     (data / "config.json").write_text(json.dumps(config, indent=1) + "\n")
     env = dict(os.environ, DREDGR_API_KEY=FIXTURE_KEY)
-    dredgr_pid = start([str(ROOT / "target/debug/dredgr"), "--config", str(data / "config.json")], dredgr_log, env)
+    dredgr_proc = start([str(ROOT / "target/debug/dredgr"), "--config", str(data / "config.json")], dredgr_log, env)
     RUN.write_text(json.dumps({"scenario": scenario, "dredgrPort": dredgr_port, "mockPort": mock_port,
-                               "pids": {"dredgr": dredgr_pid, "dredgr-mock": mock_pid}}) + "\n")
+                               "pids": {"dredgr": dredgr_proc.pid, "dredgr-mock": mock_proc.pid}}) + "\n")
     api = Http(dredgr_port, FIXTURE_KEY)
-    wait_ready(api, "/dredgr/v1/health", "dredgr", dredgr_pid, "dredgr", dredgr_log)
+    wait_ready(api, "/dredgr/v1/health", "dredgr", dredgr_proc, dredgr_log)
     return api, mock
 
 
@@ -349,10 +350,10 @@ def sse(serve_port):
     names = {i["name"]: i["id"] for i in api.ok("GET", f"{V1}/indexers")}
     ids = [names["Quick feed"], names["Steady feed"], names["Slow feed"]]
     log = STATE / (PREFIX + "failing") / "serve.log"
-    pid = start([sys.executable, "-I", str(ROOT / "tools/gui/serve.py"), "--listen", f"127.0.0.1:{serve_port}",
+    proc = start([sys.executable, "-I", str(ROOT / "tools/gui/serve.py"), "--listen", f"127.0.0.1:{serve_port}",
                  "--upstream", f"http://127.0.0.1:{run['dredgrPort']}", "--quiet"], log)
     try:
-        wait_ready(Http(serve_port), "/ping", "the dev server", pid, "python", log)
+        wait_ready(Http(serve_port), "/ping", "the dev server", proc, log)
         c = http.client.HTTPConnection("127.0.0.1", serve_port, timeout=30)
         q = urllib.parse.urlencode({"query": f"sse {time.time_ns()}", "indexerIds": ",".join(map(str, ids))})
         t0 = time.monotonic()
@@ -374,7 +375,7 @@ def sse(serve_port):
                 event = None
         c.close()
     finally:
-        os.kill(pid, signal.SIGTERM)
+        proc.terminate()
     for e in events:
         print(f"  {e[1]:>6} ms  {e[0]:<8} {e[2] or ''} {e[3] or ''}")
     got = [e for e in events if e[0] == "indexer"]

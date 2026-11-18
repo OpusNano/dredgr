@@ -1,0 +1,294 @@
+// The shell (docs/GUI.md screen 1, G0f, U-7): the key gate or the frame (navigation, the screen's
+// header with the health indicator, the screen), the router, and the states every screen shares:
+// dredgr not answering, the key refused, a problem loading.
+//
+// Routing is by hash (#/system, #/indexers/12?tag=3): the document is always {base}/, so relative
+// URLs hold under any URL base and dredgr serves one file for every screen. A screen is a module
+// under screens/ exporting `title` and `render({el, params, query, signal})`, loaded when first
+// shown; it throws ApiError on failure and the shell shows the state.
+
+import {h, icon, fill} from "./dom.js";
+import {api, events, ApiError} from "./api.js";
+import * as auth from "./auth.js";
+import {healthIndicator} from "./health.js";
+import * as openapi from "./openapi.js";
+
+// The screens, in navigation order; each hidden when dredgr lacks its operation (openapi.js).
+const SCREENS = [
+  {route: "system", label: "System", icon: "server", op: "GET /system/status", load: () => import("./screens/system.js")},
+];
+const HOME = SCREENS[0].route;
+const RETRY = [2, 4, 8, 15, 30]; // seconds between tries while dredgr does not answer
+
+const root = document.body;
+let frame = null; // the frame's parts while it shows
+let shown = null; // {abort} of the screen on show
+let focusTitle = false; // after the first screen, a navigation moves focus to the new title
+let gating = false;
+
+function route() {
+  const [path, q = ""] = location.hash.replace(/^#\/?/, "").split("?");
+  const parts = path.split("/").filter(Boolean).map(p => { try { return decodeURIComponent(p); } catch (e) { return p; } });
+  return {name: parts[0] || "", params: parts.slice(1), query: new URLSearchParams(q)};
+}
+
+const describe = e => e instanceof ApiError && e.problem
+  ? [e.problem.title, e.problem.detail].filter(Boolean).join(": ") || `HTTP ${e.status}` : String(e?.message || e);
+
+// ---- the key ----------------------------------------------------------------------------------
+
+async function verify(key) {
+  try {
+    await api("system/status", {key});
+    return null;
+  } catch (e) {
+    return e.kind === "unauthorized" ? "refused" : e.kind === "unreachable" ? "unreachable" : describe(e);
+  }
+}
+
+async function toGate(reason) {
+  if (gating) return;
+  gating = true;
+  closeFrame();
+  document.title = "API key · dredgr";
+  await auth.gate(root, verify, reason);
+  gating = false;
+  focusTitle = false;
+  openFrame();
+}
+
+// ---- the frame ----------------------------------------------------------------------------------
+
+// The theme: three toggle buttons (System, Light, Dark), the pressed one in effect; kept in
+// localStorage for theme.js to apply before the next first paint.
+function themeControl() {
+  let current = "system";
+  try { current = localStorage.getItem("dredgr.theme") || "system"; } catch (e) { /* the system's */ }
+  const buttons = ["system", "light", "dark"].map(t => h("button", {type: "button", class: "segment", "data-theme-value": t,
+    "aria-pressed": String(t === current)}, t[0].toUpperCase() + t.slice(1)));
+  for (const b of buttons) b.addEventListener("click", () => {
+    const t = b.dataset.themeValue;
+    try {
+      if (t === "system") localStorage.removeItem("dredgr.theme");
+      else localStorage.setItem("dredgr.theme", t);
+    } catch (e) { /* this page only */ }
+    if (t === "system") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = t;
+    for (const o of buttons) o.setAttribute("aria-pressed", String(o === b));
+  });
+  return h("div", {class: "theme"}, h("span", {id: "theme-label", class: "label"}, "Theme"),
+    h("div", {class: "segmented", role: "group", "aria-labelledby": "theme-label"}, buttons));
+}
+
+// "Forget key" asks first: without the key this browser cannot get back in.
+function forgetControl() {
+  const dialog = h("dialog", {class: "dialog", "aria-labelledby": "forget-title"},
+    h("form", {method: "dialog"},
+      h("h2", {id: "forget-title"}, "Forget the API key?"),
+      h("p", {class: "muted"}, "This browser will ask for it again; you need the key to get back in."),
+      h("div", {class: "dialog-actions"},
+        h("button", {type: "submit", value: "cancel", class: "btn", autofocus: true}, "Cancel"),
+        h("button", {type: "submit", value: "forget", class: "btn danger-btn"}, "Forget key"))));
+  dialog.addEventListener("close", () => {
+    if (dialog.returnValue !== "forget") return;
+    auth.forget();
+    toGate();
+  });
+  const button = h("button", {type: "button", class: "btn quiet"}, icon("logout"), h("span", null, "Forget key"));
+  button.addEventListener("click", () => { dialog.returnValue = ""; dialog.showModal(); });
+  return [button, dialog];
+}
+
+function openFrame() {
+  const nav = h("ul", {class: "nav-list"});
+  const menu = h("button", {type: "button", class: "btn icon-btn menu-button", "aria-expanded": "false",
+    "aria-controls": "side-body", "aria-label": "Menu"}, icon("menu"));
+  const body = h("div", {class: "side-body", id: "side-body"},
+    h("nav", {"aria-label": "Screens"}, nav),
+    h("div", {class: "side-foot"}, themeControl(), forgetControl()));
+  const title = h("h1", {id: "title", tabindex: "-1"});
+  const health = healthIndicator();
+  const conn = h("div", {class: "conn", role: "alert", hidden: true});
+  const content = h("div", {id: "content", class: "content"});
+  const main = h("main", {id: "main", tabindex: "-1"}, conn, h("div", {class: "bar"}, title, health.slot), health.panel, content);
+  const skip = h("a", {href: "#main", class: "skip"}, "Skip to the screen");
+  skip.addEventListener("click", e => { e.preventDefault(); main.focus(); });
+  menu.addEventListener("click", () => {
+    const open = menu.getAttribute("aria-expanded") !== "true";
+    menu.setAttribute("aria-expanded", String(open));
+    menu.replaceChildren(icon(open ? "close" : "menu"));
+    body.classList.toggle("open", open);
+  });
+  root.replaceChildren(skip, h("div", {class: "app"},
+    h("header", {class: "side"},
+      h("div", {class: "side-top"},
+        h("a", {class: "brand", href: "#/"}, h("img", {src: "icon.svg", alt: "", width: 24, height: 24}), h("span", null, "dredgr")),
+        menu),
+      body),
+    main));
+  frame = {nav, menu, body, title, health, conn, content, retry: 0, retryTimer: 0, tick: 0, status: false};
+  renderNav();
+  show();
+  health.poll();
+  loadStatus();
+}
+
+function closeFrame() {
+  if (!frame) return;
+  frame.health.stop();
+  clearTimeout(frame.retryTimer);
+  clearInterval(frame.tick);
+  shown?.abort.abort();
+  shown = null;
+  frame = null;
+}
+
+// The process behind the page: which operations it documents (openapi.js).
+async function loadStatus() {
+  try {
+    const s = await api("system/status");
+    if (!frame) return;
+    frame.status = true;
+    await openapi.sync(s);
+  } catch (e) { /* the screen and the connection state say it */ }
+}
+
+function renderNav() {
+  const current = route().name || HOME;
+  fill(frame.nav, SCREENS.filter(s => openapi.has(s.op)).map(s => h("li", null,
+    h("a", {href: `#/${s.route}`, class: "nav-link", "aria-current": s.route === current ? "page" : null},
+      icon(s.icon), h("span", null, s.label)))));
+}
+
+// ---- the screen ---------------------------------------------------------------------------------
+
+function setTitle(text) {
+  fill(frame.title, text);
+  document.title = `${text} · dredgr`;
+}
+
+function state(kind, ...kids) {
+  frame.content.dataset.state = kind;
+  fill(frame.content, h("div", {class: "state"}, kids));
+}
+
+async function show() {
+  if (!frame) return;
+  const r = route();
+  if (!r.name) {
+    location.replace(`#/${HOME}`);
+    return;
+  }
+  shown?.abort.abort();
+  const mine = shown = {abort: new AbortController()};
+  renderNav();
+  if (frame.menu.getAttribute("aria-expanded") === "true") {
+    frame.menu.setAttribute("aria-expanded", "false");
+    frame.menu.replaceChildren(icon("menu"));
+    frame.body.classList.remove("open");
+  }
+  const def = SCREENS.find(s => s.route === r.name);
+  const el = frame.content;
+  el.dataset.screen = r.name;
+  el.dataset.state = "loading";
+  el.replaceChildren();
+  if (!def || !openapi.has(def.op)) {
+    setTitle("Not found");
+    state("missing", h("p", null, "There is no screen at ", h("code", null, location.hash), "."),
+      h("a", {class: "btn primary", href: `#/${HOME}`}, `Go to ${SCREENS[0].label}`));
+  } else {
+    setTitle(def.label);
+    try {
+      const mod = await def.load();
+      if (shown !== mine) return;
+      await mod.render({el, params: r.params, query: r.query, signal: mine.abort.signal});
+      if (shown !== mine) return;
+      el.dataset.state = "ready";
+    } catch (e) {
+      if (shown !== mine || e.name === "AbortError") return;
+      if (e instanceof ApiError && e.kind === "unauthorized") return; // the gate shows
+      if (e instanceof ApiError && e.kind === "unreachable") unreachableState();
+      else state("error", icon("error", "state-icon danger"), h("h2", null, `${def.label} could not be loaded`),
+        h("p", null, describe(e)), retryButton("Try again", show));
+    }
+  }
+  if (focusTitle) frame.title.focus();
+  focusTitle = true;
+}
+
+function retryButton(text, f) {
+  const b = h("button", {type: "button", class: "btn"}, icon("refresh"), h("span", null, text));
+  b.addEventListener("click", f);
+  return b;
+}
+
+// ---- dredgr not answering ---------------------------------------------------------------------
+// The screen itself says so when it could not load; over a screen already on show (its data
+// getting old), a strip above the header does. Either way dredgr is tried again with growing
+// pauses, and the screen loads again once it answers.
+
+function unreachableState() {
+  frame.health.offline(true);
+  state("unreachable", icon("error", "state-icon danger"), h("h2", null, "dredgr is not answering"),
+    h("p", {class: "muted"}, "It may be stopped or restarting. This page tries again by itself."),
+    h("p", {class: "retry-line"}, h("span", {class: "countdown"}), retryButton("Try now", probe)));
+  countdown();
+}
+
+function countdown() {
+  const until = Date.now() + RETRY[Math.min(frame.retry, RETRY.length - 1)] * 1000;
+  clearTimeout(frame.retryTimer);
+  clearInterval(frame.tick);
+  const say = () => {
+    const s = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+    for (const c of document.querySelectorAll(".countdown")) c.textContent = `Next try in ${s} s.`;
+  };
+  say();
+  frame.tick = setInterval(say, 1000);
+  frame.retryTimer = setTimeout(probe, until - Date.now());
+}
+
+async function probe() {
+  if (!frame) return;
+  clearTimeout(frame.retryTimer);
+  clearInterval(frame.tick);
+  for (const c of document.querySelectorAll(".countdown")) c.textContent = "Trying…";
+  frame.retry++;
+  try {
+    await api("system/status"); // "reachable" then does the rest
+  } catch (e) {
+    if (frame && e.kind === "unreachable") countdown();
+  }
+}
+
+events.addEventListener("unreachable", () => {
+  if (!frame || frame.conn.hidden === false || frame.content.dataset.state === "unreachable") return;
+  if (frame.content.dataset.state !== "ready") return; // the screen's own failure shows it
+  fill(frame.conn, icon("error"), h("span", null, "dredgr is not answering; what shows may be out of date."),
+    h("span", {class: "countdown"}), retryButton("Try now", probe));
+  frame.conn.hidden = false;
+  frame.health.offline(true);
+  countdown();
+});
+
+events.addEventListener("reachable", () => {
+  if (!frame || (frame.conn.hidden && frame.content.dataset.state !== "unreachable")) return;
+  clearTimeout(frame.retryTimer);
+  clearInterval(frame.tick);
+  frame.retry = 0;
+  const reload = frame.content.dataset.state === "unreachable";
+  frame.conn.hidden = true;
+  frame.conn.replaceChildren();
+  frame.health.offline(false);
+  if (reload) show();
+  frame.health.poll();
+  if (!frame.status) loadStatus();
+});
+
+events.addEventListener("unauthorized", () => { if (frame) toGate("refused"); });
+
+window.addEventListener("hashchange", () => { if (frame) show(); });
+openapi.onChange(() => { if (frame) { renderNav(); if (frame.content.dataset.state === "missing") show(); } });
+
+if (auth.signedIn()) openFrame();
+else toGate();

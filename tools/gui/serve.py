@@ -12,7 +12,7 @@ How it mirrors dredgr (crates/dredgr-server/src/api.rs, `handle`):
   builds point here as they will point at dredgr. The answer is streamed back as it comes (a
   server-sent event reaches the browser the moment dredgr writes it); hop-by-hop headers dropped.
 - Every other GET or HEAD is the GUI (dredgr's 404 arm at landing): a file of the root, `/` its
-  index.html, an extensionless path index.html too (deep links, should the router use paths). Other
+  index.html (the bare URL base, `/base`, redirected to `/base/`, where the GUI's relative URLs hold), an extensionless path index.html too (deep links, should the router use paths). Other
   methods there are 404, as dredgr answers them.
 - The GUI's headers as dredgr will send them: `CSP` below, nosniff, no referrer, the opener policy;
   gzip when accepted (Vary), an ETag per representation, `no-cache` (dev: every file revalidated,
@@ -126,7 +126,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.proxy()
         if self.command not in ("GET", "HEAD"):
             return self.empty(404)
+        if self.url_base and path == self.url_base:
+            # The GUI's document is {base}/: its relative URLs (assets, dredgr/v1/) resolve under the
+            # base only from there (U-7). dredgr does the same at landing.
+            q = urllib.parse.urlsplit(self.path).query
+            return self.redirect(self.url_base + "/" + ("?" + q if q else ""))
         return self.static(rest)
+
+    def redirect(self, location):
+        self.send_response(308)
+        self.send_header("Location", location)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def empty(self, status):
         self.drain_body()
@@ -279,6 +290,12 @@ def accepts_gzip(header):
 class Server(http.server.ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+
+    def handle_error(self, request, client_address):
+        # A browser dropping its keep-alive connection (a closed tab or test context) is no error.
+        if isinstance(sys.exc_info()[1], (ConnectionResetError, BrokenPipeError)):
+            return
+        super().handle_error(request, client_address)
 
 
 def make_server(listen, upstream, url_base="", root=ROOT / "gui", quiet=False):

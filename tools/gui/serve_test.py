@@ -271,9 +271,15 @@ class ServeTest(unittest.TestCase):
         self.assertEqual(self.req("/drx/", srv=self.based)[0].status, 404)
         self.assertEqual(self.req("/dredgr/v1/health", srv=self.based)[0].status, 404)
         self.assertEqual(Upstream.seen, [])
-        for p in ("/dr", "/dr/", "/dr/indexers"):
+        for p in ("/dr/", "/dr/indexers"):
             r, data = self.req(p, srv=self.based)
             self.assertEqual(data, (self.root / "index.html").read_bytes(), p)
+        # The bare base goes to {base}/, where the GUI's relative URLs resolve under the base.
+        for p, to in (("/dr", "/dr/"), ("/dr?x=1", "/dr/?x=1")):
+            r, data = self.req(p, srv=self.based)
+            self.assertEqual((r.status, r.getheader("Location"), data), (308, to, b""), p)
+        self.assertEqual(self.req("/dr", method="HEAD", srv=self.based)[0].status, 308)
+        self.assertEqual(self.req("/dr", method="POST", srv=self.based)[0].status, 404)
         r, data = self.req("/dr/dredgr/v1/health?a=b", srv=self.based)
         self.assertEqual(json.loads(data)["path"], "/dr/dredgr/v1/health?a=b")  # dredgr strips its base itself
         self.req("/dr/5/download", srv=self.based)

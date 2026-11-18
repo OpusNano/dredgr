@@ -6,6 +6,7 @@
 #   tools/gui/shots.sh run [--only a,b] [--reuse] [--no-throttle]   # exit 0: no check failed
 #   tools/gui/shots.sh accept [--only a,b]                          # current shots -> baseline
 #   tools/gui/shots.sh test                                         # tools/gui/shots_test.py
+#   tools/gui/shots.sh flows                                        # tools/gui/flows_test.py (U-7)
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root"
@@ -26,5 +27,10 @@ case "${1:-}" in
   test)
     tools/gui/ns.sh up >/dev/null
     exec rig/in.sh "$py" -I tools/gui/shots_test.py ;;
-  *) echo "usage: tools/gui/shots.sh run [--only a,b] [--reuse] [--no-throttle] | accept [--only a,b] | test" >&2; exit 2 ;;
+  flows)
+    cargo build -q -p dredgr-server
+    cargo build -q --release -p dredgr-mock
+    tools/gui/ns.sh up >/dev/null
+    exec rig/in.sh "$py" -I tools/gui/flows_test.py ;;
+  *) echo "usage: tools/gui/shots.sh run [--only a,b] [--reuse] [--no-throttle] | accept [--only a,b] | test | flows" >&2; exit 2 ;;
 esac

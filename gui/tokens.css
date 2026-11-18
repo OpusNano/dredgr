@@ -1,0 +1,149 @@
+/* dredgr's design tokens (docs/GUI.md, design direction; G0f, U-7): colour, type, spacing, in
+   light and dark. Dark follows prefers-color-scheme unless the theme setting (theme.js) pins one:
+   <html data-theme="light|dark">. Every colour the GUI paints comes from here.
+
+   Contrast, checked in both themes by tools/gui/shots.py (WCAG 2.2 AA: text 4.5, non-text 3):
+   @contrast --fg on --bg 7
+   @contrast --fg on --bg-subtle 7
+   @contrast --fg on --bg-muted 7
+   @contrast --fg-muted on --bg 4.5
+   @contrast --fg-muted on --bg-subtle 4.5
+   @contrast --fg-muted on --bg-muted 4.5
+   @contrast --accent on --bg 4.5
+   @contrast --accent on --bg-subtle 4.5
+   @contrast --accent on --bg-muted 4.5
+   @contrast --on-accent on --accent 4.5
+   @contrast --focus on --bg 3
+   @contrast --focus on --bg-subtle 3
+   @contrast --border-strong on --bg 3
+   @contrast --border-strong on --bg-subtle 3
+   @contrast --ok on --bg 4.5
+   @contrast --ok on --bg-subtle 4.5
+   @contrast --ok on --ok-bg 4.5
+   @contrast --warn on --bg 4.5
+   @contrast --warn on --bg-subtle 4.5
+   @contrast --warn on --warn-bg 4.5
+   @contrast --danger on --bg 4.5
+   @contrast --danger on --bg-subtle 4.5
+   @contrast --danger on --danger-bg 4.5
+   @contrast --notice on --bg 4.5
+   @contrast --notice on --notice-bg 4.5
+   @contrast --fg on --bg-raised 7
+   @contrast --fg-muted on --bg-raised 4.5
+   @contrast --accent on --bg-raised 4.5
+   @contrast --ok on --bg-raised 4.5
+   @contrast --warn on --bg-raised 4.5
+   @contrast --danger on --bg-raised 4.5
+   @contrast --notice on --bg-raised 4.5
+   @contrast --on-danger on --danger 4.5
+*/
+
+:root {
+  color-scheme: light;
+  /* Surfaces: page, sidebar and panels, hover and skeletons. */
+  --bg: #ffffff;
+  --bg-subtle: #f6f7f9;
+  --bg-muted: #eceef1;
+  /* Popovers, dialogs and cards over a subtle surface: lighter than what is under them. */
+  --bg-raised: #ffffff;
+  /* Text. */
+  --fg: #1c2128;
+  --fg-muted: #59636e;
+  /* Lines: dividers, and the edge of a control (3:1 against its surface). */
+  --border: #d8dde3;
+  --border-strong: #868f99;
+  /* The one accent: links, the primary action, the current place, focus. */
+  --accent: #0b5fc7;
+  --on-accent: #ffffff;
+  --accent-bg: #e8f1fd;
+  --focus: #0b5fc7;
+  /* Status: always with an icon and a word as well. */
+  --ok: #1a7535;
+  --ok-bg: #eaf7ee;
+  --warn: #8a5a00;
+  --warn-bg: #fff8e5;
+  --danger: #c4232d;
+  --danger-bg: #ffeef0;
+  --on-danger: #ffffff;
+  /* Notice is the calm level: neutral, not the accent (which means "you can act here"). */
+  --notice: #59636e;
+  --notice-bg: #eceef1;
+  --shadow: 0 1px 2px rgb(16 18 23 / 0.08), 0 4px 16px rgb(16 18 23 / 0.08);
+
+  /* Type: the system's own fonts; few sizes, two weights. */
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+  --text-sm: 0.8125rem;
+  --text: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --leading: 1.45;
+  --weight-strong: 600;
+
+  /* Space on a 4 px grid; rows of 36 px; one radius. */
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2rem;
+  --row: 2.25rem;
+  --control: 2.25rem;
+  --radius: 6px;
+  --sidebar: 14rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #101217;
+    --bg-subtle: #171a20;
+    --bg-muted: #232730;
+    --bg-raised: #1c2027;
+    --fg: #e7e9ec;
+    --fg-muted: #9aa3ae;
+    --border: #2d323b;
+    --border-strong: #6c7480;
+    --accent: #5aa2ff;
+    --on-accent: #0b1220;
+    --accent-bg: #16253b;
+    --focus: #5aa2ff;
+    --ok: #3fb950;
+    --ok-bg: #132a1a;
+    --warn: #d29922;
+    --warn-bg: #2b2410;
+    --danger: #f47067;
+    --danger-bg: #3a1d1d;
+    --on-danger: #0b1220;
+    --notice: #9aa3ae;
+    --notice-bg: #232730;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.4);
+  }
+}
+
+/* The same dark, pinned by the theme setting (kept in step with the block above). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101217;
+  --bg-subtle: #171a20;
+  --bg-muted: #232730;
+  --bg-raised: #1c2027;
+  --fg: #e7e9ec;
+  --fg-muted: #9aa3ae;
+  --border: #2d323b;
+  --border-strong: #6c7480;
+  --accent: #5aa2ff;
+  --on-accent: #0b1220;
+  --accent-bg: #16253b;
+  --focus: #5aa2ff;
+  --ok: #3fb950;
+  --ok-bg: #132a1a;
+  --warn: #d29922;
+  --warn-bg: #2b2410;
+  --danger: #f47067;
+  --danger-bg: #3a1d1d;
+  --on-danger: #0b1220;
+  --notice: #9aa3ae;
+  --notice-bg: #232730;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.4);
+}

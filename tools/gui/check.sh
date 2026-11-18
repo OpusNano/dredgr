@@ -7,11 +7,15 @@
 #   - shellcheck on tools/gui/*.sh, Python syntax of tools/gui/*.py;
 #   - the dev server's tests (tools/gui/serve_test.py: in-process, a fake dredgr on loopback) and the
 #     preview relay's (tools/gui/bridge_test.py: in-process, loopback and a unix socket);
+#   - the GUI's static rules (tools/gui/lint.py: no HTML from strings, no inline script or style,
+#     API calls documented, the two dark blocks in step) and their proof (tools/gui/lint_test.py);
 #   - the page checks' own proof (tools/gui/shots_test.py: each planted fault caught, in the `gui`
 #     namespace's Chromium), then every screen of tools/gui/screens.json through
 #     `tools/gui/shots.sh run` (console, requests, openapi.json paths, overflow, CLS, rows, axe-core,
 #     focus, budgets, the whole GUI's size, token contrast; shots and diffs in .rig/gui/shots/current/,
 #     flags there are for the session to look at, not failures). U-6.
+#   - the shell's flows (tools/gui/flows_test.py: dredgr stopping and coming back, theme, forgetting
+#     the key, the mobile menu). U-7.
 #
 #   tools/gui/check.sh [log-prefix]   # log in <prefix>.check (default .scratch/gui/check);
 #                                     # exit 0 passed, 1 failed
@@ -58,7 +62,10 @@ bad() { echo "check: $1"; fail=1; }
     # 4. Tests.
     timeout 120 python3 -I tools/gui/serve_test.py || bad "tools/gui/serve_test.py"
     timeout 120 python3 -I tools/gui/bridge_test.py || bad "tools/gui/bridge_test.py"
+    python3 -I tools/gui/lint.py || bad "tools/gui/lint.py"
+    timeout 60 python3 -I tools/gui/lint_test.py || bad "tools/gui/lint_test.py"
     timeout 300 tools/gui/shots.sh test || bad "tools/gui/shots_test.py"
+    timeout 300 tools/gui/shots.sh flows || bad "tools/gui/flows_test.py"
 
     # 5. The GUI's screens.
     timeout 1800 tools/gui/shots.sh run || bad "tools/gui/shots.sh run (.rig/gui/shots/current/report.json)"
