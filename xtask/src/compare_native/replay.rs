@@ -442,7 +442,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
 async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
     let mut diffs = Vec::new();
     let mut groups = 0;
-    for t in super::TRACKERS {
+    for t in super::TRACKERS.iter().filter(|t| !phase.groups(t).is_empty()) {
         let doc = golden(t, phase);
         assert_eq!(doc["digest"], super::digest(t, phase).as_str(), "{}: the golden is of another model: `cargo xt compare native {}`", t.name, t.name);
         // What the API says of the tracker (`/definitions`) is what this golden shows: the
@@ -454,7 +454,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
             assert!(explained.contains(&format!("what = \"{d}: ")), "{}: {d} is not in verify/EXPLAINED.toml", t.name);
         }
         let login_path = match t.name {
-            "avistaz" => "api/v1/jackett/auth",
+            "avistaz" | "cinemaz" | "privatehd" | "exoticaz" => "api/v1/jackett/auth",
             other => panic!("{other}: its login path"),
         };
         let table = phase.groups(t);
@@ -474,7 +474,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn every_group_answers_as_prowlarr() {
     let (groups, diffs) = replay_phase(Phase::Cases).await;
-    assert!(groups >= 44, "{groups}");
+    assert!(groups >= 80, "{groups}");
     assert!(diffs.is_empty(), "{} differences from Prowlarr:\n{}", diffs.len(), diffs.join("\n"));
 }
 

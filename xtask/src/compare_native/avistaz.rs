@@ -16,15 +16,15 @@ pub const TRACKER: Tracker = Tracker { name: "avistaz", implementation: "AvistaZ
 /// Not a torrent: a length that runs past the end (Prowlarr refuses it, `grab-bad`).
 const BAD_TORRENT: &str = "d8:announce24:http://tracker.test/annce4:infod4:name1:xee";
 
-const AUTH: &str = "api/v1/jackett/auth";
-const TORRENTS: &str = "api/v1/jackett/torrents";
+pub(super) const AUTH: &str = "api/v1/jackett/auth";
+pub(super) const TORRENTS: &str = "api/v1/jackett/torrents";
 
 /// A small, well-formed torrent file the site serves for a grab (one piece: Prowlarr checks the
 /// piece hashes cover the length).
 const TORRENT: &str = "d8:announce25:http://tracker.test/annce4:infod6:lengthi262144e4:name12:avistaz1.mkv12:piece lengthi262144e6:pieces20:aaaaaaaaaaaaaaaaaaaaee";
 
 /// The settings every group adds with (fake: the mock only checks that they are sent).
-fn login(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
+pub(super) fn login(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
     let mut s = vec![("username", json!("dredgruser")), ("password", json!("dredgrpass")), ("pid", json!("dredgrpid"))];
     s.extend(extra.iter().cloned());
     s
@@ -32,7 +32,7 @@ fn login(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
 
 /// A row as the site's API sends it (the fields Prowlarr's `AvistazRelease` reads, and two it
 /// does not: `category`, `release_title`, `format`).
-fn row(n: u32, kind: &str, quality: Option<&str>, title: &str, created: &str) -> Value {
+pub(super) fn row(n: u32, kind: &str, quality: Option<&str>, title: &str, created: &str) -> Value {
     json!({
         "id": n, "url": format!("{{BASE}}torrents/{n}"),
         "download": format!("{{BASE}}rss/download/{n}/fakerow{n}.torrent"),
@@ -48,7 +48,7 @@ fn row(n: u32, kind: &str, quality: Option<&str>, title: &str, created: &str) ->
 
 /// The rows of the `rows` group: every type, quality and missing or odd field Prowlarr's parser
 /// has a branch for.
-fn rows() -> Vec<Value> {
+pub(super) fn rows() -> Vec<Value> {
     let mut r = vec![
         row(101, "Movie", Some("1080p"), "The Host 2006 1080p BluRay x264-GRP", "2026-11-10T12:34:56+00:00"),
         row(102, "TV-Show", Some("720p"), "Running Man E323 720p WEB-DL", "2026-11-11T08:00:00+09:00"),
@@ -93,19 +93,19 @@ fn rows() -> Vec<Value> {
     r
 }
 
-fn json_route(method: Option<&str>, path: &str, status: u16, body: &Value, needs_session: bool) -> Value {
+pub(super) fn json_route(method: Option<&str>, path: &str, status: u16, body: &Value, needs_session: bool) -> Value {
     json!({"method": method, "path": path, "status": status, "content_type": "application/json", "body": body.to_string(), "needs_session": needs_session})
 }
 
 /// The site with `token` its session, `data` its rows for every search, and a torrent file at
 /// each row's download link.
-fn site(token: &str, data: &[Value]) -> Value {
+pub(super) fn site(token: &str, data: &[Value]) -> Value {
     site_with(token, json_route(None, TORRENTS, 200, &json!({"data": data}), true), 401)
 }
 
 /// The site answering searches with `search` (a route), and a request without the session with
 /// `logged_out` (401 as the site does, or 412).
-fn site_with(token: &str, search: Value, logged_out: u16) -> Value {
+pub(super) fn site_with(token: &str, search: Value, logged_out: u16) -> Value {
     let mut routes = vec![json_route(Some("POST"), AUTH, 200, &json!({"token": token, "expires_in": 3600}), false), search];
     for n in 101..=112 {
         routes.push(json!({"path": format!("rss/download/{n}/fakerow{n}.torrent"), "status": 200, "content_type": "application/x-bittorrent", "body": TORRENT}));
@@ -116,13 +116,13 @@ fn site_with(token: &str, search: Value, logged_out: u16) -> Value {
 }
 
 /// The site whose login answers `status` with `body` (`content_type`).
-fn site_login_fails(status: u16, content_type: &str, body: &str) -> Value {
+pub(super) fn site_login_fails(status: u16, content_type: &str, body: &str) -> Value {
     let mut s = site("tokgood", &rows()[..2]);
     s["routes"][0] = json!({"method": "POST", "path": AUTH, "status": status, "content_type": content_type, "body": body});
     s
 }
 
-fn search(case: &'static str, params: &[(&'static str, &'static str)]) -> Step {
+pub(super) fn search(case: &'static str, params: &[(&'static str, &'static str)]) -> Step {
     Step::Search { case, params: params.to_vec() }
 }
 
@@ -316,6 +316,7 @@ fn groups() -> Vec<Group> {
             search("limit-0", &[("t", "search"), ("q", "x"), ("limit", "0")]),
             search("tv-daily", &[("t", "tvsearch"), ("q", "Show"), ("season", "2024"), ("ep", "01/15")]),
             search("tv-season0", &[("t", "tvsearch"), ("q", "Show"), ("season", "0"), ("ep", "5")]),
+            search("tv-season0-only", &[("t", "tvsearch"), ("q", "Show"), ("season", "0")]),
         ],
     });
     g.push(Group {
@@ -691,6 +692,8 @@ mod tests {
             ("modes-tv", "tv-tvdb", Some("type=0&limit=50&tvdb=81189&search=S01")),
             ("modes-tv", "tv-tvdb-q", Some("type=0&limit=50&tvdb=81189&search=")),
             ("modes-tv", "tv-genre", Some("type=0&limit=50&tags=Drama&search=Drama+Show")),
+            ("terms-a", "tv-season0", Some("type=0&limit=50&search=Show+E5")),
+            ("terms-a", "tv-season0-only", Some("type=0&limit=50&search=Show")),
             ("modes-movie", "movie-imdb", Some("type=0&limit=50&imdb=tt0111161")),
             ("modes-movie", "movie-imdb-bare", Some("type=0&limit=50&imdb=tt0111161")),
             ("modes-movie", "movie-tmdb", Some("type=0&limit=50&tmdb=278")),

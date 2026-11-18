@@ -81,7 +81,7 @@ pub struct Spec {
 }
 
 /// Every native tracker, in the v1 batch's order (D-158 (4)).
-pub const TRACKERS: &[&Spec] = &[&avistaz::SPEC];
+pub const TRACKERS: &[&Spec] = &[&avistaz::AVISTAZ.spec, &avistaz::CINEMAZ.spec, &avistaz::PRIVATEHD.spec, &avistaz::EXOTICAZ.spec];
 
 /// The tracker of that id.
 pub fn spec(id: &str) -> Option<&'static Spec> {
@@ -91,6 +91,7 @@ pub fn spec(id: &str) -> Option<&'static Spec> {
 /// A configured native tracker: its settings read and checked, its caps built.
 #[derive(Debug)]
 pub enum Native {
+    /// A member of the AvistaZ family (AvistaZ, CinemaZ, PrivateHD, ExoticaZ).
     AvistaZ(avistaz::AvistaZ),
 }
 
@@ -121,15 +122,15 @@ impl Native {
             return Err(format!("base URL {base} is not an absolute http or https URL"));
         }
         let get = |name: &str| settings.iter().find(|(k, _)| k == name).map_or("", |(_, v)| v.as_str());
-        match spec.id {
-            "avistaz" => Ok(Native::AvistaZ(avistaz::AvistaZ::new(base, get))),
-            _ => unreachable!("every tracker of TRACKERS is built here"),
+        match avistaz::MEMBERS.iter().find(|m| m.spec.id == spec.id) {
+            Some(member) => Ok(Native::AvistaZ(avistaz::AvistaZ::new(member, base, get))),
+            None => unreachable!("every tracker of TRACKERS is built here"),
         }
     }
 
     pub fn spec(&self) -> &'static Spec {
         match self {
-            Native::AvistaZ(_) => &avistaz::SPEC,
+            Native::AvistaZ(t) => &t.member.spec,
         }
     }
 

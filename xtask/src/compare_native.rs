@@ -37,6 +37,7 @@ use crate::http;
 use crate::rig;
 
 mod avistaz;
+mod family;
 #[cfg(test)]
 mod replay;
 
@@ -88,7 +89,7 @@ impl Phase {
 }
 
 /// Every tracker the harness records, in the v1 batch's order (D-158 (4)).
-pub const TRACKERS: &[Tracker] = &[avistaz::TRACKER];
+pub const TRACKERS: &[Tracker] = &[avistaz::TRACKER, family::CINEMAZ, family::PRIVATEHD, family::EXOTICAZ];
 
 /// A group of steps on one host and one indexer, run in order.
 #[derive(Serialize)]

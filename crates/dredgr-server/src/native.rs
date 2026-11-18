@@ -2770,6 +2770,11 @@ mod tests {
         assert_eq!(ask(s, "GET", "/dredgr/v1/definitions/avistaz", Some("k/y+1")).await.body, az);
         let ids: Vec<&str> = all.body.as_array().unwrap().iter().map(|d| d["id"].as_str().unwrap()).collect();
         assert!(ids.is_sorted(), "{ids:?}");
+        // The rest of the AvistaZ family (NT-b1): listed alike, each with its name and site.
+        for (id, name) in [("cinemaz", "CinemaZ"), ("privatehd", "PrivateHD"), ("exoticaz", "ExoticaZ")] {
+            let d = all.body.as_array().unwrap().iter().find(|d| d["id"] == id).unwrap_or_else(|| panic!("{id} listed"));
+            assert_eq!((d["kind"].as_str(), d["name"].as_str(), d["links"].clone(), d["settings"].clone(), d["verification"]["level"].as_str()), (Some("native"), Some(name), json!([format!("https://{id}.to/")]), az["settings"].clone(), Some("prowlarrOnly")));
+        }
 
         let input = |settings: Value| json!({ "name": "az", "kind": "native", "definition": "avistaz", "baseUrl": base, "settings": settings });
         let creds = json!([{ "name": "username", "value": "me" }, { "name": "password", "value": "pw-SECRET" }, { "name": "pid", "value": " pid-SECRET " }]);

@@ -473,6 +473,7 @@ name = "dredgr-native"
 version = "0.0.0"
 dependencies = [
  "dredgr-engine",
+ "serde",
  "serde_json",
 ]
 
