@@ -321,7 +321,7 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
             "Newznab" => IndexerKind::Newznab,
             _ if native.is_some() => IndexerKind::Native,
             other => {
-                note(subject, Outcome::NotImported, format!("Prowlarr runs it with its own code ({other}); dredgr has none for it yet (native trackers come with the NT steps)"));
+                note(subject, Outcome::NotImported, format!("Prowlarr runs it with its own code ({other}); dredgr has none for it yet"));
                 continue;
             }
         };
@@ -898,7 +898,12 @@ mod tests {
                 indexer(2, "Mirror", "AvistaZ", json!({"baseUrl": "https://avistaz.example/", "username": "me", "password": "pw", "pid": "p1d", "freeleechOnly": null, "vipExpiration": "2027-01-01"})),
                 indexer(3, "NoPid", "AvistaZ", json!({"username": "me", "password": "pw", "pid": null})),
                 indexer(4, "Odd", "AvistaZ", json!({"username": "me", "password": "pw", "pid": "p1d", "freeleechOnly": "yes"})),
-                indexer(5, "AB", "AnimeBytes", json!({"username": "me", "passkey": "pk"})),
+                // As Prowlarr stores it (golden `native/animebytes.json`, `stored_settings`), a
+                // passkey of 48 characters; one of 31 refused.
+                indexer(5, "AB", "AnimeBytes", json!({"username": "me", "passkey": "p".repeat(48), "freeleechOnly": false, "excludeRaw": true, "excludeHentai": false, "searchByYear": false, "enableSonarrCompatibility": true, "useFilenameForSingleEpisodes": false, "addJapaneseTitle": true, "addRomajiTitle": true, "addAlternativeTitle": false, "baseSettings": {"queryLimit": null}})),
+                indexer(17, "AB2", "AnimeBytes", json!({"username": "me", "passkey": "p".repeat(31)})),
+                // A tracker Prowlarr runs with its own code that dredgr has not.
+                indexer(18, "GGn", "GazelleGames", json!({"apiKey": "k"})),
                 // As Prowlarr stores it (`apiUser`, where its schema says `aPIUser`; golden
                 // `native/ptp.json`, `stored_settings`).
                 indexer(6, "PTP", "PassThePopcorn", json!({"apiUser": "me", "apiKey": "k3y", "freeleechOnly": false, "goldenPopcornOnly": true, "baseSettings": {"queryLimit": 150, "limitsUnit": 1}})),
@@ -931,7 +936,7 @@ mod tests {
             ..backup()
         };
         let p = plan(&backup, |_| None, 100_000);
-        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 6, 7, 8, 9, 10, 12, 13, 14, 16]);
+        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16]);
         let az = &p.indexers[0];
         assert_eq!((az.native.as_deref(), az.base_url.as_str(), az.definition.as_deref()), (Some("avistaz"), "https://avistaz.to/", None));
         assert_eq!(az.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("pid".into(), "p1d".into()), ("freeleechOnly".into(), "true".into())]);
@@ -950,7 +955,12 @@ mod tests {
         let read = native_settings(&json!({"username": "me", "password": ["secretpart"], "pid": 7}), spec, &mut changes);
         assert_eq!(read.iter().map(|s| (s.name.as_str(), s.value.as_deref())).collect::<Vec<_>>(), [("pid", Some("7")), ("username", Some("me"))]);
         assert_eq!(changes, ["setting \"password\": a value is not what it takes: left unset"]);
-        assert!(notes_of(&p, "indexer 5 (AB)")[0].1.contains("dredgr has none for it yet"));
+        assert!(notes_of(&p, "indexer 18 (GGn)")[0].1.contains("dredgr has none for it yet"));
+        let ab = p.indexers.iter().find(|i| i.id == 5).expect("AnimeBytes taken");
+        assert_eq!((ab.native.as_deref(), ab.base_url.as_str()), (Some("animebytes"), "https://animebytes.tv/"));
+        assert!(ab.settings.iter().any(|(k, v)| k == "excludeRaw" && v == "true") && ab.settings.iter().any(|(k, v)| k == "addAlternativeTitle" && v == "false"), "{:?}", ab.settings);
+        assert!(notes_of(&p, "indexer 5 (AB)").is_empty(), "{:?}", p.notes);
+        assert_eq!(notes_of(&p, "indexer 17 (AB2)"), [(Outcome::NotImported, "settings: AnimeBytes: setting passkey must be 32, 48 or 56 characters long, not 31.")]);
         let td = p.indexers.iter().find(|i| i.id == 16).expect("TorrentDay taken");
         assert_eq!((td.native.as_deref(), td.base_url.as_str()), (Some("torrentday"), "https://torrentday.cool/"));
         assert_eq!(td.settings, [("cookie".to_string(), "uid=1; pass=p".to_string()), ("freeLeechOnly".into(), "true".into())]);
@@ -961,15 +971,15 @@ mod tests {
         assert!(!ipt2.settings.iter().any(|(k, _)| k == "searchSortBy"), "{:?}", ipt2.settings);
         assert_eq!(notes_of(&p, "indexer 14 (IPT2)"), [(Outcome::Changed, "setting \"searchSortBy\": 9 is not what it takes: left unset")]);
         assert!(notes_of(&p, "indexer 15 (IPT3)")[0].1.contains("userAgent"), "{:?}", notes_of(&p, "indexer 15 (IPT3)"));
-        let ptp = &p.indexers[3];
+        let ptp = p.indexers.iter().find(|i| i.id == 6).expect("taken");
         assert_eq!((ptp.native.as_deref(), ptp.base_url.as_str()), (Some("ptp"), "https://passthepopcorn.me/"));
         assert_eq!(ptp.settings, [("apiUser".to_string(), "me".to_string()), ("apiKey".into(), "k3y".into()), ("freeleechOnly".into(), "false".into()), ("goldenPopcornOnly".into(), "true".into())]);
         assert_eq!((ptp.options.query_limit, ptp.options.limits_unit), (Some(150), crate::config::LimitsUnit::Hour));
         assert!(notes_of(&p, "indexer 6 (PTP)").is_empty(), "{:?}", p.notes);
-        let btn = &p.indexers[4];
+        let btn = p.indexers.iter().find(|i| i.id == 7).expect("taken");
         assert_eq!((btn.native.as_deref(), btn.base_url.as_str(), btn.settings.as_slice()), (Some("btn"), "https://api.broadcasthe.net/", &[("apiKey".to_string(), "btnk3y".to_string())][..]));
         assert!(notes_of(&p, "indexer 7 (BTN)").is_empty(), "{:?}", p.notes);
-        let hdb = &p.indexers[5];
+        let hdb = p.indexers.iter().find(|i| i.id == 8).expect("taken");
         assert_eq!((hdb.native.as_deref(), hdb.base_url.as_str()), (Some("hdbits"), "https://hdbits.org/"));
         let mut got = hdb.settings.clone();
         got.sort();
@@ -977,13 +987,13 @@ mod tests {
         assert_eq!(got, want);
         assert!(notes_of(&p, "indexer 8 (HDB)").is_empty(), "{:?}", p.notes);
         assert_eq!(notes_of(&p, "indexer 9 (HDB2)"), [(Outcome::Changed, "setting \"codecs\": [9] is not among its options: left unset")]);
-        assert!(p.indexers[6].settings.iter().any(|(k, v)| k == "mediums" && v == "3"));
-        let bhd = &p.indexers[7];
+        assert!(p.indexers.iter().find(|i| i.id == 9).expect("taken").settings.iter().any(|(k, v)| k == "mediums" && v == "3"));
+        let bhd = p.indexers.iter().find(|i| i.id == 10).expect("taken");
         assert_eq!((bhd.id, bhd.native.as_deref(), bhd.base_url.as_str()), (10, Some("beyondhd"), "https://beyond-hd.me/"));
         assert!(bhd.settings.iter().any(|(k, v)| k == "searchTypes" && v == "8,0"), "{:?}", bhd.settings);
         assert!(notes_of(&p, "indexer 10 (BHD)").is_empty(), "{:?}", p.notes);
         assert_eq!(notes_of(&p, "indexer 11 (BHD2)"), [(Outcome::NotImported, "settings: BeyondHD: setting apiKey must be 32 characters long, not 31.")]);
-        let fl = &p.indexers[8];
+        let fl = p.indexers.iter().find(|i| i.id == 12).expect("taken");
         assert_eq!((fl.id, fl.native.as_deref(), fl.base_url.as_str()), (12, Some("filelist"), "https://filelist.io/"));
         assert_eq!(fl.settings, [("username".to_string(), "me".to_string()), ("passkey".into(), "pk".into()), ("freeleechOnly".into(), "false".into())]);
         assert_eq!((fl.options.query_limit, fl.options.limits_unit), (Some(150), crate::config::LimitsUnit::Hour));

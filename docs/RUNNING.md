@@ -285,7 +285,7 @@ cargo xt compare native [<tracker>...] # Prowlarr's native trackers (NT-a1, D-23
                              # a mock model and case table (xtask/src/compare_native/<tracker>.rs),
                              # each group on its own host and indexer, all groups at once (avistaz:
                              # 44 groups, ~80 s; cinemaz, privatehd, exoticaz: 36, ~80 s, D-239; animez: 31, ~80 s, D-240;
-                             # ptp: 61, ~35 s, D-241; btn: 76, ~41 s, D-243; hdbits: 101, ~15 s, D-244; beyondhd: 125, ~16 s, D-245; filelist: 122, ~17 s, D-246; iptorrents: 130, ~20 s, D-247; torrentday: 121, ~17 s, D-248; all at once 847 groups); to verify/golden/.../native/<tracker>.json and
+                             # ptp: 61, ~35 s, D-241; btn: 76, ~41 s, D-243; hdbits: 101, ~15 s, D-244; beyondhd: 125, ~16 s, D-245; filelist: 122, ~17 s, D-246; iptorrents: 130, ~20 s, D-247; torrentday: 121, ~17 s, D-248; animebytes: 141, ~30 s, D-249; all at once 988 groups); to verify/golden/.../native/<tracker>.json and
                              # native/<tracker>/; a tracker whose digest is unchanged is skipped
                              # (NATIVE_FRESH=1 records it anyway; never two runs at once: a second
                              # empties the first's body folder); rule and replay through dredgr in
@@ -293,7 +293,7 @@ cargo xt compare native [<tracker>...] # Prowlarr's native trackers (NT-a1, D-23
                              # (NT-a3, D-238): one after another in a second Prowlarr on the
                              # stepped clock, past its 15 min start window; to
                              # native/<tracker>-clock.json, digest of their own (avistaz: 8 groups,
-                             # ptp: 5, btn: 6 in ~3 min, hdbits: 6 in ~2 min, beyondhd: 6 in ~2 min, filelist: 6 in ~2 min, iptorrents: 6 in ~2 min, torrentday: 6 in ~2 min; ~22 min all). Goldens keep `stored_settings` (FORMAT 2, D-241);
+                             # ptp: 5, btn: 6 in ~3 min, hdbits: 6 in ~2 min, beyondhd: 6 in ~2 min, filelist: 6 in ~2 min, iptorrents: 6 in ~2 min, torrentday: 6 in ~2 min; animebytes: 6 in ~2.5 min; ~25 min all). Goldens keep `stored_settings` (FORMAT 2, D-241);
                              # a search step keeps `at`, when it was asked (D-247); the replay sets
                              # dredgr's clock to it (relative dates). `REPLAY_ONLY=<tracker> cargo test
                              # -p xtask compare_native::replay` replays one tracker (~1 min)

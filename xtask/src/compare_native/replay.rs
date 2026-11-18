@@ -60,6 +60,9 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("filelist", "leechers-sum", "leechers-sum", &["attr:peers"], "EXPLAINED filelist-big-counts: dredgr writes the sum above 2^31"),
     ("torrentday", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED torrentday-out-of-range: dredgr writes a negative count as 0"),
     ("torrentday", "peers-sum", "peers-sum", &["attr:peers"], "EXPLAINED torrentday-out-of-range: dredgr writes the sum above 2^31"),
+    ("animebytes", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED animebytes-out-of-range: dredgr writes a negative count as 0"),
+    ("animebytes", "leechers-sum", "leechers-sum", &["attr:peers"], "EXPLAINED animebytes-out-of-range: dredgr writes the sum above 2^31"),
+    ("animebytes", "size-big", "size-big", &["attr:minimumseedtime"], "EXPLAINED animebytes-out-of-range: dredgr writes the seed time unwrapped"),
 ];
 
 /// Groups whose searches differ from Prowlarr's on purpose: (tracker, group, why). dredgr
@@ -592,7 +595,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         let login_path = match t.name {
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
             // No login: a path no request has.
-            "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" => "-",
+            "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" => "-",
             other => panic!("{other}: its login path"),
         };
         let table = phase.groups(t);
@@ -600,6 +603,9 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         // One group after another: each is its own site and indexer and takes milliseconds.
         for g in &table {
             let rec = recs.iter().find(|r| r["name"] == g.name).unwrap_or_else(|| panic!("{}: no group {} in the golden", t.name, g.name));
+            // AnimeBytes' kept answers are the process's: a group's site may get an earlier
+            // group's port, and must not get its answers.
+            dredgr_native::animebytes::forget_kept();
             diffs.extend(replay_group(t, g, rec, login_path, phase).await);
         }
         groups += table.len();

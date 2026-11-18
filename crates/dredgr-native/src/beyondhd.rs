@@ -77,7 +77,7 @@ pub const SPEC: Spec = Spec {
     pages: true,
     // Prowlarr's validator (observed `add-key-short`, `add-rss-long`, `add-key-wide`: .NET's
     // length, UTF-16 units).
-    lengths: &[("apiKey", 32), ("rssKey", 32)],
+    lengths: &[("apiKey", &[32]), ("rssKey", &[32])],
 };
 
 /// Least time between two requests: Prowlarr's default (BeyondHD sets none of its own).

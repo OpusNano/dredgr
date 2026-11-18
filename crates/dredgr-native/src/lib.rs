@@ -26,6 +26,7 @@ use dredgr_engine::login::Session;
 use dredgr_engine::newznab::Caps;
 use dredgr_engine::search::{Query, Response, Run, Step};
 
+pub mod animebytes;
 pub mod avistaz;
 pub mod beyondhd;
 pub mod btn;
@@ -33,6 +34,7 @@ pub mod filelist;
 pub mod hdbits;
 pub mod iptorrents;
 mod lenient;
+mod md5;
 pub mod ptp;
 mod strict;
 pub mod term;
@@ -102,13 +104,14 @@ pub struct Spec {
     /// (PassThePopcorn's `page`); otherwise it is answered empty without asking (AvistaZ,
     /// observed).
     pub pages: bool,
-    /// Settings whose value must be exactly this long, counted as .NET counts (UTF-16 units),
-    /// when set (BeyondHD's keys, 32): Prowlarr's validator.
-    pub lengths: &'static [(&'static str, usize)],
+    /// Settings whose value must be one of these lengths, counted as .NET counts (UTF-16
+    /// units), when set (BeyondHD's keys, 32; AnimeBytes' passkey, 32, 48 or 56): Prowlarr's
+    /// validator.
+    pub lengths: &'static [(&'static str, &'static [usize])],
 }
 
 /// Every native tracker, in the v1 batch's order (D-158 (4)).
-pub const TRACKERS: &[&Spec] = &[&avistaz::AVISTAZ.spec, &avistaz::CINEMAZ.spec, &avistaz::PRIVATEHD.spec, &avistaz::EXOTICAZ.spec, &avistaz::ANIMEZ.spec, &ptp::SPEC, &btn::SPEC, &hdbits::SPEC, &beyondhd::SPEC, &filelist::SPEC, &iptorrents::SPEC, &torrentday::SPEC];
+pub const TRACKERS: &[&Spec] = &[&avistaz::AVISTAZ.spec, &avistaz::CINEMAZ.spec, &avistaz::PRIVATEHD.spec, &avistaz::EXOTICAZ.spec, &avistaz::ANIMEZ.spec, &ptp::SPEC, &btn::SPEC, &hdbits::SPEC, &beyondhd::SPEC, &filelist::SPEC, &iptorrents::SPEC, &torrentday::SPEC, &animebytes::SPEC];
 
 /// The tracker of that id.
 pub fn spec(id: &str) -> Option<&'static Spec> {
@@ -134,6 +137,8 @@ pub enum Native {
     IpTorrents(iptorrents::IpTorrents),
     /// TorrentDay.
     TorrentDay(torrentday::TorrentDay),
+    /// AnimeBytes.
+    AnimeBytes(animebytes::AnimeBytes),
 }
 
 impl Native {
@@ -169,9 +174,9 @@ impl Native {
         let wrong: Vec<String> = spec
             .lengths
             .iter()
-            .filter_map(|&(name, len)| settings.iter().find(|(k, _)| k == name).map(|(_, v)| (name, len, v.encode_utf16().count())))
-            .filter(|&(_, len, got)| got != len)
-            .map(|(name, len, got)| format!("setting {name} must be {len} characters long, not {got}"))
+            .filter_map(|&(name, lens)| settings.iter().find(|(k, _)| k == name).map(|(_, v)| (name, lens, v.encode_utf16().count())))
+            .filter(|&(_, lens, got)| !lens.contains(&got))
+            .map(|(name, lens, got)| format!("setting {name} must be {} characters long, not {got}", one_of(lens)))
             .collect();
         if !wrong.is_empty() {
             return Err(format!("{}: {}", spec.name, wrong.join("; ")));
@@ -206,6 +211,9 @@ impl Native {
         if spec.id == torrentday::SPEC.id {
             return Ok(Native::TorrentDay(torrentday::TorrentDay::new(base, get)));
         }
+        if spec.id == animebytes::SPEC.id {
+            return Ok(Native::AnimeBytes(animebytes::AnimeBytes::new(base, get)));
+        }
         match avistaz::MEMBERS.iter().find(|m| m.spec.id == spec.id) {
             Some(member) => Ok(Native::AvistaZ(avistaz::AvistaZ::new(member, base, get))),
             None => unreachable!("every tracker of TRACKERS is built here"),
@@ -222,6 +230,7 @@ impl Native {
             Native::FileList(_) => &filelist::SPEC,
             Native::IpTorrents(_) => &iptorrents::SPEC,
             Native::TorrentDay(_) => &torrentday::SPEC,
+            Native::AnimeBytes(_) => &animebytes::SPEC,
         }
     }
 
@@ -236,6 +245,7 @@ impl Native {
             Native::FileList(t) => &t.caps,
             Native::IpTorrents(t) => &t.caps,
             Native::TorrentDay(t) => &t.caps,
+            Native::AnimeBytes(t) => &t.caps,
         }
     }
 
@@ -251,6 +261,7 @@ impl Native {
             Native::FileList(_) => filelist::SPACING,
             Native::IpTorrents(_) => iptorrents::SPACING,
             Native::TorrentDay(_) => torrentday::SPACING,
+            Native::AnimeBytes(_) => animebytes::SPACING,
         }
     }
 
@@ -265,6 +276,7 @@ impl Native {
             Native::FileList(t) => &t.base,
             Native::IpTorrents(t) => &t.base,
             Native::TorrentDay(t) => &t.base,
+            Native::AnimeBytes(t) => &t.base,
         }
     }
 
@@ -279,6 +291,7 @@ impl Native {
             Native::FileList(t) => t.secrets(),
             Native::IpTorrents(t) => t.secrets(),
             Native::TorrentDay(t) => t.secrets(),
+            Native::AnimeBytes(t) => t.secrets(),
         }
     }
 
@@ -293,6 +306,7 @@ impl Native {
             Native::FileList(t) => NativeRun(Inner::FileList(t.search(query), session)),
             Native::IpTorrents(t) => NativeRun(Inner::IpTorrents(t.search(query, clock), session)),
             Native::TorrentDay(t) => NativeRun(Inner::TorrentDay(t.search(query), session)),
+            Native::AnimeBytes(t) => NativeRun(Inner::AnimeBytes(t.search(query, clock), session)),
         }
     }
 
@@ -317,6 +331,8 @@ impl Native {
             Native::IpTorrents(t) => Some(NativeRun(Inner::IpTorrentsGrab(t.grab(link), session))),
             // Files with the cookie (observed `rows`), as IPTorrents'.
             Native::TorrentDay(t) => Some(NativeRun(Inner::TorrentDayGrab(t.grab(link), session))),
+            // Files at the torrent's `Link`, the passkey in it (observed `rows`: no header).
+            Native::AnimeBytes(_) => None,
         }
     }
 }
@@ -344,6 +360,8 @@ pub(crate) enum Inner<'a> {
     /// A TorrentDay search or grab (no login: the user's cookie).
     TorrentDay(torrentday::SearchRun<'a>, &'a mut Session),
     TorrentDayGrab(iptorrents::GrabRun<'a>, &'a mut Session),
+    /// An AnimeBytes search (no login: the passkey in the address).
+    AnimeBytes(animebytes::SearchRun<'a>, &'a mut Session),
 }
 
 impl NativeRun<'_> {
@@ -358,7 +376,17 @@ impl NativeRun<'_> {
             Inner::FileList(..) => "FileList.io",
             Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) => "IPTorrents",
             Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) => "TorrentDay",
+            Inner::AnimeBytes(..) => "AnimeBytes",
         }
+    }
+}
+
+/// Lengths as a validator names them: `32`, `32 or 48`, `32, 48 or 56`.
+fn one_of(lens: &[usize]) -> String {
+    match lens {
+        [] => String::new(),
+        [one] => one.to_string(),
+        [rest @ .., last] => format!("{} or {last}", rest.iter().map(usize::to_string).collect::<Vec<_>>().join(", ")),
     }
 }
 
@@ -383,6 +411,7 @@ macro_rules! each {
             Inner::IpTorrentsGrab($r, _) => $call,
             Inner::TorrentDay($r, _) => $call,
             Inner::TorrentDayGrab($r, _) => $call,
+            Inner::AnimeBytes($r, _) => $call,
         }
     };
 }
@@ -398,28 +427,28 @@ impl Run for NativeRun<'_> {
         match &self.0 {
             Inner::AvistaZ(r) => r.login_due(),
             Inner::AvistaZGrab(r) => r.login_due(),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) => false,
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) => false,
         }
     }
     fn logging_in(&self) -> bool {
         match &self.0 {
             Inner::AvistaZ(r) => r.logging_in(),
             Inner::AvistaZGrab(r) => r.logging_in(),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) => false,
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) => false,
         }
     }
     fn adopt_session(&mut self, session: Session) {
         match &mut self.0 {
             Inner::AvistaZ(r) => r.adopt_session(session),
             Inner::AvistaZGrab(r) => r.adopt_session(session),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) => panic!("{}: no login to adopt", self.name()),
         }
     }
     fn session(&self) -> &Session {
         match &self.0 {
             Inner::AvistaZ(r) => r.session(),
             Inner::AvistaZGrab(r) => r.session(),
-            Inner::Ptp(_, s) | Inner::PtpGrab(_, s) | Inner::Btn(_, s) | Inner::HdBits(_, s) | Inner::BeyondHd(_, s) | Inner::FileList(_, s) | Inner::IpTorrents(_, s) | Inner::IpTorrentsGrab(_, s) | Inner::TorrentDay(_, s) | Inner::TorrentDayGrab(_, s) => s,
+            Inner::Ptp(_, s) | Inner::PtpGrab(_, s) | Inner::Btn(_, s) | Inner::HdBits(_, s) | Inner::BeyondHd(_, s) | Inner::FileList(_, s) | Inner::IpTorrents(_, s) | Inner::IpTorrentsGrab(_, s) | Inner::TorrentDay(_, s) | Inner::TorrentDayGrab(_, s) | Inner::AnimeBytes(_, s) => s,
         }
     }
     fn failed(&self) -> bool {

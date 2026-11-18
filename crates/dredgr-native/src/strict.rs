@@ -15,7 +15,7 @@ pub(crate) enum Strict {
     Null,
     Int(i64),
     /// A number that is no 64-bit whole number (a fraction, an exponent, out of range).
-    Float,
+    Float(f64),
     Bool(bool),
     Text(String),
     /// A list or an object.
@@ -47,6 +47,15 @@ impl Strict {
         u32::try_from(self.int64::<E>(k)?).map_err(|_| E::custom(format!("`{k}` is out of range")))
     }
 
+    /// A number of any kind (.NET's `double`), never null or a text.
+    pub(crate) fn double<E: de::Error>(self, k: &str) -> Result<f64, E> {
+        match self {
+            Strict::Int(n) => Ok(n as f64),
+            Strict::Float(f) => Ok(f),
+            _ => Err(E::custom(format!("`{k}` is not a number"))),
+        }
+    }
+
     pub(crate) fn boolean<E: de::Error>(self, k: &str) -> Result<bool, E> {
         match self {
             Strict::Bool(b) => Ok(b),
@@ -75,10 +84,10 @@ impl<'de> serde::Deserialize<'de> for Strict {
                 Ok(Strict::Int(v))
             }
             fn visit_u64<E>(self, v: u64) -> Result<Strict, E> {
-                Ok(i64::try_from(v).map_or(Strict::Float, Strict::Int))
+                Ok(i64::try_from(v).map_or(Strict::Float(v as f64), Strict::Int))
             }
-            fn visit_f64<E>(self, _: f64) -> Result<Strict, E> {
-                Ok(Strict::Float)
+            fn visit_f64<E>(self, v: f64) -> Result<Strict, E> {
+                Ok(Strict::Float(v))
             }
             fn visit_bool<E>(self, v: bool) -> Result<Strict, E> {
                 Ok(Strict::Bool(v))

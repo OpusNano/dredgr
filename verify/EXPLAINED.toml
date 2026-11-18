@@ -612,3 +612,10 @@ prowlarr = "writes the negative count as it is (seeders -3 with peers 1) and the
 dredgr = "writes a count below 0 as 0 and the sum as it is (peers 4000000000); peers is never below 0"
 reason = "No torrent has fewer than no seeders, and a negative sum is an overflow in Prowlarr's addition, not a value; as BTN, HDBits, BeyondHD and FileList. Real counts this large do not occur. D-248."
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seeders-neg`, attr:peers of `peers-sum`, the rest equal); dredgr-native torrentday::tests"
+
+[[difference]]
+what = "animebytes-out-of-range: an AnimeBytes torrent whose seeders are below 0, whose seeders and leechers add up beyond 2,147,483,647, or whose size makes a seed time beyond 2,147,483,647 seconds"
+prowlarr = "writes the negative count as it is (seeders -3 with peers 1), the sum cast to a signed 32-bit number (peers -2147483631 for 25 and 2147483640) and the seed time cast likewise (minimumseedtime 550657840 for a size of 9000000000000000 bytes; verify/golden/.../native/animebytes.json: `seeders-neg`, `leechers-sum`, `size-big`)"
+dredgr = "writes a count below 0 as 0, the sum as it is (peers 2147483665) and the seed time as the tracker's rule gives it (72 hours and 5 more per whole GiB: 150874257337200)"
+reason = "No torrent has fewer than no seeders, and a negative or wrapped number is an overflow in Prowlarr's arithmetic, not a value; as TorrentDay, FileList and the others. Real values this large do not occur. D-249."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seeders-neg`, attr:peers of `leechers-sum`, attr:minimumseedtime of `size-big`, the rest equal); dredgr-native animebytes::tests"

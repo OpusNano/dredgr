@@ -302,8 +302,13 @@ pub fn params(query: Option<&str>) -> HashMap<String, String> {
     out
 }
 
+/// The search a Torznab request asks for. A basic search (`t=search`) has the term and the
+/// categories only, as Prowlarr's has: an id, a season or a music search's fields given with it
+/// are dropped, not answered empty (observed, AnimeBytes `modes-d` `search-imdb`: `q` with
+/// `imdbid` searched by the term, NT-j).
 fn query_from(p: &HashMap<String, String>, kind: SearchType) -> Query {
-    let get = |k: &str| p.get(k).cloned();
+    let basic = kind == SearchType::Search;
+    let get = |k: &str| if basic && !matches!(k, "q") { None } else { p.get(k).cloned() };
     Query {
         kind,
         q: get("q"),
@@ -737,6 +742,16 @@ mod tests {
         ] {
             assert_ne!(flight_key(&a), flight_key(&other), "{other:?}");
         }
+    }
+
+    /// A basic search has the term and the categories only (NT-j, `search-imdb`).
+    #[test]
+    fn a_basic_search_drops_what_it_does_not_take() {
+        let p = params(Some("t=search&q=Some+Show&cat=5000&season=1&ep=2&imdbid=tt0111161&artist=A&year=2019&limit=5"));
+        let q = query_from(&p, SearchType::Search);
+        assert_eq!((q.q.as_deref(), q.categories.as_slice(), q.limit), (Some("Some Show"), &[5000][..], Some(5)));
+        assert_eq!((q.season, q.ep, q.imdbid, q.artist, q.year), (None, None, None, None, None));
+        assert_eq!(query_from(&p, SearchType::Tv).imdbid.as_deref(), Some("tt0111161"));
     }
 
     /// 300 clients connect at once while the server accepts nothing: every handshake completes
