@@ -2154,14 +2154,18 @@ impl<'a> SearchRun<'a> {
                 Err(_) => out.push_str(v),
             },
             Shown::Genre => release::push_genre(v, out),
+            // The link as the release gets it, a refused one empty (observed, D-280:
+            // `dredgrprobelinks`' description over 85 link values).
             Shown::Link { normalized } => {
                 if t.is_empty() {
                     out.push_str(v);
                     return Ok(());
                 }
-                page_url.resolve_into(t, out);
-                if normalized {
-                    uri_normalize_tail(out, 0);
+                let start = out.len();
+                if let Some(path_at) = page_url.resolve_link_into(t, out)
+                    && normalized
+                {
+                    uri_normalize_tail(out, start + path_at);
                 }
             }
         }

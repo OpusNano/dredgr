@@ -20,9 +20,9 @@
       "Kestrel"
     ]
   ],
-  "indexer_id": 446,
+  "indexer_id": 503,
   "prowlarr": "2.7.0.5723",
-  "query": "/446/api?t=movie&q=x&genre=Action&extended=1&apikey={APIKEY}",
+  "query": "/503/api?t=movie&q=x&genre=Action&extended=1&apikey={APIKEY}",
   "site": "cmpbenchhtml",
   "status": 200
 }

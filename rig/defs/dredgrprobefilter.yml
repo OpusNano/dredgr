@@ -6,7 +6,8 @@
 # (Bittorrentfiles: `Today 13:30:04+01:00`), and the case of a tracker category id (torrentby:
 # `other` against the mapping `Other`). One row per page, each value optional (`fz`, `tp`, `dt`,
 # `ct`, and `dp`: `dateparse` as `tp` has it); `.Result` of the filtered fields shows in the
-# description. D-110: the case of a `categorydesc` (`cd`) and of an id with letters outside ASCII.
+# description. D-110: the case of a `categorydesc` (`cd`) and of an id with letters outside ASCII;
+# D-280: which case fold (`ß`, `ẞ`, `ı`, `İ`, `ſ`, the Kelvin sign).
 # AC-b1: `timeago` (`ta`, the date) on months, years, weeks across a change of summer time, texts
 # without an amount and unknown words.
 # Served by dredgr-mock; never points at a real site.
@@ -25,6 +26,10 @@ caps:
     - {id: Other, cat: Other}
     - {id: 3, cat: TV, desc: "Séries HD"}
     - {id: Ärger, cat: Books}
+    - {id: Straße, cat: Audio}
+    - {id: Iris, cat: PC}
+    - {id: Sub, cat: XXX}
+    - {id: Kino, cat: Console}
 
   modes:
     search: [q]

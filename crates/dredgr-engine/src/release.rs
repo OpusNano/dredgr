@@ -934,14 +934,17 @@ impl<'a> UrlBase<'a> {
     ///   space were refused; `[...]` holds an IPv6 address), and ends at `/`, `?` or `#` (a `\`
     ///   there was refused); a port is digits up to 65535 (`:99999` was refused), an empty one
     ///   or the scheme's default (`:80` for `http`, `:443` for `https`) is left out; the scheme
-    ///   and host are written in lower case (`ws://IMG.invalid` too), an empty path becomes `/`
+    ///   is written in lower case, the host too when it holds a capital in ASCII
+    ///   (`ws://IMG.invalid` too), an empty path becomes `/`
     ///   (`http://h?x=1` gave `http://h/?x=1`), and `.` and `..` segments are removed;
     /// - a one-letter scheme is a drive letter: `c:\a.jpg` is `file:///c:/a.jpg`, `x:y` is refused;
     /// - other schemes are kept as written (`javascript:void(0)`, `mailto:...`, `data:...`, `xy:z`).
     ///
-    /// **Probe** (D-110): default ports of `ftp`, `ws` and `wss` (assumed 21, 80, 443); `\` in an
-    /// absolute link's path, in the middle of a relative one, and after a drive letter (assumed
-    /// all `/`); the case of letters outside ASCII in a host and of a drive letter.
+    ///
+    /// Observed 2026-11-18 (D-280, the same probe): the default ports of [`default_port`]; `\` in
+    /// an absolute link's path as [`converts_path_slashes`] says, in a relative one and after a
+    /// drive letter `/`, in a query `%5C`; a drive letter keeps its case (`C:\a.jpg` is
+    /// `file:///C:/a.jpg`); a host is lowered only when it holds a capital in ASCII (below).
     pub fn resolve_link_into(&self, link: &str, out: &mut String) -> Option<usize> {
         let link = link.trim();
         if let Some(origin) = self.plain_origin
@@ -949,6 +952,7 @@ impl<'a> UrlBase<'a> {
             && link.as_bytes()[origin.len()] == b'/'
             && link.as_bytes().starts_with(origin.as_bytes())
             && !path_has_dot_segment(&link.as_bytes()[origin.len()..])
+            && memchr::memchr(b'\\', link.as_bytes()).is_none()
         {
             out.push_str(link);
             return Some(origin.len());
@@ -988,7 +992,7 @@ impl<'a> UrlBase<'a> {
         let authority_end = find_authority_end(net.as_bytes()).unwrap_or(net.len());
         let (authority, tail) = net.split_at(authority_end);
         // The usual link, written as it is.
-        if tail.starts_with('/') && plain_authority(scheme, authority) && !path_has_dot_segment(tail.as_bytes()) {
+        if tail.starts_with('/') && plain_authority(scheme, authority) && !path_has_dot_segment(tail.as_bytes()) && memchr::memchr(b'\\', tail.as_bytes()).is_none() {
             out.push_str(link);
             return Some(scheme.len() + 3 + authority_end);
         }
@@ -1022,19 +1026,38 @@ impl<'a> UrlBase<'a> {
         out.extend(scheme.chars().map(|c| c.to_ascii_lowercase()));
         out.push_str("://");
         out.push_str(userinfo);
-        out.extend(host.chars().map(|c| {
-            let mut l = c.to_lowercase();
-            match (l.next(), l.next()) {
-                (Some(one), None) => one,
-                _ => c,
-            }
-        }));
+        // A host with a capital in ASCII is lowered whole, letters of every script, `İ` kept (its
+        // lower case is two characters); one without is kept as written (observed, D-280:
+        // `ДОМA.invalid` gave `домa.invalid`, `ДОМa.invalid`, `ΣΑ.invalid` and `ÀÞ.invalid`
+        // were kept, `İSTANBUL` gave `İstanbul`; a capital in the user part does not count).
+        if host.bytes().any(|b| b.is_ascii_uppercase()) {
+            out.extend(host.chars().map(|c| {
+                let mut l = c.to_lowercase();
+                match (l.next(), l.next()) {
+                    (Some(one), None) => one,
+                    _ => c,
+                }
+            }));
+        } else {
+            out.push_str(host);
+        }
         out.push_str(port);
         let path_at = out.len() - start;
         if !tail.starts_with('/') {
             out.push('/');
         }
-        push_without_dots(out, "", tail);
+        // A `gopher` link has no query: its `?` is part of the path (observed, D-280:
+        // `gopher://h/b\a?x=\y` gave `gopher://h/b%5Ca%3Fx=%5Cy`).
+        let gopher = scheme.eq_ignore_ascii_case("gopher");
+        let path_end = if gopher { memchr::memchr(b'#', tail.as_bytes()) } else { memchr::memchr2(b'?', b'#', tail.as_bytes()) }.unwrap_or(tail.len());
+        let slashes = converts_path_slashes(scheme) && memchr::memchr(b'\\', &tail.as_bytes()[..path_end]).is_some();
+        if slashes || (gopher && memchr::memchr(b'?', &tail.as_bytes()[..path_end]).is_some()) {
+            let path = if slashes { tail[..path_end].replace('\\', "/") } else { tail[..path_end].to_string() };
+            let path = if gopher { path.replace('?', "%3F") } else { path };
+            push_without_dots(out, "", &(path + &tail[path_end..]));
+        } else {
+            push_without_dots(out, "", tail);
+        }
         Some(path_at)
     }
 
@@ -1133,7 +1156,9 @@ fn plain_authority(scheme: &str, authority: &str) -> bool {
         })
 }
 
-/// The port a scheme's links leave out (0 for none known). **Probe**: `ftp`, `ws`, `wss`.
+/// The port a scheme's links leave out (0 for none). Observed (D-110, D-280): `http` and `ws` 80,
+/// `https` and `wss` 443, `ftp` 21, `gopher` 70, `telnet` 23, `ldap` 389, `nntp` 119; `news:119`,
+/// `ws:443`, `ftp:80` and an unknown scheme's `:80` are kept.
 fn default_port(scheme: &str) -> u32 {
     let is = |s: &str| s.eq_ignore_ascii_case(scheme);
     if is("http") || is("ws") {
@@ -1142,9 +1167,24 @@ fn default_port(scheme: &str) -> u32 {
         443
     } else if is("ftp") {
         21
+    } else if is("gopher") {
+        70
+    } else if is("telnet") {
+        23
+    } else if is("ldap") {
+        389
+    } else if is("nntp") {
+        119
     } else {
         0
     }
+}
+
+/// Whether `\` in the path of a link with `//` in this scheme reads as `/`; where not, and in a
+/// query, it is encoded (`%5C`). Observed (D-280): `/` for `http`, `https`, `ws`, `wss`, `ftp`
+/// and an unknown `xy`; `%5C` for `gopher`, `telnet`, `ldap`, `nntp` and `news`.
+fn converts_path_slashes(scheme: &str) -> bool {
+    !["gopher", "telnet", "ldap", "nntp", "news"].iter().any(|s| s.eq_ignore_ascii_case(scheme))
 }
 
 /// A link's scheme (RFC 3986: a letter, then letters, digits, `+`, `-` and `.`) and what follows
@@ -1539,6 +1579,30 @@ mod tests {
             ("xy:z", "xy:z"),
             ("ftp://img.invalid/a.jpg", "ftp://img.invalid/a.jpg"),
             ("#", "http://127.0.9.1:18100/site/p/api/links#"),
+            // D-280.
+            ("ftp://img.invalid:21/a.jpg", "ftp://img.invalid/a.jpg"),
+            ("ftp://img.invalid:80/a.jpg", "ftp://img.invalid:80/a.jpg"),
+            ("wss://img.invalid:443/a", "wss://img.invalid/a"),
+            ("ws://img.invalid:443/a", "ws://img.invalid:443/a"),
+            ("gopher://img.invalid:70/a", "gopher://img.invalid/a"),
+            ("telnet://img.invalid:23/", "telnet://img.invalid/"),
+            ("ldap://img.invalid:389/a", "ldap://img.invalid/a"),
+            ("nntp://img.invalid:119/a", "nntp://img.invalid/a"),
+            ("news://img.invalid:119/a", "news://img.invalid:119/a"),
+            ("xy://img.invalid:80/a", "xy://img.invalid:80/a"),
+            ("http://img.invalid/b\\a.jpg", "http://img.invalid/b/a.jpg"),
+            ("http://127.0.9.1:18100/b\\a.jpg", "http://127.0.9.1:18100/b/a.jpg"),
+            ("http://img.invalid/a.jpg?x=\\y", "http://img.invalid/a.jpg?x=\\y"),
+            ("b\\c\\a.jpg", "http://127.0.9.1:18100/site/p/api/b/c/a.jpg"),
+            ("c:\\b\\a.jpg", "file:///c:/b/a.jpg"),
+            ("C:\\a.jpg", "file:///C:/a.jpg"),
+            ("xy://img.invalid/b\\a", "xy://img.invalid/b/a"),
+            ("telnet://img.invalid/b\\a", "telnet://img.invalid/b\\a"),
+            ("gopher://img.invalid/b\\a?x=\\y#f", "gopher://img.invalid/b\\a%3Fx=\\y#f"),
+            ("http://ΣΑ.invalid/a.jpg", "http://ΣΑ.invalid/a.jpg"),
+            ("http://ДОМA.invalid/a.jpg", "http://домa.invalid/a.jpg"),
+            ("http://İSTANBUL.invalid/a.jpg", "http://İstanbul.invalid/a.jpg"),
+            ("http://u:P@ДОМ.invalid/a.jpg", "http://u:P@ДОМ.invalid/a.jpg"),
         ] {
             assert_eq!(link(given).map(|(out, _)| out).as_deref(), Some(want), "{given}");
         }

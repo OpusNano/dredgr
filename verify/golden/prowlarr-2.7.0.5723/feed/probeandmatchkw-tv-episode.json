@@ -20,9 +20,9 @@
       "Kestrel"
     ]
   ],
-  "indexer_id": 533,
+  "indexer_id": 590,
   "prowlarr": "2.7.0.5723",
-  "query": "/533/api?t=tvsearch&q=The+Show&season=1&ep=2&imdbid=tt0944947&tvdbid=121361&extended=1&apikey={APIKEY}",
+  "query": "/590/api?t=tvsearch&q=The+Show&season=1&ep=2&imdbid=tt0944947&tvdbid=121361&extended=1&apikey={APIKEY}",
   "site": "probeandmatchkw",
   "status": 200
 }
