@@ -977,10 +977,21 @@ async fn health(call: Call) -> Result<Health, Problem> {
     }
 }
 
-/// The OpenAPI document as the tests built it ([`crate::openapi`]), its server `/dredgr/v1`.
-const OPENAPI: &str = include_str!("openapi.json");
+/// The OpenAPI document as the tests built it ([`crate::openapi`]), its server `/dredgr/v1`:
+/// `src/openapi.json` (pretty, as committed and reviewed) as raw deflate data, inflated when asked
+/// for. 33 KB in the binary instead of 261 KB; the answer is the same text (D-276).
+const OPENAPI_DEFLATED: &[u8] = include_bytes!("openapi.json.deflate");
 
-/// Where [`OPENAPI`] names its server, the one place the URL base goes in.
+/// More than the document will ever be (261 KB at D-276, ~3.6 KB more a route).
+const OPENAPI_LIMIT: usize = 16 << 20;
+
+/// [`OPENAPI_DEFLATED`] as text.
+fn openapi_text() -> Result<String, Problem> {
+    let text = crate::decode::inflate_raw(OPENAPI_DEFLATED, OPENAPI_LIMIT).ok().and_then(|t| String::from_utf8(t).ok());
+    text.ok_or_else(|| Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The OpenAPI document built into dredgr does not decode: the binary is damaged."))
+}
+
+/// Where the document names its server, the one place the URL base goes in.
 const OPENAPI_SERVER: &str = "\"servers\": [\n    {\n      \"url\": \"/dredgr/v1\"\n    }\n  ]";
 
 /// The OpenAPI 3.1 document, as JSON text.
@@ -1002,13 +1013,14 @@ impl Schema for OpenApiDocument {
 }
 
 async fn openapi(call: Call) -> Result<OpenApiDocument, Problem> {
+    let text = openapi_text()?;
     let base = &call.state.url_base;
     if base.is_empty() {
-        return Ok(OpenApiDocument(OPENAPI.to_string()));
+        return Ok(OpenApiDocument(text));
     }
     let url = serde_json::to_string(&format!("{base}{PREFIX}")).unwrap_or_default();
     let server = OPENAPI_SERVER.replacen(&format!("\"{PREFIX}\""), &url, 1);
-    Ok(OpenApiDocument(OPENAPI.replacen(OPENAPI_SERVER, &server, 1)))
+    Ok(OpenApiDocument(text.replacen(OPENAPI_SERVER, &server, 1)))
 }
 
 #[cfg(test)]
@@ -1326,8 +1338,9 @@ mod tests {
     }
 
     /// The served document is the generated one, written as `src/openapi.json` (pretty, two-space
-    /// indents, a final line break). After a change to the API, `DREDGR_WRITE_OPENAPI=1 cargo
-    /// test -p dredgr-server --lib native` writes it anew; commit the file with the change.
+    /// indents, a final line break) and deflated as `src/openapi.json.deflate`, which the binary
+    /// carries. After a change to the API, `DREDGR_WRITE_OPENAPI=1 cargo test -p dredgr-server
+    /// --lib native` writes them anew; commit the files with the change.
     #[test]
     fn the_served_document_is_the_generated_one() {
         let doc = document("");
@@ -1337,12 +1350,19 @@ mod tests {
         const REFERENCE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/user/api.md");
         if std::env::var_os("DREDGR_WRITE_OPENAPI").is_some() {
             std::fs::write(concat!(env!("CARGO_MANIFEST_DIR"), "/src/openapi.json"), &generated).expect("write openapi.json");
+            let mut deflate = flate2::write::DeflateEncoder::new(Vec::new(), flate2::Compression::best());
+            std::io::Write::write_all(&mut deflate, generated.as_bytes()).expect("deflate");
+            std::fs::write(concat!(env!("CARGO_MANIFEST_DIR"), "/src/openapi.json.deflate"), deflate.finish().expect("deflate")).expect("write openapi.json.deflate");
             std::fs::write(REFERENCE, &reference).expect("write docs/user/api.md");
             return;
         }
-        assert!(OPENAPI == generated, "src/openapi.json is not the document the code describes: run DREDGR_WRITE_OPENAPI=1 cargo test -p dredgr-server --lib native, check its diff, commit it");
+        const COMMITTED: &str = include_str!("openapi.json");
+        assert!(COMMITTED == generated, "src/openapi.json is not the document the code describes: run DREDGR_WRITE_OPENAPI=1 cargo test -p dredgr-server --lib native, check its diff, commit it");
+        // The binary carries it deflated: the same text, byte for byte (compared, not the
+        // compressed bytes, which another encoder version may write differently).
+        assert!(openapi_text().is_ok_and(|t| t == generated), "src/openapi.json.deflate is not src/openapi.json deflated: run DREDGR_WRITE_OPENAPI=1 cargo test -p dredgr-server --lib native, commit both");
         assert!(std::fs::read_to_string(REFERENCE).is_ok_and(|r| r == reference), "docs/user/api.md is not the document in words: run DREDGR_WRITE_OPENAPI=1 cargo test -p dredgr-server --lib native, check its diff, commit it");
-        assert_eq!(OPENAPI.matches(OPENAPI_SERVER).count(), 1, "the server entry is not where the URL base goes in");
+        assert_eq!(generated.matches(OPENAPI_SERVER).count(), 1, "the server entry is not where the URL base goes in");
     }
 
     /// Every request body the users' guides send (`curl ... -d '...'` in `docs/user/`, D-275)

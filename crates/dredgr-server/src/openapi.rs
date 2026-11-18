@@ -11,7 +11,8 @@
 //! committed `src/openapi.json`, which the server serves as text, and rewrite that file when
 //! asked (`DREDGR_WRITE_OPENAPI=1 cargo test -p dredgr-server --lib native`). So the binary
 //! carries the document's text and none of the code that builds it (D-163 (2): building it at
-//! run time cost 91 KB of binary, a derive-based generator, utoipa 5, 209 KB and five crates).
+//! run time cost 91 KB of binary, a derive-based generator, utoipa 5, 209 KB and five crates);
+//! the text deflated, `src/openapi.json.deflate`, written and checked with it (D-276).
 
 use serde_json::{Map, Value, json};
 
