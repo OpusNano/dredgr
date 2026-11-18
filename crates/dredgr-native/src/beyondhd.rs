@@ -28,7 +28,7 @@ use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::btn::push_json_string;
 use crate::strict::{Strict, key};
-use crate::{Setting, SettingKind, Spec, multi_values, term};
+use crate::{Rows, Setting, SettingKind, Spec, multi_values, term};
 
 /// The release types the site filters by: Prowlarr's option values (its enum's numbers) and the
 /// labels sent.
@@ -74,7 +74,7 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "2.7.0.5723",
-    declared: &["native-force-save", "native-add-empty", "beyondhd-negative-count"],
+    declared: &["native-force-save", "native-add-empty", "rows-left-out", "beyondhd-negative-count"],
     pages: true,
     // Prowlarr's validator (observed `add-key-short`, `add-rss-long`, `add-key-wide`: .NET's
     // length, UTF-16 units).
@@ -267,7 +267,7 @@ pub struct SearchRun<'a> {
     t: &'a BeyondHd,
     body: Option<String>,
     state: State,
-    result: Option<Result<Releases, SearchError>>,
+    result: Option<Result<Outcome, SearchError>>,
     categories: Vec<u32>,
     words: Option<term::Words>,
     /// Times the request was asked.
@@ -285,7 +285,7 @@ impl SearchRun<'_> {
                 let headers = vec![("Accept".into(), "application/json".into()), ("Content-Type".into(), "application/json".into())];
                 Step::Request(Request { method: Method::Post, url: self.t.url(), headers, body: self.body.clone() })
             }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Releases::default())).map(|releases| Outcome { releases, grabbed: None, unread: None })),
+            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::Wait => panic!("BeyondHD: stepped while an answer is owed"),
         }
     }
@@ -315,7 +315,7 @@ impl SearchRun<'_> {
 }
 
 /// The answer's releases, newest first (rows of one date in the site's order; observed `rows`).
-fn read(t: &BeyondHd, resp: &Response, requested: &[u32], words: Option<&term::Words>) -> Result<Releases, SearchError> {
+fn read(t: &BeyondHd, resp: &Response, requested: &[u32], words: Option<&term::Words>) -> Result<Outcome, SearchError> {
     // The type as given, its case kept (Prowlarr's `Contains`): HTML refused, then anything not
     // naming JSON (observed `html`, `text-plain`; `charset`, `json-suffix` read).
     let content_type = resp.header("content-type").unwrap_or("");
@@ -342,75 +342,11 @@ fn read(t: &BeyondHd, resp: &Response, requested: &[u32], words: Option<&term::W
     let clock = Clock { now: Timestamp(0), zone: &utc };
     let mut out: Vec<(Release, Option<u64>)> = Vec::with_capacity(torrents.len());
     let mut categories = Vec::new();
+    let mut rows = Rows::default();
     for r in torrents {
-        // Only freeleech or limited, when asked (`freeleech`, `limited`).
-        if (t.freeleech_only && !r.freeleech) || (t.limited_only && !r.limited) {
-            continue;
+        if let Some(Some(read)) = rows.count(torrent(t, r, requested, words, &clock, &mut categories))? {
+            out.push(read);
         }
-        let created = r.created.as_deref().ok_or_else(|| SearchError::Row("a torrent without its date".into()))?;
-        let published = term::date(created, &clock).ok_or_else(|| SearchError::Row(format!("a torrent's date {created:?} is not a date")))?;
-        categories.clear();
-        if let Some(c) = &r.category {
-            t.caps.map.add_desc_categories(c, &mut categories, 0);
-        }
-        // Dropped (observed `name-null`, `name-blank`, `category-other`, `cats-a`): no title, a
-        // category the site's map lacks, none of the categories asked for, a title without the
-        // term's words (`filter-*`).
-        let Some(title) = r.name.filter(|n| !n.trim().is_empty()) else { continue };
-        if categories.is_empty() || !dredgr_engine::categories::wanted(&categories, requested) || words.is_some_and(|w| !w.kept(&title)) {
-            continue;
-        }
-        let mut flags = 0;
-        if r.internal {
-            flags |= tags::INTERNAL;
-        }
-        if r.exclusive {
-            flags |= tags::EXCLUSIVE;
-        }
-        let download_factor = if r.freeleech || r.limited {
-            0.0
-        } else if r.promo75 {
-            0.25
-        } else if r.promo50 {
-            0.5
-        } else if r.promo25 {
-            0.75
-        } else {
-            1.0
-        };
-        // Each name between commas, trimmed, empty ones dropped (`rows`, `audios-spaces`).
-        let names = |text: Option<String>| -> Option<String> {
-            let list: Vec<&str> = text.as_deref()?.split(',').map(str::trim).filter(|n| !n.is_empty()).collect();
-            (!list.is_empty()).then(|| list.join("\n"))
-        };
-        // The second part of `movie/<id>`, coerced (`tmdb-partial`: `12x` is 12; `tmdb-bare`:
-        // `278` alone is none).
-        let tmdb = r.tmdb.as_deref().and_then(|t| t.split('/').nth(1)).and_then(|id| term::number(Some(id)));
-        let release = Release {
-            title,
-            guid: r.url.clone(),
-            details: r.url,
-            download: r.download,
-            infohash: r.hash,
-            categories: categories.clone(),
-            size: Some(r.size),
-            // A negative count is written 0 (EXPLAINED `beyondhd-negative-count`); the peers are
-            // the sum as the site gives it.
-            grabs: Some(u64::try_from(r.grabs).unwrap_or(0)),
-            seeders: Some(u64::try_from(r.seeders).unwrap_or(0)),
-            published,
-            download_volume_factor: Some(download_factor),
-            upload_volume_factor: Some(1.0),
-            minimum_ratio: Some(1.0),
-            minimum_seed_time: Some(SEED_TIME),
-            languages: names(r.audios),
-            subs: names(r.subtitles),
-            imdb: r.imdb.as_deref().and_then(imdb_id),
-            tmdb,
-            tags: flags,
-            ..Release::default()
-        };
-        out.push((release, Some(u64::try_from(i64::from(r.seeders) + i64::from(r.leechers)).unwrap_or(0))));
     }
     // Newest first; rows of one date keep the site's order.
     out.sort_by_key(|(r, _)| std::cmp::Reverse(r.published));
@@ -419,7 +355,79 @@ fn read(t: &BeyondHd, resp: &Response, requested: &[u32], words: Option<&term::W
     for (r, peers) in &out {
         releases.push_with_peers(r, *peers);
     }
-    Ok(releases)
+    rows.end(releases)
+}
+
+/// A torrent's release and peers; none when a filter drops it.
+fn torrent(t: &BeyondHd, r: Torrent, requested: &[u32], words: Option<&term::Words>, clock: &Clock<'_>, categories: &mut Vec<u32>) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+    // Only freeleech or limited, when asked (`freeleech`, `limited`).
+    if (t.freeleech_only && !r.freeleech) || (t.limited_only && !r.limited) {
+        return Ok(None);
+    }
+    let created = r.created.as_deref().ok_or_else(|| SearchError::Row("a torrent without its date".into()))?;
+    let published = term::date(created, clock).ok_or_else(|| SearchError::Row(format!("a torrent's date {created:?} is not a date")))?;
+    categories.clear();
+    if let Some(c) = &r.category {
+        t.caps.map.add_desc_categories(c, categories, 0);
+    }
+    // Dropped (observed `name-null`, `name-blank`, `category-other`, `cats-a`): no title, a
+    // category the site's map lacks, none of the categories asked for, a title without the
+    // term's words (`filter-*`).
+    let Some(title) = r.name.filter(|n| !n.trim().is_empty()) else { return Ok(None) };
+    if categories.is_empty() || !dredgr_engine::categories::wanted(categories, requested) || words.is_some_and(|w| !w.kept(&title)) {
+        return Ok(None);
+    }
+    let mut flags = 0;
+    if r.internal {
+        flags |= tags::INTERNAL;
+    }
+    if r.exclusive {
+        flags |= tags::EXCLUSIVE;
+    }
+    let download_factor = if r.freeleech || r.limited {
+        0.0
+    } else if r.promo75 {
+        0.25
+    } else if r.promo50 {
+        0.5
+    } else if r.promo25 {
+        0.75
+    } else {
+        1.0
+    };
+    // Each name between commas, trimmed, empty ones dropped (`rows`, `audios-spaces`).
+    let names = |text: Option<String>| -> Option<String> {
+        let list: Vec<&str> = text.as_deref()?.split(',').map(str::trim).filter(|n| !n.is_empty()).collect();
+        (!list.is_empty()).then(|| list.join("\n"))
+    };
+    // The second part of `movie/<id>`, coerced (`tmdb-partial`: `12x` is 12; `tmdb-bare`:
+    // `278` alone is none).
+    let tmdb = r.tmdb.as_deref().and_then(|t| t.split('/').nth(1)).and_then(|id| term::number(Some(id)));
+    let release = Release {
+        title,
+        guid: r.url.clone(),
+        details: r.url,
+        download: r.download,
+        infohash: r.hash,
+        categories: categories.to_vec(),
+        size: Some(r.size),
+        // A negative count is written 0 (EXPLAINED `beyondhd-negative-count`); the peers are
+        // the sum as the site gives it.
+        grabs: Some(u64::try_from(r.grabs).unwrap_or(0)),
+        seeders: Some(u64::try_from(r.seeders).unwrap_or(0)),
+        published,
+        download_volume_factor: Some(download_factor),
+        upload_volume_factor: Some(1.0),
+        minimum_ratio: Some(1.0),
+        minimum_seed_time: Some(SEED_TIME),
+        languages: names(r.audios),
+        subs: names(r.subtitles),
+        imdb: r.imdb.as_deref().and_then(imdb_id),
+        tmdb,
+        tags: flags,
+        ..Release::default()
+    };
+    Ok(Some((release, Some(u64::try_from(i64::from(r.seeders) + i64::from(r.leechers)).unwrap_or(0)))))
 }
 
 /// An IMDb id as Prowlarr reads a site's: `tt` (assumed: either case) and digits only, above 0
@@ -663,7 +671,7 @@ mod tests {
     }
 
     fn read_page(t: &BeyondHd, body: &str, requested: &[u32], words: Option<&term::Words>) -> Result<Vec<Release>, SearchError> {
-        read(t, &json("application/json", body), requested, words).map(|r| r.iter().map(|r| r.to_owned()).collect())
+        read(t, &json("application/json", body), requested, words).map(|r| r.releases.iter().map(|r| r.to_owned()).collect())
     }
 
     /// Rows and their conversions (observed, `rows` and the variant groups).

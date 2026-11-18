@@ -37,7 +37,7 @@ use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 use serde_json::Value;
 
-use crate::{Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 /// The settings every member asks for (Prowlarr's `AvistazSettings`).
 const SETTINGS: &[Setting] = &[
@@ -47,7 +47,7 @@ const SETTINGS: &[Setting] = &[
     Setting { name: "freeleechOnly", label: "Freeleech Only", kind: SettingKind::Checkbox, help: "Search freeleech releases only", required: false, default: "false" },
 ];
 
-const DECLARED: &[&str] = &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty"];
+const DECLARED: &[&str] = &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out"];
 
 /// A member of the family: its spec and what it does differently from the base.
 #[derive(Debug)]
@@ -360,7 +360,7 @@ pub struct SearchRun<'a> {
     state: State,
     /// A login ran (or was adopted) in this search: a second refusal fails it.
     logged_in: bool,
-    result: Option<Result<Releases, SearchError>>,
+    result: Option<Result<Outcome, SearchError>>,
     /// The categories asked for: releases in none of them are left out (Prowlarr's).
     categories: Vec<u32>,
 }
@@ -378,7 +378,7 @@ impl SearchRun<'_> {
                 let url = self.url.clone().expect("a search with a URL");
                 Step::Request(Request { method: Method::Get, url, headers: vec![("Accept".into(), "application/json".into()), ("Authorization".into(), auth)], body: None })
             }
-            State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Releases::default())).map(|releases| Outcome { releases, grabbed: None, unread: None })),
+            State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::LoginWait | State::SearchWait => panic!("AvistaZ: stepped while an answer is owed"),
         }
     }
@@ -414,7 +414,7 @@ impl SearchRun<'_> {
             }
             401 | 412 => self.fail(SearchError::LoggedOut(resp.status)),
             404 => {
-                self.result = Some(Ok(Releases::default()));
+                self.result = Some(Ok(Outcome::default()));
                 self.state = State::Finished;
             }
             200 => {
@@ -605,7 +605,7 @@ fn auth_token(body: &[u8]) -> Result<Option<String>, ()> {
 }
 
 /// A row's field read as the API's type for it, as Prowlarr's reader holds it (a value of
-/// another type fails the search; absent or null is none).
+/// another type fails the torrent (Prowlarr: the search); absent or null is none).
 struct Fields<'r>(&'r serde_json::Map<String, Value>);
 
 impl Fields<'_> {
@@ -664,7 +664,7 @@ fn id_text(ids: Option<&Value>, name: &str) -> Option<String> {
 
 /// The page's releases, newest first; a row without a size, title or category dropped; only
 /// those in the categories asked for.
-fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>, requested: &[u32]) -> Result<Releases, SearchError> {
+fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
     let page: Value = serde_json::from_slice(body).map_err(|e| SearchError::Response(format!("not the API's JSON: {e}")))?;
     let rows = page.get("data").and_then(Value::as_array).ok_or_else(|| SearchError::Response("the answer has no `data` list".into()))?;
     // The `category` keys in the answer's order (`Value` sorts an object's keys), read only by
@@ -673,19 +673,19 @@ fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>,
         RowCategories::Keys(_) => serde_json::from_slice::<keys::Page>(body).map_err(|e| SearchError::Response(format!("not the API's JSON: {e}")))?.0,
         RowCategories::Type(_) | RowCategories::Format(_) => Vec::new(),
     };
-    let mut out: Vec<(Release, Option<u64>)> = Vec::with_capacity(rows.len());
-    for (n, row) in rows.iter().enumerate() {
+    // A row's release and peers; none when it is dropped.
+    let torrent = |n: usize, row: &Value| -> Result<Option<(Release, Option<u64>)>, SearchError> {
         let f = Fields(row.as_object().ok_or_else(|| SearchError::Row(format!("a row that is not an object: {row}")))?);
         // Read for every member (Prowlarr's reader holds each as text, `category` as an object
-        // of texts: a value of another kind fails the search, observed `cat-list`,
-        // `cat-number-key`), used by one kind of member each.
+        // of texts: a value of another kind fails the torrent, Prowlarr the search, observed
+        // `cat-list`, `cat-number-key`), used by one kind of member each.
         let (kind, quality, format) = (f.text("type")?, f.text("video_quality")?, f.text("format")?);
         let release_title = f.text("release_title")?;
         f.category_object()?;
         let categories = match member.rows {
             RowCategories::Type(_) => vec![category(kind.as_deref(), quality.as_deref())?],
             RowCategories::Keys(_) => {
-                // A row without the object fails the search (observed, `cat-null`); every key's
+                // A row without the object fails (Prowlarr: the search, `cat-null`); every key's
                 // categories in turn, a category twice when two keys give it (observed, `rows`:
                 // `{"2", "3"}` gave 6050, 100002, 6050, 100003); none mapped drops the row.
                 let ids = keys.get(n).and_then(Option::as_ref).ok_or_else(|| SearchError::Row("a row without its `category` object".into()))?;
@@ -715,16 +715,16 @@ fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>,
         let (languages, subs) = (f.languages("audio")?, f.languages("subtitle")?);
         // Dropped (observed): a row without a size, or without a title (a blank one assumed
         // the same).
-        let Some(size) = f.int("file_size")? else { continue };
+        let Some(size) = f.int("file_size")? else { return Ok(None) };
         // AnimeZ's title is its `release_title` unless that is blank.
         let file_name = f.text("file_name")?;
         let title = match release_title.filter(|t| member.animez && !t.trim().is_empty()) {
             Some(t) => Some(t),
             None => file_name,
         };
-        let Some(title) = title.filter(|t| !t.trim().is_empty()) else { continue };
+        let Some(title) = title.filter(|t| !t.trim().is_empty()) else { return Ok(None) };
         if !dredgr_engine::categories::wanted(&categories, requested) {
-            continue;
+            return Ok(None);
         }
         let count = |n: Option<i64>| n.and_then(|n| u64::try_from(n).ok());
         let ids = f.get("movie_tv");
@@ -762,7 +762,14 @@ fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>,
             (Some(s), Some(l)) => u64::try_from(s.saturating_add(l)).ok(),
             _ => None,
         };
-        out.push((release, peers));
+        Ok(Some((release, peers)))
+    };
+    let mut out: Vec<(Release, Option<u64>)> = Vec::with_capacity(rows.len());
+    let mut tally = Rows::default();
+    for (n, row) in rows.iter().enumerate() {
+        if let Some(Some(read)) = tally.count(torrent(n, row))? {
+            out.push(read);
+        }
     }
     // Newest first; rows of one date keep the site's order.
     out.sort_by_key(|(r, _)| std::cmp::Reverse(r.published));
@@ -771,11 +778,11 @@ fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>,
     for (r, peers) in &out {
         releases.push_with_peers(r, *peers);
     }
-    Ok(releases)
+    tally.end(releases)
 }
 
 /// A row's category from its type and video quality; a type the tracker is not known to have
-/// fails the search (Prowlarr's).
+/// fails the torrent (Prowlarr's: the search).
 fn category(kind: Option<&str>, quality: Option<&str>) -> Result<u32, SearchError> {
     let hd = matches!(quality, Some("1080p" | "1080i" | "720p"));
     let uhd = quality == Some("2160p");
@@ -918,7 +925,7 @@ mod tests {
         let t = AvistaZ::new(member, "http://x/".into(), |_| "v");
         let body = format!(r#"{{"data":[{}],"meta":{{"category":{{"9":"x"}}}}}}"#, rows.join(","));
         let clock = Clock { now: Timestamp(0), zone: &UTC };
-        read_rows(member, &t.caps.map, body.as_bytes(), &clock, requested).map(|r| r.iter().map(|r| r.categories().to_vec()).collect())
+        read_rows(member, &t.caps.map, body.as_bytes(), &clock, requested).map(|r| r.releases.iter().map(|r| r.categories().to_vec()).collect())
     }
 
     /// ExoticaZ's categories are its `category` keys in the answer's order, each key's standard
@@ -1004,7 +1011,7 @@ mod tests {
         let row = |format: &str, release: &str, file: &str| format!(r#"{{"url":"u","download":"d","created_at_iso":"2026-11-10T12:00:00Z","file_name":{file},"release_title":{release},"format":{format},"type":"Anime","file_size":1}}"#);
         let body = format!(r#"{{"data":[{}]}}"#, [row(r#""TV""#, r#""Release""#, r#""file""#), row(r#""manga""#, r#"" ""#, r#""file2""#), row(r#""MKV""#, r#""a""#, r#""b""#), row("null", r#""a""#, r#""b""#), row(r#""NOVEL""#, r#""only""#, "null")].join(","));
         let clock = Clock { now: Timestamp(0), zone: &UTC };
-        let got: Vec<(String, Vec<u32>)> = read_rows(&ANIMEZ, &t.caps.map, body.as_bytes(), &clock, &[]).expect("read").iter().map(|r| (r.title().to_string(), r.categories().to_vec())).collect();
+        let got: Vec<(String, Vec<u32>)> = read_rows(&ANIMEZ, &t.caps.map, body.as_bytes(), &clock, &[]).expect("read").releases.iter().map(|r| (r.title().to_string(), r.categories().to_vec())).collect();
         let custom = |id: &str| custom_id(id);
         assert_eq!(got, [("Release".to_string(), vec![5070, custom("TV")]), ("file2".to_string(), vec![7030, custom("MANGA")]), ("only".to_string(), vec![7060, custom("NOVEL")])]);
     }

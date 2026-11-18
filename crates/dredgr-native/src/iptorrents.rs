@@ -23,7 +23,7 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::{Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 /// The sort orders a search may ask for (Prowlarr's `IPTorrentsSort`): its value and the
 /// site's `o`.
@@ -60,7 +60,7 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "2.7.0.5723",
-    declared: &["native-force-save", "native-add-empty", "native-select-options"],
+    declared: &["native-force-save", "native-add-empty", "rows-left-out", "native-select-options"],
     pages: true,
     lengths: &[],
 };
@@ -294,7 +294,7 @@ pub struct SearchRun<'a> {
     url: Option<String>,
     hops: u32,
     state: State,
-    result: Option<Result<Releases, SearchError>>,
+    result: Option<Result<Outcome, SearchError>>,
     categories: Vec<u32>,
     words: Option<term::Words>,
 }
@@ -308,7 +308,7 @@ impl SearchRun<'_> {
                 headers.extend(self.t.headers());
                 Step::Request(Request { method: Method::Get, url: self.url.clone().unwrap_or_default(), headers, body: None })
             }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Releases::default())).map(|releases| Outcome { releases, grabbed: None, unread: None })),
+            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::Wait => panic!("IPTorrents: stepped while an answer is owed"),
         }
     }
@@ -336,7 +336,7 @@ impl SearchRun<'_> {
 /// logout link, `lout.php` as written, is a refused cookie whatever its status; then 429 and 5xx
 /// fail; any other page is read (a 403 or 404 with the link, a JSON answer: no rows). The page
 /// is read as UTF-8 whatever its charset (`latin1`: `é` gone).
-fn answer(t: &IpTorrents, resp: &Response, clock: &Clock<'_>, requested: &[u32], words: Option<&term::Words>) -> Result<Releases, SearchError> {
+fn answer(t: &IpTorrents, resp: &Response, clock: &Clock<'_>, requested: &[u32], words: Option<&term::Words>) -> Result<Outcome, SearchError> {
     let text = String::from_utf8_lossy(&resp.body);
     if !text.contains("lout.php") {
         return Err(SearchError::Response("IPTorrents authentication with cookies failed.".into()));
@@ -379,7 +379,7 @@ fn net_trim(s: &str) -> &str {
 }
 
 /// The page's releases, in the site's order.
-fn read(t: &IpTorrents, text: &str, clock: &Clock<'_>, requested: &[u32], words: Option<&term::Words>) -> Result<Releases, SearchError> {
+fn read(t: &IpTorrents, text: &str, clock: &Clock<'_>, requested: &[u32], words: Option<&term::Words>) -> Result<Outcome, SearchError> {
     let sel = selectors();
     let doc = Document::parse(text);
     let head: Vec<String> = sel.head.select_all(&doc, DOCUMENT).into_iter().map(|th| net_trim(&doc.text(th)).to_string()).collect();
@@ -389,8 +389,9 @@ fn read(t: &IpTorrents, text: &str, clock: &Clock<'_>, requested: &[u32], words:
     let mut releases = Releases::default();
     let rows = sel.rows.select_all(&doc, DOCUMENT);
     releases.reserve(rows.len(), 256);
-    for row in rows {
-        let Some(title_link) = sel.title.select_first(&doc, row) else { continue };
+    // A row's release and peers; none when a filter drops it.
+    let torrent = |row: NodeId| -> Result<Option<(Release, u64)>, SearchError> {
+        let Some(title_link) = sel.title.select_first(&doc, row) else { return Ok(None) };
         let title = clean_title(&doc.text(title_link));
         let href = |id: NodeId| doc.attr(id, "href").ok_or_else(|| SearchError::Row("a link without its href".into()));
         let details = t.link(href(title_link)?)?;
@@ -419,7 +420,7 @@ fn read(t: &IpTorrents, text: &str, clock: &Clock<'_>, requested: &[u32], words:
         let seeders = count(cell(column("Sort by seeders").unwrap_or(at + 1))?)?;
         let leechers = count(cell(column("Sort by leechers").unwrap_or(at + 2))?)?;
         if title.is_empty() || categories.is_empty() || !dredgr_engine::categories::wanted(&categories, requested) || words.is_some_and(|w| !w.kept(&title)) {
-            continue;
+            return Ok(None);
         }
         let release = Release {
             title,
@@ -439,9 +440,15 @@ fn read(t: &IpTorrents, text: &str, clock: &Clock<'_>, requested: &[u32], words:
             description,
             ..Release::default()
         };
-        releases.push_with_peers(&release, Some(seeders + leechers));
+        Ok(Some((release, seeders + leechers)))
+    };
+    let mut tally = Rows::default();
+    for row in rows {
+        if let Some(Some((release, peers))) = tally.count(torrent(row))? {
+            releases.push_with_peers(&release, Some(peers));
+        }
     }
-    Ok(releases)
+    tally.end(releases)
 }
 
 impl IpTorrents {
@@ -474,7 +481,8 @@ pub(crate) fn clean_title(title: &str) -> String {
 }
 
 /// A time-ago text as Prowlarr reads IPTorrents' (observed `rows`, `ago-*`, `sub-*`): the
-/// engine's `timeago`, the same reader (a unit it does not know fails the search: `ago-date`).
+/// engine's `timeago`, the same reader (a unit it does not know fails the torrent, Prowlarr the
+/// search: `ago-date`).
 pub(crate) fn time_ago(text: &str, clock: &Clock<'_>) -> Result<dredgr_engine::date::Timestamp, SearchError> {
     dredgr_engine::date::timeago(text, clock).map_err(|e| SearchError::Row(format!("time ago: {e}")))
 }

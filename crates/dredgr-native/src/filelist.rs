@@ -26,7 +26,7 @@ use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchErr
 use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::strict::{Strict, key};
-use crate::{Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "The user name of your FileList account", required: true, default: "" },
@@ -45,7 +45,7 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "2.7.0.5723",
-    declared: &["native-force-save", "native-add-empty", "filelist-negative-values", "filelist-big-counts"],
+    declared: &["native-force-save", "native-add-empty", "rows-left-out", "filelist-negative-values", "filelist-big-counts"],
     pages: false,
     lengths: &[],
 };
@@ -232,7 +232,7 @@ pub struct SearchRun<'a> {
     t: &'a FileList,
     url: Option<String>,
     state: State,
-    result: Option<Result<Releases, SearchError>>,
+    result: Option<Result<Outcome, SearchError>>,
     categories: Vec<u32>,
     words: Option<term::Words>,
     asked_401: bool,
@@ -246,7 +246,7 @@ impl SearchRun<'_> {
                 let headers = vec![("Accept".into(), "application/json".into()), ("Authorization".into(), self.t.authorization())];
                 Step::Request(Request { method: Method::Get, url: self.url.clone().unwrap_or_default(), headers, body: None })
             }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Releases::default())).map(|releases| Outcome { releases, grabbed: None, unread: None })),
+            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::Wait => panic!("FileList: stepped while an answer is owed"),
         }
     }
@@ -271,7 +271,7 @@ impl SearchRun<'_> {
 }
 
 /// The answer's releases, in the site's order.
-fn read(t: &FileList, resp: &Response, requested: &[u32], words: Option<&term::Words>) -> Result<Releases, SearchError> {
+fn read(t: &FileList, resp: &Response, requested: &[u32], words: Option<&term::Words>) -> Result<Outcome, SearchError> {
     if resp.body.starts_with(b"{\"error\"")
         && let Ok(Failure(Some(message))) = serde_json::from_slice::<Failure>(&resp.body)
     {
@@ -285,50 +285,59 @@ fn read(t: &FileList, resp: &Response, requested: &[u32], words: Option<&term::W
     let mut releases = Releases::default();
     releases.reserve(torrents.len(), 256);
     let mut categories = Vec::new();
+    let mut rows = Rows::default();
     for r in torrents {
-        if t.freeleech_only && !r.freeleech {
-            continue;
+        let release = rows.count(torrent(t, r, requested, words, &mut categories))?;
+        if let Some(Some((release, peers))) = release {
+            releases.push_with_peers(&release, peers);
         }
-        let uploaded = r.uploaded.as_deref().ok_or_else(|| SearchError::Row("a torrent without its date".into()))?;
-        let published = site_date(uploaded).ok_or_else(|| SearchError::Row(format!("a torrent's date {uploaded:?} is not a date")))?;
-        let description = r.description.ok_or_else(|| SearchError::Row("a torrent without its description".into()))?;
-        categories.clear();
-        if let Some(c) = &r.category {
-            t.caps.map.desc_categories_repeated(c, &mut categories);
-        }
-        let Some(title) = r.name.filter(|n| !n.trim().is_empty()) else { continue };
-        if categories.is_empty() || !dredgr_engine::categories::wanted(&categories, requested) || words.is_some_and(|w| !w.kept(&title)) {
-            continue;
-        }
-        // Each name between commas, trimmed, empty ones dropped (`rows`, `small-commas`).
-        let genres: Vec<&str> = description.split(',').map(str::trim).filter(|g| !g.is_empty()).collect();
-        let release = Release {
-            title,
-            guid: Some(format!("FileList-{}", r.id)),
-            details: Some(format!("{}details.php?id={}", t.base, r.id)),
-            download: Some(t.download(r.id)),
-            categories: categories.clone(),
-            size: Some(r.size),
-            // The site's counts as given, also above 2^31 (EXPLAINED `filelist-big-counts`:
-            // Prowlarr writes them negative); a negative count of seeders 0 (EXPLAINED
-            // `filelist-negative-values`).
-            files: Some(u64::from(r.files)),
-            grabs: Some(u64::from(r.grabs)),
-            seeders: Some(u64::try_from(r.seeders).unwrap_or(0)),
-            published,
-            download_volume_factor: Some(if r.freeleech { 0.0 } else { 1.0 }),
-            upload_volume_factor: Some(if r.doubleup { 2.0 } else { 1.0 }),
-            minimum_ratio: Some(1.0),
-            minimum_seed_time: Some(SEED_TIME),
-            imdb: r.imdb.as_deref().and_then(imdb_id),
-            description: (!description.is_empty()).then_some(description.clone()),
-            genre: (!genres.is_empty()).then(|| genres.join(", ")),
-            tags: if r.internal { tags::INTERNAL } else { 0 },
-            ..Release::default()
-        };
-        releases.push_with_peers(&release, Some(u64::try_from(i64::from(r.seeders) + i64::from(r.leechers)).unwrap_or(0)));
     }
-    Ok(releases)
+    rows.end(releases)
+}
+
+/// A torrent's release and peers; none when a filter drops it.
+fn torrent(t: &FileList, r: Torrent, requested: &[u32], words: Option<&term::Words>, categories: &mut Vec<u32>) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+    if t.freeleech_only && !r.freeleech {
+        return Ok(None);
+    }
+    let uploaded = r.uploaded.as_deref().ok_or_else(|| SearchError::Row("a torrent without its date".into()))?;
+    let published = site_date(uploaded).ok_or_else(|| SearchError::Row(format!("a torrent's date {uploaded:?} is not a date")))?;
+    let description = r.description.ok_or_else(|| SearchError::Row("a torrent without its description".into()))?;
+    categories.clear();
+    if let Some(c) = &r.category {
+        t.caps.map.desc_categories_repeated(c, categories);
+    }
+    let Some(title) = r.name.filter(|n| !n.trim().is_empty()) else { return Ok(None) };
+    if categories.is_empty() || !dredgr_engine::categories::wanted(categories, requested) || words.is_some_and(|w| !w.kept(&title)) {
+        return Ok(None);
+    }
+    // Each name between commas, trimmed, empty ones dropped (`rows`, `small-commas`).
+    let genres: Vec<&str> = description.split(',').map(str::trim).filter(|g| !g.is_empty()).collect();
+    let release = Release {
+        title,
+        guid: Some(format!("FileList-{}", r.id)),
+        details: Some(format!("{}details.php?id={}", t.base, r.id)),
+        download: Some(t.download(r.id)),
+        categories: categories.to_vec(),
+        size: Some(r.size),
+        // The site's counts as given, also above 2^31 (EXPLAINED `filelist-big-counts`:
+        // Prowlarr writes them negative); a negative count of seeders 0 (EXPLAINED
+        // `filelist-negative-values`).
+        files: Some(u64::from(r.files)),
+        grabs: Some(u64::from(r.grabs)),
+        seeders: Some(u64::try_from(r.seeders).unwrap_or(0)),
+        published,
+        download_volume_factor: Some(if r.freeleech { 0.0 } else { 1.0 }),
+        upload_volume_factor: Some(if r.doubleup { 2.0 } else { 1.0 }),
+        minimum_ratio: Some(1.0),
+        minimum_seed_time: Some(SEED_TIME),
+        imdb: r.imdb.as_deref().and_then(imdb_id),
+        description: (!description.is_empty()).then_some(description.clone()),
+        genre: (!genres.is_empty()).then(|| genres.join(", ")),
+        tags: if r.internal { tags::INTERNAL } else { 0 },
+        ..Release::default()
+    };
+    Ok(Some((release, Some(u64::try_from(i64::from(r.seeders) + i64::from(r.leechers)).unwrap_or(0)))))
 }
 
 /// The site's date as Prowlarr reads it: the text with ` +0300` added, read by .NET's
@@ -466,6 +475,8 @@ impl<'de> serde::Deserialize<'de> for Torrent {
 
 #[cfg(test)]
 mod tests {
+    use dredgr_engine::search::Unread;
+
     use super::*;
 
     const KEY: &str = "dredgr-passkey-fake-0000-0001";
@@ -537,7 +548,7 @@ mod tests {
     }
 
     fn read_page(t: &FileList, body: &str, words: Option<&term::Words>) -> Result<Vec<Release>, SearchError> {
-        read(t, &json("application/json", body), &[], words).map(|r| r.iter().map(|r| r.to_owned()).collect())
+        read(t, &json("application/json", body), &[], words).map(|r| r.releases.iter().map(|r| r.to_owned()).collect())
     }
 
     /// Rows and their conversions (observed `rows` and the variant groups).
@@ -628,5 +639,20 @@ mod tests {
         assert_eq!(asks(503), (1, Some(SearchError::Status(503))));
         assert_eq!(asks(400), (1, Some(SearchError::Status(400))));
         assert_eq!(asks(429), (1, Some(SearchError::Status(429))));
+    }
+
+    /// A torrent that cannot be read is left out and the others kept; one dropped by a filter
+    /// counts as read; an answer of only such torrents fails with the first one's error (D-287).
+    #[test]
+    fn a_torrent_that_cannot_be_read_is_left_out() {
+        let t = fl(&[]);
+        let answer = |rows: &[String]| read(&t, &json("application/json", &format!("[{}]", rows.join(","))), &[], None);
+        let got = answer(&[torrent(1, ""), torrent(2, r#","upload_date":"yesterday""#), torrent(3, ""), torrent(4, r#","small_description":null"#)]).expect("read");
+        assert_eq!(got.releases.iter().map(|r| r.title().to_string()).collect::<Vec<_>>(), ["Some Film 1", "Some Film 3"]);
+        assert_eq!(got.unread, Some(Unread { rows: 2, first: "row 1: a torrent's date \"yesterday\" is not a date".into() }));
+        assert!(matches!(answer(&[torrent(2, r#","upload_date":"yesterday""#), torrent(4, r#","small_description":null"#)]), Err(SearchError::Row(m)) if m == "a torrent's date \"yesterday\" is not a date"));
+        let dropped = answer(&[torrent(2, r#","upload_date":"yesterday""#), torrent(5, r#","category":"Filme HD""#)]).expect("one read");
+        assert_eq!((dropped.releases.len(), dropped.unread.map(|u| u.rows)), (0, Some(1)));
+        assert_eq!(answer(&[torrent(1, "")]).expect("read").unread, None);
     }
 }

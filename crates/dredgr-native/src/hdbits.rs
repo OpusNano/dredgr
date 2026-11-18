@@ -27,7 +27,7 @@ use serde::de::{self, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::btn::push_json_string;
 use crate::lenient::{Lenient, parse_int32};
-use crate::{Setting, SettingKind, Spec, multi_values, push_pair, term};
+use crate::{Rows, Setting, SettingKind, Spec, multi_values, push_pair, term};
 
 const CODECS: &[(&str, &str)] = &[("1", "H.264"), ("2", "MPEG-2"), ("3", "VC-1"), ("4", "XviD"), ("5", "HEVC")];
 const MEDIUMS: &[(&str, &str)] = &[("1", "Blu-ray/HD DVD"), ("3", "Encode"), ("4", "Capture"), ("5", "Remux"), ("6", "WEB-DL")];
@@ -54,7 +54,7 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "2.7.0.5723",
-    declared: &["native-force-save", "native-add-empty", "hdbits-negative-count"],
+    declared: &["native-force-save", "native-add-empty", "rows-left-out", "hdbits-negative-count"],
     pages: true,
     lengths: &[],
 };
@@ -273,7 +273,7 @@ pub struct SearchRun<'a> {
     clock: Clock<'a>,
     body: Option<String>,
     state: State,
-    result: Option<Result<Releases, SearchError>>,
+    result: Option<Result<Outcome, SearchError>>,
     categories: Vec<u32>,
     /// Times the request was asked.
     asked: u32,
@@ -290,7 +290,7 @@ impl SearchRun<'_> {
                 let headers = vec![("Accept".into(), "application/json".into()), ("Content-Type".into(), "application/json".into())];
                 Step::Request(Request { method: Method::Post, url: format!("{}api/torrents", self.t.base), headers, body: self.body.clone() })
             }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Releases::default())).map(|releases| Outcome { releases, grabbed: None, unread: None })),
+            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::Wait => panic!("HDBits: stepped while an answer is owed"),
         }
     }
@@ -322,7 +322,7 @@ impl SearchRun<'_> {
 }
 
 /// The answer's releases, in the site's order (observed `rows`).
-fn read(t: &HdBits, resp: &Response, clock: &Clock<'_>, requested: &[u32]) -> Result<Releases, SearchError> {
+fn read(t: &HdBits, resp: &Response, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
     // Only HTML is refused by its type (observed `html`; `charset`, `text-plain` read).
     if resp.header("content-type").unwrap_or("").to_ascii_lowercase().contains("text/html") {
         return Err(SearchError::Response("the site answered with HTML: it is likely blocked or down".into()));
@@ -339,68 +339,76 @@ fn read(t: &HdBits, resp: &Response, clock: &Clock<'_>, requested: &[u32]) -> Re
     let Some(torrents) = answer.data else { return Err(SearchError::Response("the API's answer has no list of torrents".into())) };
     let mut out = Releases::default();
     let mut categories = Vec::new();
+    let mut rows = Rows::default();
     for r in &torrents {
-        // Only freeleech, when asked (`filters`).
-        if t.freeleech_only && r.freeleech.as_deref() != Some("yes") {
-            continue;
+        if let Some(Some((release, peers))) = rows.count(torrent(t, r, clock, requested, &mut categories))? {
+            out.push_with_peers(&release, peers);
         }
-        let id = r.id.as_deref().ok_or_else(|| SearchError::Row("a torrent without its id".into()))?;
-        let published = match r.added.as_deref() {
-            None => Timestamp(NO_DATE),
-            Some(a) => term::date(a, clock).ok_or_else(|| SearchError::Row(format!("a torrent's date {a:?} is not a date")))?,
-        };
-        let title = title(r, t.use_filenames);
-        categories.clear();
-        t.caps.map.add_release_categories(&r.category.to_string(), &mut categories, 0);
-        // Dropped (observed `rows`, `title-none`, `cats-a`): no title, a category the site's
-        // map lacks, none of the categories asked for.
-        let Some(title) = title.filter(|t| !t.trim().is_empty()) else { continue };
-        if !dredgr_engine::categories::wanted(&categories, requested) {
-            continue;
-        }
-        let mut flags = 0;
-        if r.origin == 1 {
-            flags |= tags::INTERNAL;
-        }
-        if r.exclusive == 1 {
-            flags |= tags::EXCLUSIVE;
-        }
-        let freeleech = r.freeleech.as_deref() == Some("yes");
-        // XXX is neutral; full discs, remuxes, captures, internal encodes, TV and documentaries
-        // half (observed `rows`).
-        let download_factor = if freeleech || r.category == 7 {
-            0.0
-        } else if matches!(r.medium, 1 | 4 | 5) || r.origin == 1 || matches!(r.category, 2 | 3) {
-            0.5
-        } else {
-            1.0
-        };
-        let positive = |n: Option<i32>| n.filter(|&n| n > 0).map(|n| n as u64);
-        let release = Release {
-            title: title.to_string(),
-            guid: Some(format!("HDBits-{id}")),
-            details: Some(format!("{}details.php?id={}", t.base, encoded(id))),
-            download: Some(t.download(id)),
-            infohash: r.hash.clone(),
-            categories: categories.clone(),
-            size: Some(r.size),
-            files: Some(r.files.into()),
-            grabs: Some(r.completed.into()),
-            // A negative count is written 0 (EXPLAINED `hdbits-negative-count`); the peers are the
-            // sum as the site gives it.
-            seeders: Some(u64::try_from(r.seeders).unwrap_or(0)),
-            published,
-            download_volume_factor: Some(download_factor),
-            upload_volume_factor: Some(if r.category == 7 { 0.0 } else { 1.0 }),
-            year: r.imdb.as_ref().and_then(|i| i.year).filter(|&y| y > 0).map(|y| y as u32),
-            imdb: positive(r.imdb.as_ref().map(|i| i.id)),
-            tvdb: positive(r.tvdb.as_ref().and_then(|v| v.id)),
-            tags: flags,
-            ..Release::default()
-        };
-        out.push_with_peers(&release, Some(u64::try_from(i64::from(r.seeders) + i64::from(r.leechers)).unwrap_or(0)));
     }
-    Ok(out)
+    rows.end(out)
+}
+
+/// A torrent's release and peers; none when a filter drops it.
+fn torrent(t: &HdBits, r: &Torrent, clock: &Clock<'_>, requested: &[u32], categories: &mut Vec<u32>) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+    // Only freeleech, when asked (`filters`).
+    if t.freeleech_only && r.freeleech.as_deref() != Some("yes") {
+        return Ok(None);
+    }
+    let id = r.id.as_deref().ok_or_else(|| SearchError::Row("a torrent without its id".into()))?;
+    let published = match r.added.as_deref() {
+        None => Timestamp(NO_DATE),
+        Some(a) => term::date(a, clock).ok_or_else(|| SearchError::Row(format!("a torrent's date {a:?} is not a date")))?,
+    };
+    let title = title(r, t.use_filenames);
+    categories.clear();
+    t.caps.map.add_release_categories(&r.category.to_string(), categories, 0);
+    // Dropped (observed `rows`, `title-none`, `cats-a`): no title, a category the site's
+    // map lacks, none of the categories asked for.
+    let Some(title) = title.filter(|t| !t.trim().is_empty()) else { return Ok(None) };
+    if !dredgr_engine::categories::wanted(categories, requested) {
+        return Ok(None);
+    }
+    let mut flags = 0;
+    if r.origin == 1 {
+        flags |= tags::INTERNAL;
+    }
+    if r.exclusive == 1 {
+        flags |= tags::EXCLUSIVE;
+    }
+    let freeleech = r.freeleech.as_deref() == Some("yes");
+    // XXX is neutral; full discs, remuxes, captures, internal encodes, TV and documentaries
+    // half (observed `rows`).
+    let download_factor = if freeleech || r.category == 7 {
+        0.0
+    } else if matches!(r.medium, 1 | 4 | 5) || r.origin == 1 || matches!(r.category, 2 | 3) {
+        0.5
+    } else {
+        1.0
+    };
+    let positive = |n: Option<i32>| n.filter(|&n| n > 0).map(|n| n as u64);
+    let release = Release {
+        title: title.to_string(),
+        guid: Some(format!("HDBits-{id}")),
+        details: Some(format!("{}details.php?id={}", t.base, encoded(id))),
+        download: Some(t.download(id)),
+        infohash: r.hash.clone(),
+        categories: categories.to_vec(),
+        size: Some(r.size),
+        files: Some(r.files.into()),
+        grabs: Some(r.completed.into()),
+        // A negative count is written 0 (EXPLAINED `hdbits-negative-count`); the peers are the
+        // sum as the site gives it.
+        seeders: Some(u64::try_from(r.seeders).unwrap_or(0)),
+        published,
+        download_volume_factor: Some(download_factor),
+        upload_volume_factor: Some(if r.category == 7 { 0.0 } else { 1.0 }),
+        year: r.imdb.as_ref().and_then(|i| i.year).filter(|&y| y > 0).map(|y| y as u32),
+        imdb: positive(r.imdb.as_ref().map(|i| i.id)),
+        tvdb: positive(r.tvdb.as_ref().and_then(|v| v.id)),
+        tags: flags,
+        ..Release::default()
+    };
+    Ok(Some((release, Some(u64::try_from(i64::from(r.seeders) + i64::from(r.leechers)).unwrap_or(0)))))
 }
 
 /// A text as a link's query value.
@@ -777,7 +785,7 @@ mod tests {
     fn read_page(t: &HdBits, body: &str, requested: &[u32]) -> Result<Vec<(String, u16)>, SearchError> {
         let zone = dredgr_engine::date::FixedZone(3600);
         let clock = Clock { now: Timestamp(0), zone: &zone };
-        read(t, &json("application/json", body), &clock, requested).map(|r| r.iter().map(|r| (r.title().to_string(), r.tags)).collect())
+        read(t, &json("application/json", body), &clock, requested).map(|r| r.releases.iter().map(|r| (r.title().to_string(), r.tags)).collect())
     }
 
     fn page(torrents: &[String]) -> String {
@@ -834,7 +842,7 @@ mod tests {
         let t = hdbits(&[]);
         let zone = dredgr_engine::date::FixedZone(3600);
         let clock = Clock { now: Timestamp(0), zone: &zone };
-        let at = |added: &str| read(&t, &json("application/json", &page(&[torrent(1, &format!(r#","added":"{added}""#))])), &clock, &[]).expect("read").iter().next().map(|r| r.published.0);
+        let at = |added: &str| read(&t, &json("application/json", &page(&[torrent(1, &format!(r#","added":"{added}""#))])), &clock, &[]).expect("read").releases.iter().next().map(|r| r.published.0);
         assert_eq!(at("2026-11-10T12:34:56+0000"), Some(1_794_314_096));
         assert_eq!(at("2026-11-10T12:34:56Z"), Some(1_794_314_096));
         assert_eq!(at("2026-11-10T12:34:56"), Some(1_794_314_096 - 3600));

@@ -48,8 +48,9 @@ api_enum! {
         /// Indexers whose last search that worked left out rows of the site's answer that
         /// could not be read (a field that is not optional found nothing, a value that cannot
         /// be read), answering the rest; a page none of whose rows can be read fails the search
-        /// instead. Often the definition no longer fits part of the site; dredgr's log names the
-        /// row and why. Cleared by a search that reads every row; not kept across starts.
+        /// instead. Often the definition (for a native tracker, dredgr's reader of the site's
+        /// answer) no longer fits part of the site; dredgr's log names the row and why. Cleared
+        /// by a search that reads every row; not kept across starts.
         IndexersLeavingRowsOut = "indexersLeavingRowsOut",
         /// Apps failing for 6 hours or more: their last sync or test failed, and none has
         /// worked since.

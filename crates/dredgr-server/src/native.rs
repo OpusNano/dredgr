@@ -3149,7 +3149,7 @@ mod tests {
         assert_valid(&doc, &json!({ "type": "array", "items": { "$ref": "#/components/schemas/Definition" } }), &all.body, "definitions");
         let az = all.body.as_array().expect("list").iter().find(|d| d["id"] == "avistaz").expect("avistaz listed").clone();
         assert_eq!((az["kind"].as_str(), az["name"].as_str(), az["privacy"].as_str(), az["links"].clone()), (Some("native"), Some("AvistaZ"), Some("private"), json!(["https://avistaz.to/"])));
-        assert_eq!(az["verification"], json!({ "level": "prowlarrOnly", "comparedWith": "2.7.0.5723", "declaredDifferences": ["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty"], "stoppedBy": null }));
+        assert_eq!(az["verification"], json!({ "level": "prowlarrOnly", "comparedWith": "2.7.0.5723", "declaredDifferences": ["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out"], "stoppedBy": null }));
         let shape: Vec<(String, String, bool, bool, Option<String>)> = az["settings"].as_array().expect("settings").iter().map(|d| (d["name"].as_str().unwrap().into(), d["type"].as_str().unwrap().into(), d["secret"] == true, d["required"] == true, d["default"].as_str().map(str::to_string))).collect();
         let want = [("username", "text", false, true, None), ("password", "password", true, true, None), ("pid", "password", true, true, None), ("freeleechOnly", "checkbox", false, false, Some("false"))];
         assert_eq!(shape, want.map(|(n, t, s, r, d)| (n.to_string(), t.to_string(), s, r, d.map(str::to_string))));

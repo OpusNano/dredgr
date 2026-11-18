@@ -24,7 +24,7 @@ use serde_json::Value;
 
 use crate::iptorrents::{GrabRun, MAX_REDIRECTS, cookie_header};
 use crate::lenient::parse_int64;
-use crate::{Setting, SettingKind, Spec, term};
+use crate::{Rows, Setting, SettingKind, Spec, term};
 
 const SETTINGS: &[Setting] = &[
     Setting { name: "cookie", label: "Cookie", kind: SettingKind::Password, help: "The site's cookie, as your browser sends it (uid=..; pass=..)", required: true, default: "" },
@@ -58,7 +58,7 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "2.7.0.5723",
-    declared: &["native-force-save", "native-add-empty", "torrentday-out-of-range"],
+    declared: &["native-force-save", "native-add-empty", "rows-left-out", "torrentday-out-of-range"],
     pages: false,
     lengths: &[],
 };
@@ -226,7 +226,7 @@ pub struct SearchRun<'a> {
     state: State,
     hops: u32,
     asked_401: bool,
-    result: Option<Result<Releases, SearchError>>,
+    result: Option<Result<Outcome, SearchError>>,
     categories: Vec<u32>,
 }
 
@@ -238,7 +238,7 @@ impl SearchRun<'_> {
                 let headers = vec![("Accept".into(), ACCEPT.into()), ("Cookie".into(), cookie_header(&self.t.cookie))];
                 Step::Request(Request { method: Method::Get, url: self.url.clone().unwrap_or_default(), headers, body: None })
             }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Releases::default())).map(|releases| Outcome { releases, grabbed: None, unread: None })),
+            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::Wait => panic!("TorrentDay: stepped while an answer is owed"),
         }
     }
@@ -276,7 +276,7 @@ impl SearchRun<'_> {
 /// a byte-order mark or anything after the value not, `bom`, `trailing`, `two-lists`); a list of
 /// objects, or an empty object (`object-empty`); anything else fails (`null`, `empty-body`,
 /// `string`, `object`, `list-numbers`).
-fn read(t: &TorrentDay, resp: &Response, requested: &[u32]) -> Result<Releases, SearchError> {
+fn read(t: &TorrentDay, resp: &Response, requested: &[u32]) -> Result<Outcome, SearchError> {
     let body = String::from_utf8_lossy(&resp.body);
     let doc: Value = serde_json::from_str(&relaxed(&body)).map_err(|e| SearchError::Response(format!("not the site's JSON: {e}")))?;
     let rows = match doc {
@@ -286,54 +286,63 @@ fn read(t: &TorrentDay, resp: &Response, requested: &[u32]) -> Result<Releases, 
     };
     let mut releases = Releases::default();
     releases.reserve(rows.len(), 256);
+    let mut tally = Rows::default();
     for row in &rows {
-        let Value::Object(row) = row else { return Err(SearchError::Row(format!("a torrent that is {}", kind(row)))) };
-        let get = |k: &str| row.get(k);
-        // In Prowlarr's order, each failing the search as its conversion does.
-        let title = text(get("name"), "name")?;
-        let id = long(get("t"), "t")?;
-        let seeders = int(get("seeders"), "seeders")?;
-        let imdb = text(get("imdb-id"), "imdb-id")?;
-        let factor = factor(get("download-multiplier"))?;
-        let published = date(long(get("ctime"), "ctime")?)?;
-        let categories = match get("c") {
-            None => return Err(SearchError::Row("a torrent without `c`".into())),
-            Some(c) => t.caps.map.release_categories(&token_text(c)),
-        };
-        let size = long(get("size"), "size")?;
-        let files = int(get("files"), "files")?;
-        let grabs = int(get("completed"), "completed")?;
-        let leechers = int(get("leechers"), "leechers")?;
-        let Some(title) = title.filter(|n| !n.trim().is_empty()) else { continue };
-        if categories.is_empty() || !dredgr_engine::categories::wanted(&categories, requested) {
-            continue;
+        if let Some(Some((release, peers))) = tally.count(torrent(t, row, requested))? {
+            releases.push_with_peers(&release, peers);
         }
-        let details = t.details(id);
-        let release = Release {
-            title,
-            guid: Some(details.clone()),
-            details: Some(details),
-            download: Some(t.download(id)),
-            categories,
-            // As the site gives it, below 0 too (Prowlarr's `-1`, `size-neg`).
-            size: Some(size),
-            // A count below 0 is 0 (EXPLAINED `torrentday-out-of-range`: Prowlarr writes it).
-            files: Some(u64::try_from(files).unwrap_or(0)),
-            grabs: Some(u64::try_from(grabs).unwrap_or(0)),
-            seeders: Some(u64::try_from(seeders).unwrap_or(0)),
-            published,
-            imdb: imdb.as_deref().and_then(imdb_id),
-            download_volume_factor: Some(factor),
-            upload_volume_factor: Some(1.0),
-            minimum_ratio: Some(1.0),
-            minimum_seed_time: Some(SEED_TIME),
-            ..Release::default()
-        };
-        // The sum without .NET's 32-bit overflow (EXPLAINED `torrentday-out-of-range`,
-        // `peers-sum`); below 0 is 0.
-        releases.push_with_peers(&release, Some(u64::try_from(i64::from(seeders) + i64::from(leechers)).unwrap_or(0)));
     }
-    Ok(releases)
+    tally.end(releases)
+}
+
+/// A torrent's release and peers; none when a filter drops it.
+fn torrent(t: &TorrentDay, row: &Value, requested: &[u32]) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+    let Value::Object(row) = row else { return Err(SearchError::Row(format!("a torrent that is {}", kind(row)))) };
+    let get = |k: &str| row.get(k);
+    // In Prowlarr's order, each failing as its conversion does (there the search; here the torrent,
+    // D-287).
+    let title = text(get("name"), "name")?;
+    let id = long(get("t"), "t")?;
+    let seeders = int(get("seeders"), "seeders")?;
+    let imdb = text(get("imdb-id"), "imdb-id")?;
+    let factor = factor(get("download-multiplier"))?;
+    let published = date(long(get("ctime"), "ctime")?)?;
+    let categories = match get("c") {
+        None => return Err(SearchError::Row("a torrent without `c`".into())),
+        Some(c) => t.caps.map.release_categories(&token_text(c)),
+    };
+    let size = long(get("size"), "size")?;
+    let files = int(get("files"), "files")?;
+    let grabs = int(get("completed"), "completed")?;
+    let leechers = int(get("leechers"), "leechers")?;
+    let Some(title) = title.filter(|n| !n.trim().is_empty()) else { return Ok(None) };
+    if categories.is_empty() || !dredgr_engine::categories::wanted(&categories, requested) {
+        return Ok(None);
+    }
+    let details = t.details(id);
+    let release = Release {
+        title,
+        guid: Some(details.clone()),
+        details: Some(details),
+        download: Some(t.download(id)),
+        categories,
+        // As the site gives it, below 0 too (Prowlarr's `-1`, `size-neg`).
+        size: Some(size),
+        // A count below 0 is 0 (EXPLAINED `torrentday-out-of-range`: Prowlarr writes it).
+        files: Some(u64::try_from(files).unwrap_or(0)),
+        grabs: Some(u64::try_from(grabs).unwrap_or(0)),
+        seeders: Some(u64::try_from(seeders).unwrap_or(0)),
+        published,
+        imdb: imdb.as_deref().and_then(imdb_id),
+        download_volume_factor: Some(factor),
+        upload_volume_factor: Some(1.0),
+        minimum_ratio: Some(1.0),
+        minimum_seed_time: Some(SEED_TIME),
+        ..Release::default()
+    };
+    // The sum without .NET's 32-bit overflow (EXPLAINED `torrentday-out-of-range`,
+    // `peers-sum`); below 0 is 0.
+    Ok(Some((release, Some(u64::try_from(i64::from(seeders) + i64::from(leechers)).unwrap_or(0)))))
 }
 
 /// What a JSON value is, for messages.
@@ -427,7 +436,7 @@ fn factor(v: Option<&Value>) -> Result<f64, SearchError> {
 }
 
 /// `ctime` as Prowlarr reads it, seconds since 1970 in UTC; one outside .NET's dates (years 1 to
-/// 9999) fails the search (`ctime-ms`).
+/// 9999) fails the torrent (Prowlarr: the search; `ctime-ms`).
 fn date(secs: i64) -> Result<Timestamp, SearchError> {
     if (-62_135_596_800..=253_402_300_799).contains(&secs) { Ok(Timestamp(secs)) } else { Err(SearchError::Row(format!("`ctime` {secs} is no date"))) }
 }
@@ -562,7 +571,7 @@ mod tests {
     }
 
     fn rows(body: &str) -> Result<Vec<Release>, SearchError> {
-        read(&td(&[]), &json(body), &[]).map(|r| r.iter().map(|r| r.to_owned()).collect())
+        read(&td(&[]), &json(body), &[]).map(|r| r.releases.iter().map(|r| r.to_owned()).collect())
     }
 
     const ROW: &str = r#"{"t": 3203, "name": "Some Film 2019", "c": 11, "size": 1024, "files": 12, "completed": 140, "seeders": 25, "leechers": 4, "ctime": 1794313296, "imdb-id": "tt0111161", "download-multiplier": 0.5}"#;

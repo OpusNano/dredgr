@@ -27,7 +27,7 @@ use serde::de::MapAccess;
 use serde_json::Value;
 
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
-use crate::{Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting { name: "apiUser", label: "API User", kind: SettingKind::Text, help: "The API user of your PassThePopcorn account", required: true, default: "" },
@@ -47,7 +47,7 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "2.7.0.5723",
-    declared: &["native-force-save", "native-add-empty", "ptp-json-charset"],
+    declared: &["native-force-save", "native-add-empty", "rows-left-out", "ptp-json-charset"],
     pages: true,
     lengths: &[],
 };
@@ -170,7 +170,7 @@ pub struct SearchRun<'a> {
     clock: Clock<'a>,
     url: Option<String>,
     state: State,
-    result: Option<Result<Releases, SearchError>>,
+    result: Option<Result<Outcome, SearchError>>,
     categories: Vec<u32>,
     /// A 401 was asked once more.
     asked_again: bool,
@@ -183,7 +183,7 @@ impl SearchRun<'_> {
                 self.state = State::Wait;
                 Step::Request(Request { method: Method::Get, url: self.url.clone().expect("a search with a URL"), headers: self.t.headers(true), body: None })
             }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Releases::default())).map(|releases| Outcome { releases, grabbed: None, unread: None })),
+            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::Wait => panic!("PassThePopcorn: stepped while an answer is owed"),
         }
     }
@@ -477,8 +477,8 @@ fn text<'v>(values: &'v [Option<Field<'_>>], i: usize) -> Option<&'v str> {
 }
 
 /// A whole number written as text, as .NET's `int.Parse` and `long.Parse` read it (spaces around
-/// and a sign allowed; none, empty or anything else fails the search, observed `seeders-null`,
-/// `snatched-empty`, `size-text`, `year-null`, `year-empty`, `imdb-tt`).
+/// and a sign allowed; none, empty or anything else fails the torrent (Prowlarr: the search),
+/// observed `seeders-null`, `snatched-empty`, `size-text`, `year-null`, `year-empty`, `imdb-tt`).
 fn parse_int(values: &[Option<Field<'_>>], fields: &[(&str, Kind)], i: usize) -> Result<i64, SearchError> {
     let name = fields[i].0;
     let t = text(values, i).ok_or_else(|| SearchError::Row(format!("`{name}` is missing")))?;
@@ -488,8 +488,8 @@ fn parse_int(values: &[Option<Field<'_>>], fields: &[(&str, Kind)], i: usize) ->
 
 /// The upload time, which the site gives in UTC without a zone (`2026-11-10 12:34:56`, or with a
 /// `T`): Prowlarr reads it with ` +0000` appended, so a time that has its own zone, none or
-/// one that is not a date fails the search (observed `upload-zone`, `upload-null`,
-/// `upload-garbage`).
+/// one that is not a date fails the torrent (Prowlarr: the search; observed `upload-zone`,
+/// `upload-null`, `upload-garbage`).
 fn upload_time(t: Option<&str>, clock: &Clock<'_>) -> Result<dredgr_engine::date::Timestamp, SearchError> {
     let t = t.unwrap_or("");
     let zoned = t.ends_with(['Z', 'z']) || t.rfind(['+']).is_some() || t.get(10..).is_some_and(|rest| rest.contains('-'));
@@ -509,7 +509,7 @@ fn eq_upper(k: &str, upper: &str) -> bool {
 }
 
 /// The answer's releases, in the site's order (Prowlarr keeps it, observed `rows`).
-fn read(map: &CategoryMap, resp: &Response, clock: &Clock<'_>, requested: &[u32], freeleech_only: bool, base: &str) -> Result<Releases, SearchError> {
+fn read(map: &CategoryMap, resp: &Response, clock: &Clock<'_>, requested: &[u32], freeleech_only: bool, base: &str) -> Result<Outcome, SearchError> {
     let ct = resp.header("content-type").unwrap_or("");
     if ct.split(';').next().is_none_or(|m| !m.trim().eq_ignore_ascii_case("application/json")) {
         return Err(SearchError::Response(format!("the site answered {ct:?}, not JSON")));
@@ -521,7 +521,7 @@ fn read(map: &CategoryMap, resp: &Response, clock: &Clock<'_>, requested: &[u32]
     // `total-null`, `movies-null`).
     let films = match &page.movies {
         Some(List::Items(f)) if text(&page.f, TOTAL).is_some_and(|t| !t.trim().is_empty() && t != "0") => f,
-        _ => return Ok(Releases::default()),
+        _ => return Ok(Outcome::default()),
     };
     let mut releases = Releases::default();
     let torrents = films.iter().map(|f| match f {
@@ -534,9 +534,14 @@ fn read(map: &CategoryMap, resp: &Response, clock: &Clock<'_>, requested: &[u32]
     // One release whose texts are written in place for each torrent, its buffers kept (the
     // values are copied into `releases`); the film's values set once a film.
     let mut r = Release { minimum_ratio: Some(1.0), minimum_seed_time: Some(345_600), ..Release::default() };
+    // Each torrent read or left out (D-287); a film without its torrents left out as one.
+    let mut tally = Rows::default();
     for film in films {
         let Obj::Is(f) = film else { unreachable!("checked") };
-        let Some(List::Items(torrents)) = &f.torrents else { return Err(SearchError::Row("a film without its torrents".into())) };
+        let Some(List::Items(torrents)) = &f.torrents else {
+            tally.count::<()>(Err(SearchError::Row("a film without its torrents".into())))?;
+            continue;
+        };
         r.categories.clear();
         if let Some(c) = text(&f.f, CATEGORY) {
             map.add_release_categories(c, &mut r.categories, 0);
@@ -562,76 +567,83 @@ fn read(map: &CategoryMap, resp: &Response, clock: &Clock<'_>, requested: &[u32]
         for t in torrents {
             let Obj::Is(t) = t else { unreachable!("checked") };
             let t = &t.f;
-            // Read as Prowlarr reads it: the freeleech filter first, then each value in turn
-            // (a value that cannot be read fails the search).
-            let (dvf, uvf) = match text(t, FREELEECH) {
-                Some(k) if eq_upper(k, "FREELEECH") => (0.0, 1.0),
-                Some(k) if eq_upper(k, "NEUTRAL LEECH") => (0.0, 0.0),
-                Some(k) if eq_upper(k, "HALF LEECH") => (0.5, 1.0),
-                _ => (1.0, 1.0),
-            };
-            if freeleech_only && dvf != 0.0 {
-                continue;
-            }
-            let id = match t[ID] {
-                Some(Field::Int(n)) => n,
-                _ => return Err(SearchError::Row("a torrent without its id".into())),
-            };
-            let flag = |i: usize| matches!(t[i], Some(Field::Bool(true)));
-            let year = parse_int(&f.f, FILM_FIELDS, YEAR)?;
-            let group = text(&f.f, GROUP).ok_or_else(|| SearchError::Row("a film without its group id".into()))?;
-            let size = parse_int(t, TORRENT_FIELDS, SIZE)?;
-            let grabs = parse_int(t, TORRENT_FIELDS, SNATCHED)?;
-            let seeders = parse_int(t, TORRENT_FIELDS, SEEDERS)?;
-            let leechers = parse_int(t, TORRENT_FIELDS, LEECHERS)?;
-            let published = upload_time(text(t, UPLOAD), clock)?;
-            let imdb = match text(&f.f, IMDB).map(str::trim).filter(|i| !i.is_empty()) {
-                Some(i) => Some(i.strip_prefix('+').unwrap_or(i).parse::<i64>().map_err(|_| SearchError::Row(format!("`ImdbId` is not a whole number: {i:?}")))?),
-                None => None,
-            };
-            // Dropped (observed `release-null`, `release-blank`, `rows`): a torrent without a
-            // title, or of a film whose category is none of the tracker's.
-            let title = text(t, NAME).unwrap_or("");
-            if title.trim().is_empty() || !dredgr_engine::categories::wanted(&r.categories, requested) {
-                continue;
-            }
-            let mut tags = 0;
-            for (on, bit) in [(flag(GOLDEN), tags::GOLDEN), (flag(CHECKED), tags::APPROVED), (flag(SCENE), tags::SCENE)] {
-                if on {
-                    tags |= bit;
+            // The torrent written into `r`, and its peers; none when it is dropped.
+            let read = (|| -> Result<Option<Option<u64>>, SearchError> {
+                // Read as Prowlarr reads it: the freeleech filter first, then each value in turn
+                // (a value that cannot be read fails the torrent; Prowlarr: the search).
+                let (dvf, uvf) = match text(t, FREELEECH) {
+                    Some(k) if eq_upper(k, "FREELEECH") => (0.0, 1.0),
+                    Some(k) if eq_upper(k, "NEUTRAL LEECH") => (0.0, 0.0),
+                    Some(k) if eq_upper(k, "HALF LEECH") => (0.5, 1.0),
+                    _ => (1.0, 1.0),
+                };
+                if freeleech_only && dvf != 0.0 {
+                    return Ok(None);
                 }
+                let id = match t[ID] {
+                    Some(Field::Int(n)) => n,
+                    _ => return Err(SearchError::Row("a torrent without its id".into())),
+                };
+                let flag = |i: usize| matches!(t[i], Some(Field::Bool(true)));
+                let year = parse_int(&f.f, FILM_FIELDS, YEAR)?;
+                let group = text(&f.f, GROUP).ok_or_else(|| SearchError::Row("a film without its group id".into()))?;
+                let size = parse_int(t, TORRENT_FIELDS, SIZE)?;
+                let grabs = parse_int(t, TORRENT_FIELDS, SNATCHED)?;
+                let seeders = parse_int(t, TORRENT_FIELDS, SEEDERS)?;
+                let leechers = parse_int(t, TORRENT_FIELDS, LEECHERS)?;
+                let published = upload_time(text(t, UPLOAD), clock)?;
+                let imdb = match text(&f.f, IMDB).map(str::trim).filter(|i| !i.is_empty()) {
+                    Some(i) => Some(i.strip_prefix('+').unwrap_or(i).parse::<i64>().map_err(|_| SearchError::Row(format!("`ImdbId` is not a whole number: {i:?}")))?),
+                    None => None,
+                };
+                // Dropped (observed `release-null`, `release-blank`, `rows`): a torrent without a
+                // title, or of a film whose category is none of the tracker's.
+                let title = text(t, NAME).unwrap_or("");
+                if title.trim().is_empty() || !dredgr_engine::categories::wanted(&r.categories, requested) {
+                    return Ok(None);
+                }
+                let mut tags = 0;
+                for (on, bit) in [(flag(GOLDEN), tags::GOLDEN), (flag(CHECKED), tags::APPROVED), (flag(SCENE), tags::SCENE)] {
+                    if on {
+                        tags |= bit;
+                    }
+                }
+                let count = |n: i64| u64::try_from(n).ok();
+                r.title.clear();
+                r.title.push_str(title);
+                write(&mut r.guid, |g| {
+                    let _ = write!(g, "PassThePopcorn-{id}");
+                });
+                write(&mut r.details, |d| {
+                    let _ = write!(d, "{base}torrents.php?id={group}&torrentid={id}");
+                });
+                write(&mut r.download, |d| {
+                    let _ = write!(d, "{base}torrents.php?action=download&id={id}");
+                });
+                r.size = Some(size);
+                r.grabs = count(grabs);
+                r.seeders = count(seeders);
+                r.leechers = count(leechers);
+                r.published = published;
+                r.download_volume_factor = Some(dvf);
+                r.upload_volume_factor = Some(uvf);
+                r.imdb = imdb.and_then(|n| u64::try_from(n).ok()).filter(|&n| n > 0);
+                r.year = u32::try_from(year).ok();
+                r.tags = tags;
+                Ok(Some(count(leechers.saturating_add(seeders))))
+            })();
+            if let Some(Some(peers)) = tally.count(read)? {
+                releases.push_with_peers(&r, peers);
             }
-            let count = |n: i64| u64::try_from(n).ok();
-            r.title.clear();
-            r.title.push_str(title);
-            write(&mut r.guid, |g| {
-                let _ = write!(g, "PassThePopcorn-{id}");
-            });
-            write(&mut r.details, |d| {
-                let _ = write!(d, "{base}torrents.php?id={group}&torrentid={id}");
-            });
-            write(&mut r.download, |d| {
-                let _ = write!(d, "{base}torrents.php?action=download&id={id}");
-            });
-            r.size = Some(size);
-            r.grabs = count(grabs);
-            r.seeders = count(seeders);
-            r.leechers = count(leechers);
-            r.published = published;
-            r.download_volume_factor = Some(dvf);
-            r.upload_volume_factor = Some(uvf);
-            r.imdb = imdb.and_then(|n| u64::try_from(n).ok()).filter(|&n| n > 0);
-            r.year = u32::try_from(year).ok();
-            r.tags = tags;
-            releases.push_with_peers(&r, count(leechers.saturating_add(seeders)));
         }
     }
-    Ok(releases)
+    tally.end(releases)
 }
 
 #[cfg(test)]
 mod tests {
     use dredgr_engine::date::{Clock, Timestamp, UTC};
+    use dredgr_engine::search::Unread;
 
     use super::*;
 
@@ -657,7 +669,7 @@ mod tests {
 
     fn read_page(t: &Ptp, resp: &Response, requested: &[u32]) -> Result<Vec<(String, u16)>, SearchError> {
         let clock = Clock { now: Timestamp(0), zone: &UTC };
-        read(&t.caps.map, resp, &clock, requested, t.freeleech, &t.base).map(|r| r.iter().map(|r| (r.title().to_string(), r.tags)).collect())
+        read(&t.caps.map, resp, &clock, requested, t.freeleech, &t.base).map(|r| r.releases.iter().map(|r| (r.title().to_string(), r.tags)).collect())
     }
 
     /// The query (observed, `native/ptp.json` `modes-*`, `paging`): the fixed parameters, the
@@ -728,7 +740,7 @@ mod tests {
         }
         let twice = page(&[torrent(1, r#","Id":"x","Id":4"#)], r#","Year":2006,"Year":"2007""#);
         let got = read(&t.caps.map, &json(200, "application/json", &twice), &Clock { now: Timestamp(0), zone: &UTC }, &[], false, &t.base).expect("the last values count");
-        assert_eq!((got.iter().next().map(|r| (r.guid().map(str::to_string), r.year))), Some((Some("PassThePopcorn-4".to_string()), Some(2007))));
+        assert_eq!((got.releases.iter().next().map(|r| (r.guid().map(str::to_string), r.year))), Some((Some("PassThePopcorn-4".to_string()), Some(2007))));
         let bad_utf8 = [br#"{"TotalResults":"1","x":""#.as_slice(), b"\xff\"}"].concat();
         let want = value_error(&bad_utf8);
         let resp = Response { status: 200, headers: vec![("content-type".into(), "application/json".into())], body: bad_utf8 };
@@ -776,5 +788,19 @@ mod tests {
         assert!(matches!(run(vec![json(403, "text/html", "")]), (Err(SearchError::RequestLimit(403)), 1)));
         assert!(matches!(run(vec![json(429, "text/html", "slow down")]), (Err(SearchError::RequestLimit(429)), 1)));
         assert!(matches!(run(vec![json(429, "text/html", "We are not a TV indexer.")]), (Err(SearchError::Response(_)), 1)));
+    }
+
+    /// A torrent that cannot be read is left out, a film without its torrents as one; an answer
+    /// of only such torrents fails with the first one's error (D-287).
+    #[test]
+    fn a_torrent_that_cannot_be_read_is_left_out() {
+        let t = ptp(false, false);
+        let clock = Clock { now: Timestamp(0), zone: &UTC };
+        let film = |torrents: &str| format!(r#"{{"GroupId":"9","CategoryId":"1","Year":"2006","ImdbId":"0468492","Tags":[],"Torrents":{torrents}}}"#);
+        let answer = |films: &[String]| read(&t.caps.map, &json(200, "application/json", &format!(r#"{{"TotalResults":"9","Movies":[{}]}}"#, films.join(","))), &clock, &[], false, &t.base);
+        let got = answer(&[film("null"), film(&format!("[{},{}]", torrent(1, r#","UploadTime":"yesterday""#), torrent(2, "")))]).expect("read");
+        assert_eq!(got.releases.iter().map(|r| r.title().to_string()).collect::<Vec<_>>(), ["R2"]);
+        assert_eq!(got.unread, Some(Unread { rows: 2, first: "row 0: a film without its torrents".into() }));
+        assert!(matches!(answer(&[film(&format!("[{}]", torrent(1, r#","UploadTime":"yesterday""#)))]), Err(SearchError::Row(m)) if m.contains("yesterday")));
     }
 }

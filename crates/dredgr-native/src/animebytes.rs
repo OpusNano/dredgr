@@ -29,12 +29,12 @@ use dredgr_engine::filter::html_decode;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::{Regex, Replacement};
 use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step, Unread};
 use serde::de::{self, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::iptorrents::MAX_REDIRECTS;
 use crate::strict::{Strict, key};
-use crate::{Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username", required: true, default: "" },
@@ -68,7 +68,7 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "2.7.0.5723",
-    declared: &["native-force-save", "native-add-empty", "animebytes-out-of-range"],
+    declared: &["native-force-save", "native-add-empty", "rows-left-out", "animebytes-out-of-range"],
     pages: false,
     lengths: &[("passkey", &[32, 48, 56])],
 };
@@ -248,7 +248,7 @@ impl AnimeBytes {
         let kept = key.as_deref().and_then(|k| kept(k, now));
         let state = if url.is_none() || kept.is_some() { State::Done } else { State::Ask };
         let rss = is_rss(query);
-        let result = kept.map(|r| Ok(finish(&r, rss, now, &query.categories)));
+        let result = kept.map(|r| Ok(r.outcome(rss, now, &query.categories)));
         SearchRun { t: self, url, key, state, hops: 0, result, categories: query.categories.clone(), rss, now }
     }
 }
@@ -299,17 +299,30 @@ struct Item {
     peers: u64,
 }
 
+/// An answer's items and the torrents it left out (D-287), kept together.
+struct Read {
+    items: Vec<Item>,
+    unread: Option<Unread>,
+}
+
+impl Read {
+    /// The search's outcome from this answer ([`finish`]).
+    fn outcome(&self, rss: bool, now: i64, requested: &[u32]) -> Outcome {
+        Outcome { releases: finish(&self.items, rss, now, requested), grabbed: None, unread: self.unread.clone() }
+    }
+}
+
 struct Kept {
     key: String,
     until: i64,
-    items: Arc<Vec<Item>>,
+    items: Arc<Read>,
 }
 
 /// Every indexer's kept answers, as Prowlarr keeps them per implementation.
 static KEPT: Mutex<Vec<Kept>> = Mutex::new(Vec::new());
 
 /// The kept answer under `key`, if still fresh; the stale ones dropped.
-fn kept(key: &str, now: i64) -> Option<Arc<Vec<Item>>> {
+fn kept(key: &str, now: i64) -> Option<Arc<Read>> {
     let mut all = KEPT.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     all.retain(|k| k.until > now);
     all.iter().find(|k| k.key == key).map(|k| Arc::clone(&k.items))
@@ -321,7 +334,7 @@ pub fn forget_kept() {
     KEPT.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clear();
 }
 
-fn keep(key: String, now: i64, items: Arc<Vec<Item>>) {
+fn keep(key: String, now: i64, items: Arc<Read>) {
     let mut all = KEPT.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     all.retain(|k| k.until > now && k.key != key);
     if all.len() >= KEEP_MAX {
@@ -371,7 +384,7 @@ pub struct SearchRun<'a> {
     key: Option<String>,
     state: State,
     hops: u32,
-    result: Option<Result<Releases, SearchError>>,
+    result: Option<Result<Outcome, SearchError>>,
     categories: Vec<u32>,
     rss: bool,
     now: i64,
@@ -385,7 +398,7 @@ impl SearchRun<'_> {
                 let headers = vec![("Accept".into(), "application/json".into())];
                 Step::Request(Request { method: Method::Get, url: self.url.clone().unwrap_or_default(), headers, body: None })
             }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Releases::default())).map(|releases| Outcome { releases, grabbed: None, unread: None })),
+            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::Wait => panic!("AnimeBytes: stepped while an answer is owed"),
         }
     }
@@ -402,12 +415,12 @@ impl SearchRun<'_> {
             return;
         }
         self.result = Some(match resp.status {
-            200 => read(self.t, &resp).map(|items| {
-                let items = Arc::new(items);
+            200 => read(self.t, &resp).map(|read| {
+                let read = Arc::new(read);
                 if let Some(key) = self.key.take() {
-                    keep(key, self.now, Arc::clone(&items));
+                    keep(key, self.now, Arc::clone(&read));
                 }
-                finish(&items, self.rss, self.now, &self.categories)
+                read.outcome(self.rss, self.now, &self.categories)
             }),
             s => Err(SearchError::Status(s)),
         });
@@ -423,7 +436,7 @@ impl SearchRun<'_> {
 /// `no-type`), the body is System.Text.Json's ([`Answer`]: `bom`, `trailing`, `array`, `null`
 /// fail), an `Error` that is not blank fails it (`error-200`, `error-200-case`), `Matches` 0 or
 /// missing is none (`matches-0`, `matches-missing`), `Groups` must then be a list.
-fn read(t: &AnimeBytes, resp: &Response) -> Result<Vec<Item>, SearchError> {
+fn read(t: &AnimeBytes, resp: &Response) -> Result<Read, SearchError> {
     let content_type = resp.header("content-type").unwrap_or("");
     if !content_type.contains("application/json") {
         return Err(SearchError::Response(format!("Unexpected response header {content_type} from indexer request, expected application/json")));
@@ -433,16 +446,18 @@ fn read(t: &AnimeBytes, resp: &Response) -> Result<Vec<Item>, SearchError> {
         return Err(SearchError::Response(format!("Unexpected response from indexer request: {error}")));
     }
     if answer.matches == 0 {
-        return Ok(Vec::new());
+        return Ok(Read { items: Vec::new(), unread: None });
     }
     let groups = answer.groups.ok_or_else(|| SearchError::Response("`Groups` is null".into()))?;
     let mut items = Vec::new();
+    let mut rows = Rows::default();
     for g in &groups {
-        group_items(t, g, &mut items)?;
+        group_items(t, g, &mut items, &mut rows)?;
     }
+    let unread = rows.finish()?;
     // Newest first, a stable sort (two torrents of one date keep the site's order).
     items.sort_by_key(|i| std::cmp::Reverse(i.release.published.0));
-    Ok(items)
+    Ok(Read { items, unread })
 }
 
 /// Text compared as .NET's `OrdinalIgnoreCase` compares it: each character upper-cased alone.
@@ -461,8 +476,10 @@ fn contains_ignore_case(text: &str, part: &str) -> bool {
     text.to_lowercase().contains(&part.to_lowercase())
 }
 
-/// The releases of one group (Prowlarr's parser, in its order: each failure where it fails).
-fn group_items(t: &AnimeBytes, g: &Group, items: &mut Vec<Item>) -> Result<(), SearchError> {
+/// The releases of one group (Prowlarr's parser, in its order: each failure where it fails,
+/// there failing the search, here leaving the torrent out, D-287; a group without its torrents
+/// left out as one).
+fn group_items(t: &AnimeBytes, g: &Group, items: &mut Vec<Item>, rows: &mut Rows) -> Result<(), SearchError> {
     let category = g.category.as_deref().unwrap_or("");
     let group_name = g.group_name.as_deref().unwrap_or("");
     // The series name as given, else the full name decoded (`series-null`, `series-entities`).
@@ -471,7 +488,7 @@ fn group_items(t: &AnimeBytes, g: &Group, items: &mut Vec<Item>) -> Result<(), S
         None => g.full_name.as_deref().map(html_decode),
     };
     // The titles, once each in any case (`rows`: `some show` with `Some Show`); none for a
-    // missing main title, which fails the search where it is used.
+    // missing main title, which fails the torrent (Prowlarr: the search) where it is used.
     let mut titles: Vec<Option<String>> = vec![main];
     let add = |titles: &mut Vec<Option<String>>, x: &str| {
         if !titles.iter().any(|t| t.as_deref().is_some_and(|t| eq_ignore_case(t, x))) {
@@ -502,146 +519,157 @@ fn group_items(t: &AnimeBytes, g: &Group, items: &mut Vec<Item>) -> Result<(), S
     // Kept from one torrent to the next of the group when none of the rules below matches
     // (observed `rows`: the Mac torrent of a game takes the PSP torrent's categories).
     let mut categories: Option<Vec<u32>> = None;
-    let torrents = g.torrents.as_ref().ok_or_else(|| SearchError::Row("a group's `Torrents` is null".into()))?;
+    let Some(torrents) = g.torrents.as_ref() else {
+        rows.count::<()>(Err(SearchError::Row("a group's `Torrents` is null".into())))?;
+        return Ok(());
+    };
     for tor in torrents {
-        if t.freeleech_only && tor.down != 0.0 {
-            continue;
-        }
-        let published = upload_time(tor.upload.as_deref())?;
-        let details = format!("{}torrent/{}/group", t.base, tor.id);
-        let decoded = html_decode(tor.property.as_deref().ok_or_else(|| SearchError::Row("a torrent's `Property` is null".into()))?);
-        let mut props: Vec<String> = Vec::new();
-        for p in split_properties(&decoded) {
-            if !contains_ignore_case(p, "Freeleech") && !props.iter().any(|x| x == p) {
-                props.push(p.to_string());
+        let from = items.len();
+        // The torrent's items added to `items`.
+        let read = (|| -> Result<(), SearchError> {
+            if t.freeleech_only && tor.down != 0.0 {
+                return Ok(());
             }
-        }
-        if props.iter().any(|p| p.starts_with("M2TS")) && !props.iter().any(|p| p == "BR-DISK") {
-            props.push("BR-DISK".into());
-        }
-        let disc = props.iter().any(|p| p == "RAW" || p.starts_with("M2TS") || p.starts_with("ISO"));
-        if t.exclude_raw && disc {
-            continue;
-        }
-        // Whether a file is a remux, asked as soon as there is a property, as Prowlarr asks
-        // (a null list, or a file without a name before a remux, fails the search:
-        // `files-null`, `files-name-null`).
-        let remux = !props.is_empty() && files_any(tor, |n| contains_ignore_case(n, "Remux"))?;
-        let mut mapped: Vec<String> = Vec::with_capacity(props.len());
-        for p in &props {
-            let mut p = if disc { disc_codec(p) } else { p.clone() };
-            if remux && ["1080i", "1080p", "2160p", "4K"].iter().any(|r| eq_ignore_case(r, &p)) {
-                p.push_str(" Remux");
+            let published = upload_time(tor.upload.as_deref())?;
+            let details = format!("{}torrent/{}/group", t.base, tor.id);
+            let decoded = html_decode(tor.property.as_deref().ok_or_else(|| SearchError::Row("a torrent's `Property` is null".into()))?);
+            let mut props: Vec<String> = Vec::new();
+            for p in split_properties(&decoded) {
+                if !contains_ignore_case(p, "Freeleech") && !props.iter().any(|x| x == p) {
+                    props.push(p.to_string());
+                }
             }
-            if !mapped.contains(&p) {
-                mapped.push(p);
+            if props.iter().any(|p| p.starts_with("M2TS")) && !props.iter().any(|p| p == "BR-DISK") {
+                props.push("BR-DISK".into());
             }
-        }
-        let props = mapped;
-        let (mut season, mut episode): (Option<i32>, Option<i32>) = (None, None);
-        let mut info = if t.sonarr && category == "Anime" { "S01".to_string() } else { String::new() };
-        if let Some(edition) = tor.edition.as_deref().filter(|e| !e.trim().is_empty()) {
-            info = html_decode(edition);
-            if t.sonarr
-                && let Some(n) = first_number(&info, "Season")
+            let disc = props.iter().any(|p| p == "RAW" || p.starts_with("M2TS") || p.starts_with("ISO"));
+            if t.exclude_raw && disc {
+                return Ok(());
+            }
+            // Whether a file is a remux, asked as soon as there is a property, as Prowlarr asks
+            // (a null list, or a file without a name before a remux, fails the torrent, Prowlarr
+            // the search: `files-null`, `files-name-null`).
+            let remux = !props.is_empty() && files_any(tor, |n| contains_ignore_case(n, "Remux"))?;
+            let mut mapped: Vec<String> = Vec::with_capacity(props.len());
+            for p in &props {
+                let mut p = if disc { disc_codec(p) } else { p.clone() };
+                if remux && ["1080i", "1080p", "2160p", "4K"].iter().any(|r| eq_ignore_case(r, &p)) {
+                    p.push_str(" Remux");
+                }
+                if !mapped.contains(&p) {
+                    mapped.push(p);
+                }
+            }
+            let props = mapped;
+            let (mut season, mut episode): (Option<i32>, Option<i32>) = (None, None);
+            let mut info = if t.sonarr && category == "Anime" { "S01".to_string() } else { String::new() };
+            if let Some(edition) = tor.edition.as_deref().filter(|e| !e.trim().is_empty()) {
+                info = html_decode(edition);
+                if t.sonarr
+                    && let Some(n) = first_number(&info, "Season")
+                {
+                    season = Some(coerce_int(n)?);
+                }
+                if let Some(n) = first_number(&info, "Episode") {
+                    episode = Some(coerce_int(n)?);
+                }
+            }
+            if t.sonarr && category == "Anime" && season.is_none() {
+                season = season_of_titles(&titles)?;
+            }
+            if let Some(e) = episode.filter(|&e| e > 0)
+                && season.is_none()
             {
-                season = Some(coerce_int(n)?);
-            }
-            if let Some(n) = first_number(&info, "Episode") {
-                episode = Some(coerce_int(n)?);
-            }
-        }
-        if t.sonarr && category == "Anime" && season.is_none() {
-            season = season_of_titles(&titles)?;
-        }
-        if let Some(e) = episode.filter(|&e| e > 0)
-            && season.is_none()
-        {
-            info = format!(" - {e:02}");
-        } else if let Some(s) = season.filter(|&s| s > 0)
-            && t.sonarr
-        {
-            info = format!("S{s:02}");
-            if let Some(e) = episode.filter(|&e| e > 0) {
-                info.push_str(&format!("E{e:02} - {e:02}"));
-            }
-        }
-        let info = info.trim().to_string();
-        if matches!(group_name, "TV Special" | "DVD Special" | "BD Special") {
-            continue;
-        }
-        if let Some(c) = categories_of(category, group_name, &props) {
-            categories = Some(c);
-        }
-        let release_group = match props.iter().rev().find(|p| ["Softsubs", "Hardsubs", "RAW", "Translated"].iter().any(|s| starts_with_ignore_case(p, s)) && p.contains('(') && p.contains(')')) {
-            Some(p) => {
-                let (open, close) = (p.find('(').unwrap_or(0), p.find(')').unwrap_or(0));
-                if close <= open {
-                    return Err(SearchError::Row(format!("a release group in {p:?} that .NET cannot cut out")));
-                }
-                format!("[{}] ", &p[open + 1..close])
-            }
-            None => String::new(),
-        };
-        let info_string: String = props.iter().map(|p| format!("[{p}]")).collect();
-        let link = |tor: &Torrent| -> Result<String, SearchError> {
-            let l = tor.link.as_deref().ok_or_else(|| SearchError::Row("a torrent's `Link` is null".into()))?;
-            if !is_absolute(l) {
-                return Err(SearchError::Row(format!("a torrent's `Link` {l:?} is not absolute")));
-            }
-            Ok(l.to_string())
-        };
-        let release = |title: String, guid: String, download: String| Release {
-            title,
-            guid: Some(guid),
-            details: Some(details.clone()),
-            download: Some(download),
-            categories: categories.clone().unwrap_or_default(),
-            size: Some(tor.size),
-            files: Some(u64::try_from(tor.file_count).unwrap_or(0)),
-            grabs: Some(u64::try_from(tor.snatched).unwrap_or(0)),
-            // A count below 0 is 0 (EXPLAINED `animebytes-out-of-range`: Prowlarr writes it).
-            seeders: Some(u64::try_from(tor.seeders).unwrap_or(0)),
-            published,
-            download_volume_factor: Some(tor.down),
-            upload_volume_factor: Some(tor.up),
-            minimum_ratio: Some(1.0),
-            minimum_seed_time: Some(seed_time(tor.size)),
-            year: year.filter(|&y| y > 0).and_then(|y| u32::try_from(y).ok()),
-            description: description.clone(),
-            ..Release::default()
-        };
-        // The sum as given, also beyond 2^31 (EXPLAINED `animebytes-out-of-range`: Prowlarr's
-        // wraps).
-        let peers = u64::try_from(i64::from(tor.seeders) + i64::from(tor.leechers)).unwrap_or(0);
-        let valid = categories.as_ref().is_some_and(|c| !c.is_empty());
-        if t.filenames {
-            let files = tor.files.as_ref().ok_or_else(|| SearchError::Row("a torrent's `FileList` is null".into()))?;
-            let kept: Vec<&Option<String>> = if files.len() > 1 { files.iter().filter(|f| !f.as_deref().is_some_and(excluded_extension)).collect() } else { files.iter().collect() };
-            if let [only] = kept[..] {
-                let name = only.as_deref().ok_or_else(|| SearchError::Row("a file without its name".into()))?;
-                let guid = format!("{details}?nh={}", name_digest(name));
-                let download = link(tor)?;
-                if valid && !name.trim().is_empty() {
-                    items.push(Item { release: release(name.to_string(), guid, download), peers });
+                info = format!(" - {e:02}");
+            } else if let Some(s) = season.filter(|&s| s > 0)
+                && t.sonarr
+            {
+                info = format!("S{s:02}");
+                if let Some(e) = episode.filter(|&e| e > 0) {
+                    info.push_str(&format!("E{e:02} - {e:02}"));
                 }
             }
-        }
-        let year_in_title = year.is_some_and(|y| y > 0) && files_any(tor, |n| n.contains(&year_text))?;
-        for title in &titles {
-            let title = title.as_deref().ok_or_else(|| SearchError::Row("a group without its name".into()))?;
-            let text = if matches!(group_name, "Movie" | "Live Action Movie") {
-                format!("{release_group}{title} {year_text} {info_string}")
-            } else {
-                let y = if year_in_title { format!(" {year_text}") } else { String::new() };
-                format!("{release_group}{title}{y} {info} {info_string}")
+            let info = info.trim().to_string();
+            if matches!(group_name, "TV Special" | "DVD Special" | "BD Special") {
+                return Ok(());
+            }
+            if let Some(c) = categories_of(category, group_name, &props) {
+                categories = Some(c);
+            }
+            let release_group = match props.iter().rev().find(|p| ["Softsubs", "Hardsubs", "RAW", "Translated"].iter().any(|s| starts_with_ignore_case(p, s)) && p.contains('(') && p.contains(')')) {
+                Some(p) => {
+                    let (open, close) = (p.find('(').unwrap_or(0), p.find(')').unwrap_or(0));
+                    if close <= open {
+                        return Err(SearchError::Row(format!("a release group in {p:?} that .NET cannot cut out")));
+                    }
+                    format!("[{}] ", &p[open + 1..close])
+                }
+                None => String::new(),
             };
-            let guid = format!("{details}?nh={}", name_digest(title));
-            let download = link(tor)?;
-            let text = text.trim();
-            if valid && !text.is_empty() {
-                items.push(Item { release: release(text.to_string(), guid, download), peers });
+            let info_string: String = props.iter().map(|p| format!("[{p}]")).collect();
+            let link = |tor: &Torrent| -> Result<String, SearchError> {
+                let l = tor.link.as_deref().ok_or_else(|| SearchError::Row("a torrent's `Link` is null".into()))?;
+                if !is_absolute(l) {
+                    return Err(SearchError::Row(format!("a torrent's `Link` {l:?} is not absolute")));
+                }
+                Ok(l.to_string())
+            };
+            let release = |title: String, guid: String, download: String| Release {
+                title,
+                guid: Some(guid),
+                details: Some(details.clone()),
+                download: Some(download),
+                categories: categories.clone().unwrap_or_default(),
+                size: Some(tor.size),
+                files: Some(u64::try_from(tor.file_count).unwrap_or(0)),
+                grabs: Some(u64::try_from(tor.snatched).unwrap_or(0)),
+                // A count below 0 is 0 (EXPLAINED `animebytes-out-of-range`: Prowlarr writes it).
+                seeders: Some(u64::try_from(tor.seeders).unwrap_or(0)),
+                published,
+                download_volume_factor: Some(tor.down),
+                upload_volume_factor: Some(tor.up),
+                minimum_ratio: Some(1.0),
+                minimum_seed_time: Some(seed_time(tor.size)),
+                year: year.filter(|&y| y > 0).and_then(|y| u32::try_from(y).ok()),
+                description: description.clone(),
+                ..Release::default()
+            };
+            // The sum as given, also beyond 2^31 (EXPLAINED `animebytes-out-of-range`: Prowlarr's
+            // wraps).
+            let peers = u64::try_from(i64::from(tor.seeders) + i64::from(tor.leechers)).unwrap_or(0);
+            let valid = categories.as_ref().is_some_and(|c| !c.is_empty());
+            if t.filenames {
+                let files = tor.files.as_ref().ok_or_else(|| SearchError::Row("a torrent's `FileList` is null".into()))?;
+                let kept: Vec<&Option<String>> = if files.len() > 1 { files.iter().filter(|f| !f.as_deref().is_some_and(excluded_extension)).collect() } else { files.iter().collect() };
+                if let [only] = kept[..] {
+                    let name = only.as_deref().ok_or_else(|| SearchError::Row("a file without its name".into()))?;
+                    let guid = format!("{details}?nh={}", name_digest(name));
+                    let download = link(tor)?;
+                    if valid && !name.trim().is_empty() {
+                        items.push(Item { release: release(name.to_string(), guid, download), peers });
+                    }
+                }
             }
+            let year_in_title = year.is_some_and(|y| y > 0) && files_any(tor, |n| n.contains(&year_text))?;
+            for title in &titles {
+                let title = title.as_deref().ok_or_else(|| SearchError::Row("a group without its name".into()))?;
+                let text = if matches!(group_name, "Movie" | "Live Action Movie") {
+                    format!("{release_group}{title} {year_text} {info_string}")
+                } else {
+                    let y = if year_in_title { format!(" {year_text}") } else { String::new() };
+                    format!("{release_group}{title}{y} {info} {info_string}")
+                };
+                let guid = format!("{details}?nh={}", name_digest(title));
+                let download = link(tor)?;
+                let text = text.trim();
+                if valid && !text.is_empty() {
+                    items.push(Item { release: release(text.to_string(), guid, download), peers });
+                }
+            }
+            Ok(())
+        })();
+        if rows.count(read)?.is_none() {
+            items.truncate(from);
         }
     }
     Ok(())
@@ -733,7 +761,7 @@ fn starts_with_ignore_case(text: &str, prefix: &str) -> bool {
 }
 
 /// Whether any of a torrent's files' names passes `f`, asked in order as .NET's `Any` asks: a
-/// null list, or a name that is null before one passes, fails the search.
+/// null list, or a name that is null before one passes, fails the torrent (Prowlarr: the search).
 fn files_any(tor: &Torrent, f: impl Fn(&str) -> bool) -> Result<bool, SearchError> {
     let files = tor.files.as_ref().ok_or_else(|| SearchError::Row("a torrent's `FileList` is null".into()))?;
     for name in files {
@@ -766,7 +794,7 @@ fn first_number<'t>(text: &'t str, word: &str) -> Option<&'t str> {
     re.captures(text).ok()??.get(1)
 }
 
-/// A number as Prowlarr coerces one: beyond 32 bits it fails the search
+/// A number as Prowlarr coerces one: beyond 32 bits it fails the torrent (Prowlarr: the search)
 /// (`edition-season-big`).
 fn coerce_int(digits: &str) -> Result<i32, SearchError> {
     let ascii: String = digits.chars().map(|c| c.to_digit(10).and_then(|d| char::from_digit(d, 10)).unwrap_or(c)).collect();
@@ -806,7 +834,7 @@ fn seed_time(size: i64) -> u64 {
 }
 
 /// Whether a link is absolute as .NET's `Uri` takes one: a scheme first (`link-relative`
-/// fails the search).
+/// fails the torrent; Prowlarr: the search).
 fn is_absolute(link: &str) -> bool {
     let Some((scheme, _)) = link.split_once(':') else { return false };
     let mut chars = scheme.chars();
@@ -814,7 +842,7 @@ fn is_absolute(link: &str) -> bool {
 }
 
 /// An upload time as Prowlarr reads it: exactly `yyyy-MM-dd HH:mm:ss`, in UTC (`upload-*`: a `T`,
-/// no seconds, a space before it, a zone fail the search).
+/// no seconds, a space before it, a zone fail the torrent; Prowlarr: the search).
 fn upload_time(text: Option<&str>) -> Result<Timestamp, SearchError> {
     let text = text.ok_or_else(|| SearchError::Row("a torrent's `UploadTime` is null".into()))?;
     let fail = || SearchError::Row(format!("a torrent's `UploadTime` {text:?} is not yyyy-MM-dd HH:mm:ss"));
@@ -1149,5 +1177,38 @@ mod tests {
         assert_eq!(seed_time(8_589_935_593), 403_200);
         assert_eq!(seed_time(-5_368_709_120), 169_200);
         assert_eq!(seed_time(0), 259_200);
+    }
+
+    /// A torrent that cannot be read is left out with the items it gave before it failed, a group
+    /// without its torrents as one; the count is kept with the answer, so a search answered from
+    /// it says so too; an answer of only such torrents fails with the first one's error (D-287).
+    #[test]
+    fn a_torrent_that_cannot_be_read_is_left_out() {
+        // Without the season read from the titles, a nameless group fails at its title, after
+        // its single file's item.
+        let t = ab(&[("enableSonarrCompatibility", "false")]);
+        let torrent = |id: u32, extra: &str| format!(r#"{{"ID":{id},"RawDownMultiplier":1,"RawUpMultiplier":1,"Link":"https://animebytes.tv/torrent/{id}/download/k","Property":"Blu-ray | MKV | h264 | 1080p","Snatched":1,"Seeders":2,"Leechers":3,"Size":10,"FileCount":1,"FileList":[{{"filename":"Show {id}.mkv","size":10}}],"UploadTime":"2026-11-10 12:34:56"{extra}}}"#);
+        let group = |name: &str, torrents: &str| format!(r#"{{"ID":1,"CategoryName":"Anime","GroupName":"TV Series","SeriesName":{name},"FullName":null,"Year":2020,"Torrents":{torrents}}}"#);
+        let answer = |groups: &[String]| Response { status: 200, headers: vec![("content-type".into(), "application/json".into())], body: format!(r#"{{"Matches":{},"Groups":[{}]}}"#, groups.len(), groups.join(",")).into_bytes() };
+        let torrents_of = |r: &Read| r.items.iter().map(|i| i.release.guid.as_deref().and_then(|g| g.split('/').nth(4)).unwrap_or("").to_string()).collect::<Vec<_>>();
+        // The nameless group's torrent gave its file's item before its title failed.
+        let good = group(r#""Show""#, &format!("[{},{}]", torrent(2, ""), torrent(3, r#","UploadTime":null"#)));
+        let read_ok = read(&t, &answer(&[group("null", &format!("[{}]", torrent(1, ""))), good.clone()])).expect("read");
+        assert_eq!(torrents_of(&read_ok), ["2", "2"]);
+        assert_eq!(read_ok.unread, Some(Unread { rows: 2, first: "row 0: a group without its name".into() }));
+        let read_ok = read(&t, &answer(&[group(r#""Other""#, "null"), good])).expect("read");
+        assert_eq!((torrents_of(&read_ok).len(), read_ok.unread.map(|u| u.first)), (2, Some("row 0: a group's `Torrents` is null".into())));
+        assert!(matches!(read(&t, &answer(&[group("null", &format!("[{}]", torrent(1, "")))])), Err(SearchError::Row(m)) if m == "a group without its name"));
+
+        // Kept with the answer: the second search, answered from it, says so as well.
+        let q = Query { kind: SearchType::Search, q: Some("Left Out Kept".into()), ..Query::default() };
+        let clock = Clock { now: Timestamp(1_800_000_000), zone: &dredgr_engine::date::UTC };
+        let mut run = t.search(&q, clock);
+        assert!(matches!(run.step(), Step::Request(_)));
+        run.feed(answer(&[group("null", &format!("[{}]", torrent(1, ""))), group(r#""Show""#, &format!("[{}]", torrent(2, "")))]));
+        let Step::Done(Ok(first)) = run.step() else { panic!("read") };
+        let Step::Done(Ok(kept)) = t.search(&q, clock).step() else { panic!("kept") };
+        assert_eq!((first.releases.len(), first.unread.as_ref().map(|u| u.rows)), (2, Some(1)));
+        assert_eq!(kept, first);
     }
 }
