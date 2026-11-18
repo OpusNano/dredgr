@@ -1,0 +1,728 @@
+"""The GUI's screenshots and page checks (docs/GUI.md, "Verification each step", G0e, U-6).
+
+    tools/gui/shots.sh run [--only a,b] [--reuse] [--no-throttle]   # host wrapper: builds, namespace
+    RIG_NS=gui rig/in.sh ~/tools/pw/bin/python -I tools/gui/shots.py run [...]
+    python3 -I tools/gui/shots.py accept [--only a,b]               # current shots become the baseline
+
+Screens come from tools/gui/screens.json (see its "_doc"): each a path of the GUI, the data scenario
+it needs (tools/gui/fixture.py; "down" for dredgr stopped), a `ready` selector meaning "data on
+screen", optional setup `steps`, measured `interact` steps, allowed console lines and statuses, and
+budgets. Each screen is loaded in a fresh browser context per viewport (desktop 1440x900, mobile
+390x844 as a phone) and theme (prefers-color-scheme light and dark), through the dev server
+(tools/gui/serve.py, in-process) in front of the scenario's dredgr. Checked on every page (a
+failure fails the run):
+- console: no error or warning (but the screen's `allow_console` patterns); exception: no uncaught
+  one; csp: no violation; request-failed, status: no failed request, no status >= 400 (but
+  `allow_failed`, `allow_status`); external: nothing but the GUI's own origin;
+- openapi: every request to a dredgr route (serve.DREDGR_ROUTES, what the dev server passes to
+  dredgr) is a method and path of crates/dredgr-server/src/openapi.json: the feeds, the grabs and
+  /ping are not the GUI's; any other path is a GUI file (a missing one fails `status`);
+- viewport: laid out at the device's width (the viewport meta); overflow: no horizontal overflow;
+  cls: layout shift 0; rows: no list or table above 200 rows;
+- axe: no axe-core violation (WCAG 2.0 to 2.2 A and AA, best practice); focus: every element Tab
+  reaches shows a visible change when focused; ready: the `ready` selector appears in 10 s;
+- budgets: first-load (HTML, CSS, JS as sent, gzipped, before ready) <= 50 KB on every page; per
+  screen `budget`: `ready_ms` (unthrottled), `ready_ms_throttled` (4x CPU), `render_ms` (ready minus
+  the end of the `render_after` API answer); `interact` steps under 4x CPU: the longest event of an
+  interaction <= 100 ms (INP).
+Once per run: gui-size (every file of the GUI gzipped -9, summed) <= 120 KB; contrast: each
+`@contrast --fg on --bg <ratio>` line in a comment of a GUI stylesheet holds in light and dark.
+Flagged, not failed (the session looks): a pixel difference from the baseline screenshot, an ARIA
+snapshot differing from the baseline's. Shots, ARIA snapshots, diff images and report.json in
+.rig/gui/shots/current/, baselines in .rig/gui/shots/baseline/ (`accept`). Browser time is set to
+the scenario's fill time plus 10 min, so relative times read the same each run; UTC, en-US.
+
+Refuses `run` outside a rig namespace. tools/gui/shots_test.py proves each check fails on a planted
+fault and a clean page passes.
+"""
+
+import argparse
+import base64
+import datetime
+import difflib
+import gzip
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import urllib.parse
+
+sys.dont_write_bytecode = True  # no __pycache__ in tools/gui/: the loop needs a clean checkout
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import serve  # noqa: E402
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+SCREENS = ROOT / "tools/gui/screens.json"
+OUT = ROOT / ".rig/gui/shots"
+OPENAPI = ROOT / "crates/dredgr-server/src/openapi.json"
+STATE = ROOT / ".rig/gui"
+DREDGR = ("127.0.0.1", 9696)
+SCENARIOS = ("empty", "imported", "stress", "failing", "down")
+
+VIEWPORTS = {"desktop": {"viewport": {"width": 1440, "height": 900}},
+             "mobile": {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True}}
+THEMES = ("light", "dark")
+FIRST_LOAD = 50 * 1024
+WHOLE_GUI = 120 * 1024
+INP_MS = 100
+MAX_ROWS = 200
+READY_TIMEOUT = 10_000
+SHOT_MAX_HEIGHT = 6000
+TABS = 60
+AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
+
+# Installed before any page script: layout shifts, interaction events, CSP violations, and the
+# moment the `ready` selector first matches (taken at the next frame, just before it is painted).
+INIT_JS = r"""
+(() => {
+  const g = window.__gui = {cls: 0, shifts: [], events: [], csp: [], ready: null};
+  const describe = n => !n ? '?' : n.nodeType !== 1 ? '#text' :
+    n.localName + (n.id ? '#' + n.id : '') + (n.classList.length ? '.' + [...n.classList].join('.') : '');
+  try {
+    new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) {
+      g.cls += e.value;
+      g.shifts.push({value: +e.value.toFixed(4), at: Math.round(e.startTime),
+                     nodes: (e.sources || []).map(s => describe(s.node))});
+    } }).observe({type: 'layout-shift', buffered: true});
+    new PerformanceObserver(l => { for (const e of l.getEntries()) if (e.interactionId)
+      g.events.push({name: e.name, duration: e.duration, id: e.interactionId});
+    }).observe({type: 'event', durationThreshold: 16, buffered: true});
+  } catch (e) {}
+  document.addEventListener('securitypolicyviolation', e => g.csp.push(
+    `${e.violatedDirective} ${e.blockedURI || 'inline'} at ${e.sourceFile || '?'}:${e.lineNumber}`));
+  const sel = READY;
+  if (sel && window === window.top) {
+    const t = () => {
+      if (g.ready === null && document.querySelector(sel)) {
+        g.ready = -1; obs.disconnect();
+        requestAnimationFrame(() => { g.ready = performance.now(); });
+      }
+    };
+    const obs = new MutationObserver(t);
+    obs.observe(document, {childList: true, subtree: true, attributes: true, characterData: true});
+  }
+})();
+"""
+
+# The browser's time moved to a fixed start (the scenario's fill time plus 10 min) and flowing from
+# there: Date only. Playwright's clock also fakes performance.now() and breaks resource timing.
+CLOCK_JS = r"""
+(() => {
+  const D = Date, off = START - D.now();
+  class Shifted extends D {
+    constructor(...a) { if (a.length) super(...a); else super(D.now() + off); }
+    static now() { return D.now() + off; }
+  }
+  window.Date = Shifted;
+})();
+"""
+
+COLLECT_JS = r"""
+([maxRows, readyAt]) => {
+  const describe = n => n.localName + (n.id ? '#' + n.id : '') +
+    (n.classList.length ? '.' + [...n.classList].join('.') : '');
+  const de = document.documentElement, g = window.__gui;
+  const rows = [];
+  for (const el of document.querySelectorAll('*')) {
+    let n = 0;
+    for (const c of el.children) if (c.matches('tr, li, [role=row], [role=option], [role=listitem]')) n++;
+    if (n > maxRows) rows.push(`${describe(el)}: ${n}`);
+  }
+  const nav = performance.getEntriesByType('navigation')[0];
+  const until = readyAt > 0 ? readyAt : Infinity;
+  const first = nav ? [[nav.name, nav.encodedBodySize]] : [];
+  const resources = [];
+  for (const r of performance.getEntriesByType('resource')) {
+    resources.push({name: r.name, type: r.initiatorType, end: r.responseEnd});
+    if (!['fetch', 'xmlhttprequest', 'beacon'].includes(r.initiatorType) && r.startTime <= until)
+      first.push([r.name, r.encodedBodySize]);
+  }
+  return {overflow: Math.max(0, de.scrollWidth - de.clientWidth), layout: de.clientWidth, height: de.scrollHeight, rows, first,
+          resources, cls: g.cls, shifts: g.shifts, csp: g.csp, ready: g.ready, events: g.events};
+}
+"""
+
+# Focus: what each focusable element draws without focus (outline and borders only when they have
+# a style, a width and a colour), then after each Tab whether the focused one draws anything else.
+FOCUS_SIG = r"""
+() => { window.__focusSig = el => {
+  const cs = getComputedStyle(el);
+  const clear = c => /^(transparent|rgba\(.*,\s*0\)|.*\/\s*0\))$/.test(c.trim());
+  const line = (style, width, color, extra) =>
+    style === 'none' || style === 'hidden' || !(parseFloat(width) > 0) || clear(color) ? 'none' : [style, width, color, extra].join(' ');
+  const sides = ['top', 'right', 'bottom', 'left'].map(s => line(cs.getPropertyValue(`border-${s}-style`),
+    cs.getPropertyValue(`border-${s}-width`), cs.getPropertyValue(`border-${s}-color`), ''));
+  return [line(cs.outlineStyle, cs.outlineWidth, cs.outlineColor, cs.outlineOffset), cs.boxShadow, ...sides,
+          cs.backgroundColor, cs.backgroundImage, cs.color, cs.textDecorationLine].join('|');
+}; }
+"""
+FOCUS_BEFORE_JS = r"""
+() => {
+  if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  const sel = 'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]';
+  window.__unfocused = new Map();
+  for (const el of document.querySelectorAll(sel)) window.__unfocused.set(el, window.__focusSig(el));
+}
+"""
+FOCUS_NOW_JS = r"""
+() => {
+  const el = document.activeElement;
+  if (!el || el === document.body || el === document.documentElement) return null;
+  if (!window.__seen) window.__seen = new Set();
+  const describe = n => n.localName + (n.id ? '#' + n.id : '') +
+    (n.classList.length ? '.' + [...n.classList].join('.') : '') +
+    (n.textContent.trim() ? ` "${n.textContent.trim().slice(0, 30)}"` : '');
+  if (window.__seen.has(el)) return {again: true, what: describe(el)};
+  window.__seen.add(el);
+  const before = window.__unfocused.get(el), now = window.__focusSig(el);
+  // An element made after the first look: visible only if it draws an outline or a shadow now.
+  const visible = before === undefined ? !now.startsWith('none|none|') : before !== now;
+  return {again: false, what: describe(el), visible};
+}
+"""
+
+CONTRAST_JS = r"""
+(pairs) => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1;
+  const cx = cv.getContext('2d', {willReadFrequently: true});
+  const probe = document.createElement('div'); document.body.append(probe);
+  const resolve = name => { probe.style.color = `var(${name})`; return getComputedStyle(probe).color; };
+  const paint = (c, under) => {
+    cx.clearRect(0, 0, 1, 1);
+    if (under) { cx.fillStyle = under; cx.fillRect(0, 0, 1, 1); }
+    cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1);
+    return Array.from(cx.getImageData(0, 0, 1, 1).data);
+  };
+  const lin = v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  const lum = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  const root = getComputedStyle(document.documentElement);
+  return pairs.map(([fg, bg, min]) => {
+    if (!root.getPropertyValue(fg).trim() || !root.getPropertyValue(bg).trim())
+      return {fg, bg, min, error: 'token not defined'};
+    const cb = resolve(bg), b = paint(cb);
+    if (b[3] < 255) return {fg, bg, min, error: `background ${cb} is not opaque`};
+    const f = paint(resolve(fg), cb);
+    const l1 = lum(f), l2 = lum(b);
+    return {fg, bg, min, ratio: Math.round((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05) * 100) / 100};
+  });
+}
+"""
+
+DIFF_JS = r"""
+async ([a, b]) => {
+  const load = async s => createImageBitmap(await (await fetch('data:image/png;base64,' + s)).blob());
+  const [A, B] = [await load(a), await load(b)];
+  if (A.width !== B.width || A.height !== B.height)
+    return {size: `${B.width}x${B.height} -> ${A.width}x${A.height}`};
+  const c = new OffscreenCanvas(A.width, A.height), x = c.getContext('2d', {willReadFrequently: true});
+  x.drawImage(A, 0, 0); const da = x.getImageData(0, 0, A.width, A.height).data;
+  x.drawImage(B, 0, 0); const db = x.getImageData(0, 0, A.width, A.height).data;
+  const out = x.createImageData(A.width, A.height), o = out.data;
+  let n = 0;
+  for (let i = 0; i < da.length; i += 4) {
+    const d = Math.max(Math.abs(da[i] - db[i]), Math.abs(da[i + 1] - db[i + 1]), Math.abs(da[i + 2] - db[i + 2]));
+    if (d > 8) { n++; o[i] = 255; o[i + 1] = 0; o[i + 2] = 0; }
+    else { const g = 255 - (255 - (da[i] + da[i + 1] + da[i + 2]) / 3) / 4; o[i] = o[i + 1] = o[i + 2] = g; }
+    o[i + 3] = 255;
+  }
+  if (!n) return {changed: 0, total: da.length / 4};
+  x.putImageData(out, 0, 0);
+  const blob = await c.convertToBlob({type: 'image/png'});
+  const url = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
+  return {changed: n, total: da.length / 4, png: url.split(',')[1]};
+}
+"""
+
+
+# ---- static checks ---------------------------------------------------------------------------
+
+def gui_size(root):
+    """Every file of the GUI gzipped -9: (total bytes, [(path, bytes)])."""
+    root = pathlib.Path(root)
+    files = [] if not root.is_dir() else sorted(
+        p for p in root.rglob("*") if p.is_file() and not any(s.startswith(".") for s in p.relative_to(root).parts))
+    sizes = [(str(p.relative_to(root)), len(gzip.compress(p.read_bytes(), 9, mtime=0))) for p in files]
+    return sum(s for _, s in sizes), sizes
+
+
+CONTRAST_LINE = re.compile(r"@contrast\s+(--[\w-]+)\s+on\s+(--[\w-]+)\s+(\d+(?:\.\d+)?)")
+
+
+def contrast_pairs(root):
+    """The stylesheets declaring `@contrast` pairs (in a comment) and the pairs: (css text, pairs)."""
+    root = pathlib.Path(root)
+    css, pairs = [], []
+    for p in sorted(root.rglob("*.css")) if root.is_dir() else []:
+        text = p.read_text()
+        found = [(fg, bg, float(r)) for fg, bg, r in CONTRAST_LINE.findall(text)]
+        if found:
+            css.append(text)
+            pairs += found
+    return "\n".join(css), pairs
+
+
+def contrast(browser, css, pairs):
+    """Failures of the declared pairs in each theme: [(check, detail)], and the measured ratios."""
+    failures, measured = [], {}
+    if not pairs:
+        return failures, measured
+    for theme in THEMES:
+        ctx = browser.new_context(color_scheme=theme)
+        page = ctx.new_page()
+        page.set_content("<!doctype html><html><head><style></style></head><body></body></html>")
+        page.eval_on_selector("style", "(s, css) => { s.textContent = css; }", css)
+        for r in page.evaluate(CONTRAST_JS, [list(p) for p in pairs]):
+            key = f"{r['fg']} on {r['bg']} ({theme})"
+            if "error" in r:
+                failures.append(("contrast", f"{key}: {r['error']}"))
+            else:
+                measured[key] = r["ratio"]
+                if r["ratio"] < r["min"]:
+                    failures.append(("contrast", f"{key}: {r['ratio']} < {r['min']}"))
+        ctx.close()
+    return failures, measured
+
+
+class OpenApi:
+    """The documented operations: method and path template, under the spec's server URL."""
+
+    def __init__(self, path=OPENAPI):
+        spec = json.loads(pathlib.Path(path).read_text())
+        self.prefix = spec["servers"][0]["url"].rstrip("/")
+        self.ops = []
+        for tpl, item in spec["paths"].items():
+            rx = re.compile("^" + re.sub(r"\\\{[^}]+\\\}", "[^/]+", re.escape(tpl)) + "$")
+            self.ops.append((rx, {m.upper() for m in item if m in
+                                  ("get", "put", "post", "delete", "patch", "head", "options")}))
+
+    def documented(self, method, path):
+        if not path.startswith(self.prefix + "/") and path != self.prefix:
+            return False
+        rest = path[len(self.prefix):] or "/"
+        return any(rx.match(rest) and (method in ms or (method == "HEAD" and "GET" in ms)) for rx, ms in self.ops)
+
+
+# ---- one page ----------------------------------------------------------------------------------
+
+def matches_any(patterns, text):
+    return any(re.search(p, text) for p in patterns)
+
+
+def run_steps(page, steps):
+    for s in steps:
+        (k, v), = s.items()
+        if k == "click":
+            page.click(v)
+        elif k == "fill":
+            page.fill(v[0], v[1])
+        elif k == "press":
+            page.keyboard.press(v)
+        elif k == "hover":
+            page.hover(v)
+        elif k == "wait":
+            page.wait_for_selector(v)
+        elif k == "sleep":
+            page.wait_for_timeout(v)
+        else:
+            raise ValueError(f"unknown step {k!r}")
+
+
+class Run:
+    def __init__(self, browser, base, url_base, out, openapi, clock=None):
+        self.browser, self.base, self.url_base, self.out = browser, base, url_base, out
+        self.openapi, self.clock = openapi, clock
+        self.origin = "{0.scheme}://{0.netloc}".format(urllib.parse.urlsplit(base))
+        self.axe = axe_source()
+
+    def context(self, viewport, theme, storage):
+        ctx = self.browser.new_context(
+            **VIEWPORTS[viewport], color_scheme=theme, locale="en-US", timezone_id="UTC", device_scale_factor=1,
+            storage_state={"cookies": [], "origins": [{"origin": self.origin, "localStorage": [
+                {"name": k, "value": v} for k, v in storage.items()]}]})
+        ctx.set_default_timeout(5000)
+        return ctx
+
+    def open(self, ctx, screen, failures, cpu=1):
+        """A page of `ctx` loading the screen (`cpu` times slower), its requests watched; failures
+        appended as found."""
+        page = ctx.new_page()
+        if cpu > 1:
+            ctx.new_cdp_session(page).send("Emulation.setCPUThrottlingRate", {"rate": cpu})
+        if self.clock:
+            page.add_init_script(CLOCK_JS.replace("START", str(int(self.clock.timestamp() * 1000))))
+        page.add_init_script(INIT_JS.replace("READY", json.dumps(screen.get("ready"))))
+        allow_console = screen.get("allow_console", [])
+        allow_status = screen.get("allow_status", [])
+        allow_failed = screen.get("allow_failed", [])
+        api = []
+
+        def console(m):
+            if m.type in ("error", "warning") and not matches_any(allow_console, m.text):
+                failures.append(("console", f"{m.type}: {m.text[:300]}"))
+
+        def request(r):
+            u = urllib.parse.urlsplit(r.url)
+            if u.scheme in ("data", "blob", "about"):
+                return
+            if f"{u.scheme}://{u.netloc}" != self.origin:
+                failures.append(("external", f"{r.method} {r.url[:200]}"))
+                return
+            path = u.path
+            rel = path[len(self.url_base):] if path.startswith(self.url_base) else None
+            if rel is not None and serve.DREDGR_ROUTES.match(rel):
+                api.append(f"{r.method} {path}")
+                if not self.openapi.documented(r.method, rel):
+                    failures.append(("openapi", f"{r.method} {path} is not in openapi.json"))
+
+        def failed(r):
+            u = urllib.parse.urlsplit(r.url)
+            if f"{u.scheme}://{u.netloc}" != self.origin or matches_any(allow_failed, r.url):
+                return
+            failures.append(("request-failed", f"{r.method} {u.path}: {r.failure}"))
+
+        def response(r):
+            if r.status >= 400 and r.status not in allow_status:
+                failures.append(("status", f"{r.request.method} {urllib.parse.urlsplit(r.url).path}: {r.status}"))
+
+        page.on("console", console)
+        page.on("pageerror", lambda e: failures.append(("exception", str(e)[:300])))
+        page.on("request", request)
+        page.on("requestfailed", failed)
+        page.on("response", response)
+        page.goto(self.base + screen["path"].lstrip("/"), wait_until="load")
+        if screen.get("ready"):
+            # Polled from here: wait_for_function evaluates a string in the page, which the CSP refuses.
+            # The time itself is taken in the page (INIT_JS), so the polling interval does not count.
+            deadline = time.monotonic() + READY_TIMEOUT / 1000
+            while not page.evaluate("(window.__gui && window.__gui.ready) > 0"):
+                if time.monotonic() > deadline:
+                    failures.append(("ready", f"{screen['ready']!r} not on screen within {READY_TIMEOUT} ms"))
+                    break
+                page.wait_for_timeout(20)
+        return page, api
+
+    def settle(self, page):
+        try:
+            page.wait_for_load_state("networkidle", timeout=5000)
+        except Exception:
+            pass
+        page.wait_for_timeout(400)  # a skeleton shown at 300 ms, then the data: any shift shows by now
+
+    def page(self, screen, viewport, theme, storage):
+        """Loads and checks one screen in one viewport and theme."""
+        name = f"{screen['name']}.{viewport}.{theme}"
+        failures, flags, metrics = [], [], {}
+        ctx = self.context(viewport, theme, storage)
+        try:
+            page, api = self.open(ctx, screen, failures)
+            if screen.get("steps"):
+                try:
+                    run_steps(page, screen["steps"])
+                except Exception as e:
+                    failures.append(("steps", str(e).splitlines()[0][:300]))
+            self.settle(page)
+            m = page.evaluate(COLLECT_JS, [MAX_ROWS, -1])
+            ready = m["ready"] if (m["ready"] or 0) > 0 else None
+            first = page.evaluate(COLLECT_JS, [MAX_ROWS, ready or -1])["first"]
+            metrics["first_load"] = sum(s for _, s in first)
+            metrics["ready_ms"] = round(ready) if ready else None
+            metrics["cls"] = round(m["cls"], 4)
+            metrics["api"] = sorted(set(api))
+            if m["events"]:
+                metrics["longest_event_ms"] = max(e["duration"] for e in m["events"])
+            if metrics["first_load"] > FIRST_LOAD:
+                failures.append(("first-load", f"{metrics['first_load']} B > {FIRST_LOAD} B: " +
+                                 ", ".join(f"{urllib.parse.urlsplit(n).path} {s}" for n, s in first)))
+            vw = VIEWPORTS[viewport]["viewport"]["width"]
+            if m["layout"] > vw:
+                failures.append(("viewport", f"laid out {m['layout']} px wide on a {vw} px screen "
+                                 "(no width=device-width viewport meta)"))
+            if m["overflow"]:
+                failures.append(("overflow", f"the page is {m['overflow']} px wider than the viewport"))
+            if m["cls"] > 0:
+                failures.append(("cls", f"{m['cls']:.4f}: " + "; ".join(
+                    f"{s['value']} at {s['at']} ms {','.join(s['nodes'])}" for s in m["shifts"][:5])))
+            for r in m["rows"]:
+                failures.append(("rows", f"{r} rows rendered (> {MAX_ROWS}: page them on the server)"))
+            for c in m["csp"]:
+                failures.append(("csp", c))
+            b = screen.get("budget", {})
+            if ready and b.get("ready_ms") and ready > b["ready_ms"]:
+                failures.append(("budget-ready", f"data on screen at {ready:.0f} ms > {b['ready_ms']} ms"))
+            if b.get("render_ms") and viewport == "desktop" and theme == "light":
+                ends = [r["end"] for r in m["resources"] if b["render_after"] in urllib.parse.urlsplit(r["name"]).path
+                        and r["end"] <= (ready or 0)]
+                if not ready or not ends:
+                    failures.append(("budget-render", f"no answer of {b['render_after']} before the data showed"))
+                else:
+                    metrics["render_ms"] = round(ready - max(ends))
+                    if metrics["render_ms"] > b["render_ms"]:
+                        failures.append(("budget-render", f"{metrics['render_ms']} ms from the answer of "
+                                         f"{b['render_after']} to the data on screen > {b['render_ms']} ms"))
+            # The screenshot and ARIA snapshot before axe and Tab change anything.
+            self.shoot(page, name, m["height"], VIEWPORTS[viewport]["viewport"]["width"], flags)
+            if theme == "light":
+                self.aria(page, f"{screen['name']}.{viewport}", flags)
+            self.check_axe(page, failures)
+            self.check_focus(page, failures)
+        except Exception as e:
+            failures.append(("harness", f"{type(e).__name__}: {str(e).splitlines()[0][:300] if str(e) else ''}"))
+        finally:
+            ctx.close()
+        return {"page": name, "failures": failures, "flags": flags, "metrics": metrics}
+
+    def throttled(self, screen, storage):
+        """Desktop, light, 4x CPU: time to data on screen and the `interact` steps' longest event."""
+        name = f"{screen['name']}.desktop.light.cpu4"
+        failures, metrics = [], {}
+        b = screen.get("budget", {})
+        ctx = self.context("desktop", "light", storage)
+        try:
+            page, _ = self.open(ctx, screen, failures, cpu=4)
+            if screen.get("steps"):
+                run_steps(page, screen["steps"])
+            self.settle(page)
+            ready = page.evaluate("window.__gui.ready")
+            if ready and ready > 0:
+                metrics["ready_ms"] = round(ready)
+                if b.get("ready_ms_throttled") and ready > b["ready_ms_throttled"]:
+                    failures.append(("budget-ready", f"4x CPU: data on screen at {ready:.0f} ms > "
+                                     f"{b['ready_ms_throttled']} ms"))
+            if screen.get("interact"):
+                page.evaluate("window.__gui.events = []")
+                run_steps(page, screen["interact"])
+                page.wait_for_timeout(300)
+                events = page.evaluate("window.__gui.events")
+                worst = max((e["duration"] for e in events), default=0)
+                metrics["inp_ms"] = worst
+                limit = b.get("inp_ms", INP_MS)
+                if worst > limit:
+                    slow = sorted({e["name"] for e in events if e["duration"] > limit})
+                    failures.append(("budget-inp", f"4x CPU: an interaction took {worst:.0f} ms > {limit} ms "
+                                     f"({', '.join(slow)})"))
+        except Exception as e:
+            failures.append(("harness", f"{type(e).__name__}: {str(e).splitlines()[0][:300] if str(e) else ''}"))
+        finally:
+            ctx.close()
+        # Console lines, failed requests and the like count on the unthrottled pages; here the budgets.
+        return {"page": name, "failures": [f for f in failures if f[0].startswith(("budget", "harness", "ready"))],
+                "flags": [], "metrics": metrics}
+
+    def shoot(self, page, name, height, width, flags):
+        cur, base = self.out / "current" / f"{name}.png", self.out / "baseline" / f"{name}.png"
+        opts = {"full_page": True, "animations": "disabled", "caret": "hide"}
+        if height > SHOT_MAX_HEIGHT:
+            opts["clip"] = {"x": 0, "y": 0, "width": width, "height": SHOT_MAX_HEIGHT}
+        cur.write_bytes(page.screenshot(**opts))
+        if not base.is_file():
+            flags.append(("pixels", "no baseline (accept to make one)"))
+            return
+        d = pixel_diff(self.browser, cur.read_bytes(), base.read_bytes())
+        if "size" in d:
+            flags.append(("pixels", f"size changed {d['size']}"))
+        elif d["changed"]:
+            (self.out / "current" / f"{name}.diff.png").write_bytes(base64.b64decode(d["png"]))
+            flags.append(("pixels", f"{d['changed']} of {d['total']} pixels differ ({name}.diff.png)"))
+
+    def aria(self, page, name, flags):
+        cur, base = self.out / "current" / f"{name}.aria.yml", self.out / "baseline" / f"{name}.aria.yml"
+        snap = page.locator("body").aria_snapshot() + "\n"
+        cur.write_text(snap)
+        if base.is_file() and base.read_text() != snap:
+            diff = [line for line in difflib.unified_diff(base.read_text().splitlines(), snap.splitlines(), lineterm="", n=0)
+                    if not line.startswith(("---", "+++", "@@"))]
+            flags.append(("aria", f"{len(diff)} lines changed: " + " | ".join(diff[:6])[:400]))
+
+    def check_axe(self, page, failures):
+        page.evaluate(self.axe)
+        res = page.evaluate("""async (tags) => (await axe.run(document, {runOnly: {type: 'tag', values: tags},
+            resultTypes: ['violations']})).violations.map(v => ({id: v.id, impact: v.impact,
+            nodes: v.nodes.slice(0, 3).map(n => n.target.join(' ')), count: v.nodes.length}))""", AXE_TAGS)
+        for v in res:
+            failures.append(("axe", f"{v['id']} ({v['impact']}, {v['count']}): {'; '.join(v['nodes'])}"))
+
+    def check_focus(self, page, failures):
+        page.evaluate(FOCUS_SIG)
+        page.evaluate(FOCUS_BEFORE_JS)
+        for _ in range(TABS):
+            page.keyboard.press("Tab")
+            f = page.evaluate(FOCUS_NOW_JS)
+            if f is None:
+                continue
+            if f["again"]:
+                break
+            if not f["visible"]:
+                failures.append(("focus", f"{f['what']}: no visible change when focused"))
+
+
+def axe_source():
+    m = re.search(r"^AXE_VERSION=(\S+)$", (ROOT / "tools/gui/fetch.sh").read_text(), re.M)
+    p = ROOT / "vendor/gui/axe-core" / m.group(1) / "axe.min.js"
+    if not p.is_file():
+        sys.exit(f"{p} missing: run tools/gui/fetch.sh")
+    return p.read_text()
+
+
+def pixel_diff(browser, cur, base):
+    ctx = browser.new_context()
+    try:
+        page = ctx.new_page()
+        return page.evaluate(DIFF_JS, [base64.b64encode(cur).decode(), base64.b64encode(base).decode()])
+    finally:
+        ctx.close()
+
+
+# ---- the run -----------------------------------------------------------------------------------
+
+def load_screens(path):
+    reg = json.loads(pathlib.Path(path).read_text())
+    names = set()
+    for s in reg["screens"]:
+        if s["name"] in names or not re.fullmatch(r"[a-z0-9-]+", s["name"]):
+            sys.exit(f"screens: bad or repeated name {s['name']!r}")
+        names.add(s["name"])
+        if s.get("scenario") not in SCENARIOS:
+            sys.exit(f"screens: {s['name']}: scenario must be one of {SCENARIOS}")
+    return reg
+
+
+def scenario_up(scenario, reuse):
+    """Brings the fixture to `scenario` (fresh unless `reuse` and it already runs); returns the
+    browser time to use (its fill time plus 10 min) or None."""
+    fixture = ["python3", "-I", str(ROOT / "tools/gui/fixture.py")]
+    if scenario == "down":
+        subprocess.run(fixture + ["down"], check=True, stdout=subprocess.DEVNULL)
+        return None
+    ns = os.environ.get("RIG_NS") or "gui"  # fixture.py's state paths per namespace
+    run = STATE / ("run.json" if ns == "gui" else f"run-{ns}.json")
+    current = json.loads(run.read_text()).get("scenario") if run.is_file() else None
+    if not (reuse and current == scenario and subprocess.run(fixture + ["status"], stdout=subprocess.DEVNULL).returncode == 0):
+        t = time.monotonic()
+        subprocess.run(fixture + ["up", scenario], check=True, stdout=subprocess.DEVNULL)
+        print(f"shots: scenario {scenario} up in {time.monotonic() - t:.1f} s", flush=True)
+    filled = STATE / (scenario if ns == "gui" else f"{ns}-{scenario}") / "filled.json"
+    return datetime.datetime.fromtimestamp(filled.stat().st_mtime + 600, datetime.timezone.utc)
+
+
+def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle=True, openapi=None):
+    """Checks every screen of `reg` (or those in `only`); returns the report."""
+    from playwright.sync_api import sync_playwright
+
+    screens = [s for s in reg["screens"] if not only or s["name"] in only]
+    if only and len(screens) != len(only):
+        sys.exit(f"shots: unknown screens {sorted(set(only) - {s['name'] for s in screens})}")
+    cur = out / "current"
+    shutil.rmtree(cur, ignore_errors=True)
+    cur.mkdir(parents=True)
+    (out / "baseline").mkdir(parents=True, exist_ok=True)
+    openapi = openapi or OpenApi()
+    report = {"failures": [], "pages": [], "metrics": {}}
+    total, sizes = gui_size(root)
+    report["metrics"]["gui_gz"] = total
+    if total > WHOLE_GUI:
+        report["failures"].append(("gui-size", f"{total} B gzipped > {WHOLE_GUI} B: " +
+                                   ", ".join(f"{p} {s}" for p, s in sorted(sizes, key=lambda x: -x[1])[:8])))
+    url_base = "/" + reg.get("url_base", "").strip("/") if reg.get("url_base", "").strip("/") else ""
+    srv = serve.make_server(("127.0.0.1", 0), upstream, url_base, root, quiet=True)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}{url_base}/"
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            css, pairs = contrast_pairs(root)
+            fails, measured = contrast(browser, css, pairs)
+            report["failures"] += fails
+            report["metrics"]["contrast"] = measured
+            order = sorted({s["scenario"] for s in screens}, key=SCENARIOS.index)
+            for scenario in order:
+                clock = scenario_up(scenario, reuse) if fixture else None
+                r = Run(browser, base, url_base, out, openapi, clock)
+                for s in (s for s in screens if s["scenario"] == scenario):
+                    storage = {**reg.get("storage", {}), **s.get("storage", {})}
+                    for vp in s.get("viewports", list(VIEWPORTS)):
+                        for theme in s.get("themes", list(THEMES)):
+                            res = r.page(s, vp, theme, storage)
+                            report["pages"].append(res)
+                            print_page(res)
+                    if throttle and (s.get("interact") or s.get("budget", {}).get("ready_ms_throttled")):
+                        res = r.throttled(s, storage)
+                        report["pages"].append(res)
+                        print_page(res)
+            browser.close()
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    (cur / "report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n")
+    return report
+
+
+def print_page(res):
+    m = res["metrics"]
+    bits = [f"{k} {m[k]}" for k in ("ready_ms", "render_ms", "first_load", "cls", "inp_ms") if m.get(k) is not None]
+    print(f"{'FAIL' if res['failures'] else 'ok  '} {res['page']}: {', '.join(bits)}", flush=True)
+    for c, d in res["failures"]:
+        print(f"     {c}: {d}")
+    for c, d in res["flags"]:
+        print(f"     flag {c}: {d}")
+
+
+def accept(out, only):
+    cur, base = out / "current", out / "baseline"
+    if not cur.is_dir():
+        sys.exit("shots: nothing to accept (run first)")
+    base.mkdir(parents=True, exist_ok=True)
+    n = 0
+    for f in sorted(cur.iterdir()):
+        if f.name.endswith(".diff.png") or not f.name.endswith((".png", ".aria.yml")):
+            continue
+        if only and f.name.split(".")[0] not in only:
+            continue
+        shutil.copy2(f, base / f.name)
+        n += 1
+    print(f"shots: {n} files accepted as the baseline")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="The GUI's screenshots and page checks (docs/GUI.md, G0e).")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run")
+    r.add_argument("--only", help="screen names, comma separated")
+    r.add_argument("--screens", default=str(SCREENS))
+    r.add_argument("--root", default=str(ROOT / "gui"))
+    r.add_argument("--out", default=str(OUT))
+    r.add_argument("--reuse", action="store_true", help="keep a running fixture of the same scenario")
+    r.add_argument("--no-throttle", action="store_true", help="skip the 4x CPU runs")
+    a = sub.add_parser("accept")
+    a.add_argument("--only")
+    a.add_argument("--out", default=str(OUT))
+    args = ap.parse_args()
+    only = set(args.only.split(",")) if args.only else None
+    if args.cmd == "accept":
+        accept(pathlib.Path(args.out), only)
+        return 0
+    if os.environ.get("DREDGR_CONTAINED") != "1":
+        sys.exit("refusing: run inside a rig namespace (RIG_NS=gui rig/in.sh ...)")
+    scratch = ROOT / ".scratch/gui/tmp"
+    scratch.mkdir(parents=True, exist_ok=True)
+    os.environ["TMPDIR"] = str(scratch)
+    os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(pathlib.Path.home() / "tools/pw-browsers"))
+    t = time.monotonic()
+    report = run(load_screens(args.screens), pathlib.Path(args.root), pathlib.Path(args.out), DREDGR, only,
+                 reuse=args.reuse, throttle=not args.no_throttle)
+    for c, d in report["failures"]:
+        print(f"FAIL {c}: {d}")
+    pages = report["pages"]
+    failed = len(report["failures"]) + sum(1 for p in pages if p["failures"])
+    flagged = sum(1 for p in pages if p["flags"])
+    print(f"shots: {len(pages)} pages, {failed} failed, {flagged} flagged, GUI {report['metrics']['gui_gz']} B "
+          f"gzipped, {time.monotonic() - t:.0f} s; {pathlib.Path(args.out) / 'current'}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

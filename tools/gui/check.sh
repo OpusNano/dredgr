@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # The GUI's checks (docs/GUI.md, "Verification each step"), run by each GUI session after it
-# commits and by tools/gui/loop.sh after each step. GUI-0 grows it (G0e: screenshots, page checks,
-# budgets, accessibility); today it checks what exists:
+# commits and by tools/gui/loop.sh after each step:
 #   - the branch touches only what GUI work may touch (gui/, tools/gui/, docs/GUI.md, .gitignore),
 #     compared with where it last met origin/main, committed and uncommitted alike;
 #   - docs/GUI.md holds the sections the loop and the sessions rely on;
 #   - shellcheck on tools/gui/*.sh, Python syntax of tools/gui/*.py;
 #   - the dev server's tests (tools/gui/serve_test.py: in-process, a fake dredgr on loopback) and the
-#     preview relay's (tools/gui/bridge_test.py: in-process, loopback and a unix socket).
+#     preview relay's (tools/gui/bridge_test.py: in-process, loopback and a unix socket);
+#   - the page checks' own proof (tools/gui/shots_test.py: each planted fault caught, in the `gui`
+#     namespace's Chromium), then every screen of tools/gui/screens.json through
+#     `tools/gui/shots.sh run` (console, requests, openapi.json paths, overflow, CLS, rows, axe-core,
+#     focus, budgets, the whole GUI's size, token contrast; shots and diffs in .rig/gui/shots/current/,
+#     flags there are for the session to look at, not failures). U-6.
 #
 #   tools/gui/check.sh [log-prefix]   # log in <prefix>.check (default .scratch/gui/check);
 #                                     # exit 0 passed, 1 failed
@@ -54,6 +58,10 @@ bad() { echo "check: $1"; fail=1; }
     # 4. Tests.
     timeout 120 python3 -I tools/gui/serve_test.py || bad "tools/gui/serve_test.py"
     timeout 120 python3 -I tools/gui/bridge_test.py || bad "tools/gui/bridge_test.py"
+    timeout 300 tools/gui/shots.sh test || bad "tools/gui/shots_test.py"
+
+    # 5. The GUI's screens.
+    timeout 1800 tools/gui/shots.sh run || bad "tools/gui/shots.sh run (.rig/gui/shots/current/report.json)"
 
     if [ "$fail" -eq 0 ]; then echo "check: passed"; else echo "check: FAILED"; fi
 } >"$log.check" 2>&1
