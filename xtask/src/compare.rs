@@ -321,6 +321,40 @@ const FILTER_PROBES: &[&str] = &[
     r#"{"fz": "sometime"}"#,
 ];
 
+/// Texts of the `diacritics` probe (D-278), one row each on one page: what the filter removes
+/// (Cyrillic `й`/`ё`, two marks on a letter, Greek, Hebrew and Arabic points, Thai and Japanese
+/// voicing marks), what it keeps or should not touch (letters without a decomposition,
+/// compatibility forms, spacing marks of Indic scripts, enclosing marks, marks outside the BMP,
+/// variation selectors), canonical singletons (Angstrom, Ohm, Kelvin, a CJK compatibility
+/// ideograph), text not in NFC (decomposed letters, a lone mark first, Hangul jamo, Indic two-part
+/// vowels, also with a removed mark between the parts) and marks assigned in Unicode 15.0 (U+0ECE)
+/// and 16.0 (U+0897), which tell the Unicode version of Prowlarr's tables.
+const DIACRITICS_PROBES: &[&str] = &[
+    "Ёлка йод ЙЁ ёжик Йошкар-Ола",
+    "Café naïve résumé Åström Ñandú ŠĐČŽšđčćž",
+    "Đorđe Øresund Łódź straße æœ ı ħ ŧ",
+    "ﬁ ² ½ Ⅻ ｶﾞ ㌀",
+    "Tiếng Việt ệ ỗ ẫ",
+    "άέήίόύώ ΐ ΰ Ϊ",
+    "שָׁלוֹם",
+    "مُحَمَّد",
+    "हिन्दी क़ ज़",
+    "বাংলা ো \u{09C7}\u{09BE} கொ \u{0BC6}\u{0BBE}",
+    "a\u{20DD} 1\u{FE0F}\u{20E3} ❤\u{FE0F} ❤\u{FE0E}",
+    "a\u{1D167}b \u{11001}x \u{E0100}y 👍🏽",
+    "한국어 \u{1100}\u{1161}\u{11A8} \u{AC00}\u{11A8}",
+    "e\u{0301} \u{0301}abc x \u{0301} A\u{030A}\u{0301}",
+    "ภาษาไทย น้ำ",
+    "\u{0344} \u{0F73} \u{0387} \u{212B} \u{2126} \u{212A} \u{F900}",
+    "ガギグ パピプ ヴ が ぱ",
+    "\u{302E}가 \u{1D15E} \u{1D160}",
+    "Ölçek 2024 S01E02 1080p",
+    "\u{0897}a \u{0898}b \u{1AB0}c \u{0315}\u{0300}",
+    "ǅ ǈ Ǆ ǲ",
+    "o\u{0328}\u{0304} \u{01ED} q\u{0307}\u{0323} \u{1E0B}\u{0323}",
+    "\u{0ECE}a \u{0CF3}b \u{1DFA}c \u{09C7}\u{0981}\u{09BE} \u{1100}\u{0301}\u{1161} \u{AC00}\u{0301}\u{11A8}",
+];
+
 /// `andmatch` probes (AC-b1): the definitions, each its own indexer on the one page of
 /// [`ANDMATCH_TITLES`].
 const ANDMATCH_PROBES: &[&str] = &["dredgrprobeandmatch", "dredgrprobeandmatchn", "dredgrprobeandmatchkw"];
@@ -700,7 +734,7 @@ fn install(data: &Path, targets: &[Target]) {
     let links: Vec<(&str, &str)> = targets.iter().map(|t| (t.def_name, t.url.as_str())).collect();
     install_defs(
         data,
-        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrfeedhash", "dredgrproberesult", "dredgrprobefwd", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh", "dredgrprobedate", "dredgrprobepaths", "dredgrprobepathenc", "dredgrprobemagnet", "dredgrprobenolink", "dredgrprobenolinkreq", "dredgrprobenolinkpub", "dredgrprobenolinksemi", "dredgrprobelinks", "dredgrprobeqs", "dredgrprobedefault", "dredgrprobepeers", "dredgrprobefilter", "dredgrprobeselres", "dredgrprobexml", "dredgrprobepre", "dredgrprobepretpl"]
+        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrfeedhash", "dredgrproberesult", "dredgrprobefwd", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh", "dredgrprobedate", "dredgrprobepaths", "dredgrprobepathenc", "dredgrprobemagnet", "dredgrprobenolink", "dredgrprobenolinkreq", "dredgrprobenolinkpub", "dredgrprobenolinksemi", "dredgrprobelinks", "dredgrprobeqs", "dredgrprobedefault", "dredgrprobepeers", "dredgrprobefilter", "dredgrprobeselres", "dredgrprobexml", "dredgrprobepre", "dredgrprobepretpl", "dredgrprobediacritics"]
             .into_iter()
             .chain(ENC_PROBES.iter().map(|(d, _, _)| *d))
             .chain(ONE_PAGE_PROBES.iter().map(|(d, _, _, _)| *d))
@@ -1430,6 +1464,20 @@ pub fn run() -> bool {
             add_mock: None,
         });
     }
+    // `diacritics` (D-278): one page, a row per text.
+    let diacritics_page = json!({"data": DIACRITICS_PROBES.iter().enumerate().map(|(i, t)| json!({"id": i + 1, "di": t})).collect::<Vec<_>>()});
+    targets.push(Target {
+        def_name: "dredgrprobediacritics",
+        site: "probediacritics".into(),
+        url: format!("http://127.0.9.210:{}/site/probediacritics/", rig::MOCK_PORT),
+        settings: Vec::new(),
+        probe: None,
+        prowlarr_id: 0,
+        add_error: None,
+        compiled: load("dredgrprobediacritics"),
+        mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/diacritics", "content_type": "application/json", "body": diacritics_page.to_string()}]}),
+        add_mock: None,
+    });
     targets.push(Target {
         def_name: "dredgrprobepathenc",
         site: "probepathenc".into(),
@@ -1539,7 +1587,7 @@ pub fn run() -> bool {
             if t.site == "cmpfail" {
                 continue;
             }
-            if matches!(t.def_name, "dredgrprobefwd" | "dredgrprobenum" | "dredgrprobemagnet" | "dredgrprobenolink" | "dredgrprobenolinkreq" | "dredgrprobenolinkpub" | "dredgrprobenolinksemi" | "dredgrprobelinks" | "dredgrprobeqs" | "dredgrprobedefault" | "dredgrprobepeers" | "dredgrprobefilter" | "dredgrprobeprejson" | "dredgrprobeprexml" | "dredgrprobenrhtml" | "dredgrprobenrxml") && case != "rss" {
+            if matches!(t.def_name, "dredgrprobefwd" | "dredgrprobenum" | "dredgrprobemagnet" | "dredgrprobenolink" | "dredgrprobenolinkreq" | "dredgrprobenolinkpub" | "dredgrprobenolinksemi" | "dredgrprobelinks" | "dredgrprobeqs" | "dredgrprobedefault" | "dredgrprobepeers" | "dredgrprobefilter" | "dredgrprobediacritics" | "dredgrprobeprejson" | "dredgrprobeprexml" | "dredgrprobenrhtml" | "dredgrprobenrxml") && case != "rss" {
                 continue;
             }
             // HTML probes: every mode answers RSS; the main page a keyword search too.

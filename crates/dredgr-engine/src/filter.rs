@@ -17,6 +17,8 @@
 
 use std::fmt;
 
+mod diacritics;
+
 use crate::date::{self, Clock, DateFormat};
 use crate::regex::{Regex, Replacement};
 use crate::template::{Context, Template};
@@ -445,7 +447,7 @@ impl Filter {
                 out
             }
             Filter::ValidFilename => input.chars().map(|c| if INVALID_FILENAME.contains(&c) { '_' } else { c }).collect(),
-            Filter::Diacritics => remove_diacritics(&input),
+            Filter::Diacritics => diacritics::remove(&input),
             Filter::Base64Decode => match base64_decode(&input) {
                 Some(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
                 None => return err(name, "not valid base64"),
@@ -744,15 +746,6 @@ static URL_KEEP: [bool; 256] = {
 /// Windows would replace `"<>|:*?\\` and control characters too; the reference's example (which
 /// removes `?<>*`) matches neither.
 const INVALID_FILENAME: &[char] = &['/', '\0'];
-
-fn remove_diacritics(text: &str) -> String {
-    use unicode_normalization::UnicodeNormalization;
-    use unicode_normalization::char::is_combining_mark;
-    if text.is_ascii() {
-        return text.to_string();
-    }
-    text.nfd().filter(|c| !is_combining_mark(*c)).nfc().collect()
-}
 
 /// .NET `WebUtility.HtmlDecode`: the HTML 4 named entities, `&#N;` and `&#xH;`. Anything else,
 /// including an entity without its `;`, stays as it is.
