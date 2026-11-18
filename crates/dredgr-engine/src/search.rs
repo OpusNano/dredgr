@@ -2678,6 +2678,12 @@ pub trait Run {
     fn session(&self) -> &Session;
     /// Whether the run has failed (it ends with the next step).
     fn failed(&self) -> bool;
+    /// Whether a login the site answered 429 is the site's limit, backed off by its
+    /// `Retry-After` as a search's 429 is. Native trackers: observed (AvistaZ, `c-login-429`,
+    /// D-238); definitions: not recorded, so a failure as any other.
+    fn login_429_is_limit(&self) -> bool {
+        false
+    }
 }
 
 impl Run for SearchRun<'_> {

@@ -905,7 +905,8 @@ impl Indexer {
                 Step::Done(Ok(o)) => return Ok(o),
                 Step::Done(Err(e)) => {
                     let mut f = Failure::new(e.to_string());
-                    if matches!(e, SearchError::Status(429) | SearchError::LoggedOut(429)) {
+                    let login_limit = run.login_429_is_limit() && matches!(e, SearchError::Login(dredgr_engine::login::LoginError::Status(429)));
+                    if login_limit || matches!(e, SearchError::Status(429) | SearchError::LoggedOut(429)) {
                         f.upstream_429 = Some(last_429.flatten());
                     }
                     match e {

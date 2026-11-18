@@ -285,7 +285,10 @@ cargo xt compare native [<tracker>...] # Prowlarr's native trackers (NT-a1, D-23
                              # native/<tracker>/; a tracker whose digest is unchanged is skipped
                              # (NATIVE_FRESH=1 records it anyway; never two runs at once: a second
                              # empties the first's body folder); rule and replay through dredgr in
-                             # `cargo test -p xtask compare_native`
+                             # `cargo test -p xtask compare_native`. Then the clocked groups
+                             # (NT-a3, D-238): one after another in a second Prowlarr on the
+                             # stepped clock, past its 15 min start window; to
+                             # native/<tracker>-clock.json, digest of their own (avistaz: 8 groups)
 cargo xt arr grabfail        # real Sonarr 4 and Radarr 6 straight on mock Torznab sites: which grab
                              # answers (404, 410, 5xx, 429, not a torrent) count as the indexer's
                              # failure (~2 min; D-205); to verify/golden/.../grab/apps.json, checked

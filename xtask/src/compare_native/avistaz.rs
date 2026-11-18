@@ -10,7 +10,8 @@ use serde_json::{Value, json};
 
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "avistaz", implementation: "AvistaZ", groups };
+
+pub const TRACKER: Tracker = Tracker { name: "avistaz", implementation: "AvistaZ", groups, clocked };
 
 /// Not a torrent: a length that runs past the end (Prowlarr refuses it, `grab-bad`).
 const BAD_TORRENT: &str = "d8:announce24:http://tracker.test/annce4:infod4:name1:xee";
@@ -415,6 +416,160 @@ fn groups() -> Vec<Group> {
     g
 }
 
+/// The site answering searches with its own limit: 429 with `Retry-After` when given.
+fn site_limited(token: &str, retry_after: Option<&str>) -> Value {
+    let mut route = json_route(None, TORRENTS, 429, &json!({"message": "Too Many Attempts."}), true);
+    if let Some(after) = retry_after {
+        route["headers"] = json!([["Retry-After", after]]);
+    }
+    site_with(token, route, 401)
+}
+
+/// The site whose session is now `token`, its login answering `status` with `body` (and
+/// `Retry-After` when given): the indexer's token no longer holds, and logging in fails.
+fn site_login_answers(token: &str, status: u16, body: &Value, retry_after: Option<&str>) -> Value {
+    let mut s = site(token, &rows()[..3]);
+    s["routes"][0] = json_route(Some("POST"), AUTH, status, body, false);
+    if let Some(after) = retry_after {
+        s["routes"][0]["headers"] = json!([["Retry-After", after]]);
+    }
+    s
+}
+
+/// The second phase (NT-a3), on the stepped clock: what follows a failure over time. Each
+/// group adds on a working site, makes it fail, reads the back-off Prowlarr sets (every step
+/// keeps its status), asks during it, then moves the clock past it and asks again.
+fn clocked() -> Vec<Group> {
+    let few = || rows()[..3].to_vec();
+    let q = |case: &'static str| search(case, &[("t", "search"), ("q", case)]);
+    vec![
+        // The site's limit with `Retry-After: 120`: the back-off, the answers during it (a
+        // search, the caps, a grab), and the search once it ran out.
+        Group {
+            name: "c-429-after",
+            settings: login(&[]),
+            steps: vec![
+                Step::Site { site: site("tokc1", &few()) },
+                Step::Add { force: false },
+                q("first"),
+                Step::Site { site: site_limited("tokc1", Some("120")) },
+                q("limited"),
+                q("held"),
+                Step::Caps,
+                Step::Grab { item: 0 },
+                Step::Site { site: site("tokc1", &few()) },
+                Step::Past,
+                q("after"),
+            ],
+        },
+        // The site's limit without `Retry-After`.
+        Group {
+            name: "c-429-bare",
+            settings: login(&[]),
+            steps: vec![Step::Site { site: site("tokc2", &few()) }, Step::Add { force: false }, Step::Site { site: site_limited("tokc2", None) }, q("limited"), Step::Site { site: site("tokc2", &few()) }, Step::Past, q("after")],
+        },
+        // `Retry-After` between two rungs of the ladder (2 h).
+        Group {
+            name: "c-429-long",
+            settings: login(&[]),
+            steps: vec![Step::Site { site: site("tokc3", &few()) }, Step::Add { force: false }, Step::Site { site: site_limited("tokc3", Some("7200")) }, q("limited"), Step::Site { site: site("tokc3", &few()) }, Step::Past, q("after")],
+        },
+        // A server error in a row, each past the last back-off; a search that works; another
+        // failure: the ladder, and what a success does to it.
+        Group {
+            name: "c-500",
+            settings: login(&[]),
+            steps: vec![
+                Step::Site { site: site("tokc4", &few()) },
+                Step::Add { force: false },
+                Step::Site { site: site_with("tokc4", json_route(None, TORRENTS, 500, &json!({"message": "Server Error"}), true), 401) },
+                q("fail1"),
+                Step::Past,
+                q("fail2"),
+                Step::Past,
+                q("fail3"),
+                Step::Site { site: site("tokc4", &few()) },
+                Step::Past,
+                q("works"),
+                Step::Site { site: site_with("tokc4", json_route(None, TORRENTS, 500, &json!({"message": "Server Error"}), true), 401) },
+                q("fail4"),
+            ],
+        },
+        // The token runs out and the login meets the site's limit (`Retry-After: 600`).
+        Group {
+            name: "c-login-429",
+            settings: login(&[]),
+            steps: vec![
+                Step::Site { site: site("tokc5", &few()) },
+                Step::Add { force: false },
+                q("first"),
+                Step::Site { site: site_login_answers("tokc5b", 429, &json!({"message": "Too Many Attempts."}), Some("600")) },
+                q("limited"),
+                Step::Site { site: site("tokc5b", &few()) },
+                Step::Past,
+                q("after"),
+            ],
+        },
+        // The token runs out and the login is refused (the password changed at the site).
+        Group {
+            name: "c-login-401",
+            settings: login(&[]),
+            steps: vec![
+                Step::Site { site: site("tokc6", &few()) },
+                Step::Add { force: false },
+                q("first"),
+                Step::Site { site: site_login_answers("tokc6b", 401, &json!({"message": "Invalid username or password."}), None) },
+                q("refused"),
+                Step::Past,
+                q("again"),
+                Step::Site { site: site("tokc6b", &few()) },
+                Step::Past,
+                q("after"),
+            ],
+        },
+        // The login works but its token never does (the site turns every search away).
+        Group {
+            name: "c-logged-out",
+            settings: login(&[]),
+            steps: vec![
+                Step::Site { site: site("tokc7", &few()) },
+                Step::Add { force: false },
+                Step::Site { site: {
+                    let mut s = site("tokc7never", &few());
+                    s["routes"][0] = json_route(Some("POST"), AUTH, 200, &json!({"token": "tokc7x", "expires_in": 3600}), false);
+                    s
+                } },
+                q("turned-away"),
+                Step::Past,
+                q("again"),
+            ],
+        },
+        // A grab meets the site's limit (`Retry-After: 300`): the back-off, a search and the
+        // grab during it, the grab once it ran out.
+        Group {
+            name: "c-grab-429",
+            settings: login(&[]),
+            steps: vec![
+                Step::Site { site: site("tokc8", &few()) },
+                Step::Add { force: false },
+                q("first"),
+                Step::Site { site: {
+                    let mut s = site("tokc8", &few());
+                    // Row 101's file (the feed's second item: 102 is newer).
+                    s["routes"][2] = json!({"path": "rss/download/101/fakerow101.torrent", "status": 429, "content_type": "application/json", "headers": [["Retry-After", "300"]], "body": json!({"message": "Too Many Attempts."}).to_string()});
+                    s
+                } },
+                Step::Grab { item: 1 },
+                q("held"),
+                Step::Grab { item: 1 },
+                Step::Site { site: site("tokc8", &few()) },
+                Step::Past,
+                Step::Grab { item: 1 },
+            ],
+        },
+    ]
+}
+
 /// What the recording shows of Prowlarr's AvistaZ (golden `native/avistaz.json`): the rule
 /// dredgr's AvistaZ follows (NT-a2) unless a difference is declared.
 #[cfg(test)]
@@ -443,7 +598,7 @@ mod tests {
     /// The golden was recorded from today's model and table.
     #[test]
     fn the_golden_is_of_this_model() {
-        assert_eq!(golden()["digest"], super::super::digest(&super::TRACKER).as_str(), "the model changed: `cargo xt compare native avistaz`");
+        assert_eq!(golden()["digest"], super::super::digest(&super::TRACKER, super::super::Phase::Cases).as_str(), "the model changed: `cargo xt compare native avistaz`");
     }
 
     /// A login is a form POST of `username`, `password` and the PID (only the PID trimmed),
@@ -612,6 +767,49 @@ mod tests {
             assert_eq!(s["status"], if ok { 200 } else { 429 }, "{name}");
             let retry_after = s["headers"].as_array().expect("headers").iter().any(|h| h[0] == "retry-after");
             assert_eq!(retry_after, !ok, "{name}");
+        }
+    }
+
+    /// The clocked groups (NT-a3, golden `native/avistaz-clock.json`), on a Prowlarr past its
+    /// start-up window: the site's 429 backs off to the first rung at or above its
+    /// `Retry-After` (120 s: 300; 7200 s: 10800), an hour without one; a login answered 429 the
+    /// same (600 s: 900); other failures (5xx, a refused login, a token turned away after a
+    /// login) climb the ladder 60, 300, 900, and a success between leaves the rung (the next
+    /// failure 900 again). In back-off, searches, caps and grabs are answered 429 without asking
+    /// the site; once it ran out the site is asked again.
+    #[test]
+    fn the_back_off_follows_the_sites_limit_and_the_ladder() {
+        let path = rig::root().join(format!("verify/golden/prowlarr-{}/native/avistaz-clock.json", rig::pin("PROWLARR_VERSION")));
+        let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("avistaz-clock.json")).expect("JSON");
+        assert_eq!(doc["digest"], super::super::digest(&super::TRACKER, super::super::Phase::Clocked).as_str(), "the clocked model changed: `cargo xt compare native avistaz`");
+        // A step after the add: its kind or case, status, requests, back-off in seconds.
+        type Row = (&'static str, u64, usize, Option<i64>);
+        let want: &[(&str, &[Row])] = &[
+            ("c-429-after", &[("first", 200, 1, None), ("limited", 429, 1, Some(300)), ("held", 429, 0, Some(300)), ("caps", 429, 0, Some(300)), ("grab", 429, 0, Some(300)), ("past", 0, 0, None), ("after", 200, 1, None)]),
+            ("c-429-bare", &[("limited", 429, 1, Some(3600)), ("past", 0, 0, None), ("after", 200, 1, None)]),
+            ("c-429-long", &[("limited", 429, 1, Some(10_800)), ("past", 0, 0, None), ("after", 200, 1, None)]),
+            ("c-500", &[("fail1", 429, 3, Some(60)), ("past", 0, 0, None), ("fail2", 429, 3, Some(300)), ("past", 0, 0, None), ("fail3", 429, 3, Some(900)), ("past", 0, 0, None), ("works", 200, 1, None), ("fail4", 429, 3, Some(900))]),
+            ("c-login-429", &[("first", 200, 1, None), ("limited", 429, 2, Some(900)), ("past", 0, 0, None), ("after", 200, 3, None)]),
+            ("c-login-401", &[("first", 200, 1, None), ("refused", 429, 2, Some(60)), ("past", 0, 0, None), ("again", 429, 2, Some(300)), ("past", 0, 0, None), ("after", 200, 3, None)]),
+            ("c-logged-out", &[("turned-away", 429, 3, Some(60)), ("past", 0, 0, None), ("again", 429, 3, Some(300))]),
+            ("c-grab-429", &[("first", 200, 1, None), ("grab", 429, 1, Some(300)), ("held", 429, 0, Some(300)), ("grab", 429, 0, Some(300)), ("past", 0, 0, None), ("grab", 200, 1, None)]),
+        ];
+        for (name, steps) in want {
+            let g = group(&doc, name);
+            let got: Vec<(String, u64, usize, Option<i64>)> = g["steps"]
+                .as_array()
+                .expect("steps")
+                .iter()
+                .filter(|s| !matches!(s["step"].as_str(), Some("site" | "add")))
+                .map(|s| {
+                    let st = &s["indexer_status"];
+                    (s["case"].as_str().or(s["step"].as_str()).unwrap_or("").to_string(), s["status"].as_u64().unwrap_or(0), s["upstream"].as_array().map_or(0, Vec::len), st["backoff_s"].as_i64().filter(|_| st["disabled"] == true))
+                })
+                .collect();
+            let want: Vec<(String, u64, usize, Option<i64>)> = steps.iter().map(|(c, st, n, b)| ((*c).to_string(), *st, *n, *b)).collect();
+            assert_eq!(got, want, "{name}");
+            // Every step past a back-off found one to move past.
+            assert!(g["steps"].as_array().expect("steps").iter().filter(|s| s["step"] == "past").all(|s| s["moved"] == true), "{name}");
         }
     }
 }

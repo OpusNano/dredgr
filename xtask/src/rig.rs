@@ -294,10 +294,15 @@ pub fn start_prowlarr_at(data: &Path) -> Prowlarr {
 /// releases) written, started again. Without it, first feeds at once race to insert the key and
 /// all but one answer 500 "UNIQUE constraint failed: Config.Key" (D-213 (3)).
 pub fn start_prowlarr_for_cases(data: &Path) -> Prowlarr {
-    let mut first = start_prowlarr_at(data);
+    start_prowlarr_for_cases_clocked(data, None)
+}
+
+/// [`start_prowlarr_for_cases`] on the stepped `clock` when one is given (NT-a3).
+pub fn start_prowlarr_for_cases_clocked(data: &Path, clock: Option<&Clock>) -> Prowlarr {
+    let mut first = start_prowlarr_clocked(data, clock);
     first.proc.stop();
     write_download_key(data);
-    start_prowlarr_at(data)
+    start_prowlarr_clocked(data, clock)
 }
 
 /// Prowlarr's download-link key (`downloadprotectionkey`) written into its stopped database,

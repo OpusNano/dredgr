@@ -15,6 +15,8 @@
 //!   carries an indexer, in both). An indexer whose requests would then go another way than
 //!   Prowlarr sent them (its proxy or the global proxy not imported) is imported switched off,
 //!   so it does not reach the site from the user's own address.
+//! - A tracker Prowlarr runs with its own code is imported as dredgr's native tracker of that
+//!   name, its settings read by the names Prowlarr stores (NT-a3, [`native_settings`]).
 //! - What dredgr cannot do yet is reported, not guessed: native trackers until their NT step,
 //!   apps other than Sonarr and Radarr.
 
@@ -310,16 +312,20 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
         } else {
             None
         };
+        // A tracker Prowlarr runs with its own code that dredgr has as a native tracker (NT-a3):
+        // Prowlarr's implementation is the tracker's name.
+        let native = dredgr_native::TRACKERS.iter().copied().find(|t| t.name == ix.implementation);
         let kind = match ix.implementation.as_str() {
             CARDIGANN => IndexerKind::Definition,
             "Torznab" => IndexerKind::Torznab,
             "Newznab" => IndexerKind::Newznab,
+            _ if native.is_some() => IndexerKind::Native,
             other => {
                 note(subject, Outcome::NotImported, format!("Prowlarr runs it with its own code ({other}); dredgr has none for it yet (native trackers come with the NT steps)"));
                 continue;
             }
         };
-        let mut input = indexer_input(ix, kind, summary.as_deref(), &mut changes);
+        let mut input = indexer_input(ix, kind, summary.as_deref(), native, &mut changes);
         input.tags = Some(known_tags(&ix.tags));
         if !profile_ids.contains(&ix.app_profile_id) {
             changes.push(format!("its sync profile {} is not imported: it has the default", ix.app_profile_id));
@@ -333,7 +339,7 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
             let through = match prowlarrs {
                 Some(p) if !carriage.carries(p.id, ix.id, input.tags.as_deref().unwrap_or(&[])) => Some(format!("the proxy {}, which {}", p.name, if lost.contains(&p.id) { "is not imported" } else { "does not carry it in dredgr (a tag not imported)" })),
                 Some(_) => None,
-                None => (global_proxy && !global_imported && !bypassed(host_of(input.base_url.as_deref().or(summary.as_ref().and_then(|s| s.links.first().map(String::as_str))).unwrap_or("")), &bypass)).then(|| "the global proxy, which is not imported".to_string()),
+                None => (global_proxy && !global_imported && !bypassed(host_of(input.base_url.as_deref().or(summary.as_ref().and_then(|s| s.links.first().map(String::as_str))).or(native.and_then(|t| t.links.first().copied())).unwrap_or("")), &bypass)).then(|| "the global proxy, which is not imported".to_string()),
             };
             if let Some(through) = through {
                 input.enable = Some(false);
@@ -553,7 +559,7 @@ fn count(v: Option<&Value>, what: &str, changes: &mut Vec<String>) -> Option<u32
 
 /// Prowlarr's indexer as the API's input: settings, options, tags as Prowlarr has them; what
 /// cannot be carried over noted in `changes`.
-fn indexer_input(ix: &super::Indexer, kind: IndexerKind, summary: Option<&Summary>, changes: &mut Vec<String>) -> IndexerInput {
+fn indexer_input(ix: &super::Indexer, kind: IndexerKind, summary: Option<&Summary>, native: Option<&dredgr_native::Spec>, changes: &mut Vec<String>) -> IndexerInput {
     let s = &ix.settings;
     let text = |k: &str| s.get(k).and_then(Value::as_str).map(str::to_string);
     let base = s.get("baseSettings");
@@ -603,16 +609,56 @@ fn indexer_input(ix: &super::Indexer, kind: IndexerKind, summary: Option<&Summar
         // unset); a Usenet indexer cannot have it off (D-189).
         redirect: (ix.redirect != usenet && !usenet).then_some(ix.redirect),
     };
-    match summary {
-        Some(def) => {
+    match (summary, native) {
+        (Some(def), _) => {
             input.definition = Some(def.id.clone());
             input.settings = Some(definition_settings(s.get("extraFieldData"), def, changes));
         }
-        None => {
+        (None, Some(spec)) => {
+            input.definition = Some(spec.id.to_string());
+            input.settings = Some(native_settings(s, spec, changes));
+        }
+        (None, None) => {
             input.generic = Some(GenericInput { api_path: text("apiPath").filter(|p| !p.is_empty()), api_key: text("apiKey").filter(|k| !k.is_empty()), additional_parameters: text("additionalParameters").filter(|a| !a.is_empty()) });
         }
     }
     input
+}
+
+/// A native tracker's settings from Prowlarr's stored settings (NT-a3), which keeps them by the
+/// names its API's schema shows, the names dredgr's tracker takes
+/// (`compare_native::tests::native_settings_are_prowlarrs_fields`): text as written, a checkbox
+/// `true`/`false`. What is null or missing is left out (a required one then refuses the indexer,
+/// named); what dredgr's tracker does not take is dropped and reported, except Prowlarr's own
+/// fields every indexer has (`baseUrl`, `baseSettings`, `torrentBaseSettings`), read elsewhere.
+fn native_settings(stored: &Value, spec: &dredgr_native::Spec, changes: &mut Vec<String>) -> Vec<SettingInput> {
+    use dredgr_native::SettingKind;
+    let mut out = Vec::new();
+    let Some(stored) = stored.as_object() else { return out };
+    for (name, v) in stored {
+        let Some(setting) = spec.settings.iter().find(|s| s.name == name) else {
+            if !matches!(name.as_str(), "baseUrl" | "baseSettings" | "torrentBaseSettings") && !v.is_null() && v != "" {
+                changes.push(format!("setting {name:?}: dredgr's {} has no such setting: dropped", spec.name));
+            }
+            continue;
+        };
+        let value = match (setting.kind, v) {
+            (_, Value::Null) => None,
+            (SettingKind::Checkbox, Value::Bool(b)) => Some(b.to_string()),
+            (SettingKind::Text | SettingKind::Password, Value::String(t)) => Some(t.clone()),
+            (SettingKind::Text | SettingKind::Password, Value::Number(n)) => Some(n.to_string()),
+            (_, other) => {
+                // A secret's value is never written to the report.
+                let shown = if setting.secret() { "a value".to_string() } else { other.to_string() };
+                changes.push(format!("setting {name:?}: {shown} is not what it takes: left unset"));
+                None
+            }
+        };
+        if let Some(value) = value {
+            out.push(SettingInput { name: name.clone(), value: Some(value) });
+        }
+    }
+    out
 }
 
 /// A definition indexer's settings from Prowlarr's `extraFieldData`, by the definition's
@@ -820,6 +866,49 @@ mod tests {
         // The last day of imported indexers, oldest first: not older than a day, not after now,
         // not a kind that counts nothing.
         assert_eq!(p.uses, [(1, Use::Query, 98_000), (1, Use::Grab, 99_000)]);
+    }
+
+    /// NT-a3: a tracker Prowlarr runs with its own code that dredgr has natively is imported
+    /// as dredgr's native tracker, its settings read by the names Prowlarr stores them under
+    /// (its schema's): the default address when none is stored, limits and seed options as for
+    /// any indexer, its app entries kept. One without a required credential is refused naming
+    /// it; a value of the wrong kind is left unset and reported (a secret's value never shown);
+    /// a setting dredgr's tracker lacks is dropped and reported.
+    #[test]
+    fn native_trackers_imported() {
+        let backup = Backup {
+            indexers: vec![
+                indexer(1, "AvistaZ", "AvistaZ", json!({"username": "me", "password": "pw", "pid": "p1d", "freeleechOnly": true, "baseSettings": {"queryLimit": 100, "limitsUnit": 1}, "torrentBaseSettings": {"seedRatio": 1.5, "preferMagnetUrl": false}})),
+                indexer(2, "Mirror", "AvistaZ", json!({"baseUrl": "https://avistaz.example/", "username": "me", "password": "pw", "pid": "p1d", "freeleechOnly": null, "vipExpiration": "2027-01-01"})),
+                indexer(3, "NoPid", "AvistaZ", json!({"username": "me", "password": "pw", "pid": null})),
+                indexer(4, "Odd", "AvistaZ", json!({"username": "me", "password": "pw", "pid": "p1d", "freeleechOnly": "yes"})),
+                indexer(5, "FileList", "FileList", json!({"username": "me", "passkey": "pk"})),
+            ],
+            apps: vec![PApp { id: 1, name: "Sonarr".into(), implementation: "Sonarr".into(), config_contract: String::new(), settings: json!({"baseUrl": "http://sonarr:8989", "apiKey": "sk", "syncCategories": [5000]}), sync_level: 2, tags: vec![] }],
+            mappings: vec![Mapping { indexer_id: 1, app_id: 1, remote_indexer_id: 40, remote_indexer_name: None }],
+            ..backup()
+        };
+        let p = plan(&backup, |_| None, 100_000);
+        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4]);
+        let az = &p.indexers[0];
+        assert_eq!((az.native.as_deref(), az.base_url.as_str(), az.definition.as_deref()), (Some("avistaz"), "https://avistaz.to/", None));
+        assert_eq!(az.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("pid".into(), "p1d".into()), ("freeleechOnly".into(), "true".into())]);
+        assert_eq!((az.options.query_limit, az.options.limits_unit, az.options.seed_ratio), (Some(100), crate::config::LimitsUnit::Hour, Some(1.5)));
+        assert!(notes_of(&p, "indexer 1 (AvistaZ)").is_empty(), "{:?}", p.notes);
+        assert_eq!(p.entries, [(1, vec![Entry { entry: 40, indexer: 1, key: key_digest("prowlarrkey") }])]);
+        let mirror = &p.indexers[1];
+        assert_eq!((mirror.base_url.as_str(), mirror.settings.len()), ("https://avistaz.example/", 3));
+        assert_eq!(notes_of(&p, "indexer 2 (Mirror)"), [(Outcome::Changed, "setting \"vipExpiration\": dredgr's AvistaZ has no such setting: dropped")]);
+        let refused = notes_of(&p, "indexer 3 (NoPid)");
+        assert!(refused.len() == 1 && refused[0].0 == Outcome::NotImported && refused[0].1.contains("pid"), "{refused:?}");
+        assert_eq!(notes_of(&p, "indexer 4 (Odd)"), [(Outcome::Changed, "setting \"freeleechOnly\": \"yes\" is not what it takes: left unset")]);
+        assert!(!p.indexers[2].settings.iter().any(|(k, _)| k == "freeleechOnly"));
+        let mut changes = Vec::new();
+        let spec = dredgr_native::spec("avistaz").expect("avistaz");
+        let read = native_settings(&json!({"username": "me", "password": ["secretpart"], "pid": 7}), spec, &mut changes);
+        assert_eq!(read.iter().map(|s| (s.name.as_str(), s.value.as_deref())).collect::<Vec<_>>(), [("pid", Some("7")), ("username", Some("me"))]);
+        assert_eq!(changes, ["setting \"password\": a value is not what it takes: left unset"]);
+        assert!(notes_of(&p, "indexer 5 (FileList)")[0].1.contains("dredgr has none for it yet"));
     }
 
     fn proxy(id: u32, name: &str, implementation: &str, settings: Value, tags: Vec<u32>) -> super::super::Proxy {

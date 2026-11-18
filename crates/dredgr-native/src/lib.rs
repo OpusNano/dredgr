@@ -213,6 +213,11 @@ impl Run for NativeRun<'_> {
             Inner::AvistaZ(r) => r.failed(),
         }
     }
+    /// Prowlarr backs a native tracker off by the `Retry-After` of a login answered 429 as of a
+    /// search's (observed, AvistaZ `c-login-429`: `Retry-After: 600` gave 900 s).
+    fn login_429_is_limit(&self) -> bool {
+        true
+    }
 }
 
 /// Run a search to the end with a function that answers requests (tests).

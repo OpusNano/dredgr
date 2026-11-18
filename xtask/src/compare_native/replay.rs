@@ -27,7 +27,7 @@ use std::time::Duration;
 
 use serde_json::Value;
 
-use super::{Group, Step, Tracker};
+use super::{Group, Phase, Step, Tracker};
 use crate::compare::{Item, diff_items, feed_items};
 use crate::rig;
 
@@ -69,7 +69,7 @@ impl Site {
     /// The answer of the model to a request, as the mock gives it: the first route of that path
     /// (and method, when the route names one); without the session (its header) the logged-out
     /// answer where the route needs it, or no route matched.
-    fn answer(&self, method: &str, target: &str, headers: &[(String, String)]) -> (u16, String, Vec<u8>) {
+    fn answer(&self, method: &str, target: &str, headers: &[(String, String)]) -> (u16, String, Vec<u8>, Vec<(String, String)>) {
         let model = self.model.lock().unwrap().clone();
         let path = target.trim_start_matches('/').split('?').next().unwrap_or("");
         let route = model["routes"].as_array().into_iter().flatten().find(|r| r["path"] == path && r["method"].as_str().is_none_or(|m| m.eq_ignore_ascii_case(method)));
@@ -78,11 +78,14 @@ impl Site {
             let (name, want) = (h[0].as_str().unwrap_or(""), h[1].as_str().unwrap_or(""));
             headers.iter().any(|(k, v)| k.eq_ignore_ascii_case(name) && v == want)
         });
-        let pick = |r: &Value| (r["status"].as_u64().unwrap_or(200) as u16, r["content_type"].as_str().unwrap_or("text/html; charset=utf-8").to_string(), r["body"].as_str().unwrap_or("").as_bytes().to_vec());
+        let pick = |r: &Value| {
+            let extra = r["headers"].as_array().into_iter().flatten().map(|kv| (kv[0].as_str().unwrap_or("").to_string(), kv[1].as_str().unwrap_or("").to_string())).collect();
+            (r["status"].as_u64().unwrap_or(200) as u16, r["content_type"].as_str().unwrap_or("text/html; charset=utf-8").to_string(), r["body"].as_str().unwrap_or("").as_bytes().to_vec(), extra)
+        };
         if session.is_object() && route.is_none_or(|r| r["needs_session"] == true) && !holds {
             return pick(&session["logged_out"]);
         }
-        route.map_or((404, "text/plain".into(), b"no route".to_vec()), pick)
+        route.map_or((404, "text/plain".into(), b"no route".to_vec(), Vec::new()), pick)
     }
 }
 
@@ -111,9 +114,10 @@ async fn serve(site: Arc<Site>) -> std::net::SocketAddr {
                         let body = String::from_utf8_lossy(&buf[end + 4..end + 4 + length]).into_owned();
                         buf.drain(..end + 4 + length);
                         let (method, target) = (first.first().copied().unwrap_or("").to_string(), first.get(1).copied().unwrap_or("").to_string());
-                        let (status, ct, data) = site.answer(&method, &target, &headers);
+                        let (status, ct, data, extra) = site.answer(&method, &target, &headers);
                         site.asked.lock().unwrap().push(Asked { method, uri: target, headers, body, status, answer: String::from_utf8_lossy(&data).into_owned() });
-                        let mut out = format!("HTTP/1.1 {status} X\r\ncontent-type: {ct}\r\ncontent-length: {}\r\n\r\n", data.len()).into_bytes();
+                        let extra: String = extra.iter().map(|(k, v)| format!("{k}: {v}\r\n")).collect();
+                        let mut out = format!("HTTP/1.1 {status} X\r\ncontent-type: {ct}\r\n{extra}content-length: {}\r\n\r\n", data.len()).into_bytes();
                         out.extend_from_slice(&data);
                         if s.write_all(&out).await.is_err() {
                             return;
@@ -134,20 +138,33 @@ fn golden_dir() -> std::path::PathBuf {
     rig::root().join(format!("verify/golden/prowlarr-{}/native", rig::pin("PROWLARR_VERSION")))
 }
 
-fn golden(t: &Tracker) -> Value {
-    serde_json::from_str(&std::fs::read_to_string(golden_dir().join(format!("{}.json", t.name))).expect("golden")).expect("JSON")
+fn golden(t: &Tracker, phase: Phase) -> Value {
+    serde_json::from_str(&std::fs::read_to_string(golden_dir().join(format!("{}.json", phase.stem(t)))).expect("golden")).expect("JSON")
 }
 
-/// The site's search requests of a step that count: not logins, not those Prowlarr sent with a
-/// bare `Bearer` that the site turned away. With `prowlarr`, a GET right after a login answered
-/// 5xx counts as many times as dredgr asks it (EXPLAINED `native-5xx-asked-again`).
+/// How far apart a `Retry-After` or back-off of Prowlarr's and dredgr's may be, in seconds:
+/// Prowlarr's clock moved on while it answered (its 6.1 s spacing, the settle), dredgr's stood.
+const CLOCK_SLACK: i64 = 15;
+
+/// A `Retry-After` in seconds among a recorded answer's headers.
+fn their_retry_after(s: &Value) -> Option<i64> {
+    s["headers"].as_array()?.iter().find(|kv| kv[0] == "retry-after")?[1].as_str()?.trim().parse().ok()
+}
+
+/// The site's search requests of a step that count: not logins, not those the site turned
+/// away (401, 412) with a bare `Bearer` or right before a login (EXPLAINED `native-login-first`:
+/// Prowlarr sends a token it lacks, or one a failed login left stale, to be turned away first).
+/// With `prowlarr`, a GET right after a login answered 5xx counts as many times as dredgr asks it
+/// (EXPLAINED `native-5xx-asked-again`).
 fn searches<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, Option<&'a str>, u16)>, login: &str, prowlarr: bool) -> Vec<String> {
     let is_login = |method: &str, uri: &str| method == "POST" && uri.trim_start_matches('/') == login;
+    let all: Vec<_> = upstream.collect();
     let mut out = Vec::new();
     let mut after_login = false;
-    for (method, uri, auth, status) in upstream {
+    for (n, &(method, uri, auth, status)) in all.iter().enumerate() {
         let was_after = std::mem::replace(&mut after_login, is_login(method, uri));
-        if is_login(method, uri) || (matches!(status, 401 | 412) && auth.is_some_and(|a| a.trim() == "Bearer")) {
+        let before_login = all.get(n + 1).is_some_and(|&(m, u, _, _)| is_login(m, u));
+        if is_login(method, uri) || (matches!(status, 401 | 412) && (before_login || auth.is_some_and(|a| a.trim() == "Bearer"))) {
             continue;
         }
         let times = if prowlarr && was_after && status >= 500 && method == "GET" { 1 + dredgr_server::transport::RETRIES_5XX } else { 1 };
@@ -167,7 +184,7 @@ fn settings(g: &Group) -> Vec<(String, String)> {
 }
 
 /// One group through dredgr: the differences from Prowlarr's recording.
-async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str) -> Vec<String> {
+async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str, phase: Phase) -> Vec<String> {
     use dredgr_server::api::{self, State};
     use http_body_util::BodyExt as _;
 
@@ -210,12 +227,17 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str)
             let req = req.body(http_body_util::Full::new(hyper::body::Bytes::from(bytes))).expect("request");
             let answer = api::handle(state, req).await;
             let status = answer.status().as_u16();
-            let retry_after = answer.headers().contains_key("retry-after");
+            let retry_after: Option<i64> = answer.headers().get("retry-after").and_then(|v| v.to_str().ok()?.trim().parse().ok());
             (status, retry_after, answer.into_body().collect().await.expect("body").to_bytes().to_vec())
         }
     };
     let ask = |uri: String| send("GET", uri, None);
     let clock = dredgr_engine::date::Clock { now: dredgr_engine::date::Timestamp(0), zone: &crate::compare::CentralEurope };
+    // The clocked phase: dredgr's request-path clock held, moved only past a back-off.
+    let clocked = phase == Phase::Clocked;
+    if clocked {
+        state.system.clock.set(dredgr_server::indexer::unix_now());
+    }
     let mut diffs = Vec::new();
     let mut last_feed = String::new();
     let mut last_query: Option<String> = None;
@@ -299,9 +321,9 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str)
                     diffs.push(format!("{label}: status: prowlarr {} | dredgr {status}: {}", s["status"], body.chars().take(200).collect::<String>()));
                     continue;
                 }
-                let theirs_retry = s["headers"].as_array().is_some_and(|h| h.iter().any(|kv| kv[0] == "retry-after"));
-                if retry_after != theirs_retry {
-                    diffs.push(format!("{label}: Retry-After: prowlarr {theirs_retry} | dredgr {retry_after}"));
+                let theirs_retry = their_retry_after(s);
+                if retry_after.is_some() != theirs_retry.is_some() || (clocked && theirs_retry.zip(retry_after).is_some_and(|(p, d)| (p - d).abs() > CLOCK_SLACK)) {
+                    diffs.push(format!("{label}: Retry-After: prowlarr {theirs_retry:?} | dredgr {retry_after:?}"));
                 }
                 if status == 200 {
                     let theirs: Vec<Item> = s["items"].as_array().expect("items").iter().map(|i| i.as_object().expect("item").iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string())).collect()).collect();
@@ -319,10 +341,19 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str)
             }
             Step::Caps => {
                 let (_, ours_id) = ids.unwrap_or_else(|| panic!("{label}: caps before the add"));
-                let (status, _, body) = ask(format!("/{ours_id}/api?t=caps&apikey=k")).await;
+                let (status, retry_after, body) = ask(format!("/{ours_id}/api?t=caps&apikey=k")).await;
                 let ours = String::from_utf8(body).expect("UTF-8").replace(&format!("<server title=\"{}\" />", dredgr_server::torznab::SERVER_TITLE), "<server title=\"Prowlarr\" />");
+                let theirs_retry = their_retry_after(s);
                 if u64::from(status) != s["status"].as_u64().expect("status") {
                     diffs.push(format!("{label}: status: prowlarr {} | dredgr {status}", s["status"]));
+                } else if status != 200 {
+                    // In back-off: "disabled till <time>", the time each side's own.
+                    if theirs_retry.is_none() || retry_after.is_none() || theirs_retry.zip(retry_after).is_some_and(|(p, d)| (p - d).abs() > CLOCK_SLACK) {
+                        diffs.push(format!("{label}: Retry-After: prowlarr {theirs_retry:?} | dredgr {retry_after:?}"));
+                    }
+                    if !ours.contains(&format!("code=\"{status}\"")) || !ours.contains("due to recent failures") {
+                        diffs.push(format!("{label}: not Prowlarr's back-off document: {ours}"));
+                    }
                 } else if let Err(first) = crate::corpus::caps_compare(s["body"].as_str().expect("caps body"), &ours) {
                     diffs.push(format!("{label}: {first}"));
                 }
@@ -331,15 +362,43 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str)
                 let links = super::links(&last_feed);
                 let link = links.get(*item).unwrap_or_else(|| panic!("{label}: no item {item} in dredgr's last feed"));
                 let path = link.split_once("://").and_then(|(_, rest)| rest.split_once('/')).map(|(_, p)| format!("/{p}")).expect("a link with a path");
-                let (status, _, body) = ask(path).await;
+                let (status, retry_after, body) = ask(path).await;
+                let theirs_retry = their_retry_after(s);
                 if u64::from(status) != s["status"].as_u64().expect("status") {
-                    diffs.push(format!("{label}: status: prowlarr {} | dredgr {status}", s["status"]));
+                    diffs.push(format!("{label}: status: prowlarr {} | dredgr {status}: {}", s["status"], String::from_utf8_lossy(&body).chars().take(200).collect::<String>()));
+                } else if retry_after.is_some() != theirs_retry.is_some() || theirs_retry.zip(retry_after).is_some_and(|(p, d)| (p - d).abs() > CLOCK_SLACK) {
+                    diffs.push(format!("{label}: Retry-After: prowlarr {theirs_retry:?} | dredgr {retry_after:?}"));
                 } else if status == 200 {
                     let theirs = std::fs::read(golden_dir().join(s["body_file"].as_str().expect("body_file"))).expect("grabbed file");
                     if theirs != body {
                         diffs.push(format!("{label}: the file differs ({} against {} bytes)", theirs.len(), body.len()));
                     }
                 }
+            }
+            Step::Past => {
+                let (_, ours) = ids.unwrap_or_else(|| panic!("{label}: past a back-off before the add"));
+                let ix = state.indexer(ours as u32).expect("the indexer");
+                let moved = match ix.disabled(state.now()) {
+                    Some((_, until)) => {
+                        state.system.clock.set(until + 3);
+                        true
+                    }
+                    None => false,
+                };
+                if s["moved"].as_bool() != Some(moved) {
+                    diffs.push(format!("{label}: in back-off: prowlarr {} | dredgr {moved}", s["moved"]));
+                }
+            }
+        }
+        // The back-off after the step: whether the indexer is in one, and how long the one it
+        // got at its last failure is.
+        if let (true, Some((_, ours)), Some(theirs)) = (clocked, ids, s.get("indexer_status")) {
+            let st = state.indexer(ours as u32).expect("the indexer").status(state.now());
+            let ours_backoff = st.disabled_until.zip(st.last_failure.as_ref().map(|l| l.0)).map(|(u, f)| u - f);
+            let theirs_backoff = theirs["backoff_s"].as_i64().filter(|_| theirs["disabled"] == true);
+            let near = theirs_backoff.zip(ours_backoff).is_none_or(|(p, d)| (p - d).abs() <= CLOCK_SLACK);
+            if theirs_backoff.is_some() != ours_backoff.is_some() || !near {
+                diffs.push(format!("{label}: back-off after it (s): prowlarr {theirs_backoff:?} | dredgr {ours_backoff:?}"));
             }
         }
         let asked = site.asked.lock().unwrap().clone();
@@ -378,15 +437,14 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str)
     diffs
 }
 
-/// Every group of every tracker with a golden through dredgr's server: no difference beyond
-/// the declared ones.
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn every_group_answers_as_prowlarr() {
+/// Every group of one phase of every tracker through dredgr's server: the differences beyond
+/// the declared ones, and how many groups ran.
+async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
     let mut diffs = Vec::new();
     let mut groups = 0;
     for t in super::TRACKERS {
-        let doc = golden(t);
-        assert_eq!(doc["digest"], super::digest(t).as_str(), "{}: the golden is of another model: `cargo xt compare native {}`", t.name, t.name);
+        let doc = golden(t, phase);
+        assert_eq!(doc["digest"], super::digest(t, phase).as_str(), "{}: the golden is of another model: `cargo xt compare native {}`", t.name, t.name);
         // What the API says of the tracker (`/definitions`) is what this golden shows: the
         // Prowlarr it was compared with, the differences declared in EXPLAINED.
         let spec = dredgr_native::spec(t.name).unwrap_or_else(|| panic!("{}: not a native tracker of dredgr's", t.name));
@@ -399,15 +457,33 @@ async fn every_group_answers_as_prowlarr() {
             "avistaz" => "api/v1/jackett/auth",
             other => panic!("{other}: its login path"),
         };
-        let table = (t.groups)();
+        let table = phase.groups(t);
         let recs = doc["groups"].as_array().expect("groups");
         // One group after another: each is its own site and indexer and takes milliseconds.
         for g in &table {
             let rec = recs.iter().find(|r| r["name"] == g.name).unwrap_or_else(|| panic!("{}: no group {} in the golden", t.name, g.name));
-            diffs.extend(replay_group(t, g, rec, login_path).await);
+            diffs.extend(replay_group(t, g, rec, login_path, phase).await);
         }
         groups += table.len();
     }
+    (groups, diffs)
+}
+
+/// Every group of every tracker with a golden through dredgr's server: no difference beyond
+/// the declared ones.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn every_group_answers_as_prowlarr() {
+    let (groups, diffs) = replay_phase(Phase::Cases).await;
     assert!(groups >= 44, "{groups}");
+    assert!(diffs.is_empty(), "{} differences from Prowlarr:\n{}", diffs.len(), diffs.join("\n"));
+}
+
+/// The clocked groups (NT-a3) on dredgr's request-path clock, moved past each back-off as
+/// Prowlarr's was: the same answers, `Retry-After` values and back-offs (within
+/// [`CLOCK_SLACK`]), the same requests to the site.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn clocked_groups_answer_as_prowlarr() {
+    let (groups, diffs) = replay_phase(Phase::Clocked).await;
+    assert!(groups >= 8, "{groups}");
     assert!(diffs.is_empty(), "{} differences from Prowlarr:\n{}", diffs.len(), diffs.join("\n"));
 }

@@ -524,10 +524,10 @@ compared = "dredgr-server upstream::tests::an_indexer_takes_its_changed_definiti
 
 [[difference]]
 what = "native-login-first: a native tracker's search when dredgr holds no token for it (AvistaZ)"
-prowlarr = "searches with a bare `Authorization: Bearer`, is turned away (401), logs in and searches again: four requests for an add (whose token it does not keep), two more for a search after a restart without a stored token (verify/golden/.../native/avistaz.json: every add, `auth-notoken`)"
-dredgr = "logs in first and searches with the token: two requests; a login answered without a token fails at once instead of searching with a bare `Bearer`"
+prowlarr = "searches with a bare `Authorization: Bearer`, is turned away (401), logs in and searches again: four requests for an add (whose token it does not keep), two more for a search after a restart without a stored token (verify/golden/.../native/avistaz.json: every add, `auth-notoken`); after a login that failed (429, 401) it sends the token the site already turned away once more, to be turned away again before it logs in (native/avistaz-clock.json: `c-login-429`, `c-login-401`)"
+dredgr = "logs in first and searches with the token: two requests; a token the site turned away is dropped, so after a failed login the next search logs in first too; a login answered without a token fails at once instead of searching with a bare `Bearer`"
 reason = "The site is asked less (C4) and the user's account sends no request the site is sure to refuse; every search dredgr sends carries the token of the indexer's last login, as Prowlarr's do once logged in. D-236."
-compared = "xtask compare_native::replay::every_group_answers_as_prowlarr (the site's searches without those Prowlarr sent token-less and the site refused; never more logins than Prowlarr in a group)"
+compared = "xtask compare_native::replay::every_group_answers_as_prowlarr and clocked_groups_answer_as_prowlarr (the site's searches without those the site turned away token-less or right before a login; never more logins than Prowlarr in a group)"
 
 [[difference]]
 what = "native-5xx-asked-again: a native tracker's search answered 5xx right after a login (AvistaZ)"

@@ -15,6 +15,14 @@
 //! `native/<tracker>/<sha1>`, emptied when the tracker is recorded again), with a digest of its model and table: a tracker whose
 //! digest is unchanged is not recorded again (`NATIVE_FRESH=1` records it anyway). Nothing
 //! leaves loopback; the run happens inside the rig namespace.
+//!
+//! The second phase (NT-a3, D-238): a tracker's clocked groups ([`Tracker::clocked`]), what
+//! follows a failure over time (back-off, `Retry-After`, the next search once it ran out), in a
+//! Prowlarr of its own on the stepped clock (CLK-a, D-171), moved past its start-up window
+//! (15 min) first; one group after another, since [`Step::Past`] moves the one clock. After
+//! every step Prowlarr's status of the indexer is kept (`indexer_status`: its back-off in seconds).
+//! Written to `native/<tracker>-clock.json` (bodies in `native/<tracker>-clock/`), hosts in
+//! `127.12.0.0/16`, a digest of its own.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -43,6 +51,40 @@ pub struct Tracker {
     /// Prowlarr's schema implementation (`AvistaZ`).
     pub implementation: &'static str,
     pub groups: fn() -> Vec<Group>,
+    /// The groups of the second phase, on the stepped clock (NT-a3); their names start `c-`.
+    pub clocked: fn() -> Vec<Group>,
+}
+
+/// The harness's two phases: the cases at once, and the clocked groups one after another.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Phase {
+    Cases,
+    Clocked,
+}
+
+impl Phase {
+    pub fn groups(self, t: &Tracker) -> Vec<Group> {
+        match self {
+            Phase::Cases => (t.groups)(),
+            Phase::Clocked => (t.clocked)(),
+        }
+    }
+
+    /// The golden's stem (`avistaz`, `avistaz-clock`), also its bodies' folder.
+    pub fn stem(self, t: &Tracker) -> String {
+        match self {
+            Phase::Cases => t.name.to_string(),
+            Phase::Clocked => format!("{}-clock", t.name),
+        }
+    }
+
+    /// The network its groups' hosts are in.
+    fn net(self) -> &'static str {
+        match self {
+            Phase::Cases => "127.11",
+            Phase::Clocked => "127.12",
+        }
+    }
 }
 
 /// Every tracker the harness records, in the v1 batch's order (D-158 (4)).
@@ -76,23 +118,32 @@ pub enum Step {
     Caps,
     /// The `item`th release of the last feed fetched through its download link.
     Grab { item: usize },
+    /// The stepped clock moved 3 s past the end of the indexer's back-off, if it is in one
+    /// (clocked groups only).
+    Past,
 }
 
 /// The settle after a step before its requests are read from the mock's log: Prowlarr answers
 /// before some of its own writes (status, back-off) are done.
 const SETTLE: Duration = Duration::from_millis(300);
 
-/// The digest of a tracker's model and table: what is sent to Prowlarr and the mock, with the
-/// harness's format and the pinned Prowlarr.
-pub fn digest(t: &Tracker) -> String {
-    let doc = json!({"format": FORMAT, "prowlarr": rig::pin("PROWLARR_VERSION"), "name": t.name, "implementation": t.implementation, "groups": (t.groups)()});
+/// The digest of a tracker's model and table of one phase: what is sent to Prowlarr and the
+/// mock, with the harness's format and the pinned Prowlarr.
+pub fn digest(t: &Tracker, phase: Phase) -> String {
+    let mut doc = json!({"format": FORMAT, "prowlarr": rig::pin("PROWLARR_VERSION"), "name": t.name, "implementation": t.implementation, "groups": phase.groups(t)});
+    if phase == Phase::Clocked {
+        doc["phase"] = json!({"clocked": CLOCK_FORMAT});
+    }
     hex(&dredgr_engine::sha1::sha1(doc.to_string().as_bytes()))
 }
 
-/// Each group's host: a hash of `<tracker>/<group>` in `127.11.0.0/16`.
-pub fn hosts(trackers: &[&Tracker]) -> BTreeMap<String, String> {
-    let names: Vec<String> = trackers.iter().flat_map(|t| (t.groups)().into_iter().map(move |g| format!("{}/{}", t.name, g.name))).collect();
-    crate::corpus::hosts_in("127.11", names.iter().map(String::as_str))
+/// Bumped when what a clocked step records or how the clocked phase runs changes.
+const CLOCK_FORMAT: u32 = 1;
+
+/// Each group's host: a hash of `<tracker>/<group>` in the phase's network.
+pub fn hosts(trackers: &[&Tracker], phase: Phase) -> BTreeMap<String, String> {
+    let names: Vec<String> = trackers.iter().flat_map(|t| phase.groups(t).into_iter().map(move |g| format!("{}/{}", t.name, g.name))).collect();
+    crate::corpus::hosts_in(phase.net(), names.iter().map(String::as_str))
 }
 
 /// The mock site's name of a group (the mock's log is read by it).
@@ -174,8 +225,27 @@ fn links(feed: &str) -> Vec<String> {
     feed.split("<item>").skip(1).filter_map(|c| c.split("<link>").nth(1)?.split("</link>").next().map(|l| l.replace("&amp;", "&"))).collect()
 }
 
-/// One group's steps against Prowlarr, recorded.
-fn record_group(key: &str, schema: &Value, tracker: &str, group: &Group, host: &str, bodies: &Path) -> Value {
+/// Prowlarr's status of indexer `id` as a clocked step keeps it: whether it is in back-off now
+/// (`disabled`), and the back-off it set at its last failure in seconds (`backoff_s`, its
+/// `disabledTill` less its `mostRecentFailure`), with the times as Prowlarr wrote them.
+fn status(key: &str, id: u64, clock: &rig::Clock) -> Value {
+    use crate::compare_ladder::{status_of, unix};
+    let s = status_of(key, id);
+    let till = s["disabledTill"].as_str().and_then(unix);
+    let failed = s["mostRecentFailure"].as_str().and_then(unix);
+    json!({
+        "disabled": till.is_some_and(|t| t > clock.now()),
+        "backoff_s": till.zip(failed).map(|(t, f)| t - f),
+        "disabledTill": s["disabledTill"], "mostRecentFailure": s["mostRecentFailure"], "initialFailure": s["initialFailure"],
+    })
+}
+
+/// The settle after a clocked step before Prowlarr's status is read (as `compare ladder`'s).
+const CLOCK_SETTLE: Duration = Duration::from_millis(1500);
+
+/// One group's steps against Prowlarr, recorded; on the stepped `clock` in the second phase.
+#[allow(clippy::too_many_arguments)]
+fn record_group(key: &str, schema: &Value, tracker: &str, group: &Group, host: &str, bodies: &Path, clock: Option<&rig::Clock>) -> Value {
     let site = site_name(tracker, group.name);
     let base = format!("http://{host}:{}/", rig::MOCK_PORT);
     let name = format!("{tracker}-{}", group.name);
@@ -247,10 +317,24 @@ fn record_group(key: &str, schema: &Value, tracker: &str, group: &Group, host: &
                 let (reply, bytes) = http::get_bytes(&rig::prowlarr_url(&path), 60).unwrap_or_else(|e| panic!("grab {n} on {name}: {e}"));
                 json!({"step": "grab", "item": n, "status": reply.status, "headers": kept_headers(&reply), "body_file": keep(bodies, &bytes)})
             }
+            Step::Past => {
+                let id = id.unwrap_or_else(|| panic!("{name}: past a back-off before the add"));
+                let clock = clock.unwrap_or_else(|| panic!("{name}: Past outside the clocked phase"));
+                let s = status(key, id, clock);
+                let till = s["disabledTill"].as_str().and_then(crate::compare_ladder::unix).filter(|_| s["disabled"] == true);
+                if let Some(t) = till {
+                    clock.advance_to(t + 3);
+                }
+                json!({"step": "past", "moved": till.is_some()})
+            }
         };
         std::thread::sleep(SETTLE);
         rec["ms"] = json!(started.elapsed().as_millis() as u64);
         rec["upstream"] = json!(upstream(&mock_log(&site, seq), bodies));
+        if let (Some(clock), Some(id)) = (clock, id) {
+            std::thread::sleep(CLOCK_SETTLE);
+            rec["indexer_status"] = status(key, id, clock);
+        }
         steps.push(rec);
     }
     json!({"name": group.name, "host": host, "base": base, "settings": group.settings.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>(), "steps": steps})
@@ -266,57 +350,95 @@ pub fn run() -> bool {
     for a in &asked {
         assert!(TRACKERS.iter().any(|t| t.name == a), "no tracker {a} (known: {})", TRACKERS.iter().map(|t| t.name).collect::<Vec<_>>().join(", "));
     }
-    let due: Vec<&Tracker> = TRACKERS
-        .iter()
-        .filter(|t| asked.is_empty() || asked.iter().any(|a| a == t.name))
-        .filter(|t| {
-            let kept = std::fs::read_to_string(dir.join(format!("{}.json", t.name))).ok().and_then(|s| serde_json::from_str::<Value>(&s).ok());
-            let same = kept.is_some_and(|k| k["digest"] == digest(t).as_str());
-            if same && !fresh {
-                println!("{}: unchanged (digest), not recorded again", t.name);
-            }
-            fresh || !same
-        })
-        .collect();
-    if due.is_empty() {
+    let due = |phase: Phase| -> Vec<&Tracker> {
+        TRACKERS
+            .iter()
+            .filter(|t| asked.is_empty() || asked.iter().any(|a| a == t.name))
+            .filter(|t| !phase.groups(t).is_empty())
+            .filter(|t| {
+                let kept = std::fs::read_to_string(dir.join(format!("{}.json", phase.stem(t)))).ok().and_then(|s| serde_json::from_str::<Value>(&s).ok());
+                let same = kept.is_some_and(|k| k["digest"] == digest(t, phase).as_str());
+                if same && !fresh {
+                    println!("{}: unchanged (digest), not recorded again", phase.stem(t));
+                }
+                fresh || !same
+            })
+            .collect()
+    };
+    let (cases, clocked) = (due(Phase::Cases), due(Phase::Clocked));
+    if cases.is_empty() && clocked.is_empty() {
         return true;
     }
-    for t in &due {
-        let _ = std::fs::remove_dir_all(dir.join(t.name));
-        std::fs::create_dir_all(dir.join(t.name)).expect("bodies dir");
-    }
-
     let _mock = rig::start_mock();
-    let data = rig::run_dir().join("prowlarr-native");
+    for (phase, due) in [(Phase::Cases, cases), (Phase::Clocked, clocked)] {
+        if !due.is_empty() {
+            record_phase(phase, &due, &dir, &version);
+        }
+    }
+    println!("\nProwlarr's answers are in {}", dir.display());
+    true
+}
+
+/// One phase of the trackers `due`, in a Prowlarr of its own, written to their goldens.
+fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
+    for t in due {
+        let _ = std::fs::remove_dir_all(dir.join(phase.stem(t)));
+        std::fs::create_dir_all(dir.join(phase.stem(t))).expect("bodies dir");
+    }
+    let data = rig::run_dir().join(match phase {
+        Phase::Cases => "prowlarr-native",
+        Phase::Clocked => "prowlarr-native-clock",
+    });
     let _ = std::fs::remove_dir_all(&data);
-    let prowlarr = rig::start_prowlarr_for_cases(&data);
-    eprintln!("Prowlarr {} is up", prowlarr.version);
+    let clock = (phase == Phase::Clocked).then(|| rig::Clock::new(&data));
+    let prowlarr = rig::start_prowlarr_for_cases_clocked(&data, clock.as_ref());
+    eprintln!("Prowlarr {} is up{}", prowlarr.version, if clock.is_some() { " on the stepped clock" } else { "" });
+    if let Some(clock) = &clock {
+        // Past Prowlarr's start-up window, in which failures do not climb its ladder (D-167):
+        // a long-running Prowlarr is what the users have.
+        clock.advance_to(clock.now() + dredgr_server::indexer::GRACE_S + 60);
+    }
     let key = prowlarr.key.clone();
     let schema = api(&key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
-    let hosts = hosts(&due);
+    let hosts = hosts(due, phase);
     let work: Vec<(&Tracker, Group, Value)> = due
         .iter()
         .flat_map(|t| {
             let item = schema.iter().find(|i| i["implementation"] == t.implementation).unwrap_or_else(|| panic!("no {} in Prowlarr's schema", t.implementation)).clone();
-            (t.groups)().into_iter().map(move |g| (*t, g, item.clone()))
+            phase.groups(t).into_iter().map(move |g| (*t, g, item.clone()))
         })
         .collect();
     let started = Instant::now();
-    let threads = rig::record_threads(work.len());
-    let done: Vec<Value> = crate::corpus_search::par_map(&work, threads, |(t, g, item)| record_group(&key, item, t.name, g, &hosts[&format!("{}/{}", t.name, g.name)], &dir.join(t.name)));
+    // The clocked groups share one clock: one after another.
+    let threads = if clock.is_some() { 1 } else { rig::record_threads(work.len()) };
+    let one = |(t, g, item): &(&Tracker, Group, Value), clock: Option<&rig::Clock>| record_group(&key, item, t.name, g, &hosts[&format!("{}/{}", t.name, g.name)], &dir.join(phase.stem(t)), clock);
+    let done: Vec<Value> = match &clock {
+        Some(clock) => work.iter().map(|w| one(w, Some(clock))).collect(),
+        None => crate::corpus_search::par_map(&work, threads, |w| one(w, None)),
+    };
     println!("{} groups in {:.0} s ({threads} at once)", done.len(), started.elapsed().as_secs_f64());
-    for t in &due {
+    for t in due {
         let item = schema.iter().find(|i| i["implementation"] == t.implementation).expect("schema item");
         let groups: Vec<&Value> = work.iter().zip(&done).filter(|((wt, _, _), _)| wt.name == t.name).map(|(_, d)| d).collect();
         for g in &groups {
-            let line: Vec<String> = g["steps"].as_array().expect("steps").iter().filter(|s| s["step"] != "site").map(|s| format!("{}{}={}/{}", s["step"].as_str().unwrap_or(""), s["case"].as_str().map(|c| format!(":{c}")).unwrap_or_default(), s["status"], s["upstream"].as_array().map_or(0, Vec::len))).collect();
+            let line: Vec<String> = g["steps"]
+                .as_array()
+                .expect("steps")
+                .iter()
+                .filter(|s| s["step"] != "site")
+                .map(|s| {
+                    let backoff = s["indexer_status"]["backoff_s"].as_i64().filter(|_| s["indexer_status"]["disabled"] == true).map(|b| format!("({b}s)")).unwrap_or_default();
+                    format!("{}{}={}/{}{backoff}", s["step"].as_str().unwrap_or(""), s["case"].as_str().map(|c| format!(":{c}")).unwrap_or_default(), s["status"].as_u64().map_or_else(String::new, |n| n.to_string()), s["upstream"].as_array().map_or(0, Vec::len))
+                })
+                .collect();
             println!("{}/{:<12} {}", t.name, g["name"].as_str().unwrap_or(""), line.join(" "));
         }
-        let doc = json!({"prowlarr": version, "tracker": t.name, "implementation": t.implementation, "digest": digest(t), "schema": item, "groups": groups});
-        std::fs::write(dir.join(format!("{}.json", t.name)), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write golden");
+        let mut doc = json!({"prowlarr": version, "tracker": t.name, "implementation": t.implementation, "digest": digest(t, phase), "schema": item, "groups": groups});
+        if let Some(clock) = &clock {
+            doc["clock_offset_s"] = json!(clock.offset());
+        }
+        std::fs::write(dir.join(format!("{}.json", phase.stem(t))), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write golden");
     }
-    println!("\nProwlarr's answers are in {}", dir.display());
-    true
 }
 
 #[cfg(test)]
@@ -324,29 +446,61 @@ mod tests {
     use super::*;
 
     /// Every group of every tracker has its own host and its own mock site, so that groups at
-    /// once never read each other's requests.
+    /// once never read each other's requests; the clocked groups' names start `c-` and only
+    /// they move the clock.
     #[test]
     fn every_group_has_its_own_host_and_site() {
         let all: Vec<&Tracker> = TRACKERS.iter().collect();
-        let hosts = hosts(&all);
-        let distinct: std::collections::BTreeSet<&String> = hosts.values().collect();
-        assert_eq!(distinct.len(), hosts.len());
-        assert!(hosts.values().all(|h| h.starts_with("127.11.")));
         let mut sites = std::collections::BTreeSet::new();
-        for t in TRACKERS {
-            for g in (t.groups)() {
-                assert!(sites.insert(site_name(t.name, g.name)), "{}/{}: two groups of one name", t.name, g.name);
-                assert!(matches!(g.steps.first(), Some(Step::Site { .. })), "{}/{}: the site comes first", t.name, g.name);
+        for phase in [Phase::Cases, Phase::Clocked] {
+            let hosts = hosts(&all, phase);
+            let distinct: std::collections::BTreeSet<&String> = hosts.values().collect();
+            assert_eq!(distinct.len(), hosts.len());
+            assert!(hosts.values().all(|h| h.starts_with(&format!("{}.", phase.net()))));
+            for t in TRACKERS {
+                for g in phase.groups(t) {
+                    assert!(sites.insert(site_name(t.name, g.name)), "{}/{}: two groups of one name", t.name, g.name);
+                    assert!(matches!(g.steps.first(), Some(Step::Site { .. })), "{}/{}: the site comes first", t.name, g.name);
+                    assert_eq!(g.name.starts_with("c-"), phase == Phase::Clocked, "{}/{}", t.name, g.name);
+                    assert!(phase == Phase::Clocked || !g.steps.iter().any(|s| matches!(s, Step::Past)), "{}/{}: Past outside the clocked phase", t.name, g.name);
+                }
             }
         }
     }
 
-    /// The digest covers the model: a changed answer is a new digest.
+    /// The digest covers the model: a changed answer is a new digest; the phases differ.
     #[test]
     fn the_digest_follows_the_model() {
         let t = &TRACKERS[0];
-        assert_eq!(digest(t), digest(t));
-        let other = Tracker { name: t.name, implementation: t.implementation, groups: || vec![Group { name: "x", settings: vec![], steps: vec![Step::Caps] }] };
-        assert_ne!(digest(t), digest(&other));
+        assert_eq!(digest(t, Phase::Cases), digest(t, Phase::Cases));
+        assert_ne!(digest(t, Phase::Cases), digest(t, Phase::Clocked));
+        let other = Tracker { name: t.name, implementation: t.implementation, groups: || vec![Group { name: "x", settings: vec![], steps: vec![Step::Caps] }], clocked: t.clocked };
+        assert_ne!(digest(t, Phase::Cases), digest(&other, Phase::Cases));
+        assert_eq!(digest(t, Phase::Clocked), digest(&other, Phase::Clocked));
+    }
+
+    /// Every native tracker's settings are fields of Prowlarr's schema for it (the golden's
+    /// `schema`, its API) by name and kind, so a Prowlarr backup's settings, stored by those
+    /// names, are read by the importer as they are (`import::plan`, NT-a3).
+    #[test]
+    fn native_settings_are_prowlarrs_fields() {
+        for t in TRACKERS {
+            let doc: Value = serde_json::from_str(&std::fs::read_to_string(rig::root().join(format!("verify/golden/prowlarr-{}/native/{}.json", rig::pin("PROWLARR_VERSION"), t.name))).expect("golden")).expect("JSON");
+            let spec = dredgr_native::TRACKERS.iter().find(|s| s.name == t.implementation).unwrap_or_else(|| panic!("{}: no native tracker named {}", t.name, t.implementation));
+            let fields = doc["schema"]["fields"].as_array().expect("fields");
+            for s in spec.settings {
+                let f = fields.iter().find(|f| f["name"] == s.name).unwrap_or_else(|| panic!("{}: {} is not a field of Prowlarr's schema", t.name, s.name));
+                let want = match s.kind {
+                    dredgr_native::SettingKind::Text => "textbox",
+                    dredgr_native::SettingKind::Password => "password",
+                    dredgr_native::SettingKind::Checkbox => "checkbox",
+                };
+                assert_eq!(f["type"], want, "{}: {}", t.name, s.name);
+            }
+            // Prowlarr's own fields dredgr does not take are the shared ones only.
+            for f in fields.iter().filter_map(|f| f["name"].as_str()) {
+                assert!(spec.settings.iter().any(|s| s.name == f) || f == "baseUrl" || f.starts_with("baseSettings.") || f.starts_with("torrentBaseSettings."), "{}: Prowlarr's field {f} is not one of dredgr's settings", t.name);
+            }
+        }
     }
 }
