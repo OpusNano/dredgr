@@ -5,7 +5,8 @@
 #   - the branch touches only what GUI work may touch (gui/, tools/gui/, docs/GUI.md, .gitignore),
 #     compared with where it last met origin/main, committed and uncommitted alike;
 #   - docs/GUI.md holds the sections the loop and the sessions rely on;
-#   - shellcheck on tools/gui/*.sh, Python syntax of tools/gui/*.py.
+#   - shellcheck on tools/gui/*.sh, Python syntax of tools/gui/*.py;
+#   - the dev server's tests (tools/gui/serve_test.py: in-process, a fake dredgr on loopback).
 #
 #   tools/gui/check.sh [log-prefix]   # log in <prefix>.check (default .scratch/gui/check);
 #                                     # exit 0 passed, 1 failed
@@ -48,6 +49,9 @@ bad() { echo "check: $1"; fail=1; }
     for f in tools/gui/*.py; do
         python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f" || bad "python syntax: $f"
     done
+
+    # 4. Tests.
+    timeout 120 python3 -I tools/gui/serve_test.py || bad "tools/gui/serve_test.py"
 
     if [ "$fail" -eq 0 ]; then echo "check: passed"; else echo "check: FAILED"; fi
 } >"$log.check" 2>&1
