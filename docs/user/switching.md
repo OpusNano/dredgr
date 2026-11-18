@@ -8,9 +8,9 @@ key and indexer ids, so the entries the apps hold keep working. The switch takes
 
 - **Let pending releases go through.** Releases an app holds back (a delay profile, Activity,
   Queue, "Pending") point at Prowlarr's download links, which dredgr cannot open: those grabs
-  fail and the app drops them, without counting it against the indexer. They are found again at
-  the next RSS sync through dredgr, so nothing is lost for good, but switching with nothing
-  pending avoids it. The same holds for grabbing again from an app's history: search afresh.
+  fail and the app drops them, without counting it against the indexer. A release still in the
+  site's latest releases is found again at the next RSS sync through dredgr; an older one only
+  by searching again. Switching with nothing pending avoids both. The same holds for grabbing again from an app's history: search afresh.
   (The Torrent Blackhole download client records such a failed grab as done without a file, as
   it does with Prowlarr.)
 - **Custom definitions.** Prowlarr's backup does not hold the files in its own
