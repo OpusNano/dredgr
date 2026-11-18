@@ -223,6 +223,11 @@ impl State {
     pub fn now(&self) -> i64 {
         self.system.clock.now()
     }
+
+    /// Now to the millisecond, as the back-off reads it (`System::clock`).
+    pub fn now_ms(&self) -> crate::indexer::UnixMs {
+        self.system.clock.now_ms()
+    }
 }
 
 type Answer = Response<Full<Bytes>>;
@@ -454,11 +459,11 @@ where
     }
     // The limit before the back-off (their order not observed, D-185 (4)); caps are refused at
     // the limit too, but not counted.
-    let now = state.now();
-    if let Some(refused) = ix.over_limit(Use::Query, now) {
+    let now_ms = state.now_ms();
+    if let Some(refused) = ix.over_limit(Use::Query, now_ms.s()) {
         return over_limit(&refused);
     }
-    if let Some((left, until)) = ix.disabled(now) {
+    if let Some((left, until)) = ix.disabled(now_ms) {
         return disabled(&state, left, until);
     }
     let generic = ix.is_generic();
@@ -467,7 +472,7 @@ where
         match ix.ready_for(&state, Instant::now() + state.deadline.get(), true).await {
             Ok(r) => r,
             Err(f) => {
-                ix.record(&Err(f.clone()), state.now());
+                ix.record(&Err(f.clone()), state.now_ms());
                 // A search whose caps fetch failed is a failed query (assumed: Prowlarr fetches
                 // the caps as part of the search).
                 if kind.is_some() && !f.local && !f.unsupported {
@@ -567,7 +572,7 @@ fn failure_answer(state: &State, ix: &Indexer, f: &crate::indexer::Failure) -> A
         return error_doc(StatusCode::OK, 900, &message);
     }
     eprintln!("dredgr: indexer {} ({}): search failed: {message} ({})", ix.id, ix.name, ix.redact(&ix.history()));
-    match ix.disabled(state.now()) {
+    match ix.disabled(state.now_ms()) {
         Some((left, until)) => disabled(state, left, until),
         None => error_doc(StatusCode::OK, 900, &message),
     }
@@ -625,7 +630,7 @@ async fn grab(state: &Arc<State>, ix: &Indexer, link: SiteLink) -> (Answer, bool
     // In back-off the site is not asked: Prowlarr's 429 with the time left (observed, `cargo xt
     // compare grabfail`); not counted, as a search refused for it. A magnet or a redirect, which
     // ask nothing of the site, are handed out (assumed: not recorded).
-    if let Some((left, until)) = ix.disabled(state.now()) {
+    if let Some((left, until)) = ix.disabled(state.now_ms()) {
         return (disabled(state, left, until), false);
     }
     let deadline = Instant::now() + state.deadline.get();
@@ -643,8 +648,7 @@ async fn grab(state: &Arc<State>, ix: &Indexer, link: SiteLink) -> (Answer, bool
         Grabbed::File(resp) if !usenet && !dredgr_engine::search::is_torrent(&resp.body) => Err(not_a_torrent(&resp)),
         g => Ok(g),
     });
-    let now = state.now();
-    ix.record_grab(got.as_ref().map(|_| ()), now);
+    ix.record_grab(got.as_ref().map(|_| ()), state.now_ms());
     match got {
         Ok(Grabbed::File(resp)) => (answer(StatusCode::OK, Some(if usenet { "application/x-nzb" } else { "application/x-bittorrent" }), resp.body), true),
         Ok(Grabbed::Magnet(magnet)) => (redirect(&magnet), true),
@@ -676,7 +680,7 @@ fn grab_failed(state: &State, ix: &Indexer, f: &crate::indexer::Failure) -> (Ans
     }
     eprintln!("dredgr: indexer {} ({}): grab failed: {message}", ix.id, ix.name);
     if f.local {
-        return match ix.disabled(state.now()) {
+        return match ix.disabled(state.now_ms()) {
             Some((left, until)) => (disabled(state, left, until), false),
             None => (error_doc(StatusCode::SERVICE_UNAVAILABLE, 503, &format!("grab not sent: {message}")), false),
         };
@@ -685,7 +689,7 @@ fn grab_failed(state: &State, ix: &Indexer, f: &crate::indexer::Failure) -> (Ans
         return (error_doc(StatusCode::NOT_FOUND, 404, &format!("Release no longer available: {message}")), true);
     }
     if let Some(retry) = f.upstream_429 {
-        let left = retry.or_else(|| ix.disabled(state.now()).map(|(left, _)| left)).unwrap_or(1);
+        let left = retry.or_else(|| ix.disabled(state.now_ms()).map(|(left, _)| left)).unwrap_or(1);
         let mut r = error_doc(StatusCode::TOO_MANY_REQUESTS, 429, &format!("grab failed: {message}"));
         r.headers_mut().insert(RETRY_AFTER, HeaderValue::from(left.max(1)));
         return (r, true);
@@ -1023,7 +1027,7 @@ mod tests {
         let (led, rest): (Vec<_>, Vec<_>) = done.iter().partition(|(s, _)| s.result.as_ref().is_err_and(|f| f.upstream_429.is_some()));
         assert_eq!(led.len(), 1);
         assert!(rest.iter().all(|(s, _)| s.result.as_ref().is_err_and(|f| f.local)), "the others end as dredgr's own, unsent");
-        let (left, _) = ix.disabled(unix_now()).expect("in back-off");
+        let (left, _) = ix.disabled(crate::indexer::UnixMs::now()).expect("in back-off");
         assert!((298..=300).contains(&left), "back-off left: {left} s");
     }
 
@@ -1065,7 +1069,7 @@ mod tests {
         let refused: Vec<_> = done.iter().filter_map(|(s, _)| s.result.as_ref().err()).collect();
         assert_eq!(refused.len(), 1, "one search had no turn");
         assert!(refused[0].local, "{:?}", refused[0]);
-        assert!(ix.disabled(unix_now()).is_none(), "no back-off for dredgr's own queue");
+        assert!(ix.disabled(crate::indexer::UnixMs::now()).is_none(), "no back-off for dredgr's own queue");
     }
 
     /// What [`login_site`] was asked, and the session it accepts.
@@ -1392,7 +1396,7 @@ mod tests {
         let done = burst(&state, 5, "a").await;
         assert!(done.iter().all(|(s, _)| s.result.is_err()));
         assert_eq!(site.logins.load(SeqCst), 1, "logins");
-        assert!(state.indexer(1).expect("indexer").disabled(unix_now()).is_some(), "in back-off");
+        assert!(state.indexer(1).expect("indexer").disabled(crate::indexer::UnixMs::now()).is_some(), "in back-off");
     }
 
     /// A grab from a login site logs in when the site turns it away (D-145; found by the soak,
@@ -1516,20 +1520,20 @@ mod tests {
     async fn the_test_action_and_the_backoff() {
         use crate::indexer::{Failure, LADDER};
         let failed = || Err(Failure { message: "site failed".into(), upstream_429: None, unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false });
-        let left = |ix: &Indexer| ix.disabled(unix_now()).map(|(left, _)| left);
+        let left = |ix: &Indexer| ix.disabled(crate::indexer::UnixMs::now()).map(|(left, _)| left);
         let (base, counts) = torznab_site(200, false).await;
         let state = torznab_indexer(base, false);
         let ix = state.indexer(1).expect("indexer");
-        ix.record(&failed(), unix_now());
-        ix.record(&failed(), unix_now());
+        ix.record(&failed(), crate::indexer::UnixMs::now());
+        ix.record(&failed(), crate::indexer::UnixMs::now());
         assert!(left(&ix).is_some_and(|l| l > LADDER[1]), "two failures: the second step");
         let deadline = Instant::now() + Duration::from_secs(10);
         assert!(ix.test(&state, deadline).await.is_ok_and(|r| r.len() == 1), "sent in back-off, and works");
         assert_eq!(left(&ix), None, "a test that works ends the back-off");
-        let status = ix.status(unix_now());
+        let status = ix.status(crate::indexer::UnixMs::now());
         assert_eq!((status.failing_since, status.last_failure.map(|(_, why)| why)), (None, Some("site failed".into())), "no longer failing, the last failure kept");
         assert_eq!(counts[1].load(std::sync::atomic::Ordering::SeqCst), 1, "one search sent");
-        ix.record(&failed(), unix_now());
+        ix.record(&failed(), crate::indexer::UnixMs::now());
         assert!(left(&ix).is_some_and(|l| l > LADDER[1] && l <= LADDER[2]), "stepped down once, so the next failure is the second step again");
 
         // A site that refuses connections: each failing test climbs one step, sent in back-off
@@ -1540,7 +1544,7 @@ mod tests {
             assert!(refused.test(&state, deadline).await.is_err(), "round {round}");
             let step = LADDER[round + 1];
             assert!(left(&refused).is_some_and(|l| l > step - 5 && l <= step), "round {round}: {:?}", left(&refused));
-            assert!(refused.status(unix_now()).last_failure.is_some_and(|(_, why)| why.contains("127.0.0.1:9")), "round {round}: the failing test's reason");
+            assert!(refused.status(crate::indexer::UnixMs::now()).last_failure.is_some_and(|(_, why)| why.contains("127.0.0.1:9")), "round {round}: the failing test's reason");
         }
     }
 
@@ -1578,8 +1582,8 @@ mod tests {
         let (store, saver, state) = start().await;
         let ix = state.indexer(1).expect("indexer");
         let now = unix_now();
-        ix.record(&Err(Failure { message: "HTTP 429".into(), upstream_429: Some(Some(3600)), unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false }), now);
-        let before = ix.status(now);
+        ix.record(&Err(Failure { message: "HTTP 429".into(), upstream_429: Some(Some(3600)), unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false }), crate::indexer::UnixMs::from_s(now));
+        let before = ix.status(crate::indexer::UnixMs::from_s(now));
         assert!(before.disabled_until.is_some());
         // A clean stop: what is pending written, the store closed.
         drop((ix, state));
@@ -1588,7 +1592,7 @@ mod tests {
 
         let (store, saver, state) = start().await;
         let ix = state.indexer(1).expect("indexer");
-        assert_eq!(ix.status(now), before, "the status as before the stop");
+        assert_eq!(ix.status(crate::indexer::UnixMs::from_s(now)), before, "the status as before the stop");
         let (code, _) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
         assert_eq!(code, StatusCode::TOO_MANY_REQUESTS, "refused in back-off");
         assert_eq!(counts[1].load(SeqCst), 0, "the site was not asked");
@@ -1679,7 +1683,7 @@ mod tests {
         let (status, body) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
         // Prowlarr's answer to the first failing search too (D-207 (3)).
         assert!(status == StatusCode::TOO_MANY_REQUESTS && body.contains("Indexer is disabled till"), "{status}: {body}");
-        let failed = state.indexer(1).expect("indexer").status(unix_now());
+        let failed = state.indexer(1).expect("indexer").status(crate::indexer::UnixMs::now());
         assert!(failed.disabled_until.is_some(), "backed off");
         assert!(failed.last_failure.as_ref().is_some_and(|(_, why)| why.contains("the socks5 proxy 127.0.0.3:") && why.contains("refused the connection")), "{failed:?}");
         let (again, body) = get(&state, "/1/api?t=search&q=y&apikey=k").await;
@@ -1737,7 +1741,7 @@ mod tests {
         shared.set(Some(global(closed, &[], false)));
         let (status, body) = get(&state, "/1/api?t=search&q=e&apikey=k").await;
         assert!(status == StatusCode::TOO_MANY_REQUESTS && body.contains("Indexer is disabled till"), "{status}: {body}");
-        let failed = state.indexer(1).expect("indexer").status(unix_now());
+        let failed = state.indexer(1).expect("indexer").status(crate::indexer::UnixMs::now());
         assert!(failed.last_failure.as_ref().is_some_and(|(_, why)| why.contains(&format!("cannot connect to the http proxy 127.0.0.3:{closed}"))), "{failed:?}");
     }
 

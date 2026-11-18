@@ -518,7 +518,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
             Step::Past => {
                 let (_, ours) = ids.unwrap_or_else(|| panic!("{label}: past a back-off before the add"));
                 let ix = state.indexer(ours as u32).expect("the indexer");
-                let moved = match ix.disabled(state.now()) {
+                let moved = match ix.disabled(state.now_ms()) {
                     Some((_, until)) => {
                         state.system.clock.set(until + 3);
                         true
@@ -533,7 +533,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         // The back-off after the step: whether the indexer is in one, and how long the one it
         // got at its last failure is.
         if let (true, Some((_, ours)), Some(theirs)) = (clocked, ids, s.get("indexer_status")) {
-            let st = state.indexer(ours as u32).expect("the indexer").status(state.now());
+            let st = state.indexer(ours as u32).expect("the indexer").status(state.now_ms());
             let ours_backoff = st.disabled_until.zip(st.last_failure.as_ref().map(|l| l.0)).map(|(u, f)| u - f);
             let theirs_backoff = theirs["backoff_s"].as_i64().filter(|_| theirs["disabled"] == true);
             let near = theirs_backoff.zip(ours_backoff).is_none_or(|(p, d)| (p - d).abs() <= CLOCK_SLACK);

@@ -362,15 +362,15 @@ async fn an_indexer_takes_its_changed_definition() {
     assert_eq!(name(&old.ready().await.expect("compiled")), "dredgr bench JSON");
     assert_eq!(take_changed(&st).await, 0);
 
-    old.record(&Err(crate::indexer::Failure::new("down")), st.now());
+    old.record(&Err(crate::indexer::Failure::new("down")), st.now_ms());
     std::fs::write(&path, rig_def("dredgrbenchhtml")).expect("changed");
     assert!(old.definition_changed());
     assert_eq!(take_changed(&st).await, 1);
     let new = st.indexer(4).expect("indexer");
     assert!(!Arc::ptr_eq(&old, &new) && !new.definition_changed());
     assert_eq!(name(&new.ready().await.expect("compiled")), "dredgr bench HTML");
-    assert_eq!(new.status(st.now()), old.status(st.now()), "the back-off carried over");
-    assert!(new.status(st.now()).disabled_until.is_some());
+    assert_eq!(new.status(st.now_ms()), old.status(st.now_ms()), "the back-off carried over");
+    assert!(new.status(st.now_ms()).disabled_until.is_some());
     assert_eq!(take_changed(&st).await, 0, "taken once");
 
     std::fs::remove_file(&path).expect("remove");

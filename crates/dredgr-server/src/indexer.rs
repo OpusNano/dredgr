@@ -196,8 +196,8 @@ pub struct Ready {
 pub struct Backoff {
     /// The step on [`LADDER`].
     pub level: usize,
-    /// Unix seconds until which the indexer is disabled.
-    pub until: Option<i64>,
+    /// When the back-off ends, to the millisecond (its `Retry-After` is never short).
+    pub until: Option<UnixMs>,
     /// Unix seconds of the first failure since the site last answered.
     pub failing_since: Option<i64>,
     /// The last failure: unix seconds and why, its secrets redacted.
@@ -207,7 +207,7 @@ pub struct Backoff {
 impl Backoff {
     /// Back off after a failure of the site at `now`; `grace` while dredgr has just started
     /// ([`GRACE_S`]).
-    fn fail(&mut self, f: &Failure, now: i64, grace: bool) {
+    fn fail(&mut self, f: &Failure, now: UnixMs, grace: bool) {
         let secs = match f.upstream_429 {
             // Observed: Retry-After 120 gave 300, none gave 3600.
             Some(Some(after)) => {
@@ -230,7 +230,7 @@ impl Backoff {
                 LADDER[self.level]
             }
         };
-        self.until = Some(now + secs as i64);
+        self.until = Some(now.plus_s(secs));
     }
 }
 
@@ -303,6 +303,41 @@ pub fn unix_now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
 
+/// A point in time in unix milliseconds: what the back-off keeps and is asked at, so the time
+/// left it tells the apps (`Retry-After`) is never short of the time it holds. Whole seconds lost
+/// up to one: a failure at 10.9 s backed off 60 s, asked at 11.1 s, said 59, and the app retried
+/// a second early into another 429 (session 181).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct UnixMs(pub i64);
+
+impl UnixMs {
+    /// The system's time now.
+    pub fn now() -> UnixMs {
+        UnixMs(SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64))
+    }
+
+    /// The start of unix second `s`.
+    pub const fn from_s(s: i64) -> UnixMs {
+        UnixMs(s.saturating_mul(1000))
+    }
+
+    /// The unix second this falls in.
+    pub const fn s(self) -> i64 {
+        self.0.div_euclid(1000)
+    }
+
+    /// This plus `secs` seconds.
+    pub const fn plus_s(self, secs: u64) -> UnixMs {
+        UnixMs(self.0.saturating_add((secs as i64).saturating_mul(1000)))
+    }
+
+    /// Whole seconds from `self` to `end`, rounded up (a part of a second counts as one).
+    pub const fn secs_to(self, end: UnixMs) -> u64 {
+        let ms = end.0.saturating_sub(self.0);
+        if ms > 0 { (ms as u64).div_ceil(1000) } else { 0 }
+    }
+}
+
 /// The clock the request path reads for the indexers' windows (back-off, limits) and the
 /// relative dates of a search: the system's, unless a test set it (the replays of Prowlarr's
 /// recordings on its stepped clock, SY-e2). One relaxed load a read.
@@ -318,15 +353,20 @@ impl Default for ServiceClock {
 impl ServiceClock {
     /// Unix seconds now.
     pub fn now(&self) -> i64 {
+        self.now_ms().s()
+    }
+
+    /// Now, to the millisecond (the back-off's clock).
+    pub fn now_ms(&self) -> UnixMs {
         match self.0.load(std::sync::atomic::Ordering::Relaxed) {
-            i64::MIN => unix_now(),
-            t => t,
+            i64::MIN => UnixMs::now(),
+            t => UnixMs(t),
         }
     }
 
-    /// Hold the clock at `t` (tests).
+    /// Hold the clock at the start of unix second `t` (tests).
     pub fn set(&self, t: i64) {
-        self.0.store(t, std::sync::atomic::Ordering::Relaxed);
+        self.0.store(UnixMs::from_s(t).0, std::sync::atomic::Ordering::Relaxed);
     }
 }
 
@@ -562,13 +602,13 @@ impl Indexer {
         let ready = self
             .ready
             .get_or_try_init(|| async {
-                if heed && self.disabled(ctx.now()).is_some() {
+                if heed && self.disabled(ctx.now_ms()).is_some() {
                     return Err(Failure { local: true, ..Failure::new("not sent: the indexer is in back-off") });
                 }
                 let settings = newznab::Settings { protocol, base_url: self.cfg.base_url.clone(), api_path: tz.api_path.clone(), api_key: tz.api_key.clone(), additional: tz.additional_parameters.clone() };
                 let req = settings.caps_request();
                 let host = host_of(&req.url).ok_or_else(|| Failure { unsupported: true, ..Failure::new(format!("base URL {} is not an absolute URL", self.cfg.base_url)) })?;
-                let stopped = || heed && self.disabled(ctx.now()).is_some();
+                let stopped = || heed && self.disabled(ctx.now_ms()).is_some();
                 let stop = Stop { wake: &self.failed, stopped: &stopped };
                 let gap = self.transport.spacing();
                 let mut times = SendTimes::default();
@@ -621,25 +661,26 @@ impl Indexer {
         self.flights.lock().expect("flights lock").len()
     }
 
-    /// Seconds left in back-off and the time it ends, if the indexer is in back-off now.
-    pub fn disabled(&self, now: i64) -> Option<(u64, i64)> {
+    /// Seconds left in back-off (a part of one counted whole) and the unix second it ends in,
+    /// if the indexer is in back-off now.
+    pub fn disabled(&self, now: UnixMs) -> Option<(u64, i64)> {
         let b = self.backoff.lock().expect("backoff lock");
-        b.until.filter(|&u| u > now).map(|u| ((u - now) as u64, u))
+        b.until.filter(|&u| u > now).map(|u| (now.secs_to(u), u.s()))
     }
 
     /// The indexer's health now ([`Status`]).
-    pub fn status(&self, now: i64) -> Status {
+    pub fn status(&self, now: UnixMs) -> Status {
         let b = self.backoff.lock().expect("backoff lock");
-        Status { disabled_until: b.until.filter(|&u| u > now), failing_since: b.failing_since, last_failure: b.last.clone() }
+        Status { disabled_until: b.until.filter(|&u| u > now).map(UnixMs::s), failing_since: b.failing_since, last_failure: b.last.clone() }
     }
 
     /// Note a failure that is the site's or the definition's (not dredgr's own queue's) for the
     /// status; returns the lock for the back-off to go on with.
-    fn note_failure(&self, f: &Failure, now: i64) -> std::sync::MutexGuard<'_, Backoff> {
+    fn note_failure(&self, f: &Failure, now: UnixMs) -> std::sync::MutexGuard<'_, Backoff> {
         let why = self.redact(&f.message).into_owned();
         let mut b = self.backoff.lock().expect("backoff lock");
-        b.failing_since.get_or_insert(now);
-        b.last = Some((now, why));
+        b.failing_since.get_or_insert(now.s());
+        b.last = Some((now.s(), why));
         b
     }
 
@@ -672,12 +713,12 @@ impl Indexer {
     }
 
     /// Record a search's (or a caps fetch's) outcome in the back-off.
-    pub fn record(&self, result: &SearchResult, now: i64) {
+    pub fn record(&self, result: &SearchResult, now: UnixMs) {
         self.record_outcome(result.as_ref().map(|_| ()), now);
     }
 
     /// [`Indexer::record`] for any request's outcome (a search's or a grab's).
-    fn record_outcome(&self, result: Result<(), &Failure>, now: i64) {
+    fn record_outcome(&self, result: Result<(), &Failure>, now: UnixMs) {
         match result {
             Ok(()) => {
                 let mut b = self.backoff.lock().expect("backoff lock");
@@ -697,7 +738,7 @@ impl Indexer {
             }
             Err(f) => {
                 let mut b = self.note_failure(f, now);
-                b.fail(f, now, in_grace(now));
+                b.fail(f, now, in_grace(now.s()));
                 self.save_backoff(&b);
                 drop(b);
                 self.failed.notify_waiters();
@@ -719,7 +760,7 @@ impl Indexer {
     pub async fn test(&self, ctx: &crate::api::State, deadline: Instant) -> SearchResult {
         let query = Query { kind: dredgr_engine::search::SearchType::Search, ..Query::default() };
         let result = self.run(ctx, &query, deadline, &mut SearchTimes::default(), false).await;
-        self.record_test(&result, ctx.now());
+        self.record_test(&result, ctx.now_ms());
         result
     }
 
@@ -729,7 +770,7 @@ impl Indexer {
     /// step up even when the test was sent during a back-off (Prowlarr gave 900 s to a test that
     /// failed in a 300 s back-off, D-167). A site that answers with no releases worked: unlike
     /// Prowlarr, which backs off then too, that is not a failure (P9).
-    pub fn record_test(&self, result: &SearchResult, now: i64) {
+    pub fn record_test(&self, result: &SearchResult, now: UnixMs) {
         match result {
             Ok(_) => {
                 let mut b = self.backoff.lock().expect("backoff lock");
@@ -840,7 +881,7 @@ impl Indexer {
                     let task = tokio::spawn(async move {
                         let mut times = SearchTimes { hop: asked.elapsed(), ..SearchTimes::default() };
                         let result = me.run(&ctx, &query, deadline, &mut times, true).await;
-                        me.record(&result, ctx.now());
+                        me.record(&result, ctx.now_ms());
                         *f.finished.lock().expect("flight lock") = Some(Instant::now());
                         Arc::new(Searched { result, times, done: std::time::Instant::now() })
                     });
@@ -960,7 +1001,7 @@ impl Indexer {
     async fn drive(&self, ctx: &crate::api::State, run: &mut impl Run, gap: Duration, deadline: Instant, seen: &mut u64, times: &mut SearchTimes, heed: bool, retries_5xx: u32) -> Result<Outcome, Failure> {
         let mut login_turn: Option<tokio::sync::MutexGuard<'_, ()>> = None;
         let mut last_429: Option<Option<u64>> = None;
-        let stopped = || heed && self.disabled(ctx.now()).is_some();
+        let stopped = || heed && self.disabled(ctx.now_ms()).is_some();
         let stop = Stop { wake: &self.failed, stopped: &stopped };
         loop {
             if run.login_due() {
@@ -1038,7 +1079,7 @@ impl Indexer {
         let req = tz.request(query);
         times.engine += t.elapsed();
         let Some(req) = req else { return Ok(Releases::default()) };
-        let stopped = || heed && self.disabled(ctx.now()).is_some();
+        let stopped = || heed && self.disabled(ctx.now_ms()).is_some();
         let stop = Stop { wake: &self.failed, stopped: &stopped };
         let resp = self.transport.send(&ctx.hosts, gap, &req, deadline, Some(&stop), &mut times.send).await.map_err(Failure::transport)?;
         let retry = retry_of(&resp);
@@ -1084,7 +1125,7 @@ impl Indexer {
     /// grab's answer; the fifth redirect ends it; a 5xx is not asked again. The site's file
     /// whatever it holds (the caller checks it), or the failure with the site's status.
     pub async fn grab_link(&self, ctx: &crate::api::State, link: &str, gap: Duration, deadline: Instant) -> Result<Grabbed, Failure> {
-        let stopped = || self.disabled(ctx.now()).is_some();
+        let stopped = || self.disabled(ctx.now_ms()).is_some();
         let stop = Stop { wake: &self.failed, stopped: &stopped };
         let mut req = dredgr_engine::search::Request { method: dredgr_engine::search::Method::Get, url: link.to_string(), headers: Vec::new(), body: None };
         let mut hops = 0;
@@ -1116,7 +1157,7 @@ impl Indexer {
     /// ladder down as a search's success does; a release gone at the site ([`gone`]), one whose
     /// download block found no link (`no_backoff`) and a grab dredgr's own queue never sent
     /// change nothing; any other failure backs off as a search's.
-    pub fn record_grab(&self, outcome: Result<(), &Failure>, now: i64) {
+    pub fn record_grab(&self, outcome: Result<(), &Failure>, now: UnixMs) {
         match outcome {
             Err(f) if gone(f) || f.no_backoff => {}
             other => self.record_outcome(other, now),
@@ -1292,22 +1333,22 @@ mod tests {
         let mut b = Backoff::default();
         let mut got = Vec::new();
         for n in 0..4 {
-            b.fail(&fail, 1_000 * n, false);
-            got.push(b.until.expect("until") - 1_000 * n);
+            b.fail(&fail, UnixMs::from_s(1_000 * n), false);
+            got.push(b.until.expect("until").s() - 1_000 * n);
         }
         assert_eq!(got, [60, 300, 900, 1800]);
         let mut b = Backoff::default();
         for n in 0..3 {
-            b.fail(&fail, 1_000 * n, true);
-            assert_eq!(b.until, Some(1_000 * n + 60), "inside the grace: the first step");
+            b.fail(&fail, UnixMs::from_s(1_000 * n), true);
+            assert_eq!(b.until, Some(UnixMs::from_s(1_000 * n + 60)), "inside the grace: the first step");
         }
-        b.fail(&fail, 5_000, false);
-        assert_eq!(b.until, Some(5_300), "past it: one step up from the first");
+        b.fail(&fail, UnixMs::from_s(5_000), false);
+        assert_eq!(b.until, Some(UnixMs::from_s(5_300)), "past it: one step up from the first");
         // Inside the grace a higher step (from a 429) is kept, not taken back.
         let mut b = Backoff::default();
-        b.fail(&Failure { upstream_429: Some(None), ..Failure::new("429") }, 0, true);
-        b.fail(&fail, 4_000, true);
-        assert_eq!(b.until, Some(4_000 + 3_600));
+        b.fail(&Failure { upstream_429: Some(None), ..Failure::new("429") }, UnixMs(0), true);
+        b.fail(&fail, UnixMs::from_s(4_000), true);
+        assert_eq!(b.until, Some(UnixMs::from_s(4_000 + 3_600)));
     }
 
     /// The status the API shows (D-167): when the site started failing (cleared once it answers),
@@ -1318,26 +1359,45 @@ mod tests {
         let tz = crate::config::TorznabConfig { api_path: "/api".into(), api_key: Some("KEY-SECRET".into()), additional_parameters: None };
         let cfg = IndexerConfig { id: 4, name: "s".into(), definition: None, torznab: Some(tz), native: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
         let ix = Indexer::new(cfg.clone());
-        assert_eq!(ix.status(1_000), Status::default());
-        ix.record(&Err(Failure::new("refused for /api?apikey=KEY-SECRET")), 1_000);
+        assert_eq!(ix.status(UnixMs::from_s(1_000)), Status::default());
+        ix.record(&Err(Failure::new("refused for /api?apikey=KEY-SECRET")), UnixMs::from_s(1_000));
         let first = Status { disabled_until: Some(1_000 + LADDER[1] as i64), failing_since: Some(1_000), last_failure: Some((1_000, "refused for /api?apikey=<redacted>".into())) };
-        assert_eq!(ix.status(1_001), first);
-        ix.record(&Err(Failure::new("timed out")), 1_100);
-        let second = ix.status(1_101);
+        assert_eq!(ix.status(UnixMs::from_s(1_001)), first);
+        ix.record(&Err(Failure::new("timed out")), UnixMs::from_s(1_100));
+        let second = ix.status(UnixMs::from_s(1_101));
         assert_eq!((second.failing_since, second.last_failure.clone()), (Some(1_000), Some((1_100, "timed out".to_string()))), "failing since the first");
-        assert_eq!(ix.status(1_100 + 3_600).disabled_until, None, "the back-off ran out");
+        assert_eq!(ix.status(UnixMs::from_s(1_100 + 3_600)).disabled_until, None, "the back-off ran out");
         // dredgr's own queue: nothing recorded.
-        ix.record(&Err(Failure { local: true, ..Failure::new("not sent") }), 1_200);
-        assert_eq!(ix.status(1_201), second);
+        ix.record(&Err(Failure { local: true, ..Failure::new("not sent") }), UnixMs::from_s(1_200));
+        assert_eq!(ix.status(UnixMs::from_s(1_201)), second);
         // An indexer rebuilt by an API change goes on with it.
-        assert_eq!(Indexer::new(cfg.clone()).continuing(&ix).status(1_201), second);
+        assert_eq!(Indexer::new(cfg.clone()).continuing(&ix).status(UnixMs::from_s(1_201)), second);
         // The site answers: no longer failing, the last failure kept.
-        ix.record(&Ok(Releases::default()), 1_300);
-        assert_eq!(ix.status(1_301), Status { disabled_until: second.disabled_until.filter(|&u| u > 1_301), failing_since: None, last_failure: Some((1_100, "timed out".into())) });
+        ix.record(&Ok(Releases::default()), UnixMs::from_s(1_300));
+        assert_eq!(ix.status(UnixMs::from_s(1_301)), Status { disabled_until: second.disabled_until.filter(|&u| u > 1_301), failing_since: None, last_failure: Some((1_100, "timed out".into())) });
         // A definition dredgr cannot run: a failure, no back-off.
         let other = Indexer::new(cfg);
-        other.record(&Err(Failure { unsupported: true, ..Failure::new("cannot run") }), 2_000);
-        assert_eq!(other.status(2_000), Status { disabled_until: None, failing_since: Some(2_000), last_failure: Some((2_000, "cannot run".into())) });
+        other.record(&Err(Failure { unsupported: true, ..Failure::new("cannot run") }), UnixMs::from_s(2_000));
+        assert_eq!(other.status(UnixMs::from_s(2_000)), Status { disabled_until: None, failing_since: Some(2_000), last_failure: Some((2_000, "cannot run".into())) });
+    }
+
+    /// The time left in back-off is never short of the back-off (session 181): a failure late
+    /// in one second, asked early in the next, still says the full 60 s, as Prowlarr does; a
+    /// part of a second left counts as one; the back-off holds to its millisecond.
+    #[test]
+    fn the_time_left_is_never_short_across_a_second_boundary() {
+        let tz = crate::config::TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None };
+        let cfg = IndexerConfig { id: 4, name: "s".into(), definition: None, torznab: Some(tz), native: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let ix = Indexer::new(cfg);
+        ix.record(&Err(Failure::new("refused")), UnixMs(10_900));
+        assert_eq!(ix.disabled(UnixMs(10_901)), Some((60, 70)), "at once");
+        assert_eq!(ix.disabled(UnixMs(11_100)), Some((60, 70)), "past a second boundary: 59.8 s left");
+        assert_eq!(ix.disabled(UnixMs(70_899)), Some((1, 70)), "1 ms left");
+        assert_eq!(ix.disabled(UnixMs(70_900)), None, "ended");
+        assert_eq!(ix.status(UnixMs(70_899)).disabled_until, Some(70));
+        assert_eq!(ix.status(UnixMs(70_900)).disabled_until, None);
+        assert_eq!(UnixMs(-1).s(), -1, "seconds before 1970 floor too");
+        assert_eq!(UnixMs(5_000).secs_to(UnixMs(4_000)), 0, "an end in the past");
     }
 
     #[test]
@@ -1378,22 +1438,22 @@ mod tests {
         };
         let old = Indexer::new(cfg("a", "pw1", "https://site.example/"));
         old.session.lock().expect("session").session = Session::from_cookies(vec![("uid".into(), "1".into()), ("pass".into(), "x".into())]);
-        old.record(&Err(Failure::new("site down")), 1_000);
-        old.record(&Err(Failure::new("site down")), 1_100);
+        old.record(&Err(Failure::new("site down")), UnixMs::from_s(1_000));
+        old.record(&Err(Failure::new("site down")), UnixMs::from_s(1_100));
         let cookies = |ix: &Indexer| ix.session.lock().expect("session").session.cookies().to_vec();
         let mut renamed = cfg("b", "pw1", "https://site.example/");
         renamed.request_timeout_s = Some(9);
         for (next, kept) in [(renamed, true), (cfg("a", "pw2", "https://site.example/"), false), (cfg("a", "pw1", "https://other.example/"), false)] {
             let new = Indexer::new(next).continuing(&old);
             assert_eq!(cookies(&new).len(), if kept { 2 } else { 0 }, "{}", new.cfg.base_url);
-            assert_eq!(new.disabled(1_101), old.disabled(1_101), "the back-off goes on");
-            assert!(new.disabled(1_101).is_some());
+            assert_eq!(new.disabled(UnixMs::from_s(1_101)), old.disabled(UnixMs::from_s(1_101)), "the back-off goes on");
+            assert!(new.disabled(UnixMs::from_s(1_101)).is_some());
         }
         // A Generic site keeps no session; its back-off goes on all the same.
         let mut g = cfg("g", "", "https://site.example/");
         (g.definition, g.settings, g.torznab) = (None, Vec::new(), Some(crate::config::TorznabConfig::default()));
         let new = Indexer::new(g).continuing(&old);
         assert!(cookies(&new).is_empty());
-        assert!(new.disabled(1_101).is_some());
+        assert!(new.disabled(UnixMs::from_s(1_101)).is_some());
     }
 }

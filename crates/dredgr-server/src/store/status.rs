@@ -17,19 +17,19 @@ use std::collections::HashMap;
 
 use rusqlite::{Connection, params};
 
-use crate::indexer::{Backoff, LADDER};
+use crate::indexer::{Backoff, LADDER, UnixMs};
 
 /// The stored back-off and status of every indexer that has one, by indexer id. A row that
 /// cannot be read as one (a level past this build's ladder) is read at the ladder's top.
 pub fn load(conn: &Connection) -> rusqlite::Result<HashMap<u32, Backoff>> {
-    let mut q = conn.prepare("SELECT indexer, level, disabled_until, failing_since, last_failure, last_reason FROM indexer_status")?;
+    let mut q = conn.prepare("SELECT indexer, level, disabled_until_ms, failing_since, last_failure, last_reason FROM indexer_status")?;
     q.query_map([], |r| {
         let level: i64 = r.get(1)?;
         let last = match (r.get::<_, Option<i64>>(4)?, r.get::<_, Option<String>>(5)?) {
             (Some(at), Some(why)) => Some((at, why)),
             _ => None,
         };
-        Ok((r.get(0)?, Backoff { level: (level.max(0) as usize).min(LADDER.len() - 1), until: r.get(2)?, failing_since: r.get(3)?, last }))
+        Ok((r.get(0)?, Backoff { level: (level.max(0) as usize).min(LADDER.len() - 1), until: r.get::<_, Option<i64>>(2)?.map(UnixMs), failing_since: r.get(3)?, last }))
     })?
     .collect()
 }
@@ -45,11 +45,11 @@ pub fn write(conn: &mut Connection, statuses: &[(u32, Backoff)]) -> rusqlite::Re
         }
         let (at, why) = b.last.as_ref().map(|(at, why)| (*at, why.as_str())).unzip();
         tx.execute(
-            "INSERT INTO indexer_status (indexer, level, disabled_until, failing_since, last_failure, last_reason)
+            "INSERT INTO indexer_status (indexer, level, disabled_until_ms, failing_since, last_failure, last_reason)
              SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE EXISTS (SELECT 1 FROM indexer WHERE id = ?1)
-             ON CONFLICT (indexer) DO UPDATE SET level = excluded.level, disabled_until = excluded.disabled_until,
+             ON CONFLICT (indexer) DO UPDATE SET level = excluded.level, disabled_until_ms = excluded.disabled_until_ms,
                failing_since = excluded.failing_since, last_failure = excluded.last_failure, last_reason = excluded.last_reason",
-            params![id, b.level as i64, b.until, b.failing_since, at, why],
+            params![id, b.level as i64, b.until.map(|u| u.0), b.failing_since, at, why],
         )?;
     }
     tx.commit()
@@ -100,7 +100,7 @@ mod tests {
     }
 
     fn backoff(level: usize, until: i64) -> Backoff {
-        Backoff { level, until: Some(until), failing_since: Some(until - 60), last: Some((until - 60, "HTTP 500 for /api?apikey=<redacted>".into())) }
+        Backoff { level, until: Some(UnixMs(until * 1000 + 250)), failing_since: Some(until - 60), last: Some((until - 60, "HTTP 500 for /api?apikey=<redacted>".into())) }
     }
 
     /// Saved statuses come back at the next start as saved; the newest copy wins; one back at
@@ -147,9 +147,31 @@ mod tests {
         assert!(bad("INSERT INTO indexer_status (indexer, level) VALUES (1, -1)"), "negative level");
         assert!(bad("INSERT INTO indexer_status (indexer, level, last_failure) VALUES (1, 0, 5)"), "a failure without its reason");
         assert!(bad("INSERT INTO indexer_status (indexer, level) VALUES (2, 0)"), "an indexer the store does not hold");
-        assert!(bad("INSERT INTO indexer_status (indexer, level, disabled_until) VALUES (1, 0, 'soon')"), "STRICT");
+        assert!(bad("INSERT INTO indexer_status (indexer, level, disabled_until_ms) VALUES (1, 0, 'soon')"), "STRICT");
         assert!(!bad("INSERT INTO indexer_status (indexer, level) VALUES (1, 99)"));
         assert_eq!(start(&store, vec![generic(1)])[&1].level, LADDER.len() - 1);
+        rt().block_on(store.close());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// Migration 13 (D-254): a back-off stored in whole seconds comes back ending at the start
+    /// of that second, the rest of the row as it was.
+    #[test]
+    fn migration_13_takes_whole_seconds_to_milliseconds() {
+        let d = dir("migrate13");
+        let old = Store::open_with(&d.join(crate::store::FILE_NAME), &crate::store::MIGRATIONS[..12]).expect("v12");
+        rt().block_on(old.call(|c| {
+            c.execute_batch(
+                "INSERT INTO indexer (id, name, kind, base_url, api_path, source) VALUES (1, 'a', 'torznab', 'https://site1.example/', '/api', 'file'), (2, 'b', 'torznab', 'https://site2.example/', '/api', 'file');
+                 INSERT INTO indexer_status (indexer, level, disabled_until, failing_since, last_failure, last_reason) VALUES (1, 2, 5000, 4700, 4700, 'down'), (2, 1, NULL, NULL, 10, 'x');",
+            )
+        }))
+        .expect("rows");
+        rt().block_on(old.close());
+        let store = Store::open(&d).expect("v13");
+        let loaded = rt().block_on(store.call(|c| load(c))).expect("load");
+        assert_eq!(loaded[&1], Backoff { level: 2, until: Some(UnixMs::from_s(5_000)), failing_since: Some(4_700), last: Some((4_700, "down".into())) });
+        assert_eq!(loaded[&2], Backoff { level: 1, until: None, failing_since: None, last: Some((10, "x".into())) });
         rt().block_on(store.close());
         let _ = std::fs::remove_dir_all(&d);
     }

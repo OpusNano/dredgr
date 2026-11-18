@@ -424,7 +424,7 @@ pub fn run() -> bool {
 #[cfg(test)]
 pub(crate) mod replay {
     use dredgr_server::config::IndexerConfig;
-    use dredgr_server::indexer::{Failure, Indexer};
+    use dredgr_server::indexer::{Failure, Indexer, UnixMs};
     use serde_json::Value;
 
     use crate::rig;
@@ -457,12 +457,12 @@ pub(crate) mod replay {
                 let failed = Err(Failure { message: "500".into(), upstream_429: None, unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false });
                 let what = step["step"].as_str().expect("step");
                 match what {
-                    "fail" => ix.record(&failed, t),
-                    "test" => ix.record_test(&failed, t),
-                    "work" => ix.record(&Ok(Default::default()), t),
+                    "fail" => ix.record(&failed, UnixMs::from_s(t)),
+                    "test" => ix.record_test(&failed, UnixMs::from_s(t)),
+                    "work" => ix.record(&Ok(Default::default()), UnixMs::from_s(t)),
                     other => panic!("unknown step {other}"),
                 }
-                let ours = ix.disabled(t).map(|(left, _)| left as i64);
+                let ours = ix.disabled(UnixMs::from_s(t)).map(|(left, _)| left as i64);
                 out.push((format!("{site} step {n} ({what}, {} s)", t - START), step["backoff_s"].as_i64(), ours));
             }
         }

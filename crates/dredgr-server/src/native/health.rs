@@ -130,7 +130,7 @@ pub(super) async fn health_checks(call: Call) -> Result<Vec<HealthIssue>, Proble
     // Failing since when, for the indexers switched on whose definition can be used (the others
     // are above).
     let now = call.state.now();
-    let since = |ix: &crate::indexer::Indexer| if unusable.contains(&ix.id) || !ix.cfg.options.enable { None } else { ix.status(now).failing_since };
+    let since = |ix: &crate::indexer::Indexer| if unusable.contains(&ix.id) || !ix.cfg.options.enable { None } else { ix.status(call.state.now_ms()).failing_since };
     let long = named(&mut all.iter().filter(|ix| since(ix).is_some_and(|t| now - t >= FAILING_LONG_S)));
     let failing = named(&mut all.iter().filter(|ix| since(ix).is_some_and(|t| now - t < FAILING_LONG_S)));
     if !long.is_empty() {

@@ -217,7 +217,7 @@ mod replay {
     use std::sync::Arc;
 
     use dredgr_server::config::IndexerConfig;
-    use dredgr_server::indexer::{Failure, Indexer, start_grace};
+    use dredgr_server::indexer::{Failure, Indexer, UnixMs, start_grace};
     use dredgr_server::store::{Saver, Store, indexers::sync_file, status};
     use serde_json::Value;
 
@@ -289,14 +289,14 @@ mod replay {
             if let Some(since) = step["secs_since_restart"].as_i64().filter(|_| before.is_empty()) {
                 // The stop: what is pending written, the store closed; a new start on it, the
                 // window after start counted from the new process.
-                before = indexers.iter().map(|(s, ix)| (s.clone(), ix.status(START + stopped))).collect();
+                before = indexers.iter().map(|(s, ix)| (s.clone(), ix.status(UnixMs::from_s(START + stopped)))).collect();
                 drop(indexers);
                 saver.flush().await;
                 store.close().await;
                 grace_at(secs - since);
                 let (store2, saver2, ix2) = start(&dir, &ids).await;
                 for (s, ix) in &ix2 {
-                    assert_eq!(ix.status(START + stopped), before[s], "{s}: the status after the restart");
+                    assert_eq!(ix.status(UnixMs::from_s(START + stopped)), before[s], "{s}: the status after the restart");
                 }
                 indexers = ix2;
                 drop((store2, saver2));
@@ -304,19 +304,19 @@ mod replay {
             let ix = &indexers[site];
             if !asked {
                 // Prowlarr refused it unsent with the back-off's time left.
-                let left = ix.disabled(t).map(|(left, _)| left as i64);
+                let left = ix.disabled(UnixMs::from_s(t)).map(|(left, _)| left as i64);
                 let theirs: i64 = step["answer_retry_after"].as_str().and_then(|s| s.parse().ok()).expect("Retry-After");
                 assert!(left.is_some_and(|l| (l - theirs).abs() <= 4), "{site} {label}: in back-off for {left:?}, Prowlarr's Retry-After {theirs}");
                 checked.0 += 1;
                 continue;
             }
-            assert_eq!(ix.disabled(t), None, "{site} {label}: Prowlarr asked the site, so no back-off holds");
+            assert_eq!(ix.disabled(UnixMs::from_s(t)), None, "{site} {label}: Prowlarr asked the site, so no back-off holds");
             if failed {
-                ix.record(&Err(failure(site)), t);
+                ix.record(&Err(failure(site)), UnixMs::from_s(t));
             } else {
-                ix.record(&Ok(Default::default()), t);
+                ix.record(&Ok(Default::default()), UnixMs::from_s(t));
             }
-            let ours = ix.disabled(t).map(|(left, _)| left as i64);
+            let ours = ix.disabled(UnixMs::from_s(t)).map(|(left, _)| left as i64);
             assert_eq!(ours, step["backoff_s"].as_i64(), "{site} {label}: the back-off in seconds, dredgr's then Prowlarr's");
             checked.1 += 1;
         }

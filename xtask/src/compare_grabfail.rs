@@ -671,7 +671,7 @@ mod replay {
             diffs.push(format!("{site}: a redirect to another host waited {ms} ms"));
         }
         let ix = state.indexer(1).expect("indexer");
-        let left = ix.disabled(dredgr_server::indexer::unix_now()).map(|(left, _)| left);
+        let left = ix.disabled(dredgr_server::indexer::UnixMs::now()).map(|(left, _)| left);
         if left.is_some() != backoff {
             diffs.push(format!("{site}: back-off: due {backoff} | dredgr {left:?}"));
         }

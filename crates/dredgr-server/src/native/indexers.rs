@@ -387,7 +387,7 @@ pub(super) fn at(secs: i64) -> DateTime {
 }
 
 fn status_of(ix: &crate::indexer::Indexer) -> IndexerStatus {
-    let s = ix.status(crate::indexer::unix_now());
+    let s = ix.status(crate::indexer::UnixMs::now());
     let (last_failure, last_failure_reason) = s.last_failure.map_or((None, None), |(t, why)| (Some(at(t)), Some(why)));
     IndexerStatus { disabled_until: s.disabled_until.map(at), failing_since: s.failing_since.map(at), last_failure, last_failure_reason }
 }
@@ -1299,7 +1299,7 @@ pub(super) async fn test_indexer(call: Call) -> Result<IndexerTest, Problem> {
 async fn tested(call: &Call, ix: &crate::indexer::Indexer) -> Result<IndexerTest, Problem> {
     let deadline = tokio::time::Instant::now() + call.state.deadline.get();
     let result = ix.test(&call.state, deadline).await;
-    let now = crate::indexer::unix_now();
+    let now = crate::indexer::UnixMs::now();
     let disabled_until = ix.disabled(now).map(|(_, until)| at(until));
     let captcha = ix.captcha().map(captcha_of);
     let test = match &result {

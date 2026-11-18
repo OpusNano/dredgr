@@ -721,7 +721,7 @@ mod replay {
             if step.get("health").is_some() {
                 let got = ask(&s, "/dredgr/v1/health/checks?apikey=k").await;
                 assert_eq!((got.status, got.body.as_str()), (200, "[]"), "{label}: no health issue at a limit");
-                assert!(s.indexer(1).expect("indexer").status(s.now()).disabled_until.is_none(), "{label}: no back-off");
+                assert!(s.indexer(1).expect("indexer").status(s.now_ms()).disabled_until.is_none(), "{label}: no back-off");
                 continue;
             }
             if let Some(grab) = step.get("grab") {

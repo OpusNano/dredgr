@@ -301,6 +301,10 @@ pub const MIGRATIONS: &[&str] = &[
     DROP TABLE temp.indexer_tag_kept;
     DROP TABLE temp.indexer_use_kept;
     DROP TABLE temp.indexer_seq_kept;",
+    // 13 (D-254): the back-off's end to the millisecond (`indexer::UnixMs`), so the time left
+    // it tells the apps is never short of it; whole seconds before, taken as their start.
+    "ALTER TABLE indexer_status RENAME COLUMN disabled_until TO disabled_until_ms;
+    UPDATE indexer_status SET disabled_until_ms = disabled_until_ms * 1000 WHERE disabled_until_ms IS NOT NULL;",
 ];
 
 /// Work queued for the writer thread before senders wait (each job is small; the API awaits its
