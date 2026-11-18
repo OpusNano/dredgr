@@ -1,0 +1,62 @@
+---
+# Probe for the dredgr rig: what Prowlarr's `diacritics` filter (13 upstream definitions, most of
+# them Russian, Ukrainian, Czech and Slovak; `args: replace`) removes (D-031, After v1): `й` and
+# `ё`, letters without a decomposition, two marks on one letter, spacing and enclosing marks,
+# marks outside the BMP, singletons, Hangul and Japanese voicing marks, text not in NFC. One page,
+# one row per text (`di`); the filtered text shows in the description between brackets.
+# Served by dredgr-mock; never points at a real site.
+id: dredgrprobediacritics
+name: dredgr probe diacritics
+description: "Probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probediacritics/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+
+  modes:
+    search: [q]
+
+settings: []
+
+search:
+  paths:
+    - path: api/diacritics
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    category:
+      text: 1
+    title:
+      text: "Diacritics probe {{ .Result._id }}"
+    download:
+      text: "dl.php?id={{ .Result._id }}"
+    details:
+      text: "details.php?id={{ .Result._id }}"
+    _di:
+      selector: di
+      filters:
+        - name: diacritics
+          args: replace
+    date:
+      text: "2024-11-07 10:00:00"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 3
+    description:
+      text: "[{{ .Result._di }}]"
+# JSON mock
