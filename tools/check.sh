@@ -43,6 +43,10 @@ log=${1:-.scratch/check}
 mkdir -p "$(dirname "$log")" .scratch/tmp .rig/check
 export TMPDIR=$PWD/.scratch/tmp
 rm -f "$stamp"
+# The tests under the usual 1,024 open-file limit whatever the shell's, so a session's pass holds
+# where the loop's and a user's shell have that limit (D-300).
+files=$(ulimit -Sn)
+{ [ "$files" = unlimited ] || [ "$files" -gt 1024 ]; } && ulimit -Sn 1024
 before=$(key)
 if cargo nextest --version >/dev/null 2>&1; then
     tests() { cargo nextest run --workspace && cargo test --workspace --doc; }

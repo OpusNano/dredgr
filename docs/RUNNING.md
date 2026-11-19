@@ -52,7 +52,8 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   `tools/fan.py` defaults to `.scratch/fan`; a temporary folder for a tool:
   `TMPDIR=$PWD/.scratch/tmp`. What a later step needs (soak, G3 records, saved baselines) goes in
   `.rig/`.
-- `tools/check.sh` (the loop's checks) runs with `TMPDIR=.scratch/tmp`; `tools/loop.sh` after each step (and when it
+- `tools/check.sh` (the loop's checks) runs with `TMPDIR=.scratch/tmp` and the tests at a 1,024
+  open-file soft limit (D-300; reproduce with `ulimit -Sn 1024`); `tools/loop.sh` after each step (and when it
   stops) empties `.scratch/`, runs `git worktree prune`, and removes from the top level of `/tmp`
   what the step left: entries owned by the user, absent when the step started (inode not in
   `.loop/tmp-before`) and changed since (ctime newer than `.loop/step-start`), except `tmux-*`,

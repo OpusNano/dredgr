@@ -232,16 +232,40 @@ impl Site {
     }
 }
 
-/// Serve `site` on a loopback port: HTTP/1.1 with keep-alive, bodies by `Content-Length`.
-async fn serve(site: Arc<Site>) -> std::net::SocketAddr {
+/// A site being served: its address; dropped, the port and every connection to it closed.
+struct Served {
+    addr: std::net::SocketAddr,
+    task: tokio::task::AbortHandle,
+}
+
+impl Drop for Served {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+/// Serve `site` on a loopback port: HTTP/1.1 with keep-alive, bodies by `Content-Length`. Served
+/// while the [`Served`] lives: a run replays about 1,000 groups, and sites left open past their
+/// group exhaust a 1,024 file limit (D-300).
+async fn serve(site: Arc<Site>) -> Served {
     use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let addr = listener.local_addr().expect("addr");
-    tokio::spawn(async move {
+    let task = tokio::spawn(async move {
+        // The connections, ended with the listener.
+        let mut conns = tokio::task::JoinSet::new();
         loop {
-            let Ok((mut s, _)) = listener.accept().await else { return };
+            let (mut s, _) = match listener.accept().await {
+                Ok(c) => c,
+                Err(e) => {
+                    // Loud: a site that stops accepting looks to dredgr like one that is down.
+                    eprintln!("the site at {addr} stopped accepting: {e}");
+                    return;
+                }
+            };
+            while conns.try_join_next().is_some() {}
             let site = Arc::clone(&site);
-            tokio::spawn(async move {
+            conns.spawn(async move {
                 let mut buf: Vec<u8> = Vec::new();
                 let mut chunk = [0u8; 8192];
                 loop {
@@ -274,7 +298,7 @@ async fn serve(site: Arc<Site>) -> std::net::SocketAddr {
             });
         }
     });
-    addr
+    Served { addr, task: task.abort_handle() }
 }
 
 fn golden_dir() -> std::path::PathBuf {
@@ -424,8 +448,9 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
     use http_body_util::BodyExt as _;
 
     let site = Arc::new(Site::default());
-    let addr = serve(Arc::clone(&site)).await;
-    let base = format!("http://{addr}/");
+    // The group's site, closed when the group ends (D-300).
+    let served = serve(Arc::clone(&site)).await;
+    let base = format!("http://{}/", served.addr);
     let theirs_base = rec["base"].as_str().expect("base").to_string();
     let name = format!("{}-{}", t.name, table.name);
     // A store of the group's own, as a new data directory's; the API builds the indexer with
@@ -805,13 +830,19 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
     diffs
 }
 
+/// Held by an AnimeBytes lane for its whole run: one at a time in the process, so the kept
+/// answers each of its groups starts by forgetting are its own (D-300).
+static ANIMEBYTES_LANE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 /// Every group of one phase of every tracker through dredgr's server: the differences beyond
 /// the declared ones (in the trackers' and groups' order), and how many groups ran.
 ///
 /// The groups run side by side ([`replay_threads`] lanes at once): each is its own site (a port
-/// of its own for the whole run), store, server state and clock. AnimeBytes' groups share one
-/// lane, one after another: its kept answers are the process's, dropped by the clock of whoever
-/// searches, and a group must not get another's.
+/// of its own while the group runs, closed after it), store, server state and clock. AnimeBytes'
+/// groups share one lane, one after another: its kept answers are the process's, dropped by the
+/// clock of whoever searches, and a group must not get another's, not even one of a group
+/// before it on the same port, or of the other phase's lane where both phases share a process
+/// (`cargo test`): [`ANIMEBYTES_LANE`].
 async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
     type Lane = Vec<(&'static Tracker, Group, Value, &'static str)>;
     let mut lanes: Vec<Lane> = Vec::new();
@@ -859,6 +890,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
             let (gate, template) = (Arc::clone(&gate), Arc::clone(&template));
             tokio::spawn(async move {
                 let _turn = gate.acquire_owned().await.expect("gate");
+                let _alone = if lane.first().is_some_and(|(t, ..)| t.name == "animebytes") { Some(ANIMEBYTES_LANE.lock().await) } else { None };
                 let mut diffs = Vec::new();
                 for (t, g, rec, login_path) in &lane {
                     if t.name == "animebytes" {
