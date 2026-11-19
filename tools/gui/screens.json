@@ -306,6 +306,169 @@
    ]
   },
   {
+   "name": "indexers-picked",
+   "path": "#/indexers",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready]",
+   "steps": [
+    {
+     "click": "tr[data-id='5'] [data-part=pick]"
+    },
+    {
+     "click": "tr[data-id='9'] [data-part=pick]"
+    },
+    {
+     "click": "tr[data-id='2'] [data-part=pick]"
+    },
+    {
+     "wait": ".bulk:not([hidden])"
+    }
+   ],
+   "interact": [
+    {
+     "click": "tr[data-id='10'] td.c-pick"
+    },
+    {
+     "click": "#ix-pick-all"
+    },
+    {
+     "click": "#ix-pick-page"
+    }
+   ]
+  },
+  {
+   "name": "indexers-picked-detail",
+   "path": "#/indexers/9",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #ix-detail-title",
+   "steps": [
+    {
+     "click": "tr[data-id='5'] [data-part=pick]"
+    },
+    {
+     "click": "tr[data-id='9'] [data-part=pick]"
+    },
+    {
+     "wait": ".bulk:not([hidden])"
+    }
+   ],
+   "viewports": [
+    "desktop"
+   ]
+  },
+  {
+   "name": "indexers-bulk-priority",
+   "path": "#/indexers",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready]",
+   "steps": [
+    {
+     "click": "tr[data-id='5'] [data-part=pick]"
+    },
+    {
+     "click": "tr[data-id='10'] [data-part=pick]"
+    },
+    {
+     "click": ".bulk [data-bulk=priority]"
+    },
+    {
+     "wait": "dialog[open] #bulk-prio"
+    },
+    {
+     "fill": [
+      "#bulk-prio",
+      "0"
+     ]
+    },
+    {
+     "press": "Enter"
+    },
+    {
+     "wait": "#bulk-prio[aria-invalid=true]"
+    }
+   ]
+  },
+  {
+   "name": "indexers-bulk-tags",
+   "path": "#/indexers",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready]",
+   "steps": [
+    {
+     "click": "tr[data-id='5'] [data-part=pick]"
+    },
+    {
+     "click": "tr[data-id='10'] [data-part=pick]"
+    },
+    {
+     "click": "tr[data-id='11'] [data-part=pick]"
+    },
+    {
+     "click": ".bulk [data-bulk=tags]"
+    },
+    {
+     "wait": "dialog[open] .tag-option"
+    },
+    {
+     "fill": [
+      "#bulk-tag-new",
+      "hd"
+     ]
+    },
+    {
+     "press": "Enter"
+    }
+   ]
+  },
+  {
+   "name": "indexers-bulk-delete",
+   "path": "#/indexers",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready]",
+   "steps": [
+    {
+     "click": "#ix-pick-page"
+    },
+    {
+     "click": ".bulk [data-bulk=delete]"
+    },
+    {
+     "wait": "dialog[open] .name-list"
+    }
+   ]
+  },
+  {
+   "name": "indexers-stress-picked",
+   "path": "#/indexers",
+   "scenario": "stress",
+   "ready": "#content[data-state=ready]",
+   "steps": [
+    {
+     "click": "#ix-pick-page"
+    },
+    {
+     "click": "#ix-pick-all"
+    },
+    {
+     "wait": ".bulk:not([hidden])"
+    }
+   ],
+   "interact": [
+    {
+     "click": "tbody tr:nth-child(3) td.c-pick"
+    },
+    {
+     "click": "#ix-pick-page"
+    },
+    {
+     "click": "#ix-pick-page"
+    },
+    {
+     "press": "Escape"
+    }
+   ]
+  },
+  {
    "name": "indexers-refused",
    "path": "#/indexers/2",
    "scenario": "imported",

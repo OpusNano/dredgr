@@ -18,6 +18,11 @@ G0f, U-7), in the `gui` namespace's Chromium against the `imported` scenario thr
   in the detail; a priority out of range is refused in place, one in range saved; delete asks
   first (Cancel keeps it), then the row goes and the focus lands on its neighbour; the menu works
   by keyboard; the list follows a change made elsewhere at the next read (30 s, clock run on).
+- Bulk actions (G2c, U-10): a tick shows the bar; shift ticks a range, `x` the focused row, the
+  header the page, "Select all" every match; a filter keeps only the ticks it shows; Escape clears;
+  disable and enable over ticked rows (a refused enable named, "anyway" saves it untested); the
+  priority refused in place then set on all; tags made, added and taken off; a test of several in
+  one note; delete asks first, then the rows go. The detail names the definition's verification.
 
     tools/gui/shots.sh flows      # (check.sh) or, in the namespace:
     RIG_NS=gui rig/in.sh ~/tools/pw/bin/python -I tools/gui/flows_test.py
@@ -393,6 +398,178 @@ class Flows(unittest.TestCase):
         p.clock.run_for(31_000)
         p.wait_for_selector("tr[data-id='5'] .c-priority:text-is('3')")
         self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.id"), "5")  # focus kept
+        self.assertEqual(self.errors, [])
+
+    # ---- bulk actions (G2c) -------------------------------------------------------------------
+
+    def ticks(self, p):
+        return sorted(int(i) for i in p.evaluate(
+            "[...document.querySelectorAll('tbody tr.picked')].map(tr => tr.dataset.id)"))
+
+    def tick(self, p, *ids, shift=False):
+        for i in ids:
+            p.click(f"tr[data-id='{i}'] [data-part=pick]", modifiers=["Shift"] if shift else [])
+
+    def test_bulk_ticks(self):
+        p = self.page()
+        p.goto(self.base + "#/indexers")  # sorted by name: 0DayFiles 4, 1337x 1, 13City 3, Failing feed 9, ...
+        p.wait_for_selector(READY)
+        self.assertTrue(p.is_hidden(".bulk"))
+        order = [int(i) for i in p.evaluate("[...document.querySelectorAll('tbody tr')].map(tr => tr.dataset.id)")]
+        self.tick(p, order[0])
+        p.wait_for_selector(".bulk:not([hidden])")
+        self.assertEqual(p.text_content(".bulk-count"), "1 selected")
+        self.assertTrue(p.evaluate("document.querySelector('#ix-pick-page').indeterminate"))
+        self.tick(p, order[3], shift=True)  # the range from the last tick
+        self.assertEqual(self.ticks(p), sorted(order[:4]))
+        self.assertTrue(p.url.endswith("#/indexers"))  # a tick opens no detail
+        p.focus(f"tr[data-id='{order[5]}'] .row-link")
+        p.keyboard.press("x")
+        self.assertEqual(self.ticks(p), sorted(order[:4] + [order[5]]))
+        p.click("#ix-pick-all")  # every match
+        self.assertEqual(p.text_content(".bulk-count"), "11 selected")
+        self.assertTrue(p.is_checked("#ix-pick-page"))
+        self.assertTrue(p.is_hidden("#ix-pick-all"))
+        p.click("#ix-pick-page")  # the header's box: the page clear again
+        self.assertTrue(p.is_hidden(".bulk"))
+        p.click("#ix-pick-page")
+        self.assertEqual(p.text_content(".bulk-count"), "11 selected")
+        p.fill("#ix-filter", "feed")  # the filter keeps only the ticks it shows
+        p.wait_for_url("**q=feed")
+        self.assertEqual(p.text_content(".bulk-count"), "4 selected")
+        p.fill("#ix-filter", "")
+        p.wait_for_url("**/#/indexers")
+        self.assertEqual(p.text_content(".bulk-count"), "4 selected")  # not ticked again
+        p.focus("tr[data-id='5'] .row-link")
+        p.keyboard.press("Escape")
+        self.assertTrue(p.is_hidden(".bulk"))
+        self.assertEqual(self.ticks(p), [])
+        self.assertEqual(self.errors, [])
+
+    def test_bulk_disable_then_enable(self):
+        self.fresh()
+        p = self.page()
+        p.goto(self.base + "#/indexers")
+        p.wait_for_selector(READY)
+        self.tick(p, 5, 9, 2)  # TV feed, Failing feed (its site answers 404), TorrentLeech (off)
+        p.click(".bulk [data-bulk=disable]")
+        p.wait_for_selector(".toast.tone-ok")
+        self.assertIn("Disabled 2 indexers.", p.text_content(".toast"))
+        self.assertIn("1 indexer already disabled", p.text_content(".toast"))
+        self.assertFalse(dredgr("GET", "indexers/5")[1]["enable"])
+        self.assertFalse(dredgr("GET", "indexers/9")[1]["enable"])
+        self.assertEqual(self.ticks(p), [2, 5, 9])  # kept for the next action
+        p.click(".toast-close")
+        p.click(".bulk [data-bulk=enable]")
+        p.wait_for_selector(".toast.tone-danger")
+        self.assertIn("2 of 3 indexers were not enabled", p.text_content(".toast-title"))
+        self.assertIn("Failing feed:", p.text_content(".toast-detail"))
+        self.assertTrue(dredgr("GET", "indexers/5")[1]["enable"])
+        self.assertFalse(dredgr("GET", "indexers/9")[1]["enable"])
+        self.assertEqual(p.text_content(".toast-action"), "Enable these 2 anyway")
+        p.click(".toast-action")
+        p.wait_for_selector(".toast.tone-ok")
+        self.assertIn("Enabled 2 indexers.", p.text_content(".toast"))
+        self.assertTrue(dredgr("GET", "indexers/9")[1]["enable"])
+        self.assertTrue(dredgr("GET", "indexers/2")[1]["enable"])
+        self.assertEqual(self.errors, [])
+
+    def test_bulk_priority_and_tags(self):
+        self.fresh()
+        p = self.page()
+        p.goto(self.base + "#/indexers")
+        p.wait_for_selector(READY)
+        self.tick(p, 5, 11, 10)  # tags: tv, tv, movies
+        p.click(".bulk [data-bulk=priority]")
+        p.wait_for_selector("dialog[open] #bulk-prio")
+        self.assertEqual(p.evaluate("document.activeElement.id"), "bulk-prio")
+        self.assertEqual(p.input_value("#bulk-prio"), "25")  # all the same
+        p.fill("#bulk-prio", "51")
+        p.keyboard.press("Enter")
+        self.assertEqual(p.get_attribute("#bulk-prio", "aria-invalid"), "true")
+        self.assertIn("1 to 50", p.text_content("#bulk-prio-error"))
+        p.fill("#bulk-prio", "7")
+        p.keyboard.press("Enter")
+        p.wait_for_selector(".toast.tone-ok")
+        self.assertIn("Priority 7 set on 3 indexers.", p.text_content(".toast"))
+        self.assertEqual([dredgr("GET", f"indexers/{i}")[1]["priority"] for i in (5, 10, 11)], [7, 7, 7])
+        self.assertEqual(p.evaluate("document.activeElement.dataset.bulk"), "priority")
+        p.click(".toast-close")
+        p.click(".bulk [data-bulk=tags]")
+        p.wait_for_selector("dialog[open] .tag-option")
+        boxes = {o.text_content().split("new")[0].split(" of ")[0].rstrip("0123456789 "): o
+                 for o in p.locator("dialog[open] .tag-option").all()}
+        tv = boxes["tv"].locator("input")
+        self.assertTrue(tv.evaluate("b => b.indeterminate"))  # 2 of 3 hold it
+        self.assertIn("2 of 3", boxes["tv"].text_content())
+        tv.click()  # some -> all
+        boxes["movies"].locator("input").click()  # some -> all
+        boxes["movies"].locator("input").click()  # all -> none
+        p.fill("#bulk-tag-new", "Bad tag!")
+        p.press("#bulk-tag-new", "Enter")
+        self.assertIn("Letters, digits", p.text_content("#bulk-tag-error"))
+        p.fill("#bulk-tag-new", "Bulk-New")
+        p.press("#bulk-tag-new", "Enter")  # added to the list, ticked; the dialog stays
+        self.assertTrue(p.is_visible("dialog[open]"))
+        self.assertTrue(p.is_checked("dialog[open] .tag-option:has-text('bulk-new') input"))
+        p.click("dialog[open] button[value=ok]")
+        p.wait_for_selector(".toast.tone-ok")
+        self.assertIn("Tags changed on 3 indexers.", p.text_content(".toast"))
+        _, tags = dredgr("GET", "tags")
+        by = {t["label"]: t for t in tags}
+        self.assertEqual(sorted(by["tv"]["indexerIds"]), [5, 10, 11])
+        self.assertEqual(by["movies"]["indexerIds"], [])
+        self.assertEqual(sorted(by["bulk-new"]["indexerIds"]), [5, 10, 11])
+        self.assertIn("bulk-new", p.text_content("tr[data-id='10'] .c-tags"))
+        self.assertEqual(self.errors, [])
+
+    def test_bulk_test(self):
+        p = self.page()
+        p.goto(self.base + "#/indexers")
+        p.wait_for_selector(READY)
+        self.tick(p, 5, 9)
+        p.click(".bulk [data-bulk=test]")
+        p.wait_for_selector(".toast.tone-danger")
+        self.assertIn("1 of 2 indexers failed its test", p.text_content(".toast-title"))
+        self.assertIn("Failing feed:", p.text_content(".toast-detail"))
+        self.assertIn("Back-off", p.text_content("tr[data-id='9'] .c-status"))  # read again after
+        self.assertEqual(p.get_attribute(".bulk [data-bulk=test]", "aria-disabled"), "false")
+        self.assertEqual(self.errors, [])
+
+    def test_bulk_delete(self):
+        self.fresh()
+        p = self.page()
+        p.goto(self.base + "#/indexers")
+        p.wait_for_selector(READY)
+        self.tick(p, 10, 11)
+        p.click(".bulk [data-bulk=delete]")
+        p.wait_for_selector("dialog[open]")
+        self.assertIn("Delete 2 indexers?", p.text_content("dialog[open] h2"))
+        self.assertIn("Movies feed", p.text_content("dialog[open] .name-list"))
+        p.click("dialog[open] button[value=cancel]")
+        self.assertEqual(p.evaluate("document.activeElement.dataset.bulk"), "delete")
+        self.assertEqual(dredgr("GET", "indexers/10")[0], 200)
+        p.click(".bulk [data-bulk=delete]")
+        p.click("dialog[open] button[value=ok]")
+        p.wait_for_selector(".toast.tone-ok")
+        self.assertIn("Deleted 2 indexers.", p.text_content(".toast"))
+        self.assertEqual(p.locator("#content tbody tr").count(), 9)
+        self.assertTrue(p.is_hidden(".bulk"))
+        self.assertEqual(p.evaluate("document.activeElement.classList.contains('row-link')"), True)
+        self.assertEqual(dredgr("GET", "indexers/10")[0], 404)
+        self.assertEqual(dredgr("GET", "indexers/11")[0], 404)
+        self.assertEqual(self.errors, [])
+
+    def test_verification_level(self):
+        p = self.page()
+        p.goto(self.base + "#/indexers/1")  # 1337x, a definition
+        p.wait_for_selector(".fact:has-text('Verified') dd:not(:has-text('…'))")
+        text = p.text_content(".fact:has-text('Verified') dd")
+        self.assertRegex(text, r"^[A-Z].* · level [0-3] of 3$")  # the words first
+        self.assertTrue(p.get_attribute(".fact:has-text('Verified') .clip", "title"))
+        p.goto(self.base + "#/indexers/5")  # a Generic Torznab feed: no definition
+        p.wait_for_selector("#ix-detail-title:text-is('TV feed')")
+        self.assertEqual(p.locator(".fact:has-text('Verified')").count(), 0)
         self.assertEqual(self.errors, [])
 
 

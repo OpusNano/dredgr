@@ -14,6 +14,13 @@
 // tests an indexer it enables (a failed test refuses it: "Enable anyway" saves it untested); a
 // priority is saved untested (it is not the site's business). The list is read again every 30 s
 // while the tab shows; a row with a change under way keeps what this page sent.
+//
+// Bulk actions (G2c, U-10): rows are ticked by their checkbox (a shift-click ticks the range from
+// the last one, `x` the row holding the focus, the header's box the page, the bar every match);
+// only rows the filters show stay ticked, so an action never reaches a row out of sight. The bar
+// at the window's bottom is here; what its actions do (dialogs, the runs, their reports) is in
+// indexers-bulk.js, loaded with the first tick. The detail also names how far the indexer's
+// definition is verified (GET /definitions, read when a detail first needs it: about 0.9 MB).
 
 import {api} from "../api.js";
 import {h, icon, fill, when, clock, count, plural, pending, path} from "../dom.js";
@@ -51,7 +58,15 @@ const tests = new Map(); // id -> the last test this page ran, with `at`
 const BUSY = {enable: "Enabling…", delete: "Deleting…", test: "Testing…"};
 const collate = new Intl.Collator("en", {sensitivity: "base", numeric: true}).compare;
 
-let data = null; // {rows, byId, labels: Map, tags: [{id, label}], profiles: Map, at}
+const picked = new Set(); // ids ticked for a bulk action
+let anchor = null; // the row ticked last: a shift-click ticks the range from it
+let bulk = null; // indexers-bulk.js once loaded (a promise of it)
+let run = null; // the bulk action under way: {label, done, total, stop}
+let levels = null; // definition id -> its verification (GET /definitions), once read
+let levelsAsked = null; // the read under way
+let levelsRetry = 0; // after a failed read: when the next detail may ask again
+
+let data = null; // {rows, byId, labels: Map, tags: [{id, label}], allTags, profiles: Map, at}
 let ui = null; // the parts of the screen on show
 let want = null; // the state the URL asks for
 
@@ -80,6 +95,7 @@ function prepare(indexers, tags, profiles, old) {
   return {
     rows, byId: new Map(rows.map(r => [r.ix.id, r])), labels, at: now,
     tags: tags.filter(t => t.indexerIds.length).sort((a, b) => collate(a.label, b.label)),
+    allTags: tags.toSorted((a, b) => collate(a.label, b.label)),
     profiles: new Map(profiles.map(p => [p.id, p.name])),
   };
 }
@@ -175,6 +191,8 @@ function load(signal) {
 export async function render({el, params, query, signal}) {
   want = parse(params, query);
   ui = null;
+  picked.clear(); // ticks belong to the visit: none waits for the next one
+  anchor = null;
   mount();
   const [indexers, tags, profiles] = await pending(el, load(signal), () => skeleton());
   data = prepare(indexers, tags, profiles, data);
@@ -234,13 +252,15 @@ function skeleton() {
   return h("div", {class: "ix", "aria-busy": "true"},
     h("div", {class: "ix-list"},
       h("div", {class: "toolbar"}, h("div", {class: "filter-box skeleton-box"}), h("div", {class: "segmented skeleton-box seg-skeleton"})),
-      table(Array.from({length: 8}, () => h("tr", null, COLUMNS.map(c => h("td", {class: c[2]}, bar())), h("td", {class: "c-actions"}))), null)));
+      table(Array.from({length: 8}, () => h("tr", null, h("td", {class: "c-pick"}), COLUMNS.map(c => h("td", {class: c[2]}, bar())),
+        h("td", {class: "c-actions"}))), null)));
 }
 
-function table(body, heads) {
+function table(body, heads, pickAll) {
   return h("table", {class: "table"},
-    h("colgroup", null, COLUMNS.map(c => h("col", {class: c[2]})), h("col", {class: "c-actions"})),
-    h("thead", null, h("tr", null, heads || COLUMNS.map(c => h("th", {scope: "col", class: c[2]}, c[1])),
+    h("colgroup", null, h("col", {class: "c-pick"}), COLUMNS.map(c => h("col", {class: c[2]})), h("col", {class: "c-actions"})),
+    h("thead", null, h("tr", null, h("th", {scope: "col", class: "c-pick"}, pickAll || h("span", {class: "visually-hidden"}, "Select")),
+      heads || COLUMNS.map(c => h("th", {scope: "col", class: c[2]}, c[1])),
       h("th", {scope: "col", class: "c-actions"}, h("span", {class: "visually-hidden"}, "Actions")))),
     h("tbody", null, body));
 }
@@ -272,8 +292,16 @@ function build(el, signal) {
     b.addEventListener("click", () => refine({sort: want.sort === key ? `-${key}` : key}));
     return h("th", {scope: "col", class: cls, "data-key": key}, b);
   });
+  const pickAll = h("input", {type: "checkbox", class: "pick", id: "ix-pick-page", "aria-label": "Select the indexers on this page"});
+  pickAll.addEventListener("click", () => {
+    const ids = [...ui.tbody.querySelectorAll("tr[data-id]")].map(tr => Number(tr.dataset.id));
+    const all = ids.length && ids.every(id => picked.has(id));
+    for (const id of ids) all ? picked.delete(id) : picked.add(id);
+    anchor = null;
+    showPicks();
+  });
   const tbody = h("tbody");
-  const tbl = table([], heads);
+  const tbl = table([], heads, pickAll);
   tbl.querySelector("tbody").replaceWith(tbody);
   const countLine = h("p", {class: "ix-count muted", "aria-live": "polite"});
   const pager = h("nav", {class: "pager", "aria-label": "Pages"});
@@ -289,9 +317,10 @@ function build(el, signal) {
       tbl, none, pager),
     detail);
   const menu = rowMenu();
-  root.append(menu.el);
+  const bar = bulkBar();
+  root.append(menu.el, bar.el);
   el.replaceChildren(root);
-  ui = {root, filter, statusButtons, tagSelect, heads, tbody, countLine, pager, none, detail, menu, panel: null};
+  ui = {root, filter, statusButtons, tagSelect, heads, tbody, countLine, pager, none, detail, menu, bar, pickAll, panel: null};
 
   // A row's whole width selects it (its name is the link, for the keyboard and for new tabs); its
   // last cell holds the button of its menu.
@@ -302,21 +331,38 @@ function build(el, signal) {
       e.preventDefault(); // its popovertarget only keeps a press on it from closing the menu first
       return menu.open(more, Number(tr.dataset.id));
     }
+    // The checkbox's whole cell ticks it (a larger target); shift ticks the range from the last.
+    if (tr && e.target.closest(".c-pick")) {
+      const id = Number(tr.dataset.id);
+      const box = tr.querySelector("[data-part=pick]");
+      return setPick(id, e.target === box ? box.checked : !picked.has(id), e.shiftKey);
+    }
     if (!tr || e.target.closest("a, button, input, select") || getSelection().toString()) return;
     tr.querySelector("a").click();
   });
   const onKey = e => {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
     const t = e.target;
-    const typing = t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    const typing = t instanceof HTMLElement && (t.isContentEditable || /^(TEXTAREA|SELECT)$/.test(t.tagName)
+      || t.tagName === "INPUT" && !/^(checkbox|radio|button|submit)$/.test(t.type));
     if (document.querySelector("dialog[open], :popover-open")) return;
+    const tr = t instanceof Element && ui?.tbody.contains(t) ? t.closest("tr[data-id]") : null;
     if (e.key === "/" && !typing) {
       e.preventDefault();
       filter.focus();
       filter.select();
-    } else if (e.key === "Escape" && want.id !== null && !(typing && t === filter && filter.value)) {
+    } else if (e.key === "x" && tr && !typing) {
       e.preventDefault();
-      location.hash = href({...want, id: null});
+      setPick(Number(tr.dataset.id), !picked.has(Number(tr.dataset.id)), e.shiftKey);
+    } else if (e.key === "Escape" && !(typing && t === filter && filter.value)) {
+      // The detail first, then the ticks.
+      if (want.id !== null) {
+        e.preventDefault();
+        location.hash = href({...want, id: null});
+      } else if (picked.size && !run) {
+        e.preventDefault();
+        clearPicks();
+      }
     }
   };
   document.addEventListener("keydown", onKey);
@@ -421,6 +467,12 @@ function draw(closed) {
   const {filter, statusButtons, tagSelect, heads, tbody, countLine, pager, none} = ui;
   if (document.activeElement !== filter && filter.value !== want.q) filter.value = want.q;
   const {shown, counts} = visible();
+  // Only what the filters show stays ticked: an action never reaches a row out of sight.
+  if (picked.size) {
+    const on = new Set(shown.map(r => r.ix.id));
+    for (const id of picked) if (!on.has(id)) picked.delete(id);
+  }
+  ui.shown = shown;
   for (const b of statusButtons) {
     b.setAttribute("aria-pressed", String(b.dataset.status === want.status));
     fill(b.lastChild, count(counts[b.dataset.status]));
@@ -457,6 +509,7 @@ function draw(closed) {
       : [h("p", null, want.q ? ["No indexer matches “", h("bdi", null, want.q), "”", want.status !== "all" || want.tag !== null ? " with these filters." : "."]
         : "No indexer matches these filters."), clearButton()]);
   }
+  showPicks();
   pager.hidden = pages === 1;
   if (pages > 1) {
     const link = (p, text, rel) => p >= 1 && p <= pages
@@ -501,7 +554,10 @@ function row(r) {
   const ix = r.ix;
   const st = ix.status;
   const selected = ix.id === want.id;
-  return h("tr", {"data-id": String(ix.id), class: [selected ? "selected" : "", ix.enable ? "" : "is-off"].join(" ").trim() || null},
+  const on = picked.has(ix.id);
+  return h("tr", {"data-id": String(ix.id), class: [selected ? "selected" : "", on ? "picked" : "", ix.enable ? "" : "is-off"].join(" ").trim() || null},
+    h("td", {class: "c-pick"}, h("input", {type: "checkbox", class: "pick", "data-part": "pick", checked: on,
+      "aria-label": `Select ${ix.name}`, "aria-keyshortcuts": "x"})),
     h("td", {class: "c-name"}, h("a", {href: href({...want, id: ix.id}), class: "row-link", dir: "auto", title: ix.name,
       "aria-current": selected ? "true" : null, "data-part": "link"}, ix.name)),
     h("td", {class: "c-status"}, statusCell(r)),
@@ -512,6 +568,100 @@ function row(r) {
       ? [when(st.lastFailure), h("span", {class: "muted"}, " · ", h("bdi", null, st.lastFailureReason || ""))] : h("span", {class: "muted"}, "—")),
     h("td", {class: "c-actions"}, h("button", {type: "button", class: "btn icon-btn row-menu", "data-part": "menu", "aria-haspopup": "menu",
       popovertarget: "ix-menu", "aria-expanded": String(ui.menu.id === ix.id), "aria-label": `Actions for ${ix.name}`}, icon("more"))));
+}
+
+// ---- ticked rows and the bar of their actions ------------------------------------------------------
+
+// Ticks `id` (or not); with `range`, every row the filters show from the last ticked one to it.
+function setPick(id, on, range) {
+  const shown = ui?.shown || [];
+  const to = shown.findIndex(r => r.ix.id === id);
+  const from = range && anchor !== null ? shown.findIndex(r => r.ix.id === anchor) : -1;
+  const ids = from >= 0 && to >= 0 ? shown.slice(Math.min(from, to), Math.max(from, to) + 1).map(r => r.ix.id) : [id];
+  for (const i of ids) on ? picked.add(i) : picked.delete(i);
+  anchor = id;
+  showPicks();
+}
+
+function clearPicks() {
+  picked.clear();
+  anchor = null;
+  showPicks();
+}
+
+// The ticks on the rows in place (no redraw: a tick is one class and one box), the header's box,
+// the bar.
+function showPicks() {
+  if (!ui) return;
+  let all = true;
+  let some = false;
+  for (const tr of ui.tbody.querySelectorAll("tr[data-id]")) {
+    const on = picked.has(Number(tr.dataset.id));
+    tr.classList.toggle("picked", on);
+    tr.querySelector("[data-part=pick]").checked = on;
+    all &&= on;
+    some ||= on;
+  }
+  const rows = ui.tbody.childElementCount;
+  ui.pickAll.checked = rows > 0 && all;
+  ui.pickAll.indeterminate = some && !all;
+  ui.pickAll.setAttribute("aria-label", rows > 0 && all ? "Clear the ticks on this page" : "Select the indexers on this page");
+  ui.bar.show();
+  if (picked.size) bulk ||= import("./indexers-bulk.js");
+}
+
+// At the window's bottom while rows are ticked (fixed: nothing in the list moves): how many, the
+// whole match, the actions; during a run its progress and Stop.
+function bulkBar() {
+  const label = h("p", {class: "bulk-count", role: "status"});
+  const all = h("button", {type: "button", class: "btn link-btn", id: "ix-pick-all"});
+  all.addEventListener("click", () => {
+    if (run) return;
+    for (const r of ui.shown) picked.add(r.ix.id);
+    showPicks();
+  });
+  const PUT = "PUT /indexers/{id}";
+  const ACTIONS = [
+    ["enable", "Enable", PUT], ["disable", "Disable", PUT], ["test", "Test", "POST /indexers/{id}/test"],
+    ["priority", "Priority…", PUT], ["tags", "Tags…", PUT], ["delete", "Delete…", "DELETE /indexers/{id}"],
+  ];
+  const buttons = ACTIONS.filter(a => has(a[2])).map(([key, text]) => {
+    const b = h("button", {type: "button", class: `btn bulk-btn${key === "delete" ? " danger-outline" : ""}`, "data-bulk": key}, text);
+    b.addEventListener("click", async () => {
+      if (run || !picked.size) return;
+      const mod = await (bulk ||= import("./indexers-bulk.js"));
+      mod.start(key, [...picked], b);
+    });
+    return b;
+  });
+  const clear = h("button", {type: "button", class: "btn icon-btn bulk-clear", "aria-label": "Clear the ticks", title: "Clear (Esc)"}, icon("close"));
+  clear.addEventListener("click", () => {
+    if (run) run.stop = true;
+    else {
+      clearPicks();
+      ui.filter.focus();
+    }
+  });
+  const el = h("section", {class: "bulk", "aria-label": "Ticked indexers", hidden: true},
+    h("div", {class: "bulk-what"}, clear, label), h("div", {class: "bulk-actions"}, buttons), all);
+  return {
+    el,
+    show() {
+      el.hidden = picked.size === 0 && !run;
+      if (el.hidden) return;
+      const n = ui.shown?.length ?? 0;
+      if (run) {
+        fill(label, h("span", {class: "spinner", "aria-hidden": "true"}), ` ${run.label} ${count(run.done)} of ${count(run.total)}…`);
+      } else fill(label, `${count(picked.size)} selected`);
+      all.hidden = !!run || picked.size >= n;
+      fill(all, `Select all ${count(n)}`);
+      for (const b of buttons) b.setAttribute("aria-disabled", String(!!run));
+      clear.setAttribute("aria-label", run ? "Stop after the ones under way" : "Clear the ticks");
+      clear.title = run ? "Stop" : "Clear (Esc)";
+      fill(clear, run ? h("span", {class: "bulk-stop"}, "Stop") : icon("close"));
+      clear.classList.toggle("icon-btn", !run);
+    },
+  };
 }
 
 // ---- the detail panel: how it is doing, what to do with it, its feed, what it is ------------------
@@ -670,12 +820,69 @@ function statusBox(r) {
     why, when_);
 }
 
+// How far a definition is verified (GET /definitions' `verification`), in words; the level's
+// meaning and what it was compared with as the tooltip.
+const LEVELS = {
+  L3: "Reads releases as Prowlarr does",
+  L2: "Sends requests as Prowlarr does",
+  L1: "Capabilities as Prowlarr's",
+  L0: "Loads; not compared with Prowlarr",
+  prowlarrOnly: "Matches Prowlarr's code, not the site",
+};
+const LEVEL_MEANS = {
+  L3: "The releases it reads from a page made from its own selectors equal Prowlarr's; its requests and capabilities too.",
+  L2: "The requests it sends the site, logins included, equal Prowlarr's; its capabilities too.",
+  L1: "Its capabilities (search modes, parameters, categories) equal Prowlarr's.",
+  L0: "dredgr reads it whole and everything in it compiles.",
+  prowlarrOnly: "A native tracker: matches a model of the site made from Prowlarr's code, never the site itself.",
+};
+
+function verified(ix) {
+  if (ix.kind !== "definition" && ix.kind !== "native") return null;
+  if (levels === null || levelsRetry && Date.now() >= levelsRetry) readLevels();
+  if (levels === null) return h("span", {class: "muted"}, "…");
+  const v = levels.get(ix.definition);
+  if (!v) return none(levelsRetry ? "Not known now" : "Unknown");
+  const title = [
+    LEVEL_MEANS[v.level] || "",
+    v.comparedWith ? `Compared with Prowlarr ${v.comparedWith}.` : v.level === "prowlarrOnly" ? "" : "Never compared: a custom file, or changed since dredgr's comparison.",
+    v.stoppedBy ? `Not higher: ${v.stoppedBy}` : "",
+    v.declaredDifferences.length ? `Differs on purpose: ${v.declaredDifferences.join("; ")}.` : "",
+  ].filter(Boolean).join(" ");
+  // The words first; the level on the ladder after them (L3 is the top; a native tracker has none).
+  return h("span", {class: "clip", title}, LEVELS[v.level] || v.level,
+    v.level === "prowlarrOnly" ? null : h("span", {class: "muted"}, ` · level ${v.level.slice(1)} of 3`));
+}
+
+// Read once, when a detail first needs it (about 0.9 MB; the first read after dredgr starts takes
+// seconds): kept for the page's life. A failure shows "Not known now"; a detail drawn a minute
+// later asks again.
+function readLevels() {
+  if (levelsAsked) return;
+  if (!has("GET /definitions")) {
+    levels = new Map();
+    return;
+  }
+  levelsAsked = api("definitions").then(list => {
+    levels = new Map(list.map(d => [d.id, d.verification]));
+    levelsRetry = 0;
+  }, () => {
+    levels ??= new Map();
+    levelsRetry = Date.now() + 60_000;
+  }).finally(() => {
+    levelsAsked = null;
+    const r = ui?.panel && data?.byId.get(ui.panel.id);
+    if (r) fill(ui.panel.facts, facts(r));
+  });
+}
+
 function facts(r) {
   const ix = r.ix;
   const limit = (n, what) => n == null ? null : `${count(n)} ${what}`;
   const limits = [limit(ix.queryLimit, "queries"), limit(ix.grabLimit, "grabs")].filter(Boolean);
   return [
     fact("Kind", [KIND[ix.kind] || ix.kind, ix.definition ? [" ", h("span", {class: "mono"}, ix.definition)] : null, ` (${protocol(ix).toLowerCase()})`]),
+    fact("Verified", verified(ix)),
     fact("Site", path(ix.baseUrl)),
     fact("Tags", r.tagLabels.length ? h("span", {class: "tags"}, r.tagLabels.map(t => h("span", {class: "tag"}, t))) : none("None")),
     fact("Sync profile", data.profiles.get(ix.syncProfileId) ?? `#${ix.syncProfileId}`),
@@ -690,9 +897,9 @@ function facts(r) {
 
 // dredgr's own words for a failure: the detail (the note's title already says what failed; the
 // problem's title is mostly the status's phrase, "Bad Request").
-const describe = e => e.kind === "unreachable" ? "dredgr is not answering."
+export const describe = e => e.kind === "unreachable" ? "dredgr is not answering."
   : e.problem?.detail || e.problem?.title || String(e.message || e);
-const nameOf = id => data?.byId.get(id)?.ix.name ?? `Indexer ${id}`;
+export const nameOf = id => data?.byId.get(id)?.ix.name ?? `Indexer ${id}`;
 const redraw = () => { if (ui) draw(); };
 
 // The panel's control for `id` when its detail shows, else the row's menu button: where the focus
@@ -702,60 +909,108 @@ function home(id, part) {
 }
 
 /**
- * Changes indexer `id` by `patch` ({enable: false}): shown at once, then sent whole over what dredgr
- * has now; rolled back on failure, `failed(e)` then says why. True when saved.
+ * Changes indexer `id` by `patch` ({enable: false}, or a function of the indexer giving one): shown
+ * at once, then sent whole over what dredgr has now; rolled back on failure, `failed(e)` then says
+ * why. "saved", "failed", "gone" (deleted elsewhere: said in a note unless `quiet`) or "busy".
  */
-async function change(id, patch, {what, force = false, failed}) {
+export async function change(id, patch, {what, force = false, failed, quiet = false}) {
   const r = data?.byId.get(id);
-  if (!r || busy.has(id)) return false;
+  if (!r || busy.has(id)) return r ? "busy" : "gone";
   const before = r.ix;
+  const of = ix => typeof patch === "function" ? patch(ix) : patch;
   busy.set(id, what);
   // Shown at once, except an enable: dredgr tests the site first and may refuse it, so until it
   // answers only the switch and the row say it is under way (nothing moves twice).
   if (what === "enable") redraw();
-  else put({...before, ...patch});
+  else put({...before, ...of(before)});
   try {
     const now = await api(`indexers/${id}`);
-    const saved = await api(`indexers/${id}`, {method: "PUT", body: {...inputOf(now), ...patch}, query: force ? {forceSave: "true"} : null});
+    const saved = await api(`indexers/${id}`, {method: "PUT", body: {...inputOf(now), ...of(now)}, query: force ? {forceSave: "true"} : null});
     busy.delete(id);
     put(saved);
-    return true;
+    return "saved";
   } catch (e) {
     busy.delete(id);
     if (e.status === 404) {
-      gone(id);
-    } else {
-      put(before);
-      if (e.kind !== "unauthorized") failed(e);
+      gone(id, quiet);
+      return "gone";
     }
-    return false;
+    put(before);
+    if (e.kind !== "unauthorized") failed(e);
+    return "failed";
   }
 }
 
 // Deleted by someone else meanwhile.
-function gone(id) {
+function gone(id, quiet) {
   const name = nameOf(id);
   drop(id);
+  picked.delete(id);
   redraw();
-  toast(`${name} is gone`, {tone: "warn", detail: "It was deleted elsewhere."});
+  if (!quiet) toast(`${name} is gone`, {tone: "warn", detail: "It was deleted elsewhere."});
+}
+
+/** Enables or disables indexer `id`: {result} as change() gives it, and the failure if one. */
+export async function switchOne(id, on, {force = false, quiet = false} = {}) {
+  let error = null;
+  const result = await change(id, {enable: on}, {what: on ? "enable" : "disable", force, quiet, failed: e => {
+    error = e;
+    // A refused enable leaves no trace in dredgr (its test ran on a copy): kept beside Test.
+    if (on && e.status === 400) tests.set(id, {ok: false, refused: true, reason: describe(e), at: new Date().toISOString()});
+  }});
+  if (result === "saved") tests.get(id)?.refused && tests.delete(id);
+  redraw();
+  return {result, error};
 }
 
 async function setEnable(id, on, force = false) {
   const name = nameOf(id);
-  const ok = await change(id, {enable: on}, {what: on ? "enable" : "disable", force, failed: e => {
-    // A refused enable leaves no trace in dredgr (its test ran on a copy): kept beside Test.
-    if (on && e.status === 400) tests.set(id, {ok: false, refused: true, reason: describe(e), at: new Date().toISOString()});
-    redraw();
-    toast(`${name} was not ${on ? "enabled" : "disabled"}`, {tone: "danger", detail: describe(e), back: () => home(id, "toggle"),
-      // dredgr tests an indexer it enables and refuses it when the test fails (400): saved untested.
-      action: on && !force && e.status === 400 ? {label: "Enable anyway", run: () => setEnable(id, true, true)} : null});
-  }});
-  if (ok && tests.get(id)?.refused) {
-    tests.delete(id);
-    redraw();
-  }
-  return ok;
+  const {result, error: e} = await switchOne(id, on, {force});
+  if (e) toast(`${name} was not ${on ? "enabled" : "disabled"}`, {tone: "danger", detail: describe(e), back: () => home(id, "toggle"),
+    // dredgr tests an indexer it enables and refuses it when the test fails (400): saved untested.
+    action: on && !force && e.status === 400 ? {label: "Enable anyway", run: () => setEnable(id, true, true)} : null});
+  return result === "saved";
 }
+
+// ---- for indexers-bulk.js ---------------------------------------------------------------------
+
+/** The indexer `id` as on show, or undefined. */
+export const indexerOf = id => data?.byId.get(id)?.ix;
+/** How many indexers dredgr has. */
+export const allCount = () => data?.rows.length ?? 0;
+/** Every tag, by label. */
+export const allTags = () => data?.allTags || [];
+/** A tag made meanwhile, so its rows name it before the next read. */
+export function learnTag(t) {
+  if (!data || data.labels.has(t.id)) return;
+  data.labels.set(t.id, t.label);
+  data.allTags = [...data.allTags, {...t, indexerIds: []}].sort((a, b) => collate(a.label, b.label));
+}
+/** The bulk action under way ({label, done, total, stop}), or null when it ends: shown in the bar. */
+export function setRun(r) {
+  run = r;
+  ui?.bar.show();
+}
+export const isRunning = () => run !== null;
+/** Rows ticked no more (done with, or deleted). */
+export function unpick(ids) {
+  for (const id of ids) picked.delete(id);
+  showPicks();
+}
+/** The list read again now (after a bulk action: tags, statuses); false if it could not be. */
+export async function reload() {
+  try {
+    const [indexers, tags, profiles] = await load();
+    if (!ui) return false;
+    data = prepare(indexers, tags, profiles, data);
+    draw();
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+/** Where the focus goes when what had it went away: the first row's link, or the filter. */
+export const restFocus = () => (ui?.tbody.querySelector(".row-link") || ui?.filter)?.focus();
 
 async function savePriority(id, input, error) {
   const ix = data?.byId.get(id)?.ix;
@@ -774,7 +1029,7 @@ async function savePriority(id, input, error) {
   if (n === ix.priority) return;
   // Untested: the priority is not the site's business, and a site failing now must not keep it.
   const slot = ui?.panel?.id === id ? ui.panel.saved : null;
-  const ok = await change(id, {priority: n}, {what: "priority", force: true, failed: e => {
+  const ok = "saved" === await change(id, {priority: n}, {what: "priority", force: true, failed: e => {
     input.value = String(data.byId.get(id)?.ix.priority ?? ""); // what dredgr still has; the note says why
     toast(`The priority of ${nameOf(id)} was not changed`, {tone: "danger", detail: describe(e), back: () => input});
   }});
@@ -783,9 +1038,12 @@ async function savePriority(id, input, error) {
   if (ok) setTimeout(() => { if (slot.querySelector(".icon")) fill(slot); }, 3000);
 }
 
-async function runTest(id) {
-  if (!data?.byId.has(id) || testing.has(id)) return;
-  const name = nameOf(id);
+/**
+ * Tests indexer `id`: {found} (dredgr's TestResult) or {failure} (the call failed), or null when it
+ * is gone or a test of it runs. With `reread`, the indexer is read again after it (its status).
+ */
+export async function testOne(id, {reread = true, quiet = false} = {}) {
+  if (!data?.byId.has(id) || testing.has(id)) return null;
   testing.add(id);
   redraw();
   let found = null;
@@ -797,13 +1055,24 @@ async function runTest(id) {
     failure = e;
   }
   let now = null;
-  if (found) {
+  if (found && reread) {
     try { now = await api(`indexers/${id}`); } catch (e) { /* the next poll brings its status */ }
   }
   testing.delete(id);
-  if (failure?.status === 404) return gone(id);
+  if (failure?.status === 404) {
+    gone(id, quiet);
+    return null;
+  }
   if (now) put(now);
   else redraw();
+  return {found, failure};
+}
+
+async function runTest(id) {
+  const name = nameOf(id);
+  const t = await testOne(id);
+  if (!t) return;
+  const {found, failure} = t;
   if (failure) {
     if (failure.kind !== "unauthorized") toast(`${name} could not be tested`, {tone: "danger", detail: describe(failure)});
     return;
@@ -834,27 +1103,45 @@ function confirmDelete(id, back) {
   dialog.showModal();
 }
 
-async function remove(id) {
-  if (!data?.byId.has(id) || busy.has(id)) return;
-  const name = nameOf(id);
+/**
+ * Deletes indexer `id`: "deleted", "gone" (deleted elsewhere), "busy", or the failure (an ApiError).
+ * The row goes from the data; the caller redraws.
+ */
+export async function deleteOne(id, {quiet = false} = {}) {
+  if (!data?.byId.has(id)) return "gone";
+  if (busy.has(id)) return "busy";
   busy.set(id, "delete");
   redraw();
   try {
     await api(`indexers/${id}`, {method: "DELETE"});
   } catch (e) {
     busy.delete(id);
-    if (e.status === 404) return gone(id);
+    if (e.status === 404) {
+      gone(id, quiet);
+      return "gone";
+    }
     redraw();
-    if (e.kind !== "unauthorized") toast(`${name} was not deleted`, {tone: "danger", detail: describe(e), back: () => home(id, "del")});
-    return;
+    return e;
   }
   busy.delete(id);
+  drop(id);
+  picked.delete(id);
+  tests.delete(id);
+  return "deleted";
+}
+
+async function remove(id) {
+  if (!data?.byId.has(id) || busy.has(id)) return;
+  const name = nameOf(id);
   // The focus goes to the row that takes its place (the next, or the one before at the end).
   const shown = ui ? visible().shown : [];
   const at = shown.findIndex(r => r.ix.id === id);
   const next = shown[at + 1] || shown[at - 1];
-  drop(id);
-  tests.delete(id);
+  const done = await deleteOne(id);
+  if (done !== "deleted") {
+    if (done instanceof Error && done.kind !== "unauthorized") toast(`${name} was not deleted`, {tone: "danger", detail: describe(done), back: () => home(id, "del")});
+    return;
+  }
   toast(`Deleted ${name}.`);
   if (!ui) return;
   if (want.id === id) {

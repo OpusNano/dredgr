@@ -48,6 +48,9 @@
    @contrast --warn on --accent-bg 4.5
    @contrast --danger on --accent-bg 4.5
    @contrast --accent on --accent-bg 4.5
+   @contrast --ok on --bg-muted 4.5
+   @contrast --warn on --bg-muted 4.5
+   @contrast --accent on --bg-muted 4.5
 */
 
 :root {
