@@ -75,7 +75,7 @@ fn main() -> std::process::ExitCode {
         return std::process::ExitCode::from(2);
     }
     // Timed measurements keep the soak quiet while they run (D-143).
-    let _quiet = (matches!(task.as_str(), "baseline" | "bench" | "ab" | "arr" | "floor" | "floor-ab" | "pgo" | "decode") || (task == "package" && sub.is_empty())).then(rig::hold_quiet);
+    let _quiet = (matches!(task.as_str(), "baseline" | "bench" | "ab" | "arr" | "floor" | "floor-ab" | "pgo" | "decode") || (task == "package" && matches!(sub.as_str(), "" | "musl"))).then(rig::hold_quiet);
     match task.as_str() {
         "baseline" => {
             match std::env::args().nth(2).as_deref() {
@@ -226,8 +226,8 @@ fn timed(task: &str, sub: &str) -> bool {
     match task {
         "baseline" | "bench" | "ab" | "floor" | "floor-ab" | "decode" => true,
         "pgo" => sub != "train",
-        // Without a binary it makes the PGO build (trained in the rig).
-        "package" => sub.is_empty(),
+        // Without a binary it makes the PGO build (trained in the rig), glibc's or musl's.
+        "package" => matches!(sub, "" | "musl"),
         "soak" => matches!(sub, "run" | "start"),
         "arr" => sub == "bench",
         _ => false,
@@ -246,7 +246,7 @@ mod tests {
     /// dev builds; `pgo train` (run by `pgo` itself) and the soak's reading tasks do not.
     #[test]
     fn the_timed_tasks_are_the_ones_refused_outside_the_release_build() {
-        let timed = [("baseline", ""), ("baseline", "startup"), ("bench", ""), ("bench", "b"), ("bench", "c2-prowlarr"), ("ab", "x"), ("floor", ""), ("floor-ab", "a"), ("decode", ""), ("pgo", ""), ("pgo", "bench+shapes"), ("package", ""), ("soak", "run"), ("soak", "start"), ("arr", "bench")];
+        let timed = [("baseline", ""), ("baseline", "startup"), ("bench", ""), ("bench", "b"), ("bench", "c2-prowlarr"), ("ab", "x"), ("floor", ""), ("floor-ab", "a"), ("decode", ""), ("pgo", ""), ("pgo", "bench+shapes"), ("pgo", "musl"), ("package", ""), ("package", "musl"), ("soak", "run"), ("soak", "start"), ("arr", "bench")];
         for (task, sub) in timed {
             assert!(super::timed(task, sub), "{task} {sub}");
         }

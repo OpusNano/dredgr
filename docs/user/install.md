@@ -11,14 +11,24 @@ server, no runtime, no web server. It keeps its state in one folder, the data di
   - 64-bit ARM (arm64: a Raspberry Pi 3 or newer running a 64-bit system such as Raspberry Pi
     OS 64-bit, ARM NAS boxes, ARM cloud servers): `aarch64-linux-gnu`. Built and tested in an
     emulator; its speed and memory are measured on x86-64 only.
-- About 12 MB of memory when idle, around 20 MB with a few dozen indexers in use; a few MB of
-  disk for the program and the data directory (plus the log, at most 5 MB).
-- Alpine and other musl systems, 32-bit ARM and other systems are not built yet.
+- Any 64-bit Linux, Alpine and other musl systems included, with the static build, which
+  carries its own C library and needs nothing from the system: `x86_64-linux-musl` and
+  `aarch64-linux-musl` (the latter, again, tested in an emulator only). It is also the one for
+  an image built `FROM scratch` and for systems whose glibc is older than 2.34. On a glibc
+  system either works. Measured on x86-64, the static build spends about 13% less time of its
+  own on a search (the sites' time is the same) and uses about 3 MB less memory; take the `-gnu` build when an indexer or app is reached by a
+  name only the system's name services know, such as a multicast DNS name (`nas.local`): the
+  static build reads `/etc/hosts` and asks the DNS servers in `/etc/resolv.conf`, nothing else.
+- About 12 MB of memory when idle (9 MB for the static build), around 20 MB with a few dozen
+  indexers in use; a few MB of disk for the program and the data directory (plus the log, at
+  most 5 MB).
+- 32-bit ARM and other systems are not built yet.
 
 ## Getting it
 
-A release is two files per system (`<system>` is `x86_64-linux-gnu` or `aarch64-linux-gnu`;
-`uname -m` prints `x86_64` or `aarch64`) and a list of checksums:
+A release is two files per system (`<system>` is `x86_64-linux-gnu` or `aarch64-linux-gnu`,
+or `x86_64-linux-musl` or `aarch64-linux-musl` for the static build; `uname -m` prints `x86_64`
+or `aarch64`) and a list of checksums:
 
 - `dredgr-<version>-<commit>-<system>.tar.gz`: the program, these guides and the licence;
 - `dredgr-<version>-<commit>-<system>.debug.tar.gz`: the program's line tables, only needed to
@@ -34,7 +44,8 @@ sudo install -m 755 dredgr-*/dredgr /usr/local/bin/dredgr
 dredgr --version
 ```
 
-`dredgr --version` names the version and the commit it was built from.
+(`-linux-musl` instead of `-linux-gnu` for the static build.) `dredgr --version` names the
+version and the commit it was built from.
 
 ## Starting it
 
@@ -186,6 +197,40 @@ Any other image works if it has:
 
 dredgr needs nothing else from the image: no shell, no `/dev` or `/proc` files, no other
 program.
+
+### On Alpine, or from scratch
+
+The static build (`dredgr-*-x86_64-linux-musl.tar.gz`, or `aarch64-linux-musl`) needs no C
+library from the image, so the image can hold nothing but the program, the CA certificates and
+the zone files:
+
+```dockerfile
+FROM alpine:3 AS files
+RUN apk add --no-cache ca-certificates tzdata && mkdir /data
+FROM scratch
+COPY --from=files /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=files /usr/share/zoneinfo /usr/share/zoneinfo
+COPY --from=files --chown=9696:9696 /data /data
+COPY dredgr /dredgr
+USER 9696:9696
+ENV DREDGR_DATA_DIR=/data DREDGR_LISTEN=0.0.0.0:9696
+VOLUME /data
+EXPOSE 9696
+ENTRYPOINT ["/dredgr"]
+```
+
+`docker build`, `docker run`, Compose and the import are as above. There is no shell in this
+image (`docker exec ... sh` does not work); `docker logs dredgr` shows the log, and the file
+is in the data directory. On an Alpine image instead, the program runs as it is:
+`apk add --no-cache ca-certificates tzdata`, then the same `COPY`, `USER`, `ENV` and
+`ENTRYPOINT` lines.
+
+The static build looks names up the way Alpine's programs do: in `/etc/hosts`, then through
+the DNS servers in `/etc/resolv.conf` (both provided by Docker). It does not read
+`nsswitch.conf`, so a host name that only multicast DNS knows (`nas.local`) is not found:
+give such an indexer or app by address, or add the name to `/etc/hosts` (`--add-host` in
+`docker run`, `extra_hosts` in Compose). Names of other containers on the same Docker network
+work, as they come from Docker's DNS.
 
 ## What is in the data directory
 

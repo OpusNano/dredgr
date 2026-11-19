@@ -16,6 +16,12 @@ rustflags = ["-C", "llvm-args=-align-loops=64"]
 # literals, no memory statistics (a lock on every allocation).
 [env]
 LIBSQLITE3_FLAGS = "-USQLITE_ENABLE_FTS3 -USQLITE_ENABLE_FTS3_PARENTHESIS -USQLITE_ENABLE_FTS5 -USQLITE_ENABLE_RTREE -USQLITE_ENABLE_DBSTAT_VTAB -USQLITE_ENABLE_STAT4 -USQLITE_SOUNDEX -USQLITE_ENABLE_COLUMN_METADATA -USQLITE_ENABLE_LOAD_EXTENSION -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_OMIT_DEPRECATED -DSQLITE_OMIT_SHARED_CACHE -DSQLITE_DQS=0 -DSQLITE_DEFAULT_MEMSTATUS=0 -DSQLITE_LIKE_DOESNT_MATCH_BLOBS -DSQLITE_OMIT_PROGRESS_CALLBACK -DSQLITE_OMIT_TCL_VARIABLE -DSQLITE_OMIT_GET_TABLE -DSQLITE_OMIT_COMPLETE -DSQLITE_OMIT_JSON -DSQLITE_OMIT_DECLTYPE -DSQLITE_USE_ALLOCA -DSQLITE_MAX_EXPR_DEPTH=0"
+# The static builds' allocator, mimalloc (D-310): arenas committed as used, not ahead. Its
+# default (commit ahead on Linux) took idle memory from 8.8 to 20 MB and the peak from 27 to 75
+# MB; the option is read before `main` runs, so it is set when compiling. The other C code of
+# these builds (ring, SQLite) does not know the name.
+CFLAGS_x86_64_unknown_linux_musl = "-DMI_DEFAULT_ARENA_EAGER_COMMIT=0"
+CFLAGS_aarch64_unknown_linux_musl = "-DMI_DEFAULT_ARENA_EAGER_COMMIT=0"
 # The static arm64 build's C compiler and archiver (D-307; the target's section below).
 CC_aarch64_unknown_linux_musl = { value = "tools/cc-aarch64-musl", relative = true }
 AR_aarch64_unknown_linux_musl = "aarch64-linux-gnu-ar"

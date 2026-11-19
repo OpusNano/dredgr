@@ -37,6 +37,8 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   everything else passes. Packages: `cargo xt
   package aarch64-unknown-linux-gnu|-musl` (clean tree; plain release build, not PGO) or `cargo
   xt package <binary>`; `SHA256SUMS` lists every system's archives of the same commit.
+  The musl builds run on mimalloc, its arenas committed as used (`CFLAGS_*_musl` in
+  `.cargo/config.toml`), and on x86_64 on `mem.rs`'s `memcpy` and `memmove` (D-310).
 - **Containers** (D-308): Docker needs root here; `rig/in.sh rig/bare.sh <dredgr binary>` runs
   the binary in a bare root (its C libraries, a CA bundle, one zone file, `/etc/hosts`; no
   shell, `/dev` or `/proc`) as PID 1 under bwrap, with an HTTPS site by name, a search and
@@ -428,11 +430,13 @@ cargo xtask floor            # local stage costs of one search, appends L rows (
 cargo xtask package          # the release package (D-265): the PGO build of a clean tree with its
                              # commit, stripped, debug file apart, checked, started in the rig;
                              # target/package/*.tar.gz and SHA256SUMS (~PGO's time)
+cargo xtask package musl     # the same for the static x86_64 build (D-311): its PGO build, trained here
 cargo xt package <binary>    # the same for a build already made (named by its --version)
-cargo xtask pgo [all|bench|shapes|corpus, joined by +]  # the release build: instrumented server
+cargo xtask pgo [all|bench|shapes|corpus, joined by +] [musl]  # the release build: instrumented server
                              # trained in the rig (default all = shapes+bench: bench load + UNIT3D-style
                              # pages, D-088; corpus: not in all, D-111), then target/pgo/use/release/dredgr
-                             # (and its floor); D-075 (needs llvm-tools); TRAIN_CORPUS=even|odd: half the corpus
+                             # (and its floor; with musl: target/pgo/use/x86_64-unknown-linux-musl/
+                             # release/dredgr, no floor); D-075 (needs llvm-tools); TRAIN_CORPUS=even|odd: half the corpus
 DREDGR_BIN=$PWD/target/release/dredgr rig/in.sh target/debug/xtask pgo train corpus
                              # every corpus definition (L3 page, login) through the real server, ~40 s (D-111)
 FLOOR_PAGES=none FLOOR_CORPUS=all|even|odd target/release/examples/floor   # the corpus definitions

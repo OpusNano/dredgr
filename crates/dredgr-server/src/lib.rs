@@ -23,6 +23,8 @@ pub mod import;
 pub mod indexer;
 pub mod limits;
 pub mod log;
+#[cfg(all(target_arch = "x86_64", any(test, target_env = "musl")))]
+pub mod mem;
 pub mod links;
 pub mod metrics;
 pub mod presets;

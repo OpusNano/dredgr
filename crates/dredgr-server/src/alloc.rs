@@ -1,4 +1,5 @@
-//! glibc malloc settings for this server's allocation pattern (D-077).
+//! glibc malloc settings for this server's allocation pattern (D-077); the static build's
+//! allocator is mimalloc (`main.rs`, D-310).
 //!
 //! Every search allocates and frees a few large buffers: the site's answer (up to a few hundred
 //! kB), the release list, the feed it writes (about 150 kB for 100 items). With glibc's defaults
@@ -105,13 +106,30 @@ impl Trim {
     }
 }
 
-/// Return the allocator's free memory to the system: every arena's free pages, the heap's top.
+/// Return the allocator's free memory to the system: every arena's free pages, the heap's top
+/// (glibc); every thread's free pages (mimalloc, the static build's, D-310).
 pub fn trim() {
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
     // SAFETY: `malloc_trim` only returns free memory to the kernel.
     unsafe {
         libc::malloc_trim(0);
     }
+    #[cfg(target_env = "musl")]
+    // SAFETY: `mi_collect` only frees the allocator's own unused memory.
+    unsafe {
+        mi_collect(true);
+    }
+}
+
+// mimalloc linked into every static build of this crate (`trim` calls it); the server installs it
+// as its allocator (`main.rs`), the profiling examples their own.
+#[cfg(target_env = "musl")]
+use mimalloc as _;
+
+#[cfg(target_env = "musl")]
+unsafe extern "C" {
+    /// mimalloc's: gives back what the allocator holds free (`force`: from every thread too).
+    fn mi_collect(force: bool);
 }
 
 #[cfg(test)]
