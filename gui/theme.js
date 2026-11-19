@@ -9,14 +9,16 @@ try {
 // The screen the URL names, fetched beside main.js and its imports instead of after them (139 to
 // 154 ms to data on screen instead of 186 to 230, U-9). Only that one: a static preload of
 // Indexers cost every other page 20 KB of its first-load budget (U-13). The routes with their
-// own module, as main.js's SCREENS ("" is the home screen, Indexers).
+// own module, as main.js's SCREENS ("" is the home screen, Indexers); with it the shared module
+// those two import (levels.js: found by them only after they arrive, a round trip later).
 {
   const route = location.hash.replace(/^#\/?/, "").split(/[/?]/)[0];
-  const mod = {"": "indexers", indexers: "indexers", import: "import", system: "system"}[route];
-  if (mod) {
+  const mod = {"": "indexers", indexers: "indexers", import: "import", add: "add", system: "system"}[route];
+  const files = mod ? [`screens/${mod}.js`, ...(mod === "indexers" || mod === "add" ? ["levels.js"] : [])] : [];
+  for (const f of files) {
     const l = document.createElement("link");
     l.rel = "modulepreload";
-    l.href = `screens/${mod}.js`;
+    l.href = f;
     document.head.append(l);
   }
 }

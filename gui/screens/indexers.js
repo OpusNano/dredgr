@@ -27,6 +27,7 @@ import {api} from "../api.js";
 import {h, icon, fill, when, clock, count, plural, pending, path} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast, mount} from "../toast.js";
+import {LEVELS, levelTitle} from "../levels.js";
 
 export const title = "Indexers";
 
@@ -316,7 +317,9 @@ function build(el, signal) {
         h("div", {class: "filter-box"}, filter, h("kbd", {class: "key-hint", "aria-hidden": "true"}, "/")),
         h("div", {class: "segmented", role: "group", "aria-label": "Status"}, statusButtons),
         data.tags.length ? tagSelect : null,
-        countLine),
+        countLine,
+        has("POST /indexers") ? h("a", {class: "btn primary add-btn", href: "#/add", "aria-label": "Add indexer"},
+          icon("plus"), h("span", {class: "add-words"}, "Add indexer")) : null),
       tbl, none, pager),
     detail);
   const menu = rowMenu();
@@ -536,9 +539,11 @@ function draw(closed, soon = false) {
   if (!slice.length) {
     fill(none, total === 0
       ? [h("h2", null, "No indexers yet"),
-        h("p", {class: "muted"}, has("POST /import") ? "Bring them over from Prowlarr, or add them through the API or the config file."
+        h("p", {class: "muted"}, has("POST /import") ? "Bring them over from Prowlarr, or add them one by one."
           : "Indexers added through the API or the config file show here."),
-        has("POST /import") ? h("a", {class: "btn primary", href: "#/import"}, icon("upload"), h("span", null, "Import from Prowlarr")) : null]
+        h("p", {class: "empty-actions"},
+          has("POST /import") ? h("a", {class: "btn primary", href: "#/import"}, icon("upload"), h("span", null, "Import from Prowlarr")) : null,
+          has("POST /indexers") ? h("a", {class: has("POST /import") ? "btn" : "btn primary", href: "#/add"}, icon("plus"), h("span", null, "Add indexer")) : null)]
       : [h("p", null, want.q ? ["No indexer matches “", h("bdi", null, want.q), "”", want.status !== "all" || want.tag !== null ? " with these filters." : "."]
         : "No indexer matches these filters."), clearButton()]);
   }
@@ -885,39 +890,16 @@ function statusBox(r) {
     why, when_);
 }
 
-// How far a definition is verified (GET /definitions' `verification`), in words; the level's
-// meaning and what it was compared with as the tooltip.
-const LEVELS = {
-  L3: "Same releases as Prowlarr",
-  L2: "Same requests as Prowlarr",
-  L1: "Same capabilities as Prowlarr",
-  L0: "Loads; not compared",
-  prowlarrOnly: "As Prowlarr's code, not the site",
-};
-const LEVEL_MEANS = {
-  L3: "The releases it reads from a page made from its own selectors equal Prowlarr's; its requests and capabilities too.",
-  L2: "The requests it sends the site, logins included, equal Prowlarr's; its capabilities too.",
-  L1: "Its capabilities (search modes, parameters, categories) equal Prowlarr's.",
-  L0: "dredgr reads it whole and everything in it compiles.",
-  prowlarrOnly: "A native tracker: matches a model of the site made from Prowlarr's code, never the site itself.",
-};
-
 function verified(ix) {
   if (ix.kind !== "definition" && ix.kind !== "native") return null;
   if (levels === null || levelsRetry && Date.now() >= levelsRetry) readLevels();
   if (levels === null) return h("span", {class: "muted"}, "…");
   const v = levels.get(ix.definition);
   if (!v) return none(levelsRetry ? "Not known now" : "Unknown");
-  const title = [
-    LEVEL_MEANS[v.level] || "",
-    v.comparedWith ? `Compared with Prowlarr ${v.comparedWith}.` : v.level === "prowlarrOnly" ? "" : "Never compared: a custom file, or changed since dredgr's comparison.",
-    v.stoppedBy ? `Not higher: ${v.stoppedBy}` : "",
-    v.declaredDifferences.length ? `Differs on purpose: ${v.declaredDifferences.join("; ")}.` : "",
-  ].filter(Boolean).join(" ");
   // The words first; the level on the ladder after them (L3 is the top; a native tracker has none).
   // One line (it comes after the panel is drawn: a second line would move what is below it), cut
   // short only in a narrow panel; the whole as the tooltip.
-  return h("span", {class: "clip level", title: `${(LEVELS[v.level] || v.level)}. ${title}`}, LEVELS[v.level] || v.level,
+  return h("span", {class: "clip level", title: levelTitle(v)}, LEVELS[v.level] || v.level,
     v.level === "prowlarrOnly" ? null : h("span", {class: "muted"}, ` · level ${v.level.slice(1)} of 3`));
 }
 

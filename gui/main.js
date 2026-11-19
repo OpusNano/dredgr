@@ -24,6 +24,9 @@ const SCREENS = [
   // Not in the navigation: reached from the Indexers empty state and the palette (G3a, U-13).
   {route: "import", label: "Import from Prowlarr", icon: "upload", op: "POST /import", nav: false, parent: "indexers",
     load: () => import("./screens/import.js")},
+  // Not in the navigation: Indexers' toolbar, its empty state and the palette lead here (G4a).
+  {route: "add", label: "Add indexer", icon: "plus", op: "POST /indexers", nav: false, parent: "indexers",
+    load: () => import("./screens/add.js")},
 ];
 const listed = () => SCREENS.filter(s => s.nav !== false && openapi.has(s.op));
 const home = () => (listed()[0] || SCREENS[0]);
@@ -192,7 +195,9 @@ function offer() {
   const theme = document.documentElement.dataset.theme || "system";
   const own = ready && shown?.mod?.commands ? shown.mod.commands() : [];
   const groups = [
-    {name: "Actions", items: own.filter(c => c.group !== "View")},
+    {name: "Actions", items: [...own.filter(c => c.group !== "View"), ...openapi.has("POST /indexers") && r.name !== "add"
+      ? [{label: "Add indexer…", icon: "plus", keywords: "new create site tracker definition torznab newznab",
+        run: () => { location.hash = "#/add"; }}] : []]},
     {name: "Go to", items: screens.map(s => ({label: s.label, icon: s.icon, keywords: "screen go",
       hint: s.route === r.name ? "Here" : null, run: () => { location.hash = `#/${s.route}`; }}))},
     {name: "View", items: own.filter(c => c.group === "View")},

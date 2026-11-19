@@ -645,6 +645,103 @@
      "wait": ".import-report"
     }
    ]
+  },
+  {
+   "name": "add",
+   "path": "#/add",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #add-rows tr",
+   "interact": [
+    {
+     "click": "#content [data-protocol=usenet]"
+    },
+    {
+     "click": "#add-filter"
+    },
+    {
+     "press": "g"
+    }
+   ],
+   "budget": {
+    "render_after": "/dredgr/v1/definitions",
+    "render_ms": 50
+   }
+  },
+  {
+   "name": "add-find",
+   "path": "#/add?q=nzb",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #add-rows tr"
+  },
+  {
+   "name": "add-none",
+   "path": "#/add?q=zzqqzz&protocol=usenet",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] .ix-none:not([hidden])"
+  },
+  {
+   "name": "add-generic",
+   "path": "#/add/torznab",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #add-save"
+  },
+  {
+   "name": "add-preset",
+   "path": "#/add/preset/dognzb",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #add-save"
+  },
+  {
+   "name": "add-invalid",
+   "path": "#/add/torznab",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #add-save",
+   "steps": [
+    {
+     "fill": [
+      "#add-url",
+      "ftp://x"
+     ]
+    },
+    {
+     "click": "#add-save"
+    },
+    {
+     "wait": "#add-name-error:not(:empty)"
+    }
+   ]
+  },
+  {
+   "name": "add-refused",
+   "path": "#/add/torznab",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #add-save",
+   "steps": [
+    {
+     "fill": [
+      "#add-name",
+      "Site that is down"
+     ]
+    },
+    {
+     "fill": [
+      "#add-url",
+      "http://127.0.0.1:9"
+     ]
+    },
+    {
+     "click": "#add-save"
+    },
+    {
+     "wait": "#add-problem:not(:empty)"
+    }
+   ],
+   "allow_console": [
+    "Failed to load resource: the server responded with a status of 400"
+   ],
+   "allow_status": [
+    400
+   ]
   }
  ]
 }

@@ -504,6 +504,10 @@ col.c-actions { width: 2.75rem; }
 @media (max-width: 767.98px) {
   .toasts { left: var(--s3); right: var(--s3); bottom: var(--s3); width: auto; }
 }
+/* While a note shows, what is scrolled or tabbed to stops above it (WCAG 2.2 focus not obscured),
+   and the page has room below its end for that: a note never covers a form's last button. */
+html:has(.toast) { scroll-padding-bottom: 9rem; }
+body:has(.toast) main { padding-bottom: 9rem; }
 
 /* ---- ticked rows and their bar (Indexers, G2c) ---- */
 col.c-pick { width: 2.5rem; }
@@ -602,3 +606,40 @@ body:has(.bulk:not([hidden])) .toasts { bottom: calc(var(--s4) + 4rem); }
 @media (max-width: 767.98px) {
   .note, .setting { grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
 }
+
+/* ---- Add indexer (screen 4; G4a): the picker, then the form ------------------------------------ */
+.empty-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+/* The toolbar's way to add: words while the toolbar has room, the icon alone beside the detail. */
+.add-btn { flex: none; }
+.ix-count + .add-btn { margin-left: 0; }
+@media (min-width: 768px) { /* beside the detail; a phone shows the detail alone, the words fit */
+  @container ixlist (max-width: 46rem) { .add-words { display: none; } .add-btn { width: var(--control); padding: 0; } }
+}
+
+.add-pick { container: pick / inline-size; min-width: 0; }
+.pick-table col.c-name { width: 22%; }
+.pick-table col.c-proto { width: 6.5rem; }
+.pick-table col.c-privacy { width: 7.5rem; }
+.pick-table col.c-lang { width: 9rem; }
+.pick-table col.c-level { width: 16.5rem; } /* the longest level's words whole */
+.pick-table .used { margin: 0 0 0 var(--s2); color: var(--fg-muted); }
+@container pick (max-width: 72rem) { .pick-table .c-lang { display: none; } .pick-table col.c-name { width: 30%; } }
+@container pick (max-width: 56rem) { .pick-table .c-level { display: none; } }
+@container pick (max-width: 40rem) { .pick-table .c-desc, .pick-table .c-privacy { display: none; } .pick-table col.c-name { width: auto; } }
+
+.add-form { display: grid; gap: var(--s4); max-width: 40rem; }
+.back-link.always { display: inline-flex; align-items: center; gap: var(--s2); justify-self: start; min-height: var(--control); text-decoration: none; font-weight: var(--weight-strong); }
+.back-link.always:hover { text-decoration: underline; }
+.add-head { display: grid; gap: var(--s1); }
+.add-head h2 { overflow-wrap: anywhere; }
+.add-facts { color: var(--fg-muted); font-size: var(--text-sm); }
+.add-fields { display: grid; gap: var(--s4); }
+.add-fields .input-row .input { flex: 1; min-width: 0; }
+.optional { font-weight: normal; color: var(--fg-muted); }
+.field > .field-error + .field-hint { margin-top: var(--s1); }
+.check-field .field-hint { margin-top: 0; padding-left: calc(1rem + var(--s2)); } /* under the label's words */
+@media (max-width: 767.98px) { .add-pick .toolbar .select { flex: 1 1 0; max-width: none; } }
+.check-field .check { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--control); font-weight: var(--weight-strong); cursor: pointer; }
+.form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+#add-save { min-width: 7rem; } /* "Testing…" as wide as "Save": nothing beside it moves */
+.add-status { flex: 1 1 14rem; min-height: calc(1em * var(--leading)); }

@@ -33,6 +33,13 @@ G0f, U-7), in the `gui` namespace's Chromium against the `imported` scenario thr
   dredgr cannot read shows its 400 as an alert; the backup chosen, its answer held while the
   user leaves and comes back (still busy), a note at its end leads to the report (counts, notes), kept over a reload and linked from the picker; then the list holds the indexers, the
   picker says so before a file is chosen, and a second import is refused with dredgr's 409.
+- Add indexer (G4a, U-16): the toolbar leads to the picker (Indexers stays the current place, the
+  find field has the focus); typing and the protocol go into the URL without a history entry, Enter
+  opens the first match; a taken name is said on leaving its field, a bad address on Save with
+  nothing sent; a working site is tested and saved, the new indexer's detail then shows; a site
+  that is down is refused with dredgr's reason and "Save without testing" saves it with forceSave;
+  a preset that needs a key refuses Save without one, nothing sent; "Choose another" goes back to
+  the picker as it was; the palette offers "Add indexer…" from another screen.
 
     tools/gui/shots.sh flows      # (check.sh) or, in the namespace:
     RIG_NS=gui rig/in.sh ~/tools/pw/bin/python -I tools/gui/flows_test.py
@@ -747,6 +754,103 @@ class Flows(unittest.TestCase):
         p.set_input_files("#import-file", str(ROOT / "verify/golden/prowlarr-2.7.0.5723/import/backup.zip"))
         p.wait_for_selector(".import-problem:has-text('dredgr is not empty')")
         self.assertIn("1337x", p.text_content(".problem-detail"))
+        self.assertEqual(self.errors, [])
+
+    def test_add_indexer(self):
+        self.fresh()
+        p = self.page()
+        posts = []
+        p.on("request", lambda r: posts.append(r.url) if r.method == "POST" and "/indexers" in r.url else None)
+        p.goto(self.base + "#/indexers")
+        p.wait_for_selector(READY)
+        p.click("#content .add-btn")
+        p.wait_for_selector(READY + " #add-rows tr")
+        self.assertTrue(p.url.endswith("#/add"))
+        self.assertEqual(p.get_attribute(".nav-link[aria-current=page]", "href"), "#/indexers")
+        for _ in range(100):  # wait_for_function evaluates a string: the CSP refuses it (U-6)
+            if p.evaluate("document.activeElement?.id") == "add-filter":
+                break
+            p.wait_for_timeout(20)
+        self.assertEqual(p.evaluate("document.activeElement?.id"), "add-filter")
+        depth = p.evaluate("history.length")
+        p.keyboard.type("generic")
+        p.click("#content [data-protocol=torrent]")
+        for _ in range(100):  # replaceState: no navigation to wait for
+            if p.url.endswith("#/add?q=generic&protocol=torrent"):
+                break
+            p.wait_for_timeout(20)
+        self.assertTrue(p.url.endswith("#/add?q=generic&protocol=torrent"), p.url)
+        self.assertEqual(p.text_content("#add-rows tr:first-child .row-link"), "Generic Torznab")
+        self.assertNotIn("Usenet", p.text_content("#add-rows"))
+        self.assertEqual(p.evaluate("history.length"), depth)
+        p.focus("#add-filter")
+        p.keyboard.press("Enter")
+        p.wait_for_selector(READY + " #add-save")
+        self.assertTrue(p.url.endswith("#/add/torznab"))
+        # A taken name, said when the field is left; a bad address, said on Save: nothing sent.
+        p.fill("#add-name", "movies FEED")
+        p.focus("#add-url")
+        p.wait_for_selector("#add-name-error:has-text('Another indexer is called')")
+        p.fill("#add-name", "Added feed")
+        self.assertEqual(p.text_content("#add-name-error"), "")  # corrected as typed
+        p.fill("#add-url", "http://127.0.14.5:18100/site/syncall/?x=1")
+        p.click("#add-save")
+        p.wait_for_selector("#add-url-error:has-text('Leave the query')")
+        self.assertEqual(p.evaluate("document.activeElement.id"), "add-url")
+        self.assertEqual(posts, [])
+        # A working site: tested, saved, its detail shown.
+        p.fill("#add-url", "http://127.0.14.5:18100/site/syncall/")
+        p.click("#add-save")
+        p.wait_for_selector(READY + " #ix-detail-title:has-text('Added feed')")
+        self.assertRegex(p.url, r"#/indexers/\d+$")
+        self.assertIn("Added Added feed.", p.text_content(".toasts"))
+        self.assertEqual(len(posts), 1)
+        self.assertNotIn("forceSave", posts[0])
+        _, made = dredgr("GET", "indexers")
+        new = [ix for ix in made if ix["name"] == "Added feed"][0]
+        self.assertEqual((new["kind"], new["baseUrl"], new["enable"], new["generic"]["apiPath"], new["generic"]["apiKeySet"]),
+                         ("torznab", "http://127.0.14.5:18100/site/syncall/", True, "/api", False))
+        # A site that is down: dredgr's reason, then saved untested on request.
+        p.goto(self.base + "#/add/newznab")
+        p.wait_for_selector(READY + " #add-save")
+        p.fill("#add-name", "Down site")
+        p.fill("#add-url", "http://127.0.0.1:9")
+        p.fill("#add-key", "abc")
+        p.click("#add-save")
+        p.wait_for_selector("#add-problem:has-text('Not saved')")
+        self.assertIn("127.0.0.1:9", p.text_content("#add-problem .problem-detail"))
+        self.assertEqual(p.evaluate("document.activeElement.textContent"), "Save without testing")
+        p.click("#add-problem button:has-text('Save without testing')")
+        p.wait_for_selector(READY + " #ix-detail-title:has-text('Down site')")
+        self.assertIn("without testing", p.text_content(".toasts"))
+        self.assertIn("forceSave=true", posts[-1])
+        _, made = dredgr("GET", "indexers")
+        down = [ix for ix in made if ix["name"] == "Down site"][0]
+        self.assertEqual((down["kind"], down["generic"]["apiKeySet"]), ("newznab", True))
+        # A preset that needs a key: refused here without one.
+        n = len(posts)
+        p.goto(self.base + "#/add?q=dog")
+        p.wait_for_selector(READY + " #add-rows tr")
+        p.click("#add-rows a:has-text('DOGnzb')")
+        p.wait_for_selector(READY + " #add-save")
+        self.assertEqual(p.input_value("#add-url"), "https://api.dognzb.cr")
+        p.click("#add-save")
+        p.wait_for_selector("#add-key-error:has-text('needs your API key')")
+        self.assertEqual(len(posts), n)
+        # Back to the picker as it was.
+        p.click(".back-link.always")
+        p.wait_for_selector(READY + " #add-rows tr")
+        self.assertTrue(p.url.endswith("#/add?q=dog"))
+        self.assertEqual(p.input_value("#add-filter"), "dog")
+        # The palette, from another screen.
+        p.goto(self.base + "#/system")
+        p.wait_for_selector(READY)
+        p.keyboard.press("Control+k")
+        p.wait_for_selector(".palette[open]")
+        p.keyboard.type("add ind")
+        p.keyboard.press("Enter")
+        p.wait_for_selector(READY + " #add-rows tr")
+        self.assertTrue(p.url.endswith("#/add"))
         self.assertEqual(self.errors, [])
 
 
