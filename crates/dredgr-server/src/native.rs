@@ -2170,7 +2170,7 @@ mod tests {
         let url = |p: &str| format!("http://127.0.0.1:{port}{p}");
         let all = send_json(s, "POST", "/dredgr/v1/webhooks", json!({ "name": "all", "url": url("/all?k=1"), "includeHealthWarnings": true })).await;
         assert_eq!(all.status, StatusCode::CREATED, "{}", all.body);
-        assert_eq!(all.body, json!({ "id": 1, "name": "all", "url": url("/all?k=1"), "method": "POST", "username": "", "onHealthIssue": true, "onHealthRestored": true, "includeHealthWarnings": true }));
+        assert_eq!(all.body, json!({ "id": 1, "name": "all", "url": url("/all?k=1"), "method": "POST", "username": "", "onHealthIssue": true, "onHealthRestored": true, "includeHealthWarnings": true, "onGrab": false, "tags": [] }));
         let test = json!({ "applicationUrl": "", "eventType": "Test", "instanceName": "dredgr" });
         let sent = take();
         assert_eq!(sent.iter().map(|r| (r.0.as_str(), r.1.as_str(), &r.3)).collect::<Vec<_>>(), [("POST", "/all?k=1", &test)]);
@@ -2266,6 +2266,90 @@ mod tests {
         assert_eq!(checks().await.as_array().map(Vec::len), Some(1));
         assert_eq!(ask(s, "DELETE", "/dredgr/v1/webhooks/3", Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
         assert_eq!(checks().await, json!([]));
+        fx.done().await;
+    }
+
+    /// D-296: grab events (golden `webhook/grab.json`, replayed by `webhook::tests`): after a
+    /// grab through an indexer's download link, a failed one and a magnet too, a `Grab` event to
+    /// each webhook that wants grabs and has no tags or shares one with the indexer; none for a
+    /// grab refused before the site. Tags of webhooks must exist and keep the tag from deletion.
+    #[tokio::test]
+    async fn webhooks_are_sent_grabs() {
+        let fx = Stored::empty("webhookgrabs").await;
+        let s = &fx.state;
+        let doc = document("");
+        let (port, got) = receiver().await;
+        let take = || std::mem::take(&mut *got.lock().expect("log"));
+        let url = |p: &str| format!("http://127.0.0.1:{port}{p}");
+        let tag = send_json(s, "POST", "/dredgr/v1/tags", json!({ "label": "hooktag" })).await.body["id"].clone();
+        let mut ids = Vec::new();
+        for (name, tags) in [("tz", json!([])), ("tztag", json!([tag]))] {
+            let r = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", json!({ "name": name, "kind": "torznab", "baseUrl": url("/site/"), "tags": tags })).await;
+            assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+            ids.push(r.body["id"].as_u64().expect("id") as u32);
+        }
+        let unknown = send_json(s, "POST", "/dredgr/v1/webhooks?forceSave=true", json!({ "name": "x", "url": url("/x"), "onGrab": true, "tags": [99] })).await;
+        assert_problem(&doc, &unknown, StatusCode::BAD_REQUEST, "an unknown tag");
+        for (name, path, grabs, tags) in [("grabs", "/grabs", true, json!([])), ("tagged", "/tagged", true, json!([tag])), ("health", "/health", false, json!([])), ("down", "/down", true, json!([]))] {
+            let r = send_json(s, "POST", "/dredgr/v1/webhooks?forceSave=true", json!({ "name": name, "url": url(path), "onGrab": grabs, "tags": tags })).await;
+            assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+            assert_eq!((r.body["onGrab"].clone(), r.body["tags"].clone()), (json!(grabs), tags));
+        }
+        let held = ask(s, "GET", &format!("/dredgr/v1/tags/{tag}"), Some("k/y+1")).await;
+        assert_eq!(held.body["webhookIds"], json!([2]), "{}", held.body);
+        let refused = ask(s, "DELETE", &format!("/dredgr/v1/tags/{tag}"), Some("k/y+1")).await;
+        assert_eq!(refused.status, StatusCode::CONFLICT);
+        assert!(refused.body["detail"].as_str().is_some_and(|d| d.contains("webhook(s) 2")), "{}", refused.body);
+        // The grabs' events are sent apart from the answer: wait for them.
+        let got2 = Arc::clone(&got);
+        let events = move |n: usize| {
+            let got = Arc::clone(&got2);
+            async move {
+                for _ in 0..500 {
+                    if got.lock().expect("log").len() >= n {
+                        break;
+                    }
+                    tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+                }
+                let mut sent: Vec<(String, Value)> = std::mem::take(&mut *got.lock().expect("log")).into_iter().map(|r| (r.1, r.3)).collect();
+                sent.sort_by(|a, b| a.0.cmp(&b.0));
+                sent
+            }
+        };
+        let body = |indexer: &str, title: &str, source: &str| json!({ "applicationUrl": "", "eventType": "Grab", "host": "", "instanceName": "dredgr", "release": { "categories": [], "genres": [], "indexer": indexer, "indexerFlags": [], "publishDate": "0001-01-01T00:00:00Z", "releaseTitle": title }, "source": source, "trigger": "api" });
+        let grab = |ix: u32, link: &str, file: &str, agent: &str| {
+            let token = s.links.seal(ix, "", link);
+            let req = Request::builder().uri(format!("/{ix}/download?link={token}&file={file}")).header("user-agent", agent.to_string()).body(Full::new(Bytes::new())).expect("request");
+            serve(Arc::clone(s), req)
+        };
+        let _ = take();
+        // A file the site does not give (the receiver answers an empty 200): a failed grab, sent.
+        let r = grab(ids[0], &url("/site/dl/1.torrent"), "Show.S01E01", "Sonarr/4.0.9.2244 (ubuntu 22.04)").await;
+        assert_ne!(r.status(), StatusCode::OK);
+        let sent = events(3).await;
+        let site: Vec<&(String, Value)> = sent.iter().filter(|r| r.0.starts_with("/site/")).collect();
+        assert_eq!(site.len(), 1, "the site asked once: {sent:?}");
+        let hooks: Vec<(String, Value)> = sent.into_iter().filter(|r| !r.0.starts_with("/site/")).collect();
+        let e = body("tz", "Show.S01E01", "Sonarr");
+        assert_eq!(hooks, [("/down".to_string(), e.clone()), ("/grabs".to_string(), e)]);
+        // A magnet of the tagged indexer, by a browser: to the tagged webhook too.
+        let r = grab(ids[1], "magnet:?xt=urn:btih:3333333333333333333333333333333333333333", "Film+(2024)", "Mozilla/5.0 (X11) Firefox/131.0").await;
+        assert_eq!(r.status(), StatusCode::MOVED_PERMANENTLY);
+        let e = body("tztag", "Film (2024)", "Other");
+        assert_eq!(events(3).await, [("/down".to_string(), e.clone()), ("/grabs".to_string(), e.clone()), ("/tagged".to_string(), e)]);
+        // The failing webhook is named by the health check.
+        let checks = ask(s, "GET", "/dredgr/v1/health/checks", Some("k/y+1")).await.body;
+        assert_eq!(checks.as_array().and_then(|a| a.iter().find(|c| c["check"] == "webhooksFailing")).map(|c| c["webhooks"].clone()), Some(json!([4])), "{checks}");
+        // A grab refused before the site (the indexer switched off): no event.
+        assert_eq!(send_json(s, "PUT", &format!("/dredgr/v1/indexers/{}?forceSave=true", ids[0]), json!({ "name": "tz", "kind": "torznab", "baseUrl": url("/site/"), "enable": false })).await.status, StatusCode::OK);
+        let _ = grab(ids[0], "magnet:?xt=urn:btih:3333333333333333333333333333333333333333", "Off", "Sonarr/4").await;
+        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+        assert!(take().is_empty(), "no event for a refused grab");
+        // A webhook that no longer wants grabs is sent none; the tag freed with it.
+        assert_eq!(send_json(s, "PUT", "/dredgr/v1/webhooks/2?forceSave=true", json!({ "name": "tagged", "url": url("/tagged") })).await.status, StatusCode::OK);
+        assert_eq!(ask(s, "GET", &format!("/dredgr/v1/tags/{tag}"), Some("k/y+1")).await.body["webhookIds"], json!([]));
+        let _ = grab(ids[1], "magnet:?xt=urn:btih:3333333333333333333333333333333333333333", "Again", "Radarr/5").await;
+        assert_eq!(events(2).await.into_iter().map(|r| r.0).collect::<Vec<_>>(), ["/down", "/grabs"]);
         fx.done().await;
     }
 
@@ -2945,7 +3029,7 @@ mod tests {
         assert_eq!(list(&ask(s, "GET", &tags(""), Some("k/y+1")).await.body), [(1, "unheld".into(), json!([])), (2, "held".into(), json!([7]))]);
 
         let movies = send_json(s, "POST", &tags(""), json!({ "label": "Movies" })).await;
-        assert_eq!((movies.status, &movies.body), (StatusCode::CREATED, &json!({ "id": 3, "label": "movies", "indexerIds": [], "appIds": [], "proxyIds": [] })));
+        assert_eq!((movies.status, &movies.body), (StatusCode::CREATED, &json!({ "id": 3, "label": "movies", "indexerIds": [], "appIds": [], "proxyIds": [], "webhookIds": [] })));
         for again in ["movies", "MOVIES"] {
             assert_eq!(send_json(s, "POST", &tags(""), json!({ "label": again })).await.body, movies.body, "{again}");
         }
@@ -2956,7 +3040,7 @@ mod tests {
         assert_problem(&doc, &send_json(s, "PUT", &tags("/3"), json!({ "label": "Held" })).await, StatusCode::CONFLICT, "onto another");
         assert_problem(&doc, &send_json(s, "PUT", &tags("/3"), json!({ "label": "bad label" })).await, StatusCode::BAD_REQUEST, "bad rename");
         assert_problem(&doc, &send_json(s, "PUT", &tags("/99"), json!({ "label": "x" })).await, StatusCode::NOT_FOUND, "rename missing");
-        assert_eq!(send_json(s, "PUT", &tags("/3"), json!({ "label": "Films" })).await.body, json!({ "id": 3, "label": "films", "indexerIds": [], "appIds": [], "proxyIds": [] }));
+        assert_eq!(send_json(s, "PUT", &tags("/3"), json!({ "label": "Films" })).await.body, json!({ "id": 3, "label": "films", "indexerIds": [], "appIds": [], "proxyIds": [], "webhookIds": [] }));
         for missing in ["/99", "/x", "/+3", "/-1"] {
             assert_problem(&doc, &ask(s, "GET", &tags(missing), Some("k/y+1")).await, StatusCode::NOT_FOUND, missing);
         }

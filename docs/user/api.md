@@ -2031,13 +2031,14 @@ What runs, and since when.
 
 ### Tag
 
-A tag: a label that binds what holds it (an indexer, an app, a proxy). Its id is given by dredgr and never given again.
+A tag: a label that binds what holds it (an indexer, an app, a proxy, a webhook). Its id is given by dredgr and never given again.
 
 - `appIds` (array of integer, always present): The apps that hold it, by id (`/apps`): an app with tags gets only the indexers that share one of them.
 - `id` (integer, always present)
 - `indexerIds` (array of integer, always present): The indexers that hold it, by id.
 - `label` (string, always present): Letters a to z, digits and `-`, in lower case; no two tags have the same.
 - `proxyIds` (array of integer, always present): The proxies that hold it, by id (`/proxies`): an indexer sharing a tag with proxies reaches its site through the one of lowest id.
+- `webhookIds` (array of integer, always present): The webhooks that hold it, by id (`/webhooks`): a webhook with tags is sent only the grabs of indexers that share one of them.
 
 ### TagInput
 
@@ -2108,14 +2109,16 @@ Type: string, one of `L0`, `L1`, `L2`, `L3`, `prowlarrOnly`
 
 ### Webhook
 
-Where dredgr sends its health events: a JSON body in the shape of Prowlarr's Webhook notification, so a receiver made for Prowlarr's keeps working. `eventType` `Health` when a health check (`/health/checks`) starts finding an issue, `HealthRestored` when it stops (with the last issue it found), `Test` from a test; nothing while an issue stands, even when its message or level changes; nothing in the first 15 minutes after a start, then every issue standing. Each event is sent once; a failure is in dredgr's log, and the webhook is named by the health check `webhooksFailing` until a sending or test to it works.
+Where dredgr sends its health and grab events: a JSON body in the shape of Prowlarr's Webhook notification, so a receiver made for Prowlarr's keeps working. `eventType` `Health` when a health check (`/health/checks`) starts finding an issue, `HealthRestored` when it stops (with the last issue it found), `Grab` after each grab through an indexer's download link (a failed one too), `Test` from a test; nothing while an issue stands, even when its message or level changes; no health event in the first 15 minutes after a start, then every issue standing. Each event is sent once; a failure is in dredgr's log, and the webhook is named by the health check `webhooksFailing` until a sending or test to it works.
 
 - `id` (integer, always present): The webhook's id, given by dredgr and never given again.
 - `includeHealthWarnings` (boolean, always present): Warnings too, not only errors (notices are never sent).
 - `method` ([WebhookMethod](#webhookmethod), always present)
 - `name` (string, always present)
+- `onGrab` (boolean, always present): Sent `Grab` events: the release's title as the app's link names it, the indexer's name, who grabbed it (`source`, from the request's `User-Agent`) and from where (`host`: the name the client's address resolves back to, else the address).
 - `onHealthIssue` (boolean, always present): Sent `Health` events: errors, and warnings when `includeHealthWarnings`.
 - `onHealthRestored` (boolean, always present): Sent `HealthRestored` events, under the same rule for their level.
+- `tags` (array of integer, always present): Its tags, by id (`/tags`): with any, only the grabs of indexers sharing one of them are sent; health events always are.
 - `url` (string, always present): Where it is sent, as it is (`http://` or `https://`).
 - `username` (string, always present): The user name of its Basic authentication; empty for none. The password is never shown.
 
@@ -2126,9 +2129,11 @@ A webhook as it should be: a new one, or every value of one to change (what is l
 - `includeHealthWarnings` (boolean or null): Left out: false (Prowlarr's).
 - `method` ([WebhookMethod](#webhookmethod) or null): Left out: `POST`.
 - `name` (string, always present): What to call it; no other webhook may have the same name (letter case aside).
+- `onGrab` (boolean or null): Left out: false (Prowlarr's).
 - `onHealthIssue` (boolean or null): Left out: true.
 - `onHealthRestored` (boolean or null): Left out: true.
 - `password` (string or null): Left out or null: the one the webhook has (none for a new one).
+- `tags` (array of integer or null): Left out: none.
 - `url` (string, always present): Where to send it: `http://` or `https://`, its path and query as the receiver wants them.
 - `username` (string or null): Basic authentication, sent when the user name or the password is not blank. Left out: none.
 

@@ -1,7 +1,7 @@
-//! Webhooks in dredgr's own API (D-292): `/webhooks`, where dredgr sends its health events
-//! (`crate::webhook`), in the store alone (`store::webhooks`). The values are Prowlarr's
-//! Webhook notification's (golden `webhook/webhook.json`), but the events it cannot send (grabs,
-//! updates) are not offered.
+//! Webhooks in dredgr's own API (D-292): `/webhooks`, where dredgr sends its health and grab
+//! events (`crate::webhook`), in the store alone (`store::webhooks`). The values are Prowlarr's
+//! Webhook notification's (goldens `webhook/webhook.json`, `webhook/grab.json`), but the events
+//! it cannot send (updates, grabs through its own UI) are not offered.
 
 use hyper::StatusCode;
 
@@ -18,14 +18,15 @@ api_enum! {
 }
 
 api_object! {
-    /// Where dredgr sends its health events: a JSON body in the shape of Prowlarr's Webhook
-    /// notification, so a receiver made for Prowlarr's keeps working. `eventType` `Health` when
-    /// a health check (`/health/checks`) starts finding an issue, `HealthRestored` when it stops
-    /// (with the last issue it found), `Test` from a test; nothing while an issue stands, even
-    /// when its message or level changes; nothing in the first 15 minutes after a start, then
-    /// every issue standing. Each event is sent once; a failure is in dredgr's log, and the
-    /// webhook is named by the health check `webhooksFailing` until a sending or test to it
-    /// works.
+    /// Where dredgr sends its health and grab events: a JSON body in the shape of Prowlarr's
+    /// Webhook notification, so a receiver made for Prowlarr's keeps working. `eventType`
+    /// `Health` when a health check (`/health/checks`) starts finding an issue, `HealthRestored`
+    /// when it stops (with the last issue it found), `Grab` after each grab through an indexer's
+    /// download link (a failed one too), `Test` from a test; nothing while an issue stands, even
+    /// when its message or level changes; no health event in the first 15 minutes after a
+    /// start, then every issue standing. Each event is sent once; a failure is in dredgr's log,
+    /// and the webhook is named by the health check `webhooksFailing` until a sending or test
+    /// to it works.
     pub struct Webhook {
         /// The webhook's id, given by dredgr and never given again.
         pub id: u32,
@@ -42,6 +43,13 @@ api_object! {
         pub on_health_restored: bool,
         /// Warnings too, not only errors (notices are never sent).
         pub include_health_warnings: bool,
+        /// Sent `Grab` events: the release's title as the app's link names it, the indexer's
+        /// name, who grabbed it (`source`, from the request's `User-Agent`) and from where
+        /// (`host`: the name the client's address resolves back to, else the address).
+        pub on_grab: bool,
+        /// Its tags, by id (`/tags`): with any, only the grabs of indexers sharing one of them
+        /// are sent; health events always are.
+        pub tags: Vec<u32>,
     }
 }
 
@@ -67,6 +75,10 @@ api_input! {
         pub on_health_restored: Option<bool>,
         /// Left out: false (Prowlarr's).
         pub include_health_warnings: Option<bool>,
+        /// Left out: false (Prowlarr's).
+        pub on_grab: Option<bool>,
+        /// Left out: none.
+        pub tags: Option<Vec<u32>>,
     }
 }
 
@@ -94,6 +106,8 @@ fn shown(w: stored::Webhook) -> Webhook {
         on_health_issue: w.on_health_issue,
         on_health_restored: w.on_health_restored,
         include_health_warnings: w.include_health_warnings,
+        on_grab: w.on_grab,
+        tags: w.tags,
     }
 }
 
@@ -122,6 +136,13 @@ pub(crate) fn configure(input: WebhookInput, current: Option<&stored::Webhook>) 
         on_health_issue: input.on_health_issue.unwrap_or(true),
         on_health_restored: input.on_health_restored.unwrap_or(true),
         include_health_warnings: input.include_health_warnings.unwrap_or(false),
+        on_grab: input.on_grab.unwrap_or(false),
+        tags: {
+            let mut tags = input.tags.unwrap_or_default();
+            tags.sort_unstable();
+            tags.dedup();
+            tags
+        },
     })
 }
 
@@ -174,12 +195,13 @@ async fn run(call: &Call, op: Op) -> Result<Vec<stored::Webhook>, Problem> {
     match found {
         Ok(w) => Ok(w),
         Err(Error::NameTaken(other)) => Err(Problem::new(StatusCode::CONFLICT, format!("name: webhook {other} has this name."))),
+        Err(Error::UnknownTag(tag)) => Err(bad(format!("tags: no tag has the id {tag}; `/tags` lists them."))),
         Err(e) => Err(failed(e)),
     }
 }
 
 fn empty() -> stored::Webhook {
-    stored::Webhook { id: 0, name: String::new(), url: String::new(), put: false, username: String::new(), password: String::new(), on_health_issue: false, include_health_warnings: false, on_health_restored: false }
+    stored::Webhook { id: 0, name: String::new(), url: String::new(), put: false, username: String::new(), password: String::new(), on_health_issue: false, include_health_warnings: false, on_health_restored: false, on_grab: false, tags: Vec::new() }
 }
 
 fn failed(e: impl std::fmt::Display) -> Problem {

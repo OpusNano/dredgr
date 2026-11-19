@@ -377,6 +377,15 @@ pub const MIGRATIONS: &[&str] = &[
         include_health_warnings INTEGER NOT NULL CHECK (include_health_warnings IN (0, 1)),
         on_health_restored INTEGER NOT NULL CHECK (on_health_restored IN (0, 1))
     ) STRICT;",
+    // 18 (D-296): grab events (`webhook::grab`) and a webhook's tags, which pick the indexers
+    // whose grabs it is sent (Prowlarr's rule; health events go to every webhook).
+    "ALTER TABLE webhook ADD COLUMN on_grab INTEGER NOT NULL DEFAULT 0 CHECK (on_grab IN (0, 1));
+    CREATE TABLE webhook_tag (
+        webhook INTEGER NOT NULL REFERENCES webhook (id) ON DELETE CASCADE,
+        tag INTEGER NOT NULL REFERENCES tag (id),
+        PRIMARY KEY (webhook, tag)
+    ) STRICT, WITHOUT ROWID;
+    CREATE INDEX webhook_tag_by_tag ON webhook_tag (tag);",
 ];
 
 /// What a start reads from the store, after writing the config file's indexers and proxies to

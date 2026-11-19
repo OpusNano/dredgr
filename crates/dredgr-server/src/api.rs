@@ -61,6 +61,8 @@ pub const CLIENT_QUIET_LIMIT: Duration = Duration::from_secs(130);
 /// runs only while the connection waits for a request head.
 pub async fn serve_connection(state: Arc<State>, stream: tokio::net::TcpStream, quiet_limit: Duration) {
     let _ = stream.set_nodelay(true);
+    // Where the client is: a grab's webhook event names it (D-296).
+    let peer = stream.peer_addr().ok().map(|a| a.ip());
     let service = hyper::service::service_fn(move |req| {
         let state = Arc::clone(&state);
         async move {
@@ -69,7 +71,7 @@ pub async fn serve_connection(state: Arc<State>, stream: tokio::net::TcpStream, 
             // At `debug`, each request with its status and time to the answer's head (D-260);
             // the path only: a query string can hold the API key.
             let seen = crate::log::enabled(crate::log::Level::Debug).then(|| (req.method().clone(), req.uri().path().to_string(), std::time::Instant::now()));
-            let answer = handle(state, req).await;
+            let answer = handle_from(state, req, peer).await;
             if let Some((method, path, t0)) = seen {
                 crate::log!(Debug, "{method} {path}: {} in {:.1} ms", answer.status().as_u16(), t0.elapsed().as_secs_f64() * 1000.0);
             }
@@ -480,7 +482,17 @@ fn server_timing(pre: Duration, s: &crate::indexer::SearchTimes, back: Duration,
 
 /// Answer one request. Generic over the body, which no route reads, so tests can call it
 /// without a connection (`Request<()>`); the server passes hyper's `Incoming`.
-pub async fn handle<B>(state: Arc<State>, req: Request<B>) -> Answer
+pub fn handle<B>(state: Arc<State>, req: Request<B>) -> impl std::future::Future<Output = Answer>
+where
+    B: hyper::body::Body + Send,
+    B::Data: Send,
+    B::Error: Into<Box<dyn std::error::Error + Send + Sync>>,
+{
+    handle_from(state, req, None)
+}
+
+/// [`handle`] for a request from `peer` (its address, when known).
+pub async fn handle_from<B>(state: Arc<State>, req: Request<B>, peer: Option<std::net::IpAddr>) -> Answer
 where
     B: hyper::body::Body + Send,
     B::Data: Send,
@@ -517,7 +529,9 @@ where
         // Boxed: grabs are rare, and their future (a whole upstream exchange) would otherwise
         // make this one, which hyper copies and keeps per request, half again as large (D-101).
         let keyed = authorized(&state, &p, &req);
-        return Box::pin(download(&state, id, &p, keyed, user_agent(&req), t0)).await;
+        let agent = req.headers().get(hyper::header::USER_AGENT).and_then(|v| v.to_str().ok());
+        let who = Grabber { source: crate::history::source_of(agent), event_source: crate::webhook::grab_source(agent), peer };
+        return Box::pin(download(&state, id, &p, keyed, who, t0)).await;
     }
     if !authorized(&state, &p, &req) {
         return answer(StatusCode::UNAUTHORIZED, None, "");
@@ -715,7 +729,7 @@ fn failure_answer(state: &State, ix: &Indexer, f: &crate::indexer::Failure) -> A
 /// (`crate::links`). A link Prowlarr minted, which an app still holds after the switch, is
 /// opened with Prowlarr's key when the request carries the API key (`keyed`), as Prowlarr's
 /// route takes it (R9, D-290). A failed grab is answered by D-205 (4)'s rule ([`grab_failed`]).
-async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>, keyed: bool, source: String, started: std::time::Instant) -> Answer {
+async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>, keyed: bool, who: Grabber, started: std::time::Instant) -> Answer {
     let Some(ix) = state.indexer(id) else { return answer(StatusCode::NOT_FOUND, None, "") };
     let Some(link) = p.get("link").and_then(|t| state.links.open(id, t).or_else(|| if keyed { prowlarrs_link(state, t) } else { None })) else {
         return answer(StatusCode::NOT_FOUND, None, "");
@@ -735,13 +749,16 @@ async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>, keye
     if let Some(c) = counted {
         ix.count(Use::Grab, state.now());
         let (error, status) = c.failure.map_or((None, None), |(m, s)| (Some(m), s));
+        let title = p.get("file").cloned().unwrap_or_default();
+        // The webhooks' `Grab` event: for the same grabs as the history (D-296).
+        crate::webhook::grabbed(state, crate::webhook::Grab { indexer: id, indexer_name: ix.name.clone(), indexer_tags: ix.cfg.tags.clone(), title: title.clone(), source: who.event_source, peer: who.peer });
         ix.remember(crate::history::Entry {
             at_ms: state.now_ms().0,
             indexer: id,
             event: crate::history::Event::Grab,
             route: Route::Feed,
-            source,
-            what: crate::history::What::Title(p.get("file").cloned().unwrap_or_default()),
+            source: who.source,
+            what: crate::history::What::Title(title),
             successful: error.is_none(),
             results: None,
             elapsed_ms: elapsed_ms(started),
@@ -752,6 +769,14 @@ async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>, keye
         });
     }
     answer
+}
+
+/// Who asked for a grab: the history's `source` (D-257), the webhook event's (Prowlarr's rule)
+/// and the client's address.
+struct Grabber {
+    source: String,
+    event_source: String,
+    peer: Option<std::net::IpAddr>,
 }
 
 /// The site's link inside a link Prowlarr minted, if an import brought Prowlarr's key (D-290).
@@ -901,7 +926,7 @@ mod tests {
     /// service's.
     async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> Answer {
         let keyed = p.get("apikey").is_some_and(|k| *k == state.api_key);
-        super::download(state, id, p, keyed, String::new(), std::time::Instant::now()).await
+        super::download(state, id, p, keyed, super::Grabber { source: String::new(), event_source: String::new(), peer: None }, std::time::Instant::now()).await
     }
     use crate::indexer::unix_now;
 

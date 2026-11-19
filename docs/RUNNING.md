@@ -211,6 +211,11 @@ cargo xt compare webhook  # Prowlarr's Webhook notification: test, health events
                              # three receivers (~6 min, stepped clock, its services through a global
                              # proxy to the mock, D-292); rewrites verify/golden/.../webhook/webhook.json,
                              # replayed by `cargo test` (webhook::tests::prowlarr_events_replayed)
+cargo xt compare webhookgrab  # Prowlarr's Webhook `Grab` events: grabs through its download link
+                             # (file, failure, magnet, redirect indexer, Cardigann, its own UI) to five
+                             # receivers (tags, PUT, health-only, one answering 500), ~1.5 min (D-296);
+                             # rewrites verify/golden/.../webhook/grab.json, replayed by `cargo test`
+                             # (webhook::tests::prowlarr_grabs_replayed)
 cargo xt compare sync     # Prowlarr's app sync into real Sonarr and Radarr, 24 steps, every
                              # request it sends them recorded through a logging proxy (~2.2 min,
                              # D-174); rewrites verify/golden/.../sync/sync.json

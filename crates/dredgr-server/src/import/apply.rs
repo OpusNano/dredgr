@@ -311,7 +311,7 @@ mod tests {
     }
 
     fn hook(id: u32, name: &str) -> crate::store::webhooks::Webhook {
-        crate::store::webhooks::Webhook { id, name: name.into(), url: "http://ntfy.lan/dredgr".into(), put: true, username: "hu".into(), password: "hooksecret".into(), on_health_issue: true, include_health_warnings: true, on_health_restored: false }
+        crate::store::webhooks::Webhook { id, name: name.into(), url: "http://ntfy.lan/dredgr".into(), put: true, username: "hu".into(), password: "hooksecret".into(), on_health_issue: true, include_health_warnings: true, on_health_restored: false, on_grab: true, tags: Vec::new() }
     }
 
     fn plan() -> Plan {

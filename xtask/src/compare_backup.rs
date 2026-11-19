@@ -861,8 +861,9 @@ pub(crate) mod plan_replay {
             }
             diffs.extend(checks.into_iter().filter(|(_, ok)| !ok).map(|(n, _)| format!("{what}: {n}: API {want}")));
         }
-        // Webhooks (D-293): each Webhook notification with its id, url, method, user and flags;
-        // the recorded one wants grab events only, which dredgr does not send: reported.
+        // Webhooks (D-293, D-296): each Webhook notification with its id, url, method, user,
+        // flags and tags; the recorded one wants grab events only, which dredgr sends since D-296:
+        // nothing to report.
         let shown_hooks = api["notifications"].as_array().expect("notifications");
         assert_eq!(p.webhooks.len(), shown_hooks.iter().filter(|n| n["implementation"] == "Webhook").count());
         for want in shown_hooks {
@@ -876,10 +877,12 @@ pub(crate) mod plan_replay {
                 ("onHealthIssue", want["onHealthIssue"] == got.on_health_issue),
                 ("onHealthRestored", want["onHealthRestored"] == got.on_health_restored),
                 ("includeHealthWarnings", want["includeHealthWarnings"] == got.include_health_warnings),
+                ("onGrab", want["onGrab"] == got.on_grab),
+                ("tags", want["tags"] == serde_json::json!(got.tags)),
             ];
             diffs.extend(checks.into_iter().filter(|(_, ok)| !ok).map(|(n, _)| format!("{what}: {n}: API {want}")));
             let notes: Vec<&str> = p.notes.iter().filter(|n| n.subject == format!("notification {} ({})", got.id, got.name)).map(|n| n.why.as_str()).collect();
-            assert_eq!(notes, ["its grab events are not sent: dredgr sends health events only; it wants no health event, so it sends nothing until onHealthIssue or onHealthRestored is set (`/webhooks`)"], "{what}");
+            assert!(notes.is_empty(), "{what}: {notes:?}");
         }
         // The global proxy: Prowlarr's host settings.
         let host = &api["host"];
@@ -920,7 +923,6 @@ pub(crate) mod plan_replay {
             ("config.xml BindAddress", changed),
             ("config.xml LogLevel", changed),
             ("indexer 4 (0DayFiles)", changed),
-            ("notification 1 (Webhook)", changed),
             ("table DownloadClients", not),
             ("table Users", not),
         ];

@@ -513,14 +513,14 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
         }
     }
 
-    // Notifications (D-293): Prowlarr's webhooks with their ids, for the events dredgr sends
-    // (health issues and their end; Prowlarr's tags filter only grab events, so they go).
-    // Other kinds are reported.
+    // Notifications (D-293, D-296): Prowlarr's webhooks with their ids and tags, for the events
+    // dredgr sends (health issues and their end, grabs; the tags pick the indexers whose grabs
+    // a webhook is sent). Other kinds are reported.
     let mut webhooks: Vec<crate::store::webhooks::Webhook> = Vec::new();
     for n in &backup.notifications {
         let subject = format!("notification {} ({})", n.id, n.name);
         if n.implementation != "Webhook" {
-            note(subject, Outcome::NotImported, format!("a {} notification: dredgr sends its health events to webhooks only (`/webhooks`)", n.implementation));
+            note(subject, Outcome::NotImported, format!("a {} notification: dredgr sends its health and grab events to webhooks only (`/webhooks`)", n.implementation));
             continue;
         }
         use crate::native::webhooks::{WebhookInput, WebhookMethod};
@@ -548,14 +548,20 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
             on_health_issue: Some(n.on_health_issue),
             on_health_restored: Some(n.on_health_restored),
             include_health_warnings: Some(n.include_health_warnings),
+            on_grab: Some(n.on_grab),
+            tags: Some(known_tags(&n.tags)),
         };
         match crate::native::webhooks::configure(input, None) {
             Ok(mut w) => {
                 w.id = n.id;
-                let unsent: Vec<&str> = [(n.on_grab, "grab"), (n.on_application_update, "application update")].into_iter().filter(|(on, _)| *on).map(|(_, e)| e).collect();
-                if !unsent.is_empty() {
-                    let idle = if w.on_health_issue || w.on_health_restored { "" } else { "; it wants no health event, so it sends nothing until onHealthIssue or onHealthRestored is set (`/webhooks`)" };
-                    note(subject, Outcome::Changed, format!("its {} events are not sent: dredgr sends health events only{idle}", unsent.join(" and ")));
+                if n.on_application_update {
+                    let idle = if w.on_health_issue || w.on_health_restored || w.on_grab { "" } else { "; it wants no other event, so it sends nothing until onHealthIssue, onHealthRestored or onGrab is set (`/webhooks`)" };
+                    note(subject.clone(), Outcome::Changed, format!("its application update events are not sent: dredgr does not update itself{idle}"));
+                }
+                // Without its tags a webhook would be sent every indexer's grabs.
+                if w.tags.len() < n.tags.len() {
+                    let all = if w.tags.is_empty() && w.on_grab { ": it is sent the grabs of every indexer" } else { "" };
+                    note(subject, Outcome::Changed, format!("it held a tag that is not imported{all}"));
                 }
                 webhooks.push(w);
             }
@@ -1033,9 +1039,10 @@ mod tests {
         assert_eq!(p.uses, [(1, Use::Query, 98_000), (1, Use::Grab, 99_000)]);
     }
 
-    /// D-293: Prowlarr's Webhook notifications become webhooks with their ids, method, credentials
-    /// and health flags (`WebhookSettings`: `url`, `method` 1 POST or 2 PUT, `username`,
-    /// `password`); the events dredgr does not send are reported, other kinds not imported.
+    /// D-293, D-296: Prowlarr's Webhook notifications become webhooks with their ids, method,
+    /// credentials, health and grab flags and tags (`WebhookSettings`: `url`, `method` 1 POST or
+    /// 2 PUT, `username`, `password`); the events dredgr does not send and the tags not imported
+    /// are reported, other kinds not imported.
     #[test]
     fn webhooks_imported_with_their_ids() {
         let n = |id: u32, name: &str, implementation: &str, settings: Value| crate::import::Notification {
@@ -1048,31 +1055,35 @@ mod tests {
             on_health_restored: true,
             on_grab: false,
             on_application_update: false,
+            tags: Vec::new(),
         };
         let notifications = vec![
-            crate::import::Notification { include_health_warnings: true, on_health_restored: false, on_grab: true, ..n(3, "Ntfy", "Webhook", json!({"url": " https://ntfy.lan/x?k=1 ", "method": 2, "username": "u", "password": "hooksecret"})) },
+            crate::import::Notification { include_health_warnings: true, on_health_restored: false, on_grab: true, tags: vec![1, 99], ..n(3, "Ntfy", "Webhook", json!({"url": " https://ntfy.lan/x?k=1 ", "method": 2, "username": "u", "password": "hooksecret"})) },
             n(4, "Plain", "Webhook", json!({"url": "http://hooks.lan/h"})),
             crate::import::Notification { on_health_issue: false, on_health_restored: false, on_application_update: true, ..n(5, "Updates", "Webhook", json!({"url": "http://hooks.lan/u", "method": 1})) },
             n(6, "Chat", "Discord", json!({"webHookUrl": "https://discord.example/x"})),
             n(7, "Odd", "Webhook", json!({"url": "http://hooks.lan/o", "method": 3})),
             n(8, "ntfy", "Webhook", json!({"url": "http://hooks.lan/n"})),
             n(9, "Creds", "Webhook", json!({"url": "http://me:pw@hooks.lan/c"})),
+            crate::import::Notification { on_grab: true, tags: vec![99], ..n(10, "Grabs", "Webhook", json!({"url": "http://hooks.lan/g"})) },
         ];
-        let mut b = Backup { notifications, tables: vec![("Notifications".into(), 7)], ..Backup::default() };
+        let mut b = Backup { notifications, tags: vec![(1, "tv".into())], tables: vec![("Notifications".into(), 8)], ..Backup::default() };
         let p = plan(&b, |_| None, 100_000);
-        let hook = |id: u32, name: &str, url: &str| crate::store::webhooks::Webhook { id, name: name.into(), url: url.into(), put: false, username: String::new(), password: String::new(), on_health_issue: true, include_health_warnings: false, on_health_restored: true };
+        let hook = |id: u32, name: &str, url: &str| crate::store::webhooks::Webhook { id, name: name.into(), url: url.into(), put: false, username: String::new(), password: String::new(), on_health_issue: true, include_health_warnings: false, on_health_restored: true, on_grab: false, tags: Vec::new() };
         assert_eq!(
             p.webhooks,
             [
-                crate::store::webhooks::Webhook { put: true, username: "u".into(), password: "hooksecret".into(), include_health_warnings: true, on_health_restored: false, ..hook(3, "Ntfy", "https://ntfy.lan/x?k=1") },
+                crate::store::webhooks::Webhook { put: true, username: "u".into(), password: "hooksecret".into(), include_health_warnings: true, on_health_restored: false, on_grab: true, tags: vec![1], ..hook(3, "Ntfy", "https://ntfy.lan/x?k=1") },
                 hook(4, "Plain", "http://hooks.lan/h"),
                 crate::store::webhooks::Webhook { on_health_issue: false, on_health_restored: false, ..hook(5, "Updates", "http://hooks.lan/u") },
+                crate::store::webhooks::Webhook { on_grab: true, ..hook(10, "Grabs", "http://hooks.lan/g") },
             ]
         );
-        assert_eq!(notes_of(&p, "notification 3 (Ntfy)"), [(Outcome::Changed, "its grab events are not sent: dredgr sends health events only")]);
+        assert_eq!(notes_of(&p, "notification 3 (Ntfy)"), [(Outcome::Changed, "it held a tag that is not imported")]);
         assert!(notes_of(&p, "notification 4 (Plain)").is_empty());
-        assert_eq!(notes_of(&p, "notification 5 (Updates)"), [(Outcome::Changed, "its application update events are not sent: dredgr sends health events only; it wants no health event, so it sends nothing until onHealthIssue or onHealthRestored is set (`/webhooks`)")]);
-        assert_eq!(notes_of(&p, "notification 6 (Chat)"), [(Outcome::NotImported, "a Discord notification: dredgr sends its health events to webhooks only (`/webhooks`)")]);
+        assert_eq!(notes_of(&p, "notification 5 (Updates)"), [(Outcome::Changed, "its application update events are not sent: dredgr does not update itself; it wants no other event, so it sends nothing until onHealthIssue, onHealthRestored or onGrab is set (`/webhooks`)")]);
+        assert_eq!(notes_of(&p, "notification 10 (Grabs)"), [(Outcome::Changed, "it held a tag that is not imported: it is sent the grabs of every indexer")]);
+        assert_eq!(notes_of(&p, "notification 6 (Chat)"), [(Outcome::NotImported, "a Discord notification: dredgr sends its health and grab events to webhooks only (`/webhooks`)")]);
         assert_eq!(notes_of(&p, "notification 7 (Odd)"), [(Outcome::NotImported, "method 3 is neither 1 (POST) nor 2 (PUT)")]);
         assert_eq!(notes_of(&p, "notification 8 (ntfy)"), [(Outcome::NotImported, "another webhook has its name (letter case aside)")]);
         assert!(notes_of(&p, "notification 9 (Creds)")[0].1.contains("give them as `username` and `password`"), "{:?}", p.notes);

@@ -306,7 +306,7 @@ async fn webhooks(state: &State, issues: &mut Vec<HealthIssue>) {
         return;
     }
     // Every webhook dredgr sends events to failing: none receives them.
-    let mut wanting = all.iter().filter(|w| w.on_health_issue || w.on_health_restored).peekable();
+    let mut wanting = all.iter().filter(|w| w.on_health_issue || w.on_health_restored || w.on_grab).peekable();
     let every = wanting.peek().is_some() && wanting.all(|w| why(w.id).is_some());
     let (level, end) = if every { (HealthLevel::Error, "no webhook receives dredgr's events") } else { (HealthLevel::Warning, "the events that failed are not sent again") };
     let message = format!("Webhooks failing: {}; {end}.", names(&hit));

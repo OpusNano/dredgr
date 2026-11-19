@@ -3230,7 +3230,7 @@
         "type": "object"
       },
       "Tag": {
-        "description": "A tag: a label that binds what holds it (an indexer, an app, a proxy). Its id is given by dredgr and never given again.",
+        "description": "A tag: a label that binds what holds it (an indexer, an app, a proxy, a webhook). Its id is given by dredgr and never given again.",
         "properties": {
           "appIds": {
             "description": "The apps that hold it, by id (`/apps`): an app with tags gets only the indexers that share one of them.",
@@ -3267,6 +3267,15 @@
               "type": "integer"
             },
             "type": "array"
+          },
+          "webhookIds": {
+            "description": "The webhooks that hold it, by id (`/webhooks`): a webhook with tags is sent only the grabs of indexers that share one of them.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -3274,7 +3283,8 @@
           "label",
           "indexerIds",
           "appIds",
-          "proxyIds"
+          "proxyIds",
+          "webhookIds"
         ],
         "type": "object"
       },
@@ -3458,7 +3468,7 @@
         "type": "string"
       },
       "Webhook": {
-        "description": "Where dredgr sends its health events: a JSON body in the shape of Prowlarr's Webhook notification, so a receiver made for Prowlarr's keeps working. `eventType` `Health` when a health check (`/health/checks`) starts finding an issue, `HealthRestored` when it stops (with the last issue it found), `Test` from a test; nothing while an issue stands, even when its message or level changes; nothing in the first 15 minutes after a start, then every issue standing. Each event is sent once; a failure is in dredgr's log, and the webhook is named by the health check `webhooksFailing` until a sending or test to it works.",
+        "description": "Where dredgr sends its health and grab events: a JSON body in the shape of Prowlarr's Webhook notification, so a receiver made for Prowlarr's keeps working. `eventType` `Health` when a health check (`/health/checks`) starts finding an issue, `HealthRestored` when it stops (with the last issue it found), `Grab` after each grab through an indexer's download link (a failed one too), `Test` from a test; nothing while an issue stands, even when its message or level changes; no health event in the first 15 minutes after a start, then every issue standing. Each event is sent once; a failure is in dredgr's log, and the webhook is named by the health check `webhooksFailing` until a sending or test to it works.",
         "properties": {
           "id": {
             "description": "The webhook's id, given by dredgr and never given again.",
@@ -3476,6 +3486,10 @@
           "name": {
             "type": "string"
           },
+          "onGrab": {
+            "description": "Sent `Grab` events: the release's title as the app's link names it, the indexer's name, who grabbed it (`source`, from the request's `User-Agent`) and from where (`host`: the name the client's address resolves back to, else the address).",
+            "type": "boolean"
+          },
           "onHealthIssue": {
             "description": "Sent `Health` events: errors, and warnings when `includeHealthWarnings`.",
             "type": "boolean"
@@ -3483,6 +3497,15 @@
           "onHealthRestored": {
             "description": "Sent `HealthRestored` events, under the same rule for their level.",
             "type": "boolean"
+          },
+          "tags": {
+            "description": "Its tags, by id (`/tags`): with any, only the grabs of indexers sharing one of them are sent; health events always are.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
           },
           "url": {
             "description": "Where it is sent, as it is (`http://` or `https://`).",
@@ -3501,7 +3524,9 @@
           "username",
           "onHealthIssue",
           "onHealthRestored",
-          "includeHealthWarnings"
+          "includeHealthWarnings",
+          "onGrab",
+          "tags"
         ],
         "type": "object"
       },
@@ -3531,6 +3556,13 @@
             "description": "What to call it; no other webhook may have the same name (letter case aside).",
             "type": "string"
           },
+          "onGrab": {
+            "description": "Left out: false (Prowlarr's).",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
           "onHealthIssue": {
             "description": "Left out: true.",
             "type": [
@@ -3549,6 +3581,18 @@
             "description": "Left out or null: the one the webhook has (none for a new one).",
             "type": [
               "string",
+              "null"
+            ]
+          },
+          "tags": {
+            "description": "Left out: none.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": [
+              "array",
               "null"
             ]
           },

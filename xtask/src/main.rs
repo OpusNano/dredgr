@@ -24,6 +24,7 @@ mod compare_syncmore;
 mod compare_tags;
 mod compare_vip;
 mod compare_webhook;
+mod compare_webhookgrab;
 mod compare_upstream;
 mod compare_legacy;
 mod compare_presets;
@@ -133,6 +134,7 @@ fn main() -> std::process::ExitCode {
                 Some("native") => compare_native::run(),
                 Some("vip") => compare_vip::run(),
                 Some("webhook") => compare_webhook::run(),
+                Some("webhookgrab") => compare_webhookgrab::run(),
                 _ => compare::run(),
             };
             if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
