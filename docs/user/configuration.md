@@ -188,6 +188,27 @@ curl -H "X-Api-Key: $KEY" -H 'Content-Type: application/json' $API/apps -d '{
 indexers that share a tag with it; `POST $API/proxies/<id>/test` tests one. Indexers without a
 proxy go through the global proxy, if one is set.
 
+### Webhooks
+
+`$API/webhooks` holds the addresses dredgr sends its health events to, in the shape of
+Prowlarr's Webhook notification, so a receiver made for Prowlarr's (ntfy, Apprise, a script)
+keeps working:
+
+```sh
+curl -H "X-Api-Key: $KEY" -H 'Content-Type: application/json' $API/webhooks -d '{
+  "name": "ntfy", "url": "http://ntfy.local/dredgr", "includeHealthWarnings": true
+}'
+```
+
+A webhook is sent a `Test` event before it is saved (`?forceSave=true` saves it anyway) and by
+`POST $API/webhooks/<id>/test`. Then `Health` when a health check (`$API/health/checks`) starts
+finding an issue and `HealthRestored` when it stops: errors always, warnings with
+`includeHealthWarnings`; `onHealthIssue` and `onHealthRestored` switch either off. An issue that
+stands is sent once, also when its message changes; dredgr looks every 15 seconds, and not in the
+first 15 minutes after a start, then sends what stands. A webhook that fails is not sent the
+event again; dredgr's log says so. `method` (`POST` or `PUT`), `username` and `password` (Basic
+authentication) are as in Prowlarr; the import does not bring Prowlarr's notifications.
+
 ### Settings
 
 `GET $API/settings` shows every service setting, its value and where it comes from;

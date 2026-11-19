@@ -37,6 +37,7 @@ pub mod transport;
 pub mod store;
 pub mod tz;
 pub mod upstream;
+pub mod webhook;
 
 /// A port at 127.0.0.3 that refuses connections for as long as the socket is held: bound, never
 /// listening. A dropped listener's port is free again at once and another test's listener can

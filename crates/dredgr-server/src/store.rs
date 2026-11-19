@@ -37,6 +37,7 @@ pub mod settings;
 pub mod status;
 pub mod tags;
 pub mod uses;
+pub mod webhooks;
 
 pub use saver::Saver;
 
@@ -363,6 +364,19 @@ pub const MIGRATIONS: &[&str] = &[
     // 16 (D-291): an indexer's VIP expiry (`IndexerOptions::vip_expiration`), its last day as
     // `YYYY-MM-DD`; NULL: none.
     "ALTER TABLE indexer ADD COLUMN vip_expiration TEXT CHECK (vip_expiration IS NULL OR vip_expiration GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]');",
+    // 17 (D-292): webhooks for health events (`store::webhooks`). AUTOINCREMENT: a deleted
+    // webhook's id is never given again.
+    "CREATE TABLE webhook (
+        id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id BETWEEN 1 AND 4294967295),
+        name TEXT NOT NULL UNIQUE COLLATE NOCASE CHECK (name <> ''),
+        url TEXT NOT NULL CHECK (url <> ''),
+        method TEXT NOT NULL CHECK (method IN ('POST', 'PUT')),
+        username TEXT NOT NULL,
+        password TEXT NOT NULL,
+        on_health_issue INTEGER NOT NULL CHECK (on_health_issue IN (0, 1)),
+        include_health_warnings INTEGER NOT NULL CHECK (include_health_warnings IN (0, 1)),
+        on_health_restored INTEGER NOT NULL CHECK (on_health_restored IN (0, 1))
+    ) STRICT;",
 ];
 
 /// What a start reads from the store, after writing the config file's indexers and proxies to

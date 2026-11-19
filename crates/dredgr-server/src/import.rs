@@ -40,7 +40,7 @@ pub const TABLES: &[(&str, Use, &str)] = &[
     ("Config", Use::Imported, "the global proxy, certificate validation, the days of history kept, the scheduled backups' interval and retention and the key of Prowlarr's download links; the rest is Prowlarr's own"),
     ("History", Use::Imported, "the last day's queries and grabs, counted against the indexers' limits (D-186)"),
     ("DownloadClients", Use::Reported, "download clients: dredgr hands grabs to the apps only"),
-    ("Notifications", Use::Reported, "notifications: dredgr has none"),
+    ("Notifications", Use::Reported, "notifications: not imported; dredgr sends health events to webhooks (`/webhooks`, D-292), set there by hand"),
     ("Users", Use::Reported, "the web interface's sign-in: dredgr's API takes the API key"),
     ("CustomFilters", Use::Reported, "filters saved in Prowlarr's web interface"),
     ("IndexerStatus", Use::Imported, "definition indexers' login sessions while unexpired (D-270); failures not: dredgr starts without back-off"),

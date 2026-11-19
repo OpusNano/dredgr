@@ -3438,6 +3438,148 @@
           "prowlarrOnly"
         ],
         "type": "string"
+      },
+      "Webhook": {
+        "description": "Where dredgr sends its health events: a JSON body in the shape of Prowlarr's Webhook notification, so a receiver made for Prowlarr's keeps working. `eventType` `Health` when a health check (`/health/checks`) starts finding an issue, `HealthRestored` when it stops (with the last issue it found), `Test` from a test; nothing while an issue stands, even when its message or level changes; nothing in the first 15 minutes after a start, then every issue standing. Each event is sent once; a failure is in dredgr's log.",
+        "properties": {
+          "id": {
+            "description": "The webhook's id, given by dredgr and never given again.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "includeHealthWarnings": {
+            "description": "Warnings too, not only errors (notices are never sent).",
+            "type": "boolean"
+          },
+          "method": {
+            "$ref": "#/components/schemas/WebhookMethod"
+          },
+          "name": {
+            "type": "string"
+          },
+          "onHealthIssue": {
+            "description": "Sent `Health` events: errors, and warnings when `includeHealthWarnings`.",
+            "type": "boolean"
+          },
+          "onHealthRestored": {
+            "description": "Sent `HealthRestored` events, under the same rule for their level.",
+            "type": "boolean"
+          },
+          "url": {
+            "description": "Where it is sent, as it is (`http://` or `https://`).",
+            "type": "string"
+          },
+          "username": {
+            "description": "The user name of its Basic authentication; empty for none. The password is never shown.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "url",
+          "method",
+          "username",
+          "onHealthIssue",
+          "onHealthRestored",
+          "includeHealthWarnings"
+        ],
+        "type": "object"
+      },
+      "WebhookInput": {
+        "additionalProperties": false,
+        "description": "A webhook as it should be: a new one, or every value of one to change (what is left out takes its default), except the password, which is kept unless given.",
+        "properties": {
+          "includeHealthWarnings": {
+            "description": "Left out: false (Prowlarr's).",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "method": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WebhookMethod"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Left out: `POST`."
+          },
+          "name": {
+            "description": "What to call it; no other webhook may have the same name (letter case aside).",
+            "type": "string"
+          },
+          "onHealthIssue": {
+            "description": "Left out: true.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "onHealthRestored": {
+            "description": "Left out: true.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "password": {
+            "description": "Left out or null: the one the webhook has (none for a new one).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "description": "Where to send it: `http://` or `https://`, its path and query as the receiver wants them.",
+            "type": "string"
+          },
+          "username": {
+            "description": "Basic authentication, sent when the user name or the password is not blank. Left out: none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "url"
+        ],
+        "type": "object"
+      },
+      "WebhookMethod": {
+        "description": "The HTTP method a webhook is sent with.\n\n- `POST`\n- `PUT`",
+        "enum": [
+          "POST",
+          "PUT"
+        ],
+        "type": "string"
+      },
+      "WebhookTest": {
+        "description": "What a test of a webhook found.",
+        "properties": {
+          "ok": {
+            "description": "Whether the receiver took the test's event (an answer of 2xx).",
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "Why not, when it did not; null when it did.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "ok",
+          "reason"
+        ],
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -7691,6 +7833,520 @@
         "summary": "Rename a tag.",
         "tags": [
           "tags"
+        ]
+      }
+    },
+    "/webhooks": {
+      "get": {
+        "description": "Every webhook, by id. Their passwords are never shown.",
+        "operationId": "listWebhooks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Webhook"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "The webhooks dredgr sends its health events to.",
+        "tags": [
+          "webhooks"
+        ]
+      },
+      "post": {
+        "description": "Saves a new webhook; its id is given by dredgr and never given again. It is sent a `Test` event first and not saved when that fails (no answer of 2xx; the detail says why), unless `forceSave` is true. When no other webhook wanted health events, the issues standing are sent to it at the next look (every 15 seconds, after the first 15 minutes of a start).",
+        "operationId": "createWebhook",
+        "parameters": [
+          {
+            "description": "Save the webhook even when its test fails. Left out: false.",
+            "in": "query",
+            "name": "forceSave",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Webhook"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not a webhook, a value is not one it takes, or its test failed; the detail names it."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Another webhook has this name."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is too large."
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not sent as JSON."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: nothing can be changed."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Add a webhook.",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
+    "/webhooks/{id}": {
+      "delete": {
+        "description": "Forgets the webhook; its id is never given again.",
+        "operationId": "deleteWebhook",
+        "parameters": [
+          {
+            "description": "The webhook's id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done; nothing to send."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No webhook has this id."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: nothing can be changed."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Delete a webhook.",
+        "tags": [
+          "webhooks"
+        ]
+      },
+      "get": {
+        "description": "The webhook `id`. Its password is never shown.",
+        "operationId": "getWebhook",
+        "parameters": [
+          {
+            "description": "The webhook's id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Webhook"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No webhook has this id."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "One webhook.",
+        "tags": [
+          "webhooks"
+        ]
+      },
+      "put": {
+        "description": "Saves the webhook as the body gives it: values left out take their default, except the password, which is kept unless given. It is sent a `Test` event first and not saved when that fails, unless `forceSave` is true.",
+        "operationId": "updateWebhook",
+        "parameters": [
+          {
+            "description": "The webhook's id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Save the webhook even when its test fails. Left out: false.",
+            "in": "query",
+            "name": "forceSave",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Webhook"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not a webhook, a value is not one it takes, or its test failed; the detail names it."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No webhook has this id."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Another webhook has this name."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is too large."
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not sent as JSON."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: nothing can be changed."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Change a webhook.",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
+    "/webhooks/{id}/test": {
+      "post": {
+        "description": "Sends the webhook a `Test` event (`{\"applicationUrl\": \"\", \"eventType\": \"Test\", \"instanceName\": \"dredgr\"}`), as Prowlarr's test does; the answer says whether the receiver took it, also when it did not (200 all the same).",
+        "operationId": "testWebhook",
+        "parameters": [
+          {
+            "description": "The webhook's id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookTest"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No webhook has this id."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Test a webhook now.",
+        "tags": [
+          "webhooks"
         ]
       }
     }

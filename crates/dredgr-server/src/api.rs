@@ -187,6 +187,8 @@ pub struct System {
     /// The key of the download links Prowlarr minted, once an import brought it (D-290): the
     /// download route opens the links the apps still hold with it.
     pub prowlarr_links: std::sync::RwLock<Option<crate::links::ProwlarrLinks>>,
+    /// The health issues the webhooks were last told of (`crate::webhook`, D-292).
+    pub health_seen: std::sync::Mutex<crate::webhook::Seen>,
 }
 
 impl System {
@@ -222,6 +224,7 @@ impl Default for System {
             launch: None,
             restart: tokio::sync::Notify::new(),
             prowlarr_links: Default::default(),
+            health_seen: Default::default(),
         }
     }
 }

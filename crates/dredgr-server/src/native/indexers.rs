@@ -704,7 +704,12 @@ async fn shown(call: &Call, indexers: Vec<Arc<crate::indexer::Indexer>>) -> Resu
 
 /// Every indexer as the configuration stands now, by id.
 pub(super) fn by_id(call: &Call) -> Vec<Arc<crate::indexer::Indexer>> {
-    call.state.config.with(|c| {
+    indexers_by_id(&call.state)
+}
+
+/// [`by_id`] from the state alone.
+pub(super) fn indexers_by_id(state: &crate::api::State) -> Vec<Arc<crate::indexer::Indexer>> {
+    state.config.with(|c| {
         // Ids sorted, not the indexers: the sort of `u32` is in the binary already.
         let mut ids: Vec<u32> = c.indexers.keys().copied().collect();
         ids.sort_unstable();

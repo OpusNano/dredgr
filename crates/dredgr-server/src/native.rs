@@ -38,10 +38,12 @@ pub(crate) mod search;
 mod settings;
 mod stats;
 mod tags;
+pub(crate) mod webhooks;
 
 use apps::{create_app, create_sync_profile, delete_app, delete_sync_profile, get_app, get_sync_profile, list_apps, list_sync_profiles, sync_app, test_app, test_apps, update_app, update_sync_profile};
 use backup::{get_backup, restore};
 use health::health_checks;
+use webhooks::{create_webhook, delete_webhook, get_webhook, list_webhooks, test_webhook, update_webhook};
 use history::list_history;
 use import::import_backup;
 use indexers::{answer_captcha, create_indexer, delete_indexer, fetch_captcha, get_captcha, get_definition, get_definition_refresh, refresh_definitions, get_indexer, list_definition_files, list_definitions, list_indexers, list_presets, test_indexer, update_indexer};
@@ -712,6 +714,67 @@ pub static ROUTES: &[Route] = &[
         ],
     },
     route! {
+        "GET" "/webhooks" => list_webhooks -> Vec<webhooks::Webhook>,
+        id: "listWebhooks", tag: "webhooks", public: false,
+        summary: "The webhooks dredgr sends its health events to.",
+        description: "Every webhook, by id. Their passwords are never shown.",
+        errors: [(503, "dredgr's store has stopped.")],
+    },
+    route! {
+        "POST" "/webhooks" => create_webhook(webhooks::WebhookInput) -> webhooks::Webhook, 201,
+        id: "createWebhook", tag: "webhooks", public: false,
+        summary: "Add a webhook.",
+        description: "Saves a new webhook; its id is given by dredgr and never given again. It is sent a `Test` event first and not saved when that fails (no answer of 2xx; the detail says why), unless `forceSave` is true. When no other webhook wanted health events, the issues standing are sent to it at the next look (every 15 seconds, after the first 15 minutes of a start).",
+        query: [("forceSave", bool, "Save the webhook even when its test fails. Left out: false.")],
+        errors: [
+            (400, "The body is not a webhook, a value is not one it takes, or its test failed; the detail names it."),
+            (409, "Another webhook has this name."),
+            (413, "The body is too large."),
+            (415, "The body is not sent as JSON."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
+    },
+    route! {
+        "GET" "/webhooks/{id}" => get_webhook -> webhooks::Webhook,
+        id: "getWebhook", tag: "webhooks", public: false,
+        summary: "One webhook.",
+        description: "The webhook `id`. Its password is never shown.",
+        params: [("id", u32, "The webhook's id.")],
+        errors: [(404, "No webhook has this id."), (503, "dredgr's store has stopped.")],
+    },
+    route! {
+        "PUT" "/webhooks/{id}" => update_webhook(webhooks::WebhookInput) -> webhooks::Webhook,
+        id: "updateWebhook", tag: "webhooks", public: false,
+        summary: "Change a webhook.",
+        description: "Saves the webhook as the body gives it: values left out take their default, except the password, which is kept unless given. It is sent a `Test` event first and not saved when that fails, unless `forceSave` is true.",
+        params: [("id", u32, "The webhook's id.")],
+        query: [("forceSave", bool, "Save the webhook even when its test fails. Left out: false.")],
+        errors: [
+            (400, "The body is not a webhook, a value is not one it takes, or its test failed; the detail names it."),
+            (404, "No webhook has this id."),
+            (409, "Another webhook has this name."),
+            (413, "The body is too large."),
+            (415, "The body is not sent as JSON."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
+    },
+    route! {
+        "POST" "/webhooks/{id}/test" => test_webhook -> webhooks::WebhookTest,
+        id: "testWebhook", tag: "webhooks", public: false,
+        summary: "Test a webhook now.",
+        description: "Sends the webhook a `Test` event (`{\"applicationUrl\": \"\", \"eventType\": \"Test\", \"instanceName\": \"dredgr\"}`), as Prowlarr's test does; the answer says whether the receiver took it, also when it did not (200 all the same).",
+        params: [("id", u32, "The webhook's id.")],
+        errors: [(404, "No webhook has this id."), (503, "dredgr's store has stopped.")],
+    },
+    route! {
+        "DELETE" "/webhooks/{id}" => delete_webhook -> NoContent, 204,
+        id: "deleteWebhook", tag: "webhooks", public: false,
+        summary: "Delete a webhook.",
+        description: "Forgets the webhook; its id is never given again.",
+        params: [("id", u32, "The webhook's id.")],
+        errors: [(404, "No webhook has this id."), (503, "dredgr's store has stopped: nothing can be changed.")],
+    },
+    route! {
         "GET" "/backup" => get_backup -> backup::BackupFile,
         id: "getBackup", tag: "system", public: false,
         summary: "A backup of dredgr: everything a restore needs, as a zip archive.",
@@ -1131,6 +1194,9 @@ mod tests {
             // The fixture's proxy is tested (at a closed port: the test answers that it fails).
             .replace("/proxies/{id}/test", "/proxies/1/test")
             .replace("/proxies/{id}", if method == "GET" { "/proxies/1" } else { "/proxies/2" });
+        // The webhook the route test adds (at a closed port: saved without its test).
+        let path = path.replace("/webhooks/{id}", "/webhooks/1");
+        let path = if (method == "POST" && path == "/webhooks") || (method == "PUT" && path == "/webhooks/1") { format!("{path}?forceSave=true") } else { path };
         // Saved without their test (nothing listens at the proxies' addresses).
         let path = if (method == "POST" && path == "/proxies") || (method == "PUT" && path == "/proxies/2") { format!("{path}?forceSave=true") } else { path };
         // Saved without its test (the app at a closed port; the sync after it fails there).
@@ -1150,6 +1216,8 @@ mod tests {
             ("POST", "/proxies?forceSave=true") => Some(json!({ "name": "Office", "kind": "http", "host": "[::1]", "port": 3128, "username": "u", "password": "p-SECRET", "tags": [2] })),
             ("PUT", "/proxies/2?forceSave=true") => Some(json!({ "name": "Office 2", "kind": "socks4", "host": "proxy.example", "port": 1080, "password": "" })),
             ("POST", "/syncprofiles") => Some(json!({ "name": "RSS only", "enableAutomaticSearch": false, "enableInteractiveSearch": false })),
+            ("POST", "/webhooks?forceSave=true") => Some(json!({ "name": "Ntfy", "url": "http://127.0.0.1:9/hook?k=1", "username": "u", "password": "p-SECRET", "includeHealthWarnings": true })),
+            ("PUT", "/webhooks/1?forceSave=true") => Some(json!({ "name": "Ntfy 2", "url": "https://127.0.0.1:9/h", "method": "PUT", "onHealthRestored": false })),
             ("PUT", "/syncprofiles/2") => Some(json!({ "name": "Interactive only", "enableRss": false, "enableAutomaticSearch": false, "minimumSeeders": 3 })),
             _ => None,
         };
@@ -1377,13 +1445,13 @@ mod tests {
             for (i, part) in guide.split(" -d '").enumerate().skip(1) {
                 let body = part.split('\'').next().expect("a body ends");
                 let before = guide.split(" -d '").nth(i - 1).expect("before").lines().last().unwrap_or("");
-                let schema = ["indexers", "apps"].into_iter().find(|r| before.contains(&format!("/{r}"))).map(|r| if r == "apps" { "AppInput" } else { "IndexerInput" }).unwrap_or_else(|| panic!("a body for no known route: {before}"));
+                let schema = ["indexers", "apps", "webhooks"].into_iter().find(|r| before.contains(&format!("/{r}"))).map(|r| match r { "apps" => "AppInput", "webhooks" => "WebhookInput", _ => "IndexerInput" }).unwrap_or_else(|| panic!("a body for no known route: {before}"));
                 let value: Value = serde_json::from_str(body).unwrap_or_else(|e| panic!("not JSON ({e}): {body}"));
                 assert_valid(&doc, &json!({ "$ref": format!("#/components/schemas/{schema}") }), &value, "a guide's body");
                 seen += 1;
             }
         }
-        assert!(seen >= 3, "the guides' examples are gone");
+        assert!(seen >= 4, "the guides' examples are gone");
     }
 
     #[test]
@@ -2038,6 +2106,142 @@ mod tests {
         s.system.clock.set(dredgr_engine::date::days_from_civil(2027, 3, 1) * 86_400 - 60);
         let got = ask(&s, "GET", "/dredgr/v1/health/checks", Some("k/y+1")).await.body;
         assert_eq!(got.as_array().map(|a| a.iter().map(|i| (i["check"].clone(), i["indexers"].clone())).collect::<Vec<_>>()), Some(vec![(json!("indexersVipExpiring"), json!([1]))]));
+    }
+
+    /// A local webhook receiver: every request's method, path, headers and body, answered 200,
+    /// or 500 on a path starting `/down`.
+    async fn receiver() -> (u16, Arc<std::sync::Mutex<Vec<(String, String, Vec<(String, String)>, Value)>>>) {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let port = listener.local_addr().expect("addr").port();
+        let got = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let log = Arc::clone(&got);
+        tokio::spawn(async move {
+            while let Ok((mut sock, _)) = listener.accept().await {
+                let log = Arc::clone(&log);
+                tokio::spawn(async move {
+                    let mut buf = Vec::new();
+                    let mut chunk = [0u8; 4096];
+                    loop {
+                        let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") else {
+                            match sock.read(&mut chunk).await {
+                                Ok(n @ 1..) => buf.extend_from_slice(&chunk[..n]),
+                                _ => return,
+                            }
+                            continue;
+                        };
+                        let head = String::from_utf8_lossy(&buf[..end]).to_string();
+                        let mut lines = head.split("\r\n");
+                        let mut first = lines.next().unwrap_or("").split(' ');
+                        let (method, path) = (first.next().unwrap_or("").to_string(), first.next().unwrap_or("").to_string());
+                        let headers: Vec<(String, String)> = lines.filter_map(|l| l.split_once(':')).map(|(k, v)| (k.trim().to_ascii_lowercase(), v.trim().to_string())).collect();
+                        let len: usize = headers.iter().find(|h| h.0 == "content-length").and_then(|h| h.1.parse().ok()).unwrap_or(0);
+                        while buf.len() < end + 4 + len {
+                            match sock.read(&mut chunk).await {
+                                Ok(n @ 1..) => buf.extend_from_slice(&chunk[..n]),
+                                _ => return,
+                            }
+                        }
+                        let body = serde_json::from_slice(&buf[end + 4..end + 4 + len]).unwrap_or(Value::Null);
+                        buf.drain(..end + 4 + len);
+                        let status = if path.starts_with("/down") { "500 Internal Server Error" } else { "200 OK" };
+                        log.lock().expect("log").push((method, path, headers, body));
+                        if sock.write_all(format!("HTTP/1.1 {status}\r\ncontent-length: 0\r\n\r\n").as_bytes()).await.is_err() {
+                            return;
+                        }
+                    }
+                });
+            }
+        });
+        (port, got)
+    }
+
+    /// D-292: webhooks through the API and the watch (`webhook::tick`): a test event on save (a
+    /// receiver answering 500 refused unless `forceSave`), the method, Basic credentials and
+    /// the password kept unshown, nothing in the start-up grace, then an event per check as it
+    /// starts and stops, by level, in Prowlarr's bodies (golden `webhook/webhook.json`).
+    #[tokio::test]
+    async fn webhooks_are_sent_health_events() {
+        let fx = Stored::empty("webhooks").await;
+        let s = &fx.state;
+        let doc = document("");
+        let (port, got) = receiver().await;
+        let take = || std::mem::take(&mut *got.lock().expect("log"));
+        let url = |p: &str| format!("http://127.0.0.1:{port}{p}");
+        let all = send_json(s, "POST", "/dredgr/v1/webhooks", json!({ "name": "all", "url": url("/all?k=1"), "includeHealthWarnings": true })).await;
+        assert_eq!(all.status, StatusCode::CREATED, "{}", all.body);
+        assert_eq!(all.body, json!({ "id": 1, "name": "all", "url": url("/all?k=1"), "method": "POST", "username": "", "onHealthIssue": true, "onHealthRestored": true, "includeHealthWarnings": true }));
+        let test = json!({ "applicationUrl": "", "eventType": "Test", "instanceName": "dredgr" });
+        let sent = take();
+        assert_eq!(sent.iter().map(|r| (r.0.as_str(), r.1.as_str(), &r.3)).collect::<Vec<_>>(), [("POST", "/all?k=1", &test)]);
+        let h = |name: &str| sent[0].2.iter().find(|h| h.0 == name).map(|h| h.1.as_str());
+        assert_eq!((h("content-type"), h("accept"), h("authorization")), (Some("application/json"), Some("application/json"), None));
+        let errors = send_json(s, "POST", "/dredgr/v1/webhooks", json!({ "name": "errors", "url": url("/err"), "method": "PUT", "username": "hookuser", "password": "hookpass" })).await;
+        assert_eq!(errors.status, StatusCode::CREATED, "{}", errors.body);
+        assert!(errors.body.get("password").is_none() && errors.body["includeHealthWarnings"] == false, "{}", errors.body);
+        let sent = take();
+        // Prowlarr's header for the same user and password (golden `webhook/webhook.json`).
+        assert_eq!((sent[0].0.as_str(), sent[0].2.iter().find(|h| h.0 == "authorization").map(|h| h.1.as_str())), ("PUT", Some("Basic aG9va3VzZXI6aG9va3Bhc3M=")));
+        let down = json!({ "name": "down", "url": url("/down") });
+        let refused = send_json(s, "POST", "/dredgr/v1/webhooks", down.clone()).await;
+        assert_problem(&doc, &refused, StatusCode::BAD_REQUEST, "a receiver answering 500");
+        assert!(refused.body["detail"].as_str().is_some_and(|d| d.contains("answered 500") && d.contains("forceSave")), "{}", refused.body);
+        assert_eq!(send_json(s, "POST", "/dredgr/v1/webhooks?forceSave=true", down).await.status, StatusCode::CREATED);
+        for (body, why) in [(json!({ "name": "x", "url": "http://u:p@h/" }), "credentials in the URL"), (json!({ "name": "x", "url": "ftp://h/" }), "not HTTP"), (json!({ "name": "All", "url": url("/") }), "a name taken")] {
+            let r = send_json(s, "POST", "/dredgr/v1/webhooks?forceSave=true", body).await;
+            assert!(r.status == StatusCode::BAD_REQUEST || r.status == StatusCode::CONFLICT, "{why}: {} {}", r.status, r.body);
+        }
+        let tested = send_json(s, "POST", "/dredgr/v1/webhooks/3/test", json!(null)).await;
+        assert_eq!((tested.body["ok"].clone(), tested.body["reason"].as_str().is_some_and(|r| r.contains("500"))), (json!(false), true), "{}", tested.body);
+        // A change keeps the password unless given.
+        let changed = send_json(s, "PUT", "/dredgr/v1/webhooks/2", json!({ "name": "errors", "url": url("/err"), "method": "PUT", "username": "hookuser" })).await;
+        assert_eq!(changed.status, StatusCode::OK, "{}", changed.body);
+        assert_eq!(take().last().and_then(|r| r.2.iter().find(|h| h.0 == "authorization").map(|h| h.1.clone())).as_deref(), Some("Basic aG9va3VzZXI6aG9va3Bhc3M="));
+
+        // An indexer whose VIP expires in 3 days: a warning, not sent in the grace.
+        let started = s.system.started.duration_since(std::time::UNIX_EPOCH).expect("started").as_secs() as i64;
+        let day = |t: i64| { let (y, m, d) = dredgr_engine::date::civil_from_days(t.div_euclid(86_400)); format!("{y:04}-{m:02}-{d:02}") };
+        s.system.clock.set(started + 60);
+        let ix = json!({ "name": "vip", "kind": "torznab", "baseUrl": "http://127.0.0.1:9/", "vipExpiration": day(started + 3 * 86_400) });
+        assert_eq!(send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", ix.clone()).await.status, StatusCode::CREATED);
+        crate::webhook::tick(s).await;
+        assert!(take().is_empty(), "nothing in the first 15 minutes");
+        // After it: what stands, to those that want it.
+        s.system.clock.set(started + 15 * 60 + 1);
+        crate::webhook::tick(s).await;
+        let soon = format!("Indexers whose VIP expires within a week: vip ({}).", day(started + 3 * 86_400));
+        let warning = json!({ "applicationUrl": "", "eventType": "Health", "instanceName": "dredgr", "level": "warning", "message": soon, "type": "IndexerVIPCheck" });
+        assert_eq!(take().into_iter().map(|r| (r.1, r.3)).collect::<Vec<_>>(), [("/all?k=1".to_string(), warning.clone())]);
+        crate::webhook::tick(s).await;
+        assert!(take().is_empty(), "nothing while it stands");
+        // Expired: the error to every webhook, the warning's end to the one taking warnings.
+        let mut gone = ix.clone();
+        gone["vipExpiration"] = json!(day(started - 86_400));
+        assert_eq!(send_json(s, "PUT", "/dredgr/v1/indexers/1?forceSave=true", gone).await.status, StatusCode::OK);
+        crate::webhook::tick(s).await;
+        let expired = format!("Indexers whose VIP has expired: vip ({}).", day(started - 86_400));
+        let error = json!({ "applicationUrl": "", "eventType": "Health", "instanceName": "dredgr", "level": "error", "message": expired, "type": "IndexerVIPExpiredCheck" });
+        let mut restored = warning.clone();
+        restored["eventType"] = json!("HealthRestored");
+        restored.as_object_mut().expect("object").remove("applicationUrl");
+        let mut sent: Vec<(String, String, Value)> = take().into_iter().map(|r| (r.1, r.0, r.3)).collect();
+        sent.sort_by(|a, b| a.0.cmp(&b.0).then(a.2.to_string().cmp(&b.2.to_string())));
+        assert_eq!(sent, [("/all?k=1".into(), "POST".into(), error.clone()), ("/all?k=1".into(), "POST".into(), restored), ("/down".into(), "POST".into(), error.clone()), ("/err".into(), "PUT".into(), error.clone())]);
+        // Its end, to every webhook: the receiver answering 500 is logged, nothing else.
+        assert_eq!(ask(s, "DELETE", "/dredgr/v1/indexers/1", Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
+        crate::webhook::tick(s).await;
+        let mut end = error.clone();
+        end["eventType"] = json!("HealthRestored");
+        end.as_object_mut().expect("object").remove("applicationUrl");
+        let sent = take();
+        assert_eq!(sent.len(), 3);
+        assert!(sent.iter().all(|r| r.3 == end), "{sent:?}");
+        // A webhook that wants no health event is sent none.
+        assert_eq!(send_json(s, "PUT", "/dredgr/v1/webhooks/1?forceSave=true", json!({ "name": "all", "url": url("/all"), "onHealthIssue": false, "onHealthRestored": false })).await.status, StatusCode::OK);
+        assert_eq!(ask(s, "DELETE", "/dredgr/v1/webhooks/2", Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
+        assert_eq!(ask(s, "DELETE", "/dredgr/v1/webhooks/2", Some("k/y+1")).await.status, StatusCode::NOT_FOUND);
+        assert_eq!(ask(s, "GET", "/dredgr/v1/webhooks", Some("k/y+1")).await.body.as_array().map(|a| a.iter().map(|w| w["id"].clone()).collect::<Vec<_>>()), Some(vec![json!(1), json!(3)]));
+        fx.done().await;
     }
 
     /// The proxies failing (D-219), from what dredgr's connections saw of each: named with why,

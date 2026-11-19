@@ -717,3 +717,17 @@ prowlarr = "only Generic Newznab and Torznab and their presets have the field (i
 dredgr = "every indexer has it (a definition or native tracker with a paid standing too); the checks are worked out when `/health/checks` is asked, by the day in the host's zone: expired from the day it names, expiring in the 7 days before, indexers switched off left out, as Prowlarr's at any moment but the stroke of midnight"
 reason = "A VIP on a Cardigann tracker expires as well; the field changes nothing the apps or the sites see. An answer worked out when asked is never stale. D-291."
 compared = "dredgr_server native::tests::vip_checks_as_prowlarr (the recorded clock points: half past noon, 23:59, 00:01, a week on), import::plan::tests::native_trackers_imported (a native tracker's value taken)"
+
+[[difference]]
+what = "webhook-body: what a webhook's `Health`, `HealthRestored` and `Test` bodies say besides the event"
+prowlarr = "`instanceName` is its instance name (\"Prowlarr\" unless set), `applicationUrl` its application URL (empty unless set), `wikiUrl` a page of its wiki for the check, `type` its check's class name, `message` its check's text (golden `webhook/webhook.json`)"
+dredgr = "`instanceName` \"dredgr\", `applicationUrl` empty, no `wikiUrl` (Prowlarr leaves it out when a check has none), `type` the class name of Prowlarr's check that finds the same (`IndexerStatusCheck`, `IndexerVIPCheck` and so on; dredgr's check name for its own: `storeStopped`, `indexersLeavingRowsOut`, `definitionsRefused`), `message` dredgr's check's text. Keys, their order, the event types and levels, and the restore without `applicationUrl` are Prowlarr's"
+reason = "A receiver tells events apart by `eventType`, `level` and `type`, which are kept; dredgr's messages are its own checks' (they name the same indexers); Prowlarr's wiki describes Prowlarr's screens. D-292."
+compared = "dredgr_server webhook::tests::prowlarr_events_replayed (every recorded body equal but `instanceName` and `wikiUrl`), native::tests::webhooks_are_sent_health_events"
+
+[[difference]]
+what = "webhook-save-and-start: a webhook whose test fails, and the issues standing when the first webhook that wants health events is added"
+prowlarr = "refuses to save a webhook whose test is not answered 2xx, also with `forceSave` (the test's failure is an error, not a warning; the `add hookdown` step: its test sent per try, 400 both times); tells a new notification nothing of the issues already standing"
+dredgr = "saves it with `forceSave=true` (as its apps and proxies), refusing it otherwise; while no webhook wants health events dredgr does not look at them, so the issues standing are sent at the first look after one does (every 15 seconds; Prowlarr looks 5 seconds after an event that calls a check), as after a start's grace"
+reason = "A receiver that is down while it is set up is common (a container started later); dredgr's API saves what the user insists on, as everywhere else. Looking at the health only while someone wants it costs nothing when no webhook is set; telling a new webhook what already stands is what the user adding it wants to know. D-292."
+compared = "dredgr_server native::tests::webhooks_are_sent_health_events (`down` refused, then saved with forceSave; the first look after the grace sends what stands)"

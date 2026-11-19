@@ -207,6 +207,10 @@ cargo xt compare tags     # Prowlarr's tag API (/api/v1/tag, tags on an indexer)
 cargo xt compare vip      # Prowlarr's VIP expiry: values taken, health checks at clock points
                              # (~4 min, stepped clock, D-291); rewrites verify/golden/.../vip/vip.json,
                              # replayed by `cargo test` (native::tests::vip_checks_as_prowlarr)
+cargo xt compare webhook  # Prowlarr's Webhook notification: test, health events and their end to
+                             # three receivers (~6 min, stepped clock, its services through a global
+                             # proxy to the mock, D-292); rewrites verify/golden/.../webhook/webhook.json,
+                             # replayed by `cargo test` (webhook::tests::prowlarr_events_replayed)
 cargo xt compare sync     # Prowlarr's app sync into real Sonarr and Radarr, 24 steps, every
                              # request it sends them recorded through a logging proxy (~2.2 min,
                              # D-174); rewrites verify/golden/.../sync/sync.json

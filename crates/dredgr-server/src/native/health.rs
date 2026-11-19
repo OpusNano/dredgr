@@ -7,8 +7,9 @@
 
 use std::sync::Arc;
 
-use super::indexers::{blocking, by_id};
+use super::indexers::{blocking, indexers_by_id as by_id};
 use super::{Call, Problem};
+use crate::api::State;
 use crate::openapi::{api_enum, api_object};
 
 /// How long an indexer or an app fails before its failure is an error, not a warning: as long as
@@ -115,12 +116,18 @@ fn names(of: &[(u32, String)]) -> String {
 }
 
 pub(super) async fn health_checks(call: Call) -> Result<Vec<HealthIssue>, Problem> {
+    issues(&call.state).await
+}
+
+/// The issues as they stand: what `GET /health/checks` answers, and what the webhooks watch
+/// (`crate::webhook`).
+pub(crate) async fn issues(state: &State) -> Result<Vec<HealthIssue>, Problem> {
     let mut issues = Vec::new();
-    if call.state.system.store.as_ref().is_some_and(|s| !s.running()) {
+    if state.system.store.as_ref().is_some_and(|s| !s.running()) {
         issues.push(issue(HealthCheck::StoreStopped, HealthLevel::Error, "The store has stopped: changes are not saved. dredgr's log says why; restart dredgr.".into(), Vec::new(), Vec::new()));
     }
-    let all = by_id(&call);
-    let catalogue = Arc::clone(&call.state.system.catalogue);
+    let all = by_id(state);
+    let catalogue = Arc::clone(&state.system.catalogue);
     let paths: Vec<(u32, std::path::PathBuf)> = all.iter().filter_map(|ix| ix.cfg.definition.clone().map(|p| (ix.id, p))).collect();
     let (unusable, refused) = blocking(move || {
         let unusable: Vec<u32> = paths.iter().filter(|(_, p)| catalogue.describe(p).is_err()).map(|(id, _)| *id).collect();
@@ -142,8 +149,8 @@ pub(super) async fn health_checks(call: Call) -> Result<Vec<HealthIssue>, Proble
     }
     // Failing since when, for the indexers switched on whose definition can be used (the others
     // are above).
-    let now = call.state.now();
-    let since = |ix: &crate::indexer::Indexer| if unusable.contains(&ix.id) || !ix.cfg.options.enable { None } else { ix.status(call.state.now_ms()).failing_since };
+    let now = state.now();
+    let since = |ix: &crate::indexer::Indexer| if unusable.contains(&ix.id) || !ix.cfg.options.enable { None } else { ix.status(state.now_ms()).failing_since };
     let long = named(&mut all.iter().filter(|ix| since(ix).is_some_and(|t| now - t >= FAILING_LONG_S)));
     let failing = named(&mut all.iter().filter(|ix| since(ix).is_some_and(|t| now - t < FAILING_LONG_S)));
     if !long.is_empty() {
@@ -163,9 +170,9 @@ pub(super) async fn health_checks(call: Call) -> Result<Vec<HealthIssue>, Proble
         let message = format!("Indexers leaving out rows of the site's answer they could not read: {}; the log says which and why.", names(&partial));
         issues.push(issue(HealthCheck::IndexersLeavingRowsOut, HealthLevel::Warning, message, partial.iter().map(|b| b.0).collect(), Vec::new()));
     }
-    vip(&call, &all, &mut issues);
-    proxies(&call, &mut issues);
-    apps(&call, &mut issues).await;
+    vip(state, &all, &mut issues);
+    proxies(state, &mut issues);
+    apps(state, &mut issues).await;
     if !refused.is_empty() {
         let message = format!("Definition files dredgr's loader refuses, so they are not offered: {}.", refused.join(", "));
         issues.push(issue(HealthCheck::DefinitionsRefused, HealthLevel::Notice, message, Vec::new(), refused));
@@ -195,10 +202,10 @@ pub fn vip_standing(day: i64, today: i64) -> Option<HealthCheck> {
 }
 
 /// The indexers switched on whose VIP has expired or expires within a week, each with its date.
-fn vip(call: &Call, all: &[Arc<crate::indexer::Indexer>], issues: &mut Vec<HealthIssue>) {
+fn vip(state: &State, all: &[Arc<crate::indexer::Indexer>], issues: &mut Vec<HealthIssue>) {
     use dredgr_engine::date::Zone;
-    let now = call.state.now();
-    let today = (now + i64::from(call.state.zone.offset_at(now))).div_euclid(86_400);
+    let now = state.now();
+    let today = (now + i64::from(state.zone.offset_at(now))).div_euclid(86_400);
     for (check, level, what) in [(HealthCheck::IndexersVipExpired, HealthLevel::Error, "Indexers whose VIP has expired"), (HealthCheck::IndexersVipExpiring, HealthLevel::Warning, "Indexers whose VIP expires within a week")] {
         let hit: Vec<(u32, String)> = all
             .iter()
@@ -216,8 +223,8 @@ fn vip(call: &Call, all: &[Arc<crate::indexer::Indexer>], issues: &mut Vec<Healt
 
 /// The proxies failing, FlareSolverrs among them, the global one last, each with why
 /// ([`crate::proxy::Shared::seen`], [`crate::proxy::Shared::solver_seen`]).
-fn proxies(call: &Call, issues: &mut Vec<HealthIssue>) {
-    let sys = &call.state.system;
+fn proxies(state: &State, issues: &mut Vec<HealthIssue>) {
+    let sys = &state.system;
     let all = sys.proxies.lock().expect("proxies lock").clone();
     let shared = &sys.global_proxy;
     // A FlareSolverr as its calls and tests found it (PX-b3, D-224).
@@ -243,8 +250,7 @@ fn proxies(call: &Call, issues: &mut Vec<HealthIssue>) {
 
 /// The apps not disabled that are failing (none when the store has stopped: that is an issue of
 /// its own).
-async fn apps(call: &Call, issues: &mut Vec<HealthIssue>) {
-    let state = &call.state;
+async fn apps(state: &State, issues: &mut Vec<HealthIssue>) {
     let Some(store) = state.system.store.as_ref().filter(|s| s.running()) else { return };
     let Ok(all) = store.call(|c| crate::store::apps::apps(c)).await else { return };
     let all: Vec<_> = all.into_iter().filter(|a| a.level != crate::sync::Level::Disabled).collect();

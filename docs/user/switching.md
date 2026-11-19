@@ -74,8 +74,10 @@ reach it by a container name, give dredgr's container that name.
 
 The report lists each of these that your Prowlarr held:
 
-- Download clients and notifications: dredgr hands grabs to the apps only and has no
-  notifications.
+- Download clients: dredgr hands grabs to the apps only.
+- Notifications: dredgr sends health events to webhooks in Prowlarr's shape; add yours again
+  ([configuration.md](configuration.md), Webhooks). Grab and update events and the other kinds
+  of notification are not sent.
 - The web interface's sign-in (users, authentication method, trusted networks): dredgr's API
   takes the API key.
 - HTTPS served by Prowlarr itself: dredgr serves HTTP; put a reverse proxy in front for HTTPS

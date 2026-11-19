@@ -73,6 +73,13 @@ Every path below is under `/dredgr/v1`, after the URL base when one is set (with
   - [`GET /stats`](#get-stats): The history summed by indexer and by app.
 - [Import](#routes-import)
   - [`POST /import`](#post-import): Make dredgr what a Prowlarr backup holds.
+- [Webhooks](#routes-webhooks)
+  - [`GET /webhooks`](#get-webhooks): The webhooks dredgr sends its health events to.
+  - [`POST /webhooks`](#post-webhooks): Add a webhook.
+  - [`GET /webhooks/{id}`](#get-webhooksid): One webhook.
+  - [`PUT /webhooks/{id}`](#put-webhooksid): Change a webhook.
+  - [`DELETE /webhooks/{id}`](#delete-webhooksid): Delete a webhook.
+  - [`POST /webhooks/{id}/test`](#post-webhooksidtest): Test a webhook now.
 - [Types](#types)
 
 ## Routes: system
@@ -1038,6 +1045,123 @@ Answers:
 - `503`: dredgr's store has stopped: nothing can be changed ([Problem](#problem) as `application/problem+json`)
 - other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
 
+## Routes: webhooks
+
+### GET /webhooks
+
+**The webhooks dredgr sends its health events to.**
+
+Every webhook, by id. Their passwords are never shown.
+
+Answers:
+
+- `200`: Success (array of [Webhook](#webhook) as `application/json`)
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `503`: dredgr's store has stopped ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
+### POST /webhooks
+
+**Add a webhook.**
+
+Saves a new webhook; its id is given by dredgr and never given again. It is sent a `Test` event first and not saved when that fails (no answer of 2xx; the detail says why), unless `forceSave` is true. When no other webhook wanted health events, the issues standing are sent to it at the next look (every 15 seconds, after the first 15 minutes of a start).
+
+Parameters:
+
+- `forceSave` (query, boolean): Save the webhook even when its test fails. Left out: false.
+
+Body (`application/json`): [WebhookInput](#webhookinput)
+
+Answers:
+
+- `201`: Created ([Webhook](#webhook) as `application/json`)
+- `400`: The body is not a webhook, a value is not one it takes, or its test failed; the detail names it ([Problem](#problem) as `application/problem+json`)
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `409`: Another webhook has this name ([Problem](#problem) as `application/problem+json`)
+- `413`: The body is too large ([Problem](#problem) as `application/problem+json`)
+- `415`: The body is not sent as JSON ([Problem](#problem) as `application/problem+json`)
+- `503`: dredgr's store has stopped: nothing can be changed ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
+### GET /webhooks/{id}
+
+**One webhook.**
+
+The webhook `id`. Its password is never shown.
+
+Parameters:
+
+- `id` (path, integer, required): The webhook's id.
+
+Answers:
+
+- `200`: Success ([Webhook](#webhook) as `application/json`)
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `404`: No webhook has this id ([Problem](#problem) as `application/problem+json`)
+- `503`: dredgr's store has stopped ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
+### PUT /webhooks/{id}
+
+**Change a webhook.**
+
+Saves the webhook as the body gives it: values left out take their default, except the password, which is kept unless given. It is sent a `Test` event first and not saved when that fails, unless `forceSave` is true.
+
+Parameters:
+
+- `id` (path, integer, required): The webhook's id.
+- `forceSave` (query, boolean): Save the webhook even when its test fails. Left out: false.
+
+Body (`application/json`): [WebhookInput](#webhookinput)
+
+Answers:
+
+- `200`: Success ([Webhook](#webhook) as `application/json`)
+- `400`: The body is not a webhook, a value is not one it takes, or its test failed; the detail names it ([Problem](#problem) as `application/problem+json`)
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `404`: No webhook has this id ([Problem](#problem) as `application/problem+json`)
+- `409`: Another webhook has this name ([Problem](#problem) as `application/problem+json`)
+- `413`: The body is too large ([Problem](#problem) as `application/problem+json`)
+- `415`: The body is not sent as JSON ([Problem](#problem) as `application/problem+json`)
+- `503`: dredgr's store has stopped: nothing can be changed ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
+### DELETE /webhooks/{id}
+
+**Delete a webhook.**
+
+Forgets the webhook; its id is never given again.
+
+Parameters:
+
+- `id` (path, integer, required): The webhook's id.
+
+Answers:
+
+- `204`: Done; nothing to send.
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `404`: No webhook has this id ([Problem](#problem) as `application/problem+json`)
+- `503`: dredgr's store has stopped: nothing can be changed ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
+### POST /webhooks/{id}/test
+
+**Test a webhook now.**
+
+Sends the webhook a `Test` event (`{"applicationUrl": "", "eventType": "Test", "instanceName": "dredgr"}`), as Prowlarr's test does; the answer says whether the receiver took it, also when it did not (200 all the same).
+
+Parameters:
+
+- `id` (path, integer, required): The webhook's id.
+
+Answers:
+
+- `200`: Success ([WebhookTest](#webhooktest) as `application/json`)
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `404`: No webhook has this id ([Problem](#problem) as `application/problem+json`)
+- `503`: dredgr's store has stopped ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
 ## Types
 
 ### App
@@ -1978,4 +2102,46 @@ How far a definition file is verified, on dredgr's coverage ladder; each level i
 - `prowlarrOnly`: A native tracker: its requests, logins, answers, errors and grabs equal Prowlarr's in a model of the site made from Prowlarr's own code for it; never checked against the site itself (no account), so both may misread it alike.
 
 Type: string, one of `L0`, `L1`, `L2`, `L3`, `prowlarrOnly`
+
+### Webhook
+
+Where dredgr sends its health events: a JSON body in the shape of Prowlarr's Webhook notification, so a receiver made for Prowlarr's keeps working. `eventType` `Health` when a health check (`/health/checks`) starts finding an issue, `HealthRestored` when it stops (with the last issue it found), `Test` from a test; nothing while an issue stands, even when its message or level changes; nothing in the first 15 minutes after a start, then every issue standing. Each event is sent once; a failure is in dredgr's log.
+
+- `id` (integer, always present): The webhook's id, given by dredgr and never given again.
+- `includeHealthWarnings` (boolean, always present): Warnings too, not only errors (notices are never sent).
+- `method` ([WebhookMethod](#webhookmethod), always present)
+- `name` (string, always present)
+- `onHealthIssue` (boolean, always present): Sent `Health` events: errors, and warnings when `includeHealthWarnings`.
+- `onHealthRestored` (boolean, always present): Sent `HealthRestored` events, under the same rule for their level.
+- `url` (string, always present): Where it is sent, as it is (`http://` or `https://`).
+- `username` (string, always present): The user name of its Basic authentication; empty for none. The password is never shown.
+
+### WebhookInput
+
+A webhook as it should be: a new one, or every value of one to change (what is left out takes its default), except the password, which is kept unless given.
+
+- `includeHealthWarnings` (boolean or null): Left out: false (Prowlarr's).
+- `method` ([WebhookMethod](#webhookmethod) or null): Left out: `POST`.
+- `name` (string, always present): What to call it; no other webhook may have the same name (letter case aside).
+- `onHealthIssue` (boolean or null): Left out: true.
+- `onHealthRestored` (boolean or null): Left out: true.
+- `password` (string or null): Left out or null: the one the webhook has (none for a new one).
+- `url` (string, always present): Where to send it: `http://` or `https://`, its path and query as the receiver wants them.
+- `username` (string or null): Basic authentication, sent when the user name or the password is not blank. Left out: none.
+
+### WebhookMethod
+
+The HTTP method a webhook is sent with.
+
+- `POST`
+- `PUT`
+
+Type: string, one of `POST`, `PUT`
+
+### WebhookTest
+
+What a test of a webhook found.
+
+- `ok` (boolean, always present): Whether the receiver took the test's event (an answer of 2xx).
+- `reason` (string or null, always present): Why not, when it did not; null when it did.
 

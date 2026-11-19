@@ -490,7 +490,7 @@ impl From<Option<Global>> for Shared {
 }
 
 /// Standard base64 with padding (Basic credentials).
-fn base64(data: &[u8]) -> String {
+pub(crate) fn base64(data: &[u8]) -> String {
     let mut out = crate::links::base64url(data).replace('-', "+").replace('_', "/");
     while !out.len().is_multiple_of(4) {
         out.push('=');
