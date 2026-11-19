@@ -407,7 +407,7 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
             changes.push(format!("Prowlarr sent its grabs to download client {}; dredgr answers the apps' grabs only", ix.download_client_id));
         }
         let taken = |n: &str| indexers.iter().any(|c: &IndexerConfig| c.name.trim().to_lowercase() == n.to_lowercase());
-        match crate::native::indexers::configure(&input, None, summary.as_deref(), taken) {
+        match crate::native::indexers::configure(&input, None, summary.as_deref(), &taken) {
             Ok(mut cfg) => {
                 cfg.id = ix.id;
                 indexers.push(cfg);
@@ -464,7 +464,7 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
             note(subject, Outcome::NotImported, "another app has its name".into());
             continue;
         }
-        match crate::native::apps::configure(input, None, || default_dredgr_url.clone()) {
+        match crate::native::apps::configure(input, None, &|| default_dredgr_url.clone()) {
             Ok(mut app) => {
                 app.id = a.id;
                 apps.push(app);

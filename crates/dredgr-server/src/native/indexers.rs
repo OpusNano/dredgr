@@ -875,7 +875,8 @@ pub(crate) fn base_url_problem(url: &str) -> Option<&'static str> {
 /// definition's order, so their order in the request changes nothing (not the session's
 /// digest either, D-161). The importer (`crate::import::plan`) checks Prowlarr's indexers with it
 /// too.
-pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, summary: Option<&Summary>, taken: impl Fn(&str) -> bool) -> Result<IndexerConfig, Problem> {
+#[inline(never)]
+pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, summary: Option<&Summary>, taken: &dyn Fn(&str) -> bool) -> Result<IndexerConfig, Problem> {
     let name = input.name.trim();
     if name.is_empty() || name.chars().any(char::is_control) {
         return Err(bad("name: give the indexer a name, without control characters."));
@@ -1203,7 +1204,7 @@ async fn save(call: Call, input: IndexerInput, change: bool) -> Result<Indexer, 
     }
     // Looked up under the lock: the indexer as the last change left it.
     let old = if change { Some(changeable(&call)?) } else { None };
-    let configured = |old: Option<&Arc<crate::indexer::Indexer>>| configure(&input, old.map(|o| &o.cfg), summary.as_deref(), |n| name_taken(&call, old.map(|o| o.id), n));
+    let configured = |old: Option<&Arc<crate::indexer::Indexer>>| configure(&input, old.map(|o| &o.cfg), summary.as_deref(), &|n| name_taken(&call, old.map(|o| o.id), n));
     let mut cfg = configured(old.as_ref())?;
     if let Some(old) = old.as_ref().filter(|o| o.cfg == cfg) {
         // Nothing changes: the indexer keeps running as it is (compiled, its caps, connections).

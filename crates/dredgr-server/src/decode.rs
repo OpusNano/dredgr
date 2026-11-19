@@ -272,7 +272,10 @@ pub fn crc32(data: &[u8]) -> u32 {
 /// [`crc32`] continued: the CRC-32 of the bytes that gave `crc` followed by `data`
 /// (`crc32_update(0, d) == crc32(d)`), for data read in pieces.
 pub fn crc32_update(crc: u32, data: &[u8]) -> u32 {
+    // Elsewhere (arm64, D-307) the tables do it all.
+    #[cfg_attr(not(target_arch = "x86_64"), allow(unused_mut))]
     let mut c = !crc;
+    #[cfg_attr(not(target_arch = "x86_64"), allow(unused_mut))]
     let mut rest = data;
     #[cfg(target_arch = "x86_64")]
     if rest.len() >= 64 && std::arch::is_x86_feature_detected!("pclmulqdq") && std::arch::is_x86_feature_detected!("sse4.1") {

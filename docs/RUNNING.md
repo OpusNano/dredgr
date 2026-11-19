@@ -26,6 +26,20 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   status|stop|report`, `compare`, `login`, `corpus`, `defs`, `arr`, `entities`, `lines`.
   `cargo xtask <task>` (release, fat LTO) for the timed ones, which refuse any other build:
   `baseline`, `bench`, `ab`, `floor`, `floor-ab`, `decode`, `pgo`, `soak run|start`, `arr bench`.
+- **Other systems** (D-305, D-307): x86_64 musl (`musl-gcc`), arm64 glibc
+  (`gcc-aarch64-linux-gnu`) and arm64 musl (zig as the C compiler, `tools/cc-aarch64-musl`); the
+  Rust targets are installed, linkers and runners in `.cargo/config.toml`, arm64 run by
+  `qemu-aarch64` (`qemu-user`). Tests: `cargo nextest run --workspace --exclude xtask --lib
+  --bins --tests --target aarch64-unknown-linux-gnu` (or `-musl`; ~5 min under qemu; xtask and
+  the profiling examples are x86_64 tools). Under qemu one test fails,
+  `transport::tests::the_learned_limit_cuts_a_hung_answer`: the first loopback answer takes ~44
+  ms (code translated on first run), so the learned limit exceeds the test's 250 ms floor;
+  everything else passes. Packages: `cargo xt
+  package aarch64-unknown-linux-gnu|-musl` (clean tree; plain release build, not PGO) or `cargo
+  xt package <binary>`; `SHA256SUMS` lists every system's archives of the same commit.
+- **Disk**: `target/debug/incremental` grows by a session's worth of stale folders (31 GB on
+  2026-11-19, the disk at 98%); `find target/debug/incremental -mindepth 1 -maxdepth 1 -type d
+  -mmin +1440 -exec rm -rf {} +` frees what no build touched for a day (D-307).
 - **End-to-end checks in the rig use the debug server** unless timing matters:
   `DREDGR_BIN=$PWD/target/debug/dredgr` (after `cargo build -p dredgr-server`). The mock is always
   `target/release/dredgr-mock`: `cargo build --release -p dredgr-mock` after a mock change.
