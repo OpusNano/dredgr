@@ -110,20 +110,82 @@ out (drop the `EnvironmentFile=` line).
 
 ## In a container
 
-dredgr needs no config file in a container: the variables give everything. Mount the data
-directory and give the address and key:
+No image is published yet; building one takes a few lines. Put this `Dockerfile` next to the
+unpacked program (`dredgr-*/dredgr` from the release, for the machine's system):
 
-```sh
-docker run -d --name dredgr \
-  -v /srv/dredgr:/data \
-  -e DREDGR_DATA_DIR=/data -e DREDGR_LISTEN=0.0.0.0:9696 -e DREDGR_API_KEY=<your key> \
-  -p 9696:9696 \
-  <an image with glibc 2.34 or newer, e.g. debian:12-slim, with dredgr copied in>
+```dockerfile
+FROM debian:12-slim
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates tzdata \
+ && rm -rf /var/lib/apt/lists/* \
+ && useradd --system --uid 9696 --user-group --home-dir /data --no-create-home dredgr \
+ && install -d -o dredgr -g dredgr /data
+COPY dredgr /usr/local/bin/dredgr
+USER dredgr
+ENV DREDGR_DATA_DIR=/data DREDGR_LISTEN=0.0.0.0:9696
+VOLUME /data
+EXPOSE 9696
+ENTRYPOINT ["/usr/local/bin/dredgr"]
 ```
 
-The image needs the system's CA certificates (`ca-certificates` on Debian) to reach sites over
-HTTPS, and a time zone (`/etc/localtime`, or `TZ=Europe/Amsterdam`) when sites show dates in
-local time.
+```sh
+docker build -t dredgr .
+sudo install -d -o 9696 -g 9696 /srv/dredgr
+docker run -d --name dredgr --restart unless-stopped \
+  -v /srv/dredgr:/data -p 9696:9696 \
+  -e DREDGR_API_KEY=<your key> -e TZ=Europe/Amsterdam \
+  dredgr
+```
+
+Or with Compose, next to Sonarr and Radarr (they reach it at `http://dredgr:9696`):
+
+```yaml
+services:
+  dredgr:
+    build: .
+    restart: unless-stopped
+    volumes:
+      - /srv/dredgr:/data
+    ports:
+      - "9696:9696"
+    environment:
+      - DREDGR_API_KEY=<your key>
+      - TZ=Europe/Amsterdam
+```
+
+dredgr needs no config file in a container: the variables give everything
+([configuration.md](configuration.md)). The data directory on the host must belong to the user
+the container runs as (9696 above), since dredgr writes its store, key and log there.
+
+Moving from Prowlarr ([switching.md](switching.md)): before dredgr's first start, copy the
+backup into that directory and import it with
+
+```sh
+docker run --rm -v /srv/dredgr:/data dredgr import /data/<backup>.zip
+```
+
+then leave `DREDGR_API_KEY` out of `docker run` and the Compose file: the key comes from the
+backup, and the apps already hold it (a key given at start wins over the imported one).
+
+`docker stop` stops it cleanly: dredgr is the container's first process and saves what it
+holds on SIGTERM, as outside a container. Keep `ENTRYPOINT` in the list form above: in the
+shell form a shell is the first process, does not pass SIGTERM on, and Docker kills dredgr after
+10 s.
+
+Any other image works if it has:
+
+- glibc 2.34 or newer with `libgcc_s.so.1` (the program needs `libc`, `libm` and `libgcc_s`):
+  Debian 12, Ubuntu 22.04 and newer, or a "distroless" image with the C libraries;
+- the CA certificates, at one of the usual places (`/etc/ssl/certs/ca-certificates.crt` on
+  Debian, `/etc/pki/tls/certs/ca-bundle.crt` on RHEL) or wherever `SSL_CERT_FILE` points;
+  without them no indexer is reached over HTTPS, and adding one says so;
+- the zone files (`/usr/share/zoneinfo`, `tzdata`) for `TZ`; without `TZ` or `/etc/localtime`
+  dredgr uses UTC and says so at start. Set the zone the machine is in when sites show dates in
+  local time;
+- `/etc/hosts` and `/etc/resolv.conf`, which Docker provides.
+
+dredgr needs nothing else from the image: no shell, no `/dev` or `/proc` files, no other
+program.
 
 ## What is in the data directory
 

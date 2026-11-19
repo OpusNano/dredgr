@@ -268,10 +268,38 @@ fn write_private(path: &std::path::Path, data: &[u8]) -> std::io::Result<()> {
     std::fs::write(path, data)
 }
 
-/// Random bytes from the operating system.
+/// Random bytes from the operating system: the `getrandom` system call, which needs no device
+/// file (a bare container or chroot may have no `/dev`), `/dev/urandom` only on a kernel without
+/// it (before 3.17).
+#[cfg(target_os = "linux")]
 pub fn random_bytes(buf: &mut [u8]) -> std::io::Result<()> {
+    let mut filled = 0;
+    while filled < buf.len() {
+        let rest = &mut buf[filled..];
+        // SAFETY: the pointer and length are those of `rest`, which the call writes at most.
+        let n = unsafe { libc::getrandom(rest.as_mut_ptr().cast(), rest.len(), 0) };
+        if n >= 0 {
+            filled += n as usize;
+            continue;
+        }
+        let e = std::io::Error::last_os_error();
+        match e.raw_os_error() {
+            Some(libc::EINTR) => {}
+            Some(libc::ENOSYS) => return urandom(rest),
+            _ => return Err(std::io::Error::other(format!("the system's random source: {e}"))),
+        }
+    }
+    Ok(())
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn random_bytes(buf: &mut [u8]) -> std::io::Result<()> {
+    urandom(buf)
+}
+
+fn urandom(buf: &mut [u8]) -> std::io::Result<()> {
     use std::io::Read as _;
-    std::fs::File::open("/dev/urandom")?.read_exact(buf)
+    std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(buf)).map_err(|e| std::io::Error::other(format!("/dev/urandom: {e}")))
 }
 
 const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
@@ -338,6 +366,24 @@ pub fn base64url_decode(text: &str) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_key_is_random_made_once_and_kept() {
+        let (mut a, mut b) = ([0u8; 4096], [0u8; 4096]);
+        random_bytes(&mut a).expect("random");
+        random_bytes(&mut b).expect("random");
+        assert_ne!(a, b);
+        assert!(a.chunks(32).chain(b.chunks(32)).all(|c| c != [0; 32]), "every part of the buffer filled");
+        let d = std::env::temp_dir().join(format!("dredgr-links-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let path = d.join("data").join("link.key");
+        let made = LinkKey::load_or_create(&path).expect("made");
+        assert_eq!(std::fs::read(&path).expect("written"), made.0);
+        assert_eq!(LinkKey::load_or_create(&path).expect("read").0, made.0);
+        #[cfg(unix)]
+        assert_eq!(std::os::unix::fs::PermissionsExt::mode(&std::fs::metadata(&path).expect("file").permissions()) & 0o777, 0o600);
+        std::fs::remove_dir_all(&d).expect("cleaned up");
+    }
 
     #[test]
     fn tokens_are_deterministic_bound_and_tamper_evident() {

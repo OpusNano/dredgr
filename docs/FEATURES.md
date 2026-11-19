@@ -5,7 +5,9 @@ dredgr is an indexer manager and nothing else, and speed and correctness come fi
 of each product decision is recorded at the bottom. **2026-11-16 (owner, D-158): v1 is this whole
 V1 list, nothing moved to V1.x, built in the order of "Next" in `docs/PROGRESS.md`; Readarr moved
 to Later (D-158 (5)). The GUI and every "With the GUI" item come after v1 and are not built,
-designed or started until the owner has discussed them (owner, 2026-11-16, D-158 (10)).** The inventory of what Prowlarr does comes from
+designed or started until the owner has discussed them (owner, 2026-11-16, D-158 (10)).**
+**2026-11-19 (D-309): v1 is tagged** (`v1` on `9a501f40`: the 6 h-soaked `c73b8edb` plus a
+`docs/PROGRESS.md` edit, no code between). Rows marked "after v1" (D-283 onwards) are later. The inventory of what Prowlarr does comes from
 `docs/research/prowlarr-surface.md`.
 
 Tiers: **V1** = in the first version. **V1.x** = soon after, design leaves room. **Later** = not
