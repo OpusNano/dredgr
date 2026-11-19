@@ -1402,9 +1402,10 @@ Which check found the issue.
 - `indexersLeavingRowsOut`: Indexers whose last search that worked left out rows of the site's answer that could not be read (a field that is not optional found nothing, a value that cannot be read), answering the rest; a page none of whose rows can be read fails the search instead. Often the definition (for a native tracker, dredgr's reader of the site's answer) no longer fits part of the site; dredgr's log names the row and why. Cleared by a search that reads every row; not kept across starts.
 - `appsFailingLong`: Apps failing for 6 hours or more: their last sync or test failed, and none has worked since.
 - `appsFailing`: Apps failing: their last sync or test failed, and none has worked since. While one is in back-off, the automatic syncs leave it alone; its `status` says why it failed.
+- `webhooksFailing`: Webhooks failing (D-294): the last sending of an event or test to each failed (no connection, no answer in time, an answer other than 2xx), and none has worked since; the events that failed are not sent again. An error when every webhook that wants events is failing. Not kept across starts.
 - `definitionsRefused`: Files in the definition folders that dredgr's loader refuses: not offered (`/definition-files` says why).
 
-Type: string, one of `storeStopped`, `indexerDefinitionUnusable`, `noIndexersEnabled`, `indexersFailingLong`, `indexersFailing`, `proxiesFailing`, `indexersVipExpired`, `indexersVipExpiring`, `indexersLeavingRowsOut`, `appsFailingLong`, `appsFailing`, `definitionsRefused`
+Type: string, one of `storeStopped`, `indexerDefinitionUnusable`, `noIndexersEnabled`, `indexersFailingLong`, `indexersFailing`, `proxiesFailing`, `indexersVipExpired`, `indexersVipExpiring`, `indexersLeavingRowsOut`, `appsFailingLong`, `appsFailing`, `webhooksFailing`, `definitionsRefused`
 
 ### HealthIssue
 
@@ -1417,6 +1418,7 @@ Something that keeps dredgr, an indexer or a definition from working.
 - `level` ([HealthLevel](#healthlevel), always present)
 - `message` (string, always present): What is wrong, in a sentence that names what it concerns.
 - `proxies` (array of integer, always present): The proxies it concerns, by id (`/proxies`; the global proxy has none); empty when it concerns none.
+- `webhooks` (array of integer, always present): The webhooks it concerns, by id (`/webhooks`); empty when it concerns none.
 
 ### HealthLevel
 
@@ -2106,7 +2108,7 @@ Type: string, one of `L0`, `L1`, `L2`, `L3`, `prowlarrOnly`
 
 ### Webhook
 
-Where dredgr sends its health events: a JSON body in the shape of Prowlarr's Webhook notification, so a receiver made for Prowlarr's keeps working. `eventType` `Health` when a health check (`/health/checks`) starts finding an issue, `HealthRestored` when it stops (with the last issue it found), `Test` from a test; nothing while an issue stands, even when its message or level changes; nothing in the first 15 minutes after a start, then every issue standing. Each event is sent once; a failure is in dredgr's log.
+Where dredgr sends its health events: a JSON body in the shape of Prowlarr's Webhook notification, so a receiver made for Prowlarr's keeps working. `eventType` `Health` when a health check (`/health/checks`) starts finding an issue, `HealthRestored` when it stops (with the last issue it found), `Test` from a test; nothing while an issue stands, even when its message or level changes; nothing in the first 15 minutes after a start, then every issue standing. Each event is sent once; a failure is in dredgr's log, and the webhook is named by the health check `webhooksFailing` until a sending or test to it works.
 
 - `id` (integer, always present): The webhook's id, given by dredgr and never given again.
 - `includeHealthWarnings` (boolean, always present): Warnings too, not only errors (notices are never sent).

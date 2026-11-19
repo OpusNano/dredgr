@@ -38,7 +38,7 @@ fn prowlarr_events_replayed() {
         o.insert("instanceName".into(), json!(INSTANCE));
         body
     };
-    let issue = |check: HealthCheck, level: HealthLevel, message: &str| HealthIssue { check, level, message: message.into(), indexers: Vec::new(), definitions: Vec::new(), apps: Vec::new(), proxies: Vec::new() };
+    let issue = |check: HealthCheck, level: HealthLevel, message: &str| HealthIssue { check, level, message: message.into(), indexers: Vec::new(), definitions: Vec::new(), apps: Vec::new(), proxies: Vec::new(), webhooks: Vec::new() };
 
     let mut seen = Seen::default();
     let mut grace = true;

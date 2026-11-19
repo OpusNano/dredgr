@@ -8,7 +8,8 @@
 //! when it stops, none while it keeps failing (a new message or level sends nothing); the
 //! restore carries the last issue seen; errors are sent to every webhook, warnings to those
 //! that include them, notices never; nothing in the first 15 minutes after a start, then every
-//! issue standing at once. Each is sent once; a failure is logged, not repeated.
+//! issue standing at once. Each is sent once; a failure is logged, not repeated, and the webhook
+//! is failing (the health check `webhooksFailing`, D-294) until a sending or test to it works.
 
 use std::time::Duration;
 
@@ -28,12 +29,31 @@ pub const EVERY: Duration = Duration::from_secs(15);
 /// How long one sending may take, the connection included.
 pub const SEND_LIMIT: Duration = Duration::from_secs(30);
 
-/// The issue each check last found, once the watch has begun (after the grace); and the
-/// webhooks as last read, used while the store cannot be read (its stop is an issue too).
+/// The issue each check last found, once the watch has begun (after the grace); the webhooks as
+/// last read, used while the store cannot be read (its stop is an issue too); and the webhooks
+/// failing, each with why.
 #[derive(Default)]
 pub struct Seen {
     issues: Option<Vec<(HealthCheck, HealthLevel, String)>>,
     hooks: Vec<Webhook>,
+    failing: Vec<(u32, String)>,
+}
+
+/// Note what a sending or test to webhook `id` came to: it is failing, with why, from a failure
+/// until one works (D-294; Prowlarr's `NotificationStatusCheck` names a webhook only while its
+/// back-off lasts, 1 minute after a first failure). Kept in memory: after a start nothing is
+/// known of a webhook until dredgr sends to it.
+pub fn record(state: &State, id: u32, outcome: &Result<(), String>) {
+    let mut seen = state.system.health_seen.lock().expect("health seen lock");
+    seen.failing.retain(|f| f.0 != id);
+    if let Err(why) = outcome {
+        seen.failing.push((id, why.clone()));
+    }
+}
+
+/// The webhooks failing, by id, each with why its last sending failed.
+pub fn failing(state: &State) -> Vec<(u32, String)> {
+    state.system.health_seen.lock().expect("health seen lock").failing.clone()
 }
 
 /// One event to send.
@@ -116,6 +136,7 @@ pub fn source(check: HealthCheck) -> &'static str {
         HealthCheck::ProxiesFailing => "IndexerProxyStatusCheck",
         HealthCheck::AppsFailing => "ApplicationStatusCheck",
         HealthCheck::AppsFailingLong => "ApplicationLongTermStatusCheck",
+        HealthCheck::WebhooksFailing => "NotificationStatusCheck",
         HealthCheck::StoreStopped => "storeStopped",
         HealthCheck::IndexersLeavingRowsOut => "indexersLeavingRowsOut",
         HealthCheck::DefinitionsRefused => "definitionsRefused",
@@ -167,7 +188,9 @@ pub async fn tick(state: &State) {
         let body = e.body();
         for w in hooks.iter().filter(|w| e.wanted_by(w)) {
             let what = if e.restored { "end of health issue" } else { "health issue" };
-            match send(state, w, &body).await {
+            let outcome = send(state, w, &body).await;
+            record(state, w.id, &outcome);
+            match outcome {
                 Ok(()) => crate::log!(Info, "webhook {} ({}): {what} sent: {}", w.id, w.name, e.message),
                 Err(why) => crate::log!(Warn, "webhook {} ({}): {what} not sent: {why}", w.id, w.name),
             }

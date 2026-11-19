@@ -23,7 +23,9 @@ api_object! {
     /// a health check (`/health/checks`) starts finding an issue, `HealthRestored` when it stops
     /// (with the last issue it found), `Test` from a test; nothing while an issue stands, even
     /// when its message or level changes; nothing in the first 15 minutes after a start, then
-    /// every issue standing. Each event is sent once; a failure is in dredgr's log.
+    /// every issue standing. Each event is sent once; a failure is in dredgr's log, and the
+    /// webhook is named by the health check `webhooksFailing` until a sending or test to it
+    /// works.
     pub struct Webhook {
         /// The webhook's id, given by dredgr and never given again.
         pub id: u32,
@@ -227,7 +229,12 @@ async fn save(call: Call, input: WebhookInput, change: bool) -> Result<Webhook, 
         return Err(bad(format!("The webhook's test failed, so it was not saved: {why}. Correct it, or send the request again with ?forceSave=true to save it as it is.")));
     }
     let id = w.id;
+    // Sent somewhere else now, untested: what was seen of the old target is not the new one's.
+    let elsewhere = was.as_ref().is_some_and(|c| (&c.url, c.put, &c.username, &c.password) != (&w.url, w.put, &w.username, &w.password));
     let saved = run(&call, Op::Save(w, change)).await?.pop().ok_or_else(|| missing(id))?;
+    if change && (!force || elsewhere) {
+        crate::webhook::record(&call.state, saved.id, &Ok(()));
+    }
     crate::log!(Info, "webhook {} ({}) {} through the API", saved.id, saved.name, if change { "changed" } else { "added" });
     Ok(shown(saved))
 }
@@ -235,6 +242,7 @@ async fn save(call: Call, input: WebhookInput, change: bool) -> Result<Webhook, 
 pub(super) async fn delete_webhook(call: Call) -> Result<NoContent, Problem> {
     let id = id_of(&call)?;
     run(&call, Op::Delete(id)).await?.pop().ok_or_else(|| missing(id))?;
+    crate::webhook::record(&call.state, id, &Ok(()));
     crate::log!(Info, "webhook {id} deleted through the API");
     Ok(NoContent)
 }
@@ -242,6 +250,7 @@ pub(super) async fn delete_webhook(call: Call) -> Result<NoContent, Problem> {
 pub(super) async fn test_webhook(call: Call) -> Result<WebhookTest, Problem> {
     let w = current(&call).await?;
     let outcome = crate::webhook::send(&call.state, &w, &crate::webhook::test_body()).await;
+    crate::webhook::record(&call.state, w.id, &outcome);
     crate::log!(Info, "webhook {} ({}) tested through the API: {}", w.id, w.name, if outcome.is_ok() { "works" } else { "does not work" });
     Ok(WebhookTest { ok: outcome.is_ok(), reason: outcome.err() })
 }

@@ -1940,11 +1940,11 @@ mod tests {
         assert_eq!(
             got,
             json!([
-                { "check": "storeStopped", "level": "error", "message": "The store has stopped: changes are not saved. dredgr's log says why; restart dredgr.", "indexers": [], "definitions": [], "apps": [], "proxies": [] },
-                { "check": "indexerDefinitionUnusable", "level": "error", "message": "Indexers that cannot search, their definition file missing or refused: gone.", "indexers": [9], "definitions": [], "apps": [], "proxies": [] },
-                { "check": "indexersFailingLong", "level": "error", "message": "Indexers failing for 6 hours or more: probe.", "indexers": [2], "definitions": [], "apps": [], "proxies": [] },
-                { "check": "indexersFailing", "level": "warning", "message": "Indexers failing: tz.", "indexers": [7], "definitions": [], "apps": [], "proxies": [] },
-                { "check": "definitionsRefused", "level": "notice", "message": "Definition files dredgr's loader refuses, so they are not offered: broken.", "indexers": [], "definitions": ["broken"], "apps": [], "proxies": [] },
+                { "check": "storeStopped", "level": "error", "message": "The store has stopped: changes are not saved. dredgr's log says why; restart dredgr.", "indexers": [], "definitions": [], "apps": [], "proxies": [], "webhooks": [] },
+                { "check": "indexerDefinitionUnusable", "level": "error", "message": "Indexers that cannot search, their definition file missing or refused: gone.", "indexers": [9], "definitions": [], "apps": [], "proxies": [], "webhooks": [] },
+                { "check": "indexersFailingLong", "level": "error", "message": "Indexers failing for 6 hours or more: probe.", "indexers": [2], "definitions": [], "apps": [], "proxies": [], "webhooks": [] },
+                { "check": "indexersFailing", "level": "warning", "message": "Indexers failing: tz.", "indexers": [7], "definitions": [], "apps": [], "proxies": [], "webhooks": [] },
+                { "check": "definitionsRefused", "level": "notice", "message": "Definition files dredgr's loader refuses, so they are not offered: broken.", "indexers": [], "definitions": ["broken"], "apps": [], "proxies": [], "webhooks": [] },
             ])
         );
         // A site that answers again is no longer failing.
@@ -1957,7 +1957,7 @@ mod tests {
         for id in [1, 2, 7] {
             s.indexer(id).expect("indexer").record(&Err(crate::indexer::Failure { message: "refused".into(), upstream_429: None, unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false }), crate::indexer::UnixMs::from_s(now));
         }
-        assert_eq!(checks(s).await, json!([{ "check": "indexersFailing", "level": "error", "message": "Indexers failing: login, probe, tz; no indexer works.", "indexers": [1, 2, 7], "definitions": [], "apps": [], "proxies": [] }]));
+        assert_eq!(checks(s).await, json!([{ "check": "indexersFailing", "level": "error", "message": "Indexers failing: login, probe, tz; no indexer works.", "indexers": [1, 2, 7], "definitions": [], "apps": [], "proxies": [], "webhooks": [] }]));
 
         // A failing indexer switched off is left out (D-184): the others' failures are what
         // the searches meet, and every one of those failing is still an error.
@@ -1975,13 +1975,13 @@ mod tests {
         };
         let s = state_with("", catalogue(), off(&[1]));
         failing(&s, &[1, 2]);
-        assert_eq!(checks(Arc::clone(&s)).await, json!([{ "check": "indexersFailing", "level": "warning", "message": "Indexers failing: probe.", "indexers": [2], "definitions": [], "apps": [], "proxies": [] }]));
+        assert_eq!(checks(Arc::clone(&s)).await, json!([{ "check": "indexersFailing", "level": "warning", "message": "Indexers failing: probe.", "indexers": [2], "definitions": [], "apps": [], "proxies": [], "webhooks": [] }]));
         failing(&s, &[7]);
-        assert_eq!(checks(s).await, json!([{ "check": "indexersFailing", "level": "error", "message": "Indexers failing: probe, tz; no indexer works.", "indexers": [2, 7], "definitions": [], "apps": [], "proxies": [] }]));
+        assert_eq!(checks(s).await, json!([{ "check": "indexersFailing", "level": "error", "message": "Indexers failing: probe, tz; no indexer works.", "indexers": [2, 7], "definitions": [], "apps": [], "proxies": [], "webhooks": [] }]));
         // Every indexer switched off: Prowlarr's "No indexers enabled" error, failures or not.
         let s = state_with("", catalogue(), off(&[1, 2, 7]));
         failing(&s, &[2]);
-        assert_eq!(checks(s).await, json!([{ "check": "noIndexersEnabled", "level": "error", "message": "No indexer is enabled: searches find nothing.", "indexers": [], "definitions": [], "apps": [], "proxies": [] }]));
+        assert_eq!(checks(s).await, json!([{ "check": "noIndexersEnabled", "level": "error", "message": "No indexer is enabled: searches find nothing.", "indexers": [], "definitions": [], "apps": [], "proxies": [], "webhooks": [] }]));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -2098,8 +2098,8 @@ mod tests {
         assert_eq!(
             got,
             json!([
-                { "check": "indexersVipExpired", "level": "error", "message": "Indexers whose VIP has expired: login (2027-03-01).", "indexers": [1], "definitions": [], "apps": [], "proxies": [] },
-                { "check": "indexersVipExpiring", "level": "warning", "message": "Indexers whose VIP expires within a week: probe (2027-03-08).", "indexers": [2], "definitions": [], "apps": [], "proxies": [] },
+                { "check": "indexersVipExpired", "level": "error", "message": "Indexers whose VIP has expired: login (2027-03-01).", "indexers": [1], "definitions": [], "apps": [], "proxies": [], "webhooks": [] },
+                { "check": "indexersVipExpiring", "level": "warning", "message": "Indexers whose VIP expires within a week: probe (2027-03-08).", "indexers": [2], "definitions": [], "apps": [], "proxies": [], "webhooks": [] },
             ])
         );
         // The last minute before: the first is expiring, the second not yet.
@@ -2193,6 +2193,12 @@ mod tests {
         }
         let tested = send_json(s, "POST", "/dredgr/v1/webhooks/3/test", json!(null)).await;
         assert_eq!((tested.body["ok"].clone(), tested.body["reason"].as_str().is_some_and(|r| r.contains("500"))), (json!(false), true), "{}", tested.body);
+        // D-294: failing from that test on; the others work, so a warning.
+        let checks = || async { ask(s, "GET", "/dredgr/v1/health/checks", Some("k/y+1")).await.body };
+        let failing = json!({ "check": "webhooksFailing", "level": "warning", "message": "Webhooks failing: down (the webhook answered 500); the events that failed are not sent again.", "indexers": [], "definitions": [], "apps": [], "proxies": [], "webhooks": [3] });
+        let got = checks().await;
+        assert_valid(&doc, &doc["paths"]["/health/checks"]["get"]["responses"]["200"]["content"]["application/json"]["schema"], &got, "webhooks failing");
+        assert_eq!(got, json!([failing.clone()]));
         // A change keeps the password unless given.
         let changed = send_json(s, "PUT", "/dredgr/v1/webhooks/2", json!({ "name": "errors", "url": url("/err"), "method": "PUT", "username": "hookuser" })).await;
         assert_eq!(changed.status, StatusCode::OK, "{}", changed.body);
@@ -2211,7 +2217,8 @@ mod tests {
         crate::webhook::tick(s).await;
         let soon = format!("Indexers whose VIP expires within a week: vip ({}).", day(started + 3 * 86_400));
         let warning = json!({ "applicationUrl": "", "eventType": "Health", "instanceName": "dredgr", "level": "warning", "message": soon, "type": "IndexerVIPCheck" });
-        assert_eq!(take().into_iter().map(|r| (r.1, r.3)).collect::<Vec<_>>(), [("/all?k=1".to_string(), warning.clone())]);
+        let hook_warning = json!({ "applicationUrl": "", "eventType": "Health", "instanceName": "dredgr", "level": "warning", "message": failing["message"], "type": "NotificationStatusCheck" });
+        assert_eq!(take().into_iter().map(|r| (r.1, r.3)).collect::<Vec<_>>(), [("/all?k=1".to_string(), warning.clone()), ("/all?k=1".to_string(), hook_warning)]);
         crate::webhook::tick(s).await;
         assert!(take().is_empty(), "nothing while it stands");
         // Expired: the error to every webhook, the warning's end to the one taking warnings.
@@ -2241,6 +2248,24 @@ mod tests {
         assert_eq!(ask(s, "DELETE", "/dredgr/v1/webhooks/2", Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
         assert_eq!(ask(s, "DELETE", "/dredgr/v1/webhooks/2", Some("k/y+1")).await.status, StatusCode::NOT_FOUND);
         assert_eq!(ask(s, "GET", "/dredgr/v1/webhooks", Some("k/y+1")).await.body.as_array().map(|a| a.iter().map(|w| w["id"].clone()).collect::<Vec<_>>()), Some(vec![json!(1), json!(3)]));
+        // D-294: the only webhook wanting events is failing: an error. A change sending it to
+        // the same place untested keeps it failing; one tested that works ends it.
+        let mut every = failing.clone();
+        every["level"] = json!("error");
+        every["message"] = json!("Webhooks failing: down (the webhook answered 500); no webhook receives dredgr's events.");
+        assert_eq!(checks().await, json!([every.clone()]));
+        assert_eq!(send_json(s, "PUT", "/dredgr/v1/webhooks/3?forceSave=true", json!({ "name": "down2", "url": url("/down") })).await.status, StatusCode::OK);
+        every["message"] = json!("Webhooks failing: down2 (the webhook answered 500); no webhook receives dredgr's events.");
+        assert_eq!(checks().await, json!([every]));
+        assert_eq!(send_json(s, "PUT", "/dredgr/v1/webhooks/3", json!({ "name": "down2", "url": url("/up") })).await.status, StatusCode::OK);
+        assert_eq!(checks().await, json!([]));
+        // Failing again, then deleted: nothing left to name.
+        assert_eq!(send_json(s, "PUT", "/dredgr/v1/webhooks/3?forceSave=true", json!({ "name": "down2", "url": url("/down") })).await.status, StatusCode::OK);
+        assert_eq!(checks().await, json!([]), "sent elsewhere untested: nothing known yet");
+        crate::webhook::record(s, 3, &Err("the webhook answered 500".into()));
+        assert_eq!(checks().await.as_array().map(Vec::len), Some(1));
+        assert_eq!(ask(s, "DELETE", "/dredgr/v1/webhooks/3", Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
+        assert_eq!(checks().await, json!([]));
         fx.done().await;
     }
 
@@ -2269,7 +2294,7 @@ mod tests {
         seen.failed(&p(4, ""), 13, "cannot connect to the http proxy 127.0.0.3:4: refused".into());
         assert_eq!(
             checks().await,
-            json!([{ "check": "proxiesFailing", "level": "warning", "message": "Proxies failing: pdown (cannot connect to the http proxy 127.0.0.3:1: refused), pbadauth (the http proxy 127.0.0.3:2 refused the credentials (407)), the global proxy (cannot connect to the http proxy 127.0.0.3:4: refused).", "indexers": [], "definitions": [], "apps": [], "proxies": [3, 5] }])
+            json!([{ "check": "proxiesFailing", "level": "warning", "message": "Proxies failing: pdown (cannot connect to the http proxy 127.0.0.3:1: refused), pbadauth (the http proxy 127.0.0.3:2 refused the credentials (407)), the global proxy (cannot connect to the http proxy 127.0.0.3:4: refused).", "indexers": [], "definitions": [], "apps": [], "proxies": [3, 5], "webhooks": [] }])
         );
         // The global proxy changed: what was seen of the old one is not the new one's.
         seen.set(Some(Global { proxy: Arc::new(p(6, "")), bypass: Vec::new(), bypass_local: true }));

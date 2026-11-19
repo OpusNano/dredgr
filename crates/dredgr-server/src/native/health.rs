@@ -65,6 +65,11 @@ api_enum! {
         /// Apps failing: their last sync or test failed, and none has worked since. While one
         /// is in back-off, the automatic syncs leave it alone; its `status` says why it failed.
         AppsFailing = "appsFailing",
+        /// Webhooks failing (D-294): the last sending of an event or test to each failed (no
+        /// connection, no answer in time, an answer other than 2xx), and none has worked since;
+        /// the events that failed are not sent again. An error when every webhook that wants
+        /// events is failing. Not kept across starts.
+        WebhooksFailing = "webhooksFailing",
         /// Files in the definition folders that dredgr's loader refuses: not offered
         /// (`/definition-files` says why).
         DefinitionsRefused = "definitionsRefused",
@@ -99,11 +104,13 @@ api_object! {
         /// The proxies it concerns, by id (`/proxies`; the global proxy has none); empty when
         /// it concerns none.
         pub proxies: Vec<u32>,
+        /// The webhooks it concerns, by id (`/webhooks`); empty when it concerns none.
+        pub webhooks: Vec<u32>,
     }
 }
 
 fn issue(check: HealthCheck, level: HealthLevel, message: String, indexers: Vec<u32>, definitions: Vec<String>) -> HealthIssue {
-    HealthIssue { check, level, message, indexers, definitions, apps: Vec::new(), proxies: Vec::new() }
+    HealthIssue { check, level, message, indexers, definitions, apps: Vec::new(), proxies: Vec::new(), webhooks: Vec::new() }
 }
 
 fn app_issue(check: HealthCheck, level: HealthLevel, message: String, apps: &[(u32, String)]) -> HealthIssue {
@@ -178,6 +185,7 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
     vip(state, &all, &mut issues);
     proxies(state, &mut issues);
     apps(state, &mut issues).await;
+    webhooks(state, &mut issues).await;
     if !refused.is_empty() {
         let message = format!("Definition files dredgr's loader refuses, so they are not offered: {}.", refused.join(", "));
         issues.push(issue(HealthCheck::DefinitionsRefused, HealthLevel::Notice, message, Vec::new(), refused));
@@ -280,4 +288,27 @@ async fn apps(state: &State, issues: &mut Vec<HealthIssue>) {
         let (level, message) = if every { (HealthLevel::Error, format!("Apps failing: {}; dredgr reaches no app.", names(&failing))) } else { (HealthLevel::Warning, format!("Apps failing: {}.", names(&failing))) };
         issues.push(app_issue(HealthCheck::AppsFailing, level, message, &failing));
     }
+}
+
+/// The webhooks failing ([`crate::webhook::record`]), each named with why, by id; none when the
+/// store has stopped (an issue of its own). Prowlarr's levels (`NotificationStatusCheck`, read in
+/// D-294): an error when every webhook is failing, else a warning.
+async fn webhooks(state: &State, issues: &mut Vec<HealthIssue>) {
+    let failing = crate::webhook::failing(state);
+    if failing.is_empty() {
+        return;
+    }
+    let Some(store) = state.system.store.as_ref().filter(|s| s.running()) else { return };
+    let Ok(all) = store.call(|c| crate::store::webhooks::all(c)).await else { return };
+    let why = |id: u32| failing.iter().find(|f| f.0 == id).map(|f| f.1.as_str());
+    let hit: Vec<(u32, String)> = all.iter().filter_map(|w| Some((w.id, format!("{} ({})", w.name, why(w.id)?)))).collect();
+    if hit.is_empty() {
+        return;
+    }
+    // Every webhook dredgr sends events to failing: none receives them.
+    let mut wanting = all.iter().filter(|w| w.on_health_issue || w.on_health_restored).peekable();
+    let every = wanting.peek().is_some() && wanting.all(|w| why(w.id).is_some());
+    let (level, end) = if every { (HealthLevel::Error, "no webhook receives dredgr's events") } else { (HealthLevel::Warning, "the events that failed are not sent again") };
+    let message = format!("Webhooks failing: {}; {end}.", names(&hit));
+    issues.push(HealthIssue { webhooks: hit.iter().map(|h| h.0).collect(), ..issue(HealthCheck::WebhooksFailing, level, message, Vec::new(), Vec::new()) });
 }
