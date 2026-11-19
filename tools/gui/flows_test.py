@@ -28,6 +28,11 @@ G0f, U-7), in the `gui` namespace's Chromium against the `imported` scenario thr
   a screen by name, an indexer from another screen by its letters in order, nothing matching said;
   a click runs an option; an indexer disabled, a filter, the details closed, every row ticked and
   the ticked rows' actions offered; Ctrl-K does nothing over another dialog.
+- Import from Prowlarr (G3a, U-13): the empty Indexers list leads to it (Indexers stays the
+  current place); a file that is no .zip is refused in place with no request; a dropped .zip
+  dredgr cannot read shows its 400 as an alert; the backup chosen, its answer held while the
+  user leaves and comes back (still busy), a note at its end leads to the report (counts, notes), kept over a reload and linked from the picker; then the list holds the indexers, the
+  picker says so before a file is chosen, and a second import is refused with dredgr's 409.
 
     tools/gui/shots.sh flows      # (check.sh) or, in the namespace:
     RIG_NS=gui rig/in.sh ~/tools/pw/bin/python -I tools/gui/flows_test.py
@@ -680,6 +685,68 @@ class Flows(unittest.TestCase):
         p.wait_for_selector("dialog[open]")
         p.keyboard.press("Control+k")
         self.assertEqual(p.locator(".palette[open]").count(), 0)
+        self.assertEqual(self.errors, [])
+
+    def test_import_from_prowlarr(self):
+        self.fresh()
+        fixture("up", "empty")
+        p = self.page()
+        posts = []
+        p.on("request", lambda r: posts.append(r.url) if r.method == "POST" else None)
+        p.goto(self.base + "#/")
+        p.click("#content .ix-none a:has-text('Import from Prowlarr')")
+        p.wait_for_selector("#content[data-state=ready] .drop")
+        self.assertTrue(p.url.endswith("#/import"))
+        self.assertEqual(p.get_attribute(".nav-link[aria-current=page]", "href"), "#/indexers")
+        # Not a zip: refused here, nothing sent.
+        p.set_input_files("#import-file", files=[{"name": "notes.txt", "mimeType": "text/plain", "buffer": b"hello"}])
+        p.wait_for_selector(".import-problem:has-text('is not a .zip file')")
+        self.assertEqual(posts, [])
+        self.assertEqual(p.get_attribute(".import-problem", "role"), "alert")
+        # Dropped (anywhere on the page): a .zip dredgr cannot read, its 400 shown.
+        dt = p.evaluate_handle("""() => { const d = new DataTransfer();
+            d.items.add(new File(["not a zip"], "prowlarr_backup.zip", {type: "application/zip"})); return d; }""")
+        p.dispatch_event(".import", "drop", {"dataTransfer": dt})
+        p.wait_for_selector(".import-problem:has-text('dredgr cannot read this backup')")
+        self.assertIn("could not be read", p.text_content(".problem-detail"))
+        self.assertEqual(len(posts), 1)
+        self.assertFalse(p.is_disabled(".drop button"))
+        # The backup, its answer held while the user goes elsewhere: the import goes on, a note
+        # says when it ends and leads to the report, kept.
+        held = []
+        p.route("**/dredgr/v1/import", lambda route: held.append(route))
+        p.set_input_files("#import-file", str(ROOT / "verify/golden/prowlarr-2.7.0.5723/import/backup.zip"))
+        p.wait_for_selector(".drop button[disabled]:has-text('Importing…')")
+        self.assertIn("backup.zip", p.text_content(".import-status"))
+        p.click(".nav-link[href='#/system']")
+        p.wait_for_selector(READY)
+        p.goto(self.base + "#/import")  # back while it runs: still busy, nothing sent twice
+        p.wait_for_selector(".drop button[disabled]")
+        p.click(".nav-link[href='#/system']")
+        p.wait_for_selector(READY)
+        while not held:
+            p.wait_for_timeout(20)
+        self.assertEqual(len(held), 1)
+        held[0].continue_()
+        p.click(".toast button:has-text('View the report')")
+        p.wait_for_selector(".import-report")
+        p.unroute("**/dredgr/v1/import")
+        self.assertTrue(p.url.endswith("#/import/report"))
+        self.assertEqual(p.text_content(".count-box:has(dt:text-is('Indexers')) dd"), "11")
+        self.assertEqual(p.locator(".note").count(), 9)
+        p.reload()
+        p.wait_for_selector(".import-report")
+        self.assertIn("backup.zip", p.text_content(".report-head"))
+        p.click(".report-actions a")
+        p.wait_for_selector(READY + " tbody tr")
+        self.assertEqual(p.locator("#content tbody tr").count(), 11)
+        # A second import: the picker links the last report; dredgr refuses, naming what it holds.
+        p.goto(self.base + "#/import")
+        p.wait_for_selector(".import-last a[href='#/import/report']")
+        self.assertIn("already has 11 indexers", p.text_content(".import-notice"))
+        p.set_input_files("#import-file", str(ROOT / "verify/golden/prowlarr-2.7.0.5723/import/backup.zip"))
+        p.wait_for_selector(".import-problem:has-text('dredgr is not empty')")
+        self.assertIn("1337x", p.text_content(".problem-detail"))
         self.assertEqual(self.errors, [])
 
 

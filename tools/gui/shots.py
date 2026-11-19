@@ -333,6 +333,8 @@ def run_steps(page, steps):
             page.wait_for_selector(v)
         elif k == "sleep":
             page.wait_for_timeout(v)
+        elif k == "upload":  # [file input selector, a file's path from the repo root]
+            page.set_input_files(v[0], str(ROOT / v[1]))
         else:
             raise ValueError(f"unknown step {k!r}")
 
@@ -664,10 +666,18 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
             for scenario in order:
                 clock = scenario_up(scenario, reuse) if fixture else None
                 r = Run(browser, base, url_base, out, openapi, clock)
+                dirty = False  # a `fresh` screen changed the data: the next screen brings it up again
                 for s in (s for s in screens if s["scenario"] == scenario):
                     storage = {**reg.get("storage", {}), **s.get("storage", {})}
+                    fresh = s.get("fresh") and fixture and scenario != "down"
+                    if dirty and not fresh:
+                        r = Run(browser, base, url_base, out, openapi, scenario_up(scenario, False))
+                        dirty = False
                     for vp in s.get("viewports", list(VIEWPORTS)):
                         for theme in s.get("themes", list(THEMES)):
+                            if fresh:
+                                r = Run(browser, base, url_base, out, openapi, scenario_up(scenario, False))
+                                dirty = True
                             res = r.page(s, vp, theme, storage)
                             report["pages"].append(res)
                             print_page(res)

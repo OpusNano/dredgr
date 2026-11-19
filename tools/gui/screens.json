@@ -3,7 +3,7 @@
   "The screens tools/gui/shots.py checks (docs/GUI.md, G0e, U-6). Each step that builds or changes a screen adds or updates it here.",
   "url_base: dredgr's URL base for the run (empty: none). storage: localStorage entries for every screen (a screen's own merge over them).",
   "A screen: name (a-z, 0-9, -), path (after the GUI root, e.g. \"#/indexers\"), scenario (empty, imported, stress, failing: tools/gui/fixture.py; down: dredgr stopped),",
-  "ready (CSS selector that matches once the screen's data is on screen), steps (setup after ready: {click|hover|wait: sel}, {fill: [sel, text]}, {press: key}, {sleep: ms}),",
+  "ready (CSS selector that matches once the screen's data is on screen), steps (setup after ready: {click|hover|wait: sel}, {fill: [sel, text]}, {press: key}, {sleep: ms}, {upload: [file input sel, path from the repo root]}), fresh (true: the scenario brought up again for each viewport and theme, for a screen whose steps change the data; the next screen gets it fresh too),",
   "interact (steps measured under 4x CPU for INP), allow_console (regexes of console lines the flow provokes, e.g. Chromium's 'Failed to load resource' for a 401),",
   "allow_status (statuses), allow_failed (URL regexes), viewports ([desktop, mobile]), themes ([light, dark]),",
   "budget: ready_ms, ready_ms_throttled, render_after (an API path) with render_ms, inp_ms (default 100)."
@@ -596,6 +596,53 @@
     },
     {
      "wait": ".palette-empty:not([hidden])"
+    }
+   ]
+  },
+  {
+   "name": "import",
+   "path": "#/import",
+   "scenario": "empty",
+   "ready": "#content[data-state=ready] .drop"
+  },
+  {
+   "name": "import-refused",
+   "path": "#/import",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] .drop",
+   "steps": [
+    {
+     "upload": [
+      "#import-file",
+      "verify/golden/prowlarr-2.7.0.5723/import/backup.zip"
+     ]
+    },
+    {
+     "wait": ".import-problem:not(:empty)"
+    }
+   ],
+   "allow_console": [
+    "Failed to load resource: the server responded with a status of 409"
+   ],
+   "allow_status": [
+    409
+   ]
+  },
+  {
+   "name": "import-done",
+   "path": "#/import",
+   "scenario": "empty",
+   "fresh": true,
+   "ready": "#content[data-state=ready] .drop",
+   "steps": [
+    {
+     "upload": [
+      "#import-file",
+      "verify/golden/prowlarr-2.7.0.5723/import/backup.zip"
+     ]
+    },
+    {
+     "wait": ".import-report"
     }
    ]
   }

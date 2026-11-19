@@ -535,7 +535,10 @@ function draw(closed, soon = false) {
   none.hidden = slice.length !== 0;
   if (!slice.length) {
     fill(none, total === 0
-      ? [h("h2", null, "No indexers yet"), h("p", {class: "muted"}, "Indexers added through the API or the config file show here.")]
+      ? [h("h2", null, "No indexers yet"),
+        h("p", {class: "muted"}, has("POST /import") ? "Bring them over from Prowlarr, or add them through the API or the config file."
+          : "Indexers added through the API or the config file show here."),
+        has("POST /import") ? h("a", {class: "btn primary", href: "#/import"}, icon("upload"), h("span", null, "Import from Prowlarr")) : null]
       : [h("p", null, want.q ? ["No indexer matches “", h("bdi", null, want.q), "”", want.status !== "all" || want.tag !== null ? " with these filters." : "."]
         : "No indexer matches these filters."), clearButton()]);
   }
@@ -1249,6 +1252,9 @@ export function commands() {
         danger: b.dataset.bulk === "delete", run: () => b.click()});
     }
     out.push({label: "Clear the ticks", icon: "close", keywords: "unselect selection", run: () => clearPicks()});
+  }
+  if (!data.rows.length && has("POST /import")) {
+    out.push({label: "Import from Prowlarr…", icon: "upload", keywords: "backup first run migrate", run: () => { location.hash = "#/import"; }});
   }
   const shown = ui.shown || [];
   if (shown.length && picked.size < shown.length && !run) {

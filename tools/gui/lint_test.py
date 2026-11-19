@@ -65,6 +65,16 @@ class Lint(unittest.TestCase):
                 self.plant("index.html", code)
                 self.assertEqual(len(self.found()), 1, code)
 
+    def test_preload_map_follows_screens(self):
+        theme = (ROOT / "gui/theme.js").read_text()
+        for planted in (theme.replace('import: "import", ', ""), theme.replace('system: "system"', 'system: "indexers"'),
+                        theme.replace('"": "indexers"', '"": "system"')):
+            (self.gui / "theme.js").write_text(planted)
+            self.assertEqual(len(self.found()), 1, planted)
+        (self.gui / "theme.js").write_text(theme)
+        self.plant("main.js", '\nconst X = [{route: "logs", label: "Logs", load: () => import("./screens/logs.js")}];\n')
+        self.assertEqual(len(self.found()), 1)
+
     def test_dark_blocks_in_step(self):
         p = self.gui / "tokens.css"
         css = p.read_text()

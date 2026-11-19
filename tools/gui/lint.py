@@ -5,6 +5,8 @@
 - every API path a script names in api("...") is an operation of openapi.json (GET by default, the
   method when it is given literally);
 - HTML: no inline script or style (the CSP refuses them), no `style=` or `on...=` attributes;
+- theme.js preloads the screen module the URL names (U-13): its route map is exactly main.js's
+  SCREENS (route and module), "" the first one;
 - tokens.css: the pinned dark theme ([data-theme="dark"]) holds exactly the values of the
   prefers-color-scheme dark block, so the toggle and the system give the same dark.
 
@@ -118,6 +120,19 @@ def lint_tokens(name, css):
     return [f"{name}: the two dark blocks differ in {', '.join(diff)}"] if diff else []
 
 
+def lint_preload(main, theme):
+    """theme.js's route map against main.js's SCREENS."""
+    screens = re.findall(r"""\{route:\s*"([\w-]+)"[^{}]*?import\(\s*"\./screens/([\w-]+)\.js"\s*\)""", main, re.S)
+    m = re.search(r"""\{\s*("":[^{}]*)\}\[route\]""", theme)
+    if not screens or not m:
+        return ["theme.js: the route map or main.js's SCREENS not found"]
+    have = dict(re.findall(r"""["']?([\w-]*)["']?\s*:\s*["']([\w-]+)["']""", m.group(1)))
+    want = {"": screens[0][1], **dict(screens)}
+    if have != want:
+        return [f"theme.js: the route map {have} is not main.js's SCREENS {want}"]
+    return []
+
+
 def lint(root, ops):
     root = pathlib.Path(root)
     found = []
@@ -129,6 +144,8 @@ def lint(root, ops):
             found += lint_js(name, p.read_text(), ops)
         elif p.suffix == ".html":
             found += lint_html(name, p.read_text())
+    if (root / "main.js").is_file() and (root / "theme.js").is_file():
+        found += lint_preload((root / "main.js").read_text(), (root / "theme.js").read_text())
     tokens = root / "tokens.css"
     if tokens.is_file():
         found += lint_tokens(str(tokens.relative_to(root.parent)), tokens.read_text())

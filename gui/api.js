@@ -32,17 +32,19 @@ const signal = (name, detail) => events.dispatchEvent(new CustomEvent(name, {det
 
 /**
  * Calls dredgr: api("system/status"), api("indexers/3", {method: "PUT", body: {...}}).
- * `key` tries a key other than the kept one (the gate) and raises no shell events.
+ * `key` tries a key other than the kept one (the gate) and raises no shell events. A Blob body
+ * (a file) is sent as its bytes with `type` as its Content-Type; any other body as JSON.
  */
-export async function api(path, {method = "GET", body, signal: abort, key, query} = {}) {
+export async function api(path, {method = "GET", body, type, signal: abort, key, query} = {}) {
   const url = new URL(path.replace(/^\//, ""), BASE);
   for (const [k, v] of Object.entries(query || {})) if (v != null && v !== "") url.searchParams.set(k, v);
   const hdr = {Accept: "application/json", ...(key ? {"X-Api-Key": key} : headers())};
-  if (body !== undefined) hdr["Content-Type"] = "application/json";
+  const raw = body instanceof Blob;
+  if (body !== undefined) hdr["Content-Type"] = raw ? type || body.type || "application/octet-stream" : "application/json";
   const quiet = key !== undefined;
   let res, data;
   try {
-    res = await fetch(url, {method, headers: hdr, body: body === undefined ? undefined : JSON.stringify(body),
+    res = await fetch(url, {method, headers: hdr, body: body === undefined ? undefined : raw ? body : JSON.stringify(body),
       signal: abort, cache: "no-store", credentials: "omit"});
     if (res.ok) data = res.status === 204 ? null
       : (res.headers.get("Content-Type") || "").includes("json") ? await res.json() : await res.text();

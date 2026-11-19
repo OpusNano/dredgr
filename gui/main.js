@@ -21,8 +21,12 @@ import * as openapi from "./openapi.js";
 const SCREENS = [
   {route: "indexers", label: "Indexers", icon: "list", op: "GET /indexers", load: () => import("./screens/indexers.js")},
   {route: "system", label: "System", icon: "server", op: "GET /system/status", load: () => import("./screens/system.js")},
+  // Not in the navigation: reached from the Indexers empty state and the palette (G3a, U-13).
+  {route: "import", label: "Import from Prowlarr", icon: "upload", op: "POST /import", nav: false, parent: "indexers",
+    load: () => import("./screens/import.js")},
 ];
-const home = () => (SCREENS.find(s => openapi.has(s.op)) || SCREENS[0]);
+const listed = () => SCREENS.filter(s => s.nav !== false && openapi.has(s.op));
+const home = () => (listed()[0] || SCREENS[0]);
 const RETRY = [2, 4, 8, 15, 30]; // seconds between tries while dredgr does not answer
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 const PALETTE_KEY = MAC ? "⌘K" : "Ctrl K";
@@ -170,8 +174,9 @@ async function loadStatus() {
 }
 
 function renderNav() {
-  const current = route().name || home().route;
-  fill(frame.nav, SCREENS.filter(s => openapi.has(s.op)).map(s => h("li", null,
+  const name = route().name || home().route;
+  const current = SCREENS.find(s => s.route === name)?.parent || name;
+  fill(frame.nav, listed().map(s => h("li", null,
     h("a", {href: `#/${s.route}`, class: "nav-link", "aria-current": s.route === current ? "page" : null},
       icon(s.icon), h("span", null, s.label)))));
 }
@@ -183,7 +188,7 @@ function renderNav() {
 function offer() {
   const r = route();
   const ready = frame.content.dataset.state === "ready";
-  const screens = SCREENS.filter(s => openapi.has(s.op));
+  const screens = listed();
   const theme = document.documentElement.dataset.theme || "system";
   const own = ready && shown?.mod?.commands ? shown.mod.commands() : [];
   const groups = [
