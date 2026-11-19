@@ -222,7 +222,8 @@ Prowlarr; the import brings Prowlarr's Webhook notifications.
 ### Backups
 
 `GET $API/backup` is a zip of everything a restore needs: the store, the download-link key,
-your and the downloaded definitions, the config file. `POST $API/restore` with that zip, or
+your and the downloaded definitions, the config file. It is compressed (the store to about a
+quarter of its size). `POST $API/restore` with that zip, or
 `dredgr restore <zip>` with dredgr stopped, puts it back.
 
 dredgr also writes that zip to `backup_folder` on its own every `backup_interval_days` days

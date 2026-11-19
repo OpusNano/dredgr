@@ -30,7 +30,8 @@ fn u32_at(b: &[u8], at: usize) -> Option<u32> {
 #[derive(Clone, Debug)]
 pub struct Entry {
     pub name: String,
-    method: u16,
+    /// 0 stored, 8 deflated.
+    pub method: u16,
     crc: u32,
     packed: usize,
     size: usize,

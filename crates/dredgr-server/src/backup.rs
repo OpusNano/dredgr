@@ -1,6 +1,7 @@
 //! Backup and restore (OP-a1, D-259; FEATURES F, "Backup and restore through the API").
 //!
-//! A backup is a zip archive, its files stored (no compression: no encoder in the binary), of:
+//! A backup is a zip archive, its files deflated ([`crate::deflate`], D-304; stored when that
+//! would not make one smaller), of:
 //! - `dredgr-backup.json`: what made it (dredgr's version, the time, the data directory);
 //! - `dredgr.db`: a consistent copy of the store (`VACUUM INTO`, after the saver's pending
 //!   writes): indexers, apps, tags, profiles, proxies, settings, sessions, back-off, history;
@@ -43,8 +44,10 @@ const UPSTREAM: &str = "definitions/upstream/";
 pub const STAGE: &str = "restore";
 const READY: &str = "ready";
 
-/// The store's copy while a backup is made, in the data directory (removed once open).
+/// The store's copy while a backup is made, and that copy deflated, in the data directory (each
+/// removed once open).
 const COPY: &str = "dredgr.db.backup";
+const PACKED: &str = "dredgr.db.backup.deflate";
 
 /// The largest backup `POST /restore` takes (it is read whole); a larger one restores from the
 /// command line (`dredgr restore`).
@@ -53,7 +56,8 @@ pub const BODY_LIMIT: usize = 256 << 20;
 /// What a backup's database is read in.
 const CHUNK: usize = 256 << 10;
 
-/// A zip archive to send: its files in memory, the store's copy as an open (unlinked) file.
+/// A zip archive to send: its files in memory, the store's copy (deflated) as an open, unlinked
+/// file.
 pub struct Archive {
     members: Vec<Member>,
     time: u16,
@@ -64,8 +68,12 @@ pub struct Archive {
 
 struct Member {
     name: String,
+    /// 0 stored, 8 deflated.
+    method: u16,
     crc: u32,
+    /// The file's length, and the length of `data` (as stored in the archive).
     len: u32,
+    packed: u32,
     data: Data,
 }
 
@@ -102,19 +110,26 @@ impl Archive {
         format!("dredgr_backup_v{}_{y:04}.{mo:02}.{d:02}_{:02}.{:02}.{:02}.zip", env!("CARGO_PKG_VERSION"), s / 3600, s / 60 % 60, s % 60)
     }
 
+    /// `data`, deflated unless that makes it no smaller.
     fn add(&mut self, name: &str, data: Vec<u8>) -> Result<(), String> {
-        let len = u32::try_from(data.len()).map_err(|_| format!("{name} is 4 GiB or more: too large for a zip without ZIP64"))?;
-        self.members.push(Member { name: name.to_string(), crc: crate::decode::crc32(&data), len, data: Data::Mem(data) });
+        let len = u32::try_from(data.len()).map_err(|_| too_large(name))?;
+        let crc = crate::decode::crc32(&data);
+        let packed = crate::deflate::deflate(&data);
+        let (method, data) = if packed.len() < data.len() { (8, packed) } else { (0, data) };
+        self.members.push(Member { name: name.to_string(), method, crc, len, packed: data.len() as u32, data: Data::Mem(data) });
         Ok(())
     }
 
-    /// `file` from its start; its CRC-32 read first, then it is read again as it is sent.
-    fn add_file(&mut self, name: &str, mut file: std::fs::File) -> Result<(), String> {
+    /// `file` from its start, deflated into `spare` (an empty file of the backup's own) as its
+    /// CRC-32 is taken; `file` itself stored when that makes it no smaller.
+    fn add_file(&mut self, name: &str, mut file: std::fs::File, mut spare: std::fs::File) -> Result<(), String> {
         use std::io::Seek as _;
         let io = |e: std::io::Error| format!("{name}: {e}");
         let mut crc = 0;
         let mut buf = vec![0; CHUNK];
         let mut len: u64 = 0;
+        let mut z = crate::deflate::Deflater::new();
+        let mut packed: u64 = 0;
         loop {
             let n = file.read(&mut buf).map_err(io)?;
             if n == 0 {
@@ -122,16 +137,24 @@ impl Archive {
             }
             crc = crate::decode::crc32_update(crc, &buf[..n]);
             len += n as u64;
+            z.write(&buf[..n]);
+            spare.write_all(z.output()).map_err(io)?;
+            packed += z.output().len() as u64;
+            z.output().clear();
         }
-        file.rewind().map_err(io)?;
-        let len = u32::try_from(len).map_err(|_| format!("{name} is 4 GiB or more: too large for a zip without ZIP64"))?;
-        self.members.push(Member { name: name.to_string(), crc, len, data: Data::File(file) });
+        let rest = z.finish();
+        spare.write_all(&rest).map_err(io)?;
+        packed += rest.len() as u64;
+        let len = u32::try_from(len).map_err(|_| too_large(name))?;
+        let (method, packed, mut data) = if packed < u64::from(len) { (8, packed as u32, spare) } else { (0, len, file) };
+        data.rewind().map_err(io)?;
+        self.members.push(Member { name: name.to_string(), method, crc, len, packed, data: Data::File(data) });
         Ok(())
     }
 
     /// The archive's size in bytes.
     pub fn size(&self) -> u64 {
-        self.members.iter().map(|m| 30 + 46 + 2 * m.name.len() as u64 + u64::from(m.len)).sum::<u64>() + 22
+        self.members.iter().map(|m| 30 + 46 + 2 * m.name.len() as u64 + u64::from(m.packed)).sum::<u64>() + 22
     }
 
     /// Hand the archive to `out` piece by piece (the database in [`CHUNK`]s); stops early, with
@@ -146,7 +169,7 @@ impl Archive {
         for m in self.members {
             let h = header(&m, time, date, None);
             central.extend_from_slice(&header(&m, time, date, Some(at)));
-            at += h.len() as u32 + m.len;
+            at += h.len() as u32 + m.packed;
             if !out(Bytes::from(h)) {
                 return Ok(false);
             }
@@ -157,7 +180,7 @@ impl Archive {
                     }
                 }
                 Data::File(mut f) => {
-                    let mut left = u64::from(m.len);
+                    let mut left = u64::from(m.packed);
                     while left > 0 {
                         let mut buf = vec![0; CHUNK.min(left as usize)];
                         f.read_exact(&mut buf).map_err(|e| format!("{}: {e}", m.name))?;
@@ -194,10 +217,10 @@ fn header(m: &Member, time: u16, date: u16, central: Option<u32>) -> Vec<u8> {
             h.extend_from_slice(&20u16.to_le_bytes());
         }
     }
-    for v in [UTF8, 0, time, date] {
+    for v in [UTF8, m.method, time, date] {
         h.extend_from_slice(&v.to_le_bytes());
     }
-    for v in [m.crc, m.len, m.len] {
+    for v in [m.crc, m.packed, m.len] {
         h.extend_from_slice(&v.to_le_bytes());
     }
     h.extend_from_slice(&(m.name.len() as u16).to_le_bytes());
@@ -209,6 +232,10 @@ fn header(m: &Member, time: u16, date: u16, central: Option<u32>) -> Vec<u8> {
     }
     h.extend_from_slice(m.name.as_bytes());
     h
+}
+
+fn too_large(name: &str) -> String {
+    format!("{name} is 4 GiB or more: too large for a zip without ZIP64")
 }
 
 /// Whether `name` may be a definition's file in a backup: `<id>.yml`, one plain file name.
@@ -227,9 +254,11 @@ pub async fn make(store: &crate::store::Store, saver: Option<&std::sync::Arc<cra
         saver.flush().await;
     }
     let copy = data_dir.join(COPY);
-    match std::fs::remove_file(&copy) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(io_err(&copy)(e)),
-        _ => {}
+    for p in [&copy, &data_dir.join(PACKED)] {
+        match std::fs::remove_file(p) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(io_err(p)(e)),
+            _ => {}
+        }
     }
     crate::store::owner_only(&copy).map_err(io_err(&copy))?;
     let target = copy.to_str().ok_or_else(|| format!("{}: the path is not UTF-8", copy.display()))?.to_string();
@@ -251,10 +280,13 @@ pub async fn make(store: &crate::store::Store, saver: Option<&std::sync::Arc<cra
         let file = std::fs::File::open(&copy).map_err(io_err(&copy));
         // Unlinked at once: the open file is all that is left of it, gone when sent.
         let _ = std::fs::remove_file(&copy);
+        let packed = data_dir.join(PACKED);
+        let spare = crate::store::owner_only(&packed).and_then(|()| std::fs::OpenOptions::new().read(true).write(true).open(&packed)).map_err(io_err(&packed));
+        let _ = std::fs::remove_file(&packed);
         let mut a = Archive::new(made_s);
         let manifest = serde_json::json!({ "dredgr": env!("CARGO_PKG_VERSION"), "made": crate::openapi::rfc3339(std::time::UNIX_EPOCH + std::time::Duration::from_secs(made_s.max(0) as u64)), "dataDir": data_dir.to_string_lossy() });
         a.add(MANIFEST, manifest.to_string().into_bytes())?;
-        a.add_file(DB, file?)?;
+        a.add_file(DB, file?, spare?)?;
         let key = data_dir.join("link.key");
         match std::fs::read(&key) {
             Ok(k) => a.add(LINK_KEY, k)?,
