@@ -141,7 +141,10 @@ curl -H "X-Api-Key: $KEY" -H 'Content-Type: application/json' $API/indexers -d '
 - `baseUrl` picks a mirror; left out, the definition's first address.
 - Options as in Prowlarr: `enable`, `priority` (1 to 50, default 25), `tags`, `syncProfileId`,
   `queryLimit` and `grabLimit` per `limitsUnit` (`hour` or `day`), `redirect`, `torrent`
-  (minimum seeders, seed ratio and times, magnet links), `requestTimeoutSeconds`.
+  (minimum seeders, seed ratio and times, magnet links), `requestTimeoutSeconds`,
+  `vipExpiration` (the day a paid VIP standing at the site expires, `YYYY-MM-DD`: the health
+  checks warn in the 7 days before and report it expired from that day on; any kind of
+  indexer).
 - An enabled indexer is tested before it is added or changed, as in Prowlarr: when the site
   turns the login away or the search fails, nothing is saved and the answer says why. Add
   `?forceSave=true` to the URL to save it untested (a site that is down for now). A site that
@@ -260,7 +263,7 @@ simpler. A file that lists indexers cannot take an import.
   learns from its answers.
 - `options`: `enable`, `priority`, `minimum_seeders`, `seed_ratio`, `seed_time_minutes`,
   `pack_seed_time_minutes`, `prefer_magnet_url`, `query_limit`, `grab_limit`, `limits_unit`
-  (`hour` or `day`), `redirect`.
+  (`hour` or `day`), `redirect`, `vip_expiration` (`YYYY-MM-DD`).
 - A proxy has an `id`, a `name`, a `kind` (`http`, `socks4`, `socks5` with `host`, `port`,
   `username`, `password`; `flaresolverr` with `url` and `timeout` in seconds) and the
   `indexers` of the file it carries.

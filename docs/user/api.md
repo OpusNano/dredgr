@@ -1273,12 +1273,14 @@ Which check found the issue.
 - `indexersFailingLong`: Indexers failing for 6 hours or more: their last request to the site failed, and none has worked since. Indexers switched off are left out (their back-off is kept, and still holds when they are switched on again).
 - `indexersFailing`: Indexers failing: their last request to the site failed, and none has worked since. While one is in back-off, its searches are answered at once with the back-off notice the apps understand; its `status` says why it failed.
 - `proxiesFailing`: Proxies failing (PX-a3b, D-219): the last connection dredgr made through each failed at the proxy (no connection to it, no answer in time, credentials refused, an answer that is not its protocol), and none has worked through it since. The global proxy is named too. A site a working proxy cannot reach is that indexer's failure, not the proxy's. Seen on the connections the indexers and apps make anyway, never tested for the check; nothing is known of a proxy after a start until dredgr uses it. A FlareSolverr (PX-b3, D-224): its last call or test found it failing (not asked, no answer in its own time, an answer that is not FlareSolverr's, or an error to its test), and it has not answered as FlareSolverr since; a challenge it answered it cannot pass is that indexer's failure.
+- `indexersVipExpired`: Indexers whose VIP (`vipExpiration`) has expired: the day it expires is today or before, in dredgr's host's zone (Prowlarr's rule, D-291). Searches may find less, or the site may limit the account. Indexers switched off are left out.
+- `indexersVipExpiring`: Indexers whose VIP expires within a week: the day it expires is one of the next 7.
 - `indexersLeavingRowsOut`: Indexers whose last search that worked left out rows of the site's answer that could not be read (a field that is not optional found nothing, a value that cannot be read), answering the rest; a page none of whose rows can be read fails the search instead. Often the definition (for a native tracker, dredgr's reader of the site's answer) no longer fits part of the site; dredgr's log names the row and why. Cleared by a search that reads every row; not kept across starts.
 - `appsFailingLong`: Apps failing for 6 hours or more: their last sync or test failed, and none has worked since.
 - `appsFailing`: Apps failing: their last sync or test failed, and none has worked since. While one is in back-off, the automatic syncs leave it alone; its `status` says why it failed.
 - `definitionsRefused`: Files in the definition folders that dredgr's loader refuses: not offered (`/definition-files` says why).
 
-Type: string, one of `storeStopped`, `indexerDefinitionUnusable`, `noIndexersEnabled`, `indexersFailingLong`, `indexersFailing`, `proxiesFailing`, `indexersLeavingRowsOut`, `appsFailingLong`, `appsFailing`, `definitionsRefused`
+Type: string, one of `storeStopped`, `indexerDefinitionUnusable`, `noIndexersEnabled`, `indexersFailingLong`, `indexersFailing`, `proxiesFailing`, `indexersVipExpired`, `indexersVipExpiring`, `indexersLeavingRowsOut`, `appsFailingLong`, `appsFailing`, `definitionsRefused`
 
 ### HealthIssue
 
@@ -1403,6 +1405,7 @@ An indexer: a site dredgr searches, with its settings. Its feed is `/{id}/api`.
 - `syncProfileId` (integer, always present): The sync profile that says which of the apps' searches it serves (`/syncprofiles`).
 - `tags` (array of integer, always present): The tags it holds, by id, ascending (`/tags`).
 - `torrent` ([TorrentOptions](#torrentoptions) or null, always present): For torrent indexers (`definition`, `torznab`): what the apps are told about its releases; null for `newznab`.
+- `vipExpiration` (string or null, always present): The day the user's VIP (or other paid) standing at the site expires, `YYYY-MM-DD` in dredgr's host's zone; null when not set. `/health/checks` warns in the 7 days before (`indexersVipExpiring`) and reports it expired from that day on (`indexersVipExpired`); searches are not changed by it.
 
 ### IndexerInput
 
@@ -1424,6 +1427,7 @@ An indexer as it should be: a new one, or every value of one to change (what is 
 - `syncProfileId` (integer or null): The sync profile that says which of the apps' searches it serves (`/syncprofiles`); left out for the default profile (1).
 - `tags` (array of integer or null): The tags it holds, by id (`/tags`); each must exist. Left out for none.
 - `torrent` ([TorrentOptionsInput](#torrentoptionsinput) or null): For torrent indexers (`definition`, `torznab`): what the apps are told about its releases; left out for none set. Null or left out for `newznab`.
+- `vipExpiration` (string or null): The day the user's VIP standing at the site expires, `YYYY-MM-DD`; left out or empty: none.
 
 ### IndexerKind
 

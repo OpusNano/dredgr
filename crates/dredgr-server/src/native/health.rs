@@ -45,6 +45,12 @@ api_enum! {
         /// test), and it has not answered as FlareSolverr since; a challenge it answered it
         /// cannot pass is that indexer's failure.
         ProxiesFailing = "proxiesFailing",
+        /// Indexers whose VIP (`vipExpiration`) has expired: the day it expires is today or
+        /// before, in dredgr's host's zone (Prowlarr's rule, D-291). Searches may find less, or
+        /// the site may limit the account. Indexers switched off are left out.
+        IndexersVipExpired = "indexersVipExpired",
+        /// Indexers whose VIP expires within a week: the day it expires is one of the next 7.
+        IndexersVipExpiring = "indexersVipExpiring",
         /// Indexers whose last search that worked left out rows of the site's answer that
         /// could not be read (a field that is not optional found nothing, a value that cannot
         /// be read), answering the rest; a page none of whose rows can be read fails the search
@@ -157,6 +163,7 @@ pub(super) async fn health_checks(call: Call) -> Result<Vec<HealthIssue>, Proble
         let message = format!("Indexers leaving out rows of the site's answer they could not read: {}; the log says which and why.", names(&partial));
         issues.push(issue(HealthCheck::IndexersLeavingRowsOut, HealthLevel::Warning, message, partial.iter().map(|b| b.0).collect(), Vec::new()));
     }
+    vip(&call, &all, &mut issues);
     proxies(&call, &mut issues);
     apps(&call, &mut issues).await;
     if !refused.is_empty() {
@@ -172,6 +179,39 @@ pub(super) async fn health_checks(call: Call) -> Result<Vec<HealthIssue>, Proble
         issues = later;
     }
     Ok(sorted)
+}
+
+/// Where a VIP that expires on the day `day` stands on the day `today` (both days since
+/// 1970-01-01, dates in the host's zone), as Prowlarr's checks put it (D-291, golden
+/// `vip/vip.json`): expired from that day on, expiring in the 7 days before.
+pub fn vip_standing(day: i64, today: i64) -> Option<HealthCheck> {
+    if day <= today {
+        Some(HealthCheck::IndexersVipExpired)
+    } else if day <= today + 7 {
+        Some(HealthCheck::IndexersVipExpiring)
+    } else {
+        None
+    }
+}
+
+/// The indexers switched on whose VIP has expired or expires within a week, each with its date.
+fn vip(call: &Call, all: &[Arc<crate::indexer::Indexer>], issues: &mut Vec<HealthIssue>) {
+    use dredgr_engine::date::Zone;
+    let now = call.state.now();
+    let today = (now + i64::from(call.state.zone.offset_at(now))).div_euclid(86_400);
+    for (check, level, what) in [(HealthCheck::IndexersVipExpired, HealthLevel::Error, "Indexers whose VIP has expired"), (HealthCheck::IndexersVipExpiring, HealthLevel::Warning, "Indexers whose VIP expires within a week")] {
+        let hit: Vec<(u32, String)> = all
+            .iter()
+            .filter(|ix| ix.cfg.options.enable)
+            .filter_map(|ix| {
+                let date = ix.cfg.options.vip_expiration.as_deref()?;
+                (vip_standing(crate::config::vip_day(date)?, today) == Some(check)).then(|| (ix.id, format!("{} ({date})", ix.name)))
+            })
+            .collect();
+        if !hit.is_empty() {
+            issues.push(issue(check, level, format!("{what}: {}.", names(&hit)), hit.iter().map(|h| h.0).collect(), Vec::new()));
+        }
+    }
 }
 
 /// The proxies failing, FlareSolverrs among them, the global one last, each with why

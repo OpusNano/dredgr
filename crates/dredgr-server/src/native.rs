@@ -1917,6 +1917,129 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// D-291: Prowlarr's VIP checks replayed (golden `vip/vip.json`, `cargo xt compare vip`):
+    /// its Generic Torznab and Newznab indexers left after the values its checks cannot read
+    /// were deleted, each VIP value as Prowlarr stored it and as dredgr's import takes it,
+    /// asked at each of the recording's later points of its clock in its zone; the indexers
+    /// dredgr names expired and expiring are the ones Prowlarr named, but those whose value has
+    /// a time of day, which the import drops (EXPLAINED `vip-expiration-values`).
+    #[tokio::test]
+    async fn vip_checks_as_prowlarr() {
+        let pins = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/pins.env")).expect("pins");
+        let version = pins.lines().find_map(|l| l.strip_prefix("PROWLARR_VERSION=")).expect("pin").trim_matches('"');
+        let path = format!("{}/../../verify/golden/prowlarr-{version}/vip/vip.json", env!("CARGO_MANIFEST_DIR"));
+        let g: Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("golden")).expect("json");
+        let offset = i32::try_from(g["utc_offset_s"].as_i64().expect("offset")).expect("offset");
+        // Any day will do: the golden's dates are offsets from its first day.
+        let day0 = dredgr_engine::date::days_from_civil(2027, 2, 25);
+        let expand = |v: &str| {
+            let mut out = v.to_string();
+            for n in -1..=30 {
+                let (y, m, d) = dredgr_engine::date::civil_from_days(day0 + n);
+                out = out.replace(&format!("{{D{n:+}}}"), &format!("{y:04}-{m:02}-{d:02}"));
+                out = out.replace(&format!("{{M/D/Y{n:+}}}"), &format!("{m:02}/{d:02}/{y:04}"));
+                out = out.replace(&format!("{{D.M.Y{n:+}}}"), &format!("{d:02}.{m:02}.{y:04}"));
+            }
+            out
+        };
+        let mut indexers = Vec::new();
+        let mut names = std::collections::HashMap::new();
+        let deleted: Vec<&str> = g["deleted"].as_array().expect("deleted").iter().filter_map(Value::as_str).collect();
+        let mut dropped = BTreeSet::new();
+        for add in g["adds"].as_array().expect("adds") {
+            let (Some(id), Some(stored)) = (add["id"].as_u64(), add["stored"].as_str()) else { continue };
+            let name = add["name"].as_str().expect("name").to_string();
+            if deleted.contains(&name.as_str()) {
+                continue;
+            }
+            let generic = crate::config::TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None };
+            let mut cfg = IndexerConfig { id: id as u32, name: name.clone(), definition: None, torznab: None, native: None, newznab: None, base_url: "http://127.0.0.1:9/vip/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+            if add["kind"] == "Newznab" {
+                cfg.newznab = Some(generic);
+            } else {
+                cfg.torznab = Some(generic);
+            }
+            cfg.options.vip_expiration = crate::import::plan::vip_expiration(Some(&json!(expand(stored))), &mut Vec::new());
+            if cfg.options.vip_expiration.is_none() && !stored.trim().is_empty() {
+                dropped.insert(name.clone());
+            }
+            names.insert(id as u32, name);
+            indexers.push(cfg);
+        }
+        assert!(indexers.len() >= 12, "{} indexers", indexers.len());
+        assert_eq!(dropped.len(), 2, "the two values with a time of day: {dropped:?}");
+        let s = Arc::new(State {
+            api_key: "k/y+1".into(),
+            url_base: String::new(),
+            deadline: Duration::from_secs(10).into(),
+            config: Current::new(Snapshot { indexers: indexers.into_iter().map(|c| (c.id, Arc::new(crate::indexer::Indexer::new(c)))).collect() }),
+            hosts: HostQueue::default(),
+            zone: LocalZone::fixed(offset),
+            links: LinkKey::from_bytes([7; crate::links::KEY_LEN]),
+            system: System::default(),
+        });
+        // Prowlarr's message lists names after the colon, joined by ", ", which a name may hold
+        // too: read as the longest known names.
+        let known: BTreeSet<&str> = g["adds"].as_array().expect("adds").iter().filter_map(|a| a["name"].as_str()).collect();
+        let listed = |health: &Value, source: &str| -> BTreeSet<String> {
+            let mut out = BTreeSet::new();
+            for h in health.as_array().expect("health").iter().filter(|h| h["source"] == source) {
+                let parts: Vec<&str> = h["message"].as_str().expect("message").split_once(": ").expect("names").1.split(", ").collect();
+                let mut i = 0;
+                while i < parts.len() {
+                    let j = (i + 1..=parts.len()).rev().find(|&j| known.contains(parts[i..j].join(", ").as_str())).unwrap_or_else(|| panic!("an unknown name in {}", h["message"]));
+                    out.insert(parts[i..j].join(", "));
+                    i = j;
+                }
+            }
+            out
+        };
+        // The steps once every value left is one its checks read: after the last delete.
+        let steps = g["health"].as_array().expect("health steps");
+        let last_delete = steps.iter().rposition(|st| st["step"].as_str().is_some_and(|l| l.ends_with(" deleted"))).expect("deletes");
+        assert!(steps.len() - last_delete >= 6, "the clock's points follow");
+        let mut seen = BTreeSet::new();
+        for step in &steps[last_delete..] {
+            let local = (day0 + step["day"].as_i64().expect("day")) * 86_400 + step["local_s"].as_i64().expect("local_s");
+            s.system.clock.set(local - i64::from(offset));
+            let got = ask(&s, "GET", "/dredgr/v1/health/checks", Some("k/y+1")).await.body;
+            let ours = |check: &str| -> BTreeSet<String> { got.as_array().expect("issues").iter().filter(|i| i["check"] == check).flat_map(|i| i["indexers"].as_array().expect("ids").iter().map(|id| names[&(id.as_u64().expect("id") as u32)].clone()).collect::<Vec<_>>()).collect() };
+            let theirs = |source: &str| -> BTreeSet<String> { listed(&step["health"], source).difference(&dropped).cloned().collect() };
+            let (expired, expiring) = (theirs("IndexerVIPExpiredCheck"), theirs("IndexerVIPCheck"));
+            assert_eq!((ours("indexersVipExpired"), ours("indexersVipExpiring")), (expired.clone(), expiring.clone()), "{}", step["step"]);
+            seen.extend(expired.into_iter().chain(expiring).map(|n| format!("{n} at {}", step["step"])));
+        }
+        assert!(seen.len() > 10, "the recording exercises the checks: {seen:?}");
+    }
+
+    /// D-291: the VIP issues as the API gives them: most severe first, each indexer named with
+    /// its date; an indexer switched off left out, as Prowlarr's checks leave it out.
+    #[tokio::test]
+    async fn vip_issues_name_the_indexers_and_dates() {
+        let doc = document("");
+        let schema = doc["paths"]["/health/checks"]["get"]["responses"]["200"]["content"]["application/json"]["schema"].clone();
+        let mut all: Vec<IndexerConfig> = fixture_indexers().into_iter().filter(|c| c.id != 9).collect();
+        for (c, date, on) in all.iter_mut().zip([("2027-03-01", true), ("2027-03-08", true), ("2027-02-20", false)]).map(|(c, (d, on))| (c, d, on)) {
+            c.options.vip_expiration = Some(date.into());
+            c.options.enable = on;
+        }
+        let s = state_with("", System { catalogue: Arc::new(crate::catalogue::Catalogue::new(vec![RIG_DEFS.into()])), ..System::default() }, all);
+        s.system.clock.set(dredgr_engine::date::days_from_civil(2027, 3, 1) * 86_400 + 60);
+        let got = ask(&s, "GET", "/dredgr/v1/health/checks", Some("k/y+1")).await.body;
+        assert_valid(&doc, &schema, &got, "vip issues");
+        assert_eq!(
+            got,
+            json!([
+                { "check": "indexersVipExpired", "level": "error", "message": "Indexers whose VIP has expired: login (2027-03-01).", "indexers": [1], "definitions": [], "apps": [], "proxies": [] },
+                { "check": "indexersVipExpiring", "level": "warning", "message": "Indexers whose VIP expires within a week: probe (2027-03-08).", "indexers": [2], "definitions": [], "apps": [], "proxies": [] },
+            ])
+        );
+        // The last minute before: the first is expiring, the second not yet.
+        s.system.clock.set(dredgr_engine::date::days_from_civil(2027, 3, 1) * 86_400 - 60);
+        let got = ask(&s, "GET", "/dredgr/v1/health/checks", Some("k/y+1")).await.body;
+        assert_eq!(got.as_array().map(|a| a.iter().map(|i| (i["check"].clone(), i["indexers"].clone())).collect::<Vec<_>>()), Some(vec![(json!("indexersVipExpiring"), json!([1]))]));
+    }
+
     /// The proxies failing (D-219), from what dredgr's connections saw of each: named with why,
     /// by id, the global proxy last and without one; a proxy changed since (other credentials)
     /// or working again is not failing.
@@ -1974,7 +2097,7 @@ mod tests {
                 ],
                 "generic": null, "requestTimeoutSeconds": null, "tags": [], "syncProfileId": 1,
                 "enable": true, "priority": 25, "torrent": { "minimumSeeders": null, "seedRatio": null, "seedTimeMinutes": null, "packSeedTimeMinutes": null, "preferMagnetUrl": false },
-                "queryLimit": null, "grabLimit": null, "limitsUnit": "day", "redirect": false, "supportsRedirect": false,
+                "queryLimit": null, "grabLimit": null, "limitsUnit": "day", "redirect": false, "supportsRedirect": false, "vipExpiration": null,
                 "source": "file",
                 "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null },
             })
@@ -2052,7 +2175,7 @@ mod tests {
                 ],
                 "generic": null, "requestTimeoutSeconds": null, "tags": [], "syncProfileId": 1,
                 "enable": true, "priority": 25, "torrent": { "minimumSeeders": null, "seedRatio": null, "seedTimeMinutes": null, "packSeedTimeMinutes": null, "preferMagnetUrl": false },
-                "queryLimit": null, "grabLimit": null, "limitsUnit": "day", "redirect": false, "supportsRedirect": false,
+                "queryLimit": null, "grabLimit": null, "limitsUnit": "day", "redirect": false, "supportsRedirect": false, "vipExpiration": null,
                 "source": "api",
                 "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null },
             })
@@ -2134,18 +2257,20 @@ mod tests {
         s.indexer(id).expect("served").record(&Err(crate::indexer::Failure { message: "down".into(), upstream_429: None, unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false }), crate::indexer::UnixMs::from_s(now));
         assert_eq!((&made.body["queryLimit"], &made.body["grabLimit"], &made.body["limitsUnit"]), (&Value::Null, &Value::Null, &json!("day")), "no limits, a day");
         assert_eq!((&made.body["redirect"], &made.body["supportsRedirect"]), (&json!(false), &json!(true)), "redirect off, honoured");
-        let set = json!({ "enable": false, "priority": 1, "torrent": { "minimumSeeders": 0, "seedRatio": 2.5, "seedTimeMinutes": 60, "packSeedTimeMinutes": 2147483647, "preferMagnetUrl": true }, "queryLimit": 3, "grabLimit": 2147483647, "limitsUnit": "hour", "redirect": true });
+        let set = json!({ "enable": false, "priority": 1, "torrent": { "minimumSeeders": 0, "seedRatio": 2.5, "seedTimeMinutes": 60, "packSeedTimeMinutes": 2147483647, "preferMagnetUrl": true }, "queryLimit": 3, "grabLimit": 2147483647, "limitsUnit": "hour", "redirect": true, "vipExpiration": "2027-02-28" });
         let changed = send_json(s, "PUT", &path, tz(set.clone())).await;
         assert_eq!(changed.status, StatusCode::OK, "{}", changed.body);
         assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Indexer" }), &changed.body, "changed");
-        for k in ["enable", "priority", "torrent", "queryLimit", "grabLimit", "limitsUnit", "redirect"] {
+        for k in ["enable", "priority", "torrent", "queryLimit", "grabLimit", "limitsUnit", "redirect", "vipExpiration"] {
             assert_eq!(changed.body[k], set[k], "{k}");
         }
         let now = s.indexer(id).expect("served");
-        let want = crate::config::IndexerOptions { enable: false, priority: 1, minimum_seeders: Some(0), seed_ratio: Some(2.5), seed_time_minutes: Some(60), pack_seed_time_minutes: Some(2_147_483_647), prefer_magnet_url: true, query_limit: Some(3), grab_limit: Some(2_147_483_647), limits_unit: crate::config::LimitsUnit::Hour, redirect: Some(true) };
+        let want = crate::config::IndexerOptions { enable: false, priority: 1, minimum_seeders: Some(0), seed_ratio: Some(2.5), seed_time_minutes: Some(60), pack_seed_time_minutes: Some(2_147_483_647), prefer_magnet_url: true, query_limit: Some(3), grab_limit: Some(2_147_483_647), limits_unit: crate::config::LimitsUnit::Hour, redirect: Some(true), vip_expiration: Some("2027-02-28".into()) };
         assert_eq!(now.cfg.options, want);
         assert_eq!(fx.stored().await.last().map(|c| c.options.clone()), Some(want));
         assert!(now.status(crate::indexer::UnixMs::now()).disabled_until.is_some(), "the back-off is kept");
+        // An empty VIP expiry is none (D-291).
+        assert_eq!(send_json(s, "PUT", &path, tz(json!({ "vipExpiration": "" }))).await.body["vipExpiration"], Value::Null);
         // Left out again: back to the defaults.
         assert_eq!(send_json(s, "PUT", &path, tz(json!({}))).await.body["torrent"]["seedRatio"], Value::Null);
         assert_eq!(s.indexer(id).expect("served").cfg.options, crate::config::IndexerOptions::default());
@@ -2162,6 +2287,10 @@ mod tests {
             (json!({ "queryLimit": 0 }), "queryLimit"),
             (json!({ "grabLimit": 0 }), "grabLimit"),
             (json!({ "grabLimit": 2147483648u64 }), "grabLimit"),
+            (json!({ "vipExpiration": "2027-02-29" }), "vipExpiration"),
+            (json!({ "vipExpiration": " 2027-02-28" }), "vipExpiration"),
+            (json!({ "vipExpiration": "2027-02-28T00:00:00Z" }), "vipExpiration"),
+            (json!({ "vipExpiration": "02/28/2027" }), "vipExpiration"),
         ] {
             let got = send_json(s, "PUT", &path, tz(extra.clone())).await;
             assert_problem(&doc, &got, StatusCode::BAD_REQUEST, &extra.to_string());

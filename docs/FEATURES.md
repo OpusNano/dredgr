@@ -42,7 +42,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 | Per-indexer query limit, grab limit, unit | V1 | |
 | Seed ratio, seed time, pack seed time, minimum seeders, prefer magnet, priority | V1 | Kept, set through the API or the file and synced to the apps (D-183, with the enable switch); prefer magnet in the feed's link: SY-d2 |
 | Tags | V1 | Same semantics as Prowlarr for sync and proxies |
-| VIP expiry warnings | V1.x | |
+| VIP expiry warnings | V1.x | Built after v1 (D-291): `vipExpiration` on every indexer (`YYYY-MM-DD`), health checks `indexersVipExpiring` (7 days before) and `indexersVipExpired`; imported from Prowlarr |
 
 ## C. Application sync
 

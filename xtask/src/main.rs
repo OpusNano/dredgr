@@ -22,6 +22,7 @@ mod compare_arrversion;
 mod compare_sync;
 mod compare_syncmore;
 mod compare_tags;
+mod compare_vip;
 mod compare_upstream;
 mod compare_legacy;
 mod compare_presets;
@@ -129,6 +130,7 @@ fn main() -> std::process::ExitCode {
                 Some("presets") => compare_presets::run(),
                 Some("legacy") => compare_legacy::run(),
                 Some("native") => compare_native::run(),
+                Some("vip") => compare_vip::run(),
                 _ => compare::run(),
             };
             if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }

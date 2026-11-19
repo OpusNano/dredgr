@@ -341,6 +341,11 @@ api_object! {
         /// Whether the indexer's kind honours `redirect`: true for `torznab` and `newznab`, false
         /// for `definition` (its grabs go through dredgr), as in Prowlarr.
         pub supports_redirect: bool,
+        /// The day the user's VIP (or other paid) standing at the site expires, `YYYY-MM-DD` in
+        /// dredgr's host's zone; null when not set. `/health/checks` warns in the 7 days before
+        /// (`indexersVipExpiring`) and reports it expired from that day on
+        /// (`indexersVipExpired`); searches are not changed by it.
+        pub vip_expiration: Option<String>,
         pub source: IndexerSource,
         pub status: IndexerStatus,
     }
@@ -673,6 +678,7 @@ fn indexer_of(ix: &crate::indexer::Indexer, summary: Option<&Summary>) -> Indexe
         limits_unit: c.options.limits_unit.into(),
         redirect: c.options.redirect_on(ix.is_usenet()),
         supports_redirect: ix.supports_redirect(),
+        vip_expiration: c.options.vip_expiration.clone(),
         source: match c.source {
             crate::config::Source::File => IndexerSource::File,
             crate::config::Source::Api => IndexerSource::Api,
@@ -794,6 +800,9 @@ api_input! {
         /// `newznab` (which cannot have it false), false for the rest. Kept but without effect
         /// for `definition`.
         pub redirect: Option<bool>,
+        /// The day the user's VIP standing at the site expires, `YYYY-MM-DD`; left out or empty:
+        /// none.
+        pub vip_expiration: Option<String>,
     }
 }
 
@@ -898,6 +907,7 @@ pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, s
         grab_limit: input.grab_limit,
         limits_unit: input.limits_unit.map_or_else(Default::default, Into::into),
         redirect: input.redirect,
+        vip_expiration: input.vip_expiration.clone().filter(|d| !d.is_empty()),
     };
     if let Some(p) = cfg.options.problem(input.kind == IndexerKind::Newznab) {
         return Err(bad(format!("{}: {}.", p.api, p.why)));

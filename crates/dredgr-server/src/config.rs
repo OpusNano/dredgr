@@ -421,6 +421,12 @@ pub struct IndexerOptions {
     /// it without effect, as Prowlarr's do (D-189).
     #[serde(default)]
     pub redirect: Option<bool>,
+    /// The day the user's VIP (or other paid) standing at the site expires, `YYYY-MM-DD` in the
+    /// host's zone: the health checks warn in the 7 days before and report it expired from
+    /// that day on, as Prowlarr's (FEATURES V1.x, D-291). Unset: none. Searches are not changed
+    /// by it.
+    #[serde(default)]
+    pub vip_expiration: Option<String>,
 }
 
 /// The window an indexer's query and grab limits count back over from now (rolling, not the
@@ -464,7 +470,7 @@ fn default_priority() -> u32 {
 
 impl Default for IndexerOptions {
     fn default() -> IndexerOptions {
-        IndexerOptions { enable: true, priority: DEFAULT_PRIORITY, minimum_seeders: None, seed_ratio: None, seed_time_minutes: None, pack_seed_time_minutes: None, prefer_magnet_url: false, query_limit: None, grab_limit: None, limits_unit: LimitsUnit::Day, redirect: None }
+        IndexerOptions { enable: true, priority: DEFAULT_PRIORITY, minimum_seeders: None, seed_ratio: None, seed_time_minutes: None, pack_seed_time_minutes: None, prefer_magnet_url: false, query_limit: None, grab_limit: None, limits_unit: LimitsUnit::Day, redirect: None, vip_expiration: None }
     }
 }
 
@@ -519,8 +525,24 @@ impl IndexerOptions {
         if usenet && self.redirect == Some(false) {
             return p("redirect", "redirect", "redirect must be enabled for Usenet indexers (a Newznab grab goes to the site's own link); give true or leave it out");
         }
+        if self.vip_expiration.as_deref().is_some_and(|d| vip_day(d).is_none()) {
+            return p("vip_expiration", "vipExpiration", "give the day the VIP expires as YYYY-MM-DD, or leave it out for none");
+        }
         None
     }
+}
+
+/// The day an [`IndexerOptions::vip_expiration`] names, in days since 1970-01-01: a calendar date
+/// written `YYYY-MM-DD` (years 1000 to 9999), nothing else.
+pub fn vip_day(text: &str) -> Option<i64> {
+    let b = text.as_bytes();
+    if b.len() != 10 || b[4] != b'-' || b[7] != b'-' || !b.iter().enumerate().all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit()) {
+        return None;
+    }
+    let n = |r: std::ops::Range<usize>| text[r].parse::<u32>().ok();
+    let (y, m, d) = (n(0..4)?, n(5..7)?, n(8..10)?);
+    let day = dredgr_engine::date::days_from_civil(i64::from(y), m, d);
+    (y >= 1000 && (1..=12).contains(&m) && dredgr_engine::date::civil_from_days(day) == (i64::from(y), m, d)).then_some(day)
 }
 
 /// A value [`IndexerOptions`] cannot hold: its name in the config file and in the API, and why.
@@ -900,7 +922,16 @@ mod tests {
         let c = load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "newznab": {}, "options": {"redirect": true}}, {"id": 2, "name": "b", "base_url": "http://y/", "torznab": {}, "options": {"redirect": true}}, {"id": 3, "name": "c", "base_url": "http://z/", "definition": "c.yml", "options": {"redirect": false}}"#).expect("loads");
         assert_eq!(c.indexers.iter().map(|i| i.options.redirect).collect::<Vec<_>>(), [Some(true), Some(true), Some(false)]);
         assert!(c.indexers[1].options.redirect_on(false) && !c.indexers[2].options.redirect_on(false));
+        // The VIP's expiry (D-291): a calendar date, any kind of indexer.
+        let c = load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "definition": "a.yml", "options": {"vip_expiration": "2028-02-29"}}"#).expect("loads");
+        assert_eq!((c.indexers[0].options.vip_expiration.as_deref(), vip_day("2028-02-29")), (Some("2028-02-29"), Some(dredgr_engine::date::days_from_civil(2028, 2, 29))));
+        assert_eq!(vip_day("1970-01-02"), Some(1));
+        for not in ["2027-02-29", "2027-13-01", "2027-00-10", "2027-01-32", "2027-1-05", "+027-01-05", "0999-01-01", " 2027-01-05", "2027-01-05T00:00", "05.01.2027", ""] {
+            assert_eq!(vip_day(not), None, "{not}");
+        }
         for bad in [
+            r#""torznab": {}, "options": {"vip_expiration": "2027-02-29"}"#,
+            r#""torznab": {}, "options": {"vip_expiration": ""}"#,
             r#""newznab": {}, "options": {"redirect": false}"#,
             r#""torznab": {}, "options": {"redirect": 1}"#,
             r#""torznab": {}, "options": {"priority": 0}"#,

@@ -360,6 +360,9 @@ pub const MIGRATIONS: &[&str] = &[
     DROP TABLE temp.app_tag_kept;
     DROP TABLE temp.app_entry_kept;
     DROP TABLE temp.app_seq_kept;",
+    // 16 (D-291): an indexer's VIP expiry (`IndexerOptions::vip_expiration`), its last day as
+    // `YYYY-MM-DD`; NULL: none.
+    "ALTER TABLE indexer ADD COLUMN vip_expiration TEXT CHECK (vip_expiration IS NULL OR vip_expiration GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]');",
 ];
 
 /// What a start reads from the store, after writing the config file's indexers and proxies to

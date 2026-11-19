@@ -56,7 +56,8 @@ reach it by a container name, give dredgr's container that name.
 ## What carries over
 
 - Indexers, with their ids, names, settings, credentials, tags, sync profiles, priority, query
-  and grab limits, redirect and torrent options. The ids are what the apps' entries hold
+  and grab limits, redirect and torrent options, VIP expiry (a date written `YYYY-MM-DD`;
+  another form is reported, to be set again). The ids are what the apps' entries hold
   (`http://prowlarr:9696/<id>/api`).
 - Login sessions of definition indexers that had not expired: the sites see no new login, and a
   site with a captcha needs no answer.
