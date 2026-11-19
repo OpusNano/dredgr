@@ -430,11 +430,13 @@ cargo xtask floor            # local stage costs of one search, appends L rows (
 cargo xtask package          # the release package (D-265): the PGO build of a clean tree with its
                              # commit, stripped, debug file apart, checked, started in the rig;
                              # target/package/*.tar.gz and SHA256SUMS (~PGO's time)
+cargo xtask package musl     # the same for the static x86_64 build (D-311): its PGO build, trained here
 cargo xt package <binary>    # the same for a build already made (named by its --version)
-cargo xtask pgo [all|bench|shapes|corpus, joined by +]  # the release build: instrumented server
+cargo xtask pgo [all|bench|shapes|corpus, joined by +] [musl]  # the release build: instrumented server
                              # trained in the rig (default all = shapes+bench: bench load + UNIT3D-style
                              # pages, D-088; corpus: not in all, D-111), then target/pgo/use/release/dredgr
-                             # (and its floor); D-075 (needs llvm-tools); TRAIN_CORPUS=even|odd: half the corpus
+                             # (and its floor; with musl: target/pgo/use/x86_64-unknown-linux-musl/
+                             # release/dredgr, no floor); D-075 (needs llvm-tools); TRAIN_CORPUS=even|odd: half the corpus
 DREDGR_BIN=$PWD/target/release/dredgr rig/in.sh target/debug/xtask pgo train corpus
                              # every corpus definition (L3 page, login) through the real server, ~40 s (D-111)
 FLOOR_PAGES=none FLOOR_CORPUS=all|even|odd target/release/examples/floor   # the corpus definitions
