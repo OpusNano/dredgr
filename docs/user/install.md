@@ -15,11 +15,12 @@ server, no runtime, no web server. It keeps its state in one folder, the data di
   carries its own C library and needs nothing from the system: `x86_64-linux-musl` and
   `aarch64-linux-musl` (the latter, again, tested in an emulator only). It is also the one for
   an image built `FROM scratch` and for systems whose glibc is older than 2.34. On a glibc
-  system either works. Measured on x86-64, the static build spends about 13% less time of its
-  own on a search (the sites' time is the same) and uses about 3 MB less memory; take the `-gnu` build when an indexer or app is reached by a
+  system either works. Measured on x86-64, the static build uses about 2 MB less memory and
+  spends about 5% more time of its own on a search (the sites' time is the same); take the
+  `-gnu` build when an indexer or app is reached by a
   name only the system's name services know, such as a multicast DNS name (`nas.local`): the
   static build reads `/etc/hosts` and asks the DNS servers in `/etc/resolv.conf`, nothing else.
-- About 12 MB of memory when idle (9 MB for the static build), around 20 MB with a few dozen
+- About 11 MB of memory when idle (9 MB for the static build), around 20 MB with a few dozen
   indexers in use; a few MB of disk for the program and the data directory (plus the log, at
   most 5 MB).
 - 32-bit ARM and other systems are not built yet.
