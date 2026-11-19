@@ -7,6 +7,7 @@ mod arr_flare;
 mod arr_limits;
 mod arr_grabfail;
 mod arr_captcha;
+mod arr_rss;
 mod arr_switch;
 mod arr_sync;
 mod arr_syncmore;
@@ -100,6 +101,7 @@ fn main() -> std::process::ExitCode {
                 Some("syncmore") => arr_syncmore::run(),
                 Some("adopt") => arr_adopt::run(),
                 Some("switch") => arr_switch::run(),
+                Some("rss") => arr_rss::run(),
                 Some("captcha") => arr_captcha::run(),
                 Some("limits") => arr_limits::run(),
                 Some("flare") => arr_flare::run(),

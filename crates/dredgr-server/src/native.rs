@@ -3696,7 +3696,7 @@ mod tests {
         assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Definition" }), &def.body, "definition");
         assert_eq!((def.body["kind"].as_str(), def.body["links"].clone(), def.body["privacy"].as_str()), (Some("native"), json!([]), Some("public")));
         let kinds: Vec<(&str, &str)> = def.body["settings"].as_array().expect("settings").iter().map(|d| (d["name"].as_str().unwrap(), d["type"].as_str().unwrap())).collect();
-        assert_eq!(kinds, [("cookie", "text"), ("allowZeroSize", "checkbox"), ("defaultReleaseSize", "number")]);
+        assert_eq!(kinds, [("cookie", "password"), ("allowZeroSize", "checkbox"), ("defaultReleaseSize", "number")]);
         let input = |url: Option<&str>, settings: Value| {
             let mut v = json!({ "name": "feed", "kind": "native", "definition": "torrentrss", "settings": settings });
             if let Some(u) = url {
@@ -3717,6 +3717,10 @@ mod tests {
         let url = "http://feed.test/rss.php?passkey=abc&cat=1,2";
         let made = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", input(Some(url), json!([{ "name": "cookie", "value": "uid=1; pass=x" }, { "name": "defaultReleaseSize", "value": "512" }]))).await;
         assert_eq!((made.status, made.body["baseUrl"].as_str()), (StatusCode::CREATED, Some(url)), "{}", made.body);
+        // The cookie is the user's login at the site: never shown (EXPLAINED
+        // `torrentrss-cookie-secret`).
+        let cookie = made.body["settings"].as_array().and_then(|s| s.iter().find(|s| s["name"] == "cookie")).cloned();
+        assert_eq!(cookie, Some(json!({ "name": "cookie", "value": null, "secret": true, "set": true })), "{}", made.body);
         fx.done().await;
     }
 

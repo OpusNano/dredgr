@@ -112,7 +112,7 @@ pub(crate) fn values(e: &Value) -> Vec<(String, Value)> {
 
 /// What differs between Prowlarr's entries after a step (`want`, in Prowlarr's names) and
 /// dredgr's (`got`), names as P1 has them (`kept`).
-fn compare(want: &[Value], got: &[Value], kept: &[(String, String)]) -> Vec<String> {
+pub(crate) fn compare(want: &[Value], got: &[Value], kept: &[(String, String)]) -> Vec<String> {
     let mut out = Vec::new();
     for w in want {
         let feed = feed_of(w);

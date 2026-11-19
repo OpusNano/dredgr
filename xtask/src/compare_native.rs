@@ -567,7 +567,7 @@ mod tests {
     /// API) by kind, the schema's name matched without case (PassThePopcorn's stored `apiUser` is
     /// the schema's `aPIUser`), so a Prowlarr backup's settings are read by the importer as they
     /// are (`import::plan`, NT-a3). An API key is a secret in dredgr where Prowlarr's schema has a
-    /// text box marked `apiKey`.
+    /// text box marked `apiKey`, and so is a cookie.
     #[test]
     fn native_settings_are_prowlarrs_fields() {
         for t in TRACKERS {
@@ -580,6 +580,9 @@ mod tests {
                 let f = fields.iter().find(|f| f["name"].as_str().is_some_and(|n| n.eq_ignore_ascii_case(s.name))).unwrap_or_else(|| panic!("{}: {} is not a field of Prowlarr's schema", t.name, s.name));
                 let want: &[(&str, &str)] = match s.kind {
                     dredgr_native::SettingKind::Text => &[("textbox", "userName"), ("textbox", "normal")],
+                    // A cookie is a login: a secret in dredgr where Prowlarr's schema shows it too
+                    // (Torrent RSS Feed's; EXPLAINED `torrentrss-cookie-secret`).
+                    dredgr_native::SettingKind::Password if s.name == "cookie" => &[("textbox", "password"), ("textbox", "normal")],
                     dredgr_native::SettingKind::Password => &[("password", "password"), ("textbox", "apiKey"), ("textbox", "password")],
                     dredgr_native::SettingKind::Checkbox => &[("checkbox", "normal")],
                     dredgr_native::SettingKind::MultiSelect(_) | dredgr_native::SettingKind::Select(_) => &[("select", "normal")],

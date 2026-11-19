@@ -28,7 +28,8 @@
 //! (`Seeders: 12 Leechers: 3` is 12 and 15, not 12 and 24; `Seeds: 7`), `torrentrss-dates`
 //! (RFC 822's zone names honoured, a wrong weekday read), `torrentrss-text` (a byte order mark
 //! read, characters beyond the Basic Multilingual Plane kept, `&frac12;` read),
-//! `torrentrss-html-first` (an HTML page refused as HTML). Replayed against the goldens by
+//! `torrentrss-html-first` (an HTML page refused as HTML), `torrentrss-cookie-secret` (the
+//! cookie is a secret, never shown, as IPTorrents' and TorrentDay's). Replayed against the goldens by
 //! `xtask compare_native::replay` (TR-b2).
 
 use std::time::Duration;
@@ -44,7 +45,7 @@ use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchErr
 use crate::{Rows, Setting, SettingKind, Spec};
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "cookie", label: "Cookie", kind: SettingKind::Text, help: "If your site requires a login cookie to access the RSS, you'll have to retrieve it via a browser.", required: false, default: "" },
+    Setting { name: "cookie", label: "Cookie", kind: SettingKind::Password, help: "If your site requires a login cookie to access the RSS, you'll have to retrieve it via a browser.", required: false, default: "" },
     Setting { name: "allowZeroSize", label: "Allow Zero Size", kind: SettingKind::Checkbox, help: "Enabling this will allow you to use feeds that don't specify release size, but be careful, size related checks will not be performed.", required: false, default: "false" },
     Setting { name: "defaultReleaseSize", label: "Default Release Size", kind: SettingKind::Number, help: "Add a default size for feeds with missing sizes.", required: false, default: "" },
 ];
@@ -61,7 +62,7 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Public,
     settings: SETTINGS,
     compared_with: "2.7.0.5723",
-    declared: &["torrentrss-shape-per-answer", "torrentrss-stable-guid", "torrentrss-sizes", "torrentrss-counts", "torrentrss-dates", "torrentrss-text", "torrentrss-html-first", "rows-left-out"],
+    declared: &["torrentrss-shape-per-answer", "torrentrss-stable-guid", "torrentrss-sizes", "torrentrss-counts", "torrentrss-dates", "torrentrss-text", "torrentrss-html-first", "torrentrss-cookie-secret", "rows-left-out"],
     pages: false,
     lengths: &[],
 };

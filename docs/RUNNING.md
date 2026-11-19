@@ -178,6 +178,12 @@ cargo xt arr switch          # the switch, FEATURES' test (IM-c, AC-b3a): Prowla
                              # the links the apps held from Prowlarr asked (~6 min; D-196, D-268;
                              # DREDGR_BIN=$PWD/target/debug/dredgr; `sqlite3`; record in
                              # .rig/run/arr-switch.json)
+cargo xt arr rss             # a Torrent RSS Feed across the switch (TR-c): Prowlarr syncs it to real
+                             # Sonarr 4 (with 8000) and not Radarr 6; Sonarr's test, RSS grab and
+                             # search; backup, `dredgr import`, dredgr on its address; the same through
+                             # dredgr compared, its first sync writing nothing, a deleted entry added
+                             # again as Prowlarr's (~1.5 min; D-301; DREDGR_BIN=$PWD/target/debug/dredgr;
+                             # `sqlite3`; record in .rig/run/arr-rss.json)
 cargo xt arr captcha         # the captcha site across the switch (AC-b3b, AC-b3c): Prowlarr with a
                              # captcha login (answered at add, then in the edit form) serves Sonarr 4
                              # and Radarr 6; backup, `dredgr import` (its session taken); the apps'

@@ -794,3 +794,10 @@ prowlarr = "refuses the add with \"Empty feed, cannot check if feed is parsable.
 dredgr = "refuses it with \"Indexer responded with html content. Site is likely blocked or unavailable.\" in both cases: the content type is checked before the feed is read"
 reason = "The user needs to know the site answered a page instead of the feed (a login, a block), not that the feed is empty. D-299."
 compared = "xtask compare_native::replay (DIFFERENT_REFUSALS `html`)"
+
+[[difference]]
+what = "torrentrss-cookie-secret: a Torrent RSS Feed's `cookie` setting"
+prowlarr = "a plain text box (`privacy` `normal` in its schema: verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json, `schema`), shown back by its API and form; IPTorrents' and TorrentDay's cookie are `password` there"
+dredgr = "a secret (`/definitions` type `password`): its value is never shown by the API, the import report or the log, as for every native tracker's cookie"
+reason = "The cookie is the user's login at the feed's site (`uid=...; pass=...`): whoever reads it can use the account. D-301."
+compared = "xtask compare_native::tests::native_settings_are_prowlarrs_fields; cargo xt arr rss (the imported indexer's settings)"

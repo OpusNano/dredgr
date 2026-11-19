@@ -1194,13 +1194,19 @@ mod tests {
                 indexer(15, "IPT3", "IPTorrents", json!({"cookie": "uid=1; pass=p", "userAgent": null, "searchSortBy": 0})),
                 // As Prowlarr stores it (golden `native/torrentday.json`, `stored_settings`).
                 indexer(16, "TD", "TorrentDay", json!({"baseUrl": "https://torrentday.cool/", "cookie": "uid=1; pass=p", "freeLeechOnly": true, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
+                // Torrent RSS Feed as Prowlarr stores it (golden `native/torrentrss.json`,
+                // `stored_settings`): the feed's full URL, its query kept, the default size a
+                // double; Prowlarr's showRSS preset; one without a URL refused.
+                indexer(19, "Feed", "TorrentRssIndexer", json!({"baseUrl": "https://feed.example/rss.php?passkey=pk&cat=5", "cookie": "uid=7; pass=p", "allowZeroSize": false, "defaultReleaseSize": 512.5, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"appMinimumSeeders": 2}})),
+                indexer(20, "showRSS", "TorrentRssIndexer", json!({"baseUrl": "https://showrss.info/other/all.rss", "cookie": null, "allowZeroSize": true, "defaultReleaseSize": 512})),
+                indexer(21, "NoUrl", "TorrentRssIndexer", json!({"baseUrl": "", "allowZeroSize": false})),
             ],
             apps: vec![PApp { id: 1, name: "Sonarr".into(), implementation: "Sonarr".into(), config_contract: String::new(), settings: json!({"baseUrl": "http://sonarr:8989", "apiKey": "sk", "syncCategories": [5000]}), sync_level: 2, tags: vec![] }],
             mappings: vec![Mapping { indexer_id: 1, app_id: 1, remote_indexer_id: 40, remote_indexer_name: None }],
             ..backup()
         };
         let p = plan(&backup, |_| None, 100_000);
-        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16]);
+        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 19, 20]);
         let az = &p.indexers[0];
         assert_eq!((az.native.as_deref(), az.base_url.as_str(), az.definition.as_deref()), (Some("avistaz"), "https://avistaz.to/", None));
         assert_eq!(az.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("pid".into(), "p1d".into()), ("freeleechOnly".into(), "true".into())]);
@@ -1265,6 +1271,16 @@ mod tests {
         assert_eq!(fl.settings, [("username".to_string(), "me".to_string()), ("passkey".into(), "pk".into()), ("freeleechOnly".into(), "false".into())]);
         assert_eq!((fl.options.query_limit, fl.options.limits_unit), (Some(150), crate::config::LimitsUnit::Hour));
         assert!(notes_of(&p, "indexer 12 (FL)").is_empty(), "{:?}", p.notes);
+        let feed = p.indexers.iter().find(|i| i.id == 19).expect("taken");
+        assert_eq!((feed.native.as_deref(), feed.base_url.as_str()), (Some("torrentrss"), "https://feed.example/rss.php?passkey=pk&cat=5"));
+        assert_eq!(feed.settings, [("cookie".to_string(), "uid=7; pass=p".to_string()), ("allowZeroSize".into(), "false".into()), ("defaultReleaseSize".into(), "512.5".into())]);
+        assert_eq!(feed.options.minimum_seeders, Some(2));
+        assert!(notes_of(&p, "indexer 19 (Feed)").is_empty(), "{:?}", p.notes);
+        let show = p.indexers.iter().find(|i| i.id == 20).expect("taken");
+        assert_eq!((show.base_url.as_str(), show.settings.as_slice()), ("https://showrss.info/other/all.rss", &[("allowZeroSize".to_string(), "true".to_string()), ("defaultReleaseSize".into(), "512".into())][..]));
+        assert!(notes_of(&p, "indexer 20 (showRSS)").is_empty(), "{:?}", p.notes);
+        let refused = notes_of(&p, "indexer 21 (NoUrl)");
+        assert!(refused.len() == 1 && refused[0].0 == Outcome::NotImported && refused[0].1.contains("baseUrl"), "{refused:?}");
     }
 
     fn proxy(id: u32, name: &str, implementation: &str, settings: Value, tags: Vec<u32>) -> super::super::Proxy {
