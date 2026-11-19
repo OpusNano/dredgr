@@ -139,10 +139,9 @@ impl TorrentRss {
     }
 
     pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
-        // Releases older than `maxage` days are dropped (observed `paging` `maxage`), as for a
-        // Generic Torznab feed.
-        let oldest = query.maxage.map(|days| clock.now.0 - i64::from(days) * 86_400);
-        SearchRun { t: self, state: if self.asks(query) { State::Ask } else { State::Done }, result: None, refusal: None, now: clock.now, oldest }
+        // `maxage` (observed `paging` `maxage`) is applied by dredgr's server, for every indexer
+        // (D-302).
+        SearchRun { t: self, state: if self.asks(query) { State::Ask } else { State::Done }, result: None, refusal: None, now: clock.now }
     }
 
     /// The grab of a file the feed links: with the cookie where one is set and the file is on
@@ -195,8 +194,6 @@ pub struct SearchRun<'a> {
     result: Option<Result<Outcome, SearchError>>,
     refusal: Option<String>,
     now: Timestamp,
-    /// The oldest publish time the query wants (`maxage`).
-    oldest: Option<i64>,
 }
 
 impl SearchRun<'_> {
@@ -243,7 +240,7 @@ impl SearchRun<'_> {
         let encoding = content_type.and_then(charset).and_then(dredgr_engine::encoding::lookup).unwrap_or(&dredgr_engine::encoding::UTF8);
         let text = encoding.page(&resp.body, content_type);
         let feed = Feed::read(&text, &self.t.base, self.now)?;
-        let (outcome, refusal) = feed.releases(self.t, self.oldest);
+        let (outcome, refusal) = feed.releases(self.t);
         self.refusal = refusal.map(|r| format!("{NOT_SUPPORTED}{r}"));
         outcome
     }
@@ -308,7 +305,7 @@ impl Feed {
     }
 
     /// The releases by the shape guessed from this answer, and Prowlarr's refusal of the feed.
-    fn releases(&self, t: &TorrentRss, oldest: Option<i64>) -> (Result<Outcome, SearchError>, Option<&'static str>) {
+    fn releases(&self, t: &TorrentRss) -> (Result<Outcome, SearchError>, Option<&'static str>) {
         let base = UrlBase::new(&self.url);
         let read: Vec<Read> = self.items.iter().map(|i| Read::of(i, &base)).collect();
         let (shape, refusal) = Shape::guess(self, &read, t.allow_zero);
@@ -321,7 +318,7 @@ impl Feed {
         let mut rows = Rows::default();
         for (item, r) in self.items.iter().zip(&read) {
             match rows.count(shape.release(item, r, t, &base)) {
-                Ok(Some((release, peers))) if oldest.is_none_or(|o| release.published.0 >= o) => releases.push_with_peers(&release, peers),
+                Ok(Some((release, peers))) => releases.push_with_peers(&release, peers),
                 Ok(_) => {}
                 Err(e) => return (Err(e), refusal),
             }
@@ -1081,24 +1078,5 @@ mod tests {
             assert!(t.grab(other).is_none(), "{other}");
         }
         assert!(tracker(&[]).grab("http://feed.test/dl/1.torrent").is_none());
-    }
-
-    /// `maxage` drops releases published longer ago than that many days (observed `paging`
-    /// `maxage`); the rest are answered.
-    #[test]
-    fn maxage_drops_older_releases() {
-        let t = tracker(&[]);
-        let zone = FixedZone(0);
-        // 10 Nov 2025 12:00 UTC is 1762776000; the clock a day and an hour after it.
-        let now = Clock { now: Timestamp(1_762_776_000 + 90_000), zone: &zone };
-        let old = enclosed(1, "");
-        let new = enclosed(2, "").replace("Mon, 10 Nov 2025 12:00:00", "Tue, 11 Nov 2025 12:00:00");
-        for (days, want) in [(None, 2), (Some(1), 1), (Some(2), 2)] {
-            let mut s = t.search(&Query { maxage: days, ..Query::default() }, now);
-            let Step::Request(_) = s.step() else { panic!("asks the feed") };
-            s.feed(answer(&feed(&format!("{old}{new}"))));
-            let Step::Done(out) = s.step() else { panic!("done") };
-            assert_eq!(out.expect("read").releases.len(), want, "{days:?}");
-        }
     }
 }

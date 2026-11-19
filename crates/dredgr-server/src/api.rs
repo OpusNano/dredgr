@@ -2137,6 +2137,29 @@ mod tests {
         assert_eq!(counts[2].load(SeqCst), 1, "the grab reached the site");
     }
 
+    /// `maxage` (D-302): the server drops releases published longer ago than that many days, for
+    /// every kind of indexer (here a Generic Torznab feed, whose reader keeps them all), by the
+    /// request path's clock; `maxage=0` drops nothing (as Prowlarr's).
+    #[tokio::test]
+    async fn maxage_drops_older_releases_for_every_indexer() {
+        let (base, _) = torznab_site(200, false).await;
+        let state = torznab_indexer(base, false);
+        // The site's item is dated Tue, 10 Nov 2026 10:00:00 UTC; the clock a day and an hour on.
+        let published = dredgr_engine::date::days_from_civil(2026, 11, 10) * 86_400 + 10 * 3600;
+        state.system.clock.set(published + 90_000);
+        for (maxage, items) in [("", 1), ("&maxage=1", 0), ("&maxage=2", 1), ("&maxage=0", 1)] {
+            let (status, body) = get(&state, &format!("/1/api?t=search&q=x{maxage}&apikey=k")).await;
+            assert_eq!((status, body.matches("<item>").count()), (StatusCode::OK, items), "{maxage}: {body}");
+        }
+        // Exactly a day old is kept, a second more is not (other terms: a search just finished
+        // is shared, D-022).
+        for (age, items) in [(86_400, 1), (86_401, 0)] {
+            state.system.clock.set(published + age);
+            let (_, body) = get(&state, &format!("/1/api?t=search&q=y{age}&maxage=1&apikey=k")).await;
+            assert_eq!(body.matches("<item>").count(), items, "{age} s old");
+        }
+    }
+
     /// The history (HI-a1, D-257): every query and grab counted against the limits is there,
     /// as it ended: who asked (the `User-Agent`'s product), what (the query as feed parameters,
     /// a grab's title), the releases or the failure with the site's status, which route asked,

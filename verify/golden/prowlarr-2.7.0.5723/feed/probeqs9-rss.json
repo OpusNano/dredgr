@@ -1,5 +1,5 @@
 {
-  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>QS probe 1</title>\n      <description>a=|b=|s=1073741824|e=</description>\n      <guid>http://127.0.9.68:18100/site/probeqs9/api/dl.php?id=1</guid>\n      <prowlarrindexer id=\"85\" type=\"private\">probeqs9</prowlarrindexer>\n      <comments>http://127.0.9.68:18100/site/probeqs9/api/details.php?id=1</comments>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/85/download?apikey={APIKEY}&amp;link=N0h1c1ZwT1FnT3Ayd1U1SDZDNHF6bXlrSmsyZmlwNjA0aktISDZXRlRyczNyWVdvdW5STFZqQkpFeWtndGpZOVduRlA4ODMyTmFJc1NKLzVlQTB5OVJNZStkY3BCbXZiYTJnRVBmb2hVams9&amp;file=QS+probe+1</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/85/download?apikey={APIKEY}&amp;link=N0h1c1ZwT1FnT3Ayd1U1SDZDNHF6bXlrSmsyZmlwNjA0aktISDZXRlRyczNyWVdvdW5STFZqQkpFeWtndGpZOVduRlA4ODMyTmFJc1NKLzVlQTB5OVJNZStkY3BCbXZiYTJnRVBmb2hVams9&amp;file=QS+probe+1\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>QS probe 1</title>\n      <description>a=|b=|s=1073741824|e=</description>\n      <guid>http://127.0.9.68:18100/site/probeqs9/api/dl.php?id=1</guid>\n      <prowlarrindexer id=\"86\" type=\"private\">probeqs9</prowlarrindexer>\n      <comments>http://127.0.9.68:18100/site/probeqs9/api/details.php?id=1</comments>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/86/download?apikey={APIKEY}&amp;link=QmVTbHFuOUhPc2ZpT2t3MjR1OEQweUxMZDdPUHRCYU1pNEFPZVllRm51eDJnbnlMclA5bVV2NmNYWXAxNVY1S3RjZWZFUmp1MFJESnRldUZyY3R3bVB4ZHE1S2Nza1dFR200aDZJTFIxVmM9&amp;file=QS+probe+1</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/86/download?apikey={APIKEY}&amp;link=QmVTbHFuOUhPc2ZpT2t3MjR1OEQweUxMZDdPUHRCYU1pNEFPZVllRm51eDJnbnlMclA5bVV2NmNYWXAxNVY1S3RjZWZFUmp1MFJESnRldUZyY3R3bVB4ZHE1S2Nza1dFR200aDZJTFIxVmM9&amp;file=QS+probe+1\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
   "case": "rss",
   "definition": "dredgrprobeqs",
   "headers": [
@@ -20,9 +20,9 @@
       "Kestrel"
     ]
   ],
-  "indexer_id": 85,
+  "indexer_id": 86,
   "prowlarr": "2.7.0.5723",
-  "query": "/85/api?t=search&extended=1&apikey={APIKEY}",
+  "query": "/86/api?t=search&extended=1&apikey={APIKEY}",
   "site": "probeqs9",
   "status": 200
 }

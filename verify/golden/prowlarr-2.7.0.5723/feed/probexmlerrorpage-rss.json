@@ -20,9 +20,9 @@
       "Kestrel"
     ]
   ],
-  "indexer_id": 552,
+  "indexer_id": 553,
   "prowlarr": "2.7.0.5723",
-  "query": "/552/api?t=search&extended=1&apikey={APIKEY}",
+  "query": "/553/api?t=search&extended=1&apikey={APIKEY}",
   "site": "probexmlerrorpage",
   "status": 200
 }

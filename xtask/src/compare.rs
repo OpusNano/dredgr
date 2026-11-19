@@ -465,6 +465,62 @@ fn andmatch_cases() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
     ]
 }
 
+/// The `maxage` cases, on [`MAXAGE_SITE`] only (beside its RSS case): a keyword search and an
+/// RSS one, a TV search, and `maxage=0` (D-302).
+fn maxage_cases() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
+    vec![
+        ("maxage-1", vec![("t", "search"), ("q", "x"), ("maxage", "1")]),
+        ("maxage-rss", vec![("t", "search"), ("maxage", "3")]),
+        ("maxage-tv", vec![("t", "tvsearch"), ("q", "x"), ("maxage", "2")]),
+        ("maxage-0", vec![("t", "search"), ("q", "x"), ("maxage", "0")]),
+    ]
+}
+
+/// The site of the `maxage` cases: `dredgrbenchjson` on a page whose rows are dated relative to
+/// the recording's start ([`MAXAGE_AGES`]).
+const MAXAGE_SITE: &str = "cmpmaxage";
+
+/// The ages of [`MAXAGE_SITE`]'s rows in seconds, one row each (negative: in the future). Each
+/// at least 30 min from a whole number of days and from that plus an hour (Prowlarr's cut, the
+/// rig zone's offset: [`OLDER_WHERE_PROWLARR_KEEPS`]), so the minutes the run takes to reach the
+/// cases move none across a boundary; one row inside that hour for each of 1, 2 and 3 days.
+const MAXAGE_AGES: &[i64] = &[-7_200, 3_600, 82_800, 84_600, 88_200, 91_800, 169_200, 174_600, 178_200, 255_600, 261_000, 264_600, 864_000, 34_560_000];
+
+/// Rows Prowlarr keeps and dredgr drops as older than `maxage` days, by title
+/// (`verify/EXPLAINED.toml` `maxage-whole-days`, D-302): Prowlarr cuts an hour past `maxage`
+/// days, the rig zone's offset from UTC.
+const OLDER_WHERE_PROWLARR_KEEPS: &[(&str, &str)] = &[("maxage-1 on cmpmaxage", "Aged Release 5 x 1080p"), ("maxage-tv on cmpmaxage", "Aged Release 8 x 1080p"), ("maxage-rss on cmpmaxage", "Aged Release 11 x 1080p")];
+
+/// Prowlarr's `items` for `case` without the rows [`OLDER_WHERE_PROWLARR_KEEPS`] holds for it;
+/// an error when one is not among them or not in the hour before `maxage`'s cut at `clock`.
+fn without_kept_older(case: &str, mut items: Vec<Item>, query: &Query, clock: &Clock<'_>) -> Result<Vec<Item>, String> {
+    for &(_, title) in OLDER_WHERE_PROWLARR_KEEPS.iter().filter(|(c, _)| *c == case) {
+        let Some(i) = items.iter().position(|it| it.get("title").map(String::as_str) == Some(title)) else {
+            return Err(format!("{case}: in OLDER_WHERE_PROWLARR_KEEPS, but Prowlarr dropped {title}"));
+        };
+        let published = items[i].get("pubDate").and_then(|d| date::parse_loose(d, clock).ok()).map(|t| t.0);
+        let cut = query.oldest(clock.now).map(|t| t.0);
+        match (published, cut) {
+            (Some(p), Some(c)) if p < c && p >= c - 3_600 => _ = items.remove(i),
+            _ => return Err(format!("{case}: {title} (published {published:?}) is not in the hour before the cut at {cut:?}")),
+        }
+    }
+    Ok(items)
+}
+
+/// [`MAXAGE_SITE`]'s page: [`MAXAGE_AGES`] before `now`, in the bench site's JSON.
+fn maxage_page(now: i64) -> String {
+    let rows: Vec<String> = MAXAGE_AGES
+        .iter()
+        .enumerate()
+        .map(|(i, age)| {
+            let id = i + 1;
+            format!("{{\"id\":{id},\"name\":\"Aged Release {id} x 1080p\",\"size\":{},\"seeders\":{id},\"leechers\":1,\"completed\":2,\"created_unix\":{},\"category_id\":{},\"info_hash\":\"{:040x}\",\"freeleech\":0}}", 1_000_000_000 + id, now - age, 1 + i % 2, id)
+        })
+        .collect();
+    format!("{{\"data\":[{}],\"total\":{}}}", rows.join(","), rows.len())
+}
+
 /// The matrix's cases the `andmatch` probes run besides their own.
 const ANDMATCH_MATRIX: &[&str] = &["rss", "keyword", "punctuation", "tv-episode", "tv-season", "tv-daily", "movie-ids", "movie-keyword", "cat-parent"];
 
@@ -1172,6 +1228,18 @@ pub fn run() -> bool {
         mock: json!({"kind": "json", "total": 30}),
         add_mock: None,
     });
+    targets.push(Target {
+        def_name: "dredgrbenchjson",
+        site: MAXAGE_SITE.into(),
+        url: format!("http://127.0.3.3:{}/site/{MAXAGE_SITE}/", rig::MOCK_PORT),
+        settings: Vec::new(),
+        probe: None,
+        prowlarr_id: 0,
+        add_error: None,
+        compiled: load("dredgrbenchjson"),
+        mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/torrents", "content_type": "application/json", "body": maxage_page(http::now_us() as i64 / 1_000_000)}]}),
+        add_mock: None,
+    });
     for (i, mode) in ["main", "failfield"].into_iter().enumerate() {
         let site = format!("probe{mode}");
         targets.push(Target {
@@ -1696,8 +1764,11 @@ pub fn run() -> bool {
     // Prowlarr's items on the twins of UTF8_WHERE_PROWLARR_GARBLES, by label, with their site's URL.
     let mut twins_read: HashMap<String, (String, Vec<Item>)> = HashMap::new();
 
-    for (case, params) in matrix().into_iter().chain(andmatch_cases()) {
+    for (case, params) in matrix().into_iter().chain(andmatch_cases()).chain(maxage_cases()) {
         for t in &targets {
+            if (t.site == MAXAGE_SITE) != case.starts_with("maxage") && !(t.site == MAXAGE_SITE && case == "rss") {
+                continue;
+            }
             let andmatch = ANDMATCH_PROBES.contains(&t.def_name);
             if andmatch != case.starts_with("and-") && !(andmatch && ANDMATCH_MATRIX.contains(&case)) {
                 continue;
@@ -1707,7 +1778,7 @@ pub fn run() -> bool {
             if t.def_name == "dredgrprobejson" && !main && case != "rss" {
                 continue;
             }
-            if t.def_name.starts_with("dredgrbench") && !matches!(case, "rss" | "keyword" | "tv-episode" | "limit-below" | "rss-limit-below" | "cat-parent" | "cat-mixed" | "music-keyword" | "book-keyword" | "music-q" | "book-q" | "movie-genre" | "movie-year" | "tv-partial-ids") {
+            if t.def_name.starts_with("dredgrbench") && t.site != MAXAGE_SITE && !matches!(case, "rss" | "keyword" | "tv-episode" | "limit-below" | "rss-limit-below" | "cat-parent" | "cat-mixed" | "music-keyword" | "book-keyword" | "music-q" | "book-q" | "movie-genre" | "movie-year" | "tv-partial-ids") {
                 continue;
             }
             if t.site == "cmpfail" {
@@ -1785,6 +1856,11 @@ pub fn run() -> bool {
                     Err(e) => panic!("{label}: dredgr request to the mock failed: {e}"),
                 }
             });
+            // What the server does to the releases next (`maxage`, D-302).
+            let outcome = outcome.map(|mut o| {
+                dredgr_server::indexer::after_search(&mut o.releases, &query, clock.now);
+                o
+            });
 
             // Requests.
             if upstream.len() != sent.len() {
@@ -1834,6 +1910,10 @@ pub fn run() -> bool {
                 },
                 None => p_items.clone(),
             };
+            let want = without_kept_older(&label, want, &query, &clock).unwrap_or_else(|why| {
+                outcome_diffs.push(why);
+                p_items.clone()
+            });
             if UTF8_WHERE_PROWLARR_GARBLES.iter().any(|(_, twin)| t.site.strip_prefix("probeenc") == Some(*twin)) {
                 twins_read.insert(label.clone(), (t.url.clone(), p_items.clone()));
             }
@@ -2034,11 +2114,17 @@ mod replay {
             let content_types: Vec<Option<String>> = g["content_types"].as_array().map(|a| a.iter().map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default();
             let mut sent: Vec<Request> = Vec::new();
             let mut session = Session::new();
-            let outcome = run_blocking(compiled.search(&config, &mut session, &query_from(&params), clock), |req| {
+            let query = query_from(&params);
+            let outcome = run_blocking(compiled.search(&config, &mut session, &query, clock), |req| {
                 let body = responses.get(sent.len()).cloned().unwrap_or_default();
                 let headers = content_types.get(sent.len()).cloned().flatten().map(|v| vec![("content-type".to_string(), v)]).unwrap_or_default();
                 sent.push(req.clone());
                 Response { status: 200, headers, body }
+            });
+            // The engine, then what the server does to its releases (`maxage`, D-302).
+            let outcome = outcome.map(|mut o| {
+                dredgr_server::indexer::after_search(&mut o.releases, &query, clock.now);
+                o
             });
             cases += 1;
             let upstream = g["upstream"].as_array().expect("upstream");
@@ -2078,6 +2164,11 @@ mod replay {
                         }
                         items = moved;
                     }
+                    let case = format!("{} on {}", g["case"].as_str().unwrap_or(""), feed["site"].as_str().expect("site"));
+                    let items = without_kept_older(&case, items, &query, &clock).unwrap_or_else(|why| {
+                        failures.push(why);
+                        Vec::new()
+                    });
                     if items.len() != o.releases.len() {
                         failures.push(format!("{label}: Prowlarr {} items, dredgr {}", items.len(), o.releases.len()));
                     }

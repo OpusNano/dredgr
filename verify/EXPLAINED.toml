@@ -801,3 +801,10 @@ prowlarr = "a plain text box (`privacy` `normal` in its schema: verify/golden/pr
 dredgr = "a secret (`/definitions` type `password`): its value is never shown by the API, the import report or the log, as for every native tracker's cookie"
 reason = "The cookie is the user's login at the feed's site (`uid=...; pass=...`): whoever reads it can use the account. D-301."
 compared = "xtask compare_native::tests::native_settings_are_prowlarrs_fields; cargo xt arr rss (the imported indexer's settings)"
+
+[[difference]]
+what = "maxage-whole-days: where `maxage=N` cuts"
+prowlarr = "N days and one hour before now in the rig's zone (Central European, UTC+1): a definition's rows 24.5, 48.5 and 72.5 h old kept for `maxage` 1, 2 and 3, those 25.5, 49.5 and 73.5 h old dropped (verify/golden/prowlarr-2.7.0.5723/search/cmpmaxage-*.json); the hour is the zone's offset, as when a local time is compared with a UTC one, so in a zone behind UTC it would drop releases younger than N days"
+dredgr = "exactly N days of 86,400 s before now, whatever the server's zone, for every indexer; `maxage=0` drops nothing in both"
+reason = "The client asked for releases at most N days old (Torznab spec); a cut that moves with the server's zone is not what it asked for, and behind UTC it would hide releases it wants. No *arr app sends `maxage` (D-302). D-302."
+compared = "xtask compare (OLDER_WHERE_PROWLARR_KEEPS: Prowlarr must keep each declared row, dated within the hour past the cut) and its replay golden_answers_replay_without_differences"

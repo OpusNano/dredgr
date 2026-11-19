@@ -1,6 +1,6 @@
 {
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"202\" description=\"No such function (nonsense)\" />",
-  "elapsed_ms": 4,
+  "elapsed_ms": 2,
   "headers": [
     [
       "cache-control",

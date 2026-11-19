@@ -540,8 +540,8 @@ impl Indexer {
 
     /// Read the answer to [`Indexer::request`] (sent to `url`) as releases: the items of the
     /// feed's `channel`, each with its categories mapped through the caps and kept when they
-    /// match the query's, and none older than `maxage` days (observed: Prowlarr drops them
-    /// itself). An item that cannot be read is left out alone (observed: a non-numeric `seeders`,
+    /// match the query's (`maxage` is applied by dredgr's server for every indexer, D-302). An
+    /// item that cannot be read is left out alone (observed: a non-numeric `seeders`,
     /// a weekday that does not fit the date, no enclosure); one without `pubDate` fails the
     /// feed.
     pub fn read(&self, q: &Query, resp: &Response, url: &str, clock: &Clock<'_>) -> Result<Releases, FeedError> {
@@ -558,12 +558,11 @@ impl Indexer {
         let mut out = Releases::default();
         let Some(channel) = child(&doc, root, "channel") else { return Ok(out) };
         let base = release::UrlBase::new(url);
-        let oldest = q.maxage.map(|days| clock.now.0 - i64::from(days) * 86_400);
         for item in children(&doc, channel, "item") {
             let reader = ItemReader { doc: &doc, item, base: &base, caps: &self.caps, usenet: self.settings.protocol == Protocol::Usenet };
             let mark = out.mark();
             match reader.read(&mut out, clock) {
-                Ok(Some(v)) if wanted(out.categories_at(v.categories), &q.categories) && oldest.is_none_or(|o| v.published.0 >= o) => out.push_values(v),
+                Ok(Some(v)) if wanted(out.categories_at(v.categories), &q.categories) => out.push_values(v),
                 Ok(_) => out.rollback(mark),
                 Err(e) => return Err(e),
             }

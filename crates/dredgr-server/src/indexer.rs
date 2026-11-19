@@ -960,7 +960,19 @@ impl Indexer {
 
     /// One search. `heed`: whether the back-off stops it (false only for the test action).
     /// `last`: the site's last answer, taken in as it comes (status 0 while none came).
+    ///
+    /// Releases older than `maxage` days are dropped here, for every kind of indexer (D-302), as
+    /// Prowlarr does (observed for a definition, Generic Torznab and Torrent RSS); dated by the
+    /// clock at the end of the search.
     async fn run(&self, ctx: &crate::api::State, query: &Query, deadline: Instant, times: &mut SearchTimes, last: &mut Glimpse, heed: bool) -> SearchResult {
+        let mut result = self.run_any(ctx, query, deadline, times, last, heed).await;
+        if let Ok(releases) = &mut result {
+            after_search(releases, query, Timestamp(ctx.now()));
+        }
+        result
+    }
+
+    async fn run_any(&self, ctx: &crate::api::State, query: &Query, deadline: Instant, times: &mut SearchTimes, last: &mut Glimpse, heed: bool) -> SearchResult {
         let ready = self.ready_for(ctx, deadline, heed).await?;
         if let Some(why) = &ready.unsupported {
             return Err(Failure { unsupported: true, ..Failure::new(format!("dredgr cannot run this definition yet: {why}")) });
@@ -1191,6 +1203,15 @@ impl Indexer {
         };
         self.keep_session(session, &before, seen);
         outcome.map(|o| self.releases_of(o))
+    }
+}
+
+/// What the server does to any indexer's releases once its search has read them, at `now`
+/// (D-302): those older than `maxage` days dropped. Public for the replays of Prowlarr's
+/// recordings, which run the engines without the server.
+pub fn after_search(releases: &mut Releases, query: &Query, now: Timestamp) {
+    if let Some(oldest) = query.oldest(now) {
+        releases.retain_since(oldest);
     }
 }
 
