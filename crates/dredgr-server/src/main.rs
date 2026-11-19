@@ -54,6 +54,13 @@ fn version() -> String {
     }
 }
 
+/// The static build's allocator (MU-b, D-310): musl's own took twice the CPU a search (a lock on
+/// every call, freed blocks unmapped and faulted in again). Its arenas are committed as used, not
+/// ahead (`MI_DEFAULT_ARENA_EAGER_COMMIT`, `.cargo/config.toml`). glibc's: `alloc::tune`.
+#[cfg(target_env = "musl")]
+#[global_allocator]
+static MIMALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 fn main() {
     let started = std::time::SystemTime::now();
     dredgr_server::indexer::start_grace(started);
