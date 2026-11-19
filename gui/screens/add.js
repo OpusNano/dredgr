@@ -9,7 +9,7 @@
 // entry each), a page is a link. A choice opens #/add/{kind}[/{id}]: kind torznab or newznab (a
 // Generic site), preset/{id}, definition/{id}, native/{id}.
 //
-// The form (Generic sites and presets in G4a; definitions and natives come with G4b): Save sends
+// The forms (Generic sites and presets, G4a; definitions and natives, G4b, U-18): Save sends
 // POST /indexers. dredgr tests an enabled indexer first and refuses it when the test fails; which
 // 400 is a failed test and which a bad value only the text tells (GUI.md, API asks), so after a
 // 400 to an enabled indexer "Save without testing" is offered (forceSave). A 409 is the name.
@@ -70,20 +70,30 @@ function readPresets() {
 
 // Definitions are torrent sites: the API says torrent options are for `definition` and `torznab`
 // indexers, and natives are torrent trackers (IndexerKind).
+const defItem = d => item({kind: d.kind, id: d.id, name: d.name, protocol: "torrent", description: d.description,
+  privacy: d.privacy, language: d.language, verification: d.verification, def: d});
+
 function read() {
   if (catalogue) return Promise.resolve(catalogue);
   return once("all", () => Promise.all([has("GET /definitions") ? api("definitions") : [], readPresets()]).then(([defs, pre]) => {
     const items = [
       ...GENERIC.map(g => item({...g, privacy: null, language: null, verification: null, generic: true})),
       ...pre,
-      ...defs.map(d => item({kind: d.kind, id: d.id, name: d.name, protocol: "torrent", description: d.description,
-        privacy: d.privacy, language: d.language, verification: d.verification, def: d})),
+      ...defs.map(defItem),
     ];
     const langs = [...new Set(items.map(i => i.language).filter(Boolean))]
       .map(l => [l, langName(l)]).sort((a, b) => collate(a[1], b[1]));
     catalogue = {items, byKey: new Map(items.map(i => [i.key, i])), langs};
     return catalogue;
   }));
+}
+
+// One definition for its form: from the catalogue when read, else alone (a few KB, not 0.9 MB).
+// Null when there is none of that kind and id.
+function readDefinition(kind, id) {
+  if (catalogue || !has("GET /definitions/{id}")) return read().then(cat => cat.byKey.get(`${kind}/${id}`) || null);
+  return api(`definitions/${encodeURIComponent(id)}`).then(d => d.kind === kind ? defItem(d) : null,
+    e => { if (e.status === 404) return null; throw e; });
 }
 
 const hrefOf = it => `#/add/${it.kind}${it.id ? "/" + encodeURIComponent(it.id) : ""}`;
@@ -124,15 +134,18 @@ export async function render({el, params, query, signal}) {
   ui = null;
   if (!params.length) return picker(el, query, signal);
   const [kind, id, more] = params;
-  if ((kind === "torznab" || kind === "newznab") && id === undefined) return form(el, {kind}, signal);
+  if ((kind === "torznab" || kind === "newznab") && id === undefined) {
+    const [names] = await readNames(el, signal);
+    return genericForm(el, names, {kind}, signal);
+  }
   if (kind === "preset" && id !== undefined && more === undefined) {
-    const it = (await pending(el, readPresets(), formSkeleton)).find(p => p.id === id);
-    if (it) return form(el, {kind: it.preset.kind, preset: it}, signal);
+    const [names, list] = await readNames(el, signal, readPresets());
+    const it = list.find(p => p.id === id);
+    if (it) return genericForm(el, names, {kind: it.preset.kind, preset: it}, signal);
   }
   if ((kind === "definition" || kind === "native") && id !== undefined && more === undefined) {
-    const cat = await pending(el, read(), formSkeleton);
-    const it = cat.byKey.get(`${kind}/${id}`);
-    if (it) return notYet(el, it);
+    const [names, it] = await readNames(el, signal, readDefinition(kind, id));
+    if (it) return definitionForm(el, names, it, signal);
   }
   fill(el, h("div", {class: "state"}, h("p", null, "There is nothing of that name to add an indexer from."),
     h("a", {class: "btn primary", href: back}, "Choose what to add")));
@@ -383,33 +396,27 @@ function formSkeleton() {
     Array.from({length: 4}, () => h("div", {class: "field"}, bar(), h("div", {class: "input skeleton-box"}))));
 }
 
-// Definitions and native trackers: their forms come with G4b.
-function notYet(el, it) {
-  fill(el, h("div", {class: "add-form"},
-    h("a", {class: "back-link always", href: back}, icon("back"), h("span", null, "Choose another")),
-    head(it.name, it.description, facts(it)),
-    h("p", {class: "import-notice"}, icon("notice"), h("span", null,
-      "This page cannot add an indexer from a definition yet. The API can: ", h("code", null, "POST /dredgr/v1/indexers"), "."))));
-}
-
 function facts(it) {
   return [it.protocol === "usenet" ? "Usenet" : "Torrent", it.privacy && PRIVACY[it.privacy], it.language && langName(it.language)]
     .filter(Boolean).join(" · ");
 }
 
-function head(name, description, line) {
+// The facts line: each fact whole on a line (a narrow screen breaks between them, not inside).
+function head(name, description, line, lineTitle) {
   return h("div", {class: "add-head"},
     h("h2", {id: "add-title", dir: "auto"}, name),
     description ? h("p", {class: "muted", dir: "auto"}, description) : null,
-    line ? h("p", {class: "add-facts"}, line) : null);
+    line ? h("p", {class: "add-facts", title: lineTitle}, line.split(" · ").map((f, i) => [i ? " · " : null, h("span", null, f)])) : null);
 }
+
+const optional = label => [label, " ", h("span", {class: "optional"}, "(optional)")];
 
 /** A labelled field: its hint and error tied to the control (aria-describedby). */
 function field(id, label, control, hint, extra) {
   const err = h("p", {class: "field-error", id: `${id}-error`});
   control.setAttribute("aria-describedby", [hint ? `${id}-hint` : null, `${id}-error`].filter(Boolean).join(" "));
   const box = h("div", {class: "field"}, h("label", {class: "label", for: id}, label), extra || control, err,
-    hint ? h("p", {class: "field-hint muted", id: `${id}-hint`}, hint) : null);
+    hint ? h("p", {class: "field-hint muted", id: `${id}-hint`, dir: "auto"}, hint) : null);
   return {box, control, err};
 }
 
@@ -418,89 +425,299 @@ function say(f, text) {
   f.control.setAttribute("aria-invalid", text ? "true" : "false");
 }
 
+const input = (id, attrs) => h("input", {id, class: "input", autocomplete: "off", spellcheck: "false", ...attrs});
+
+/** A secret's field: written, hidden, with a button that shows it while asked. */
+function secretInput(id, what, attrs) {
+  const control = input(id, {type: "password", class: "input mono", ...attrs});
+  const reveal = h("button", {type: "button", class: "btn icon-btn", "aria-label": `Show the ${what}`, title: `Show the ${what}`, "aria-pressed": "false",
+    "aria-controls": id}, icon("eye"));
+  reveal.addEventListener("click", () => {
+    const shown = control.type === "text";
+    control.type = shown ? "password" : "text";
+    reveal.setAttribute("aria-pressed", String(!shown));
+    reveal.replaceChildren(icon(shown ? "eye" : "eyeOff"));
+  });
+  return {control, row: h("div", {class: "input-row"}, control, reveal)};
+}
+
 /** Why a site's address will be refused, or null (IndexerInput's baseUrl: http(s), no user, query or fragment). */
-export function urlProblem(text) {
+export function urlProblem(text, {query = false, user = "the API key goes below"} = {}) {
   if (!text) return "Enter the site's address.";
   let u;
   try { u = new URL(text); } catch (e) { return "Enter a whole address, starting with http:// or https://."; }
   if (u.protocol !== "http:" && u.protocol !== "https:") return "The address must start with http:// or https://.";
-  if (u.username || u.password) return "Leave the user name out of the address; the API key goes below.";
-  if (u.search || text.includes("?")) return "Leave the query (from ?) out; parameters go under Additional parameters.";
+  if (/\s/.test(text)) return "Leave spaces out of the address.";
+  if (u.username || u.password) return `Leave the user name out of the address; ${user}.`;
+  if (!query && (u.search || text.includes("?"))) return "Leave the query (from ?) out; parameters go under Additional parameters.";
   if (u.hash || text.includes("#")) return "Leave the part from # out.";
   return null;
 }
 
-async function form(el, {kind, preset: it = null}, signal) {
-  const names = await pending(el, api("indexers", {signal}).then(list => new Set(list.map(ix => ix.name.toLowerCase())),
-    e => { if (e.name === "AbortError" || e.kind === "unauthorized") throw e; return new Set(); }), formSkeleton);
+// The words of a definition's text to show (its `info` settings): it may hold HTML, which is never
+// parsed. Tags are dropped, a line break or a list item starts a new line, a link keeps its words
+// and shows its address after them; character references are read. Shown as text (pre-line).
+const ENTITIES = {amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " "};
+export function infoText(html) {
+  const plain = s => s.replace(/<[^>]*>/g, "");
+  return String(html || "")
+    .replace(/\s+/g, " ")
+    .replace(/<a\b[^>]*?\bhref\s*=\s*(["'])(.*?)\1[^>]*>(.*?)<\/a\s*>/gi, (m, q, url, words) => {
+      const w = plain(words).trim();
+      return /^https?:\/\//i.test(url) && w !== url ? `${w} (${url})` : w || url;
+    })
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<li\b[^>]*>/gi, "\n• ")
+    .replace(/<\/?(p|div|ul|ol|li|h[1-6]|table|tr)\b[^>]*>/gi, "\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (m, e) => {
+      if (e[0] !== "#") return ENTITIES[e.toLowerCase()] ?? m;
+      const n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : m;
+    })
+    .split("\n").map(l => l.replace(/[  ]+/g, " ").trim()).filter(Boolean).join("\n");
+}
+
+// The text of dredgr's own `info` variants, which the definition only names.
+const INFO = {
+  info_cookie: ["How to get the cookie", "Log in to the site in your browser and open its developer tools (F12). In the Network tab, choose a request to the site and copy the whole value of its Cookie request header. A cookie stops working when you log out of the site or it runs out; copy it again then."],
+  info_useragent: ["How to get the user agent", "The site ties the cookie to the browser it was made in: dredgr must send that browser's User-Agent. In the same developer tools, copy the value of the User-Agent request header."],
+  info_flaresolverr: ["Bot protection", "This site may check its visitors with Cloudflare's or DDoS-Guard's bot protection. If its test fails for that, add a FlareSolverr as a proxy and give it and this indexer the same tag."],
+  info_category_8000: ["Categories", "The site does not say what its releases are: dredgr files every one of them under Other (8000)."],
+};
+
+async function readNames(el, signal, also) {
+  const names = api("indexers", {signal}).then(list => new Set(list.map(ix => ix.name.toLowerCase())),
+    e => { if (e.name === "AbortError" || e.kind === "unauthorized") throw e; return new Set(); });
+  return pending(el, Promise.all([names, also]), formSkeleton);
+}
+
+// A name no indexer has: the site's own, or with a number after it when the user has one of it.
+function freeName(names, name) {
+  if (!name) return "";
+  let n = 1, v = name;
+  while (names.has(v.toLowerCase())) v = `${name} (${++n})`;
+  return v;
+}
+
+function nameField(names, value) {
+  value = freeName(names, value);
+  const fld = field("add-name", "Name", input("add-name", {value, required: true, dir: "auto"}), "What the apps and dredgr call it.");
+  return [fld, () => {
+    const v = fld.control.value.trim();
+    return !v ? "Give it a name." : names.has(v.toLowerCase()) ? `Another indexer is called “${v}”.` : null;
+  }];
+}
+
+// The Generic form (G4a): a site that answers the Torznab or Newznab API itself, or a preset of one.
+function genericForm(el, names, {kind, preset: it = null}, signal) {
   const preset = it?.preset || null;
   const usenet = kind === "newznab";
   const generic = GENERIC.find(g => g.kind === kind);
-  const input = (id, attrs) => h("input", {id, class: "input", autocomplete: "off", spellcheck: "false", ...attrs});
-
-  const name = field("add-name", "Name", input("add-name", {value: preset ? preset.name : "", required: true, dir: "auto"}),
-    "What the apps and dredgr call it.");
+  const name = nameField(names, preset ? preset.name : "");
   const url = field("add-url", "Site address", input("add-url", {type: "url", class: "input mono", value: preset ? preset.baseUrl : "",
     required: true, placeholder: "https://indexer.example", inputmode: "url"}),
   preset ? "The preset's address; change it only if the site moved." : "Where the site's API answers, without its path.");
   const path = field("add-path", "API path", input("add-path", {class: "input mono", value: preset ? preset.apiPath : "/api"}),
     "Comes after the address; /api for most sites.");
-  const keyInput = input("add-key", {type: "password", class: "input mono", required: preset?.apiKeyRequired || null});
-  const reveal = h("button", {type: "button", class: "btn icon-btn", "aria-label": "Show the key", "aria-pressed": "false",
-    "aria-controls": "add-key"}, icon("eye"));
-  reveal.addEventListener("click", () => {
-    const shown = keyInput.type === "text";
-    keyInput.type = shown ? "password" : "text";
-    reveal.setAttribute("aria-pressed", String(!shown));
-    reveal.replaceChildren(icon(shown ? "eye" : "eyeOff"));
-  });
-  const key = field("add-key", preset?.apiKeyRequired ? "API key" : ["API key ", h("span", {class: "optional"}, "(optional)")], keyInput,
-    "From your account's page at the site. dredgr keeps it and never shows it again.",
-    h("div", {class: "input-row"}, keyInput, reveal));
-  const params = field("add-params", ["Additional parameters ", h("span", {class: "optional"}, "(optional)")],
+  const secret = secretInput("add-key", "key", {required: preset?.apiKeyRequired || null});
+  const key = field("add-key", preset?.apiKeyRequired ? "API key" : optional("API key"), secret.control,
+    "From your account's page at the site. dredgr keeps it and never shows it again.", secret.row);
+  const params = field("add-params", optional("Additional parameters"),
     input("add-params", {class: "input mono"}), "Added to every search URL as written, such as &extended=1. Usually empty.");
+  page(el, signal, {
+    head: head(it ? it.name : generic.name, it ? it.description : generic.description,
+      [facts(it || generic), preset ? `Preset of ${usenet ? "Generic Newznab" : "Generic Torznab"}` : null].filter(Boolean).join(" · ")),
+    fields: [name[0].box, url.box, path.box, key.box, params.box],
+    checks: [
+      name,
+      [url, () => urlProblem(url.control.value.trim())],
+      [path, () => /^\//.test(path.control.value.trim()) || !path.control.value.trim() ? null : "Start the path with /."],
+      [key, () => preset?.apiKeyRequired && !secret.control.value.trim() ? `${preset.name} needs your API key.` : null],
+    ],
+    focus: preset ? secret.control : name[0].control,
+    body: () => ({
+      name: name[0].control.value.trim(), kind, baseUrl: url.control.value.trim(),
+      generic: {apiPath: path.control.value.trim() || "/api", apiKey: secret.control.value.trim() || null,
+        additionalParameters: params.control.value.trim() || null},
+    }),
+  });
+}
+
+// A definition's or a native tracker's form (G4b): the address from its links (or one's own), then
+// its settings in the definition's order, each by its type. A setting left at the definition's
+// default is not sent: the indexer then keeps following the definition's default.
+function definitionForm(el, names, it, signal) {
+  const def = it.def;
+  const native = def.kind === "native";
+  const name = nameField(names, def.name);
+  const checks = [name];
+  const fields = [name[0].box];
+
+  // The address: one of the definition's links, or another one; a native without links (Torrent
+  // RSS Feed) takes a feed's whole address, its query included.
+  let address;
+  if (!def.links.length) {
+    const url = field("add-url", "Feed address", input("add-url", {type: "url", class: "input mono", required: true,
+      placeholder: "https://site.example/rss?passkey=…", inputmode: "url"}), "The feed's whole address, with its query (a passkey, the categories).");
+    fields.push(url.box);
+    checks.push([url, () => urlProblem(url.control.value.trim(), {query: true, user: "the login goes under Settings"})]);
+    address = () => url.control.value.trim();
+  } else {
+    const site = h("select", {id: "add-site", class: "input select mono", "aria-describedby": "add-site-hint"},
+      def.links.map(l => h("option", {value: l}, l)), h("option", {value: ""}, "Another address…"));
+    const url = field("add-url", "Another address", input("add-url", {type: "url", class: "input mono", required: true,
+      placeholder: "https://site.example", inputmode: "url"}), "A mirror the definition does not list, or the site's new address.");
+    url.box.hidden = true;
+    site.addEventListener("change", () => {
+      url.box.hidden = site.value !== "";
+      if (site.value === "") url.control.focus();
+      else say(url, null);
+    });
+    fields.push(h("div", {class: "field"}, h("label", {class: "label", for: "add-site"}, "Site address"), site,
+      h("p", {class: "field-hint muted", id: "add-site-hint"}, def.links.length > 1
+        ? `The usual address first; ${count(def.links.length - 1)} more the site answers at.` : "The site's address, or another one it answers at.")),
+    url.box);
+    checks.push([url, () => site.value === "" ? urlProblem(url.control.value.trim(), {user: "the login goes under Settings"}) : null]);
+    address = () => site.value || url.control.value.trim();
+  }
+
+  // The settings. Each value setting gives `value()`: its text to send, or undefined to leave it out.
+  const values = [];
+  const shown = [];
+  def.settings.forEach((s, i) => {
+    const id = `add-set-${i}`;
+    const label = s.label || s.name;
+    const dflt = s.default;
+    if (s.type.startsWith("info")) {
+      const [title, words] = INFO[s.type] && !s.default ? INFO[s.type] : [s.label, infoText(s.default)];
+      if (!words) return;
+      shown.push(h("div", {class: "setting-info"}, icon("notice"), h("div", null,
+        title ? h("p", {class: "setting-info-title", dir: "auto"}, title) : null,
+        h("p", {class: "info-text", dir: "auto"}, words))));
+      return;
+    }
+    if (s.type === "checkbox") {
+      const box = h("input", {type: "checkbox", id, class: "pick", checked: dflt === "true", "aria-describedby": s.help ? `${id}-hint` : null});
+      // A label of a sentence or more (the definition's) reads better in the body's weight.
+      shown.push(h("div", {class: "check-field"}, h("label", {class: label.length > 60 ? "check long" : "check", for: id}, box, h("span", {dir: "auto"}, label)),
+        s.help ? h("p", {class: "field-hint muted", id: `${id}-hint`, dir: "auto"}, s.help) : null));
+      values.push({s, value: () => {
+        const v = String(box.checked);
+        return v === (dflt === "true" ? "true" : "false") ? undefined : v;
+      }});
+      return;
+    }
+    if (s.type === "multi-select") {
+      const on = new Set((dflt || "").split(",").filter(Boolean));
+      const boxes = s.options.map((o, j) => h("input", {type: "checkbox", id: `${id}-${j}`, class: "pick", value: o.value, checked: on.has(o.value)}));
+      const set = h("fieldset", {class: "field multi", "aria-describedby": s.help ? `${id}-hint` : null},
+        h("legend", {class: "label", dir: "auto"}, label),
+        s.help ? h("p", {class: "field-hint muted", id: `${id}-hint`, dir: "auto"}, s.help) : null,
+        h("div", {class: "multi-options"}, s.options.map((o, j) => h("label", {class: "check", for: `${id}-${j}`}, boxes[j],
+          h("span", {dir: "auto"}, o.label)))));
+      shown.push(set);
+      values.push({s, value: () => {
+        const v = boxes.filter(b => b.checked).map(b => b.value).join(",");
+        return v === [...on].join(",") ? undefined : v;
+      }});
+      return;
+    }
+    if (s.type === "select") {
+      const sel = h("select", {id, class: "input select", required: dflt === null || null},
+        dflt === null ? h("option", {value: ""}, "Choose one") : null,
+        s.options.map(o => h("option", {value: o.value, selected: o.value === dflt}, o.label)));
+      const fld = field(id, label, sel, s.help || (dflt === null ? "The definition chooses none for you." : null));
+      shown.push(fld.box);
+      if (dflt === null) checks.push([fld, () => sel.value ? null : `Choose a ${label.toLowerCase()}: the site needs one.`]);
+      values.push({s, value: () => sel.value === (dflt ?? "") ? undefined : sel.value});
+      return;
+    }
+    // text, password, number (a decimal number as text) and any type this GUI does not know: text.
+    // Hidden as typed: a password, and a definition's credential its type calls text (an API key,
+    // a cookie, a passkey: dredgr keeps every such text secret, but a user name need not be hidden).
+    const password = s.type === "password" || s.secret && /key$|cookie|pass|token$|^pin$|^pid$/i.test(s.name);
+    const number = s.type === "number";
+    const secret = password ? secretInput(id, label.toLowerCase()) : null;
+    const control = secret ? secret.control
+      : input(id, {value: dflt || "", inputmode: number ? "decimal" : null, class: number ? "input short" : "input", dir: number ? null : "auto"});
+    const words = native && !s.required ? optional(label) : label;
+    const fld = field(id, words, control, s.help, secret?.row);
+    shown.push(fld.box);
+    const read = () => password ? control.value : control.value.trim();
+    checks.push([fld, () => {
+      const v = read();
+      if (s.required && !v.trim()) return `Enter your ${label.toLowerCase()}: ${def.name} needs it.`;
+      if (number && v && !/^[+-]?(\d+\.?\d*|\.\d+)$/.test(v)) return "Enter a number, such as 50 or 1.5.";
+      return null;
+    }]);
+    values.push({s, value: () => read() === (dflt || "") ? undefined : read()});
+  });
+  if (shown.length) {
+    fields.push(h("section", {class: "add-settings", "aria-labelledby": "add-settings-title"},
+      h("h3", {id: "add-settings-title"}, "Settings"),
+      native || def.privacy === "public" ? null
+        : h("p", {class: "muted"}, "The definition does not mark which of these are needed; a private site needs your login or key."),
+      shown));
+  }
+
+  const v = def.verification;
+  page(el, signal, {
+    head: head(def.name, def.description, [facts(it), native ? "Built into dredgr" : null, v ? LEVELS[v.level] || v.level : null]
+      .filter(Boolean).join(" · "), v ? levelTitle(v) : null),
+    fields,
+    checks,
+    // A site with a login: its first field (the name is filled already); a public one: the name.
+    focus: el => (def.privacy !== "public" && el.querySelector(".add-settings input:not([type=checkbox])")) || name[0].control,
+    body: () => {
+      const settings = values.map(x => ({name: x.s.name, value: x.value()})).filter(x => x.value !== undefined);
+      return {name: name[0].control.value.trim(), kind: def.kind, definition: def.id, baseUrl: address(), settings};
+    },
+  });
+}
+
+// The form's frame, shared: the fields given, Enabled, Save and Cancel, and the save itself. Save is
+// dredgr's test then the save; a 400 to an enabled one offers "Save without testing" (forceSave);
+// a 409 is the name.
+function page(el, signal, {head: top, fields, checks, focus, body: bodyOf}) {
+  const [name] = checks[0];
   const enable = h("input", {type: "checkbox", id: "add-enable", class: "pick", checked: true, "aria-describedby": "add-enable-hint"});
   const submit = h("button", {type: "submit", class: "btn primary", id: "add-save"}, "Save");
   const status = h("p", {class: "add-status muted", role: "status"});
   // Below the buttons: an answer arriving seconds after the click moves nothing above it.
   const problem = h("div", {class: "import-problem", role: "alert", id: "add-problem"});
   const f = h("form", {class: "add-fields", novalidate: true, "aria-labelledby": "add-title"},
-    name.box, url.box, path.box, key.box, params.box,
+    fields,
     h("div", {class: "check-field"}, h("label", {class: "check", for: "add-enable"}, enable, h("span", null, "Enabled")),
       h("p", {class: "field-hint muted", id: "add-enable-hint"}, "The apps search it once saved. dredgr tests the site first.")),
     h("div", {class: "form-actions"}, submit, h("a", {class: "btn", href: "#/indexers"}, "Cancel"), status),
     problem);
   fill(el, h("div", {class: "add-form"},
-    h("a", {class: "back-link always", href: back}, icon("back"), h("span", null, "Choose another")),
-    head(it ? it.name : generic.name, it ? it.description : generic.description,
-      [facts(it || generic), preset ? `Preset of ${usenet ? "Generic Newznab" : "Generic Torznab"}` : null].filter(Boolean).join(" · ")),
-    f));
+    h("a", {class: "back-link always", href: back}, icon("back"), h("span", null, "Choose another")), top, f));
 
-  const checks = [
-    [name, () => {
-      const v = name.control.value.trim();
-      return !v ? "Give it a name." : names.has(v.toLowerCase()) ? `Another indexer is called “${v}”.` : null;
-    }],
-    [url, () => urlProblem(url.control.value.trim())],
-    [path, () => /^\//.test(path.control.value.trim()) || !path.control.value.trim() ? null : "Start the path with /."],
-    [key, () => preset?.apiKeyRequired && !keyInput.value.trim() ? `${preset.name} needs your API key.` : null],
-  ];
-  // A field is checked when left, and again as it is corrected once it showed a problem. Not when
-  // left for Save or Cancel: a message appearing then would move the button from under the pointer
-  // before the click lands (Save checks everything itself).
-  // (Safari does not focus a button it clicks: the press itself says it.)
-  let pressing = false;
+  // A field is checked when left, and again as it is corrected once it showed a problem. Left by a
+  // press on something else in the form, its message waits until that press's click has landed (a
+  // message appearing between press and release moves what is below from under the pointer); left
+  // for Save or Cancel, none (Save checks everything itself). Safari does not focus a button it
+  // clicks: the press itself says it.
+  let pressing = null; // what the pointer is pressing in the form: "leave" (Save, Cancel, back), "other"
+  const later = [];
   el.querySelector(".add-form").addEventListener("pointerdown", e => {
-    if (!e.target.closest(".form-actions, .back-link")) return;
-    pressing = true;
-    addEventListener("pointerup", () => setTimeout(() => { pressing = false; }, 0), {once: true});
+    pressing = e.target.closest(".form-actions, .back-link") ? "leave" : "other";
+    addEventListener("pointerup", () => setTimeout(() => {
+      pressing = null;
+      for (const f of later.splice(0)) f();
+    }, 0), {once: true});
   });
   for (const [fld, check] of checks) {
+    const event = fld.control.tagName === "SELECT" ? "change" : "input";
     fld.control.addEventListener("blur", e => {
-      if (pressing || e.relatedTarget?.closest?.(".form-actions, .back-link") || !fld.control.value.trim()) return;
-      say(fld, check());
+      if (pressing === "leave" || e.relatedTarget?.closest?.(".form-actions, .back-link") || !fld.control.value.trim()) return;
+      const run = () => { if (fld.control.isConnected) say(fld, check()); };
+      if (pressing) later.push(run);
+      else run();
     });
-    fld.control.addEventListener("input", () => { if (fld.control.getAttribute("aria-invalid") === "true") say(fld, check()); });
+    fld.control.addEventListener(event, () => { if (fld.control.getAttribute("aria-invalid") === "true") say(fld, check()); });
   }
 
   let saving = false;
@@ -518,11 +735,7 @@ async function form(el, {kind, preset: it = null}, signal) {
       return;
     }
     const on = enable.checked;
-    const body = {
-      name: name.control.value.trim(), kind, baseUrl: url.control.value.trim(), enable: on,
-      generic: {apiPath: path.control.value.trim() || "/api", apiKey: keyInput.value.trim() || null,
-        additionalParameters: params.control.value.trim() || null},
-    };
+    const body = {...bodyOf(), enable: on};
     saving = true;
     submit.setAttribute("aria-disabled", "true");
     fill(submit, on && !force ? "Testing…" : "Saving…");
@@ -571,6 +784,6 @@ async function form(el, {kind, preset: it = null}, signal) {
     save(false);
   });
   if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    setTimeout(() => { if (!signal.aborted) (preset ? keyInput : name.control).focus(); }, 0);
+    setTimeout(() => { if (!signal.aborted) (typeof focus === "function" ? focus(el) : focus).focus(); }, 0);
   }
 }

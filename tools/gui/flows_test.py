@@ -40,6 +40,12 @@ G0f, U-7), in the `gui` namespace's Chromium against the `imported` scenario thr
   that is down is refused with dredgr's reason and "Save without testing" saves it with forceSave;
   a preset that needs a key refuses Save without one, nothing sent; "Choose another" goes back to
   the picker as it was; the palette offers "Add indexer…" from another screen.
+- Add from a definition (G4b, U-18): the picker leads to a definition's form; its text shows
+  without markup, its links offered with "Another address…" (a bad one said, nothing sent); only
+  the settings changed from the definition's defaults are sent, a refused test then forceSave
+  stores them; a native tracker's required settings are refused empty, a multi-select sent joined
+  by commas; a select without a default must be chosen; a feed address keeps its query; saved
+  disabled, nothing is tested.
 
     tools/gui/shots.sh flows      # (check.sh) or, in the namespace:
     RIG_NS=gui rig/in.sh ~/tools/pw/bin/python -I tools/gui/flows_test.py
@@ -851,6 +857,113 @@ class Flows(unittest.TestCase):
         p.keyboard.press("Enter")
         p.wait_for_selector(READY + " #add-rows tr")
         self.assertTrue(p.url.endswith("#/add"))
+        self.assertEqual(self.errors, [])
+
+    def test_add_from_definition(self):
+        self.fresh()
+        p = self.page()
+        posts = []
+        p.on("request", lambda r: posts.append((r.url, json.loads(r.post_data or "null")))
+             if r.method == "POST" and r.url.split("?")[0].endswith("/indexers") else None)
+        p.goto(self.base + "#/add?q=1337x")
+        p.wait_for_selector(READY + " #add-rows tr")
+        p.focus("#add-filter")
+        p.keyboard.press("Enter")
+        p.wait_for_selector(READY + " #add-save")
+        self.assertTrue(p.url.endswith("#/add/definition/1337x"), p.url)
+        self.assertEqual(p.input_value("#add-name"), "1337x (2)")  # the user has a 1337x
+        self.assertIn("Same releases as Prowlarr", p.text_content(".add-facts"))
+        # The definition's text: tags dropped, its <br> a line break; dredgr's own for FlareSolverr.
+        info = p.locator(".setting-info .info-text").first.inner_text()
+        self.assertIn("all results.\nNote:", info)
+        self.assertNotIn("<", p.text_content(".add-settings"))
+        self.assertIn("Bot protection", p.text_content(".add-settings"))
+        text = p.evaluate("""import('./screens/add.js').then(m => m.infoText(
+            'Go to <a href="https://site.example/x" target="_blank">your <b>profile</b></a>:<ol><li>Copy &lt;it&gt;</li>'
+            + '<li>Paste &amp; save&#33;</li></ol>Then\\n  wait.<script>alert(1)</script><img src=x onerror=y>'))""")
+        self.assertEqual(text, "Go to your profile (https://site.example/x):\n• Copy <it>\n• Paste & save!\nThen wait.alert(1)")
+        # The address: the definition's links, or another one (a bad one said on Save, nothing sent).
+        self.assertEqual(p.input_value("#add-site"), "https://1337x.to/")
+        self.assertEqual(p.locator("#add-site option").count(), 6)
+        self.assertFalse(p.is_visible("#add-url"))
+        p.select_option("#add-site", "")
+        self.assertEqual(p.evaluate("document.activeElement.id"), "add-url")
+        p.fill("#add-url", "ftp://x")
+        p.click("#add-save")
+        p.wait_for_selector("#add-url-error:has-text('http://')")
+        self.assertEqual(posts, [])
+        p.fill("#add-url", "http://127.0.14.9:18100/site/none/")
+        p.fill("#add-set-0", "someone")
+        p.select_option("#add-set-4", "magnet:")
+        p.check("#add-set-6")
+        p.click("#add-save")
+        p.wait_for_selector("#add-problem:has-text('Not saved')")
+        p.click("#add-problem button:has-text('Save without testing')")
+        p.wait_for_selector(READY + " #ix-detail-title:has-text('1337x (2)')")
+        self.assertEqual(len(posts), 2)
+        self.assertIn("forceSave=true", posts[1][0])
+        self.assertEqual(posts[1][1], {"name": "1337x (2)", "kind": "definition", "definition": "1337x", "enable": True,
+                                       "baseUrl": "http://127.0.14.9:18100/site/none/", "settings": [
+                                           {"name": "uploader", "value": "someone"},
+                                           {"name": "fallbackdownloadlink", "value": "magnet:"},
+                                           {"name": "disablesort", "value": "true"}]})
+        _, made = dredgr("GET", "indexers")
+        new = [ix for ix in made if ix["name"] == "1337x (2)"][0]
+        self.assertEqual(new["baseUrl"], "http://127.0.14.9:18100/site/none/")
+        self.assertEqual({x["name"]: x["value"] if not x["secret"] else x["set"] for x in new["settings"]},
+                         {"uploader": True, "fallbackdownloadlink": "magnet:", "disablesort": "true"})
+        # A native tracker: its required settings refused empty, nothing sent; a multi-select joined.
+        p.goto(self.base + "#/add/native/hdbits")
+        p.wait_for_selector(READY + " #add-save")
+        self.assertIn("Built into dredgr", p.text_content(".add-facts"))
+        p.click("#add-save")
+        p.wait_for_selector("#add-set-0-error:has-text('Enter your username')")
+        self.assertIn("Enter your passkey", p.text_content("#add-set-1-error"))
+        self.assertEqual(p.evaluate("document.activeElement.id"), "add-set-0")
+        self.assertEqual(len(posts), 2)
+        p.fill("#add-set-0", "me")
+        p.fill("#add-set-1", "pass key ")  # a secret is sent as typed
+        self.assertEqual(p.get_attribute("#add-set-1", "type"), "password")
+        p.click("button[aria-label='Show the passkey']")
+        self.assertEqual(p.get_attribute("#add-set-1", "type"), "text")
+        p.check("#add-set-2-0")
+        p.check("#add-set-2-4")
+        p.uncheck("#add-set-6")
+        p.select_option("#add-site", "")
+        p.fill("#add-url", "http://127.0.0.1:9/")
+        p.uncheck("#add-enable")
+        p.click("#add-save")
+        p.wait_for_selector(READY + " #ix-detail-title:has-text('HDBits')")
+        self.assertNotIn("forceSave", posts[-1][0])
+        self.assertEqual(posts[-1][1], {"name": "HDBits", "kind": "native", "definition": "hdbits", "enable": False,
+                                        "baseUrl": "http://127.0.0.1:9/", "settings": [
+                                            {"name": "username", "value": "me"}, {"name": "apiKey", "value": "pass key "},
+                                            {"name": "codecs", "value": "1,5"}, {"name": "useFilenames", "value": "false"}]})
+        # A select whose definition gives no default: chosen before anything is sent.
+        n = len(posts)
+        p.goto(self.base + "#/add/definition/korsar")
+        p.wait_for_selector(READY + " #add-save")
+        self.assertIn("How to get the cookie", p.text_content(".add-settings"))
+        self.assertEqual(p.input_value("#add-set-4"), "")
+        p.click("#add-save")
+        p.wait_for_selector("#add-set-4-error:has-text('Choose')")
+        self.assertEqual(len(posts), n)
+        p.select_option("#add-set-4", "sz")
+        self.assertEqual(p.text_content("#add-set-4-error"), "")  # corrected as chosen
+        # A feed's address keeps its query.
+        p.goto(self.base + "#/add/native/torrentrss")
+        p.wait_for_selector(READY + " #add-save")
+        self.assertEqual(p.locator("#add-site").count(), 0)
+        p.fill("#add-url", "http://127.0.14.9:18100/rss?passkey=x&cat=1")
+        p.fill("#add-set-2", "1,5")
+        p.uncheck("#add-enable")
+        p.click("#add-save")
+        p.wait_for_selector("#add-set-2-error:has-text('number')")
+        p.fill("#add-set-2", "1.5")
+        p.click("#add-save")
+        p.wait_for_selector(READY + " #ix-detail-title:has-text('Torrent RSS Feed')")
+        self.assertEqual(posts[-1][1]["baseUrl"], "http://127.0.14.9:18100/rss?passkey=x&cat=1")
+        self.assertEqual(posts[-1][1]["settings"], [{"name": "defaultReleaseSize", "value": "1.5"}])
         self.assertEqual(self.errors, [])
 
 

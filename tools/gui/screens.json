@@ -742,6 +742,43 @@
    "allow_status": [
     400
    ]
+  },
+  {
+   "name": "add-definition",
+   "path": "#/add/definition/1337x",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #add-save",
+   "interact": [
+    {
+     "click": "#add-set-6"
+    },
+    {
+     "click": "#add-set-0"
+    },
+    {
+     "press": "a"
+    }
+   ]
+  },
+  {
+   "name": "add-native-invalid",
+   "path": "#/add/native/hdbits",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #add-save",
+   "steps": [
+    {
+     "click": "#add-save"
+    },
+    {
+     "wait": "#add-set-0-error:not(:empty)"
+    }
+   ]
+  },
+  {
+   "name": "add-definition-cookie",
+   "path": "#/add/definition/korsar",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #add-save"
   }
  ]
 }

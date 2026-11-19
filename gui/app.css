@@ -633,6 +633,7 @@ body:has(.bulk:not([hidden])) .toasts { bottom: calc(var(--s4) + 4rem); }
 .add-head { display: grid; gap: var(--s1); }
 .add-head h2 { overflow-wrap: anywhere; }
 .add-facts { color: var(--fg-muted); font-size: var(--text-sm); }
+.add-facts > span { white-space: nowrap; }
 .add-fields { display: grid; gap: var(--s4); }
 .add-fields .input-row .input { flex: 1; min-width: 0; }
 .optional { font-weight: normal; color: var(--fg-muted); }
@@ -643,3 +644,26 @@ body:has(.bulk:not([hidden])) .toasts { bottom: calc(var(--s4) + 4rem); }
 .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
 #add-save { min-width: 7rem; } /* "Testing…" as wide as "Save": nothing beside it moves */
 .add-status { flex: 1 1 14rem; min-height: calc(1em * var(--leading)); }
+/* A definition's settings (G4b): a section of the form; its text to read, quiet; a multi-select's
+   boxes in columns; a number's field as wide as a number. */
+.add-settings { display: grid; gap: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--border); }
+.add-settings h3 { font-size: var(--text); font-weight: var(--weight-strong); }
+.add-settings h3 + .muted { margin-top: calc(-1 * var(--s3)); }
+.setting-info { display: flex; align-items: flex-start; gap: var(--s2); padding: var(--s1) 0 var(--s1) var(--s3); border-left: 2px solid var(--border-strong); font-size: var(--text-sm); color: var(--fg-muted); }
+.setting-info > .icon { flex: none; margin-top: 0.1em; width: 1rem; height: 1rem; }
+.setting-info > div { display: grid; gap: var(--s1); min-width: 0; }
+.setting-info-title { font-weight: var(--weight-strong); color: var(--fg); }
+.info-text { white-space: pre-line; overflow-wrap: anywhere; }
+fieldset.multi { margin: 0; padding: 0; border: 0; min-width: 0; }
+fieldset.multi > legend { padding: 0; }
+fieldset.multi > .field-hint { margin: 0 0 var(--s1); }
+.multi-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0 var(--s4); }
+.multi-options .check { display: flex; align-items: center; gap: var(--s2); min-height: var(--control); cursor: pointer; overflow-wrap: anywhere; }
+.input.short { max-width: 12rem; }
+select.input:not(#add-site):has(option[value=""]:checked) { color: var(--fg-muted); } /* "Choose one" is no value */
+.add-settings .check.long { font-weight: normal; }
+/* A long label (a definition's checkbox) wraps beside its box, the box on its first line. */
+.add-settings .check-field .check { align-items: flex-start; padding: calc((var(--control) - var(--text) * var(--leading)) / 2) 0; min-height: 0; }
+.add-settings .check-field .check .pick { flex: none; margin-top: calc((var(--text) * var(--leading) - 1rem) / 2); }
+.add-settings + .check-field { padding-top: var(--s4); border-top: 1px solid var(--border); }
+#add-site { text-overflow: ellipsis; }
