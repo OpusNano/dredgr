@@ -23,7 +23,8 @@
 //! log, a clean stop on SIGTERM.
 //!
 //! `cargo xtask package` builds from a clean tree (the PGO build with `DREDGR_COMMIT`, ~10 min);
-//! `cargo xt package <binary>` packages a build already made (its own `--version` names it).
+//! `cargo xtask package musl` the same for the static build (D-311); `cargo xt package <binary>`
+//! packages a build already made (its own `--version` names it).
 //!
 //! A static musl build (`--target x86_64-unknown-linux-musl`, for Alpine and from-scratch
 //! containers, MU-a, D-305) is packaged the same way as `...-x86_64-linux-musl`, told apart by
@@ -156,15 +157,16 @@ pub fn run(args: &[String]) -> bool {
             }
             root.join("target").join(target).join("release/dredgr")
         }
-        Some(given) => PathBuf::from(given),
-        None => {
+        Some(given) if given != "musl" => PathBuf::from(given),
+        // The profile-guided build of a clean tree: glibc's, or the static one (MU-c, D-311).
+        musl => {
             if !committed(&root) {
                 return false;
             }
-            if !crate::pgo::run(&[]) {
-                return false;
+            match crate::pgo::build("all", musl.map(|_| crate::pgo::MUSL)) {
+                Some(bin) => bin,
+                None => return false,
             }
-            root.join("target/pgo/use/release/dredgr")
         }
     };
     match package(&root, &bin) {
