@@ -23,6 +23,12 @@
 //!
 //! `cargo xtask package` builds from a clean tree (the PGO build with `DREDGR_COMMIT`, ~10 min);
 //! `cargo xt package <binary>` packages a build already made (its own `--version` names it).
+//!
+//! A static musl build (`--target x86_64-unknown-linux-musl`, for Alpine and from-scratch
+//! containers, MU-a, D-305) is packaged the same way as `...-x86_64-linux-musl`, told apart by
+//! the binary itself ([`Link`]): no interpreter and no library needed, and none of glibc's
+//! name-service loader in it (a static glibc build loads the system's modules at its first name
+//! lookup and died of that, D-265 (2)); the glibc floor does not apply to it.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -37,7 +43,23 @@ pub const GLIBC_FLOOR: (u32, u32) = (2, 34);
 /// The shared libraries the binary may need: the C library's own, present on every glibc system.
 const ALLOWED_NEEDED: [&str; 4] = ["libc.so.6", "libm.so.6", "libgcc_s.so.1", "ld-linux-x86-64.so.2"];
 
-const TRIPLE: &str = "x86_64-linux-gnu";
+/// How the binary gets its C library, read from the binary ([`link_kind`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Link {
+    /// Linked against the system's glibc at start (the shipped build, D-265).
+    Glibc,
+    /// Static, with musl's C library inside (MU-a, D-305).
+    Musl,
+}
+
+impl Link {
+    fn triple(self) -> &'static str {
+        match self {
+            Link::Glibc => "x86_64-linux-gnu",
+            Link::Musl => "x86_64-linux-musl",
+        }
+    }
+}
 
 /// The users' guides the package carries in `docs/`, from `docs/user/` (AC-a, D-275): exactly
 /// that folder's files, linking only to each other (`tests::the_user_docs_are_the_folder`).
@@ -107,7 +129,7 @@ fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
         std::fs::copy(root.join("docs/user").join(doc), dir.join("docs").join(doc)).map_err(|e| format!("docs/user/{doc}: {e}"))?;
     }
 
-    let mut lines = check(&shipped, &debug, &version_line)?;
+    let (link, mut lines) = check(&shipped, &debug, &version_line)?;
     // The packaged binary started in the rig.
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     if !Command::new(root.join("rig/ns.sh")).arg("up").status().is_ok_and(|s| s.success()) {
@@ -119,7 +141,7 @@ fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
     lines.push("started in the rig: /ping, the API key asked, the version logged, stopped on SIGTERM".into());
 
     let mtime = output(Command::new("git").args(["log", "-1", "--format=%ct"]).current_dir(root))?;
-    let name = format!("dredgr-{label}-{TRIPLE}");
+    let name = format!("dredgr-{label}-{}", link.triple());
     let main_archive = format!("{name}.tar.gz");
     let debug_archive = format!("{name}.debug.tar.gz");
     for f in [&main_archive, &debug_archive, &"SHA256SUMS".to_string()] {
@@ -143,7 +165,7 @@ fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
 }
 
 /// What makes the package right, read from the files themselves.
-fn check(shipped: &Path, debug: &Path, version_line: &str) -> Result<Vec<String>, String> {
+fn check(shipped: &Path, debug: &Path, version_line: &str) -> Result<(Link, Vec<String>), String> {
     let mut lines = Vec::new();
     let sections = output(Command::new("readelf").args(["-S", "-W"]).arg(shipped))?;
     let names = section_names(&sections);
@@ -186,17 +208,25 @@ fn check(shipped: &Path, debug: &Path, version_line: &str) -> Result<Vec<String>
     }
     lines.push(format!("line tables: dredgr::main at 0x{main} is {}", place.rsplit('/').next().unwrap_or(&place)));
 
+    let headers = output(Command::new("readelf").args(["-l", "-W"]).arg(shipped))?;
     let dynamic = output(Command::new("readelf").args(["-d", "-W"]).arg(shipped))?;
     let needed = needed(&dynamic);
-    if let Some(bad) = needed.iter().find(|n| !ALLOWED_NEEDED.contains(&n.as_str())) {
-        return Err(format!("the binary needs {bad}, which is not the C library's own"));
+    let bytes = std::fs::read(shipped).map_err(|e| format!("{}: {e}", shipped.display()))?;
+    let link = link_kind(&headers, &needed, &bytes)?;
+    match link {
+        Link::Glibc => {
+            if let Some(bad) = needed.iter().find(|n| !ALLOWED_NEEDED.contains(&n.as_str())) {
+                return Err(format!("the binary needs {bad}, which is not the C library's own"));
+            }
+            let syms = output(Command::new("readelf").args(["--dyn-syms", "-W"]).arg(shipped))?;
+            let newest = newest_glibc(&syms).ok_or("no glibc symbol versions found")?;
+            if newest > GLIBC_FLOOR {
+                return Err(format!("the binary needs GLIBC_{}.{}, newer than the floor {}.{} (D-265 (3))", newest.0, newest.1, GLIBC_FLOOR.0, GLIBC_FLOOR.1));
+            }
+            lines.push(format!("needs {} only; glibc {}.{} or later", needed.join(", "), newest.0, newest.1));
+        }
+        Link::Musl => lines.push("static, musl inside: no interpreter, no library needed".into()),
     }
-    let syms = output(Command::new("readelf").args(["--dyn-syms", "-W"]).arg(shipped))?;
-    let newest = newest_glibc(&syms).ok_or("no glibc symbol versions found")?;
-    if newest > GLIBC_FLOOR {
-        return Err(format!("the binary needs GLIBC_{}.{}, newer than the floor {}.{} (D-265 (3))", newest.0, newest.1, GLIBC_FLOOR.0, GLIBC_FLOOR.1));
-    }
-    lines.push(format!("needs {} only; glibc {}.{} or later", needed.join(", "), newest.0, newest.1));
 
     let said = output(Command::new(shipped).arg("--version"))?;
     if said != version_line {
@@ -207,7 +237,24 @@ fn check(shipped: &Path, debug: &Path, version_line: &str) -> Result<Vec<String>
         return Err("`dredgr --help` does not print the usage".into());
     }
     lines.push(format!("{said}; --help prints the usage"));
-    Ok(lines)
+    Ok((link, lines))
+}
+
+/// The binary's kind from its program headers (`readelf -l`), the libraries it needs and its
+/// bytes: an interpreter means linked against glibc at start; none and no library needed means
+/// static, and then musl unless glibc's name-service loader is inside (its `libnss_` module
+/// names): such a build loads the system's modules into itself and died of it (D-265 (2)).
+fn link_kind(headers: &str, needed: &[String], bytes: &[u8]) -> Result<Link, String> {
+    if headers.contains("Requesting program interpreter") {
+        return Ok(Link::Glibc);
+    }
+    if !needed.is_empty() {
+        return Err(format!("the binary needs {} but has no interpreter to load it", needed.join(", ")));
+    }
+    if bytes.windows(7).any(|w| w == b"libnss_") {
+        return Err("a static glibc build (it loads the system's name-service modules, D-265 (2)); build for x86_64-unknown-linux-musl".into());
+    }
+    Ok(Link::Musl)
 }
 
 /// Inside the rig: the packaged binary started with no config file (variables only, as in a
@@ -428,5 +475,18 @@ mod tests {
         assert_eq!(newest_glibc(syms), Some((2, 34)));
         assert!(newest_glibc("     4: 0 FUNC GLOBAL DEFAULT UND __isoc23_strtol@GLIBC_2.38 (5)\n").is_some_and(|v| v > GLIBC_FLOOR), "a newer symbol is refused");
         assert_eq!(newest_glibc("no versions"), None);
+    }
+
+    /// The package's kind from the binary: the interpreter, the libraries, glibc's NSS inside.
+    #[test]
+    fn the_link_is_read_from_the_binary() {
+        let dynamic = "Elf file type is DYN (Position-Independent Executable file)\n  INTERP         0x000318 0x0000000000000318\n      [Requesting program interpreter: /lib64/ld-linux-x86-64.so.2]\n";
+        let fixed = "Elf file type is DYN (Position-Independent Executable file)\n  LOAD           0x000000 0x0000000000000000\n";
+        let libc = vec!["libc.so.6".to_string()];
+        assert_eq!(link_kind(dynamic, &libc, b"..."), Ok(Link::Glibc));
+        assert_eq!(link_kind(fixed, &[], b"\0musl's own resolver\0"), Ok(Link::Musl));
+        assert!(link_kind(fixed, &[], b"\0libnss_files.so.2\0").is_err_and(|e| e.contains("static glibc")), "static glibc refused");
+        assert!(link_kind(fixed, &libc, b"").is_err(), "libraries without an interpreter refused");
+        assert_eq!((Link::Glibc.triple(), Link::Musl.triple()), ("x86_64-linux-gnu", "x86_64-linux-musl"));
     }
 }

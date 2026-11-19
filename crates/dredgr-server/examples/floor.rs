@@ -1006,6 +1006,7 @@ fn touch_report(evictor: &Evictor, search: &mut dyn FnMut()) {
     // glibc would hand those pages back and fault them in again in the next one (the timed rows
     // see no page faults, the server none either, D-093).
     // SAFETY: a malloc tunable, set before the measured runs.
+    #[cfg(target_env = "gnu")]
     unsafe { libc::mallopt(libc::M_TRIM_THRESHOLD, 1 << 30) };
     search();
     search();

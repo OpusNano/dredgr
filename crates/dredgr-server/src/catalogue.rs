@@ -216,12 +216,8 @@ fn refresh(files: &mut HashMap<PathBuf, Cached>, wanted: &[(String, PathBuf)]) {
     // regexes). Measured after a first listing of the 581 upstream definitions (D-164): 2.6 MB
     // in use in the whole process, 7.8 MB freed but kept by the allocator (this server keeps
     // freed memory for the next search, D-077); this returns what it can of that.
-    #[cfg(all(target_os = "linux", target_env = "gnu"))]
     if loaded {
-        // SAFETY: `malloc_trim` only returns free memory to the kernel.
-        unsafe {
-            libc::malloc_trim(0);
-        }
+        crate::alloc::trim();
     }
 }
 
