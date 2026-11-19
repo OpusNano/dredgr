@@ -17,14 +17,19 @@
 //! - Every release is in Other (8000). An item whose date cannot be read is left out (P11).
 //! - What Prowlarr refuses at the add (no items, no sizes, repeated guids, a title or a file
 //!   missing, an item without a date) is found from the same answer and given by
-//!   [`SearchRun::refusal`] for the test; a search answers what it can read.
+//!   [`SearchRun::refusal`]: the add's test and the test action fail with it, backing nothing
+//!   off (D-299); a search answers what it can read.
+//! - `maxage` drops older releases; a file on the feed's own host is fetched with the cookie
+//!   (Prowlarr sends it with every file; dredgr not to another host, D-299).
 //!
 //! Declared differences (`verify/EXPLAINED.toml`): `torrentrss-shape-per-answer`,
 //! `torrentrss-stable-guid` (an item without a guid keeps its link as one, not a new random id
 //! each fetch), `torrentrss-sizes` (`TB`, more than three decimals), `torrentrss-counts`
 //! (`Seeders: 12 Leechers: 3` is 12 and 15, not 12 and 24; `Seeds: 7`), `torrentrss-dates`
 //! (RFC 822's zone names honoured, a wrong weekday read), `torrentrss-text` (a byte order mark
-//! read, characters beyond the Basic Multilingual Plane kept, `&frac12;` read).
+//! read, characters beyond the Basic Multilingual Plane kept, `&frac12;` read),
+//! `torrentrss-html-first` (an HTML page refused as HTML). Replayed against the goldens by
+//! `xtask compare_native::replay` (TR-b2).
 
 use std::time::Duration;
 
@@ -56,7 +61,7 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Public,
     settings: SETTINGS,
     compared_with: "2.7.0.5723",
-    declared: &["torrentrss-shape-per-answer", "torrentrss-stable-guid", "torrentrss-sizes", "torrentrss-counts", "torrentrss-dates", "torrentrss-text", "rows-left-out"],
+    declared: &["torrentrss-shape-per-answer", "torrentrss-stable-guid", "torrentrss-sizes", "torrentrss-counts", "torrentrss-dates", "torrentrss-text", "torrentrss-html-first", "rows-left-out"],
     pages: false,
     lengths: &[],
 };
@@ -133,8 +138,27 @@ impl TorrentRss {
     }
 
     pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
-        SearchRun { t: self, state: if self.asks(query) { State::Ask } else { State::Done }, result: None, refusal: None, now: clock.now }
+        // Releases older than `maxage` days are dropped (observed `paging` `maxage`), as for a
+        // Generic Torznab feed.
+        let oldest = query.maxage.map(|days| clock.now.0 - i64::from(days) * 86_400);
+        SearchRun { t: self, state: if self.asks(query) { State::Ask } else { State::Done }, result: None, refusal: None, now: clock.now, oldest }
     }
+
+    /// The grab of a file the feed links: with the cookie where one is set and the file is on
+    /// the feed's own host (scheme, host and port), as Prowlarr sends it with the file (observed
+    /// `cookie`); none (fetched as linked, without it) otherwise. A user's login cookie for the
+    /// feed's site is not sent to another (D-299).
+    pub(crate) fn grab<'a>(&'a self, link: &str) -> Option<crate::iptorrents::GrabRun<'a>> {
+        let header = self.cookie.as_deref()?;
+        (origin(link).is_some() && origin(link) == origin(&self.base)).then(|| crate::iptorrents::GrabRun::with_header(header, link))
+    }
+}
+
+/// A URL's scheme and authority, lower case: `http://site.test:8080`.
+fn origin(url: &str) -> Option<String> {
+    let (scheme, rest) = url.split_once("://")?;
+    let authority = rest.split(['/', '?', '#']).next().filter(|a| !a.is_empty())?;
+    Some(format!("{}://{}", scheme.to_ascii_lowercase(), authority.to_ascii_lowercase()))
 }
 
 /// The `Cookie` header of the setting `name=value; name=value`: each part trimmed, empty parts
@@ -170,6 +194,8 @@ pub struct SearchRun<'a> {
     result: Option<Result<Outcome, SearchError>>,
     refusal: Option<String>,
     now: Timestamp,
+    /// The oldest publish time the query wants (`maxage`).
+    oldest: Option<i64>,
 }
 
 impl SearchRun<'_> {
@@ -216,7 +242,7 @@ impl SearchRun<'_> {
         let encoding = content_type.and_then(charset).and_then(dredgr_engine::encoding::lookup).unwrap_or(&dredgr_engine::encoding::UTF8);
         let text = encoding.page(&resp.body, content_type);
         let feed = Feed::read(&text, &self.t.base, self.now)?;
-        let (outcome, refusal) = feed.releases(self.t);
+        let (outcome, refusal) = feed.releases(self.t, self.oldest);
         self.refusal = refusal.map(|r| format!("{NOT_SUPPORTED}{r}"));
         outcome
     }
@@ -281,7 +307,7 @@ impl Feed {
     }
 
     /// The releases by the shape guessed from this answer, and Prowlarr's refusal of the feed.
-    fn releases(&self, t: &TorrentRss) -> (Result<Outcome, SearchError>, Option<&'static str>) {
+    fn releases(&self, t: &TorrentRss, oldest: Option<i64>) -> (Result<Outcome, SearchError>, Option<&'static str>) {
         let base = UrlBase::new(&self.url);
         let read: Vec<Read> = self.items.iter().map(|i| Read::of(i, &base)).collect();
         let (shape, refusal) = Shape::guess(self, &read, t.allow_zero);
@@ -294,8 +320,8 @@ impl Feed {
         let mut rows = Rows::default();
         for (item, r) in self.items.iter().zip(&read) {
             match rows.count(shape.release(item, r, t, &base)) {
-                Ok(Some((release, peers))) => releases.push_with_peers(&release, peers),
-                Ok(None) => {}
+                Ok(Some((release, peers))) if oldest.is_none_or(|o| release.published.0 >= o) => releases.push_with_peers(&release, peers),
+                Ok(_) => {}
                 Err(e) => return (Err(e), refusal),
             }
         }
@@ -1040,5 +1066,38 @@ mod tests {
         assert!(!t.asks(&Query { categories: vec![5000], ..Query::default() }));
         assert!(TorrentRss::new("http://f.test/".into(), |k| if k == "cookie" { "garbage" } else { "" }).is_err());
         assert!(TorrentRss::new("http://f.test/".into(), |k| if k == "defaultReleaseSize" { "lots" } else { "" }).is_err());
+    }
+
+    /// A file on the feed's own host is fetched with the cookie (observed `cookie`: Prowlarr
+    /// sends it); one elsewhere, a magnet, or any file without a cookie set is fetched as linked.
+    #[test]
+    fn the_cookie_goes_only_to_the_feeds_host() {
+        let t = tracker(&[("cookie", "uid=1; pass=x")]);
+        let mut g = t.grab("HTTP://Feed.test/dl/1.torrent").expect("the feed's host");
+        let Step::Request(req) = g.step() else { panic!("asks the file") };
+        assert_eq!((req.url.as_str(), req.headers), ("HTTP://Feed.test/dl/1.torrent", vec![("Cookie".to_string(), "uid=1; pass=x".to_string())]));
+        for other in ["http://feed.test:8080/dl/1.torrent", "https://feed.test/dl/1.torrent", "http://other.test/dl/1.torrent", "http://feed.test.other.test/x", "magnet:?xt=urn:btih:00"] {
+            assert!(t.grab(other).is_none(), "{other}");
+        }
+        assert!(tracker(&[]).grab("http://feed.test/dl/1.torrent").is_none());
+    }
+
+    /// `maxage` drops releases published longer ago than that many days (observed `paging`
+    /// `maxage`); the rest are answered.
+    #[test]
+    fn maxage_drops_older_releases() {
+        let t = tracker(&[]);
+        let zone = FixedZone(0);
+        // 10 Nov 2025 12:00 UTC is 1762776000; the clock a day and an hour after it.
+        let now = Clock { now: Timestamp(1_762_776_000 + 90_000), zone: &zone };
+        let old = enclosed(1, "");
+        let new = enclosed(2, "").replace("Mon, 10 Nov 2025 12:00:00", "Tue, 11 Nov 2025 12:00:00");
+        for (days, want) in [(None, 2), (Some(1), 1), (Some(2), 2)] {
+            let mut s = t.search(&Query { maxage: days, ..Query::default() }, now);
+            let Step::Request(_) = s.step() else { panic!("asks the feed") };
+            s.feed(answer(&feed(&format!("{old}{new}"))));
+            let Step::Done(out) = s.step() else { panic!("done") };
+            assert_eq!(out.expect("read").releases.len(), want, "{days:?}");
+        }
     }
 }

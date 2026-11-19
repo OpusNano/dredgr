@@ -65,7 +65,20 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("animebytes", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED animebytes-out-of-range: dredgr writes a negative count as 0"),
     ("animebytes", "leechers-sum", "leechers-sum", &["attr:peers"], "EXPLAINED animebytes-out-of-range: dredgr writes the sum above 2^31"),
     ("animebytes", "size-big", "size-big", &["attr:minimumseedtime"], "EXPLAINED animebytes-out-of-range: dredgr writes the seed time unwrapped"),
+    ("torrentrss", "dates", "rss", &["pubDate"], "EXPLAINED torrentrss-dates: dredgr reads EST as -0500, Prowlarr as UTC"),
+    ("torrentrss", "no-guid", "rss", &["guid"], "EXPLAINED torrentrss-stable-guid: dredgr's guid is the item's file link, Prowlarr's a new random one each fetch"),
+    ("torrentrss", "seeders-desc", "rss", &["attr:seeders", "attr:peers"], "EXPLAINED torrentrss-counts: dredgr reads `Label: N` before `N label`"),
+    ("torrentrss", "shape-change", "changed", &["size", "enclosure"], "EXPLAINED torrentrss-shape-per-answer: dredgr reads the feed's sizes as it is now, Prowlarr by the shape it guessed at the add"),
+    ("torrentrss", "shape-change", "after-test", &["size", "enclosure"], "EXPLAINED torrentrss-shape-per-answer: dredgr reads the feed's sizes as it is now, Prowlarr by the shape it guessed at the add"),
+    ("torrentrss", "size-formats", "rss", &["size", "enclosure"], "EXPLAINED torrentrss-sizes: dredgr reads `2.5 TB` and four decimals, Prowlarr gives 0"),
 ];
+
+/// Searches where dredgr answers Prowlarr's items and more after them, on purpose: (tracker,
+/// group, case, dredgr's count, why). Prowlarr's items are compared with dredgr's first ones.
+const MORE_ITEMS: &[(&str, &str, &str, usize, &str)] = &[("torrentrss", "dates", "rss", 9, "EXPLAINED torrentrss-dates: dredgr reads a date whose weekday is wrong (`Sun, 10 Nov 2025`), Prowlarr leaves the item out")];
+
+/// Adds both refuse, in other words on purpose: (tracker, group, why).
+const DIFFERENT_REFUSALS: &[(&str, &str, &str)] = &[("torrentrss", "html", "EXPLAINED torrentrss-html-first: an HTML page is refused as HTML (Prowlarr: \"Empty feed\" when the page is well-formed XML)")];
 
 /// Groups whose searches differ from Prowlarr's on purpose: (tracker, group, why). dredgr
 /// answers each with releases where Prowlarr failed and then held the indexer in back-off.
@@ -160,12 +173,14 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("torrentday", "t-text", "t-text", 2, false),
 ];
 
-/// Adds answered with another status than Prowlarr's on purpose: (group, Prowlarr's status,
-/// dredgr's, why). The site is not asked for them by dredgr where `forceSave` was given.
-const DIFFERENT_ADDS: &[(&str, u64, u16, &str)] = &[
-    ("force-fails", 400, 201, "EXPLAINED native-force-save: Prowlarr refuses an add whose test fails even with forceSave; dredgr saves it untested"),
-    ("add-empty", 400, 201, "EXPLAINED native-add-empty: Prowlarr refuses an add whose test finds no releases; dredgr saves it (P9)"),
-    ("add-sort-bad", 201, 400, "EXPLAINED native-select-options: Prowlarr saves a select's value that is none of its options; dredgr refuses it"),
+/// Adds answered with another status than Prowlarr's on purpose: (tracker, `*` for any, group,
+/// Prowlarr's status, dredgr's, why). The site is not asked for them by dredgr where `forceSave`
+/// was given.
+const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
+    ("*", "force-fails", 400, 201, "EXPLAINED native-force-save: Prowlarr refuses an add whose test fails even with forceSave; dredgr saves it untested"),
+    ("*", "add-empty", 400, 201, "EXPLAINED native-add-empty: Prowlarr refuses an add whose test finds no releases; dredgr saves it (P9)"),
+    ("*", "add-sort-bad", 201, 400, "EXPLAINED native-select-options: Prowlarr saves a select's value that is none of its options; dredgr refuses it"),
+    ("torrentrss", "bom", 400, 201, "EXPLAINED torrentrss-text: Prowlarr refuses a feed that starts with a byte order mark as not XML; dredgr reads it"),
 ];
 
 /// A request the local site got.
@@ -323,6 +338,25 @@ fn without_call_id(body: &str) -> String {
     }
 }
 
+/// The site's requests of a step of Prowlarr's, as dredgr's would be (EXPLAINED
+/// `torrentrss-shape-per-answer`): a Torrent RSS Feed's add fetches the feed to guess its shape,
+/// then again for the test; dredgr reads the test's one fetch. That guess's fetch is not asked
+/// again on a 5xx; dredgr's test, a search, asks a 5xx three times as every search.
+fn their_upstream(t: &Tracker, step: &Step, s: &Value) -> Vec<Value> {
+    let mut theirs = s["upstream"].as_array().cloned().unwrap_or_default();
+    if t.name != "torrentrss" || !matches!(step, Step::Add { .. } | Step::Retry | Step::ForceIfRefused) {
+        return theirs;
+    }
+    if s["status"] == 201 && theirs.len() == 2 && theirs[0]["uri"] == theirs[1]["uri"] {
+        theirs.remove(0);
+    } else if let [only] = theirs.as_slice()
+        && only["status"].as_u64().is_some_and(|c| c >= 500)
+    {
+        theirs = vec![only.clone(); 1 + dredgr_server::transport::RETRIES_5XX as usize];
+    }
+    theirs
+}
+
 /// The `message` of a JSON answer of the site, if it has one.
 fn site_message(body: &str) -> Option<String> {
     serde_json::from_str::<Value>(body).ok()?.get("message")?.as_str().map(str::to_string)
@@ -334,6 +368,8 @@ fn site_message(body: &str) -> Option<String> {
 pub(crate) fn settings(g: &Group, spec: &dredgr_native::Spec) -> Vec<(String, String)> {
     g.settings
         .iter()
+        // None set (Torrent RSS's default size); `baseUrl` is the indexer's address, not a setting.
+        .filter(|(k, v)| !v.is_null() && *k != "baseUrl")
         .map(|(k, v)| {
             let name = spec.settings.iter().find(|s| s.name.eq_ignore_ascii_case(k)).map_or(*k, |s| s.name);
             // A list (a multi-select's options, HDBits' codecs) as dredgr writes it: joined by
@@ -451,38 +487,85 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
     let steps = rec["steps"].as_array().expect("steps");
     assert_eq!(steps.len(), table.steps.len(), "{}: the golden is of another table", table.name);
     for (step, s) in table.steps.iter().zip(steps) {
-        let upstream = s["upstream"].as_array().cloned().unwrap_or_default();
+        let upstream = their_upstream(t, step, s);
         their_logins += upstream.iter().filter(|u| u["method"] == "POST" && u["uri"].as_str().is_some_and(|x| x.trim_start_matches('/') == login_path)).count();
         site.asked.lock().unwrap().clear();
         let label = format!("{}/{} {}{}", t.name, table.name, s["step"].as_str().unwrap_or(""), s["case"].as_str().map(|c| format!(":{c}")).unwrap_or_default());
+        // Steps Prowlarr never ran: after a forced add it refused too (Torrent RSS), a grab of an
+        // item its last feed lacked.
+        if s["skipped"] == true || s["missing"] == true {
+            continue;
+        }
+        // An add whose outcome differs on purpose: its requests are not compared.
+        let mut declared_add = false;
         match step {
             Step::Site { site: model } => {
                 *site.model.lock().unwrap() = serde_json::from_str(&super::with_base(&model.to_string(), &base)).expect("site JSON");
                 continue;
             }
-            // Only Torrent RSS's table has it; its replay comes with its tracker (TR-b, D-297).
-            Step::ForceIfRefused => panic!("{label}: ForceIfRefused is not replayed yet (TR-b)"),
-            Step::Add { .. } | Step::Retry => {
-                let force = matches!(step, Step::Add { force: true });
-                let body = serde_json::json!({"name": name, "kind": "native", "definition": t.name, "baseUrl": base,
-                    "settings": settings(table, dredgr_native::spec(t.name).expect("a native tracker")).into_iter().map(|(k, v)| serde_json::json!({"name": k, "value": v})).collect::<Vec<_>>()});
+            // Prowlarr saved the indexer at the add: no forced one (Torrent RSS's table).
+            Step::ForceIfRefused if ids.is_some() => {
+                // Or refused it once more where dredgr's add saved it (declared).
+                assert!(s["skipped"] == true || DIFFERENT_ADDS.iter().any(|(tr, g, ..)| (*tr == "*" || *tr == t.name) && *g == table.name), "{label}: Prowlarr forced an add dredgr had saved");
+                continue;
+            }
+            // dredgr saved the indexer at a forced add Prowlarr refused (EXPLAINED
+            // `native-force-save`); the user's add once more is its test there.
+            Step::Retry if ids.is_some() => {
+                let (_, ours) = ids.expect("saved");
+                let (status, _, answer) = send("POST", format!("/dredgr/v1/indexers/{ours}/test"), None).await;
+                let answer: Value = serde_json::from_slice(&answer).expect("test answer");
+                let (theirs_ok, ok) = (s["status"] == 201, status == 200 && answer["ok"] == true);
+                if theirs_ok != ok {
+                    diffs.push(format!("{label}: works: prowlarr {theirs_ok} | dredgr {ok}: {answer}"));
+                }
+                ids = Some((s["indexer_id"].as_u64().unwrap_or(0), ours));
+            }
+            Step::Add { .. } | Step::Retry | Step::ForceIfRefused => {
+                let force = matches!(step, Step::Add { force: true } | Step::ForceIfRefused);
+                let spec = dredgr_native::spec(t.name).expect("a native tracker");
+                // A tracker without a site of its own (Torrent RSS) has the feed's full URL as its
+                // address: the group's `baseUrl` setting.
+                let address = match table.settings.iter().find(|(k, _)| *k == "baseUrl") {
+                    Some((_, v)) if spec.links.is_empty() => super::with_base(v.as_str().expect("baseUrl text"), &base),
+                    _ => base.clone(),
+                };
+                let body = serde_json::json!({"name": name, "kind": "native", "definition": t.name, "baseUrl": address,
+                    "settings": settings(table, spec).into_iter().map(|(k, v)| serde_json::json!({"name": k, "value": super::with_base(&v, &base)})).collect::<Vec<_>>()});
                 let (status, _, answer) = send("POST", format!("/dredgr/v1/indexers{}", if force { "?forceSave=true" } else { "" }), Some(body)).await;
                 let answer: Value = serde_json::from_slice(&answer).unwrap_or(Value::Null);
                 let theirs = s["status"].as_u64().expect("status");
-                if let Some((_, want_theirs, want_ours, why)) = DIFFERENT_ADDS.iter().find(|(g, ..)| *g == table.name) {
+                let errors = s["errors"].as_array().cloned().unwrap_or_default();
+                // A forced add Prowlarr refused for what its test found (no field named), saved
+                // by dredgr untested (EXPLAINED `native-force-save`).
+                let forced_saved = force && theirs == 400 && status == 201 && errors.iter().all(|e| e["propertyName"].as_str().is_none_or(str::is_empty));
+                if let Some((_, _, want_theirs, want_ours, why)) = DIFFERENT_ADDS.iter().find(|(tr, g, ..)| (*tr == "*" || *tr == t.name) && *g == table.name) {
+                    declared_add = true;
                     if (theirs, status) != (*want_theirs, *want_ours) {
                         diffs.push(format!("{label}: declared ({why}) but prowlarr {theirs} | dredgr {status}"));
                     }
+                } else if forced_saved {
+                    declared_add = true;
                 } else if u64::from(status) != theirs {
                     diffs.push(format!("{label}: status: prowlarr {theirs} | dredgr {status}: {answer}"));
                 } else if status == 400 {
                     let detail = answer["detail"].as_str().unwrap_or("").to_lowercase();
-                    let errors = s["errors"].as_array().cloned().unwrap_or_default();
                     for e in &errors {
                         if let Some(field) = e["propertyName"].as_str().filter(|f| !f.is_empty())
                             && !detail.contains(&field.to_lowercase())
                         {
                             diffs.push(format!("{label}: Prowlarr names {field}, dredgr does not: {detail:?}"));
+                        }
+                    }
+                    // The feed's refusal in Prowlarr's words (Torrent RSS), past its prefixes; not
+                    // "Could not parse feed": that is Prowlarr's word for any failed fetch.
+                    for e in errors.iter().filter_map(|e| e["errorMessage"].as_str()) {
+                        if let Some(why) = e.strip_prefix("Indexer feed is not supported: ").map(|w| w.trim_start_matches("Unable to parse indexer: "))
+                            && !why.starts_with("Could not parse feed from")
+                            && !DIFFERENT_REFUSALS.iter().any(|(tr, g, _)| *tr == t.name && *g == table.name)
+                            && !detail.contains(&why.to_lowercase())
+                        {
+                            diffs.push(format!("{label}: Prowlarr refuses with {why:?}, dredgr does not: {detail:?}"));
                         }
                     }
                     let quoted: Vec<String> = site.asked.lock().unwrap().iter().filter_map(|a| site_message(&a.answer)).collect();
@@ -565,7 +648,12 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                 if status == 200 {
                     let theirs: Vec<Item> = s["items"].as_array().expect("items").iter().map(|i| i.as_object().expect("item").iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string())).collect()).collect();
                     let ours = feed_items(&body);
-                    if theirs.len() != ours.len() {
+                    let more = MORE_ITEMS.iter().find(|(tr, g, c, ..)| *tr == t.name && *g == table.name && c == case);
+                    if let Some((.., n, why)) = more {
+                        if ours.len() != *n || theirs.len() >= *n {
+                            diffs.push(format!("{label}: declared ({why}) but prowlarr {} | dredgr {} items", theirs.len(), ours.len()));
+                        }
+                    } else if theirs.len() != ours.len() {
                         diffs.push(format!("{label}: items: prowlarr {} | dredgr {}", theirs.len(), ours.len()));
                     }
                     // Prowlarr read a relative date after its last request, each 2 s after the one
@@ -656,8 +744,6 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         our_logins += asked.iter().filter(|a| a.method == "POST" && a.uri.trim_start_matches('/') == login_path).count();
         let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""))), login_path, true);
         let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str())), login_path, false);
-        // An add dredgr saves where Prowlarr refused it (declared) is not compared.
-        let declared_add = matches!(step, Step::Add { .. }) && DIFFERENT_ADDS.iter().any(|(g, ..)| *g == table.name);
         if theirs != ours && !declared_add {
             diffs.push(format!("{label}: the site's requests:\n    prowlarr {theirs:?}\n    dredgr   {ours:?}"));
         }
@@ -749,7 +835,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         let login_path = match t.name {
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
             // No login: a path no request has.
-            "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" => "-",
+            "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" => "-",
             other => panic!("{other}: its login path"),
         };
         let table = phase.groups(t);

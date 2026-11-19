@@ -831,7 +831,8 @@ impl Indexer {
     /// Prowlarr, which backs off then too, that is not a failure (P9).
     pub fn record_test(&self, result: &SearchResult, now: UnixMs) {
         match result {
-            Ok(_) => {
+            // A feed the site served that dredgr will not add (D-299): the site answered.
+            Ok(_) | Err(Failure { no_backoff: true, .. }) => {
                 let mut b = self.backoff.lock().expect("backoff lock");
                 if b.level > 0 || b.until.is_some() || b.failing_since.is_some() {
                     b.level -= b.level.min(1);
@@ -1168,6 +1169,9 @@ impl Indexer {
 
     /// A native tracker's search, driven as a definition's: on a copy of the session, one login
     /// at a time (D-134), a 5xx asked again as for definitions (AvistaZ: three times, observed).
+    /// In the test (`heed` false), an answer the tracker says Prowlarr refuses to add (a Torrent
+    /// RSS feed without sizes, D-299) fails it with Prowlarr's message; the site answered, so
+    /// that failure backs nothing off (`no_backoff`, [`Indexer::record_test`]).
     #[allow(clippy::too_many_arguments)]
     async fn run_native(&self, ctx: &crate::api::State, native: &dredgr_native::Native, gap: Duration, query: &Query, deadline: Instant, times: &mut SearchTimes, last: &mut Glimpse, heed: bool) -> SearchResult {
         let (mut session, mut seen) = self.session_copy();
@@ -1177,7 +1181,13 @@ impl Indexer {
             let t = std::time::Instant::now();
             let mut run = native.search(&mut session, query, clock);
             times.engine += t.elapsed();
-            self.drive(ctx, &mut run, gap, deadline, &mut seen, times, last, heed, RETRIES_5XX).await
+            let outcome = self.drive(ctx, &mut run, gap, deadline, &mut seen, times, last, heed, RETRIES_5XX).await;
+            match (run.refusal(), outcome) {
+                (Some(why), Ok(_)) if !heed => Err(Failure { no_backoff: true, ..Failure::new(why) }),
+                // No release could be read: the test says why in Prowlarr's words.
+                (Some(why), Err(f)) if !heed => Err(Failure { message: why.to_string(), ..f }),
+                (_, outcome) => outcome,
+            }
         };
         self.keep_session(session, &before, seen);
         outcome.map(|o| self.releases_of(o))

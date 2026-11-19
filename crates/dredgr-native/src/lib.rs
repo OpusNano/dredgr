@@ -362,9 +362,9 @@ impl Native {
             Native::TorrentDay(t) => Some(NativeRun(Inner::TorrentDayGrab(t.grab(link), session))),
             // Files at the torrent's `Link`, the passkey in it (observed `rows`: no header).
             Native::AnimeBytes(_) => None,
-            // Files at the feed's links, fetched as linked (observed `modes-b`, `cookie`: no
-            // cookie sent with them).
-            Native::TorrentRss(_) => None,
+            // Files at the feed's links; with the cookie where it is set and the file is on the
+            // feed's own host (observed `cookie`: Prowlarr sends it with the file; D-299).
+            Native::TorrentRss(t) => t.grab(link).map(|run| NativeRun(Inner::TorrentRssGrab(run, session))),
         }
     }
 }
@@ -396,6 +396,8 @@ pub(crate) enum Inner<'a> {
     AnimeBytes(animebytes::SearchRun<'a>, &'a mut Session),
     /// A Torrent RSS Feed's search (no login: the user's cookie).
     TorrentRss(torrentrss::SearchRun<'a>, &'a mut Session),
+    /// A Torrent RSS Feed's file fetched with the user's cookie.
+    TorrentRssGrab(iptorrents::GrabRun<'a>, &'a mut Session),
 }
 
 impl NativeRun<'_> {
@@ -421,7 +423,7 @@ impl NativeRun<'_> {
             Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) => "IPTorrents",
             Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) => "TorrentDay",
             Inner::AnimeBytes(..) => "AnimeBytes",
-            Inner::TorrentRss(..) => "Torrent RSS Feed",
+            Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) => "Torrent RSS Feed",
         }
     }
 }
@@ -458,6 +460,7 @@ macro_rules! each {
             Inner::TorrentDayGrab($r, _) => $call,
             Inner::AnimeBytes($r, _) => $call,
             Inner::TorrentRss($r, _) => $call,
+            Inner::TorrentRssGrab($r, _) => $call,
         }
     };
 }
@@ -473,28 +476,28 @@ impl Run for NativeRun<'_> {
         match &self.0 {
             Inner::AvistaZ(r) => r.login_due(),
             Inner::AvistaZGrab(r) => r.login_due(),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) => false,
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) => false,
         }
     }
     fn logging_in(&self) -> bool {
         match &self.0 {
             Inner::AvistaZ(r) => r.logging_in(),
             Inner::AvistaZGrab(r) => r.logging_in(),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) => false,
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) => false,
         }
     }
     fn adopt_session(&mut self, session: Session) {
         match &mut self.0 {
             Inner::AvistaZ(r) => r.adopt_session(session),
             Inner::AvistaZGrab(r) => r.adopt_session(session),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) => panic!("{}: no login to adopt", self.name()),
         }
     }
     fn session(&self) -> &Session {
         match &self.0 {
             Inner::AvistaZ(r) => r.session(),
             Inner::AvistaZGrab(r) => r.session(),
-            Inner::Ptp(_, s) | Inner::PtpGrab(_, s) | Inner::Btn(_, s) | Inner::HdBits(_, s) | Inner::BeyondHd(_, s) | Inner::FileList(_, s) | Inner::IpTorrents(_, s) | Inner::IpTorrentsGrab(_, s) | Inner::TorrentDay(_, s) | Inner::TorrentDayGrab(_, s) | Inner::AnimeBytes(_, s) | Inner::TorrentRss(_, s) => s,
+            Inner::Ptp(_, s) | Inner::PtpGrab(_, s) | Inner::Btn(_, s) | Inner::HdBits(_, s) | Inner::BeyondHd(_, s) | Inner::FileList(_, s) | Inner::IpTorrents(_, s) | Inner::IpTorrentsGrab(_, s) | Inner::TorrentDay(_, s) | Inner::TorrentDayGrab(_, s) | Inner::AnimeBytes(_, s) | Inner::TorrentRss(_, s) | Inner::TorrentRssGrab(_, s) => s,
         }
     }
     fn failed(&self) -> bool {

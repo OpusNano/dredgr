@@ -3720,6 +3720,48 @@ mod tests {
         fx.done().await;
     }
 
+    /// A feed Prowlarr refuses to add (TR-b2, D-299): the add is refused with Prowlarr's reason
+    /// after one fetch; `forceSave` saves it untested; its test action says why without backing
+    /// it off, while a search answers what the feed has; once the feed has sizes the test works.
+    #[tokio::test]
+    async fn a_torrent_rss_feed_prowlarr_refuses_is_explained_not_backed_off() {
+        use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
+        let fx = Stored::empty_with("torrent-rss-refused", |s| s.limits = crate::transport::Limits { spacing: Duration::from_millis(5), tracker_spacing: false, ..Default::default() }).await;
+        let s = &fx.state;
+        let sized = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let asked = Arc::new(AtomicU32::new(0));
+        let (feed_sized, feed_asked) = (Arc::clone(&sized), Arc::clone(&asked));
+        let base = crate::transport::tests::server(move |_, _| {
+            feed_asked.fetch_add(1, SeqCst);
+            let item = |i: u32| {
+                let file = if feed_sized.load(SeqCst) { format!(r#"<enclosure url="/dl/{i}.torrent" type="application/x-bittorrent" length="1468006400"/>"#) } else { format!("<link>/dl/{i}.torrent</link>") };
+                format!("<item><title>Show.S01E0{i}</title><guid>g{i}</guid><pubDate>Mon, 10 Nov 2025 12:00:00 +0000</pubDate>{file}</item>")
+            };
+            let body = format!(r#"<?xml version="1.0"?><rss version="2.0"><channel><title>f</title>{}{}</channel></rss>"#, item(1), item(2));
+            (200, vec![("Content-Type".into(), "application/rss+xml".into())], body.into_bytes(), Duration::ZERO)
+        })
+        .await;
+        let input = json!({ "name": "feed", "kind": "native", "definition": "torrentrss", "baseUrl": format!("{}/rss.php", base.trim_end_matches('/')), "settings": [] });
+        let why = "Indexer feed is not supported: Feed doesn't contain the release content size.";
+        let got = send_json(s, "POST", "/dredgr/v1/indexers", input.clone()).await;
+        let detail = got.body["detail"].as_str().unwrap_or_default();
+        assert!(got.status == StatusCode::BAD_REQUEST && detail.contains(why) && detail.contains("forceSave"), "{}", got.body);
+        assert_eq!(asked.load(SeqCst), 1, "the add's test: one fetch");
+        let made = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", input).await;
+        assert_eq!((made.status, asked.load(SeqCst)), (StatusCode::CREATED, 1), "saved untested: {}", made.body);
+        let id = made.body["id"].as_u64().expect("id");
+        let test = ask(s, "POST", &format!("/dredgr/v1/indexers/{id}/test"), Some("k/y+1")).await;
+        assert_eq!((test.body["ok"].as_bool(), test.body["reason"].as_str(), test.body["disabledUntil"].clone()), (Some(false), Some(why), Value::Null), "{}", test.body);
+        let feed = serve(Arc::clone(s), Request::builder().uri(format!("/{id}/api?t=search&apikey=k/y%2B1")).header("host", "localhost:9696").body(Full::new(Bytes::new())).expect("request")).await;
+        assert_eq!(feed.status(), StatusCode::OK, "not in back-off");
+        let feed = String::from_utf8(feed.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8");
+        assert_eq!(feed.matches("<item>").count(), 2, "{feed}");
+        sized.store(true, SeqCst);
+        let test = ask(s, "POST", &format!("/dredgr/v1/indexers/{id}/test"), Some("k/y+1")).await;
+        assert_eq!((test.body["ok"].as_bool(), test.body["releases"].as_u64()), (Some(true), Some(2)), "{}", test.body);
+        fx.done().await;
+    }
+
     /// Changes at once each get their own id and all end in the snapshot (the edit lock: without
     /// it, one change's snapshot would replace another's).
     #[tokio::test(flavor = "multi_thread", worker_threads = 8)]

@@ -558,7 +558,7 @@ reason = "One rule for every search: a passing 5xx is as likely after a login as
 compared = "xtask compare_native::replay::every_group_answers_as_prowlarr (Prowlarr's GET right after a login answered 5xx counts three times)"
 
 [[difference]]
-what = "native-force-save: adding or changing a native tracker with `forceSave` when its test would fail (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; PassThePopcorn, D-241)"
+what = "native-force-save: adding or changing a native tracker with `forceSave` when its test would fail (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; PassThePopcorn, D-241; a Torrent RSS Feed Prowlarr refuses, D-299)"
 prowlarr = "tests it anyway and refuses it (400, the test's error), `forceSave` or not; a disabled one is saved untested (verify/golden/.../native/avistaz.json and ptp.json: `force-fails`)"
 dredgr = "saves it untested (`POST /dredgr/v1/indexers?forceSave=true`), as dredgr's `forceSave` does for apps and proxies; without it, tests and refuses as Prowlarr"
 reason = "The user asked for it by name: a tracker in maintenance can be set up now and serve when it is back, without the disable-then-enable detour Prowlarr needs; a failing search then backs off as any. NT-a2b."
@@ -745,3 +745,52 @@ prowlarr = "`NotificationStatusCheck` names a notification only while it is bloc
 dredgr = "`webhooksFailing` names a webhook from a failed sending or test until one to it works (a change tested that works, or one sending it elsewhere with `forceSave`, ends it; a delete too); an error when every webhook that wants events is failing; every event is still sent to it, once; not kept across starts (after a start nothing is known until dredgr sends to it, as for proxies)"
 reason = "A webhook that is down stays down until something works: a warning that clears itself after a minute tells the user it is fixed when it is not (D-182 made the same choice for apps). Sending each event once costs one request and loses none when the receiver comes back; dropping them is what makes a back-off look like a fix. A webhook that wants no event (neither health nor grabs, D-296) is sent nothing, so it cannot stand for webhooks that work. D-294."
 compared = "dredgr_server native::tests::webhooks_are_sent_health_events (the failed test named; the warning sent as `NotificationStatusCheck`; the error when the only one wanting events fails; a forced change to the same target keeps it, a tested change ends it, a delete ends it)"
+
+[[difference]]
+what = "torrentrss-shape-per-answer: how a Torrent RSS Feed's shape (EZRSS or plain, the file in the enclosure or the link, where the size and seeders are) is found, and what the add asks"
+prowlarr = "guesses it from a fetch of its own when the indexer is saved, then fetches again for the test (two requests at an add), and keeps the guess 7 days per settings: a feed that changes its shape is read by the old one (sizes 0) until then (verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json: `modes-a` add, `shape-change`); the guess's fetch is not asked again on a 5xx"
+dredgr = "guesses it from each answer by Prowlarr's order of tries, so the add's test is one fetch (a 5xx asked three times, as any search) and a changed feed is read right at once; Prowlarr's refusals come from the same answer"
+reason = "One request less at every add, no state kept per indexer, and the user gets the feed's sizes as the feed now writes them instead of a week of zero sizes the apps reject. D-298, D-299."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS `shape-change`; their_upstream: Prowlarr's add counted as one fetch); dredgr-native torrentrss::tests"
+
+[[difference]]
+what = "torrentrss-stable-guid: the guid of a Torrent RSS Feed item without a `guid` element"
+prowlarr = "a new random GUID each time the feed is read (verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json: `no-guid`)"
+dredgr = "the item's file link, the same at every fetch"
+reason = "A guid that changes every fetch makes the apps see every item as a new release at every RSS sync; the file's link names the release as stably as the feed allows. D-298."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS `no-guid`); dredgr-native torrentrss::tests"
+
+[[difference]]
+what = "torrentrss-sizes: sizes in a Torrent RSS Feed's description written in TB or with more than three decimals"
+prowlarr = "reads them as 0 (`2.5 TB`, `Size: 1.2345 GB`; verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json: `size-formats`), so a feed of such items is refused as without sizes unless Allow Zero Size"
+dredgr = "reads them (`2.5 TB` is 2748779069440 bytes, 1024 powers as Prowlarr's K, M and G)"
+reason = "A size the feed states is the release's size; 0 makes the apps reject or misjudge it. D-298."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS `size-formats`); dredgr-native torrentrss::tests::sizes_are_read_as_prowlarrs"
+
+[[difference]]
+what = "torrentrss-counts: seeders and peers in a Torrent RSS Feed's description"
+prowlarr = "tries `N seeders` before `Seeders: N` patterns across the text, so `Seeders: 12 Leechers: 3` gives 24 peers, `Peers: 20 Leechers: 5` 0 seeders, `Seeds: 7 Peers: 9` 1 seeder and 7 peers, `Seeders: 5 Peers: 30` 5 peers (verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json: `seeders-desc`)"
+dredgr = "takes `Label: N` before `N label` and reads `Seeds`: 12 and 15, 15 and 20, 7 and 9, 5 and 30"
+reason = "The counts the feed writes are what the user and the apps' minimum-seeders rules need. D-298."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS `seeders-desc`); dredgr-native torrentrss::tests"
+
+[[difference]]
+what = "torrentrss-dates: publish dates in a Torrent RSS Feed with an RFC 822 zone name or a wrong weekday"
+prowlarr = "reads `10 Nov 2025 12:00:00 EST` as 12:00 UTC (the zone dropped) and leaves out an item dated `Sun, 10 Nov 2025` (a Monday) (verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json: `dates`)"
+dredgr = "honours RFC 822's US zone names (EST is -0500) and reads the date whatever the weekday says; other zone names dropped as Prowlarr"
+reason = "The release's age decides what the apps grab and keep; a wrong weekday does not make the date unknown. D-298."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS and MORE_ITEMS `dates`); dredgr-native torrentrss::tests"
+
+[[difference]]
+what = "torrentrss-text: a Torrent RSS Feed with a UTF-8 byte order mark, characters beyond the Basic Multilingual Plane, `&frac12;`"
+prowlarr = "refuses a feed starting with a byte order mark as not XML (\"Data at the root level is invalid\", also with forceSave; verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json: `bom`), by its code (read, not recorded, D-298) drops characters beyond the BMP or fails the feed on them, and on `&frac12;`"
+dredgr = "reads the feed, keeps the characters, reads `&frac12;`"
+reason = "These are well-formed feeds a user's site may serve; refusing them leaves the user without the indexer. D-298."
+compared = "xtask compare_native::replay (DIFFERENT_ADDS `bom`: Prowlarr 400, dredgr 201); dredgr-native torrentrss::tests"
+
+[[difference]]
+what = "torrentrss-html-first: a Torrent RSS Feed whose answer is an HTML page (a login page) served as `text/html`"
+prowlarr = "refuses the add with \"Empty feed, cannot check if feed is parsable.\" when the page is well-formed XML, and with \"Indexer responded with html content\" otherwise (verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json: `html`, `rss-as-html`)"
+dredgr = "refuses it with \"Indexer responded with html content. Site is likely blocked or unavailable.\" in both cases: the content type is checked before the feed is read"
+reason = "The user needs to know the site answered a page instead of the feed (a login, a block), not that the feed is empty. D-299."
+compared = "xtask compare_native::replay (DIFFERENT_REFUSALS `html`)"
