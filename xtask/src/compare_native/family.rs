@@ -15,9 +15,9 @@ use serde_json::{Value, json};
 use super::avistaz::{TORRENTS, json_route, login, rows, search, site, site_login_fails, site_with};
 use super::{Group, Step, Tracker};
 
-pub const CINEMAZ: Tracker = Tracker { name: "cinemaz", implementation: "CinemaZ", groups: cinemaz, clocked: none, request_headers: &[] };
-pub const PRIVATEHD: Tracker = Tracker { name: "privatehd", implementation: "PrivateHD", groups: privatehd, clocked: none, request_headers: &[] };
-pub const EXOTICAZ: Tracker = Tracker { name: "exoticaz", implementation: "ExoticaZ", groups: exoticaz, clocked: none, request_headers: &[] };
+pub const CINEMAZ: Tracker = Tracker { name: "cinemaz", implementation: "CinemaZ", groups: cinemaz, clocked: none, request_headers: &[], preset: None };
+pub const PRIVATEHD: Tracker = Tracker { name: "privatehd", implementation: "PrivateHD", groups: privatehd, clocked: none, request_headers: &[], preset: None };
+pub const EXOTICAZ: Tracker = Tracker { name: "exoticaz", implementation: "ExoticaZ", groups: exoticaz, clocked: none, request_headers: &[], preset: None };
 
 fn none() -> Vec<Group> {
     Vec::new()

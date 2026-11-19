@@ -46,6 +46,7 @@ mod filelist;
 mod hdbits;
 mod iptorrents;
 mod torrentday;
+mod torrentrss;
 mod ptp;
 #[cfg(test)]
 pub(crate) mod replay;
@@ -66,6 +67,10 @@ pub struct Tracker {
     /// Request headers that are the tracker's protocol beyond those every golden keeps, kept
     /// too (IPTorrents' `cookie` and `user-agent`, both settings: NT-h).
     pub request_headers: &'static [&'static str],
+    /// The name of the schema item to add from where Prowlarr's schema has several of the
+    /// implementation (Torrent RSS: `showRSS` and `Torrent RSS Feed`, its default definitions);
+    /// none: the first.
+    pub preset: Option<&'static str>,
 }
 
 /// The harness's two phases: the cases at once, and the clocked groups one after another.
@@ -103,6 +108,26 @@ impl Phase {
 /// Every tracker the harness records, in the v1 batch's order (D-158 (4)).
 pub const TRACKERS: &[Tracker] = &[avistaz::TRACKER, family::CINEMAZ, family::PRIVATEHD, family::EXOTICAZ, animez::TRACKER, ptp::TRACKER, btn::TRACKER, hdbits::TRACKER, beyondhd::TRACKER, filelist::TRACKER, iptorrents::TRACKER, torrentday::TRACKER, animebytes::TRACKER];
 
+/// Trackers recorded whose dredgr side is not built yet: `compare native` records them with the
+/// others; they move to [`TRACKERS`] (replayed, their settings checked) once `dredgr-native`
+/// has them (Torrent RSS: TR-a records, TR-b builds, D-297).
+pub const RECORDED_ONLY: &[Tracker] = &[torrentrss::TRACKER];
+
+/// Every tracker `compare native` records.
+fn recorded() -> impl Iterator<Item = &'static Tracker> {
+    TRACKERS.iter().chain(RECORDED_ONLY)
+}
+
+/// The schema item of a tracker's implementation (its preset where it has several).
+fn schema_item<'a>(schema: &'a [Value], t: &Tracker) -> &'a Value {
+    let mut of = schema.iter().filter(|i| i["implementation"] == t.implementation).peekable();
+    let first = of.peek().copied().unwrap_or_else(|| panic!("no {} in Prowlarr's schema", t.implementation));
+    match t.preset {
+        Some(name) => schema.iter().find(|i| i["implementation"] == t.implementation && i["name"] == name).unwrap_or_else(|| panic!("no {} named {name} in Prowlarr's schema (the first: {})", t.implementation, first["name"])),
+        None => first,
+    }
+}
+
 /// A group of steps on one host and one indexer, run in order.
 #[derive(Serialize)]
 pub struct Group {
@@ -123,6 +148,10 @@ pub enum Step {
     Add { force: bool },
     /// The add once more after a refused one (a corrected site), as a user tries again.
     Retry,
+    /// The add with `forceSave` when the add before was refused, as a user saves an indexer
+    /// whose test failed; nothing when it was saved. Steps after a forced add that was refused
+    /// too are kept as skipped (Torrent RSS: Prowlarr refuses saving a feed it cannot read).
+    ForceIfRefused,
     /// The indexer's test action on its stored settings (`POST /api/v1/indexer/test`).
     Test,
     /// A Torznab request to the indexer's feed (`extended=1` added).
@@ -146,6 +175,9 @@ pub fn digest(t: &Tracker, phase: Phase) -> String {
     let mut doc = json!({"format": FORMAT, "prowlarr": rig::pin("PROWLARR_VERSION"), "name": t.name, "implementation": t.implementation, "groups": phase.groups(t)});
     if phase == Phase::Clocked {
         doc["phase"] = json!({"clocked": CLOCK_FORMAT});
+    }
+    if let Some(preset) = t.preset {
+        doc["preset"] = json!(preset);
     }
     hex(&dredgr_engine::sha1::sha1(doc.to_string().as_bytes()))
 }
@@ -219,6 +251,8 @@ fn errors(body: &str) -> Value {
 }
 
 /// The add's body: the schema item with the group's name, base URL and settings.
+///
+/// A setting's text may hold `{BASE}` (Torrent RSS: the feed's full URL is its `baseUrl`).
 fn item_for(schema: &Value, group: &Group, name: &str, base: &str) -> Value {
     let mut item = schema.clone();
     item["name"] = json!(name);
@@ -231,7 +265,7 @@ fn item_for(schema: &Value, group: &Group, name: &str, base: &str) -> Value {
             f["value"] = json!(base);
         }
         if let Some((_, v)) = group.settings.iter().find(|(k, _)| *k == key) {
-            f["value"] = v.clone();
+            f["value"] = serde_json::from_str(&with_base(&v.to_string(), base)).expect("a setting's JSON");
         }
     }
     for (k, _) in &group.settings {
@@ -272,6 +306,8 @@ fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &st
     let name = format!("{tracker}-{}", group.name);
     let item = item_for(schema, group, &name, &base);
     let mut id: Option<u64> = None;
+    // A forced add was refused: the steps that need the indexer are kept as skipped.
+    let mut unsaved = false;
     let mut last_feed = String::new();
     let mut steps = Vec::new();
     for step in &group.steps {
@@ -287,11 +323,19 @@ fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &st
                 steps.push(json!({"step": "site"}));
                 continue;
             }
-            Step::Add { .. } | Step::Retry if matches!(step, Step::Retry) || id.is_none() => {
-                let force = matches!(step, Step::Add { force: true });
+            Step::ForceIfRefused if id.is_some() => {
+                steps.push(json!({"step": "force", "skipped": true}));
+                continue;
+            }
+            Step::Search { .. } | Step::Test | Step::Caps | Step::Grab { .. } | Step::Past if id.is_none() && unsaved => {
+                steps.push(json!({"step": match step { Step::Search { .. } => "search", Step::Test => "test", Step::Caps => "caps", Step::Grab { .. } => "grab", _ => "past" }, "case": match step { Step::Search { case, .. } => json!(case), _ => Value::Null }, "skipped": true}));
+                continue;
+            }
+            Step::Add { .. } | Step::Retry | Step::ForceIfRefused if matches!(step, Step::Retry) || id.is_none() => {
+                let force = matches!(step, Step::Add { force: true } | Step::ForceIfRefused);
                 let path = if force { "/api/v1/indexer?forceSave=true" } else { "/api/v1/indexer" };
                 let r = api(key, "POST", path, Some(&item.to_string()));
-                let mut rec = json!({"step": if matches!(step, Step::Retry) { "retry" } else { "add" }, "force": force, "status": r.status});
+                let mut rec = json!({"step": match step { Step::Retry => "retry", Step::ForceIfRefused => "force", _ => "add" }, "force": force, "status": r.status});
                 if r.status == 201 {
                     let v = r.json();
                     id = v["id"].as_u64();
@@ -299,12 +343,13 @@ fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &st
                     rec["stored"] = json!({"protocol": v["protocol"], "privacy": v["privacy"], "supportsRss": v["supportsRss"], "supportsSearch": v["supportsSearch"], "supportsRedirect": v["supportsRedirect"], "supportsPagination": v["supportsPagination"], "capabilities": v["capabilities"],
                         "fields": v["fields"].as_array().expect("fields").iter().map(|f| json!([f["name"], f.get("value").cloned().unwrap_or(Value::Null)])).collect::<Vec<_>>()});
                 } else {
+                    unsaved |= force;
                     rec["errors"] = errors(&r.body);
                     eprintln!("{name}: add refused ({}): {}", r.status, rec["errors"]);
                 }
                 rec
             }
-            Step::Add { .. } | Step::Retry => panic!("{name}: added twice"),
+            Step::Add { .. } | Step::Retry | Step::ForceIfRefused => panic!("{name}: added twice"),
             Step::Test => {
                 let id = id.unwrap_or_else(|| panic!("{name}: a test before the add"));
                 let stored = api(key, "GET", &format!("/api/v1/indexer/{id}"), None);
@@ -336,7 +381,11 @@ fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &st
             }
             Step::Grab { item: n } => {
                 let links = links(&last_feed);
-                let link = links.get(*n).unwrap_or_else(|| panic!("{name}: no item {n} in the last feed ({} items)", links.len()));
+                // No such item (a feed Prowlarr answered empty or failed): kept as missing.
+                let Some(link) = links.get(*n) else {
+                    steps.push(json!({"step": "grab", "item": n, "missing": true}));
+                    continue;
+                };
                 let url = link.replace("{APIKEY}", key);
                 let path = url.split_once("://").and_then(|(_, rest)| rest.split_once('/')).map(|(_, p)| format!("/{p}")).expect("a link with a path");
                 let (reply, bytes) = http::get_bytes(&rig::prowlarr_url(&path), 60).unwrap_or_else(|e| panic!("grab {n} on {name}: {e}"));
@@ -373,11 +422,10 @@ pub fn run() -> bool {
     let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/native"));
     std::fs::create_dir_all(&dir).expect("golden dir");
     for a in &asked {
-        assert!(TRACKERS.iter().any(|t| t.name == a), "no tracker {a} (known: {})", TRACKERS.iter().map(|t| t.name).collect::<Vec<_>>().join(", "));
+        assert!(recorded().any(|t| t.name == a), "no tracker {a} (known: {})", recorded().map(|t| t.name).collect::<Vec<_>>().join(", "));
     }
     let due = |phase: Phase| -> Vec<&Tracker> {
-        TRACKERS
-            .iter()
+        recorded()
             .filter(|t| asked.is_empty() || asked.iter().any(|a| a == t.name))
             .filter(|t| !phase.groups(t).is_empty())
             .filter(|t| {
@@ -439,7 +487,7 @@ fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
     let work: Vec<(&Tracker, Group, Value)> = due
         .iter()
         .flat_map(|t| {
-            let item = schema.iter().find(|i| i["implementation"] == t.implementation).unwrap_or_else(|| panic!("no {} in Prowlarr's schema", t.implementation)).clone();
+            let item = schema_item(&schema, t).clone();
             phase.groups(t).into_iter().map(move |g| (*t, g, item.clone()))
         })
         .collect();
@@ -453,7 +501,7 @@ fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
     };
     println!("{} groups in {:.0} s ({threads} at once)", done.len(), started.elapsed().as_secs_f64());
     for t in due {
-        let item = schema.iter().find(|i| i["implementation"] == t.implementation).expect("schema item");
+        let item = schema_item(&schema, t);
         let groups: Vec<&Value> = work.iter().zip(&done).filter(|((wt, _, _), _)| wt.name == t.name).map(|(_, d)| d).collect();
         for g in &groups {
             let line: Vec<String> = g["steps"]
@@ -485,14 +533,14 @@ mod tests {
     /// they move the clock.
     #[test]
     fn every_group_has_its_own_host_and_site() {
-        let all: Vec<&Tracker> = TRACKERS.iter().collect();
+        let all: Vec<&Tracker> = recorded().collect();
         let mut sites = std::collections::BTreeSet::new();
         for phase in [Phase::Cases, Phase::Clocked] {
             let hosts = hosts(&all, phase);
             let distinct: std::collections::BTreeSet<&String> = hosts.values().collect();
             assert_eq!(distinct.len(), hosts.len());
             assert!(hosts.values().all(|h| h.starts_with(&format!("{}.", phase.net()))));
-            for t in TRACKERS {
+            for t in recorded() {
                 for g in phase.groups(t) {
                     assert!(sites.insert(site_name(t.name, g.name)), "{}/{}: two groups of one name", t.name, g.name);
                     assert!(matches!(g.steps.first(), Some(Step::Site { .. })), "{}/{}: the site comes first", t.name, g.name);
@@ -509,7 +557,7 @@ mod tests {
         let t = &TRACKERS[0];
         assert_eq!(digest(t, Phase::Cases), digest(t, Phase::Cases));
         assert_ne!(digest(t, Phase::Cases), digest(t, Phase::Clocked));
-        let other = Tracker { name: t.name, implementation: t.implementation, groups: || vec![Group { name: "x", settings: vec![], steps: vec![Step::Caps] }], clocked: t.clocked, request_headers: &[] };
+        let other = Tracker { name: t.name, implementation: t.implementation, groups: || vec![Group { name: "x", settings: vec![], steps: vec![Step::Caps] }], clocked: t.clocked, request_headers: &[], preset: None };
         assert_ne!(digest(t, Phase::Cases), digest(&other, Phase::Cases));
         assert_eq!(digest(t, Phase::Clocked), digest(&other, Phase::Clocked));
     }

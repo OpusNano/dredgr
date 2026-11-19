@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 use super::avistaz::{BAD_TORRENT, TORRENT, search};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "beyondhd", implementation: "BeyondHD", groups, clocked, request_headers: &[] };
+pub const TRACKER: Tracker = Tracker { name: "beyondhd", implementation: "BeyondHD", groups, clocked, request_headers: &[], preset: None };
 
 pub(super) const API_KEY: &str = "dredgr-api-key-fake-0000-0000-01";
 pub(super) const RSS_KEY: &str = "dredgr-rss-key-fake-0000-0000-01";

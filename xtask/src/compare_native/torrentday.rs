@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use super::avistaz::{BAD_TORRENT, TORRENT, search};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "torrentday", implementation: "TorrentDay", groups, clocked, request_headers: &["cookie"] };
+pub const TRACKER: Tracker = Tracker { name: "torrentday", implementation: "TorrentDay", groups, clocked, request_headers: &["cookie"], preset: None };
 
 /// The session cookie the site takes, and the cookie setting every group adds with.
 pub(super) const PASS: &str = "pass=dredgr-pass-fake-0000-0001";

@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 use super::avistaz::{AUTH, json_route, login, rows, search, site};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "animez", implementation: "AnimeZ", groups, clocked: none, request_headers: &[] };
+pub const TRACKER: Tracker = Tracker { name: "animez", implementation: "AnimeZ", groups, clocked: none, request_headers: &[], preset: None };
 
 fn none() -> Vec<Group> {
     Vec::new()

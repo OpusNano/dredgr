@@ -1,0 +1,2405 @@
+{
+  "clock_offset_s": 1415,
+  "digest": "da10c7e7b8d65aeeee65164d73a4caf11461b39c",
+  "groups": [
+    {
+      "base": "http://127.12.42.81:18100/",
+      "host": "127.12.42.81",
+      "name": "c-500",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 1,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 548,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 8000,
+                  "name": "Other",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.42.81:18100/feed.rss"
+              ],
+              [
+                "cookie",
+                ""
+              ],
+              [
+                "allowZeroSize",
+                false
+              ],
+              [
+                "defaultReleaseSize",
+                null
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "public",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": false
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentrss-clock/343b86d43a1cfaaa377c33f5a4c6d3ba038afc46",
+              "content_type": "application/rss+xml; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/rss+xml, text/rss+xml, application/xml, text/xml"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/feed.rss"
+            },
+            {
+              "body": null,
+              "body_file": "torrentrss-clock/343b86d43a1cfaaa377c33f5a4c6d3ba038afc46",
+              "content_type": "application/rss+xml; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/rss+xml, text/rss+xml, application/xml, text/xml"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/feed.rss"
+            }
+          ]
+        },
+        {
+          "at": 1795057477,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:genre": "",
+              "attr:peers": "1",
+              "attr:seeders": "1",
+              "category": "8000",
+              "description": "",
+              "enclosure": "length=1468006400 type=application/x-bittorrent",
+              "guid": "http://127.12.42.81:18100/details.php?id=1",
+              "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+              "prowlarrindexer": "type=public torrentrss-c-500",
+              "pubDate": "Mon, 10 Nov 2025 12:59:00 +0000",
+              "size": "1468006400",
+              "title": "Some.Show.S01E01.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:peers": "1",
+              "attr:seeders": "1",
+              "category": "8000",
+              "description": "",
+              "enclosure": "length=1469054977 type=application/x-bittorrent",
+              "guid": "http://127.12.42.81:18100/details.php?id=2",
+              "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+              "prowlarrindexer": "type=public torrentrss-c-500",
+              "pubDate": "Mon, 10 Nov 2025 12:58:00 +0000",
+              "size": "1469054977",
+              "title": "Some.Show.S01E02.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:peers": "1",
+              "attr:seeders": "1",
+              "category": "8000",
+              "description": "",
+              "enclosure": "length=1470103554 type=application/x-bittorrent",
+              "guid": "http://127.12.42.81:18100/details.php?id=3",
+              "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+              "prowlarrindexer": "type=public torrentrss-c-500",
+              "pubDate": "Mon, 10 Nov 2025 12:57:00 +0000",
+              "size": "1470103554",
+              "title": "Some.Show.S01E03.720p.HDTV.x264-GRP"
+            }
+          ],
+          "ms": 442,
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "query": "/1/api?t=search&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentrss-clock/343b86d43a1cfaaa377c33f5a4c6d3ba038afc46",
+              "content_type": "application/rss+xml; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/rss+xml, text/rss+xml, application/xml, text/xml"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/feed.rss"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795057479,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/19/2026 04:05:43 due to recent failures.\" />",
+          "case": "failing",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-19T03:05:43Z",
+            "initialFailure": "2026-11-19T03:04:43Z",
+            "mostRecentFailure": "2026-11-19T03:04:43Z"
+          },
+          "items": null,
+          "ms": 4938,
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "query": "/1/api?t=search&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentrss-clock/99c7e258581c0e3918dcd0cb88b0ad4096efdac9",
+              "content_type": "text/html",
+              "headers": [
+                [
+                  "accept",
+                  "application/rss+xml, text/rss+xml, application/xml, text/xml"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 500,
+              "uri": "/feed.rss"
+            },
+            {
+              "body": null,
+              "body_file": "torrentrss-clock/99c7e258581c0e3918dcd0cb88b0ad4096efdac9",
+              "content_type": "text/html",
+              "headers": [
+                [
+                  "accept",
+                  "application/rss+xml, text/rss+xml, application/xml, text/xml"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 500,
+              "uri": "/feed.rss"
+            },
+            {
+              "body": null,
+              "body_file": "torrentrss-clock/99c7e258581c0e3918dcd0cb88b0ad4096efdac9",
+              "content_type": "text/html",
+              "headers": [
+                [
+                  "accept",
+                  "application/rss+xml, text/rss+xml, application/xml, text/xml"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 500,
+              "uri": "/feed.rss"
+            }
+          ]
+        },
+        {
+          "at": 1795057485,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/19/2026 04:05:43 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-19T03:05:43Z",
+            "initialFailure": "2026-11-19T03:04:43Z",
+            "mostRecentFailure": "2026-11-19T03:04:43Z"
+          },
+          "items": null,
+          "ms": 304,
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "query": "/1/api?t=search&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "at": 1795057487,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/19/2026 04:05:43 due to recent failures.\" />",
+          "case": "held-keyword",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-19T03:05:43Z",
+            "initialFailure": "2026-11-19T03:04:43Z",
+            "mostRecentFailure": "2026-11-19T03:04:43Z"
+          },
+          "items": null,
+          "ms": 303,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3504,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795057548,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:50 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:genre": "",
+              "attr:peers": "1",
+              "attr:seeders": "1",
+              "category": "8000",
+              "description": "",
+              "enclosure": "length=1468006400 type=application/x-bittorrent",
+              "guid": "http://127.12.42.81:18100/details.php?id=1",
+              "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+              "prowlarrindexer": "type=public torrentrss-c-500",
+              "pubDate": "Mon, 10 Nov 2025 12:59:00 +0000",
+              "size": "1468006400",
+              "title": "Some.Show.S01E01.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:peers": "1",
+              "attr:seeders": "1",
+              "category": "8000",
+              "description": "",
+              "enclosure": "length=1469054977 type=application/x-bittorrent",
+              "guid": "http://127.12.42.81:18100/details.php?id=2",
+              "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+              "prowlarrindexer": "type=public torrentrss-c-500",
+              "pubDate": "Mon, 10 Nov 2025 12:58:00 +0000",
+              "size": "1469054977",
+              "title": "Some.Show.S01E02.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:peers": "1",
+              "attr:seeders": "1",
+              "category": "8000",
+              "description": "",
+              "enclosure": "length=1470103554 type=application/x-bittorrent",
+              "guid": "http://127.12.42.81:18100/details.php?id=3",
+              "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+              "prowlarrindexer": "type=public torrentrss-c-500",
+              "pubDate": "Mon, 10 Nov 2025 12:57:00 +0000",
+              "size": "1470103554",
+              "title": "Some.Show.S01E03.720p.HDTV.x264-GRP"
+            }
+          ],
+          "ms": 330,
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "query": "/1/api?t=search&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentrss-clock/343b86d43a1cfaaa377c33f5a4c6d3ba038afc46",
+              "content_type": "application/rss+xml; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/rss+xml, text/rss+xml, application/xml, text/xml"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/feed.rss"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.247.48:18100/",
+      "host": "127.12.247.48",
+      "name": "c-429-after",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 2,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 326,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 8000,
+                  "name": "Other",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.247.48:18100/feed.rss"
+              ],
+              [
+                "cookie",
+                ""
+              ],
+              [
+                "allowZeroSize",
+                false
+              ],
+              [
+                "defaultReleaseSize",
+                null
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "public",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": false
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentrss-clock/c314d3574513cc57bb1299161e0590768661e9c3",
+              "content_type": "application/rss+xml; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/rss+xml, text/rss+xml, application/xml, text/xml"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/feed.rss"
+            },
+            {
+              "body": null,
+              "body_file": "torrentrss-clock/c314d3574513cc57bb1299161e0590768661e9c3",
+              "content_type": "application/rss+xml; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/rss+xml, text/rss+xml, application/xml, text/xml"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/feed.rss"
+            }
+          ]
+        },
+        {
+          "at": 1795057551,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:50 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:genre": "",
+              "attr:peers": "1",
+              "attr:seeders": "1",
+              "category": "8000",
+              "description": "",
+              "enclosure": "length=1468006400 type=application/x-bittorrent",
+              "guid": "http://127.12.247.48:18100/details.php?id=1",
+              "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+              "prowlarrindexer": "type=public torrentrss-c-429-after",
+              "pubDate": "Mon, 10 Nov 2025 12:59:00 +0000",
+              "size": "1468006400",
+              "title": "Some.Show.S01E01.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:peers": "1",
+              "attr:seeders": "1",
+              "category": "8000",
+              "description": "",
+              "enclosure": "length=1469054977 type=application/x-bittorrent",
+              "guid": "http://127.12.247.48:18100/details.php?id=2",
+              "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+              "prowlarrindexer": "type=public torrentrss-c-429-after",
+              "pubDate": "Mon, 10 Nov 2025 12:58:00 +0000",
+              "size": "1469054977",
+              "title": "Some.Show.S01E02.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:peers": "1",
+              "attr:seeders": "1",
+              "category": "8000",
+              "description": "",
+              "enclosure": "length=1470103554 type=application/x-bittorrent",
+              "guid": "http://127.12.247.48:18100/details.php?id=3",
+              "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+              "prowlarrindexer": "type=public torrentrss-c-429-after",
+              "pubDate": "Mon, 10 Nov 2025 12:57:00 +0000",
+              "size": "1470103554",
+              "title": "Some.Show.S01E03.720p.HDTV.x264-GRP"
+            }
+          ],
+          "ms": 500,
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "query": "/2/api?t=search&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentrss-clock/c314d3574513cc57bb1299161e0590768661e9c3",
+              "content_type": "application/rss+xml; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/rss+xml, text/rss+xml, application/xml, text/xml"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/feed.rss"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795057553,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/19/2026 04:10:54 due to recent failures.\" />",
+          "case": "failing",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:50 GMT"
+            ],
+            [
+              "retry-after",
+              "300"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-19T03:10:54Z",
+            "initialFailure": "2026-11-19T03:05:54Z",
+            "mostRecentFailure": "2026-11-19T03:05:54Z"
+          },
+          "items": null,
+          "ms": 505,
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "query": "/2/api?t=search&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentrss-clock/1f55c90d5ce61c6447e923443d496b137be35c63",
+              "content_type": "text/plain",
+              "headers": [
+                [
+                  "accept",
+                  "application/rss+xml, text/rss+xml, application/xml, text/xml"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "120"
+                ]
+              ],
+              "status": 429,
+              "uri": "/feed.rss"
+            }
+          ]
+        },
+        {
+          "at": 1795057555,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/19/2026 04:10:54 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:50 GMT"
+            ],
+            [
+              "retry-after",
+              "298"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-19T03:10:54Z",
+            "initialFailure": "2026-11-19T03:05:54Z",
+            "mostRecentFailure": "2026-11-19T03:05:54Z"
+          },
+          "items": null,
+          "ms": 303,
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "query": "/2/api?t=search&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "at": 1795057557,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/19/2026 04:10:54 due to recent failures.\" />",
+          "case": "held-keyword",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:50 GMT"
+            ],
+            [
+              "retry-after",
+              "296"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-19T03:10:54Z",
+            "initialFailure": "2026-11-19T03:05:54Z",
+            "mostRecentFailure": "2026-11-19T03:05:54Z"
+          },
+          "items": null,
+          "ms": 304,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795057859,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:28:45 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:genre": "",
+              "attr:peers": "1",
+              "attr:seeders": "1",
+              "category": "8000",
+              "description": "",
+              "enclosure": "length=1468006400 type=application/x-bittorrent",
+              "guid": "http://127.12.247.48:18100/details.php?id=1",
+              "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+              "prowlarrindexer": "type=public torrentrss-c-429-after",
+              "pubDate": "Mon, 10 Nov 2025 12:59:00 +0000",
+              "size": "1468006400",
+              "title": "Some.Show.S01E01.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:peers": "1",
+              "attr:seeders": "1",
+              "category": "8000",
+              "description": "",
+              "enclosure": "length=1469054977 type=application/x-bittorrent",
+              "guid": "http://127.12.247.48:18100/details.php?id=2",
+              "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+              "prowlarrindexer": "type=public torrentrss-c-429-after",
+              "pubDate": "Mon, 10 Nov 2025 12:58:00 +0000",
+              "size": "1469054977",
+              "title": "Some.Show.S01E02.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:peers": "1",
+              "attr:seeders": "1",
+              "category": "8000",
+              "description": "",
+              "enclosure": "length=1470103554 type=application/x-bittorrent",
+              "guid": "http://127.12.247.48:18100/details.php?id=3",
+              "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+              "prowlarrindexer": "type=public torrentrss-c-429-after",
+              "pubDate": "Mon, 10 Nov 2025 12:57:00 +0000",
+              "size": "1470103554",
+              "title": "Some.Show.S01E03.720p.HDTV.x264-GRP"
+            }
+          ],
+          "ms": 338,
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "query": "/2/api?t=search&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentrss-clock/c314d3574513cc57bb1299161e0590768661e9c3",
+              "content_type": "application/rss+xml; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/rss+xml, text/rss+xml, application/xml, text/xml"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/feed.rss"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.174.90:18100/",
+      "host": "127.12.174.90",
+      "name": "c-html",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 3,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 320,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 8000,
+                  "name": "Other",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.174.90:18100/feed.rss"
+              ],
+              [
+                "cookie",
+                ""
+              ],
+              [
+                "allowZeroSize",
+                false
+              ],
+              [
+                "defaultReleaseSize",
+                null
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "public",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": false
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentrss-clock/6eee8a4bd473059e87dd1ef309067d08a1ee91c7",
+              "content_type": "application/rss+xml; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/rss+xml, text/rss+xml, application/xml, text/xml"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/feed.rss"
+            },
+            {
+              "body": null,
+              "body_file": "torrentrss-clock/6eee8a4bd473059e87dd1ef309067d08a1ee91c7",
+              "content_type": "application/rss+xml; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/rss+xml, text/rss+xml, application/xml, text/xml"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/feed.rss"
+            }
+          ]
+        },
+        {
+          "at": 1795057863,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:28:45 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:genre": "",
+              "attr:peers": "1",
+              "attr:seeders": "1",
+              "category": "8000",
+              "description": "",
+              "enclosure": "length=1468006400 type=application/x-bittorrent",
+              "guid": "http://127.12.174.90:18100/details.php?id=1",
+              "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+              "prowlarrindexer": "type=public torrentrss-c-html",
+              "pubDate": "Mon, 10 Nov 2025 12:59:00 +0000",
+              "size": "1468006400",
+              "title": "Some.Show.S01E01.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:peers": "1",
+              "attr:seeders": "1",
+              "category": "8000",
+              "description": "",
+              "enclosure": "length=1469054977 type=application/x-bittorrent",
+              "guid": "http://127.12.174.90:18100/details.php?id=2",
+              "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+              "prowlarrindexer": "type=public torrentrss-c-html",
+              "pubDate": "Mon, 10 Nov 2025 12:58:00 +0000",
+              "size": "1469054977",
+              "title": "Some.Show.S01E02.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:peers": "1",
+              "attr:seeders": "1",
+              "category": "8000",
+              "description": "",
+              "enclosure": "length=1470103554 type=application/x-bittorrent",
+              "guid": "http://127.12.174.90:18100/details.php?id=3",
+              "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+              "prowlarrindexer": "type=public torrentrss-c-html",
+              "pubDate": "Mon, 10 Nov 2025 12:57:00 +0000",
+              "size": "1470103554",
+              "title": "Some.Show.S01E03.720p.HDTV.x264-GRP"
+            }
+          ],
+          "ms": 518,
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "query": "/3/api?t=search&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentrss-clock/6eee8a4bd473059e87dd1ef309067d08a1ee91c7",
+              "content_type": "application/rss+xml; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/rss+xml, text/rss+xml, application/xml, text/xml"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/feed.rss"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795057865,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/19/2026 04:12:05 due to recent failures.\" />",
+          "case": "failing",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:28:45 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-19T03:12:05Z",
+            "initialFailure": "2026-11-19T03:11:05Z",
+            "mostRecentFailure": "2026-11-19T03:11:05Z"
+          },
+          "items": null,
+          "ms": 483,
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "query": "/3/api?t=search&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentrss-clock/b07757ff7e7a5b6958fdf4024afe57bba2927678",
+              "content_type": "text/html",
+              "headers": [
+                [
+                  "accept",
+                  "application/rss+xml, text/rss+xml, application/xml, text/xml"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/feed.rss"
+            }
+          ]
+        },
+        {
+          "at": 1795057867,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/19/2026 04:12:05 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:28:45 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-19T03:12:05Z",
+            "initialFailure": "2026-11-19T03:11:05Z",
+            "mostRecentFailure": "2026-11-19T03:11:05Z"
+          },
+          "items": null,
+          "ms": 303,
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "query": "/3/api?t=search&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "at": 1795057869,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/19/2026 04:12:05 due to recent failures.\" />",
+          "case": "held-keyword",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:28:45 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-19T03:12:05Z",
+            "initialFailure": "2026-11-19T03:11:05Z",
+            "mostRecentFailure": "2026-11-19T03:11:05Z"
+          },
+          "items": null,
+          "ms": 302,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 2501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795057929,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:29:40 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:genre": "",
+              "attr:peers": "1",
+              "attr:seeders": "1",
+              "category": "8000",
+              "description": "",
+              "enclosure": "length=1468006400 type=application/x-bittorrent",
+              "guid": "http://127.12.174.90:18100/details.php?id=1",
+              "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+              "prowlarrindexer": "type=public torrentrss-c-html",
+              "pubDate": "Mon, 10 Nov 2025 12:59:00 +0000",
+              "size": "1468006400",
+              "title": "Some.Show.S01E01.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:peers": "1",
+              "attr:seeders": "1",
+              "category": "8000",
+              "description": "",
+              "enclosure": "length=1469054977 type=application/x-bittorrent",
+              "guid": "http://127.12.174.90:18100/details.php?id=2",
+              "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+              "prowlarrindexer": "type=public torrentrss-c-html",
+              "pubDate": "Mon, 10 Nov 2025 12:58:00 +0000",
+              "size": "1469054977",
+              "title": "Some.Show.S01E02.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:peers": "1",
+              "attr:seeders": "1",
+              "category": "8000",
+              "description": "",
+              "enclosure": "length=1470103554 type=application/x-bittorrent",
+              "guid": "http://127.12.174.90:18100/details.php?id=3",
+              "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+              "prowlarrindexer": "type=public torrentrss-c-html",
+              "pubDate": "Mon, 10 Nov 2025 12:57:00 +0000",
+              "size": "1470103554",
+              "title": "Some.Show.S01E03.720p.HDTV.x264-GRP"
+            }
+          ],
+          "ms": 330,
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "query": "/3/api?t=search&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentrss-clock/6eee8a4bd473059e87dd1ef309067d08a1ee91c7",
+              "content_type": "application/rss+xml; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/rss+xml, text/rss+xml, application/xml, text/xml"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/feed.rss"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.53.202:18100/",
+      "host": "127.12.53.202",
+      "name": "c-garbage",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 4,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 327,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 8000,
+                  "name": "Other",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.53.202:18100/feed.rss"
+              ],
+              [
+                "cookie",
+                ""
+              ],
+              [
+                "allowZeroSize",
+                false
+              ],
+              [
+                "defaultReleaseSize",
+                null
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "public",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": false
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentrss-clock/64959a8c4a20a8ad2883c28e58af3b1b2a2ecdc6",
+              "content_type": "application/rss+xml; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/rss+xml, text/rss+xml, application/xml, text/xml"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/feed.rss"
+            },
+            {
+              "body": null,
+              "body_file": "torrentrss-clock/64959a8c4a20a8ad2883c28e58af3b1b2a2ecdc6",
+              "content_type": "application/rss+xml; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/rss+xml, text/rss+xml, application/xml, text/xml"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/feed.rss"
+            }
+          ]
+        },
+        {
+          "at": 1795057933,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:29:40 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:genre": "",
+              "attr:peers": "1",
+              "attr:seeders": "1",
+              "category": "8000",
+              "description": "",
+              "enclosure": "length=1468006400 type=application/x-bittorrent",
+              "guid": "http://127.12.53.202:18100/details.php?id=1",
+              "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+              "prowlarrindexer": "type=public torrentrss-c-garbage",
+              "pubDate": "Mon, 10 Nov 2025 12:59:00 +0000",
+              "size": "1468006400",
+              "title": "Some.Show.S01E01.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:peers": "1",
+              "attr:seeders": "1",
+              "category": "8000",
+              "description": "",
+              "enclosure": "length=1469054977 type=application/x-bittorrent",
+              "guid": "http://127.12.53.202:18100/details.php?id=2",
+              "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+              "prowlarrindexer": "type=public torrentrss-c-garbage",
+              "pubDate": "Mon, 10 Nov 2025 12:58:00 +0000",
+              "size": "1469054977",
+              "title": "Some.Show.S01E02.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:peers": "1",
+              "attr:seeders": "1",
+              "category": "8000",
+              "description": "",
+              "enclosure": "length=1470103554 type=application/x-bittorrent",
+              "guid": "http://127.12.53.202:18100/details.php?id=3",
+              "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+              "prowlarrindexer": "type=public torrentrss-c-garbage",
+              "pubDate": "Mon, 10 Nov 2025 12:57:00 +0000",
+              "size": "1470103554",
+              "title": "Some.Show.S01E03.720p.HDTV.x264-GRP"
+            }
+          ],
+          "ms": 504,
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "query": "/4/api?t=search&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentrss-clock/64959a8c4a20a8ad2883c28e58af3b1b2a2ecdc6",
+              "content_type": "application/rss+xml; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/rss+xml, text/rss+xml, application/xml, text/xml"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/feed.rss"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795057935,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/19/2026 04:13:15 due to recent failures.\" />",
+          "case": "failing",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:29:40 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-19T03:13:15Z",
+            "initialFailure": "2026-11-19T03:12:15Z",
+            "mostRecentFailure": "2026-11-19T03:12:15Z"
+          },
+          "items": null,
+          "ms": 502,
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "query": "/4/api?t=search&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentrss-clock/137f091ba94e0003a176a5fbe517cb876c98eb2a",
+              "content_type": "application/rss+xml",
+              "headers": [
+                [
+                  "accept",
+                  "application/rss+xml, text/rss+xml, application/xml, text/xml"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/feed.rss"
+            }
+          ]
+        },
+        {
+          "at": 1795057937,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/19/2026 04:13:15 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:29:40 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-19T03:13:15Z",
+            "initialFailure": "2026-11-19T03:12:15Z",
+            "mostRecentFailure": "2026-11-19T03:12:15Z"
+          },
+          "items": null,
+          "ms": 307,
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "query": "/4/api?t=search&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "at": 1795057939,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/19/2026 04:13:15 due to recent failures.\" />",
+          "case": "held-keyword",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:29:40 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-19T03:13:15Z",
+            "initialFailure": "2026-11-19T03:12:15Z",
+            "mostRecentFailure": "2026-11-19T03:12:15Z"
+          },
+          "items": null,
+          "ms": 302,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3504,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795058000,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:30:34 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:genre": "",
+              "attr:peers": "1",
+              "attr:seeders": "1",
+              "category": "8000",
+              "description": "",
+              "enclosure": "length=1468006400 type=application/x-bittorrent",
+              "guid": "http://127.12.53.202:18100/details.php?id=1",
+              "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+              "prowlarrindexer": "type=public torrentrss-c-garbage",
+              "pubDate": "Mon, 10 Nov 2025 12:59:00 +0000",
+              "size": "1468006400",
+              "title": "Some.Show.S01E01.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:peers": "1",
+              "attr:seeders": "1",
+              "category": "8000",
+              "description": "",
+              "enclosure": "length=1469054977 type=application/x-bittorrent",
+              "guid": "http://127.12.53.202:18100/details.php?id=2",
+              "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+              "prowlarrindexer": "type=public torrentrss-c-garbage",
+              "pubDate": "Mon, 10 Nov 2025 12:58:00 +0000",
+              "size": "1469054977",
+              "title": "Some.Show.S01E02.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:peers": "1",
+              "attr:seeders": "1",
+              "category": "8000",
+              "description": "",
+              "enclosure": "length=1470103554 type=application/x-bittorrent",
+              "guid": "http://127.12.53.202:18100/details.php?id=3",
+              "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+              "prowlarrindexer": "type=public torrentrss-c-garbage",
+              "pubDate": "Mon, 10 Nov 2025 12:57:00 +0000",
+              "size": "1470103554",
+              "title": "Some.Show.S01E03.720p.HDTV.x264-GRP"
+            }
+          ],
+          "ms": 410,
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "query": "/4/api?t=search&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentrss-clock/64959a8c4a20a8ad2883c28e58af3b1b2a2ecdc6",
+              "content_type": "application/rss+xml; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/rss+xml, text/rss+xml, application/xml, text/xml"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/feed.rss"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "implementation": "TorrentRssIndexer",
+  "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q"
+      ]
+    },
+    "configContract": "TorrentRssIndexerSettings",
+    "definitionName": "Torrent RSS Feed",
+    "description": "Generic RSS Feed containing torrents",
+    "downloadClientId": 0,
+    "enable": true,
+    "encoding": "Unicode (UTF-8)",
+    "fields": [
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/en/prowlarr/faq#can-i-add-any-generic-torrent-rss-feed",
+        "helpTextWarning": "To sync to your apps you will need to include the 8000(Other) in the Sync Categories",
+        "isFloat": false,
+        "label": "Full RSS Feed URL",
+        "name": "baseUrl",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": ""
+      },
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/useful-tools#finding-cookies",
+        "helpText": "If your site requires a login cookie to access the RSS, you'll have to retrieve it via a browser.",
+        "isFloat": false,
+        "label": "Cookie",
+        "name": "cookie",
+        "order": 1,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "helpText": "Enabling this will allow you to use feeds that don't specify release size, but be careful, size related checks will not be performed.",
+        "isFloat": false,
+        "label": "Allow Zero Size",
+        "name": "allowZeroSize",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": true,
+        "helpText": "Add a default size for feeds with missing sizes.",
+        "isFloat": true,
+        "label": "Default Release Size",
+        "name": "defaultReleaseSize",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "MB"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 4,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 6,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 10,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 11,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      }
+    ],
+    "implementation": "TorrentRssIndexer",
+    "implementationName": "Torrent RSS Feed",
+    "indexerUrls": [
+      ""
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#torrent-rss-feed",
+    "language": "en-US",
+    "legacyUrls": [],
+    "name": "Torrent RSS Feed",
+    "presets": [],
+    "priority": 25,
+    "privacy": "public",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "torrent rss feed",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": false,
+    "tags": []
+  },
+  "stored_settings": [
+    "allowZeroSize",
+    "baseSettings",
+    "baseUrl",
+    "cookie",
+    "torrentBaseSettings"
+  ],
+  "tracker": "torrentrss"
+}

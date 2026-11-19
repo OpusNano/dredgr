@@ -460,6 +460,8 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                 *site.model.lock().unwrap() = serde_json::from_str(&super::with_base(&model.to_string(), &base)).expect("site JSON");
                 continue;
             }
+            // Only Torrent RSS's table has it; its replay comes with its tracker (TR-b, D-297).
+            Step::ForceIfRefused => panic!("{label}: ForceIfRefused is not replayed yet (TR-b)"),
             Step::Add { .. } | Step::Retry => {
                 let force = matches!(step, Step::Add { force: true });
                 let body = serde_json::json!({"name": name, "kind": "native", "definition": t.name, "baseUrl": base,
