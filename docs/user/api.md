@@ -1320,7 +1320,7 @@ A setting a definition asks for.
 - `options` (array of [SettingOption](#settingoption), always present): For a select or a multi-select: the values it takes, in the definition's order.
 - `required` (boolean, always present): Whether an indexer is refused without a value for it (a native tracker's credentials; a definition's settings never are).
 - `secret` (boolean, always present): Whether its value is a secret: written, and never shown again (for a definition, every type but checkbox, select and multi-select; for a native tracker, passwords and keys).
-- `type` (string, always present): The definition's type for it: `text`, `password`, `checkbox`, `select`, `multi-select`; `info` and its variants (`info_cookie`, `info_flaresolverr`, `info_useragent`, `info_category_8000`) are text to show the user and take no value.
+- `type` (string, always present): The definition's type for it: `text`, `password`, `checkbox`, `select`, `multi-select`, `number` (a decimal number as text); `info` and its variants (`info_cookie`, `info_flaresolverr`, `info_useragent`, `info_category_8000`) are text to show the user and take no value.
 
 ### Event
 

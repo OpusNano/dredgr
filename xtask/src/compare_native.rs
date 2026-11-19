@@ -583,6 +583,7 @@ mod tests {
                     dredgr_native::SettingKind::Password => &[("password", "password"), ("textbox", "apiKey"), ("textbox", "password")],
                     dredgr_native::SettingKind::Checkbox => &[("checkbox", "normal")],
                     dredgr_native::SettingKind::MultiSelect(_) | dredgr_native::SettingKind::Select(_) => &[("select", "normal")],
+                    dredgr_native::SettingKind::Number => &[("number", "normal")],
                 };
                 assert!(want.iter().any(|(ty, privacy)| f["type"] == *ty && f["privacy"] == *privacy), "{}: {}: {} {}", t.name, s.name, f["type"], f["privacy"]);
                 // A multi-select offers Prowlarr's options; a checkbox defaults as Prowlarr's

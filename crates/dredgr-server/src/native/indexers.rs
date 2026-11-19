@@ -95,7 +95,7 @@ api_object! {
         /// The name an indexer's settings use for it.
         pub name: String,
         /// The definition's type for it: `text`, `password`, `checkbox`, `select`,
-        /// `multi-select`; `info` and its variants (`info_cookie`, `info_flaresolverr`,
+        /// `multi-select`, `number` (a decimal number as text); `info` and its variants (`info_cookie`, `info_flaresolverr`,
         /// `info_useragent`, `info_category_8000`) are text to show the user and take no value.
         pub r#type: String,
         /// What to call it.
@@ -464,6 +464,7 @@ fn native_definition(spec: &dredgr_native::Spec) -> Definition {
                     SettingKind::Checkbox => "checkbox",
                     SettingKind::MultiSelect(_) => "multi-select",
                     SettingKind::Select(_) => "select",
+                    SettingKind::Number => "number",
                 }
                 .into(),
                 label: Some(d.label.into()),
@@ -939,7 +940,17 @@ pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, s
         let known = || dredgr_native::TRACKERS.iter().map(|t| t.id).collect::<Vec<_>>().join(", ");
         let spec = input.definition.as_deref().and_then(dredgr_native::spec).ok_or_else(|| bad(format!("definition: give the id of a native tracker `/definitions` lists ({}).", known())))?;
         let first = spec.links.first().map(|l| (*l).to_string());
-        cfg.base_url = base_url(first.as_ref())?;
+        cfg.base_url = if spec.links.is_empty() {
+            // A tracker without a site of its own (Torrent RSS Feed): its address is the feed's
+            // full URL, a query (a passkey, the categories) included.
+            let url = input.base_url.as_ref().ok_or_else(|| bad("baseUrl: give the feed's full URL."))?;
+            match base_url_problem(url.split_once('?').map_or(url.as_str(), |(u, _)| u)) {
+                Some(why) => return Err(bad(format!("baseUrl: {url:?} {why}."))),
+                None => url.clone(),
+            }
+        } else {
+            base_url(first.as_ref())?
+        };
         cfg.native = Some(spec.id.to_string());
         cfg.settings = native_settings(input.settings.as_deref().unwrap_or_default(), current.map_or(&[][..], |c| &c.settings), spec)?;
         // The tracker's own check: its required settings (all named at once).
@@ -1050,6 +1061,7 @@ fn native_settings(given: &[SettingInput], held: &[(String, String)], spec: &dre
                 let offered = options.iter().map(|(o, _)| format!("{o:?}")).collect::<Vec<_>>().join(", ");
                 return Err(bad(format!("settings: {:?} takes options among {offered} joined by commas, not {v:?}.", s.name)));
             }
+            (dredgr_native::SettingKind::Number, Some(v)) if !v.trim().is_empty() && v.trim().parse::<f64>().is_err() => return Err(bad(format!("settings: {:?} is a number, not {v:?}.", s.name))),
             (dredgr_native::SettingKind::Select(options), Some(v)) if !options.iter().any(|(o, _)| *o == v) => {
                 let offered = options.iter().map(|(o, _)| format!("{o:?}")).collect::<Vec<_>>().join(", ");
                 return Err(bad(format!("settings: {:?} takes one of {offered}, not {v:?}.", s.name)));

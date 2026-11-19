@@ -3684,6 +3684,42 @@ mod tests {
         fx.done().await;
     }
 
+    /// A Torrent RSS Feed through the API (TR-b): listed with no site of its own and a number
+    /// setting; its address the feed's full URL, a query kept; refused before any request: no
+    /// URL, one with a space, a cookie part without `=`, a default size that is not a number.
+    #[tokio::test]
+    async fn a_torrent_rss_feed_is_made_with_its_full_url() {
+        let fx = Stored::empty_with("torrent-rss", |_| {}).await;
+        let s = &fx.state;
+        let doc = document("");
+        let def = ask(s, "GET", "/dredgr/v1/definitions/torrentrss", Some("k/y+1")).await;
+        assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Definition" }), &def.body, "definition");
+        assert_eq!((def.body["kind"].as_str(), def.body["links"].clone(), def.body["privacy"].as_str()), (Some("native"), json!([]), Some("public")));
+        let kinds: Vec<(&str, &str)> = def.body["settings"].as_array().expect("settings").iter().map(|d| (d["name"].as_str().unwrap(), d["type"].as_str().unwrap())).collect();
+        assert_eq!(kinds, [("cookie", "text"), ("allowZeroSize", "checkbox"), ("defaultReleaseSize", "number")]);
+        let input = |url: Option<&str>, settings: Value| {
+            let mut v = json!({ "name": "feed", "kind": "native", "definition": "torrentrss", "settings": settings });
+            if let Some(u) = url {
+                v["baseUrl"] = json!(u);
+            }
+            v
+        };
+        for (body, words) in [
+            (input(None, json!([])), "baseUrl"),
+            (input(Some("http://feed.test/ feed.rss"), json!([])), "baseUrl"),
+            (input(Some("http://feed.test/rss"), json!([{ "name": "cookie", "value": "garbage" }])), "cookie"),
+            (input(Some("http://feed.test/rss"), json!([{ "name": "defaultReleaseSize", "value": "lots" }])), "defaultReleaseSize"),
+        ] {
+            let got = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", body).await;
+            assert_problem(&doc, &got, StatusCode::BAD_REQUEST, words);
+            assert!(got.body["detail"].as_str().unwrap_or_default().contains(words), "{}", got.body);
+        }
+        let url = "http://feed.test/rss.php?passkey=abc&cat=1,2";
+        let made = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", input(Some(url), json!([{ "name": "cookie", "value": "uid=1; pass=x" }, { "name": "defaultReleaseSize", "value": "512" }]))).await;
+        assert_eq!((made.status, made.body["baseUrl"].as_str()), (StatusCode::CREATED, Some(url)), "{}", made.body);
+        fx.done().await;
+    }
+
     /// Changes at once each get their own id and all end in the snapshot (the edit lock: without
     /// it, one change's snapshot would replace another's).
     #[tokio::test(flavor = "multi_thread", worker_threads = 8)]

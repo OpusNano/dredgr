@@ -637,7 +637,7 @@
             "type": "boolean"
           },
           "type": {
-            "description": "The definition's type for it: `text`, `password`, `checkbox`, `select`, `multi-select`; `info` and its variants (`info_cookie`, `info_flaresolverr`, `info_useragent`, `info_category_8000`) are text to show the user and take no value.",
+            "description": "The definition's type for it: `text`, `password`, `checkbox`, `select`, `multi-select`, `number` (a decimal number as text); `info` and its variants (`info_cookie`, `info_flaresolverr`, `info_useragent`, `info_category_8000`) are text to show the user and take no value.",
             "type": "string"
           }
         },

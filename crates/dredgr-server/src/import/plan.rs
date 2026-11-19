@@ -792,6 +792,8 @@ fn native_settings(stored: &Value, spec: &dredgr_native::Spec, changes: &mut Vec
             (SettingKind::Checkbox, Value::Bool(b)) => Some(b.to_string()),
             (SettingKind::Text | SettingKind::Password, Value::String(t)) => Some(t.clone()),
             (SettingKind::Text | SettingKind::Password, Value::Number(n)) => Some(n.to_string()),
+            // A number as Prowlarr stores it (Torrent RSS Feed's default size in MB).
+            (SettingKind::Number, Value::Number(n)) => Some(n.to_string()),
             // A multi-select's values as Prowlarr stores them, a list of numbers (HDBits'
             // codecs, observed `native/hdbits.json` `filters`): joined by commas, when each is
             // one of the options.
