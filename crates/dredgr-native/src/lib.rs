@@ -24,7 +24,8 @@ use dredgr_engine::date::Clock;
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::login::Session;
 use dredgr_engine::newznab::Caps;
-use dredgr_engine::search::{Query, Response, Run, Step};
+use dredgr_engine::release::Releases;
+use dredgr_engine::search::{Outcome, Query, Response, Run, SearchError, Step, Unread};
 
 pub mod animebytes;
 pub mod avistaz;
@@ -465,6 +466,57 @@ impl Run for NativeRun<'_> {
     }
 }
 
+/// How an answer's torrents went (P11 for the native trackers, D-287), as a definition's rows go
+/// (D-286): a torrent that cannot be read ([`SearchError::Row`]: a field missing, a date or link
+/// that cannot be read) is left out and the others are kept, where Prowlarr fails the whole
+/// search on it; an answer none of whose torrents could be read fails with the first one's
+/// error as it is, so a site whose API changed under the tracker is still seen failing. Any
+/// other error is the search's. Torrents dropped by a filter (freeleech only, categories, the
+/// term's words) count as read.
+#[derive(Default)]
+pub(crate) struct Rows {
+    read: usize,
+    unread: usize,
+    /// The first torrent left out: its place in the search's answers and why.
+    first: Option<(usize, String)>,
+}
+
+impl Rows {
+    /// The next torrent's reading (counted from 0 over the whole search): `Some` when read,
+    /// `None` when left out.
+    pub(crate) fn count<T>(&mut self, read: Result<T, SearchError>) -> Result<Option<T>, SearchError> {
+        let i = self.read + self.unread;
+        match read {
+            Ok(x) => {
+                self.read += 1;
+                Ok(Some(x))
+            }
+            Err(SearchError::Row(why)) => {
+                self.unread += 1;
+                if self.first.is_none() {
+                    self.first = Some((i, why));
+                }
+                Ok(None)
+            }
+            Err(e) => Err(e),
+        }
+    }
+
+    /// The search's outcome with these releases, or the first torrent's error when none was read.
+    pub(crate) fn end(self, releases: Releases) -> Result<Outcome, SearchError> {
+        Ok(Outcome { releases, grabbed: None, unread: self.finish()? })
+    }
+
+    /// The torrents left out, or the first one's error when none was read.
+    pub(crate) fn finish(self) -> Result<Option<Unread>, SearchError> {
+        Ok(match self.first {
+            None => None,
+            Some((_, why)) if self.read == 0 => return Err(SearchError::Row(why)),
+            Some((i, why)) => Some(Unread { rows: self.unread, first: format!("row {i}: {why}") }),
+        })
+    }
+}
+
 /// Run a search to the end with a function that answers requests (tests).
 pub fn run_blocking(mut run: impl Run, mut send: impl FnMut(&dredgr_engine::search::Request) -> Response) -> Result<dredgr_engine::search::Outcome, dredgr_engine::search::SearchError> {
     loop {
@@ -487,4 +539,31 @@ pub(crate) fn push_pair(out: &mut String, key: &str, value: &str) {
     out.push_str(key);
     out.push('=');
     dredgr_engine::filter::push_url_encoded(value, out);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A torrent that cannot be read is left out and counted; none read fails with the first one's
+    /// error as it was; other errors are the search's (P11, D-287).
+    #[test]
+    fn torrents_that_cannot_be_read_are_left_out() {
+        let bad = |why: &str| Err::<u32, _>(SearchError::Row(why.into()));
+        let mut rows = Rows::default();
+        assert_eq!(rows.count(Ok(7)).expect("read"), Some(7));
+        assert_eq!(rows.count(bad("a torrent without its date")).expect("left out"), None);
+        assert_eq!(rows.count(Ok(8)).expect("read"), Some(8));
+        assert_eq!(rows.count(bad("second")).expect("left out"), None);
+        assert_eq!(rows.finish().expect("some read"), Some(Unread { rows: 2, first: "row 1: a torrent without its date".into() }));
+
+        let mut rows = Rows::default();
+        rows.count(bad("first")).expect("left out");
+        rows.count(bad("second")).expect("left out");
+        assert!(matches!(rows.end(Releases::default()), Err(SearchError::Row(m)) if m == "first"));
+
+        let mut rows = Rows::default();
+        assert!(matches!(rows.count(Err::<u32, _>(SearchError::Response("no".into()))), Err(SearchError::Response(_))));
+        assert_eq!(Rows::default().end(Releases::default()).expect("nothing to read"), Outcome::default());
+    }
 }

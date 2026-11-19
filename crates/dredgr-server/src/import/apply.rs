@@ -92,6 +92,9 @@ pub fn apply(conn: &mut Connection, plan: &Plan, now: i64) -> Result<(), Refused
     if let Some(key) = &plan.api_key {
         settings.push((crate::store::settings::API_KEY, Some(key.clone())));
     }
+    if let Some(key) = &plan.prowlarr_link_key {
+        settings.push((crate::store::settings::PROWLARR_LINK_KEY, Some(key.clone())));
+    }
     crate::store::settings::save_in(&tx, &settings).map_err(|e| sqlite("the settings", &e))?;
     tx.commit().map_err(|e| sqlite("committing", &e))
 }
@@ -110,7 +113,7 @@ pub fn file_wins(plan: &Plan, given: &[(Name, String, crate::settings::Source)],
     if let (Some(prowlarrs), Some((given, source))) = (plan.api_key.as_deref(), given_key)
         && prowlarrs != given
     {
-        out.push(Note { subject: "API key".into(), outcome: Outcome::Changed, why: format!("Prowlarr's is stored, but {} wins over it while it is set: the apps must send that one, and dredgr writes it into their entries at each app's first sync", crate::settings::api_key_given_as(source)) });
+        out.push(Note { subject: "API key".into(), outcome: Outcome::Changed, why: format!("Prowlarr's is stored, but {} wins over it while it is set: the apps must send that one, and dredgr writes it into their entries at each app's first sync; the download links they still hold from Prowlarr carry Prowlarr's and answer 404", crate::settings::api_key_given_as(source)) });
     }
     out
 }
@@ -130,7 +133,12 @@ pub fn report(plan: &Plan, notes: &[Note]) -> String {
         plan.uses.len(),
         plan.sessions.len(),
         plan.settings.len(),
-        if plan.api_key.is_some() { " and Prowlarr's API key" } else { "" },
+        match (plan.api_key.is_some(), plan.prowlarr_link_key.is_some()) {
+            (true, true) => " and Prowlarr's API key and download-link key",
+            (true, false) => " and Prowlarr's API key",
+            (false, true) => " and Prowlarr's download-link key",
+            (false, false) => "",
+        },
     );
     for (name, value) in &plan.settings {
         let later = if name.live() { "" } else { " (from dredgr's next start)" };
@@ -300,6 +308,7 @@ mod tests {
     fn plan() -> Plan {
         Plan {
             api_key: Some("prowlarrkey".into()),
+            prowlarr_link_key: Some("0123456789abcdef0123456789abcdef".into()),
             settings: vec![(Name::Listen, "0.0.0.0:9797".into()), (Name::CertificateValidation, "disabled".into()), (Name::GlobalProxy, GLOBAL.into())],
             proxies: vec![http_proxy(6, "P", vec![3])],
             tags: vec![(3, "tv".into()), (7, "movies".into())],
@@ -336,7 +345,7 @@ mod tests {
                     crate::store::apps::entries(c, 5)?,
                     crate::store::uses::load(c, 100_000)?,
                     crate::store::settings::load(c)?,
-                    crate::store::settings::api_key(c)?,
+                    (crate::store::settings::api_key(c)?, crate::store::settings::prowlarr_link_key(c)?),
                     (later, later_tag, later_app, later_profile, later_proxy),
                     crate::store::proxies::load(c)?,
                 ))
@@ -353,7 +362,8 @@ mod tests {
         assert_eq!(entries, p.entries[0].1);
         assert_eq!((uses.get(&2).map(|u| (u.queries.clone(), u.grabs.len())), uses.get(&9).map(|u| (u.queries.len(), u.grabs.clone()))), (Some(([99_000].into(), 0)), Some((0, [99_500].into()))));
         assert_eq!(settings, [("certificateValidation".to_string(), "disabled".to_string()), ("globalProxy".into(), GLOBAL.into()), ("listen".into(), "0.0.0.0:9797".into())]);
-        assert_eq!(key.as_deref(), Some("prowlarrkey"));
+        // The keys in their own rows, not among the settings (D-192, D-290).
+        assert_eq!((key.0.as_deref(), key.1.as_deref()), (Some("prowlarrkey"), Some("0123456789abcdef0123456789abcdef")));
         // A second import is refused: the store holds the first's rows; nothing changes.
         let q = p.clone();
         let again = rt.block_on(store.call(move |c| Ok(apply(c, &q, 100_000)))).expect("call");
@@ -424,13 +434,13 @@ mod tests {
         assert_eq!(notes.iter().map(|n| n.subject.as_str()).collect::<Vec<_>>(), ["setting listen", "setting globalProxy", "API key"]);
         assert!(notes[0].why.ends_with("but --listen \"127.0.0.1:9696\" wins over it while it is set"), "the last one given wins: {}", notes[0].why);
         assert!(notes[1].why.contains("but DREDGR_GLOBAL_PROXY "), "{}", notes[1].why);
-        assert!(notes[2].why.starts_with("Prowlarr's is stored, but DREDGR_API_KEY wins"), "{}", notes[2].why);
+        assert!(notes[2].why.starts_with("Prowlarr's is stored, but DREDGR_API_KEY wins") && notes[2].why.ends_with("from Prowlarr carry Prowlarr's and answer 404"), "{}", notes[2].why);
         assert!(file_wins(&p, &[], Some(("prowlarrkey", Given::File))).is_empty());
         assert!(file_wins(&p, &given[1..2], None).iter().all(|n| n.subject != "API key"));
         let text = report(&p, &notes);
-        assert!(text.starts_with("Imported: 2 indexer(s), 1 app(s) with 1 indexer entry in them, 2 tag(s), 2 sync profile(s), 1 proxy (a FlareSolverr counts as one), 2 query and grab use(s) of the last day, 1 login session(s), 3 setting(s) and Prowlarr's API key.\n  listen = 0.0.0.0:9797 (from dredgr's next start)\n  certificateValidation = disabled\n  globalProxy = {\"kind\":\"socks5\",\"host\":\"10.0.0.9\",\"port\":1080,\"username\":\"gu\",\"password\":\"********\",\"bypass\":[\"*.lan\"],\"bypass_local\":true}\nImported with a difference:\n  setting listen: "), "{text}");
+        assert!(text.starts_with("Imported: 2 indexer(s), 1 app(s) with 1 indexer entry in them, 2 tag(s), 2 sync profile(s), 1 proxy (a FlareSolverr counts as one), 2 query and grab use(s) of the last day, 1 login session(s), 3 setting(s) and Prowlarr's API key and download-link key.\n  listen = 0.0.0.0:9797 (from dredgr's next start)\n  certificateValidation = disabled\n  globalProxy = {\"kind\":\"socks5\",\"host\":\"10.0.0.9\",\"port\":1080,\"username\":\"gu\",\"password\":\"********\",\"bypass\":[\"*.lan\"],\"bypass_local\":true}\nImported with a difference:\n  setting listen: "), "{text}");
         // No password or key in the report.
-        for secret in ["prowlarrkey", "globalsecret", "filesecret", "proxysecret", "secretpass"] {
+        for secret in ["prowlarrkey", "0123456789abcdef0123456789abcdef", "globalsecret", "filesecret", "proxysecret", "secretpass"] {
             assert!(!text.contains(secret), "{secret} in {text}");
         }
     }

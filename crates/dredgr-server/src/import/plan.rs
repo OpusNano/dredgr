@@ -39,6 +39,9 @@ use crate::store::apps::{App, DEFAULT_PROFILE, Entry, SyncProfile, key_digest};
 pub struct Plan {
     /// Prowlarr's API key (`config.xml`): the apps' entries carry it, so they keep working.
     pub api_key: Option<String>,
+    /// The key of the download links Prowlarr minted (its `Config` table's
+    /// `downloadprotectionkey`, D-290): the links the apps still hold are served with it.
+    pub prowlarr_link_key: Option<String>,
     /// Service settings, each checked by [`Values::set`].
     pub settings: Vec<(Name, String)>,
     /// Tags with their ids and labels as stored.
@@ -259,6 +262,16 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
     if let Some(v) = config("backupfolder").filter(|v| !v.is_empty()) {
         note("backup folder".into(), Outcome::NotImported, format!("{v:?} is Prowlarr's folder, its backups stay there; dredgr writes its own to backups/ in its data directory unless backupFolder says otherwise"));
     }
+    // The key of Prowlarr's download links (R9, D-290): with it the links the apps still hold
+    // from Prowlarr are served after the switch.
+    let prowlarr_link_key = match config("downloadprotectionkey") {
+        Some(k) if crate::links::ProwlarrLinks::new(k).is_some() => Some(k.to_string()),
+        Some(_) => {
+            note("download protection key".into(), Outcome::NotImported, "not a key Prowlarr makes (32 characters): the download links the apps still hold from Prowlarr answer 404".into());
+            None
+        }
+        None => None,
+    };
     let global_proxy = config("proxyenabled").is_some_and(|v| v.eq_ignore_ascii_case("true"));
     let bypass: Vec<String> = config("proxybypassfilter").unwrap_or("").split([',', ';']).map(|p| p.trim().to_ascii_lowercase()).filter(|p| !p.is_empty()).collect();
     // Whether the global proxy is dredgr's too: when it is not, the indexers it carried are
@@ -508,6 +521,7 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
     }
 
     out.api_key = api_key;
+    out.prowlarr_link_key = prowlarr_link_key;
     out.proxies = proxies;
     out.settings = settings;
     out.tags = tags;
@@ -1161,6 +1175,26 @@ mod tests {
         assert!(notes_of(&p, "backup interval").iter().any(|(o, w)| *o == Outcome::NotImported && w.ends_with("dredgr keeps 7 days")), "{:?}", p.notes);
         assert!(notes_of(&p, "backup retention").iter().any(|(o, w)| *o == Outcome::NotImported && w.ends_with("dredgr keeps 28 days")), "{:?}", p.notes);
         assert!(notes_of(&p, "backup folder").is_empty());
+    }
+
+    /// D-290: the key of Prowlarr's download links is taken as Prowlarr made it (32 characters);
+    /// any other value is reported, not taken; none, nothing said.
+    #[test]
+    fn prowlarrs_link_key_is_taken() {
+        let def = summary();
+        let planned = |b: &Backup| plan(b, |id| (id == "site").then(|| Arc::clone(&def)), 100_000);
+        let mut b = backup();
+        let p = planned(&b);
+        assert_eq!((p.prowlarr_link_key.clone(), notes_of(&p, "download protection key")), (None, Vec::new()));
+        b.config = vec![("downloadprotectionkey".into(), "8ef0385ef60247219dcd71afbd141181".into())];
+        let p = planned(&b);
+        assert_eq!((p.prowlarr_link_key.as_deref(), notes_of(&p, "download protection key")), (Some("8ef0385ef60247219dcd71afbd141181"), Vec::new()));
+        for v in ["", "8ef0385ef60247219dcd71afbd14118", "8ef0385ef60247219dcd71afbd1411812"] {
+            b.config = vec![("downloadprotectionkey".into(), v.into())];
+            let p = planned(&b);
+            assert_eq!(p.prowlarr_link_key.as_deref(), None, "{v:?}");
+            assert!(notes_of(&p, "download protection key").iter().any(|(o, w)| *o == Outcome::NotImported && w.ends_with("answer 404")), "{v:?}: {:?}", p.notes);
+        }
     }
 
     /// OP-a2 (D-260): Prowlarr's `LogLevel`: its default `debug` leaves dredgr's default (and

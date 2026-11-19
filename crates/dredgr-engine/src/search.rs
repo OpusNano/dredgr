@@ -1326,8 +1326,7 @@ impl<'a> SearchRun<'a> {
             return Ok(false);
         };
         let test = self.css_selector(test, &[])?;
-        let body = resp.body.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&resp.body);
-        let text = if self.compiled.encoding.is_utf8() { String::from_utf8_lossy(body) } else { self.compiled.encoding.decode(body) };
+        let text = self.compiled.encoding.page(&resp.body, resp.header("content-type"));
         Ok(test.select_first(&Document::parse(&text), DOCUMENT).is_some())
     }
 
@@ -1606,10 +1605,9 @@ impl<'a> SearchRun<'a> {
         }
         let encoding = self.compiled.encoding;
         let mut body = response.body.as_slice();
-        // A UTF-8 byte order mark is dropped before any parser (a page in a legacy encoding is
-        // decoded whole, its first bytes too, as Prowlarr does: D-122). Prowlarr fails an XML page that
-        // starts with one (`dredgrprobexml`, mode `bom`); dredgr reads it (D-120,
-        // `verify/EXPLAINED.toml`).
+        // A UTF-8 byte order mark is dropped before any parser (a page in a legacy encoding:
+        // `Encoding::page`). Prowlarr fails an XML page that starts with one (`dredgrprobexml`,
+        // mode `bom`); dredgr reads it (D-120, `verify/EXPLAINED.toml`).
         if encoding.is_utf8()
             && let Some(rest) = body.strip_prefix(b"\xEF\xBB\xBF")
         {
@@ -1623,10 +1621,11 @@ impl<'a> SearchRun<'a> {
         let path = selected[path_index];
         // **Probe**: bytes that are not UTF-8. A JSON answer fails; an HTML page is read with
         // replacement characters, as .NET's UTF-8 decoder does by default.
-        // A page in a legacy encoding is decoded by the definition's encoding alone, whatever
-        // its `Content-Type` charset, `<meta>` or byte order mark says (observed, D-122).
+        // A page in a legacy encoding is decoded by the definition's encoding, whatever its
+        // `Content-Type` charset, `<meta>` or byte order mark says (observed, D-122), unless it
+        // says UTF-8 and is (P17, D-289: `Encoding::page`).
         let text: Cow<'_, str> = match path.response {
-            _ if !encoding.is_utf8() => encoding.decode(body),
+            _ if !encoding.is_utf8() => encoding.page(body, response.header("content-type")),
             ResponseKind::Json => Cow::Borrowed(std::str::from_utf8(body).map_err(|e| SearchError::Response(format!("not UTF-8: {e}")))?),
             // `from_utf8` first: it validates much faster than the lossy decoder's chunk walk,
             // which is only needed for pages that are not valid UTF-8.
@@ -1784,8 +1783,10 @@ impl<'a> SearchRun<'a> {
             self.site_says = self.page_says_failed(&doc)?;
             return Ok(());
         }
+        // An incomplete last group of `after` rows, left out after the others are read (P14).
+        let mut short = None;
         if let Some(after) = rows_def.after.filter(|&n| n > 0) {
-            rows = merge_rows(&mut doc, &rows, after as usize)?;
+            short = merge_rows(&mut doc, &mut rows, after as usize);
         }
         let mut out = std::mem::take(&mut self.outcome.releases);
         out.reserve(rows.len(), TEXT_PER_RELEASE);
@@ -1815,6 +1816,10 @@ impl<'a> SearchRun<'a> {
             };
             let read = self.row(&mut out, &mut scratch, &mut RowSrc::Html { doc: &mut doc, row }, header, page_url);
             page.count(i, read, &mut out, mark);
+        }
+        if let Some((i, why)) = short {
+            let mark = out.mark();
+            page.count(i, Err(why), &mut out, mark);
         }
         self.outcome.releases = out;
         page.end(&mut self.outcome)
@@ -2749,14 +2754,17 @@ fn select_first_inclusive(sel: &css::Selector, doc: &Document, el: NodeId) -> Op
 
 /// `after`: each row takes in the `after` rows that follow it (their children are moved to the
 /// end of it, so `td:nth-child()` counts on), and those rows are no longer rows of their own
-/// (observed). A last row without enough rows after it fails the search, as in Prowlarr
-/// ("Index was out of range").
-fn merge_rows(doc: &mut Document, rows: &[NodeId], after: usize) -> Result<Vec<NodeId>, SearchError> {
-    if !rows.len().is_multiple_of(after + 1) {
-        return Err(SearchError::Response(format!("rows.after is {after}, but the page has {} rows", rows.len())));
-    }
-    let mut out = Vec::with_capacity(rows.len() / (after + 1));
-    for group in rows.chunks(after + 1) {
+/// (observed). `rows` becomes the merged rows. A last row without enough rows after it is not
+/// merged but left out, as a row that cannot be read: returned as its index among the merged
+/// rows and why (P14, D-288). Prowlarr fails the whole search on it ("Index was out of range",
+/// `dredgrprobeafter` `odd`); a page of only such a row still fails, as one of only unreadable
+/// rows does.
+fn merge_rows(doc: &mut Document, rows: &mut Vec<NodeId>, after: usize) -> Option<(usize, String)> {
+    let group = after + 1;
+    let full = rows.len() / group;
+    let left = rows.len() % group;
+    let mut out = Vec::with_capacity(full);
+    for group in rows.chunks_exact(group) {
         let head = group[0];
         for &next in &group[1..] {
             let kids: Vec<NodeId> = doc.children(next).collect();
@@ -2766,7 +2774,8 @@ fn merge_rows(doc: &mut Document, rows: &[NodeId], after: usize) -> Result<Vec<N
         }
         out.push(head);
     }
-    Ok(out)
+    *rows = out;
+    (left > 0).then(|| (full, format!("rows.after is {after}, but the page ends with {left} of the torrent's {group} rows")))
 }
 
 /// For each row, the last element before it in document order that the `dateheaders` selector

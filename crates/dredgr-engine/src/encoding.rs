@@ -1,7 +1,8 @@
 //! The text encodings a definition can name (`encoding:`), as Prowlarr applies them (D-122).
 //!
 //! Observed with the probe `dredgrprobeenc` (`cargo xtask compare`): the definition's encoding
-//! alone decodes a page (a `Content-Type` charset, a `<meta>` and a byte order mark are ignored),
+//! alone decodes a page (a `Content-Type` charset, a `<meta>` and a byte order mark are ignored;
+//! dredgr reads a page that says UTF-8 and is as UTF-8: [`Encoding::page`], P17, D-289),
 //! and it encodes the values of query inputs, form bodies and the `urlencode` filter, with .NET's
 //! best-fit replacements (`Ü` becomes `U` on a windows-1251 site) and `?` for any other character
 //! the encoding lacks (one per UTF-16 unit: `😀` becomes `??`). Paths and `$raw` stay UTF-8.
@@ -85,6 +86,25 @@ impl Encoding {
             }
         }
         Cow::Owned(out)
+    }
+
+    /// A fetched page's text (search, login and download pages). UTF-8: a leading byte order
+    /// mark dropped, bytes that are not UTF-8 replaced. A single-byte encoding: the page is read
+    /// as UTF-8 when it says so itself and its bytes are UTF-8 (P17, D-289): it starts with a
+    /// UTF-8 byte order mark, or its `Content-Type` charset is UTF-8; else the definition's
+    /// encoding decodes every byte, as Prowlarr does whatever the page says (D-122). A wrong
+    /// charset header on a page in the definition's encoding, the case definitions name their
+    /// encoding for, is not valid UTF-8 once it has a letter outside ASCII, so it reads as before.
+    pub fn page<'a>(&self, bytes: &'a [u8], content_type: Option<&str>) -> Cow<'a, str> {
+        let bom = bytes.strip_prefix(b"\xEF\xBB\xBF");
+        if self.is_utf8() {
+            return String::from_utf8_lossy(bom.unwrap_or(bytes));
+        }
+        let says = bom.or_else(|| content_type.is_some_and(charset_is_utf8).then_some(bytes));
+        match says.map(std::str::from_utf8) {
+            Some(Ok(text)) => Cow::Borrowed(text),
+            _ => self.decode(bytes),
+        }
     }
 
     /// The byte a character is written as; `?` when the encoding has none.
@@ -171,6 +191,17 @@ impl Encoding {
             }
         }
     }
+}
+
+/// Whether a `Content-Type` value names UTF-8 as its charset: a `charset` parameter (name in
+/// any case, value quoted or not) that is one of the WHATWG Encoding Standard's labels for UTF-8.
+fn charset_is_utf8(content_type: &str) -> bool {
+    content_type.split(';').skip(1).filter_map(|p| p.split_once('=')).any(|(k, v)| {
+        k.trim().eq_ignore_ascii_case("charset")
+            && ["utf-8", "utf8", "unicode-1-1-utf-8", "unicode11utf8", "unicode20utf8", "x-unicode20utf8"]
+                .iter()
+                .any(|l| v.trim().trim_matches('"').trim().eq_ignore_ascii_case(l))
+    })
 }
 
 #[cfg(test)]
@@ -264,5 +295,34 @@ mod tests {
         assert_eq!(e.decode(b"\xcf\xf0\xe8\xe2\xe5\xf2 \x98"), "Привет \u{98}");
         assert!(matches!(e.decode(b"plain"), Cow::Borrowed("plain")));
         assert_eq!(lookup("windows-1255").unwrap().decode(b"\xd9"), "\u{F88D}");
+    }
+
+    /// P17 (D-289): a page in a single-byte encoding's definition reads as UTF-8 only when it
+    /// says so (byte order mark or charset header) and its bytes are UTF-8.
+    #[test]
+    fn a_page_that_says_it_is_utf8_and_is_reads_as_utf8() {
+        let e = lookup("windows-1251").unwrap();
+        let utf8 = "Привет".as_bytes();
+        let cp1251 = b"\xcf\xf0\xe8\xe2\xe5\xf2";
+        let bom = [&b"\xEF\xBB\xBF"[..], utf8].concat();
+        // The page says UTF-8 and is: read as UTF-8, the mark dropped.
+        assert_eq!(e.page(&bom, None), "Привет");
+        assert_eq!(e.page(&bom, Some("text/html; charset=windows-1251")), "Привет");
+        for ct in ["text/html; charset=utf-8", "text/html;charset=UTF8", "text/html; Charset=\"utf-8\"", "text/html; q=1; charset= utf-8 "] {
+            assert_eq!(e.page(utf8, Some(ct)), "Привет", "{ct}");
+        }
+        // UTF-8 without the page saying so, or a header naming another charset: as Prowlarr.
+        assert_eq!(e.page(utf8, None), "РџСЂРёРІРµС‚");
+        assert_eq!(e.page(utf8, Some("text/html")), "РџСЂРёРІРµС‚");
+        assert_eq!(e.page(utf8, Some("text/html; charset=windows-1251")), "РџСЂРёРІРµС‚");
+        assert_eq!(e.page(utf8, Some("text/utf-8")), "РџСЂРёРІРµС‚", "a type, not a charset");
+        // A wrong header on a page in the definition's encoding, or a mark before bytes that are
+        // not UTF-8: the definition's encoding reads every byte, the mark's too.
+        assert_eq!(e.page(cp1251, Some("text/html; charset=utf-8")), "Привет");
+        assert_eq!(e.page(&[&b"\xEF\xBB\xBF"[..], cp1251].concat(), None), "п»їПривет");
+        // ASCII reads the same either way; UTF-8 definitions drop the mark and replace bad bytes.
+        assert!(matches!(e.page(b"plain", Some("text/html; charset=utf-8")), Cow::Borrowed("plain")));
+        assert_eq!(UTF8.page(&bom, None), "Привет");
+        assert_eq!(UTF8.page(cp1251, Some("text/html; charset=windows-1251")), "\u{FFFD}".repeat(6));
     }
 }

@@ -44,7 +44,9 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
 
 /// Searches answered with another status than Prowlarr's on purpose: (tracker, group, case,
 /// Prowlarr's status, dredgr's, why).
-const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, &str)] = &[("btn", "download-relative", "download-relative", 500, 429, "EXPLAINED btn-relative-link: Prowlarr's API fails with 500 on a link that is not absolute; dredgr fails the search and backs off")];
+/// None since D-287: BroadcasTheNet's `download-relative` (Prowlarr 500) is now a torrent left
+/// out ([`LEFT_OUT_WHERE_PROWLARR_FAILS`]).
+const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, &str)] = &[];
 
 /// Searches whose items differ from Prowlarr's in these attributes only, on purpose: (tracker,
 /// group, case, attributes, why). The attributes must differ; the rest is compared.
@@ -68,6 +70,95 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
 /// Groups whose searches differ from Prowlarr's on purpose: (tracker, group, why). dredgr
 /// answers each with releases where Prowlarr failed and then held the indexer in back-off.
 const DIFFERENT_GROUPS: &[(&str, &str, &str)] = &[("ptp", "charset", "EXPLAINED ptp-json-charset: Prowlarr refuses a JSON answer whose content type has a charset; dredgr reads it")];
+
+/// Searches Prowlarr failed on one torrent it could not read, where dredgr leaves that torrent out
+/// and answers the others (EXPLAINED `rows-left-out`, P11, D-287): (tracker, group, case, the
+/// releases dredgr keeps, whether the rest of the group is left uncompared). dredgr must answer
+/// 200 with exactly that many items and name the indexer in `indexersLeavingRowsOut`. The rest
+/// of a clocked group follows the back-off Prowlarr took after its failure, which dredgr does
+/// not take (a page none of whose torrents can be read still backs off as any failure: the
+/// other clocked groups).
+const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
+    ("animebytes", "edition-season-big", "edition-season-big", 19, false),
+    ("animebytes", "files-name-null", "files-name-null", 19, false),
+    ("animebytes", "files-null", "files-null", 19, false),
+    ("animebytes", "link-null", "link-null", 19, false),
+    ("animebytes", "link-relative", "link-relative", 19, false),
+    ("animebytes", "property-null", "property-null", 19, false),
+    ("animebytes", "torrents-null", "torrents-null", 8, false),
+    ("animebytes", "upload-iso", "upload-iso", 19, false),
+    ("animebytes", "upload-null", "upload-null", 19, false),
+    ("animebytes", "upload-short", "upload-short", 19, false),
+    ("animebytes", "upload-space", "upload-space", 19, false),
+    ("animebytes", "upload-zone", "upload-zone", 19, false),
+    ("animez", "category-list", "category-list", 1, false),
+    ("animez", "format-number", "format-number", 1, false),
+    ("animez", "release-number", "release-number", 1, false),
+    ("avistaz", "date-garbage", "date-garbage", 1, false),
+    ("avistaz", "date-null", "date-null", 1, false),
+    ("avistaz", "row-type", "keyword", 1, false),
+    ("avistaz", "type-null", "type-null", 1, false),
+    ("beyondhd", "created-missing", "created-missing", 2, false),
+    ("beyondhd", "created-null", "created-null", 2, false),
+    ("beyondhd", "created-text", "created-text", 2, false),
+    ("btn", "category-null", "category-null", 2, false),
+    ("btn", "container-null", "container-null", 2, false),
+    ("btn", "download-null", "download-null", 2, false),
+    ("btn", "download-relative", "download-relative", 2, false),
+    ("btn", "missing", "missing", 2, false),
+    ("btn", "origin-null", "origin-null", 2, false),
+    ("btn", "release-null", "release-null", 2, false),
+    ("exoticaz", "cat-null", "cat-null", 1, false),
+    ("exoticaz", "cat-number-key", "cat-number-key", 1, false),
+    ("filelist", "small-missing", "small-missing", 2, false),
+    ("filelist", "small-null", "small-null", 2, false),
+    ("filelist", "upload-missing", "upload-missing", 2, false),
+    ("filelist", "upload-null", "upload-null", 2, false),
+    ("filelist", "upload-offset", "upload-offset", 2, false),
+    ("filelist", "upload-text", "upload-text", 2, false),
+    ("filelist", "upload-z", "upload-z", 2, false),
+    ("hdbits", "added-text", "added-text", 2, false),
+    ("hdbits", "id-missing", "id-missing", 2, false),
+    ("iptorrents", "ago-date", "ago-date", 2, false),
+    ("iptorrents", "c-cat-text", "limited", 1, true),
+    ("iptorrents", "cat-path", "cat-path", 2, false),
+    ("iptorrents", "cat-text", "cat-text", 2, false),
+    ("iptorrents", "download-none", "download-none", 2, false),
+    ("iptorrents", "download-relative", "download-relative", 2, false),
+    ("iptorrents", "files-big", "files-big", 2, false),
+    ("iptorrents", "seeders-big", "seeders-big", 2, false),
+    ("iptorrents", "sub-none", "sub-none", 2, false),
+    ("ptp", "group-null", "group-null", 2, false),
+    ("ptp", "imdb-tt", "imdb-tt", 2, false),
+    ("ptp", "seeders-null", "seeders-null", 3, false),
+    ("ptp", "size-text", "size-text", 3, false),
+    ("ptp", "snatched-empty", "snatched-empty", 3, false),
+    ("ptp", "torrents-null", "torrents-null", 2, false),
+    ("ptp", "upload-garbage", "upload-garbage", 3, false),
+    ("ptp", "upload-null", "upload-null", 3, false),
+    ("ptp", "upload-zone", "upload-zone", 3, false),
+    ("ptp", "year-empty", "year-empty", 2, false),
+    ("ptp", "year-null", "year-null", 2, false),
+    ("torrentday", "c-row-bad", "limited", 2, true),
+    ("torrentday", "cat-missing", "cat-missing", 2, false),
+    ("torrentday", "completed-null", "completed-null", 2, false),
+    ("torrentday", "ctime-date", "ctime-date", 2, false),
+    ("torrentday", "ctime-missing", "ctime-missing", 2, false),
+    ("torrentday", "ctime-ms", "ctime-ms", 2, false),
+    ("torrentday", "factor-empty", "factor-empty", 2, false),
+    ("torrentday", "factor-text", "factor-text", 2, false),
+    ("torrentday", "files-big", "files-big", 2, false),
+    ("torrentday", "files-missing", "files-missing", 2, false),
+    ("torrentday", "leechers-missing", "leechers-missing", 2, false),
+    ("torrentday", "name-object", "name-object", 2, false),
+    ("torrentday", "seeders-big", "seeders-big", 2, false),
+    ("torrentday", "seeders-empty", "seeders-empty", 2, false),
+    ("torrentday", "size-missing", "size-missing", 2, false),
+    ("torrentday", "size-null", "size-null", 2, false),
+    ("torrentday", "size-text", "size-text", 2, false),
+    ("torrentday", "t-missing", "t-missing", 2, false),
+    ("torrentday", "t-text", "t-text", 2, false),
+];
 
 /// Adds answered with another status than Prowlarr's on purpose: (group, Prowlarr's status,
 /// dredgr's, why). The site is not asked for them by dredgr where `forceSave` was given.
@@ -448,8 +539,21 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                     }
                     continue;
                 }
+                if let Some(&(.., kept, rest)) = LEFT_OUT_WHERE_PROWLARR_FAILS.iter().find(|(tr, g, c, ..)| *tr == t.name && *g == table.name && c == case) {
+                    let (_, _, health) = ask("/dredgr/v1/health/checks".into()).await;
+                    let named = String::from_utf8_lossy(&health).contains("\"indexersLeavingRowsOut\"");
+                    let got = feed_items(&body).len();
+                    if s["status"] == 200 || status != 200 || got != kept || !named {
+                        diffs.push(format!("{label}: declared (EXPLAINED rows-left-out: {kept} kept) but prowlarr {} | dredgr {status}, {got} items, health names it: {named}", s["status"]));
+                    }
+                    if rest {
+                        break;
+                    }
+                    continue;
+                }
                 if u64::from(status) != s["status"].as_u64().expect("status") {
-                    diffs.push(format!("{label}: status: prowlarr {} | dredgr {status}: {}", s["status"], body.chars().take(200).collect::<String>()));
+                    let items = if status == 200 { format!(" ({} items)", feed_items(&body).len()) } else { String::new() };
+                    diffs.push(format!("{label}: status: prowlarr {} | dredgr {status}{items}: {}", s["status"], body.chars().take(200).collect::<String>()));
                     continue;
                 }
                 let theirs_retry = their_retry_after(s);
@@ -636,6 +740,9 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         let explained = std::fs::read_to_string(rig::root().join("verify/EXPLAINED.toml")).expect("EXPLAINED.toml");
         for d in spec.declared {
             assert!(explained.contains(&format!("what = \"{d}: ")), "{}: {d} is not in verify/EXPLAINED.toml", t.name);
+        }
+        if LEFT_OUT_WHERE_PROWLARR_FAILS.iter().any(|(tr, ..)| *tr == t.name) {
+            assert!(spec.declared.contains(&"rows-left-out"), "{}: leaves torrents out but does not declare `rows-left-out`", t.name);
         }
         let login_path = match t.name {
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",

@@ -6,13 +6,14 @@ key and indexer ids, so the entries the apps hold keep working. The switch takes
 
 ## Before you start
 
-- **Let pending releases go through.** Releases an app holds back (a delay profile, Activity,
-  Queue, "Pending") point at Prowlarr's download links, which dredgr cannot open: those grabs
-  fail and the app drops them, without counting it against the indexer. A release still in the
-  site's latest releases is found again at the next RSS sync through dredgr; an older one only
-  by searching again. Switching with nothing pending avoids both. The same holds for grabbing again from an app's history: search afresh.
-  (The Torrent Blackhole download client records such a failed grab as done without a file, as
-  it does with Prowlarr.)
+- **Pending releases go through.** Releases an app holds back (a delay profile, Activity,
+  Queue, "Pending") and its interactive-search results of the last 30 minutes point at
+  Prowlarr's download links. The import takes the key Prowlarr made them with, so dredgr opens
+  them and those grabs go through as they would have with Prowlarr, as long as dredgr answers
+  on Prowlarr's address with Prowlarr's API key (the links carry both). With an API key of your
+  own they fail: the app drops the release without counting it against the indexer and finds it
+  again at the next RSS sync while it is in the site's latest releases (the Torrent Blackhole
+  download client records such a failed grab as done without a file, as it does with Prowlarr).
 - **Custom definitions.** Prowlarr's backup does not hold the files in its own
   `Definitions/Custom` folder. Copy them into dredgr's data directory first, under
   `definitions/custom/`, so the indexers made from them are imported.
@@ -65,6 +66,8 @@ reach it by a container name, give dredgr's container that name.
 - Settings: API key, port, bind address, URL base, log level, certificate validation, days of
   history kept, days between scheduled backups and days they are kept.
 - The last day's queries and grabs, so query and grab limits go on counting.
+- The key of Prowlarr's download links, so the grabs the apps still hold from Prowlarr go
+  through dredgr.
 
 ## What does not
 

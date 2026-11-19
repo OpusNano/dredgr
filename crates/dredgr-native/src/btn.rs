@@ -23,12 +23,12 @@ use dredgr_engine::date::Timestamp;
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::search::{Method, Query, Request, Response, SearchError, SearchType, Step};
 use serde::de::{self, Deserializer, IgnoredAny, MapAccess, Visitor};
 
 use crate::lenient::{Lenient, parse_int32};
 
-use crate::{Setting, SettingKind, Spec};
+use crate::{Rows, Setting, SettingKind, Spec};
 
 const SETTINGS: &[Setting] = &[Setting { name: "apiKey", label: "API Key", kind: SettingKind::Password, help: "The API key of your BroadcasTheNet account", required: true, default: "" }];
 
@@ -43,7 +43,7 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "2.7.0.5723",
-    declared: &["native-force-save", "native-add-empty", "btn-negative-count", "btn-relative-link"],
+    declared: &["native-force-save", "native-add-empty", "rows-left-out", "btn-negative-count", "btn-relative-link"],
     pages: true,
     lengths: &[],
 };
@@ -167,7 +167,7 @@ impl Btn {
 
     pub(crate) fn search<'a>(&'a self, query: &Query) -> SearchRun<'a> {
         let calls = self.filters(query).iter().map(|f| self.body(f, query, &call_id())).collect();
-        SearchRun { t: self, calls, next: 0, state: State::Ask, releases: Releases::default(), error: None, categories: query.categories.clone(), asked: 0, asked_401: false, seen: Vec::new() }
+        SearchRun { t: self, calls, next: 0, state: State::Ask, releases: Releases::default(), error: None, categories: query.categories.clone(), asked: 0, asked_401: false, seen: Vec::new(), rows: Rows::default() }
     }
 }
 
@@ -245,6 +245,8 @@ pub struct SearchRun<'a> {
     /// The torrents already taken: a season's two calls answer some of them twice, and Prowlarr
     /// keeps the first (observed `tv-season`, `tv-season-paged`).
     seen: Vec<i32>,
+    /// The torrents of every call, read or left out (D-287).
+    rows: Rows,
 }
 
 impl SearchRun<'_> {
@@ -260,7 +262,7 @@ impl SearchRun<'_> {
             }
             State::Done => Step::Done(match self.error.take() {
                 Some(e) => Err(e),
-                None => Ok(Outcome { releases: std::mem::take(&mut self.releases), grabbed: None, unread: None }),
+                None => std::mem::take(&mut self.rows).end(std::mem::take(&mut self.releases)),
             }),
             State::Wait => panic!("BroadcasTheNet: stepped while an answer is owed"),
         }
@@ -270,7 +272,7 @@ impl SearchRun<'_> {
         assert_eq!(self.state, State::Wait, "BroadcasTheNet: an answer nobody asked for");
         self.state = State::Ask;
         let failed = match resp.status {
-            200 => read(&self.t.caps.map, &resp, &self.categories, &self.t.base, &mut self.seen, &mut self.releases).err(),
+            200 => read(&self.t.caps.map, &resp, &self.categories, &self.t.base, &mut self.seen, &mut self.releases, &mut self.rows).err(),
             // The key turned away: asked once more, as Prowlarr does (observed `e401`).
             401 if !self.asked_401 => {
                 self.asked_401 = true;
@@ -296,8 +298,9 @@ impl SearchRun<'_> {
     }
 }
 
-/// The answer's releases added to `out`, in the site's order (observed `rows`).
-fn read(map: &CategoryMap, resp: &Response, requested: &[u32], base: &str, seen: &mut Vec<i32>, out: &mut Releases) -> Result<(), SearchError> {
+/// The answer's releases added to `out`, in the site's order (observed `rows`); its torrents
+/// counted in `rows`.
+fn read(map: &CategoryMap, resp: &Response, requested: &[u32], base: &str, seen: &mut Vec<i32>, out: &mut Releases, rows: &mut Rows) -> Result<(), SearchError> {
     let ct = resp.header("content-type").unwrap_or("");
     // Only HTML is refused by its type (observed `html`; `charset`, `text-plain` read).
     if ct.contains("text/html") {
@@ -323,68 +326,75 @@ fn read(map: &CategoryMap, resp: &Response, requested: &[u32], base: &str, seen:
     let scheme = if base.starts_with("https:") { "https" } else { "http" };
     let mut categories = Vec::new();
     for t in &result.torrents {
-        let origin = t.origin.as_deref().ok_or_else(|| SearchError::Row("a torrent without its origin".into()))?.to_uppercase();
-        let container = t.container.as_deref().ok_or_else(|| SearchError::Row("a torrent without its container".into()))?;
-        let release_name = t.release_name.as_deref().ok_or_else(|| SearchError::Row("a torrent without its release name".into()))?;
-        let category = t.category.as_deref().ok_or_else(|| SearchError::Row("a torrent without its category".into()))?;
-        let link = t.download_url.as_deref().ok_or_else(|| SearchError::Row("a torrent without its download link".into()))?;
-        let download = download_link(link, scheme)?;
-        let title = title(release_name, container);
-        categories.clear();
-        if let Some(r) = t.resolution.as_deref() {
-            map.add_release_categories(r, &mut categories, 0);
+        if let Some(Some((release, peers))) = rows.count(torrent(map, t, requested, scheme, seen, &mut categories))? {
+            out.push_with_peers(&release, peers);
         }
-        if categories.is_empty() {
-            categories.push(5000);
-        }
-        // Dropped (observed `release-blank`, `modes-cats`): no title, or none of the
-        // categories asked for.
-        if title.trim().is_empty() || !dredgr_engine::categories::wanted(&categories, requested) || seen.contains(&t.torrent_id) {
-            continue;
-        }
-        seen.push(t.torrent_id);
-        let mut flags = 0;
-        if origin == "INTERNAL" {
-            flags |= tags::INTERNAL;
-        }
-        if origin == "SCENE" {
-            flags |= tags::SCENE;
-        }
-        let positive = |n: Option<i64>| n.filter(|&n| n > 0).map(|n| n as u64);
-        let imdb = t.imdb.as_deref().filter(|i| !i.trim().is_empty()).and_then(parse_int32).and_then(|n| positive(Some(n.into())));
-        // A negative count is read as none of them (EXPLAINED `btn-negative-count`); the peers
-        // are the sum as the site gives it.
-        let count = |n: Option<i32>| n.map(|n| u64::try_from(n).unwrap_or(0));
-        let peers = t.seeders.zip(t.leechers).map(|(s, l)| u64::try_from(i64::from(s) + i64::from(l)).unwrap_or(0));
-        let release = Release {
-            title,
-            guid: Some(format!("BTN-{}", t.torrent_id)),
-            details: Some(format!("{scheme}://broadcasthe.net/torrents.php?id={}&torrentid={}", t.group_id, t.torrent_id)),
-            download: Some(download),
-            infohash: t.info_hash.clone(),
-            categories: categories.clone(),
-            size: Some(t.size),
-            grabs: count(t.snatched),
-            seeders: count(t.seeders),
-            published: Timestamp(t.time),
-            download_volume_factor: Some(0.0),
-            upload_volume_factor: Some(1.0),
-            minimum_ratio: Some(1.0),
-            minimum_seed_time: Some(if category.to_uppercase() == "SEASON" { 432_000 } else { 86_400 }),
-            imdb,
-            tvdb: positive(t.tvdb.map(i64::from)),
-            tvrage: positive(t.tvrage.map(i64::from)),
-            tags: flags,
-            ..Release::default()
-        };
-        out.push_with_peers(&release, peers);
     }
     Ok(())
 }
 
+/// A torrent's release and peers; none when a filter drops it or it was taken already.
+fn torrent(map: &CategoryMap, t: &Torrent, requested: &[u32], scheme: &str, seen: &mut Vec<i32>, categories: &mut Vec<u32>) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+    let origin = t.origin.as_deref().ok_or_else(|| SearchError::Row("a torrent without its origin".into()))?.to_uppercase();
+    let container = t.container.as_deref().ok_or_else(|| SearchError::Row("a torrent without its container".into()))?;
+    let release_name = t.release_name.as_deref().ok_or_else(|| SearchError::Row("a torrent without its release name".into()))?;
+    let category = t.category.as_deref().ok_or_else(|| SearchError::Row("a torrent without its category".into()))?;
+    let link = t.download_url.as_deref().ok_or_else(|| SearchError::Row("a torrent without its download link".into()))?;
+    let download = download_link(link, scheme)?;
+    let title = title(release_name, container);
+    categories.clear();
+    if let Some(r) = t.resolution.as_deref() {
+        map.add_release_categories(r, categories, 0);
+    }
+    if categories.is_empty() {
+        categories.push(5000);
+    }
+    // Dropped (observed `release-blank`, `modes-cats`): no title, or none of the
+    // categories asked for.
+    if title.trim().is_empty() || !dredgr_engine::categories::wanted(categories, requested) || seen.contains(&t.torrent_id) {
+        return Ok(None);
+    }
+    seen.push(t.torrent_id);
+    let mut flags = 0;
+    if origin == "INTERNAL" {
+        flags |= tags::INTERNAL;
+    }
+    if origin == "SCENE" {
+        flags |= tags::SCENE;
+    }
+    let positive = |n: Option<i64>| n.filter(|&n| n > 0).map(|n| n as u64);
+    let imdb = t.imdb.as_deref().filter(|i| !i.trim().is_empty()).and_then(parse_int32).and_then(|n| positive(Some(n.into())));
+    // A negative count is read as none of them (EXPLAINED `btn-negative-count`); the peers
+    // are the sum as the site gives it.
+    let count = |n: Option<i32>| n.map(|n| u64::try_from(n).unwrap_or(0));
+    let peers = t.seeders.zip(t.leechers).map(|(s, l)| u64::try_from(i64::from(s) + i64::from(l)).unwrap_or(0));
+    let release = Release {
+        title,
+        guid: Some(format!("BTN-{}", t.torrent_id)),
+        details: Some(format!("{scheme}://broadcasthe.net/torrents.php?id={}&torrentid={}", t.group_id, t.torrent_id)),
+        download: Some(download),
+        infohash: t.info_hash.clone(),
+        categories: categories.to_vec(),
+        size: Some(t.size),
+        grabs: count(t.snatched),
+        seeders: count(t.seeders),
+        published: Timestamp(t.time),
+        download_volume_factor: Some(0.0),
+        upload_volume_factor: Some(1.0),
+        minimum_ratio: Some(1.0),
+        minimum_seed_time: Some(if category.to_uppercase() == "SEASON" { 432_000 } else { 86_400 }),
+        imdb,
+        tvdb: positive(t.tvdb.map(i64::from)),
+        tvrage: positive(t.tvrage.map(i64::from)),
+        tags: flags,
+        ..Release::default()
+    };
+    Ok(Some((release, peers)))
+}
+
 /// The torrent's link with the request's scheme in place of `http:` or `https:` (Prowlarr's
-/// `^https?:`, case kept); one that is not absolute fails the search, where Prowlarr's API
-/// fails with a 500 (EXPLAINED `btn-relative-link`).
+/// `^https?:`, case kept); one that is not absolute fails the torrent, which is left out, where
+/// Prowlarr's API fails the search with a 500 (EXPLAINED `btn-relative-link`, D-287).
 fn download_link(link: &str, scheme: &str) -> Result<String, SearchError> {
     let rest = link.strip_prefix("https:").or_else(|| link.strip_prefix("http:"));
     let link = match rest {
@@ -603,6 +613,8 @@ impl<'de> serde::Deserialize<'de> for Torrent {
 
 #[cfg(test)]
 mod tests {
+    use dredgr_engine::search::Unread;
+
     use super::*;
 
     fn btn() -> Btn {
@@ -671,7 +683,9 @@ mod tests {
     fn read_page(body: &str, requested: &[u32]) -> Result<Vec<String>, SearchError> {
         let t = btn();
         let mut out = Releases::default();
-        read(&t.caps.map, &json("application/json", body), requested, &t.base, &mut Vec::new(), &mut out).map(|()| out.iter().map(|r| r.title().to_string()).collect())
+        let mut rows = Rows::default();
+        read(&t.caps.map, &json("application/json", body), requested, &t.base, &mut Vec::new(), &mut out, &mut rows)?;
+        rows.end(out).map(|o| o.releases.iter().map(|r| r.title().to_string()).collect())
     }
 
     /// Answers and rows (observed, the failing and variant groups).
@@ -695,8 +709,8 @@ mod tests {
         }
         assert!(matches!(read_page(r#"{"error":{"message":"Call Limit Exceeded"}}"#, &[]), Err(SearchError::RequestLimit(_))));
         let t = btn();
-        assert!(read(&t.caps.map, &json("text/html; charset=utf-8", "{}"), &[], &t.base, &mut Vec::new(), &mut Releases::default()).is_err());
-        assert!(read(&t.caps.map, &json("text/plain", &page(&[torrent(1, "")], "1")), &[], &t.base, &mut Vec::new(), &mut Releases::default()).is_ok());
+        assert!(read(&t.caps.map, &json("text/html; charset=utf-8", "{}"), &[], &t.base, &mut Vec::new(), &mut Releases::default(), &mut Rows::default()).is_err());
+        assert!(read(&t.caps.map, &json("text/plain", &page(&[torrent(1, "")], "1")), &[], &t.base, &mut Vec::new(), &mut Releases::default(), &mut Rows::default()).is_ok());
     }
 
     #[test]
@@ -713,5 +727,21 @@ mod tests {
         assert_eq!(daily(2023, "02/29"), None);
         assert_eq!(daily(2024, "2/09"), None);
         assert_eq!(daily(24, "02/09"), None);
+    }
+
+    /// A torrent that cannot be read is left out over every call of a search: the search fails
+    /// only when none of its calls had a torrent that could be read (D-287).
+    #[test]
+    fn a_torrent_that_cannot_be_read_is_left_out_over_the_calls() {
+        let t = btn();
+        let page = |torrents: &[String]| json("application/json", &format!(r#"{{"id":"x","result":{{"torrents":{{{}}},"results":"{}"}}}}"#, torrents.join(","), torrents.len()));
+        let bad = torrent(1, r#","Origin":null"#);
+        let (mut out, mut rows) = (Releases::default(), Rows::default());
+        read(&t.caps.map, &page(std::slice::from_ref(&bad)), &[], &t.base, &mut Vec::new(), &mut out, &mut rows).expect("left out");
+        read(&t.caps.map, &page(&[torrent(2, ""), torrent(3, r#","DownloadURL":"d?id=3""#)]), &[], &t.base, &mut Vec::new(), &mut out, &mut rows).expect("read");
+        let got = rows.end(out).expect("one read");
+        assert_eq!(got.releases.iter().map(|r| r.title().to_string()).collect::<Vec<_>>(), ["R2"]);
+        assert_eq!(got.unread, Some(Unread { rows: 2, first: "row 0: a torrent without its origin".into() }));
+        assert_eq!(read_page(&format!(r#"{{"result":{{"torrents":{{{bad}}},"results":"1"}}}}"#), &[]).err(), Some(SearchError::Row("a torrent without its origin".into())));
     }
 }

@@ -298,9 +298,10 @@ pub struct Indexer {
     /// indexer that replaces this one after an API change, so a search still running on this one
     /// counts there too.
     uses: Arc<Mutex<Uses>>,
-    /// Whether the last search that worked left out rows it could not read (P11, D-286): named by
-    /// the `indexersLeavingRowsOut` health check, so a definition that reads only some of a
-    /// site's rows is seen, not only logged. Not kept across starts.
+    /// Whether the last search that worked left out rows it could not read (P11, D-286; native
+    /// trackers, D-287): named by the `indexersLeavingRowsOut` health check, so a definition or
+    /// native tracker that reads only some of a site's rows is seen, not only logged. Not kept
+    /// across starts.
     pub(crate) left_out: std::sync::atomic::AtomicBool,
 }
 
@@ -982,17 +983,19 @@ impl Indexer {
             self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, times, last, heed, RETRIES_5XX).await
         };
         self.keep_session(session, &before, seen);
-        outcome.map(|o| {
-            // Rows the engine left out because they could not be read, while the page's others
-            // could (P11, D-286): the search answers the rest; the user sees why in the log and
-            // which indexer in the health checks.
-            self.left_out.store(o.unread.is_some(), std::sync::atomic::Ordering::Relaxed);
-            if let Some(u) = &o.unread {
-                let (s, was) = if u.rows == 1 { ("", "was") } else { ("s", "were") };
-                crate::log!(Warn, "indexer {} ({}): {} row{s} of the site's answer could not be read and {was} left out; the first: {}", self.id, self.name, u.rows, self.redact(&u.first));
-            }
-            o.releases
-        })
+        outcome.map(|o| self.releases_of(o))
+    }
+
+    /// A search's releases. Rows the engine or a native tracker left out because they could not
+    /// be read, while the answer's others could (P11, D-286, D-287): the search answers the
+    /// rest; the user sees why in the log and which indexer in the health checks.
+    fn releases_of(&self, o: dredgr_engine::search::Outcome) -> Releases {
+        self.left_out.store(o.unread.is_some(), std::sync::atomic::Ordering::Relaxed);
+        if let Some(u) = &o.unread {
+            let (s, was) = if u.rows == 1 { ("", "was") } else { ("s", "were") };
+            crate::log!(Warn, "indexer {} ({}): {} row{s} of the site's answer could not be read and {was} left out; the first: {}", self.id, self.name, u.rows, self.redact(&u.first));
+        }
+        o.releases
     }
 
     /// A grab from a definition's site: the file at `link` (or the magnet link it redirects to),
@@ -1177,7 +1180,7 @@ impl Indexer {
             self.drive(ctx, &mut run, gap, deadline, &mut seen, times, last, heed, RETRIES_5XX).await
         };
         self.keep_session(session, &before, seen);
-        outcome.map(|o| o.releases)
+        outcome.map(|o| self.releases_of(o))
     }
 }
 

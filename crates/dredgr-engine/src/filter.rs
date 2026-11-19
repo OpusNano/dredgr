@@ -824,7 +824,7 @@ pub fn base64_encode(bytes: &[u8]) -> String {
 }
 
 /// Standard alphabet, padding required (as .NET `Convert.FromBase64String`), whitespace ignored.
-fn base64_decode(text: &str) -> Option<Vec<u8>> {
+pub fn base64_decode(text: &str) -> Option<Vec<u8>> {
     let clean: Vec<u8> = text.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
     if !clean.len().is_multiple_of(4) {
         return None;

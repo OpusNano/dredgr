@@ -1,6 +1,7 @@
 //! The service settings set through the API (API-d2, D-173), by their API name, as text;
-//! `crate::settings` reads and checks them. Also the API key an import brought (D-192), in its
-//! own row ([`API_KEY`]): never shown by the API, and not among [`load`]'s settings.
+//! `crate::settings` reads and checks them. Also the API key an import brought (D-192) and the
+//! key of Prowlarr's download links (D-290), each in its own row ([`API_KEY`],
+//! [`PROWLARR_LINK_KEY`]): never shown by the API, and not among [`load`]'s settings.
 
 use rusqlite::{Connection, OptionalExtension as _, params};
 
@@ -8,15 +9,24 @@ use rusqlite::{Connection, OptionalExtension as _, params};
 /// the config file's `api_key` wins over it.
 pub const API_KEY: &str = "apiKey";
 
-/// Every stored setting, by name (the API key aside).
+/// The row holding the key of the download links Prowlarr minted, which an import brought
+/// (`crate::links::ProwlarrLinks`).
+pub const PROWLARR_LINK_KEY: &str = "prowlarrLinkKey";
+
+/// Every stored setting, by name (the keys aside).
 pub fn load(conn: &Connection) -> rusqlite::Result<Vec<(String, String)>> {
-    let mut q = conn.prepare("SELECT name, value FROM setting WHERE name <> ?1 ORDER BY name")?;
-    q.query_map([API_KEY], |r| Ok((r.get(0)?, r.get(1)?)))?.collect()
+    let mut q = conn.prepare("SELECT name, value FROM setting WHERE name NOT IN (?1, ?2) ORDER BY name")?;
+    q.query_map([API_KEY, PROWLARR_LINK_KEY], |r| Ok((r.get(0)?, r.get(1)?)))?.collect()
 }
 
 /// The stored API key, if an import brought one.
 pub fn api_key(conn: &Connection) -> rusqlite::Result<Option<String>> {
     conn.query_row("SELECT value FROM setting WHERE name = ?1", [API_KEY], |r| r.get(0)).optional()
+}
+
+/// The stored key of Prowlarr's download links, if an import brought one.
+pub fn prowlarr_link_key(conn: &Connection) -> rusqlite::Result<Option<String>> {
+    conn.query_row("SELECT value FROM setting WHERE name = ?1", [PROWLARR_LINK_KEY], |r| r.get(0)).optional()
 }
 
 /// Set (`Some`) or delete (`None`) each setting, all in one transaction.

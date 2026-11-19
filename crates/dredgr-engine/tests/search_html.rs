@@ -94,9 +94,31 @@ fn after_moves_the_next_rows_children_into_the_row() {
     let def = compile(&format!("{fields}{BASE}"), "    selector: tr\n    after: 1");
     let p = page("<tr><td class=\"t\">A</td><td>a</td></tr><tr><td>A2</td></tr><tr><td class=\"t\">B</td><td>b</td></tr><tr><td>B2</td></tr>");
     assert_eq!(titles(&def, &p), ["A|A2", "B|B2"]);
-    // A last row without its partner fails the search, as in Prowlarr ("Index was out of range").
-    let odd = page("<tr><td class=\"t\">A</td><td>a</td></tr><tr><td>A2</td></tr><tr><td class=\"t\">C</td></tr>");
-    assert!(matches!(run(&def, &odd), Err(SearchError::Response(_))));
+}
+
+/// P14, D-288: a last row without enough rows after it is left out as a row that cannot be read,
+/// the full groups before it kept; Prowlarr fails the whole search ("Index was out of range",
+/// `dredgrprobeafter` `odd`). A page of only such a row fails, with its reason.
+#[test]
+fn an_incomplete_last_group_of_after_rows_is_left_out() {
+    let fields = "    _nth:\n      selector: \"td:nth-child(3)\"\n    title:\n      selector: td.t\n      filters:\n        - name: append\n          args: \"|{{ .Result._nth }}\"\n";
+    let def = compile(&format!("{fields}{BASE}"), "    selector: tr\n    after: 2");
+    let odd = page(
+        "<tr><td class=\"t\">A</td><td>a</td></tr><tr><td>A2</td></tr><tr><td>A3</td></tr>\
+         <tr><td class=\"t\">C</td><td>c</td></tr><tr><td>C2</td></tr>",
+    );
+    let out = run(&def, &odd).unwrap();
+    assert_eq!(out.releases.iter().map(|r| r.title().to_string()).collect::<Vec<_>>(), ["A|A2"]);
+    let unread = out.unread.expect("the last group left out");
+    assert_eq!((unread.rows, unread.first.as_str()), (1, "row 1: rows.after is 2, but the page ends with 2 of the torrent's 3 rows"));
+    // Its rows were not merged into the row before it.
+    assert!(!out.releases.iter().any(|r| r.title().contains('C')));
+
+    let alone = page("<tr><td class=\"t\">C</td><td>c</td></tr>");
+    assert!(matches!(run(&def, &alone), Err(SearchError::Row(m)) if m == "row 0: rows.after is 2, but the page ends with 1 of the torrent's 3 rows"));
+    // An unreadable full group before it: the page has no readable row and fails with the first.
+    let need = compile(&format!("    _need:\n      selector: td.need\n{fields}{BASE}"), "    selector: tr\n    after: 2");
+    assert!(matches!(run(&need, &odd), Err(SearchError::Row(m)) if m.starts_with("row 0: ") && m.contains("_need")));
 }
 
 #[test]
@@ -263,4 +285,57 @@ fn the_rows_left_out_of_a_page_meaning_log_in_first_are_forgotten() {
     assert_eq!(urls.len(), 3, "search, login, search again: {urls:?}");
     assert_eq!(out.releases.iter().map(|r| r.title().to_string()).collect::<Vec<_>>(), ["A"]);
     assert_eq!(out.unread, None);
+}
+
+/// P17, D-289: a windows-1251 definition reads a page as UTF-8 when the page says so (a UTF-8
+/// charset header or byte order mark) and its bytes are UTF-8: search rows, the login `test`
+/// on a search page and a login's error check. A UTF-8 page that does not say so, and a page in
+/// windows-1251 under a wrong UTF-8 header, read in windows-1251 as in Prowlarr (D-122).
+#[test]
+fn a_page_that_says_utf8_and_is_reads_as_utf8_on_a_legacy_definition() {
+    let login = "login:\n  method: post\n  path: login.php\n  inputs:\n    u: x\n  error:\n    - selector: div.error\n  test:\n    path: index.php\n    selector: \"a:contains(\\\"Выход\\\")\"\n";
+    let text = format!(
+        "---\nid: t\nname: t\ndescription: t\nlanguage: ru-RU\ntype: private\nencoding: windows-1251\nlinks:\n  - {SITE}\n\
+         caps:\n  categorymappings:\n    - {{id: 1, cat: Movies, desc: \"Movies\"}}\n  modes:\n    search: [q]\n\
+         settings: []\n{login}search:\n  paths:\n    - path: browse.php\n  rows:\n    selector: \"table#t > tbody > tr\"\n  fields:\n    title:\n      selector: td\n{BASE}"
+    );
+    let def = CompiledDefinition::compile(&text).unwrap_or_else(|d| panic!("{d:#?}\n{text}"));
+    let cp1251 = |s: &str| -> Vec<u8> {
+        s.chars()
+            .map(|c| match c {
+                'А'..='я' => (u32::from(c) - 0x410 + 0xC0) as u8,
+                c if c.is_ascii() => c as u8,
+                c => panic!("{c}"),
+            })
+            .collect()
+    };
+    const UTF8: &str = "text/html; charset=utf-8";
+    // The search page, then the login's answer; the requests' URLs.
+    let run = |search: (&str, Vec<u8>), login: Vec<u8>| {
+        let config = Config::new(&def.definition, SITE);
+        let clock = Clock { now: Timestamp(1_731_000_000), zone: &UTC };
+        let mut urls = Vec::new();
+        let out = run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock), |req| {
+            urls.push(req.url.clone());
+            let (ct, body) = if req.url.ends_with("login.php") { (UTF8, login.clone()) } else { (search.0, search.1.clone()) };
+            Response { status: 200, headers: vec![("content-type".into(), ct.into())], body }
+        });
+        (out, urls)
+    };
+    let inside = "<html><body><a href=\"/out\">Выход</a><table id=\"t\"><tbody><tr><td>Привет</td></tr></tbody></table></body></html>";
+    let titles = |out: Result<Outcome, SearchError>| out.unwrap_or_else(|e| panic!("{e}")).releases.iter().map(|r| r.title().to_string()).collect::<Vec<_>>();
+    // Says UTF-8 and is: the row reads right, the page passes the login test (no login).
+    let (out, urls) = run((UTF8, inside.as_bytes().to_vec()), Vec::new());
+    assert_eq!((titles(out), urls.len()), (vec!["Привет".to_string()], 1));
+    let bom = [&b"\xEF\xBB\xBF"[..], inside.as_bytes()].concat();
+    let (out, urls) = run(("text/html", bom), Vec::new());
+    assert_eq!((titles(out), urls.len()), (vec!["Привет".to_string()], 1));
+    // windows-1251 bytes under the wrong header: read in the definition's encoding, as before.
+    let (out, urls) = run((UTF8, cp1251(inside)), Vec::new());
+    assert_eq!((titles(out), urls.len()), (vec!["Привет".to_string()], 1));
+    // UTF-8 that does not say so: windows-1251 reads it (garbled), the test fails, a login
+    // follows, and its answer, which says UTF-8, gives its error message intact.
+    let (out, urls) = run(("text/html", inside.as_bytes().to_vec()), "<html><body><div class=\"error\">Неверный пароль</div></body></html>".as_bytes().to_vec());
+    assert_eq!(out.map(|_| ()).unwrap_err().to_string(), "login failed: Неверный пароль");
+    assert!(urls.len() >= 2 && urls[1].ends_with("login.php"), "{urls:?}");
 }

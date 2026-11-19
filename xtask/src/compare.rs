@@ -532,7 +532,8 @@ const READ_WHERE_PROWLARR_FAILS: &[(&str, usize)] = &[("rss on probexmlbom", 2),
 /// such rows out and answers the others (`verify/EXPLAINED.toml` `rows-left-out`, P11, D-286):
 /// (case, releases dredgr keeps, rows it leaves out). `probefailfield`: a required field that
 /// finds something on one row of twelve (Prowlarr refuses even to add the indexer).
-const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, usize, usize)] = &[("rss on probefailfield", 1, 11)];
+/// `probeafterodd`: `rows.after: 1` and a last torrent without its second row (P14, D-288).
+const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, usize, usize)] = &[("rss on probefailfield", 1, 11), ("rss on probeafterodd", 2, 1)];
 
 /// Whether dredgr's answer is the one [`READ_WHERE_PROWLARR_FAILS`] or
 /// [`LEFT_OUT_WHERE_PROWLARR_FAILS`] holds for `case`, where Prowlarr failed; `None` when the case
@@ -564,6 +565,29 @@ fn failed_as_declared(case: &str, items: usize, e: &dredgr_engine::search::Searc
         dredgr_engine::search::SearchError::SiteSays(_) if e.to_string() == want => Ok(()),
         _ => Err(format!("{case}: dredgr failed with `{e}`, `{want}` expected")),
     })
+}
+
+/// Encoding probe modes whose page says it is UTF-8 and is (a UTF-8 `Content-Type` charset, a
+/// UTF-8 byte order mark), which Prowlarr still reads in the definition's windows-1251 (garbled
+/// text) and dredgr reads as UTF-8 (P17, D-289, `verify/EXPLAINED.toml` `utf8-page-says-so`),
+/// each with the mode serving the same text in windows-1251, which Prowlarr reads right:
+/// dredgr's items must be that mode's Prowlarr items moved to this site ([`as_twin_reads`]), and
+/// Prowlarr's own must differ from them (else the declaration is stale).
+const UTF8_WHERE_PROWLARR_GARBLES: &[(&str, &str)] = &[("utf8hdr", "plain"), ("utf8bom", "plain")];
+
+/// The site whose Prowlarr items [`UTF8_WHERE_PROWLARR_GARBLES`] holds `site`'s to, if any.
+fn utf8_twin(site: &str) -> Option<String> {
+    let mode = site.strip_prefix("probeenc")?;
+    UTF8_WHERE_PROWLARR_GARBLES.iter().find(|(m, _)| *m == mode).map(|(_, twin)| format!("probeenc{twin}"))
+}
+
+/// The twin's items as they read on `site`: its address, mode path and name replaced.
+fn as_twin_reads(items: &[Item], twin: (&str, &str), site: (&str, &str)) -> Vec<Item> {
+    let mode = |s: &str| format!("/probe/{}/", s.strip_prefix("probeenc").unwrap_or(s));
+    items
+        .iter()
+        .map(|i| i.iter().map(|(k, v)| (k.clone(), v.replace(twin.1, site.1).replace(&mode(twin.0), &mode(site.0)).replace(twin.0, site.0))).collect())
+        .collect()
 }
 
 /// The multi-path probe (`dredgrprobepaths`): per mode, the page each of its three paths is served
@@ -1669,6 +1693,8 @@ pub fn run() -> bool {
     let mut cases = 0usize;
     let mut value_table: Vec<String> = Vec::new();
     let mut items_compared = 0usize;
+    // Prowlarr's items on the twins of UTF8_WHERE_PROWLARR_GARBLES, by label, with their site's URL.
+    let mut twins_read: HashMap<String, (String, Vec<Item>)> = HashMap::new();
 
     for (case, params) in matrix().into_iter().chain(andmatch_cases()) {
         for t in &targets {
@@ -1791,6 +1817,26 @@ pub fn run() -> bool {
 
             // Results.
             let p_items = if reply.status == 200 { feed_items(&reply.body) } else { Vec::new() };
+            // What dredgr's items must be: Prowlarr's, or for a page Prowlarr garbles, its twin's.
+            let want = match utf8_twin(&t.site) {
+                Some(twin) => match twins_read.get(&format!("{case} on {twin}")) {
+                    Some((twin_url, items)) => {
+                        let moved = as_twin_reads(items, (&twin, twin_url), (&t.site, &t.url));
+                        if moved == p_items {
+                            outcome_diffs.push(format!("{label}: in UTF8_WHERE_PROWLARR_GARBLES, but Prowlarr reads it right"));
+                        }
+                        moved
+                    }
+                    None => {
+                        outcome_diffs.push(format!("{label}: its twin {twin} was not searched first"));
+                        p_items.clone()
+                    }
+                },
+                None => p_items.clone(),
+            };
+            if UTF8_WHERE_PROWLARR_GARBLES.iter().any(|(_, twin)| t.site.strip_prefix("probeenc") == Some(*twin)) {
+                twins_read.insert(label.clone(), (t.url.clone(), p_items.clone()));
+            }
             if let Some((setting, field)) = t.probe {
                 let value = &t.settings[0].1;
                 let p_repr = if reply.status != 200 {
@@ -1832,16 +1878,16 @@ pub fn run() -> bool {
                     None => outcome_diffs.push(format!("{label}: Prowlarr answered {} ({:.200}), dredgr succeeded", reply.status, reply.body)),
                 },
                 Ok(o) => {
-                    if p_items.len() != o.releases.len() {
+                    if want.len() != o.releases.len() {
                         outcome_diffs.push(format!(
                             "{label}: Prowlarr {} items, dredgr {} releases",
-                            p_items.len(),
+                            want.len(),
                             o.releases.len()
                         ));
                     }
                     let d_items = dredgr_items(&o.releases, &t.site, t.prowlarr_id, t.compiled.definition.privacy, &zone);
                     // Pair items by title prefix up to the first `|`, falling back to position.
-                    for (i, p) in p_items.iter().enumerate() {
+                    for (i, p) in want.iter().enumerate() {
                         let key = |it: &Item| it.get("guid").cloned().unwrap_or_default();
                         let d = d_items.iter().find(|d| key(d) == key(p)).or_else(|| d_items.get(i));
                         let Some(d) = d else { continue };
@@ -2021,7 +2067,17 @@ mod replay {
                     // Prowlarr's feed as the apps received it, against the server's writer.
                     let feed_path = dir.with_file_name("feed").join(&label);
                     let feed: Value = serde_json::from_str(&std::fs::read_to_string(&feed_path).unwrap_or_else(|e| panic!("{}: {e}", feed_path.display()))).expect("feed json");
-                    let items = feed_items(feed["body"].as_str().expect("feed body"));
+                    let mut items = feed_items(feed["body"].as_str().expect("feed body"));
+                    if let Some(twin) = utf8_twin(feed["site"].as_str().expect("site")) {
+                        let twin_label = label.replacen(feed["site"].as_str().unwrap(), &twin, 1);
+                        let twin_feed: Value = serde_json::from_str(&std::fs::read_to_string(dir.with_file_name("feed").join(&twin_label)).expect("twin's feed")).expect("feed json");
+                        let twin_golden: Value = serde_json::from_str(&std::fs::read_to_string(dir.join(&twin_label)).expect("twin's golden")).expect("golden json");
+                        let moved = as_twin_reads(&feed_items(twin_feed["body"].as_str().expect("feed body")), (&twin, twin_golden["url"].as_str().expect("url")), (feed["site"].as_str().unwrap(), g["url"].as_str().expect("url")));
+                        if moved == items {
+                            failures.push(format!("{label}: in UTF8_WHERE_PROWLARR_GARBLES, but Prowlarr reads it right"));
+                        }
+                        items = moved;
+                    }
                     if items.len() != o.releases.len() {
                         failures.push(format!("{label}: Prowlarr {} items, dredgr {}", items.len(), o.releases.len()));
                     }

@@ -25,6 +25,8 @@ serde_json.workspace = true
 rusqlite = { version = "0.42", default-features = false, features = ["bundled"] }
 tokio = { workspace = true, features = ["rt-multi-thread", "net", "time", "macros", "sync", "signal", "io-util"] }
 aes-siv = "0.8.0"
+# AES-256 for opening the download links Prowlarr minted (D-290); already in the build through aes-siv.
+aes = "0.9"
 libc = "0.2"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 rustls-native-certs = "0.8"
