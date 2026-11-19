@@ -8,6 +8,8 @@
 // shown; it throws ApiError on failure and the shell shows the state. A screen that also exports
 // `update({params, query})` takes a change of its own URL (a filter, a selection) in place: it
 // returns true when it did, and the shell then leaves the screen, its data and the focus alone.
+// A screen may export `commands()`: its actions for the command palette now (palette.js), and
+// `findable(signal)`: items the palette finds by typing (indexers).
 
 import {h, icon, fill} from "./dom.js";
 import {api, events, ApiError} from "./api.js";
@@ -22,12 +24,15 @@ const SCREENS = [
 ];
 const home = () => (SCREENS.find(s => openapi.has(s.op)) || SCREENS[0]);
 const RETRY = [2, 4, 8, 15, 30]; // seconds between tries while dredgr does not answer
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+const PALETTE_KEY = MAC ? "⌘K" : "Ctrl K";
 
 const root = document.body;
 let frame = null; // the frame's parts while it shows
 let shown = null; // {abort, name, mod} of the screen on show
 let focusTitle = false; // after the first screen, a navigation moves focus to the new title
 let gating = false;
+let palette = null; // palette.js once loaded (a promise of it)
 
 function route() {
   const [path, q = ""] = location.hash.replace(/^#\/?/, "").split("?");
@@ -97,7 +102,7 @@ function forgetControl() {
     auth.forget();
     toGate();
   });
-  const button = h("button", {type: "button", class: "btn quiet"}, icon("logout"), h("span", null, "Forget key"));
+  const button = h("button", {type: "button", class: "btn quiet", id: "forget-key"}, icon("logout"), h("span", null, "Forget key"));
   button.addEventListener("click", () => { dialog.returnValue = ""; dialog.showModal(); });
   return [button, dialog];
 }
@@ -106,7 +111,13 @@ function openFrame() {
   const nav = h("ul", {class: "nav-list"});
   const menu = h("button", {type: "button", class: "btn icon-btn menu-button", "aria-expanded": "false",
     "aria-controls": "side-body", "aria-label": "Menu"}, icon("menu"));
+  // The palette's way in for the pointer, showing its key: in the sidebar, or an icon in the top bar.
+  const go = h("button", {type: "button", class: "go-button", "aria-keyshortcuts": "Control+K Meta+K"},
+    icon("search"), h("span", null, "Go to…"), h("kbd", {class: "go-key", "aria-hidden": "true"}, PALETTE_KEY));
+  const goSmall = h("button", {type: "button", class: "btn icon-btn go-small", "aria-label": "Go to…"}, icon("search"));
+  for (const b of [go, goSmall]) b.addEventListener("click", togglePalette);
   const body = h("div", {class: "side-body", id: "side-body"},
+    go,
     h("nav", {"aria-label": "Screens"}, nav),
     h("div", {class: "side-foot"}, themeControl(), forgetControl()));
   const title = h("h1", {id: "title", tabindex: "-1"});
@@ -126,7 +137,7 @@ function openFrame() {
     h("header", {class: "side"},
       h("div", {class: "side-top"},
         h("a", {class: "brand", href: "#/"}, h("img", {src: "icon.svg", alt: "", width: 24, height: 24}), h("span", null, "dredgr")),
-        menu),
+        h("div", {class: "side-buttons"}, goSmall, menu)),
       body),
     main));
   frame = {nav, menu, body, title, health, conn, content, retry: 0, retryTimer: 0, tick: 0, status: false};
@@ -139,6 +150,7 @@ function openFrame() {
 
 function closeFrame() {
   if (!frame) return;
+  palette?.then(m => { if (m.isOpen()) m.toggle(); });
   frame.health.stop();
   clearTimeout(frame.retryTimer);
   clearInterval(frame.tick);
@@ -163,6 +175,49 @@ function renderNav() {
     h("a", {href: `#/${s.route}`, class: "nav-link", "aria-current": s.route === current ? "page" : null},
       icon(s.icon), h("span", null, s.label)))));
 }
+
+// ---- the command palette (palette.js, loaded at its first opening; G2d, U-12) ---------------------
+// What it offers is gathered when it opens: the screen's own actions, the screens, the general
+// ones; the indexers are found by typing.
+
+function offer() {
+  const r = route();
+  const ready = frame.content.dataset.state === "ready";
+  const screens = SCREENS.filter(s => openapi.has(s.op));
+  const theme = document.documentElement.dataset.theme || "system";
+  const own = ready && shown?.mod?.commands ? shown.mod.commands() : [];
+  const groups = [
+    {name: "Actions", items: own.filter(c => c.group !== "View")},
+    {name: "Go to", items: screens.map(s => ({label: s.label, icon: s.icon, keywords: "screen go",
+      hint: s.route === r.name ? "Here" : null, run: () => { location.hash = `#/${s.route}`; }}))},
+    {name: "View", items: own.filter(c => c.group === "View")},
+    {name: "General", items: [
+      ...["system", "light", "dark"].filter(t => t !== theme).map(t => ({label: `Theme: ${t[0].toUpperCase() + t.slice(1)}`,
+        icon: "theme", keywords: t === "system" ? "appearance auto" : "appearance mode",
+        run: () => document.querySelector(`[data-theme-value=${t}]`)?.click()})),
+      {label: "Forget key…", icon: "logout", keywords: "api key sign out log out", run: () => document.getElementById("forget-key")?.click()},
+    ]},
+  ];
+  const finds = [];
+  if (openapi.has("GET /indexers")) {
+    finds.push({name: "Indexers", load: signal => import("./screens/indexers.js").then(m => m.findable(signal))});
+  }
+  return {groups, finds};
+}
+
+async function togglePalette() {
+  if (!frame || gating) return;
+  const mod = await (palette ||= import("./palette.js"));
+  if (frame) mod.toggle(offer());
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key?.toLowerCase() !== "k" || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || !frame) return;
+  // Not over another dialog (a delete being confirmed): Escape that first.
+  if (document.querySelector("dialog[open]:not(.palette)")) return;
+  e.preventDefault();
+  togglePalette();
+});
 
 // ---- the screen ---------------------------------------------------------------------------------
 

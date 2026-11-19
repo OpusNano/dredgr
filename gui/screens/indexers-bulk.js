@@ -235,7 +235,7 @@ async function tagsAll(ids, back) {
   function addOption(id, label, start, state = start) {
     const box = h("input", {type: "checkbox", class: "pick", id: `bulk-tag-${options.length}`});
     const n = id === null ? 0 : held.get(id) || 0;
-    // Beside each tag what Apply does with it: how many hold it while unchanged, else the change.
+    // Beside each tag what saving does with it: how many hold it while unchanged, else the change.
     const effect = h("span", {class: "muted tag-held"});
     const show = () => {
       box.checked = o.state === "all";
@@ -295,7 +295,7 @@ async function tagsAll(ids, back) {
   }
   const first = options[0]?.box;
   if (first) first.autofocus = true;
-  const yes = await ask({id: "bulk-tags-dialog", title: `Tags of ${plural(ids.length, "indexer")}`, ok: "Apply",
+  const yes = await ask({id: "bulk-tags-dialog", title: `Tags of ${plural(ids.length, "indexer")}`, ok: `Save for ${plural(ids.length, "indexer")}`,
     body: [list, empty, adder, error]});
   if (!yes) return back()?.focus();
   const changed = options.filter(o => o.state !== o.start);

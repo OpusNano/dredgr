@@ -135,6 +135,7 @@ export function inputOf(ix) {
     torrent: t && {minimumSeeders: t.minimumSeeders, seedRatio: t.seedRatio, seedTimeMinutes: t.seedTimeMinutes,
       packSeedTimeMinutes: t.packSeedTimeMinutes, preferMagnetUrl: t.preferMagnetUrl},
     queryLimit: ix.queryLimit, grabLimit: ix.grabLimit, limitsUnit: ix.limitsUnit, redirect: ix.redirect,
+    vipExpiration: ix.vipExpiration ?? null,
   };
 }
 
@@ -268,7 +269,7 @@ function table(body, heads, pickAll) {
 }
 
 function build(el, signal) {
-  const filter = h("input", {type: "search", id: "ix-filter", class: "input", placeholder: "Filter", "aria-label": "Filter indexers",
+  const filter = h("input", {type: "search", id: "ix-filter", class: "input", placeholder: "Filter by name or tag", "aria-label": "Filter indexers",
     "aria-keyshortcuts": "/", autocomplete: "off", spellcheck: "false", value: want.q});
   // The keystroke paints first, the list right after (500 rows at 4x CPU took 120 ms in the same
   // task, over the 100 ms budget; U-8); keystrokes typed meanwhile are taken together.
@@ -458,6 +459,7 @@ function visible() {
   const rows = data.rows.filter(r => (!q || r.text.includes(q)) && (want.tag === null || r.ix.tags.includes(want.tag)));
   const counts = {all: rows.length, failing: 0, ok: 0, disabled: 0};
   for (const r of rows) counts[r.status === "backoff" ? "failing" : r.status]++;
+  counts.backoff = rows.filter(r => r.status === "backoff").length;
   const shown = rows.filter(r => want.status === "all" || want.status === (r.status === "backoff" ? "failing" : r.status));
   const [key, desc] = want.sort.startsWith("-") ? [want.sort.slice(1), -1] : [want.sort, 1];
   shown.sort((a, b) => desc * ORDER[key](a, b) || collate(a.ix.name, b.ix.name) || a.ix.id - b.ix.id);
@@ -485,6 +487,7 @@ function draw(closed, soon = false) {
     b.setAttribute("aria-pressed", String(b.dataset.status === want.status));
     fill(b.lastChild, count(counts[b.dataset.status]));
     b.classList.toggle("alert", b.dataset.status === "failing" && counts.failing > 0);
+    b.classList.toggle("severe", b.dataset.status === "failing" && counts.backoff > 0);
   }
   // The tags' options and the headers' arrows only when they change (each redraw is on the clock of
   // the click that caused it, U-11).
@@ -614,8 +617,10 @@ function row(r) {
   priority.textContent = count(ix.priority);
   for (const t of r.tagLabels) tags.append(h("span", {class: "tag"}, t));
   if (st.lastFailureReason) failure.title = st.lastFailureReason;
+  // The reason first (the status already says for how long); when, muted after it.
   failure.append(...(st.lastFailure
-    ? [when(st.lastFailure), h("span", {class: "muted"}, " · ", h("bdi", null, st.lastFailureReason || ""))] : [h("span", {class: "muted"}, "—")]));
+    ? [st.lastFailureReason ? h("bdi", null, st.lastFailureReason) : null, h("span", {class: "muted"}, st.lastFailureReason ? " · " : "", when(st.lastFailure))]
+    : [h("span", {class: "muted"}, "—")]));
   const more = actions.firstChild;
   more.setAttribute("aria-expanded", String(ui.menu.id === ix.id));
   more.setAttribute("aria-label", `Actions for ${ix.name}`);
@@ -704,7 +709,12 @@ function bulkBar() {
       const n = ui.shown?.length ?? 0;
       if (run) {
         fill(label, h("span", {class: "spinner", "aria-hidden": "true"}), ` ${run.label} ${count(run.done)} of ${count(run.total)}…`);
-      } else fill(label, `${count(picked.size)} selected`);
+      } else {
+        // Ticks out of sight (other pages) said, so an action's reach is never a surprise.
+        const here = ui.tbody.querySelectorAll("tr.picked").length;
+        fill(label, `${count(picked.size)} selected`, picked.size > here
+          ? h("span", {class: "muted"}, ` · ${count(picked.size - here)} on other pages`) : null);
+      }
       all.hidden = !!run || picked.size >= n;
       fill(all, `Select all ${count(n)}`);
       for (const b of buttons) b.setAttribute("aria-disabled", String(!!run));
@@ -802,7 +812,7 @@ function panel(id) {
       prioError),
     h("div", {class: "feed"}, feedLabel, h("div", {class: "input-row"}, feedInput, copy)),
     facts, deleteZone);
-  return {id, title, body, toggle, test, fileNote, result, status, prio, prioError, saved, facts, feedLabel, deleteZone, del};
+  return {id, title, body, toggle, test, fileNote, result, status, prio, prioError, saved, facts, feedLabel, deleteZone, del, copy};
 }
 
 function refreshPanel(r) {
@@ -875,11 +885,11 @@ function statusBox(r) {
 // How far a definition is verified (GET /definitions' `verification`), in words; the level's
 // meaning and what it was compared with as the tooltip.
 const LEVELS = {
-  L3: "Reads releases as Prowlarr does",
-  L2: "Sends requests as Prowlarr does",
-  L1: "Capabilities as Prowlarr's",
-  L0: "Loads; not compared with Prowlarr",
-  prowlarrOnly: "Matches Prowlarr's code, not the site",
+  L3: "Same releases as Prowlarr",
+  L2: "Same requests as Prowlarr",
+  L1: "Same capabilities as Prowlarr",
+  L0: "Loads; not compared",
+  prowlarrOnly: "As Prowlarr's code, not the site",
 };
 const LEVEL_MEANS = {
   L3: "The releases it reads from a page made from its own selectors equal Prowlarr's; its requests and capabilities too.",
@@ -902,7 +912,9 @@ function verified(ix) {
     v.declaredDifferences.length ? `Differs on purpose: ${v.declaredDifferences.join("; ")}.` : "",
   ].filter(Boolean).join(" ");
   // The words first; the level on the ladder after them (L3 is the top; a native tracker has none).
-  return h("span", {class: "clip", title}, LEVELS[v.level] || v.level,
+  // One line (it comes after the panel is drawn: a second line would move what is below it), cut
+  // short only in a narrow panel; the whole as the tooltip.
+  return h("span", {class: "clip level", title: `${(LEVELS[v.level] || v.level)}. ${title}`}, LEVELS[v.level] || v.level,
     v.level === "prowlarrOnly" ? null : h("span", {class: "muted"}, ` · level ${v.level.slice(1)} of 3`));
 }
 
@@ -941,7 +953,7 @@ function facts(r) {
     fact("Limits", limits.length ? `${limits.join(", ")} per ${ix.limitsUnit}` : none("None")),
     fact("Timeout", ix.requestTimeoutSeconds == null ? none("Automatic") : `${count(ix.requestTimeoutSeconds)} s`),
     ix.supportsRedirect ? fact("Downloads", ix.redirect ? "Straight from the site" : "Through dredgr") : null,
-    fact("Added", ix.source === "file" ? "In the config file: change it there" : "Through the API"),
+    fact("Managed in", ix.source === "file" ? "The config file: change it there" : "dredgr (the API or this page)"),
   ];
 }
 
@@ -1202,4 +1214,74 @@ async function remove(id) {
   }
   draw();
   (next && ui.tbody.querySelector(`tr[data-id="${next.ix.id}"] .row-link`) || ui.filter).focus();
+}
+
+// ---- for the command palette (palette.js through main.js; G2d, U-12) -------------------------------
+
+const BULK_WORDS = {enable: ["Enable", ""], disable: ["Disable", ""], test: ["Test", ""],
+  priority: ["Set the priority of", "…"], tags: ["Change the tags of", "…"], delete: ["Delete", "…"]};
+
+/** This screen's actions now: on the indexer whose detail shows, on the ticked ones; then (group
+ * "View") the filters, ticking and closing. */
+export function commands() {
+  if (!ui || !data) return [];
+  const out = [];
+  const r = want.id !== null ? data.byId.get(want.id) : null;
+  if (r && ui.panel?.id === r.ix.id) {
+    const ix = r.ix;
+    const p = ui.panel;
+    const free = ix.source !== "file" && !busy.has(ix.id);
+    const on = (label, more) => ({label, target: ix.name, keywords: "indexer", ...more});
+    if (has("POST /indexers/{id}/test") && !testing.has(ix.id)) out.push(on("Test", {icon: "test", run: () => runTest(ix.id)}));
+    if (has("PUT /indexers/{id}") && free) {
+      out.push(on(ix.enable ? "Disable" : "Enable", {icon: ix.enable ? "off" : "ok", run: () => setEnable(ix.id, !ix.enable)}));
+      out.push(on("Change the priority of", {icon: "sort", run: () => { if (p.prio.isConnected) { p.prio.focus(); p.prio.select(); } }}));
+    }
+    if (p.copy) out.push(on("Copy the feed URL of", {icon: "copy", keywords: "torznab newznab api link", run: () => p.copy.click()}));
+    if (has("DELETE /indexers/{id}") && free) out.push(on("Delete", {after: "…", icon: "trash", danger: true, run: () => confirmDelete(ix.id, p.del)}));
+    out.push({label: "Close the details", icon: "close", group: "View", run: () => { location.hash = href({...want, id: null}); }});
+  }
+  if (picked.size && !run) {
+    const n = `${count(picked.size)} selected`;
+    for (const b of ui.bar.el.querySelectorAll("[data-bulk]")) {
+      const [verb, after] = BULK_WORDS[b.dataset.bulk];
+      out.push({label: `${verb} ${n}${after}`, icon: b.dataset.bulk === "delete" ? "trash" : "tick", keywords: "ticked bulk",
+        danger: b.dataset.bulk === "delete", run: () => b.click()});
+    }
+    out.push({label: "Clear the ticks", icon: "close", keywords: "unselect selection", run: () => clearPicks()});
+  }
+  const shown = ui.shown || [];
+  if (shown.length && picked.size < shown.length && !run) {
+    out.push({label: shown.length === data.rows.length ? `Select all ${count(shown.length)} indexers` : `Select all ${count(shown.length)} shown`,
+      icon: "tick", keywords: "tick bulk", group: "View", run: () => { for (const x of shown) picked.add(x.ix.id); showPicks(); }});
+  }
+  for (const [k, label] of Object.entries(FILTERS)) {
+    if (k === want.status) continue;
+    out.push({label: k === "all" ? "Show every status" : `Show ${k === "ok" ? "OK" : label.toLowerCase()} indexers only`, icon: "filter",
+      keywords: "filter status", group: "View", run: () => refine({status: k})});
+  }
+  if (want.q || want.tag !== null || want.status !== "all") {
+    out.push({label: "Clear the filters", icon: "filter", keywords: "reset", group: "View", run: () => refine({q: "", status: "all", tag: null})});
+  }
+  return out;
+}
+
+/** Every indexer for the palette to find by name, definition or tag; opening one shows its detail. */
+export async function findable(signal) {
+  let rows = data?.rows;
+  if (!rows || !ui || Date.now() - data.at >= EVERY) {
+    const [indexers, tags] = await Promise.all([api("indexers", {signal}), has("GET /tags") ? api("tags", {signal}) : []]);
+    rows = prepare(indexers, tags, [], null).rows;
+  }
+  return rows.toSorted((a, b) => collate(a.ix.name, b.ix.name)).map(r => {
+    const s = STATUS[r.status];
+    return {label: "", target: r.ix.name, keywords: [r.ix.definition, protocol(r.ix), ...r.tagLabels].filter(Boolean).join(" "),
+      icon: s.icon, tone: s.cls, hint: s.label, hintTone: r.status === "ok" ? "" : s.cls, run: () => openIndexer(r.ix.id)};
+  });
+}
+
+// The detail of `id`, with the filters kept when it is among the rows they show (on its page).
+function openIndexer(id) {
+  const at = ui && data?.byId.has(id) ? (ui.shown || []).findIndex(r => r.ix.id === id) : -1;
+  location.hash = at >= 0 ? href({...want, id, page: Math.floor(at / PAGE) + 1}) : `#/indexers/${id}`;
 }

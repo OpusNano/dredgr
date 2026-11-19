@@ -60,6 +60,11 @@ const ICONS = {
   more: ["M5.5 12h.01", "M12 12h.01", "M18.5 12h.01"],
   test: ["M5 4.5v15l14-7.5z"],
   trash: ["M4 7h16", "M10 11v6", "M14 11v6", "M6 7l1 13h10l1-13", "M9 7V4h6v3"],
+  search: ["M10.5 17.5a7 7 0 1 0 0-14 7 7 0 0 0 0 14z", "M15.5 15.5L20.5 20.5"],
+  arrow: ["M5 12h14", "M13 6l6 6-6 6"],
+  theme: ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M12 3v18", "M12 8l4.5-4", "M12 13l7-6.5", "M12 18l8-7"],
+  filter: ["M4 5h16l-6 7.5V19l-4-2v-4.5z"],
+  tick: ["M5 4h14v16H5z", "M8.5 12l2.5 2.5 4.5-5"],
 };
 
 // Each icon built once, then cloned: a list redraw makes two per row (U-11).

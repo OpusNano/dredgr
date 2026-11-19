@@ -23,6 +23,11 @@ G0f, U-7), in the `gui` namespace's Chromium against the `imported` scenario thr
   disable and enable over ticked rows (a refused enable named, "anyway" saves it untested); the
   priority refused in place then set on all; tags made, added and taken off; a test of several in
   one note; delete asks first, then the rows go. The detail names the definition's verification.
+- The command palette (G2d, U-12): Ctrl-K opens it with the focus in its field and the detail's
+  actions first; arrows move (wrapping), Escape closes with the focus back, Ctrl-K again closes;
+  a screen by name, an indexer from another screen by its letters in order, nothing matching said;
+  a click runs an option; an indexer disabled, a filter, the details closed, every row ticked and
+  the ticked rows' actions offered; Ctrl-K does nothing over another dialog.
 
     tools/gui/shots.sh flows      # (check.sh) or, in the namespace:
     RIG_NS=gui rig/in.sh ~/tools/pw/bin/python -I tools/gui/flows_test.py
@@ -566,10 +571,115 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(".fact:has-text('Verified') dd:not(:has-text('…'))")
         text = p.text_content(".fact:has-text('Verified') dd")
         self.assertRegex(text, r"^[A-Z].* · level [0-3] of 3$")  # the words first
-        self.assertTrue(p.get_attribute(".fact:has-text('Verified') .clip", "title"))
+        self.assertTrue(p.get_attribute(".fact:has-text('Verified') .level", "title"))
         p.goto(self.base + "#/indexers/5")  # a Generic Torznab feed: no definition
         p.wait_for_selector("#ix-detail-title:text-is('TV feed')")
         self.assertEqual(p.locator(".fact:has-text('Verified')").count(), 0)
+        self.assertEqual(self.errors, [])
+
+
+    # ---- the command palette (G2d) -------------------------------------------------------------
+
+    def palette(self, p, key="Control+k"):
+        p.keyboard.press(key)
+        p.wait_for_selector(".palette[open] [role=option]")
+        self.assertTrue(p.evaluate("document.activeElement.classList.contains('palette-input')"))
+
+    def active_option(self, p):
+        return p.evaluate("document.getElementById(document.querySelector('.palette-input')"
+                          ".getAttribute('aria-activedescendant'))?.textContent")
+
+    def test_palette_goes_and_finds(self):
+        p = self.page()
+        p.goto(self.base + "#/indexers")
+        p.wait_for_selector(READY)
+        p.click("tr[data-id='5'] .row-link")
+        p.wait_for_selector("#ix-detail-title:text-is('TV feed')")
+        p.focus("tr[data-id='5'] .row-link")
+        self.palette(p)
+        self.assertIn("Test TV feed", self.active_option(p))  # the detail's actions first
+        p.keyboard.press("ArrowDown")
+        self.assertIn("TV feed", self.active_option(p))
+        self.assertNotIn("Test", self.active_option(p))
+        p.keyboard.press("ArrowUp")
+        p.keyboard.press("ArrowUp")  # wraps to the last
+        self.assertIn("Forget", self.active_option(p))
+        p.keyboard.press("Escape")
+        p.wait_for_selector(".palette", state="hidden")
+        self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.id"), "5")  # focus back
+        self.palette(p)
+        p.keyboard.press("Control+k")  # again: closes
+        p.wait_for_selector(".palette", state="hidden")
+        # A screen by name.
+        self.palette(p)
+        p.keyboard.type("syst")
+        self.assertEqual(self.active_option(p), "System")
+        p.keyboard.press("Enter")
+        p.wait_for_selector("#content[data-screen=system][data-state=ready]")
+        self.assertTrue(p.url.endswith("#/system"))
+        self.assertEqual(p.evaluate("document.activeElement.id"), "title")
+        # An indexer from another screen: its letters in order, its tag or definition find it too.
+        self.palette(p)
+        p.wait_for_selector(".palette-foot:has-text('11 indexers')")
+        p.keyboard.type("ptp")
+        self.assertIn("PassThePopcorn", self.active_option(p))
+        p.fill(".palette-input", "torrentleech")
+        p.wait_for_selector(".palette [role=option]:has-text('TorrentLeech')")
+        self.assertEqual(p.text_content(".palette-group-name"), "Indexers")  # the best match's group first
+        p.keyboard.press("Enter")
+        p.wait_for_selector("#ix-detail-title:text-is('TorrentLeech')")
+        self.assertTrue(p.url.endswith("#/indexers/2"))
+        # Nothing matches: said, and Enter does nothing.
+        self.palette(p)
+        p.keyboard.type("zzzq")
+        self.assertIn("Nothing matches", p.text_content(".palette-empty"))
+        p.keyboard.press("Enter")
+        self.assertTrue(p.is_visible(".palette"))
+        p.keyboard.press("Escape")
+        # The pointer: a click on an option runs it.
+        p.click("button:is(.go-button, .go-small):visible")
+        p.wait_for_selector(".palette[open] [role=option]")
+        p.click(".palette [role=option]:has-text('Theme: Dark')")
+        self.assertEqual(p.get_attribute("html", "data-theme"), "dark")
+        self.assertEqual(self.errors, [])
+
+    def test_palette_actions(self):
+        self.fresh()
+        p = self.page()
+        p.goto(self.base + "#/indexers/5")
+        p.wait_for_selector("#ix-detail-title:text-is('TV feed')")
+        self.palette(p)
+        p.keyboard.type("disable")
+        self.assertEqual(self.active_option(p), "Disable TV feed")
+        p.keyboard.press("Enter")
+        p.wait_for_selector("#ix-enable[aria-checked=false]:not([aria-busy])")
+        self.assertFalse(dredgr("GET", "indexers/5")[1]["enable"])
+        # A filter, then the ticked rows' actions.
+        self.palette(p)
+        p.keyboard.type("show disabled")
+        p.keyboard.press("Enter")
+        p.wait_for_selector("#content tbody tr[data-id='5']")
+        self.assertIn("status=disabled", p.url)
+        self.palette(p)
+        p.keyboard.type("close the details")
+        p.keyboard.press("Enter")
+        p.wait_for_selector("#ix-detail", state="hidden")
+        self.palette(p)
+        p.keyboard.type("select all")
+        p.keyboard.press("Enter")
+        p.wait_for_selector(".bulk:not([hidden])")
+        self.assertEqual(p.locator("tbody tr.picked").count(), p.locator("tbody tr").count())
+        self.palette(p)
+        p.keyboard.type("enable")
+        self.assertRegex(self.active_option(p), r"^Enable \d+ selected$")
+        p.keyboard.press("Escape")
+        # Not over another dialog: a delete being confirmed keeps the key to itself.
+        p.goto(self.base + "#/indexers/5")
+        p.wait_for_selector("#ix-delete")
+        p.click("#ix-delete")
+        p.wait_for_selector("dialog[open]")
+        p.keyboard.press("Control+k")
+        self.assertEqual(p.locator(".palette[open]").count(), 0)
         self.assertEqual(self.errors, [])
 
 

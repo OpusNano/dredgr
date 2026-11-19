@@ -521,6 +521,83 @@
      "wait": ".test-result .status"
     }
    ]
+  },
+  {
+   "name": "palette",
+   "path": "#/indexers/2",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #ix-detail-title",
+   "steps": [
+    {
+     "press": "Control+k"
+    },
+    {
+     "wait": ".palette[open] [role=option]"
+    }
+   ]
+  },
+  {
+   "name": "palette-find",
+   "path": "#/indexers",
+   "scenario": "stress",
+   "ready": "#content[data-state=ready]",
+   "steps": [
+    {
+     "press": "Control+k"
+    },
+    {
+     "wait": ".palette[open] [role=option]"
+    },
+    {
+     "fill": [
+      ".palette-input",
+      "a"
+     ]
+    },
+    {
+     "wait": ".palette-more"
+    }
+   ],
+   "interact": [
+    {
+     "press": "Escape"
+    },
+    {
+     "press": "Control+k"
+    },
+    {
+     "wait": ".palette[open] [role=option]"
+    },
+    {
+     "press": "t"
+    },
+    {
+     "press": "Backspace"
+    }
+   ]
+  },
+  {
+   "name": "palette-none",
+   "path": "#/system",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready]",
+   "steps": [
+    {
+     "click": "button:is(.go-button, .go-small):visible"
+    },
+    {
+     "wait": ".palette[open] [role=option]"
+    },
+    {
+     "fill": [
+      ".palette-input",
+      "zzzq"
+     ]
+    },
+    {
+     "wait": ".palette-empty:not([hidden])"
+    }
+   ]
   }
  ]
 }
