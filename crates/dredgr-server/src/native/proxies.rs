@@ -240,6 +240,7 @@ fn bad(detail: impl Into<String>) -> Problem {
 }
 
 /// The proxy `input` describes, checked; `current` is the one it changes.
+#[inline(never)]
 pub(crate) fn configure(input: ProxyInput, current: Option<&Configured>) -> Result<Configured, Problem> {
     let name = input.name.trim();
     if name.is_empty() || name.chars().any(char::is_control) {
