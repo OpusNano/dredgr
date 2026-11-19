@@ -25,7 +25,8 @@ failure fails the run):
   screen `budget`: `ready_ms` (unthrottled), `ready_ms_throttled` (4x CPU), `render_ms` (ready minus
   the end of the `render_after` API answer); `interact` steps under 4x CPU: the longest event of an
   interaction <= 100 ms (INP). The 4x CPU budgets hold for the median of THROTTLED_RUNS fresh loads
-  (one run swings by a third under the emulated throttle, U-11).
+  (one run swings by a third under the emulated throttle, U-11); `ready_ms` for the median of
+  READY_RUNS fresh loads of each page, the checked one first (one run is no verdict either, U-15).
 Once per run: gui-size (every file of the GUI gzipped -9, summed) <= 120 KB; contrast: each
 `@contrast --fg on --bg <ratio>` line in a comment of a GUI stylesheet holds in light and dark.
 Flagged, not failed (the session looks): a pixel difference from the baseline screenshot, an ARIA
@@ -75,6 +76,8 @@ INP_MS = 100
 # The 4x CPU runs per screen, a budget held by their median: one run of the same page swings by a third
 # under the emulated throttle (64 to 152 ms for one click, U-11), so one run alone is no verdict.
 THROTTLED_RUNS = 5
+# The unthrottled loads per page of a screen with a `ready_ms` budget, held by their median (U-15).
+READY_RUNS = 5
 MAX_ROWS = 200
 READY_TIMEOUT = 10_000
 SHOT_MAX_HEIGHT = 6000
@@ -459,8 +462,6 @@ class Run:
             for c in m["csp"]:
                 failures.append(("csp", c))
             b = screen.get("budget", {})
-            if ready and b.get("ready_ms") and ready > b["ready_ms"]:
-                failures.append(("budget-ready", f"data on screen at {ready:.0f} ms > {b['ready_ms']} ms"))
             if b.get("render_ms") and viewport == "desktop" and theme == "light":
                 ends = [r["end"] for r in m["resources"] if b["render_after"] in urllib.parse.urlsplit(r["name"]).path
                         and r["end"] <= (ready or 0)]
@@ -481,7 +482,36 @@ class Run:
             failures.append(("harness", f"{type(e).__name__}: {str(e).splitlines()[0][:300] if str(e) else ''}"))
         finally:
             ctx.close()
+        b = screen.get("budget", {})
+        if b.get("ready_ms") and metrics.get("ready_ms") and not any(c in ("harness", "ready") for c, _ in failures):
+            runs = [metrics["ready_ms"]] + self.ready_runs(screen, viewport, theme, storage, READY_RUNS - 1, failures)
+            m, verdict = ready_verdict(runs, b["ready_ms"], "")
+            metrics.update(m)
+            failures += verdict
         return {"page": name, "failures": failures, "flags": flags, "metrics": metrics}
+
+    def ready_runs(self, screen, viewport, theme, storage, n, failures):
+        """Time to data on screen in `n` more fresh loads of one page (unthrottled); a load that
+        fails adds a harness or ready failure and ends the runs."""
+        out = []
+        for _ in range(n):
+            ctx = self.context(viewport, theme, storage)
+            seen = []
+            try:
+                page, _ = self.open(ctx, screen, seen)
+                ready = page.evaluate("window.__gui.ready")
+                if ready and ready > 0:
+                    out.append(ready)
+            except Exception as e:
+                seen.append(("harness", f"{type(e).__name__}: {str(e).splitlines()[0][:300] if str(e) else ''}"))
+            finally:
+                ctx.close()
+            # Console lines, failed requests and the like count on the checked load; here the time.
+            bad = [f for f in seen if f[0] in ("harness", "ready")]
+            if bad:
+                failures += bad
+                break
+        return out
 
     def throttled(self, screen, storage):
         """Desktop, light, 4x CPU, THROTTLED_RUNS fresh loads: time to data on screen and the `interact`
@@ -592,17 +622,24 @@ def load_screens(path):
     return reg
 
 
-def throttled_verdict(runs, budget):
-    """The metrics and budget failures of a screen's 4x CPU runs, each a (ready ms or None, the
-    interaction's events or None): the median of the runs against the budget, every run listed."""
+def ready_verdict(runs, limit, label):
+    """Times to data on screen (ms, None for a run without one) against `limit` (None: none): the
+    median judged, every run listed."""
     metrics, failures = {}, []
-    ready = [r for r, _ in runs if r and r > 0]
+    ready = [r for r in runs if r and r > 0]
     if ready:
         metrics["ready_ms"] = round(statistics.median(ready))
         metrics["ready_runs"] = [round(r) for r in ready]
-        if budget.get("ready_ms_throttled") and metrics["ready_ms"] > budget["ready_ms_throttled"]:
-            failures.append(("budget-ready", f"4x CPU: data on screen at {metrics['ready_ms']} ms (median of "
-                             f"{metrics['ready_runs']}) > {budget['ready_ms_throttled']} ms"))
+        if limit and metrics["ready_ms"] > limit:
+            failures.append(("budget-ready", f"{label}data on screen at {metrics['ready_ms']} ms (median of "
+                             f"{metrics['ready_runs']}) > {limit} ms"))
+    return metrics, failures
+
+
+def throttled_verdict(runs, budget):
+    """The metrics and budget failures of a screen's 4x CPU runs, each a (ready ms or None, the
+    interaction's events or None): the median of the runs against the budget, every run listed."""
+    metrics, failures = ready_verdict([r for r, _ in runs], budget.get("ready_ms_throttled"), "4x CPU: ")
     worst = [(max((e["duration"] for e in ev), default=0), ev) for _, ev in runs if ev is not None]
     if worst:
         metrics["inp_ms"] = statistics.median(w for w, _ in worst)

@@ -216,6 +216,16 @@ def main():
     check("4x CPU: every run measured, the median judged", len(inp.get("inp_runs", [])) == shots.THROTTLED_RUNS
           and len(pages["budget-throttled.desktop.light.cpu4"]["metrics"].get("ready_runs", [])) == shots.THROTTLED_RUNS,
           str(inp))
+    rd = pages["budget-ready.desktop.light"]["metrics"]
+    check("unthrottled ready: every run of the budgeted page measured, the median judged",
+          len(rd.get("ready_runs", [])) == shots.READY_RUNS and rd.get("ready_ms") == sorted(rd["ready_runs"])[2]
+          and not pages["budget-render.desktop.light"]["metrics"].get("ready_runs"), f"{rd}")
+    m, f = shots.ready_verdict([190, 205, 180, 640, None, 195], 200, "")
+    check("unthrottled ready: one slow run of five fails no budget, a run without data skipped",
+          not f and m["ready_ms"] == 195 and m["ready_runs"] == [190, 205, 180, 640, 195], f"{m} {f}")
+    m, f = shots.ready_verdict([210, 190, 212, 205, 180], 200, "")
+    check("unthrottled ready: three slow runs of five fail the budget",
+          [c for c, _ in f] == ["budget-ready"] and m["ready_ms"] == 205 and "median of" in f[0][1], f"{m} {f}")
     ev = lambda *ms: [{"name": "click", "duration": d} for d in ms]
     once = [(300, ev(40, 104)), (310, ev(80)), (320, ev(88)), (900, ev(72)), (330, ev(96))]
     m, f = shots.throttled_verdict(once, {"ready_ms_throttled": 500})
