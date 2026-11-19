@@ -120,8 +120,13 @@ pub(super) async fn health_checks(call: Call) -> Result<Vec<HealthIssue>, Proble
 }
 
 /// The issues as they stand: what `GET /health/checks` answers, and what the webhooks watch
-/// (`crate::webhook`).
-pub(crate) async fn issues(state: &State) -> Result<Vec<HealthIssue>, Problem> {
+/// (`crate::webhook`). Boxed: each caller elsewhere would build its own copy of the future's
+/// code (two copies, ~22 KB each, D-292).
+pub(crate) fn issues(state: &State) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Vec<HealthIssue>, Problem>> + Send + '_>> {
+    Box::pin(worked_out(state))
+}
+
+async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
     let mut issues = Vec::new();
     if state.system.store.as_ref().is_some_and(|s| !s.running()) {
         issues.push(issue(HealthCheck::StoreStopped, HealthLevel::Error, "The store has stopped: changes are not saved. dredgr's log says why; restart dredgr.".into(), Vec::new(), Vec::new()));
