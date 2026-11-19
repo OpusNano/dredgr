@@ -126,6 +126,19 @@ pub fn spec(id: &str) -> Option<&'static Spec> {
     TRACKERS.iter().copied().find(|s| s.id == id)
 }
 
+/// A session's values by name, as `dredgr_engine::login::Session` keeps them.
+pub type SessionValues = Vec<(String, String)>;
+
+/// The login session Prowlarr keeps for an indexer of this implementation in its stored
+/// settings, as dredgr's session holds it (D-303): AvistaZ's family writes each login's token
+/// into the setting `token` (observed, `native/avistaz.json` group `kept`), its `IndexerStatus`
+/// row keeping no cookies. The setting's name, and the session from its value (`None` when
+/// empty); `None` for the others, which keep none there.
+pub fn stored_session(implementation: &str, stored: &serde_json::Value) -> Option<(&'static str, Option<SessionValues>)> {
+    let family = avistaz::MEMBERS.iter().any(|m| m.spec.implementation == implementation);
+    family.then(|| (avistaz::STORED_TOKEN, avistaz::session_of(stored.get(avistaz::STORED_TOKEN).and_then(serde_json::Value::as_str).unwrap_or(""))))
+}
+
 /// A configured native tracker: its settings read and checked, its caps built.
 #[derive(Debug)]
 pub enum Native {

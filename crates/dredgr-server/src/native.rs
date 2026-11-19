@@ -4042,6 +4042,42 @@ mod tests {
         fx.done().await;
     }
 
+    /// D-303: the token Prowlarr kept in an AvistaZ indexer's stored settings (golden
+    /// `native/avistaz.json` group `kept`) is the imported indexer's session at once, and
+    /// stored; its `IndexerStatus` row, empty as Prowlarr leaves it, adds nothing. The recorded
+    /// backup with indexer 7 made an AvistaZ one (on a closed local port: nothing is asked).
+    #[tokio::test]
+    async fn an_imported_avistaz_token_is_its_session() {
+        let golden = backup();
+        let entries = crate::import::zip::entries(&golden).expect("zip");
+        let file = |name: &str| crate::import::zip::read(&golden, entries.iter().find(|e| e.name == name).expect(name), 1 << 30).expect(name);
+        let dir = std::env::temp_dir().join(format!("dredgr-native-{}-avistaz-session", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("dir");
+        let db = dir.join("prowlarr.db");
+        std::fs::write(&db, file("prowlarr.db")).expect("db");
+        {
+            let c = rusqlite::Connection::open(&db).expect("open");
+            c.execute_batch(
+                r#"UPDATE Indexers SET Implementation = 'AvistaZ', ConfigContract = 'AvistazSettings', Settings = '{"token": "tokk2", "username": "me", "password": "pw", "pid": "p1d", "freeleechOnly": false, "baseUrl": "http://127.0.0.1:9/"}' WHERE Id = 7;
+                   DELETE FROM IndexerStatus WHERE ProviderId = 7;
+                   INSERT INTO IndexerStatus (ProviderId, InitialFailure, MostRecentFailure, EscalationLevel, Cookies, CookiesExpirationDate) VALUES (7, NULL, NULL, 0, '{}', NULL);"#,
+            )
+            .expect("changed");
+        }
+        let changed = crate::import::zip::tests::archive(&[("INFO", file("INFO")), ("config.xml", file("config.xml")), ("prowlarr.db", std::fs::read(&db).expect("db"))]);
+        let _ = std::fs::remove_dir_all(&dir);
+        let fx = Stored::empty("import-avistaz-session").await;
+        let s = &fx.state;
+        let got = send_bytes(s, "POST", "/dredgr/v1/import", Some("k/y+1"), Some(("application/zip", Bytes::from(changed)))).await;
+        assert_eq!((got.status, &got.body["sessions"]), (StatusCode::OK, &json!(1)), "{}", got.body);
+        let want = vec![("token".to_string(), "tokk2".to_string())];
+        assert_eq!(s.config.with(|c| c.indexers.get(&7).map(|ix| (ix.cfg.native.clone(), ix.session_cookies()))), Some((Some("avistaz".into()), want.clone())));
+        let stored = fx.store.call(|c| c.query_row("SELECT indexer, cookies FROM session", [], |r| Ok((r.get::<_, u32>(0)?, r.get::<_, String>(1)?)))).await.expect("stored");
+        assert_eq!(stored, (7, serde_json::to_string(&want).expect("json")));
+        assert!(!got.body.to_string().contains("\\\"token\\\""), "the token is not reported dropped: {}", got.body);
+        fx.done().await;
+    }
+
     /// A backup posted to a dredgr holding nothing is in the store and served at once: the
     /// indexers in the snapshot as a start reads them (their uses counted), the apps, tags and
     /// profiles listed, the live settings in use where the file does not set them, the key of

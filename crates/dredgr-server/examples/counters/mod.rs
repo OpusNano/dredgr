@@ -25,9 +25,9 @@ const FORMAT_GROUP: u64 = 8;
 const FLAG_DISABLED: u64 = 1;
 const FLAG_EXCLUDE_KERNEL: u64 = 1 << 5;
 const FLAG_EXCLUDE_HV: u64 = 1 << 6;
-const IOC_ENABLE: libc::c_ulong = 0x2400;
-const IOC_DISABLE: libc::c_ulong = 0x2401;
-const IOC_RESET: libc::c_ulong = 0x2403;
+const IOC_ENABLE: libc::Ioctl = 0x2400;
+const IOC_DISABLE: libc::Ioctl = 0x2401;
+const IOC_RESET: libc::Ioctl = 0x2403;
 const IOC_FLAG_GROUP: libc::c_ulong = 1;
 
 /// An AMD core event as `perf list` writes it (`event=0x18e,umask=0x18`) in raw form.

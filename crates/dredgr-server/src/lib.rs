@@ -16,6 +16,7 @@ pub mod catalogue;
 pub mod config;
 pub mod coverage;
 pub mod decode;
+pub mod deflate;
 pub mod h1;
 pub mod history;
 pub mod import;

@@ -106,6 +106,11 @@ async fn a_backup_holds_the_store_and_the_files_beside_it() {
     assert_eq!(&member(&z, DB)[..16], b"SQLite format 3\0");
     assert_eq!(member(&z, LINK_KEY), [7; crate::links::KEY_LEN]);
     assert_eq!(member(&z, "definitions/upstream/x.yml"), b"id: x (the backup's)");
+    // The store deflated (D-304); a file deflate would not make smaller stored.
+    let method = |name: &str| zip::entries(&z).expect("entries").into_iter().find(|e| e.name == name).expect(name).method;
+    assert_eq!((method(DB), method("definitions/custom/mine.yml")), (8, 0));
+    let db_len = member(&z, DB).len();
+    assert!(z.len() < db_len / 2, "the archive ({} bytes) is under half its store ({db_len} bytes)", z.len());
     // The first local header: the time (12:34:56 -> 12:34:56 in two-second steps) and date.
     assert_eq!(u16::from_le_bytes([z[10], z[11]]), (12 << 11) | (34 << 5) | 28);
     assert_eq!(u16::from_le_bytes([z[12], z[13]]), (45 << 9) | (11 << 5) | 18);
@@ -196,10 +201,13 @@ async fn refuses_what_the_start_would_refuse() {
     unreadable(stage(Bytes::from_static(b"not a zip"), &b, None, 1).await, "zip");
     let prowlarr = crate::import::zip::tests::archive(&[("prowlarr.db", &b"x"[..]), ("config.xml", &b"<Config/>"[..])]);
     unreadable(stage(prowlarr.into(), &b, None, 1).await, "POST /import");
+    // A byte of the store's deflated data changed (the second file: after the manifest's).
     let mut damaged = z.clone();
-    let db_at = z.windows(15).position(|w| w == b"SQLite format 3").expect("db bytes");
-    damaged[db_at + 100] ^= 0xff;
-    unreadable(stage(damaged.into(), &b, None, 1).await, "CRC-32");
+    let field = |at: usize, n: usize| z[at..at + n].iter().rev().fold(0usize, |v, &b| v << 8 | usize::from(b));
+    let db_header = 30 + field(26, 2) + field(28, 2) + field(18, 4);
+    assert_eq!(&z[db_header + 30..db_header + 30 + DB.len()], DB.as_bytes());
+    damaged[db_header + 30 + DB.len() + field(db_header + 18, 4) / 2] ^= 0xff;
+    unreadable(stage(damaged.into(), &b, None, 1).await, "dredgr.db: ");
     // A newer dredgr's store.
     let newer = scratch("refused-newer");
     let p = newer.join(DB);

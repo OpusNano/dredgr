@@ -739,6 +739,10 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                     }
                 }
             }
+            // What Prowlarr's database keeps of the session: the import's to read (D-303,
+            // `avistaz::tests::the_token_is_kept_in_the_stored_settings`); dredgr's own session is
+            // the token its requests carry, compared with every step's.
+            Step::Stored => {}
             Step::Past => {
                 let (_, ours) = ids.unwrap_or_else(|| panic!("{label}: past a back-off before the add"));
                 let ix = state.indexer(ours as u32).expect("the indexer");

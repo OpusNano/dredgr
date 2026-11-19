@@ -169,6 +169,13 @@ const LOGIN_PATH: &str = "api/v1/jackett/auth";
 const SEARCH_PATH: &str = "api/v1/jackett/torrents";
 /// The session value the token is kept under.
 const TOKEN: &str = "token";
+/// The stored setting Prowlarr keeps the last login's token in (D-303).
+pub(crate) const STORED_TOKEN: &str = "token";
+
+/// dredgr's session holding `token` (Prowlarr's kept one, D-303): `None` when it is empty.
+pub(crate) fn session_of(token: &str) -> Option<Vec<(String, String)>> {
+    (!token.is_empty()).then(|| vec![(TOKEN.to_string(), token.to_string())])
+}
 
 #[derive(Debug)]
 pub struct AvistaZ {
