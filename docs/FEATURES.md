@@ -42,7 +42,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 | Per-indexer query limit, grab limit, unit | V1 | |
 | Seed ratio, seed time, pack seed time, minimum seeders, prefer magnet, priority | V1 | Kept, set through the API or the file and synced to the apps (D-183, with the enable switch); prefer magnet in the feed's link: SY-d2 |
 | Tags | V1 | Same semantics as Prowlarr for sync and proxies |
-| VIP expiry warnings | V1.x | |
+| VIP expiry warnings | V1.x | Built after v1 (D-291): `vipExpiration` on every indexer (`YYYY-MM-DD`), health checks `indexersVipExpiring` (7 days before) and `indexersVipExpired`; imported from Prowlarr |
 
 ## C. Application sync
 
@@ -95,7 +95,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 | Scheduled backups | V1.x | Built after v1 (D-283): `backupIntervalDays` (7), `backupRetentionDays` (28), `backupFolder` (`backups/` in the data directory); Prowlarr's interval and retention imported |
 | Built-in TLS | V1.x | Most installs sit behind a reverse proxy |
 | Login forms, "disabled for local addresses", external auth modes | With the GUI | Only meaningful for a browser client. Not started until the owner has discussed the GUI (D-158 (10)) |
-| Notifications: webhook for health events | V1.x | |
+| Notifications: webhook for health events | V1.x | Built after v1 (D-292): `/webhooks` (POST or PUT, Basic credentials, errors and optionally warnings, issue and restore), Prowlarr's bodies and rule; Prowlarr's Webhook notifications imported (D-293); grab events with tags (D-296) |
 | Other notification providers (20 in Prowlarr), custom scripts | Later | Apprise or a webhook bridges most of them |
 | Postgres | Out | See P5. Contradicts "nothing external required" |
 | Built-in self-update, update branches | Out | Package managers and container images do this better |

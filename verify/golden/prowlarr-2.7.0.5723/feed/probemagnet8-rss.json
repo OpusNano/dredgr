@@ -1,5 +1,5 @@
 {
-  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Magnet probe 1</title>\n      <description />\n      <guid>magnet:?XT=urn:btih:abc</guid>\n      <prowlarrindexer id=\"23\" type=\"private\">probemagnet8</prowlarrindexer>\n      <comments>http://127.0.7.8:18100/site/probemagnet8/api/details.php?id=1</comments>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/23/download?apikey={APIKEY}&amp;link=dW9tYzhiMEpFRVo5NmgxbXYzNm1WZForVlplSHI1cC8zY3VzbStxekZZTkFscE1ZSVZmT29MY2N5Ylg5N0d0Sg&amp;file=Magnet+probe+1</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/23/download?apikey={APIKEY}&amp;link=dW9tYzhiMEpFRVo5NmgxbXYzNm1WZForVlplSHI1cC8zY3VzbStxekZZTkFscE1ZSVZmT29MY2N5Ylg5N0d0Sg&amp;file=Magnet+probe+1\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"3\" />\n      <torznab:attr name=\"infohash\" value=\"abc\" />\n    </item>\n  </channel>\n</rss>",
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Magnet probe 1</title>\n      <description />\n      <guid>magnet:?XT=urn:btih:abc</guid>\n      <prowlarrindexer id=\"24\" type=\"private\">probemagnet8</prowlarrindexer>\n      <comments>http://127.0.7.8:18100/site/probemagnet8/api/details.php?id=1</comments>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/24/download?apikey={APIKEY}&amp;link=Z0YrVDVKY0FtQmUrQVQzZ2Q2NzYydW1LWFRtcGVBTjcycVkzWlJLMFQ3NlRuT3NaT0Q1V1I5UzJORW5HVThQcQ&amp;file=Magnet+probe+1</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/24/download?apikey={APIKEY}&amp;link=Z0YrVDVKY0FtQmUrQVQzZ2Q2NzYydW1LWFRtcGVBTjcycVkzWlJLMFQ3NlRuT3NaT0Q1V1I5UzJORW5HVThQcQ&amp;file=Magnet+probe+1\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"3\" />\n      <torznab:attr name=\"infohash\" value=\"abc\" />\n    </item>\n  </channel>\n</rss>",
   "case": "rss",
   "definition": "dredgrprobemagnet",
   "headers": [
@@ -20,9 +20,9 @@
       "Kestrel"
     ]
   ],
-  "indexer_id": 23,
+  "indexer_id": 24,
   "prowlarr": "2.7.0.5723",
-  "query": "/23/api?t=search&extended=1&apikey={APIKEY}",
+  "query": "/24/api?t=search&extended=1&apikey={APIKEY}",
   "site": "probemagnet8",
   "status": 200
 }

@@ -1,7 +1,7 @@
 //! Applying an import's [`Plan`] to the store (IM-b2, D-192): everything in one transaction, or
 //! nothing.
 //!
-//! - Only into a store without indexers, apps, tags, profiles or proxies of its own (the default
+//! - Only into a store without indexers, apps, tags, profiles, proxies or webhooks of its own (the default
 //!   profile aside, which Prowlarr's profile 1 replaces): an import makes dredgr what Prowlarr
 //!   was, and Prowlarr's ids (which the apps' feed URLs and entries hold, and which choose the
 //!   proxy that carries an indexer) cannot share a store with others. A store holding any is refused with what it holds; nothing is deleted.
@@ -50,6 +50,7 @@ pub fn held(conn: &Connection) -> rusqlite::Result<Option<String>> {
         ("tags", "SELECT id, label FROM tag ORDER BY id"),
         ("sync profiles", "SELECT id, name FROM sync_profile WHERE id <> 1 ORDER BY id"),
         ("proxies", "SELECT id, name FROM proxy ORDER BY id"),
+        ("webhooks", "SELECT id, name FROM webhook ORDER BY id"),
     ] {
         let found = names(sql)?;
         if !found.is_empty() {
@@ -60,8 +61,8 @@ pub fn held(conn: &Connection) -> rusqlite::Result<Option<String>> {
 }
 
 /// Write `plan` into the store, in one transaction; `now` (unix seconds) bounds the uses kept.
-/// Refused, with nothing written, when the store already holds indexers, apps, tags, profiles or
-/// proxies of its own, or when a row is refused.
+/// Refused, with nothing written, when the store already holds indexers, apps, tags, profiles,
+/// proxies or webhooks of its own, or when a row is refused.
 pub fn apply(conn: &mut Connection, plan: &Plan, now: i64) -> Result<(), Refused> {
     let sqlite = |what: &str, e: &dyn std::fmt::Display| Refused::Store(format!("{what}: {e}"));
     let tx = conn.transaction().map_err(|e| sqlite("opening a transaction", &e))?;
@@ -76,6 +77,9 @@ pub fn apply(conn: &mut Connection, plan: &Plan, now: i64) -> Result<(), Refused
     }
     for p in &plan.proxies {
         crate::store::proxies::import(&tx, p).map_err(|e| sqlite(&format!("proxy {} ({})", p.id, p.name), &e))?;
+    }
+    for w in &plan.webhooks {
+        crate::store::webhooks::import(&tx, w).map_err(|e| sqlite(&format!("webhook {} ({})", w.id, w.name), &e))?;
     }
     for ix in &plan.indexers {
         crate::store::indexers::import(&tx, ix).map_err(|e| sqlite(&format!("indexer {} ({})", ix.id, ix.name), &e))?;
@@ -122,7 +126,7 @@ pub fn file_wins(plan: &Plan, given: &[(Name, String, crate::settings::Source)],
 pub fn report(plan: &Plan, notes: &[Note]) -> String {
     let entries: usize = plan.entries.iter().map(|(_, e)| e.len()).sum();
     let mut out = format!(
-        "Imported: {} indexer(s), {} app(s) with {entries} indexer entr{} in them, {} tag(s), {} sync profile(s), {} prox{} (a FlareSolverr counts as one), {} query and grab use(s) of the last day, {} login session(s), {} setting(s){}.\n",
+        "Imported: {} indexer(s), {} app(s) with {entries} indexer entr{} in them, {} tag(s), {} sync profile(s), {} prox{} (a FlareSolverr counts as one), {} webhook(s), {} query and grab use(s) of the last day, {} login session(s), {} setting(s){}.\n",
         plan.indexers.len(),
         plan.apps.len(),
         if entries == 1 { "y" } else { "ies" },
@@ -130,6 +134,7 @@ pub fn report(plan: &Plan, notes: &[Note]) -> String {
         plan.profiles.len(),
         plan.proxies.len(),
         if plan.proxies.len() == 1 { "y" } else { "ies" },
+        plan.webhooks.len(),
         plan.uses.len(),
         plan.sessions.len(),
         plan.settings.len(),
@@ -305,6 +310,10 @@ mod tests {
         crate::proxy::Configured { id, name: name.into(), via, tags, indexers: Vec::new(), source: Source::Api }
     }
 
+    fn hook(id: u32, name: &str) -> crate::store::webhooks::Webhook {
+        crate::store::webhooks::Webhook { id, name: name.into(), url: "http://ntfy.lan/dredgr".into(), put: true, username: "hu".into(), password: "hooksecret".into(), on_health_issue: true, include_health_warnings: true, on_health_restored: false, on_grab: true, tags: Vec::new() }
+    }
+
     fn plan() -> Plan {
         Plan {
             api_key: Some("prowlarrkey".into()),
@@ -318,6 +327,7 @@ mod tests {
             entries: vec![(5, vec![Entry { entry: 40, indexer: 2, key: key_digest("prowlarrkey") }])],
             uses: vec![(2, Use::Query, 99_000), (9, Use::Grab, 99_500)],
             sessions: vec![(11, vec![("uid".into(), "7".into()), ("pass".into(), "secretpass".into())])],
+            webhooks: vec![hook(4, "Ntfy")],
             notes: Vec::new(),
         }
     }
@@ -330,13 +340,14 @@ mod tests {
         let rt = rt();
         let q = p.clone();
         rt.block_on(store.call(move |c| Ok(apply(c, &q, 100_000)))).expect("call").expect("applied");
-        let (indexers, tags, profiles, apps, entries, uses, settings, key, later, proxies) = rt
+        let (indexers, tags, profiles, apps, entries, uses, settings, key, later, (proxies, webhooks)) = rt
             .block_on(store.call(|c| {
                 let later = crate::store::indexers::insert(c, &torznab(0, "c", vec![], 1)).map_err(|e| rusqlite::Error::ToSqlConversionFailure(e.to_string().into()))?;
                 let later_tag = crate::store::tags::add(c, "anime")?.id;
                 let later_app = crate::store::apps::add_app(c, &app(0, "Other", vec![])).map_err(|e| rusqlite::Error::ToSqlConversionFailure(e.to_string().into()))?.id;
                 let later_profile = crate::store::apps::add_profile(c, &profile(0, "More")).map_err(|e| rusqlite::Error::ToSqlConversionFailure(e.to_string().into()))?.id;
                 let later_proxy = crate::store::proxies::add(c, &http_proxy(0, "Q", vec![])).map_err(|e| rusqlite::Error::ToSqlConversionFailure(e.to_string().into()))?.id;
+                let later_hook = crate::store::webhooks::save(c, &hook(0, "Other"), false).map_err(|e| rusqlite::Error::ToSqlConversionFailure(e.to_string().into()))?.map_or(0, |w| w.id);
                 Ok((
                     crate::store::indexers::load(c)?,
                     crate::store::tags::list(c)?,
@@ -346,15 +357,16 @@ mod tests {
                     crate::store::uses::load(c, 100_000)?,
                     crate::store::settings::load(c)?,
                     (crate::store::settings::api_key(c)?, crate::store::settings::prowlarr_link_key(c)?),
-                    (later, later_tag, later_app, later_profile, later_proxy),
-                    crate::store::proxies::load(c)?,
+                    (later, later_tag, later_app, later_profile, later_proxy, later_hook),
+                    (crate::store::proxies::load(c)?, crate::store::webhooks::all(c)?),
                 ))
             }))
             .expect("read back");
         // Every row with Prowlarr's id; what is added afterwards gets an id past them.
         assert_eq!(indexers[..2], p.indexers[..]);
-        assert_eq!(later, (10, 8, 6, 5, 7));
+        assert_eq!(later, (10, 8, 6, 5, 7, 5));
         assert_eq!(proxies[..1], p.proxies[..]);
+        assert_eq!(webhooks[..1], p.webhooks[..], "with its password and every flag (D-293)");
         assert_eq!(tags.iter().map(|t| (t.id, t.label.as_str(), t.indexers.clone(), t.apps.clone())).take(2).collect::<Vec<_>>(), [(3, "tv", vec![2], vec![]), (7, "movies", vec![], vec![5])]);
         // Profile 1 replaced the default; the indexers hold theirs.
         assert_eq!(profiles.iter().map(|p| (p.id, p.name.as_str(), p.profile, p.indexers.clone())).take(2).collect::<Vec<_>>(), [(1, "Standard", plan().profiles[0].profile, vec![9, 10]), (4, "Interactive", plan().profiles[1].profile, vec![2])]);
@@ -368,7 +380,7 @@ mod tests {
         let q = p.clone();
         let again = rt.block_on(store.call(move |c| Ok(apply(c, &q, 100_000)))).expect("call");
         let Err(Refused::NotEmpty(held)) = again else { panic!("{again:?}") };
-        assert!(held.starts_with("indexers 2 (a), 9 (b), 10 (c); apps 5 (Sonarr), 6 (Other); tags 3 (tv), 7 (movies), 8 (anime); sync profiles 4 (Interactive), 5 (More); proxies 6 (P), 7 (Q)"), "{held}");
+        assert!(held.starts_with("indexers 2 (a), 9 (b), 10 (c); apps 5 (Sonarr), 6 (Other); tags 3 (tv), 7 (movies), 8 (anime); sync profiles 4 (Interactive), 5 (More); proxies 6 (P), 7 (Q); webhooks 4 (Ntfy), 5 (Other)"), "{held}");
         rt.block_on(store.close());
         let _ = std::fs::remove_dir_all(&d);
     }
@@ -438,9 +450,9 @@ mod tests {
         assert!(file_wins(&p, &[], Some(("prowlarrkey", Given::File))).is_empty());
         assert!(file_wins(&p, &given[1..2], None).iter().all(|n| n.subject != "API key"));
         let text = report(&p, &notes);
-        assert!(text.starts_with("Imported: 2 indexer(s), 1 app(s) with 1 indexer entry in them, 2 tag(s), 2 sync profile(s), 1 proxy (a FlareSolverr counts as one), 2 query and grab use(s) of the last day, 1 login session(s), 3 setting(s) and Prowlarr's API key and download-link key.\n  listen = 0.0.0.0:9797 (from dredgr's next start)\n  certificateValidation = disabled\n  globalProxy = {\"kind\":\"socks5\",\"host\":\"10.0.0.9\",\"port\":1080,\"username\":\"gu\",\"password\":\"********\",\"bypass\":[\"*.lan\"],\"bypass_local\":true}\nImported with a difference:\n  setting listen: "), "{text}");
+        assert!(text.starts_with("Imported: 2 indexer(s), 1 app(s) with 1 indexer entry in them, 2 tag(s), 2 sync profile(s), 1 proxy (a FlareSolverr counts as one), 1 webhook(s), 2 query and grab use(s) of the last day, 1 login session(s), 3 setting(s) and Prowlarr's API key and download-link key.\n  listen = 0.0.0.0:9797 (from dredgr's next start)\n  certificateValidation = disabled\n  globalProxy = {\"kind\":\"socks5\",\"host\":\"10.0.0.9\",\"port\":1080,\"username\":\"gu\",\"password\":\"********\",\"bypass\":[\"*.lan\"],\"bypass_local\":true}\nImported with a difference:\n  setting listen: "), "{text}");
         // No password or key in the report.
-        for secret in ["prowlarrkey", "0123456789abcdef0123456789abcdef", "globalsecret", "filesecret", "proxysecret", "secretpass"] {
+        for secret in ["prowlarrkey", "0123456789abcdef0123456789abcdef", "globalsecret", "filesecret", "proxysecret", "secretpass", "hooksecret"] {
             assert!(!text.contains(secret), "{secret} in {text}");
         }
     }

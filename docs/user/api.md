@@ -73,6 +73,13 @@ Every path below is under `/dredgr/v1`, after the URL base when one is set (with
   - [`GET /stats`](#get-stats): The history summed by indexer and by app.
 - [Import](#routes-import)
   - [`POST /import`](#post-import): Make dredgr what a Prowlarr backup holds.
+- [Webhooks](#routes-webhooks)
+  - [`GET /webhooks`](#get-webhooks): The webhooks dredgr sends its health events to.
+  - [`POST /webhooks`](#post-webhooks): Add a webhook.
+  - [`GET /webhooks/{id}`](#get-webhooksid): One webhook.
+  - [`PUT /webhooks/{id}`](#put-webhooksid): Change a webhook.
+  - [`DELETE /webhooks/{id}`](#delete-webhooksid): Delete a webhook.
+  - [`POST /webhooks/{id}/test`](#post-webhooksidtest): Test a webhook now.
 - [Types](#types)
 
 ## Routes: system
@@ -1038,6 +1045,123 @@ Answers:
 - `503`: dredgr's store has stopped: nothing can be changed ([Problem](#problem) as `application/problem+json`)
 - other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
 
+## Routes: webhooks
+
+### GET /webhooks
+
+**The webhooks dredgr sends its health events to.**
+
+Every webhook, by id. Their passwords are never shown.
+
+Answers:
+
+- `200`: Success (array of [Webhook](#webhook) as `application/json`)
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `503`: dredgr's store has stopped ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
+### POST /webhooks
+
+**Add a webhook.**
+
+Saves a new webhook; its id is given by dredgr and never given again. It is sent a `Test` event first and not saved when that fails (no answer of 2xx; the detail says why), unless `forceSave` is true. When no other webhook wanted health events, the issues standing are sent to it at the next look (every 15 seconds, after the first 15 minutes of a start).
+
+Parameters:
+
+- `forceSave` (query, boolean): Save the webhook even when its test fails. Left out: false.
+
+Body (`application/json`): [WebhookInput](#webhookinput)
+
+Answers:
+
+- `201`: Created ([Webhook](#webhook) as `application/json`)
+- `400`: The body is not a webhook, a value is not one it takes, or its test failed; the detail names it ([Problem](#problem) as `application/problem+json`)
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `409`: Another webhook has this name ([Problem](#problem) as `application/problem+json`)
+- `413`: The body is too large ([Problem](#problem) as `application/problem+json`)
+- `415`: The body is not sent as JSON ([Problem](#problem) as `application/problem+json`)
+- `503`: dredgr's store has stopped: nothing can be changed ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
+### GET /webhooks/{id}
+
+**One webhook.**
+
+The webhook `id`. Its password is never shown.
+
+Parameters:
+
+- `id` (path, integer, required): The webhook's id.
+
+Answers:
+
+- `200`: Success ([Webhook](#webhook) as `application/json`)
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `404`: No webhook has this id ([Problem](#problem) as `application/problem+json`)
+- `503`: dredgr's store has stopped ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
+### PUT /webhooks/{id}
+
+**Change a webhook.**
+
+Saves the webhook as the body gives it: values left out take their default, except the password, which is kept unless given. It is sent a `Test` event first and not saved when that fails, unless `forceSave` is true.
+
+Parameters:
+
+- `id` (path, integer, required): The webhook's id.
+- `forceSave` (query, boolean): Save the webhook even when its test fails. Left out: false.
+
+Body (`application/json`): [WebhookInput](#webhookinput)
+
+Answers:
+
+- `200`: Success ([Webhook](#webhook) as `application/json`)
+- `400`: The body is not a webhook, a value is not one it takes, or its test failed; the detail names it ([Problem](#problem) as `application/problem+json`)
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `404`: No webhook has this id ([Problem](#problem) as `application/problem+json`)
+- `409`: Another webhook has this name ([Problem](#problem) as `application/problem+json`)
+- `413`: The body is too large ([Problem](#problem) as `application/problem+json`)
+- `415`: The body is not sent as JSON ([Problem](#problem) as `application/problem+json`)
+- `503`: dredgr's store has stopped: nothing can be changed ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
+### DELETE /webhooks/{id}
+
+**Delete a webhook.**
+
+Forgets the webhook; its id is never given again.
+
+Parameters:
+
+- `id` (path, integer, required): The webhook's id.
+
+Answers:
+
+- `204`: Done; nothing to send.
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `404`: No webhook has this id ([Problem](#problem) as `application/problem+json`)
+- `503`: dredgr's store has stopped: nothing can be changed ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
+### POST /webhooks/{id}/test
+
+**Test a webhook now.**
+
+Sends the webhook a `Test` event (`{"applicationUrl": "", "eventType": "Test", "instanceName": "dredgr"}`), as Prowlarr's test does; the answer says whether the receiver took it, also when it did not (200 all the same).
+
+Parameters:
+
+- `id` (path, integer, required): The webhook's id.
+
+Answers:
+
+- `200`: Success ([WebhookTest](#webhooktest) as `application/json`)
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `404`: No webhook has this id ([Problem](#problem) as `application/problem+json`)
+- `503`: dredgr's store has stopped ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
 ## Types
 
 ### App
@@ -1196,7 +1320,7 @@ A setting a definition asks for.
 - `options` (array of [SettingOption](#settingoption), always present): For a select or a multi-select: the values it takes, in the definition's order.
 - `required` (boolean, always present): Whether an indexer is refused without a value for it (a native tracker's credentials; a definition's settings never are).
 - `secret` (boolean, always present): Whether its value is a secret: written, and never shown again (for a definition, every type but checkbox, select and multi-select; for a native tracker, passwords and keys).
-- `type` (string, always present): The definition's type for it: `text`, `password`, `checkbox`, `select`, `multi-select`; `info` and its variants (`info_cookie`, `info_flaresolverr`, `info_useragent`, `info_category_8000`) are text to show the user and take no value.
+- `type` (string, always present): The definition's type for it: `text`, `password`, `checkbox`, `select`, `multi-select`, `number` (a decimal number as text); `info` and its variants (`info_cookie`, `info_flaresolverr`, `info_useragent`, `info_category_8000`) are text to show the user and take no value.
 
 ### Event
 
@@ -1273,12 +1397,15 @@ Which check found the issue.
 - `indexersFailingLong`: Indexers failing for 6 hours or more: their last request to the site failed, and none has worked since. Indexers switched off are left out (their back-off is kept, and still holds when they are switched on again).
 - `indexersFailing`: Indexers failing: their last request to the site failed, and none has worked since. While one is in back-off, its searches are answered at once with the back-off notice the apps understand; its `status` says why it failed.
 - `proxiesFailing`: Proxies failing (PX-a3b, D-219): the last connection dredgr made through each failed at the proxy (no connection to it, no answer in time, credentials refused, an answer that is not its protocol), and none has worked through it since. The global proxy is named too. A site a working proxy cannot reach is that indexer's failure, not the proxy's. Seen on the connections the indexers and apps make anyway, never tested for the check; nothing is known of a proxy after a start until dredgr uses it. A FlareSolverr (PX-b3, D-224): its last call or test found it failing (not asked, no answer in its own time, an answer that is not FlareSolverr's, or an error to its test), and it has not answered as FlareSolverr since; a challenge it answered it cannot pass is that indexer's failure.
+- `indexersVipExpired`: Indexers whose VIP (`vipExpiration`) has expired: the day it expires is today or before, in dredgr's host's zone (Prowlarr's rule, D-291). Searches may find less, or the site may limit the account. Indexers switched off are left out.
+- `indexersVipExpiring`: Indexers whose VIP expires within a week: the day it expires is one of the next 7.
 - `indexersLeavingRowsOut`: Indexers whose last search that worked left out rows of the site's answer that could not be read (a field that is not optional found nothing, a value that cannot be read), answering the rest; a page none of whose rows can be read fails the search instead. Often the definition (for a native tracker, dredgr's reader of the site's answer) no longer fits part of the site; dredgr's log names the row and why. Cleared by a search that reads every row; not kept across starts.
 - `appsFailingLong`: Apps failing for 6 hours or more: their last sync or test failed, and none has worked since.
 - `appsFailing`: Apps failing: their last sync or test failed, and none has worked since. While one is in back-off, the automatic syncs leave it alone; its `status` says why it failed.
+- `webhooksFailing`: Webhooks failing (D-294): the last sending of an event or test to each failed (no connection, no answer in time, an answer other than 2xx), and none has worked since; the events that failed are not sent again. An error when every webhook that wants events is failing. Not kept across starts.
 - `definitionsRefused`: Files in the definition folders that dredgr's loader refuses: not offered (`/definition-files` says why).
 
-Type: string, one of `storeStopped`, `indexerDefinitionUnusable`, `noIndexersEnabled`, `indexersFailingLong`, `indexersFailing`, `proxiesFailing`, `indexersLeavingRowsOut`, `appsFailingLong`, `appsFailing`, `definitionsRefused`
+Type: string, one of `storeStopped`, `indexerDefinitionUnusable`, `noIndexersEnabled`, `indexersFailingLong`, `indexersFailing`, `proxiesFailing`, `indexersVipExpired`, `indexersVipExpiring`, `indexersLeavingRowsOut`, `appsFailingLong`, `appsFailing`, `webhooksFailing`, `definitionsRefused`
 
 ### HealthIssue
 
@@ -1291,6 +1418,7 @@ Something that keeps dredgr, an indexer or a definition from working.
 - `level` ([HealthLevel](#healthlevel), always present)
 - `message` (string, always present): What is wrong, in a sentence that names what it concerns.
 - `proxies` (array of integer, always present): The proxies it concerns, by id (`/proxies`; the global proxy has none); empty when it concerns none.
+- `webhooks` (array of integer, always present): The webhooks it concerns, by id (`/webhooks`); empty when it concerns none.
 
 ### HealthLevel
 
@@ -1369,6 +1497,7 @@ What an import brought into dredgr, and what it did not.
 - `syncProfiles` (integer, always present): How many sync profiles were imported (Prowlarr's profile 1 replaced dredgr's default).
 - `tags` (integer, always present): How many tags were imported.
 - `uses` (integer, always present): How many queries and grabs of the last day count against the indexers' limits.
+- `webhooks` (integer, always present): How many of Prowlarr's Webhook notifications were imported (`/webhooks` lists them, with Prowlarr's ids): they are sent dredgr's health events.
 
 ### ImportedSetting
 
@@ -1403,6 +1532,7 @@ An indexer: a site dredgr searches, with its settings. Its feed is `/{id}/api`.
 - `syncProfileId` (integer, always present): The sync profile that says which of the apps' searches it serves (`/syncprofiles`).
 - `tags` (array of integer, always present): The tags it holds, by id, ascending (`/tags`).
 - `torrent` ([TorrentOptions](#torrentoptions) or null, always present): For torrent indexers (`definition`, `torznab`): what the apps are told about its releases; null for `newznab`.
+- `vipExpiration` (string or null, always present): The day the user's VIP (or other paid) standing at the site expires, `YYYY-MM-DD` in dredgr's host's zone; null when not set. `/health/checks` warns in the 7 days before (`indexersVipExpiring`) and reports it expired from that day on (`indexersVipExpired`); searches are not changed by it.
 
 ### IndexerInput
 
@@ -1424,6 +1554,7 @@ An indexer as it should be: a new one, or every value of one to change (what is 
 - `syncProfileId` (integer or null): The sync profile that says which of the apps' searches it serves (`/syncprofiles`); left out for the default profile (1).
 - `tags` (array of integer or null): The tags it holds, by id (`/tags`); each must exist. Left out for none.
 - `torrent` ([TorrentOptionsInput](#torrentoptionsinput) or null): For torrent indexers (`definition`, `torznab`): what the apps are told about its releases; left out for none set. Null or left out for `newznab`.
+- `vipExpiration` (string or null): The day the user's VIP standing at the site expires, `YYYY-MM-DD`; left out or empty: none.
 
 ### IndexerKind
 
@@ -1900,13 +2031,14 @@ What runs, and since when.
 
 ### Tag
 
-A tag: a label that binds what holds it (an indexer, an app, a proxy). Its id is given by dredgr and never given again.
+A tag: a label that binds what holds it (an indexer, an app, a proxy, a webhook). Its id is given by dredgr and never given again.
 
 - `appIds` (array of integer, always present): The apps that hold it, by id (`/apps`): an app with tags gets only the indexers that share one of them.
 - `id` (integer, always present)
 - `indexerIds` (array of integer, always present): The indexers that hold it, by id.
 - `label` (string, always present): Letters a to z, digits and `-`, in lower case; no two tags have the same.
 - `proxyIds` (array of integer, always present): The proxies that hold it, by id (`/proxies`): an indexer sharing a tag with proxies reaches its site through the one of lowest id.
+- `webhookIds` (array of integer, always present): The webhooks that hold it, by id (`/webhooks`): a webhook with tags is sent only the grabs of indexers that share one of them.
 
 ### TagInput
 
@@ -1974,4 +2106,50 @@ How far a definition file is verified, on dredgr's coverage ladder; each level i
 - `prowlarrOnly`: A native tracker: its requests, logins, answers, errors and grabs equal Prowlarr's in a model of the site made from Prowlarr's own code for it; never checked against the site itself (no account), so both may misread it alike.
 
 Type: string, one of `L0`, `L1`, `L2`, `L3`, `prowlarrOnly`
+
+### Webhook
+
+Where dredgr sends its health and grab events: a JSON body in the shape of Prowlarr's Webhook notification, so a receiver made for Prowlarr's keeps working. `eventType` `Health` when a health check (`/health/checks`) starts finding an issue, `HealthRestored` when it stops (with the last issue it found), `Grab` after each grab through an indexer's download link (a failed one too), `Test` from a test; nothing while an issue stands, even when its message or level changes; no health event in the first 15 minutes after a start, then every issue standing. Each event is sent once; a failure is in dredgr's log, and the webhook is named by the health check `webhooksFailing` until a sending or test to it works.
+
+- `id` (integer, always present): The webhook's id, given by dredgr and never given again.
+- `includeHealthWarnings` (boolean, always present): Warnings too, not only errors (notices are never sent).
+- `method` ([WebhookMethod](#webhookmethod), always present)
+- `name` (string, always present)
+- `onGrab` (boolean, always present): Sent `Grab` events: the release's title as the app's link names it, the indexer's name, who grabbed it (`source`, from the request's `User-Agent`) and from where (`host`: the name the client's address resolves back to, else the address).
+- `onHealthIssue` (boolean, always present): Sent `Health` events: errors, and warnings when `includeHealthWarnings`.
+- `onHealthRestored` (boolean, always present): Sent `HealthRestored` events, under the same rule for their level.
+- `tags` (array of integer, always present): Its tags, by id (`/tags`): with any, only the grabs of indexers sharing one of them are sent; health events always are.
+- `url` (string, always present): Where it is sent, as it is (`http://` or `https://`).
+- `username` (string, always present): The user name of its Basic authentication; empty for none. The password is never shown.
+
+### WebhookInput
+
+A webhook as it should be: a new one, or every value of one to change (what is left out takes its default), except the password, which is kept unless given.
+
+- `includeHealthWarnings` (boolean or null): Left out: false (Prowlarr's).
+- `method` ([WebhookMethod](#webhookmethod) or null): Left out: `POST`.
+- `name` (string, always present): What to call it; no other webhook may have the same name (letter case aside).
+- `onGrab` (boolean or null): Left out: false (Prowlarr's).
+- `onHealthIssue` (boolean or null): Left out: true.
+- `onHealthRestored` (boolean or null): Left out: true.
+- `password` (string or null): Left out or null: the one the webhook has (none for a new one).
+- `tags` (array of integer or null): Left out: none.
+- `url` (string, always present): Where to send it: `http://` or `https://`, its path and query as the receiver wants them.
+- `username` (string or null): Basic authentication, sent when the user name or the password is not blank. Left out: none.
+
+### WebhookMethod
+
+The HTTP method a webhook is sent with.
+
+- `POST`
+- `PUT`
+
+Type: string, one of `POST`, `PUT`
+
+### WebhookTest
+
+What a test of a webhook found.
+
+- `ok` (boolean, always present): Whether the receiver took the test's event (an answer of 2xx).
+- `reason` (string or null, always present): Why not, when it did not; null when it did.
 

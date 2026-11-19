@@ -958,7 +958,11 @@ pub(crate) mod replay {
                 }
             }
             let clock = Clock { now: Timestamp(g["now"].as_i64().unwrap_or(recorded)), zone: &CentralEurope };
-            let outcome = ix.read(&query, &response(&dir, last), &req.url, &clock);
+            // The reader, then what the server does to its releases (`maxage`, D-302).
+            let outcome = ix.read(&query, &response(&dir, last), &req.url, &clock).map(|mut r| {
+                dredgr_server::indexer::after_search(&mut r, &query, clock.now);
+                r
+            });
             match (status, outcome) {
                 (200, Ok(releases)) => {
                     let theirs: Vec<Item> = g["items"].as_array().expect("items").iter().map(|i| i.as_object().expect("item").iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string())).collect()).collect();

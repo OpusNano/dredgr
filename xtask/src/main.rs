@@ -7,6 +7,7 @@ mod arr_flare;
 mod arr_limits;
 mod arr_grabfail;
 mod arr_captcha;
+mod arr_rss;
 mod arr_switch;
 mod arr_sync;
 mod arr_syncmore;
@@ -22,6 +23,9 @@ mod compare_arrversion;
 mod compare_sync;
 mod compare_syncmore;
 mod compare_tags;
+mod compare_vip;
+mod compare_webhook;
+mod compare_webhookgrab;
 mod compare_upstream;
 mod compare_legacy;
 mod compare_presets;
@@ -97,6 +101,7 @@ fn main() -> std::process::ExitCode {
                 Some("syncmore") => arr_syncmore::run(),
                 Some("adopt") => arr_adopt::run(),
                 Some("switch") => arr_switch::run(),
+                Some("rss") => arr_rss::run(),
                 Some("captcha") => arr_captcha::run(),
                 Some("limits") => arr_limits::run(),
                 Some("flare") => arr_flare::run(),
@@ -129,6 +134,9 @@ fn main() -> std::process::ExitCode {
                 Some("presets") => compare_presets::run(),
                 Some("legacy") => compare_legacy::run(),
                 Some("native") => compare_native::run(),
+                Some("vip") => compare_vip::run(),
+                Some("webhook") => compare_webhook::run(),
+                Some("webhookgrab") => compare_webhookgrab::run(),
                 _ => compare::run(),
             };
             if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }

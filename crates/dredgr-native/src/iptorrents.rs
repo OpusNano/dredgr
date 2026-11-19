@@ -490,8 +490,8 @@ pub(crate) fn time_ago(text: &str, clock: &Clock<'_>) -> Result<dredgr_engine::d
 /// An IPTorrents grab: the file at its link with the cookie, redirects followed (a magnet given
 /// as it is: `grab-magnet`). TorrentDay's too (observed `rows`, `grab-*`: the same).
 pub struct GrabRun<'a> {
-    /// The cookie setting, sent as [`cookie_header`] writes it.
-    cookie: &'a str,
+    /// The `Cookie` header sent.
+    cookie: std::borrow::Cow<'a, str>,
     url: String,
     hops: u32,
     state: State,
@@ -501,14 +501,19 @@ pub struct GrabRun<'a> {
 impl<'a> GrabRun<'a> {
     /// The file at `link`, fetched with the user's `cookie` setting.
     pub(crate) fn with_cookie(cookie: &'a str, link: &str) -> GrabRun<'a> {
-        GrabRun { cookie, url: link.to_string(), hops: 0, state: State::Ask, result: None }
+        GrabRun { cookie: cookie_header(cookie).into(), url: link.to_string(), hops: 0, state: State::Ask, result: None }
+    }
+
+    /// The file at `link`, fetched with `header` as the `Cookie` header (Torrent RSS Feed's).
+    pub(crate) fn with_header(header: &'a str, link: &str) -> GrabRun<'a> {
+        GrabRun { cookie: header.into(), url: link.to_string(), hops: 0, state: State::Ask, result: None }
     }
 
     pub fn step(&mut self) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers: vec![("Cookie".into(), cookie_header(self.cookie))], body: None })
+                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers: vec![("Cookie".into(), self.cookie.to_string())], body: None })
             }
             State::Done => Step::Done(match self.result.take() {
                 Some(Ok(g)) => Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None }),

@@ -310,6 +310,11 @@ impl Releases {
         self.items.retain(|v| keep(&text[v.title.start as usize..v.title.end as usize]));
     }
 
+    /// Keep only the releases published at `oldest` or later ([`crate::search::Query::oldest`]).
+    pub fn retain_since(&mut self, oldest: Timestamp) {
+        self.items.retain(|v| v.published.0 >= oldest.0);
+    }
+
     /// Keep only the first release of each guid (the site's own, else the download link, else
     /// the magnet, else the details link, as the feed writes it); releases with none of them are all kept. Their text
     /// stays in the buffer.

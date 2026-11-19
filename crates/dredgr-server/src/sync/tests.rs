@@ -338,3 +338,20 @@ fn caps_categories_are_the_mapped_standard_ones_with_their_parents() {
     let map = CategoryMap { mappings: vec![m("1", 5040, None), m("2", 2000, Some(100_002)), m("3", 5040, None), m("4", 3010, None)] };
     assert_eq!(caps_categories(&map), [2000, 3000, 3010, 5000, 5040]);
 }
+
+/// A Torrent RSS Feed lists every release in Other (8000) only (TR-c, D-301): an app whose sync
+/// categories lack 8000 (the apps' defaults) gets no entry for it, one that has it an entry with
+/// 8000 alone, as Prowlarr syncs it (`cargo xt arr rss`).
+#[test]
+fn a_torrent_rss_feed_goes_only_to_apps_that_sync_other() {
+    let feed = dredgr_native::Native::new("torrentrss", "http://feed.test/rss.php?passkey=k", &[]).expect("the feed");
+    let mut ix = indexer(1, &[]);
+    ix.categories = Some(caps_categories(&feed.caps().map));
+    assert_eq!(ix.categories.as_deref(), Some(&[8000][..]));
+    assert_eq!(plan(&sonarr(), std::slice::from_ref(&ix), &[], &schema(), &[]), Plan::default());
+    assert_eq!(plan(&radarr(), std::slice::from_ref(&ix), &[], &schema(), &[]), Plan::default());
+    let other = App { sync_categories: vec![5000, 5030, 5040, 8000], ..sonarr() };
+    let p = plan(&other, &[ix], &[], &schema(), &[]);
+    let [Op::Add { entry, .. }] = p.ops.as_slice() else { panic!("{:?}", p.ops) };
+    assert_eq!((value(entry, "categories"), value(entry, "animeCategories")), (json!([8000]), json!([])));
+}

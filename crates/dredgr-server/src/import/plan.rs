@@ -64,6 +64,8 @@ pub struct Plan {
     /// by indexer id: written bound to the indexer as imported, so its first search needs no
     /// login (none for a captcha site, whose login waits for the user).
     pub sessions: Vec<(u32, crate::store::sessions::Cookies)>,
+    /// Prowlarr's Webhook notifications with their ids, made by the API's checks (D-293).
+    pub webhooks: Vec<crate::store::webhooks::Webhook>,
     /// What is not imported, or imported changed, and why.
     pub notes: Vec<Note>,
 }
@@ -511,6 +513,66 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
         }
     }
 
+    // Notifications (D-293, D-296): Prowlarr's webhooks with their ids and tags, for the events
+    // dredgr sends (health issues and their end, grabs; the tags pick the indexers whose grabs
+    // a webhook is sent). Other kinds are reported.
+    let mut webhooks: Vec<crate::store::webhooks::Webhook> = Vec::new();
+    for n in &backup.notifications {
+        let subject = format!("notification {} ({})", n.id, n.name);
+        if n.implementation != "Webhook" {
+            note(subject, Outcome::NotImported, format!("a {} notification: dredgr sends its health and grab events to webhooks only (`/webhooks`)", n.implementation));
+            continue;
+        }
+        use crate::native::webhooks::{WebhookInput, WebhookMethod};
+        let text = |k: &str| n.settings.get(k).and_then(Value::as_str).map(str::to_string);
+        // Prowlarr's `WebhookMethod`: 1 POST (its default when left out), 2 PUT.
+        let method = match n.settings.get("method").filter(|v| !v.is_null()) {
+            None => WebhookMethod::Post,
+            Some(v) if v.as_i64() == Some(1) => WebhookMethod::Post,
+            Some(v) if v.as_i64() == Some(2) => WebhookMethod::Put,
+            Some(v) => {
+                note(subject, Outcome::NotImported, format!("method {v} is neither 1 (POST) nor 2 (PUT)"));
+                continue;
+            }
+        };
+        if webhooks.iter().any(|w| w.name.to_lowercase() == n.name.trim().to_lowercase()) {
+            note(subject, Outcome::NotImported, "another webhook has its name (letter case aside)".into());
+            continue;
+        }
+        let input = WebhookInput {
+            name: n.name.clone(),
+            url: text("url").unwrap_or_default(),
+            method: Some(method),
+            username: text("username"),
+            password: text("password"),
+            on_health_issue: Some(n.on_health_issue),
+            on_health_restored: Some(n.on_health_restored),
+            include_health_warnings: Some(n.include_health_warnings),
+            on_grab: Some(n.on_grab),
+            tags: Some(known_tags(&n.tags)),
+        };
+        match crate::native::webhooks::configure(input, None) {
+            Ok(mut w) => {
+                w.id = n.id;
+                if n.on_application_update {
+                    let idle = if w.on_health_issue || w.on_health_restored || w.on_grab { "" } else { "; it wants no other event, so it sends nothing until onHealthIssue, onHealthRestored or onGrab is set (`/webhooks`)" };
+                    note(subject.clone(), Outcome::Changed, format!("its application update events are not sent: dredgr does not update itself{idle}"));
+                }
+                // Without its tags a webhook would be sent every indexer's grabs.
+                if w.tags.len() < n.tags.len() {
+                    let all = if w.tags.is_empty() && w.on_grab { ": it is sent the grabs of every indexer" } else { "" };
+                    note(subject, Outcome::Changed, format!("it held a tag that is not imported{all}"));
+                }
+                webhooks.push(w);
+            }
+            Err(p) => note(subject, Outcome::NotImported, p.detail.trim_end_matches('.').to_string()),
+        }
+    }
+    // A Prowlarr whose table lacks the columns read (`import::read_db`) reads no row.
+    if let Some((_, rows)) = backup.tables.iter().find(|(t, rows)| t == "Notifications" && *rows > 0).filter(|_| backup.notifications.is_empty()) {
+        note("table Notifications".into(), Outcome::NotImported, format!("rows: {rows}; not read: its columns are not those of Prowlarr 2.7.0; add the webhooks through `/webhooks`"));
+    }
+
     // Prowlarr's tables with rows dredgr does not take.
     for (table, rows) in &backup.tables {
         match TABLES.iter().find(|(t, _, _)| t == table) {
@@ -523,6 +585,7 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
     out.api_key = api_key;
     out.prowlarr_link_key = prowlarr_link_key;
     out.proxies = proxies;
+    out.webhooks = webhooks;
     out.settings = settings;
     out.tags = tags;
     out.profiles = profiles;
@@ -675,6 +738,7 @@ fn indexer_input(ix: &super::Indexer, kind: IndexerKind, summary: Option<&Summar
         // Kept only where it differs from the kind's default (an API-made indexer leaves it
         // unset); a Usenet indexer cannot have it off (D-189).
         redirect: (ix.redirect != usenet && !usenet).then_some(ix.redirect),
+        vip_expiration: vip_expiration(s.get("vipExpiration"), changes),
     };
     match (summary, native) {
         (Some(def), _) => {
@@ -692,19 +756,33 @@ fn indexer_input(ix: &super::Indexer, kind: IndexerKind, summary: Option<&Summar
     input
 }
 
+/// Prowlarr's `vipExpiration` (Generic Newznab and Torznab), a text it stores as written and its
+/// checks read with .NET's lenient date parser (D-291, golden `vip/vip.json`): a date
+/// `YYYY-MM-DD`, spaces around it trimmed, is taken; anything else (a time of day, another
+/// order of day and month, words) is dropped and reported, to be set again as a date.
+pub(crate) fn vip_expiration(v: Option<&Value>, changes: &mut Vec<String>) -> Option<String> {
+    let text = v.and_then(Value::as_str).map(str::trim).filter(|t| !t.is_empty())?;
+    if crate::config::vip_day(text).is_some() {
+        return Some(text.to_string());
+    }
+    changes.push(format!("vipExpiration {text:?} is not a date written YYYY-MM-DD: dropped; set the day the VIP expires again"));
+    None
+}
+
 /// A native tracker's settings from Prowlarr's stored settings (NT-a3), which keeps them by the
 /// names its API's schema shows, the names dredgr's tracker takes
 /// (`compare_native::tests::native_settings_are_prowlarrs_fields`): text as written, a checkbox
 /// `true`/`false`, a multi-select's list of options joined by commas. What is null or missing is left out (a required one then refuses the indexer,
 /// named); what dredgr's tracker does not take is dropped and reported, except Prowlarr's own
-/// fields every indexer has (`baseUrl`, `baseSettings`, `torrentBaseSettings`), read elsewhere.
+/// fields every indexer has (`baseUrl`, `baseSettings`, `torrentBaseSettings`) and the VIP
+/// expiry, read elsewhere.
 fn native_settings(stored: &Value, spec: &dredgr_native::Spec, changes: &mut Vec<String>) -> Vec<SettingInput> {
     use dredgr_native::SettingKind;
     let mut out = Vec::new();
     let Some(stored) = stored.as_object() else { return out };
     for (name, v) in stored {
         let Some(setting) = spec.settings.iter().find(|s| s.name == name) else {
-            if !matches!(name.as_str(), "baseUrl" | "baseSettings" | "torrentBaseSettings") && !v.is_null() && v != "" {
+            if !matches!(name.as_str(), "baseUrl" | "baseSettings" | "torrentBaseSettings" | "vipExpiration") && !v.is_null() && v != "" {
                 changes.push(format!("setting {name:?}: dredgr's {} has no such setting: dropped", spec.name));
             }
             continue;
@@ -714,6 +792,8 @@ fn native_settings(stored: &Value, spec: &dredgr_native::Spec, changes: &mut Vec
             (SettingKind::Checkbox, Value::Bool(b)) => Some(b.to_string()),
             (SettingKind::Text | SettingKind::Password, Value::String(t)) => Some(t.clone()),
             (SettingKind::Text | SettingKind::Password, Value::Number(n)) => Some(n.to_string()),
+            // A number as Prowlarr stores it (Torrent RSS Feed's default size in MB).
+            (SettingKind::Number, Value::Number(n)) => Some(n.to_string()),
             // A multi-select's values as Prowlarr stores them, a list of numbers (HDBits'
             // codecs, observed `native/hdbits.json` `filters`): joined by commas, when each is
             // one of the options.
@@ -875,9 +955,9 @@ mod tests {
                 indexer(1, "Site", "Cardigann", json!({"definitionFile": "site", "extraFieldData": {"username": "me", "freeleech": true, "sort": 0, "order": 5, "info_x": "text", "gone": "x", "CAPTCHA": "ACC7Q"}, "baseSettings": {"limitsUnit": 1, "grabLimit": 3}})),
                 indexer(2, "Gone", "Cardigann", json!({"definitionFile": "nowhere"})),
                 indexer(3, "Native", "FileList", json!({})),
-                indexer(4, "Nzb", "Newznab", json!({"baseUrl": "https://nzb.example", "apiPath": "/api", "apiKey": "k", "additionalParameters": ""})),
+                indexer(4, "Nzb", "Newznab", json!({"baseUrl": "https://nzb.example", "apiPath": "/api", "apiKey": "k", "additionalParameters": "", "vipExpiration": "2027-02-28"})),
                 PIndexer { priority: 0, ..indexer(5, "Bad", "Torznab", json!({"baseUrl": "https://t.example"})) },
-                PIndexer { tags: vec![1, 2], app_profile_id: 9, ..indexer(6, "Feed", "Torznab", json!({"baseUrl": "https://feed.example", "apiKey": "", "torrentBaseSettings": {"seedRatio": 2.5, "seedTime": -3, "preferMagnetUrl": true}})) },
+                PIndexer { tags: vec![1, 2], app_profile_id: 9, ..indexer(6, "Feed", "Torznab", json!({"baseUrl": "https://feed.example", "apiKey": "", "vipExpiration": " 2027-02-28 ", "torrentBaseSettings": {"seedRatio": 2.5, "seedTime": -3, "preferMagnetUrl": true}})) },
             ],
             apps: vec![
                 PApp { id: 1, name: "Sonarr".into(), implementation: "Sonarr".into(), config_contract: String::new(), settings: json!({"prowlarrUrl": "http://dredgr:9797/", "baseUrl": "http://sonarr:8989", "apiKey": "sk", "syncCategories": [5000], "animeSyncCategories": [5070]}), sync_level: 2, tags: vec![] },
@@ -933,6 +1013,13 @@ mod tests {
         // Newznab: redirect is its default (on), no torrent options.
         let nzb = &p.indexers[1];
         assert_eq!((nzb.options.redirect, nzb.options.redirect_on(true), nzb.newznab.as_ref().map(|g| (g.api_key.as_deref(), g.additional_parameters.as_deref()))), (None, true, Some((Some("k"), None))));
+        // Its VIP's expiry taken (D-291), the Feed's with its spaces trimmed; a time of day is
+        // dropped and reported.
+        assert_eq!((nzb.options.vip_expiration.as_deref(), p.indexers[2].options.vip_expiration.as_deref()), (Some("2027-02-28"), Some("2027-02-28")));
+        let mut changes = Vec::new();
+        assert_eq!(vip_expiration(Some(&json!("2027-02-28T10:00:00Z")), &mut changes), None);
+        assert!(changes.len() == 1 && changes[0].starts_with("vipExpiration \"2027-02-28T10:00:00Z\" is not"), "{changes:?}");
+        assert_eq!((vip_expiration(Some(&json!("")), &mut changes), vip_expiration(Some(&Value::Null), &mut changes), changes.len()), (None, None, 1), "none is no change");
         // Tags and profiles not imported are left out; an unreadable seed time is reported.
         let feed = &p.indexers[2];
         assert_eq!((feed.tags.clone(), feed.sync_profile, feed.options.seed_ratio, feed.options.seed_time_minutes, feed.options.prefer_magnet_url), (vec![1], DEFAULT_PROFILE, Some(2.5), None, true));
@@ -952,6 +1039,60 @@ mod tests {
         // The last day of imported indexers, oldest first: not older than a day, not after now,
         // not a kind that counts nothing.
         assert_eq!(p.uses, [(1, Use::Query, 98_000), (1, Use::Grab, 99_000)]);
+    }
+
+    /// D-293, D-296: Prowlarr's Webhook notifications become webhooks with their ids, method,
+    /// credentials, health and grab flags and tags (`WebhookSettings`: `url`, `method` 1 POST or
+    /// 2 PUT, `username`, `password`); the events dredgr does not send and the tags not imported
+    /// are reported, other kinds not imported.
+    #[test]
+    fn webhooks_imported_with_their_ids() {
+        let n = |id: u32, name: &str, implementation: &str, settings: Value| crate::import::Notification {
+            id,
+            name: name.into(),
+            implementation: implementation.into(),
+            settings,
+            on_health_issue: true,
+            include_health_warnings: false,
+            on_health_restored: true,
+            on_grab: false,
+            on_application_update: false,
+            tags: Vec::new(),
+        };
+        let notifications = vec![
+            crate::import::Notification { include_health_warnings: true, on_health_restored: false, on_grab: true, tags: vec![1, 99], ..n(3, "Ntfy", "Webhook", json!({"url": " https://ntfy.lan/x?k=1 ", "method": 2, "username": "u", "password": "hooksecret"})) },
+            n(4, "Plain", "Webhook", json!({"url": "http://hooks.lan/h"})),
+            crate::import::Notification { on_health_issue: false, on_health_restored: false, on_application_update: true, ..n(5, "Updates", "Webhook", json!({"url": "http://hooks.lan/u", "method": 1})) },
+            n(6, "Chat", "Discord", json!({"webHookUrl": "https://discord.example/x"})),
+            n(7, "Odd", "Webhook", json!({"url": "http://hooks.lan/o", "method": 3})),
+            n(8, "ntfy", "Webhook", json!({"url": "http://hooks.lan/n"})),
+            n(9, "Creds", "Webhook", json!({"url": "http://me:pw@hooks.lan/c"})),
+            crate::import::Notification { on_grab: true, tags: vec![99], ..n(10, "Grabs", "Webhook", json!({"url": "http://hooks.lan/g"})) },
+        ];
+        let mut b = Backup { notifications, tags: vec![(1, "tv".into())], tables: vec![("Notifications".into(), 8)], ..Backup::default() };
+        let p = plan(&b, |_| None, 100_000);
+        let hook = |id: u32, name: &str, url: &str| crate::store::webhooks::Webhook { id, name: name.into(), url: url.into(), put: false, username: String::new(), password: String::new(), on_health_issue: true, include_health_warnings: false, on_health_restored: true, on_grab: false, tags: Vec::new() };
+        assert_eq!(
+            p.webhooks,
+            [
+                crate::store::webhooks::Webhook { put: true, username: "u".into(), password: "hooksecret".into(), include_health_warnings: true, on_health_restored: false, on_grab: true, tags: vec![1], ..hook(3, "Ntfy", "https://ntfy.lan/x?k=1") },
+                hook(4, "Plain", "http://hooks.lan/h"),
+                crate::store::webhooks::Webhook { on_health_issue: false, on_health_restored: false, ..hook(5, "Updates", "http://hooks.lan/u") },
+                crate::store::webhooks::Webhook { on_grab: true, ..hook(10, "Grabs", "http://hooks.lan/g") },
+            ]
+        );
+        assert_eq!(notes_of(&p, "notification 3 (Ntfy)"), [(Outcome::Changed, "it held a tag that is not imported")]);
+        assert!(notes_of(&p, "notification 4 (Plain)").is_empty());
+        assert_eq!(notes_of(&p, "notification 5 (Updates)"), [(Outcome::Changed, "its application update events are not sent: dredgr does not update itself; it wants no other event, so it sends nothing until onHealthIssue, onHealthRestored or onGrab is set (`/webhooks`)")]);
+        assert_eq!(notes_of(&p, "notification 10 (Grabs)"), [(Outcome::Changed, "it held a tag that is not imported: it is sent the grabs of every indexer")]);
+        assert_eq!(notes_of(&p, "notification 6 (Chat)"), [(Outcome::NotImported, "a Discord notification: dredgr sends its health and grab events to webhooks only (`/webhooks`)")]);
+        assert_eq!(notes_of(&p, "notification 7 (Odd)"), [(Outcome::NotImported, "method 3 is neither 1 (POST) nor 2 (PUT)")]);
+        assert_eq!(notes_of(&p, "notification 8 (ntfy)"), [(Outcome::NotImported, "another webhook has its name (letter case aside)")]);
+        assert!(notes_of(&p, "notification 9 (Creds)")[0].1.contains("give them as `username` and `password`"), "{:?}", p.notes);
+        assert!(notes_of(&p, "table Notifications").is_empty(), "every row read: {:?}", p.notes);
+        // A table whose columns were not read (another Prowlarr version) is reported whole.
+        b.notifications.clear();
+        assert_eq!(notes_of(&plan(&b, |_| None, 100_000), "table Notifications")[0].0, Outcome::NotImported);
     }
 
     /// D-270: an imported definition indexer's session is taken while Prowlarr did not count it
@@ -1018,7 +1159,7 @@ mod tests {
         let backup = Backup {
             indexers: vec![
                 indexer(1, "AvistaZ", "AvistaZ", json!({"username": "me", "password": "pw", "pid": "p1d", "freeleechOnly": true, "baseSettings": {"queryLimit": 100, "limitsUnit": 1}, "torrentBaseSettings": {"seedRatio": 1.5, "preferMagnetUrl": false}})),
-                indexer(2, "Mirror", "AvistaZ", json!({"baseUrl": "https://avistaz.example/", "username": "me", "password": "pw", "pid": "p1d", "freeleechOnly": null, "vipExpiration": "2027-01-01"})),
+                indexer(2, "Mirror", "AvistaZ", json!({"baseUrl": "https://avistaz.example/", "username": "me", "password": "pw", "pid": "p1d", "freeleechOnly": null, "vipExpiration": "2027-01-01", "ratioGuard": "on"})),
                 indexer(3, "NoPid", "AvistaZ", json!({"username": "me", "password": "pw", "pid": null})),
                 indexer(4, "Odd", "AvistaZ", json!({"username": "me", "password": "pw", "pid": "p1d", "freeleechOnly": "yes"})),
                 // As Prowlarr stores it (golden `native/animebytes.json`, `stored_settings`), a
@@ -1053,13 +1194,19 @@ mod tests {
                 indexer(15, "IPT3", "IPTorrents", json!({"cookie": "uid=1; pass=p", "userAgent": null, "searchSortBy": 0})),
                 // As Prowlarr stores it (golden `native/torrentday.json`, `stored_settings`).
                 indexer(16, "TD", "TorrentDay", json!({"baseUrl": "https://torrentday.cool/", "cookie": "uid=1; pass=p", "freeLeechOnly": true, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
+                // Torrent RSS Feed as Prowlarr stores it (golden `native/torrentrss.json`,
+                // `stored_settings`): the feed's full URL, its query kept, the default size a
+                // double; Prowlarr's showRSS preset; one without a URL refused.
+                indexer(19, "Feed", "TorrentRssIndexer", json!({"baseUrl": "https://feed.example/rss.php?passkey=pk&cat=5", "cookie": "uid=7; pass=p", "allowZeroSize": false, "defaultReleaseSize": 512.5, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"appMinimumSeeders": 2}})),
+                indexer(20, "showRSS", "TorrentRssIndexer", json!({"baseUrl": "https://showrss.info/other/all.rss", "cookie": null, "allowZeroSize": true, "defaultReleaseSize": 512})),
+                indexer(21, "NoUrl", "TorrentRssIndexer", json!({"baseUrl": "", "allowZeroSize": false})),
             ],
             apps: vec![PApp { id: 1, name: "Sonarr".into(), implementation: "Sonarr".into(), config_contract: String::new(), settings: json!({"baseUrl": "http://sonarr:8989", "apiKey": "sk", "syncCategories": [5000]}), sync_level: 2, tags: vec![] }],
             mappings: vec![Mapping { indexer_id: 1, app_id: 1, remote_indexer_id: 40, remote_indexer_name: None }],
             ..backup()
         };
         let p = plan(&backup, |_| None, 100_000);
-        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16]);
+        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 19, 20]);
         let az = &p.indexers[0];
         assert_eq!((az.native.as_deref(), az.base_url.as_str(), az.definition.as_deref()), (Some("avistaz"), "https://avistaz.to/", None));
         assert_eq!(az.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("pid".into(), "p1d".into()), ("freeleechOnly".into(), "true".into())]);
@@ -1068,7 +1215,10 @@ mod tests {
         assert_eq!(p.entries, [(1, vec![Entry { entry: 40, indexer: 1, key: key_digest("prowlarrkey") }])]);
         let mirror = &p.indexers[1];
         assert_eq!((mirror.base_url.as_str(), mirror.settings.len()), ("https://avistaz.example/", 3));
-        assert_eq!(notes_of(&p, "indexer 2 (Mirror)"), [(Outcome::Changed, "setting \"vipExpiration\": dredgr's AvistaZ has no such setting: dropped")]);
+        assert_eq!(notes_of(&p, "indexer 2 (Mirror)"), [(Outcome::Changed, "setting \"ratioGuard\": dredgr's AvistaZ has no such setting: dropped")]);
+        // A VIP's last day is every kind's option in dredgr (D-291), whichever kinds Prowlarr
+        // offers it on.
+        assert_eq!(mirror.options.vip_expiration.as_deref(), Some("2027-01-01"));
         let refused = notes_of(&p, "indexer 3 (NoPid)");
         assert!(refused.len() == 1 && refused[0].0 == Outcome::NotImported && refused[0].1.contains("pid"), "{refused:?}");
         assert_eq!(notes_of(&p, "indexer 4 (Odd)"), [(Outcome::Changed, "setting \"freeleechOnly\": \"yes\" is not what it takes: left unset")]);
@@ -1121,6 +1271,16 @@ mod tests {
         assert_eq!(fl.settings, [("username".to_string(), "me".to_string()), ("passkey".into(), "pk".into()), ("freeleechOnly".into(), "false".into())]);
         assert_eq!((fl.options.query_limit, fl.options.limits_unit), (Some(150), crate::config::LimitsUnit::Hour));
         assert!(notes_of(&p, "indexer 12 (FL)").is_empty(), "{:?}", p.notes);
+        let feed = p.indexers.iter().find(|i| i.id == 19).expect("taken");
+        assert_eq!((feed.native.as_deref(), feed.base_url.as_str()), (Some("torrentrss"), "https://feed.example/rss.php?passkey=pk&cat=5"));
+        assert_eq!(feed.settings, [("cookie".to_string(), "uid=7; pass=p".to_string()), ("allowZeroSize".into(), "false".into()), ("defaultReleaseSize".into(), "512.5".into())]);
+        assert_eq!(feed.options.minimum_seeders, Some(2));
+        assert!(notes_of(&p, "indexer 19 (Feed)").is_empty(), "{:?}", p.notes);
+        let show = p.indexers.iter().find(|i| i.id == 20).expect("taken");
+        assert_eq!((show.base_url.as_str(), show.settings.as_slice()), ("https://showrss.info/other/all.rss", &[("allowZeroSize".to_string(), "true".to_string()), ("defaultReleaseSize".into(), "512".into())][..]));
+        assert!(notes_of(&p, "indexer 20 (showRSS)").is_empty(), "{:?}", p.notes);
+        let refused = notes_of(&p, "indexer 21 (NoUrl)");
+        assert!(refused.len() == 1 && refused[0].0 == Outcome::NotImported && refused[0].1.contains("baseUrl"), "{refused:?}");
     }
 
     fn proxy(id: u32, name: &str, implementation: &str, settings: Value, tags: Vec<u32>) -> super::super::Proxy {

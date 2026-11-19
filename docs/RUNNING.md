@@ -52,7 +52,8 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   `tools/fan.py` defaults to `.scratch/fan`; a temporary folder for a tool:
   `TMPDIR=$PWD/.scratch/tmp`. What a later step needs (soak, G3 records, saved baselines) goes in
   `.rig/`.
-- `tools/check.sh` (the loop's checks) runs with `TMPDIR=.scratch/tmp`; `tools/loop.sh` after each step (and when it
+- `tools/check.sh` (the loop's checks) runs with `TMPDIR=.scratch/tmp` and the tests at a 1,024
+  open-file soft limit (D-300; reproduce with `ulimit -Sn 1024`); `tools/loop.sh` after each step (and when it
   stops) empties `.scratch/`, runs `git worktree prune`, and removes from the top level of `/tmp`
   what the step left: entries owned by the user, absent when the step started (inode not in
   `.loop/tmp-before`) and changed since (ctime newer than `.loop/step-start`), except `tmux-*`,
@@ -177,6 +178,12 @@ cargo xt arr switch          # the switch, FEATURES' test (IM-c, AC-b3a): Prowla
                              # the links the apps held from Prowlarr asked (~6 min; D-196, D-268;
                              # DREDGR_BIN=$PWD/target/debug/dredgr; `sqlite3`; record in
                              # .rig/run/arr-switch.json)
+cargo xt arr rss             # a Torrent RSS Feed across the switch (TR-c): Prowlarr syncs it to real
+                             # Sonarr 4 (with 8000) and not Radarr 6; Sonarr's test, RSS grab and
+                             # search; backup, `dredgr import`, dredgr on its address; the same through
+                             # dredgr compared, its first sync writing nothing, a deleted entry added
+                             # again as Prowlarr's (~1.5 min; D-301; DREDGR_BIN=$PWD/target/debug/dredgr;
+                             # `sqlite3`; record in .rig/run/arr-rss.json)
 cargo xt arr captcha         # the captcha site across the switch (AC-b3b, AC-b3c): Prowlarr with a
                              # captcha login (answered at add, then in the edit form) serves Sonarr 4
                              # and Radarr 6; backup, `dredgr import` (its session taken); the apps'
@@ -204,6 +211,18 @@ cargo xt compare          # dredgr's engine and feed writer against Prowlarr on 
                              # case); COMPARE_ENC_FIT=1: the encoding probe's `fit` mode (D-122)
 cargo xt compare tags     # Prowlarr's tag API (/api/v1/tag, tags on an indexer), ~1 min (D-172);
                              # rewrites verify/golden/.../tags/tags.json, replayed by `cargo test`
+cargo xt compare vip      # Prowlarr's VIP expiry: values taken, health checks at clock points
+                             # (~4 min, stepped clock, D-291); rewrites verify/golden/.../vip/vip.json,
+                             # replayed by `cargo test` (native::tests::vip_checks_as_prowlarr)
+cargo xt compare webhook  # Prowlarr's Webhook notification: test, health events and their end to
+                             # three receivers (~6 min, stepped clock, its services through a global
+                             # proxy to the mock, D-292); rewrites verify/golden/.../webhook/webhook.json,
+                             # replayed by `cargo test` (webhook::tests::prowlarr_events_replayed)
+cargo xt compare webhookgrab  # Prowlarr's Webhook `Grab` events: grabs through its download link
+                             # (file, failure, magnet, redirect indexer, Cardigann, its own UI) to five
+                             # receivers (tags, PUT, health-only, one answering 500), ~1.5 min (D-296);
+                             # rewrites verify/golden/.../webhook/grab.json, replayed by `cargo test`
+                             # (webhook::tests::prowlarr_grabs_replayed)
 cargo xt compare sync     # Prowlarr's app sync into real Sonarr and Radarr, 24 steps, every
                              # request it sends them recorded through a logging proxy (~2.2 min,
                              # D-174); rewrites verify/golden/.../sync/sync.json
@@ -321,7 +340,7 @@ cargo xt compare native [<tracker>...] # Prowlarr's native trackers (NT-a1, D-23
                              # a mock model and case table (xtask/src/compare_native/<tracker>.rs),
                              # each group on its own host and indexer, all groups at once (avistaz:
                              # 44 groups, ~80 s; cinemaz, privatehd, exoticaz: 36, ~80 s, D-239; animez: 31, ~80 s, D-240;
-                             # ptp: 61, ~35 s, D-241; btn: 76, ~41 s, D-243; hdbits: 101, ~15 s, D-244; beyondhd: 125, ~16 s, D-245; filelist: 122, ~17 s, D-246; iptorrents: 130, ~20 s, D-247; torrentday: 121, ~17 s, D-248; animebytes: 141, ~30 s, D-249; all at once 988 groups); to verify/golden/.../native/<tracker>.json and
+                             # ptp: 61, ~35 s, D-241; btn: 76, ~41 s, D-243; hdbits: 101, ~15 s, D-244; beyondhd: 125, ~16 s, D-245; filelist: 122, ~17 s, D-246; iptorrents: 130, ~20 s, D-247; torrentday: 121, ~17 s, D-248; animebytes: 141, ~30 s, D-249; torrentrss: 55, ~15 s, D-297, recorded only until TR-b; all at once 988 groups); to verify/golden/.../native/<tracker>.json and
                              # native/<tracker>/; a tracker whose digest is unchanged is skipped
                              # (NATIVE_FRESH=1 records it anyway; never two runs at once: a second
                              # empties the first's body folder); rule and replay through dredgr in

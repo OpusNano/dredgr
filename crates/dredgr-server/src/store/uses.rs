@@ -151,10 +151,7 @@ mod tests {
                     }
                     write(c, &uses, end)?;
                     if (end - start) % (12 * 3600) == 0 || end - start == 8 * 3600 {
-                        let (mut cur, mut high) = (0, 0);
-                        // SAFETY: the handle is this open connection's; the call only reads a counter.
-                        let rc = unsafe { rusqlite::ffi::sqlite3_db_status(c.handle(), rusqlite::ffi::SQLITE_DBSTATUS_CACHE_USED, &mut cur, &mut high, 0) };
-                        assert_eq!(rc, 0, "sqlite3_db_status");
+                        let cur = crate::store::cache_bytes(c);
                         let rows: i64 = c.query_row("SELECT count(*) FROM indexer_use", [], |r| r.get(0))?;
                         let pages: i64 = c.query_row("PRAGMA page_count", [], |r| r.get(0))?;
                         let held: usize = lists.values().map(|u| (u.queries.capacity() + u.grabs.capacity()) * 8).sum();

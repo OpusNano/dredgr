@@ -95,7 +95,7 @@ api_object! {
         /// The name an indexer's settings use for it.
         pub name: String,
         /// The definition's type for it: `text`, `password`, `checkbox`, `select`,
-        /// `multi-select`; `info` and its variants (`info_cookie`, `info_flaresolverr`,
+        /// `multi-select`, `number` (a decimal number as text); `info` and its variants (`info_cookie`, `info_flaresolverr`,
         /// `info_useragent`, `info_category_8000`) are text to show the user and take no value.
         pub r#type: String,
         /// What to call it.
@@ -341,6 +341,11 @@ api_object! {
         /// Whether the indexer's kind honours `redirect`: true for `torznab` and `newznab`, false
         /// for `definition` (its grabs go through dredgr), as in Prowlarr.
         pub supports_redirect: bool,
+        /// The day the user's VIP (or other paid) standing at the site expires, `YYYY-MM-DD` in
+        /// dredgr's host's zone; null when not set. `/health/checks` warns in the 7 days before
+        /// (`indexersVipExpiring`) and reports it expired from that day on
+        /// (`indexersVipExpired`); searches are not changed by it.
+        pub vip_expiration: Option<String>,
         pub source: IndexerSource,
         pub status: IndexerStatus,
     }
@@ -459,6 +464,7 @@ fn native_definition(spec: &dredgr_native::Spec) -> Definition {
                     SettingKind::Checkbox => "checkbox",
                     SettingKind::MultiSelect(_) => "multi-select",
                     SettingKind::Select(_) => "select",
+                    SettingKind::Number => "number",
                 }
                 .into(),
                 label: Some(d.label.into()),
@@ -673,6 +679,7 @@ fn indexer_of(ix: &crate::indexer::Indexer, summary: Option<&Summary>) -> Indexe
         limits_unit: c.options.limits_unit.into(),
         redirect: c.options.redirect_on(ix.is_usenet()),
         supports_redirect: ix.supports_redirect(),
+        vip_expiration: c.options.vip_expiration.clone(),
         source: match c.source {
             crate::config::Source::File => IndexerSource::File,
             crate::config::Source::Api => IndexerSource::Api,
@@ -698,7 +705,12 @@ async fn shown(call: &Call, indexers: Vec<Arc<crate::indexer::Indexer>>) -> Resu
 
 /// Every indexer as the configuration stands now, by id.
 pub(super) fn by_id(call: &Call) -> Vec<Arc<crate::indexer::Indexer>> {
-    call.state.config.with(|c| {
+    indexers_by_id(&call.state)
+}
+
+/// [`by_id`] from the state alone.
+pub(super) fn indexers_by_id(state: &crate::api::State) -> Vec<Arc<crate::indexer::Indexer>> {
+    state.config.with(|c| {
         // Ids sorted, not the indexers: the sort of `u32` is in the binary already.
         let mut ids: Vec<u32> = c.indexers.keys().copied().collect();
         ids.sort_unstable();
@@ -794,6 +806,9 @@ api_input! {
         /// `newznab` (which cannot have it false), false for the rest. Kept but without effect
         /// for `definition`.
         pub redirect: Option<bool>,
+        /// The day the user's VIP standing at the site expires, `YYYY-MM-DD`; left out or empty:
+        /// none.
+        pub vip_expiration: Option<String>,
     }
 }
 
@@ -898,6 +913,7 @@ pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, s
         grab_limit: input.grab_limit,
         limits_unit: input.limits_unit.map_or_else(Default::default, Into::into),
         redirect: input.redirect,
+        vip_expiration: input.vip_expiration.clone().filter(|d| !d.is_empty()),
     };
     if let Some(p) = cfg.options.problem(input.kind == IndexerKind::Newznab) {
         return Err(bad(format!("{}: {}.", p.api, p.why)));
@@ -924,7 +940,17 @@ pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, s
         let known = || dredgr_native::TRACKERS.iter().map(|t| t.id).collect::<Vec<_>>().join(", ");
         let spec = input.definition.as_deref().and_then(dredgr_native::spec).ok_or_else(|| bad(format!("definition: give the id of a native tracker `/definitions` lists ({}).", known())))?;
         let first = spec.links.first().map(|l| (*l).to_string());
-        cfg.base_url = base_url(first.as_ref())?;
+        cfg.base_url = if spec.links.is_empty() {
+            // A tracker without a site of its own (Torrent RSS Feed): its address is the feed's
+            // full URL, a query (a passkey, the categories) included.
+            let url = input.base_url.as_ref().ok_or_else(|| bad("baseUrl: give the feed's full URL."))?;
+            match base_url_problem(url.split_once('?').map_or(url.as_str(), |(u, _)| u)) {
+                Some(why) => return Err(bad(format!("baseUrl: {url:?} {why}."))),
+                None => url.clone(),
+            }
+        } else {
+            base_url(first.as_ref())?
+        };
         cfg.native = Some(spec.id.to_string());
         cfg.settings = native_settings(input.settings.as_deref().unwrap_or_default(), current.map_or(&[][..], |c| &c.settings), spec)?;
         // The tracker's own check: its required settings (all named at once).
@@ -1035,6 +1061,7 @@ fn native_settings(given: &[SettingInput], held: &[(String, String)], spec: &dre
                 let offered = options.iter().map(|(o, _)| format!("{o:?}")).collect::<Vec<_>>().join(", ");
                 return Err(bad(format!("settings: {:?} takes options among {offered} joined by commas, not {v:?}.", s.name)));
             }
+            (dredgr_native::SettingKind::Number, Some(v)) if !v.trim().is_empty() && v.trim().parse::<f64>().is_err() => return Err(bad(format!("settings: {:?} is a number, not {v:?}.", s.name))),
             (dredgr_native::SettingKind::Select(options), Some(v)) if !options.iter().any(|(o, _)| *o == v) => {
                 let offered = options.iter().map(|(o, _)| format!("{o:?}")).collect::<Vec<_>>().join(", ");
                 return Err(bad(format!("settings: {:?} takes one of {offered}, not {v:?}.", s.name)));

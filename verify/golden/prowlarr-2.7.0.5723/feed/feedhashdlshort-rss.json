@@ -1,5 +1,5 @@
 {
-  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 22:02:24 due to recent failures.\" />",
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/19/2026 05:39:36 due to recent failures.\" />",
   "case": "rss",
   "definition": "dredgrfeedhash",
   "headers": [
@@ -24,9 +24,9 @@
       "Kestrel"
     ]
   ],
-  "indexer_id": 13,
+  "indexer_id": 14,
   "prowlarr": "2.7.0.5723",
-  "query": "/13/api?t=search&extended=1&apikey={APIKEY}",
+  "query": "/14/api?t=search&extended=1&apikey={APIKEY}",
   "site": "feedhashdlshort",
   "status": 429
 }

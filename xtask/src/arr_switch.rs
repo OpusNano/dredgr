@@ -190,7 +190,7 @@ const OLD_DATE: &str = "Tue, 10 Nov 2026 10:00:00 +0000";
 /// The apps' seeds, beyond F3's: Sonarr's series 2 ("Mock Release 0003") and its episodes 5 and
 /// 6, Radarr's movie 2 ("Mock Release 0003", 2026) and a movie 3 ("Mock Release 0004", 2026)
 /// monitored, so that an RSS sync wants the fresh releases.
-const SONARR_SQL: &str = "UPDATE Series SET Monitored = 1 WHERE Id = 2; UPDATE Episodes SET Monitored = 1 WHERE SeriesId = 2 AND EpisodeNumber IN (5, 6);";
+pub(crate) const SONARR_SQL: &str = "UPDATE Series SET Monitored = 1 WHERE Id = 2; UPDATE Episodes SET Monitored = 1 WHERE SeriesId = 2 AND EpisodeNumber IN (5, 6);";
 const RADARR_SQL: &str = "UPDATE Movies SET Monitored = 1 WHERE Id = 2;
 INSERT INTO MovieMetadata (Id, TmdbId, ImdbId, Images, Genres, Title, SortTitle, CleanTitle, OriginalTitle, CleanOriginalTitle, OriginalLanguage, Status, LastInfoSync, Runtime, InCinemas, PhysicalRelease, DigitalRelease, Year, Ratings, Recommendations, Certification, Studio, Overview, Website, Popularity, Keywords) VALUES (3, 990003, 'tt9900003', '[]', '[]', 'Mock Release 0004', 'mock release 0004', 'mockrelease0004', 'Mock Release 0004', 'mockrelease0004', 1, 3, '2026-11-14 00:00:00Z', 110, '2026-01-09 00:00:00Z', '2026-04-14 00:00:00Z', '2026-03-24 00:00:00Z', 2026, '{}', '[]', '', 'Mock', '', '', 0, '[]');
 INSERT INTO Movies (Id, Path, Monitored, QualityProfileId, Added, Tags, MovieFileId, MinimumAvailability, MovieMetadataId) VALUES (3, '/movies/Mock Release 0004 (2026)', 1, 1, '2026-11-14 00:00:00Z', '[]', 0, 3, 3);";
@@ -226,7 +226,7 @@ fn file_path(n: u32, newznab: bool) -> String {
 }
 
 /// A small valid torrent (ASCII only, so it travels as a mock route's text).
-fn torrent(site: &str, n: u32) -> String {
+pub(crate) fn torrent(site: &str, n: u32) -> String {
     let name = format!("{site}-{n}.mkv");
     let announce = "http://127.0.0.1:1/announce";
     let pieces: String = format!("{site}{n}").chars().cycle().take(20).collect();
@@ -241,7 +241,7 @@ fn nzb(site: &str, n: u32) -> String {
 }
 
 /// RFC 822 date of a Unix time, as feeds write `pubDate`.
-fn rfc822(unix: u64) -> String {
+pub(crate) fn rfc822(unix: u64) -> String {
     let days = (unix / 86_400) as i64;
     let (y, m, d) = dredgr_engine::date::civil_from_days(days);
     let s = unix % 86_400;
@@ -250,7 +250,7 @@ fn rfc822(unix: u64) -> String {
     format!("{wd}, {d:02} {mon} {y} {:02}:{:02}:{:02} +0000", s / 3600, s / 60 % 60, s % 60)
 }
 
-fn unix_now() -> u64 {
+pub(crate) fn unix_now() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
@@ -462,11 +462,11 @@ pub(crate) fn use_app(app: &Arr, manager: &str, indexers: &[Indexer], list: &[Va
 }
 
 /// The files in the two blackhole folders.
-fn files_in(folders: &(PathBuf, PathBuf)) -> Vec<PathBuf> {
+pub(crate) fn files_in(folders: &(PathBuf, PathBuf)) -> Vec<PathBuf> {
     [&folders.0, &folders.1].iter().flat_map(|d| std::fs::read_dir(d).expect("blackhole folder").map(|e| e.expect("entry").path())).collect()
 }
 
-fn empty(folders: &(PathBuf, PathBuf)) {
+pub(crate) fn empty(folders: &(PathBuf, PathBuf)) {
     for f in files_in(folders) {
         std::fs::remove_file(f).expect("empty the blackhole folder");
     }
@@ -548,7 +548,7 @@ fn grab_through(app: &Arr, entry: u64, ix: &Indexer, releases: &[Value], folders
 
 /// Every download link at Prowlarr's address the app holds, from its database: (where, link).
 /// Grab history, releases waiting in a delay profile, each indexer's last RSS release.
-fn held_links(app: &Arr) -> Vec<(String, String)> {
+pub(crate) fn held_links(app: &Arr) -> Vec<(String, String)> {
     use dredgr_server::store::rusqlite::{Connection, OpenFlags};
     let db = Connection::open_with_flags(app.data.join(format!("{}.db", app.name)), OpenFlags::SQLITE_OPEN_READ_ONLY).expect("the app's database");
     let mut out = Vec::new();
@@ -580,7 +580,7 @@ fn strings(v: &Value, out: &mut Vec<String>) {
 
 /// A held link asked as the app asks it: the status, `Location`, body length and the site
 /// requests it caused.
-fn ask_link(link: &str) -> Value {
+pub(crate) fn ask_link(link: &str) -> Value {
     let mark = log_mark();
     let (r, body) = http::request_bytes("GET", link, &[("Accept", "application/x-bittorrent")], None, 60).unwrap_or_else(|e| panic!("{link}: {e}"));
     let hits: Vec<String> = mock_log_since(mark)
@@ -606,7 +606,7 @@ fn bot_check(request: &str) -> bool {
 /// status, file length and redirect, and dredgr's site requests Prowlarr's or fewer, in its
 /// order (a download block's repeats left out, EXPLAINED `download-block-requests`), none only
 /// where Prowlarr asked none; a bot check's requests ([`bot_check`]) aside.
-fn served_alike(prowlarr: &Value, dredgr: &Value) -> Option<String> {
+pub(crate) fn served_alike(prowlarr: &Value, dredgr: &Value) -> Option<String> {
     for field in ["status", "bytes", "location"] {
         if prowlarr[field] != dredgr[field] {
             return Some(format!("{field} differs"));
@@ -637,7 +637,7 @@ fn pending(app: &Arr) -> Vec<String> {
 }
 
 /// An entry's values but its key, which the apps never show.
-fn keyless(e: &Value) -> Vec<(String, Value)> {
+pub(crate) fn keyless(e: &Value) -> Vec<(String, Value)> {
     values(e).into_iter().filter(|(k, _)| k != "apiKey").collect()
 }
 

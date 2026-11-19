@@ -558,7 +558,7 @@ reason = "One rule for every search: a passing 5xx is as likely after a login as
 compared = "xtask compare_native::replay::every_group_answers_as_prowlarr (Prowlarr's GET right after a login answered 5xx counts three times)"
 
 [[difference]]
-what = "native-force-save: adding or changing a native tracker with `forceSave` when its test would fail (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; PassThePopcorn, D-241)"
+what = "native-force-save: adding or changing a native tracker with `forceSave` when its test would fail (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; PassThePopcorn, D-241; a Torrent RSS Feed Prowlarr refuses, D-299)"
 prowlarr = "tests it anyway and refuses it (400, the test's error), `forceSave` or not; a disabled one is saved untested (verify/golden/.../native/avistaz.json and ptp.json: `force-fails`)"
 dredgr = "saves it untested (`POST /dredgr/v1/indexers?forceSave=true`), as dredgr's `forceSave` does for apps and proxies; without it, tests and refuses as Prowlarr"
 reason = "The user asked for it by name: a tracker in maintenance can be set up now and serve when it is back, without the disable-then-enable detour Prowlarr needs; a failing search then backs off as any. NT-a2b."
@@ -703,3 +703,108 @@ prowlarr = "decodes it by the definition's encoding alone: every letter outside 
 dredgr = "reads it as UTF-8. A page that does not say so, or says UTF-8 but whose bytes are not UTF-8 (a site on the definition's encoding sending a wrong charset header, the case definitions name their encoding for: hdrutf8, hdrquoted), reads in the definition's encoding as before; keywords, form bodies and `urldecode` keep the definition's encoding"
 reason = "Titles are the release names the apps parse; garbled ones are no release for them. A page that says UTF-8 and whose bytes are valid UTF-8 is UTF-8: single-byte text with a letter outside ASCII is almost never valid UTF-8, so a wrong header cannot switch a page in the definition's encoding. The byte order mark rule is the HTML standard's (it outranks any other encoding). D-289."
 compared = "xtask compare.rs UTF8_WHERE_PROWLARR_GARBLES (`utf8hdr`, `utf8bom`: dredgr's items equal Prowlarr's on mode `plain`, the same text in windows-1251, and differ from Prowlarr's own); dredgr-engine encoding::tests::a_page_that_says_it_is_utf8_and_is_reads_as_utf8, tests/search_html.rs a_page_that_says_utf8_and_is_reads_as_utf8_on_a_legacy_definition"
+
+[[difference]]
+what = "vip-expiration-values: an indexer's VIP expiry (`vipExpiration`) that is not a date written YYYY-MM-DD (words, a time of day, day and month in another order)"
+prowlarr = "a Generic Torznab indexer saves any text; a Generic Newznab one refuses what .NET's lenient date parser cannot read (\"Correctly formatted date is required\") and warns of a past date. Its two VIP checks parse every enabled indexer's value with that parser: one value it cannot read throws in both, for every indexer, so its health keeps the last answer that worked, or none after a start (`cargo xt compare vip`, golden `vip/vip.json`: the `every value` step and those after each delete)"
+dredgr = "the API and the config file take only a calendar date YYYY-MM-DD (400 naming `vipExpiration`, or the start refused); the import trims spaces, takes such a date and drops anything else with a note to set it again; the checks never fail on a value"
+reason = "Prowlarr's form asks for yyyy-mm-dd; a value read by the host's culture (11/22 or 22.11) means different days on different machines, and one bad value silencing every VIP warning is the failure the warning exists to prevent. D-291."
+compared = "dredgr_server native::tests::vip_checks_as_prowlarr (every recorded value through the import's rule, each health step after the unreadable ones were deleted: the same indexers expired and expiring, but the time-of-day values the import drops), native::tests::indexer_options_are_kept_and_checked (refused forms), import::plan::tests::a_backup_planned"
+
+[[difference]]
+what = "vip-expiration-kinds-and-times: which indexers carry a VIP expiry, and when the check's answer changes"
+prowlarr = "only Generic Newznab and Torznab and their presets have the field (its schema: 22 kinds, no definition and no native tracker); the checks run at its start, on an indexer's add, change or delete and with its scheduled health check, comparing the date's local midnight with the time of the run"
+dredgr = "every indexer has it (a definition or native tracker with a paid standing too); the checks are worked out when `/health/checks` is asked, by the day in the host's zone: expired from the day it names, expiring in the 7 days before, indexers switched off left out, as Prowlarr's at any moment but the stroke of midnight"
+reason = "A VIP on a Cardigann tracker expires as well; the field changes nothing the apps or the sites see. An answer worked out when asked is never stale. D-291."
+compared = "dredgr_server native::tests::vip_checks_as_prowlarr (the recorded clock points: half past noon, 23:59, 00:01, a week on), import::plan::tests::native_trackers_imported (a native tracker's value taken)"
+
+[[difference]]
+what = "webhook-body: what a webhook's `Health`, `HealthRestored` and `Test` bodies say besides the event"
+prowlarr = "`instanceName` is its instance name (\"Prowlarr\" unless set), `applicationUrl` its application URL (empty unless set), `wikiUrl` a page of its wiki for the check, `type` its check's class name, `message` its check's text (golden `webhook/webhook.json`)"
+dredgr = "`instanceName` \"dredgr\", `applicationUrl` empty, no `wikiUrl` (Prowlarr leaves it out when a check has none), `type` the class name of Prowlarr's check that finds the same (`IndexerStatusCheck`, `IndexerVIPCheck` and so on; dredgr's check name for its own: `storeStopped`, `indexersLeavingRowsOut`, `definitionsRefused`), `message` dredgr's check's text. Keys, their order, the event types and levels, and the restore without `applicationUrl` are Prowlarr's"
+reason = "A receiver tells events apart by `eventType`, `level` and `type`, which are kept; dredgr's messages are its own checks' (they name the same indexers); Prowlarr's wiki describes Prowlarr's screens. D-292."
+compared = "dredgr_server webhook::tests::prowlarr_events_replayed (every recorded body equal but `instanceName` and `wikiUrl`), native::tests::webhooks_are_sent_health_events"
+
+[[difference]]
+what = "webhook-grab: which grabs a webhook's `Grab` event tells, and what it says"
+prowlarr = "an event for every grab through its download link that reaches the indexer's download (a file, a failure, a magnet the site redirects to, an indexer handing out the site's link), to each notification with `onGrab` whose tags are none or shared with the indexer; `trigger` `manual` and `source` `Prowlarr` for a request carrying `X-Prowlarr-Client` (its own UI), sent only to those with `includeManualGrabs`; a link without its `file` refused (500, `Invalid Prowlarr link`), no event; the release as the link knows it: title, indexer name, no size, empty categories, genres and flags, `publishDate` `0001-01-01T00:00:00Z`; `host` the first label of the name the client's address resolves back to (golden `webhook/grab.json`)"
+dredgr = "the same grabs (those the history records), webhooks, tags and body, `instanceName` \"dredgr\"; every grab is `api` with the `source` of its `User-Agent` (no `includeManualGrabs`: dredgr has no UI that grabs); a link without `file` is served and its event has an empty `releaseTitle`; sent in a task of its own after the answer, so a slow receiver never delays the app"
+reason = "dredgr has no web interface or download clients, so no grab is manual; a header that only Prowlarr's own UI sends is not a reason to send fewer events. A link the app holds without its title is still the app's grab (dredgr's links do not depend on it). The rest is Prowlarr's, so a receiver made for it keeps working. D-296."
+compared = "dredgr_server webhook::tests::prowlarr_grabs_replayed (every recorded event, receiver by receiver, equal but `instanceName`; the two steps above checked as declared), webhook::tests::grab_sources_by_prowlarrs_rule, native::tests::webhooks_are_sent_grabs (through the download route: a failed grab, a magnet, tags, a refused grab sends none)"
+
+[[difference]]
+what = "webhook-save-and-start: a webhook whose test fails, and the issues standing when the first webhook that wants health events is added"
+prowlarr = "refuses to save a webhook whose test is not answered 2xx, also with `forceSave` (the test's failure is an error, not a warning; the `add hookdown` step: its test sent per try, 400 both times); tells a new notification nothing of the issues already standing"
+dredgr = "saves it with `forceSave=true` (as its apps and proxies), refusing it otherwise; while no webhook wants health events dredgr does not look at them, so the issues standing are sent at the first look after one does (every 15 seconds; Prowlarr looks 5 seconds after an event that calls a check), as after a start's grace"
+reason = "A receiver that is down while it is set up is common (a container started later); dredgr's API saves what the user insists on, as everywhere else. Looking at the health only while someone wants it costs nothing when no webhook is set; telling a new webhook what already stands is what the user adding it wants to know. D-292."
+compared = "dredgr_server native::tests::webhooks_are_sent_health_events (`down` refused, then saved with forceSave; the first look after the grace sends what stands)"
+
+[[difference]]
+what = "webhooks-failing: when a webhook whose sending failed is reported failing, and whether it is still sent events"
+prowlarr = "`NotificationStatusCheck` names a notification only while it is blocked, its back-off (1 minute after a first failure, escalating to at most 1 hour once failures go on past 5 minutes; a test of a saved one counts) not yet over, so the warning goes away by itself while the receiver is still down; an error when every notification is blocked, grab-only ones counted; events meant for a blocked notification are dropped unsent; the status is kept across restarts (read, not recorded: `NotificationStatusCheck.cs`, `NotificationStatusService.cs`, `NotificationFactory.cs`, `ProviderStatusServiceBase.cs`, `EscalationBackOff.cs`, D-294)"
+dredgr = "`webhooksFailing` names a webhook from a failed sending or test until one to it works (a change tested that works, or one sending it elsewhere with `forceSave`, ends it; a delete too); an error when every webhook that wants events is failing; every event is still sent to it, once; not kept across starts (after a start nothing is known until dredgr sends to it, as for proxies)"
+reason = "A webhook that is down stays down until something works: a warning that clears itself after a minute tells the user it is fixed when it is not (D-182 made the same choice for apps). Sending each event once costs one request and loses none when the receiver comes back; dropping them is what makes a back-off look like a fix. A webhook that wants no event (neither health nor grabs, D-296) is sent nothing, so it cannot stand for webhooks that work. D-294."
+compared = "dredgr_server native::tests::webhooks_are_sent_health_events (the failed test named; the warning sent as `NotificationStatusCheck`; the error when the only one wanting events fails; a forced change to the same target keeps it, a tested change ends it, a delete ends it)"
+
+[[difference]]
+what = "torrentrss-shape-per-answer: how a Torrent RSS Feed's shape (EZRSS or plain, the file in the enclosure or the link, where the size and seeders are) is found, and what the add asks"
+prowlarr = "guesses it from a fetch of its own when the indexer is saved, then fetches again for the test (two requests at an add), and keeps the guess 7 days per settings: a feed that changes its shape is read by the old one (sizes 0) until then (verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json: `modes-a` add, `shape-change`); the guess's fetch is not asked again on a 5xx"
+dredgr = "guesses it from each answer by Prowlarr's order of tries, so the add's test is one fetch (a 5xx asked three times, as any search) and a changed feed is read right at once; Prowlarr's refusals come from the same answer"
+reason = "One request less at every add, no state kept per indexer, and the user gets the feed's sizes as the feed now writes them instead of a week of zero sizes the apps reject. D-298, D-299."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS `shape-change`; their_upstream: Prowlarr's add counted as one fetch); dredgr-native torrentrss::tests"
+
+[[difference]]
+what = "torrentrss-stable-guid: the guid of a Torrent RSS Feed item without a `guid` element"
+prowlarr = "a new random GUID each time the feed is read (verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json: `no-guid`)"
+dredgr = "the item's file link, the same at every fetch"
+reason = "A guid that changes every fetch makes the apps see every item as a new release at every RSS sync; the file's link names the release as stably as the feed allows. D-298."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS `no-guid`); dredgr-native torrentrss::tests"
+
+[[difference]]
+what = "torrentrss-sizes: sizes in a Torrent RSS Feed's description written in TB or with more than three decimals"
+prowlarr = "reads them as 0 (`2.5 TB`, `Size: 1.2345 GB`; verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json: `size-formats`), so a feed of such items is refused as without sizes unless Allow Zero Size"
+dredgr = "reads them (`2.5 TB` is 2748779069440 bytes, 1024 powers as Prowlarr's K, M and G)"
+reason = "A size the feed states is the release's size; 0 makes the apps reject or misjudge it. D-298."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS `size-formats`); dredgr-native torrentrss::tests::sizes_are_read_as_prowlarrs"
+
+[[difference]]
+what = "torrentrss-counts: seeders and peers in a Torrent RSS Feed's description"
+prowlarr = "tries `N seeders` before `Seeders: N` patterns across the text, so `Seeders: 12 Leechers: 3` gives 24 peers, `Peers: 20 Leechers: 5` 0 seeders, `Seeds: 7 Peers: 9` 1 seeder and 7 peers, `Seeders: 5 Peers: 30` 5 peers (verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json: `seeders-desc`)"
+dredgr = "takes `Label: N` before `N label` and reads `Seeds`: 12 and 15, 15 and 20, 7 and 9, 5 and 30"
+reason = "The counts the feed writes are what the user and the apps' minimum-seeders rules need. D-298."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS `seeders-desc`); dredgr-native torrentrss::tests"
+
+[[difference]]
+what = "torrentrss-dates: publish dates in a Torrent RSS Feed with an RFC 822 zone name or a wrong weekday"
+prowlarr = "reads `10 Nov 2025 12:00:00 EST` as 12:00 UTC (the zone dropped) and leaves out an item dated `Sun, 10 Nov 2025` (a Monday) (verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json: `dates`)"
+dredgr = "honours RFC 822's US zone names (EST is -0500) and reads the date whatever the weekday says; other zone names dropped as Prowlarr"
+reason = "The release's age decides what the apps grab and keep; a wrong weekday does not make the date unknown. D-298."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS and MORE_ITEMS `dates`); dredgr-native torrentrss::tests"
+
+[[difference]]
+what = "torrentrss-text: a Torrent RSS Feed with a UTF-8 byte order mark, characters beyond the Basic Multilingual Plane, `&frac12;`"
+prowlarr = "refuses a feed starting with a byte order mark as not XML (\"Data at the root level is invalid\", also with forceSave; verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json: `bom`), by its code (read, not recorded, D-298) drops characters beyond the BMP or fails the feed on them, and on `&frac12;`"
+dredgr = "reads the feed, keeps the characters, reads `&frac12;`"
+reason = "These are well-formed feeds a user's site may serve; refusing them leaves the user without the indexer. D-298."
+compared = "xtask compare_native::replay (DIFFERENT_ADDS `bom`: Prowlarr 400, dredgr 201); dredgr-native torrentrss::tests"
+
+[[difference]]
+what = "torrentrss-html-first: a Torrent RSS Feed whose answer is an HTML page (a login page) served as `text/html`"
+prowlarr = "refuses the add with \"Empty feed, cannot check if feed is parsable.\" when the page is well-formed XML, and with \"Indexer responded with html content\" otherwise (verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json: `html`, `rss-as-html`)"
+dredgr = "refuses it with \"Indexer responded with html content. Site is likely blocked or unavailable.\" in both cases: the content type is checked before the feed is read"
+reason = "The user needs to know the site answered a page instead of the feed (a login, a block), not that the feed is empty. D-299."
+compared = "xtask compare_native::replay (DIFFERENT_REFUSALS `html`)"
+
+[[difference]]
+what = "torrentrss-cookie-secret: a Torrent RSS Feed's `cookie` setting"
+prowlarr = "a plain text box (`privacy` `normal` in its schema: verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json, `schema`), shown back by its API and form; IPTorrents' and TorrentDay's cookie are `password` there"
+dredgr = "a secret (`/definitions` type `password`): its value is never shown by the API, the import report or the log, as for every native tracker's cookie"
+reason = "The cookie is the user's login at the feed's site (`uid=...; pass=...`): whoever reads it can use the account. D-301."
+compared = "xtask compare_native::tests::native_settings_are_prowlarrs_fields; cargo xt arr rss (the imported indexer's settings)"
+
+[[difference]]
+what = "maxage-whole-days: where `maxage=N` cuts"
+prowlarr = "N days and one hour before now in the rig's zone (Central European, UTC+1): a definition's rows 24.5, 48.5 and 72.5 h old kept for `maxage` 1, 2 and 3, those 25.5, 49.5 and 73.5 h old dropped (verify/golden/prowlarr-2.7.0.5723/search/cmpmaxage-*.json); the hour is the zone's offset, as when a local time is compared with a UTC one, so in a zone behind UTC it would drop releases younger than N days"
+dredgr = "exactly N days of 86,400 s before now, whatever the server's zone, for every indexer; `maxage=0` drops nothing in both"
+reason = "The client asked for releases at most N days old (Torznab spec); a cut that moves with the server's zone is not what it asked for, and behind UTC it would hide releases it wants. No *arr app sends `maxage` (D-302). D-302."
+compared = "xtask compare (OLDER_WHERE_PROWLARR_KEEPS: Prowlarr must keep each declared row, dated within the hour past the cut) and its replay golden_answers_replay_without_differences"

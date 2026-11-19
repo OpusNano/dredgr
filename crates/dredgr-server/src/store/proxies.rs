@@ -291,10 +291,12 @@ mod tests {
         let rt = tokio::runtime::Builder::new_current_thread().build().expect("rt");
         let old = Store::open_with(&d.join(crate::store::FILE_NAME), &crate::store::MIGRATIONS[..10]).expect("v10");
         rt.block_on(old.call(|c| {
-            let tag = crate::store::tags::add(c, "vpn").expect("tag");
+            // As that version wrote it (today's `tags::add` reads tables it did not have).
+            c.execute("INSERT INTO tag (label) VALUES ('vpn')", [])?;
+            let tag = c.last_insert_rowid();
             c.execute("INSERT INTO proxy (name, kind, host, port, username, password, source) VALUES ('a', 'http', 'h', 1, '', '', 'api')", [])?;
             c.execute("INSERT INTO proxy (name, kind, host, port, username, password, source) VALUES ('b', 'socks5', 'h', 2, 'u', 'p', 'api')", [])?;
-            c.execute("INSERT INTO proxy_tag (proxy, tag) VALUES (1, ?1)", [tag.id])?;
+            c.execute("INSERT INTO proxy_tag (proxy, tag) VALUES (1, ?1)", [tag])?;
             c.execute("DELETE FROM proxy WHERE id = 2", [])
         }))
         .expect("v10 rows");

@@ -65,8 +65,20 @@ const RSS_ANON_TOLERANCE_KB: u64 = 2048;
 /// Bytes of memory a stored use holds: the last day's queries and grabs fill SQLite's page cache
 /// and the indexers' lists for a day, then level (D-211 (3), D-214). Measured 63.5 B a use at
 /// 8 h and 58.6 B at a day (`store::uses::tests::a_day_of_uses_fills_then_levels_off`); rounded
-/// up. Both memory rules allow this much per use the store gained after warm-up.
+/// up. The rule for soaks without the store's cache in their samples (before D-295), which
+/// predates the history (D-257): its rows fill the same cache, about 130 B a use more.
 const FILL_B_PER_USE: u64 = 64;
+
+/// Bytes a use holds outside the store's page cache, once that cache is measured apart (D-295):
+/// the indexers' lists of the day's queries and grabs, 8 B a use and up to twice that by the
+/// lists' capacity (D-211 (3): 9 B a use at 8 h, 12 B at a day).
+const LISTS_B_PER_USE: u64 = 16;
+
+/// The most the store's page cache may hold (D-295): SQLite's default limit as dredgr's store
+/// reaches it, measured 2,102,786 B (`dredgr-server`'s
+/// `store::tests::the_page_cache_stops_at_its_limit`), rounded up. A cache above it is not
+/// SQLite's bounded cache and fails the soak.
+const STORE_CACHE_LIMIT_KB: u64 = 2100;
 
 /// The bytes-in-use rule's tolerance on top of that fill (D-214): D-144 (4)'s 2 MB over the 24 h
 /// run's 23 judged hours, per hour, so a leak of 100 B an answer (~1,270 answers an hour) fails
@@ -347,17 +359,33 @@ fn proc_sample(pid: u32) -> Value {
     })
 }
 
-/// The queries and grabs of the last day dredgr has stored (`indexer_use`), read from its
-/// database without a write; at a quiet end the idle sweep has written every use (D-214).
-fn stored_uses() -> Option<u64> {
-    stored_uses_in(&dir().join("data/dredgr.db"))
+/// From dredgr's metrics at a quiet end (D-295): the uses it counted since its start (every
+/// query and grab counted against an indexer's limits, as the store keeps them: the summed
+/// `dredgr_indexer_requests_total`; none leave the store in a run shorter than a day) and its
+/// store's page cache in kB (`dredgr_store_cache_bytes`). D-214 read the store's file instead,
+/// which dredgr holds locked (`locking_mode` EXCLUSIVE): that read never worked. Null fields
+/// when the scrape fails.
+fn scraped(base: &str) -> Value {
+    let text = http::get(&format!("{base}/dredgr/v1/metrics?apikey={API_KEY}"), 30).ok().filter(|r| r.status == 200).map(|r| r.body).unwrap_or_default();
+    let (uses, cache) = metrics_read(&text);
+    json!({"uses": uses, "store_cache_kb": cache.map(|b| b / 1024)})
 }
 
-fn stored_uses_in(db: &Path) -> Option<u64> {
-    use rusqlite::{Connection, OpenFlags};
-    let c = Connection::open_with_flags(db, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX).ok()?;
-    c.busy_timeout(Duration::from_secs(5)).ok()?;
-    c.query_row("SELECT count(*) FROM indexer_use", [], |r| r.get::<_, i64>(0)).ok().and_then(|n| u64::try_from(n).ok())
+/// The summed `dredgr_indexer_requests_total` and `dredgr_store_cache_bytes` of a scrape's text.
+fn metrics_read(text: &str) -> (Option<u64>, Option<u64>) {
+    let mut uses = None;
+    let mut cache = None;
+    for line in text.lines() {
+        if let Some(rest) = line.strip_prefix("dredgr_indexer_requests_total{") {
+            if let Some(n) = rest.rsplit_once(' ').and_then(|(_, v)| v.parse::<u64>().ok()) {
+                *uses.get_or_insert(0) += n;
+            }
+        } else if let Some(v) = line.strip_prefix("dredgr_store_cache_bytes ") {
+            cache = v.parse::<u64>().ok();
+        }
+    }
+    // A scrape with the cache but no indexer series yet counted no use.
+    (if cache.is_some() { Some(uses.unwrap_or(0)) } else { uses }, cache)
 }
 
 /// Appends lines to a file of the soak.
@@ -773,7 +801,8 @@ fn inner() -> bool {
                 "lock_held": lock_held(), "unexpected": sh.unexpected.load(Ordering::Relaxed),
                 "dredgr": proc_sample(pid), "mock": proc_sample(mock_pid), "driver": proc_sample(std::process::id()),
                 "heap": std::fs::read_to_string(dir().join(HEAP_FILE)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).unwrap_or(Value::Null),
-                "uses": if quiet_end { stored_uses() } else { None },
+                // After the heap's sample, so the scrape's own allocations are not in it.
+                "store": if quiet_end { scraped(&sh.base) } else { Value::Null },
             })
         }
     };
@@ -1081,12 +1110,12 @@ fn log(from: PathBuf) -> bool {
     );
     if let Some(g) = growth("warm_dredgr_anon_kb") {
         run.value("I", "I1-anon", "soak: growth of quiet RssAnon after the 1 h warm-up", "kB", g,
-            json!({"span_kb": r["warm_dredgr_anon_kb"], "slope_kb_per_h": r["warm_anon_slope_kb_per_h"], "tolerance_kb": r["anon_tolerance_kb"],
-                   "fill_expected_kb": r["fill_expected_kb"], "warm_uses": r["warm_uses"]}));
+            json!({"span_kb": r["warm_dredgr_anon_kb"], "judged_kb": r["warm_anon_judged_kb"], "slope_kb_per_h": r["warm_anon_slope_kb_per_h"], "tolerance_kb": r["anon_tolerance_kb"],
+                   "fill_expected_kb": r["fill_expected_kb"], "warm_uses": r["warm_uses"], "store_cache_kb": r["warm_store_cache_kb"]}));
     }
     if let Some(g) = growth("warm_heap_live_kb") {
         run.value("I", "I1-heap", "soak: growth of quiet bytes in use (glibc) after the 1 h warm-up", "kB", g,
-            json!({"span_kb": r["warm_heap_live_kb"], "slope_kb_per_h": r["warm_heap_slope_kb_per_h"],
+            json!({"span_kb": r["warm_heap_live_kb"], "judged_kb": r["warm_heap_judged_kb"], "slope_kb_per_h": r["warm_heap_slope_kb_per_h"], "store_cache_kb": r["warm_store_cache_kb"],
                    "tolerance_kb": if r["heap_tolerance_kb"].is_null() { &r["anon_tolerance_kb"] } else { &r["heap_tolerance_kb"] },
                    "fill_expected_kb": r["fill_expected_kb"], "warm_uses": r["warm_uses"]}));
     }
@@ -1100,57 +1129,91 @@ fn span(v: &[&Value], who: &str, f: &str) -> Option<(u64, u64)> {
     Some((*xs.iter().min()?, *xs.iter().max()?))
 }
 
-/// The memory rules over the quiet samples after warm-up (D-143 (5), D-195, D-214).
+/// The memory rules over the quiet samples after warm-up (D-143 (5), D-195, D-214, D-295).
 #[derive(Debug)]
 struct Memory {
     judged_h: f64,
-    /// Stored uses at the first warm sample and the most at any later one.
+    /// Uses at the first warm sample and the most at any later one.
     uses: Option<(u64, u64)>,
-    /// Every warm sample carries its stored uses.
+    /// Every warm sample carries its uses.
     uses_counted: bool,
-    /// What the uses gained after warm-up hold ([`FILL_B_PER_USE`]), in kB.
+    /// Every warm sample carries the store's page cache (D-295): the rules judge the memory
+    /// without it, and it against [`STORE_CACHE_LIMIT_KB`].
+    store_measured: bool,
+    /// The store's page cache over the warm samples, in kB.
+    store_kb: Option<(u64, u64)>,
+    /// What the uses gained after warm-up hold ([`LISTS_B_PER_USE`] with the store measured,
+    /// else [`FILL_B_PER_USE`]), in kB.
     fill_kb: u64,
     heap_tolerance_kb: u64,
+    /// The bytes in use over the warm samples as judged: less the store's cache when measured.
     heap_kb: Option<(u64, u64)>,
+    /// RssAnon over the warm samples as judged, the same way.
+    anon_kb: Option<(u64, u64)>,
     heap_measured: bool,
     anon_ok: bool,
     heap_ok: bool,
+    store_ok: bool,
     anon_slope_kb_per_h: f64,
     heap_slope_kb_per_h: f64,
 }
 
-/// Quiet RssAnon may span the fill expected from the uses the store gained plus 2 MB, the bytes
-/// in use the same fill plus [`HEAP_TOLERANCE_KB_PER_H`] for each judged hour (at least
-/// [`HEAP_TOLERANCE_MIN_KB`]); every warm sample must carry the bytes in use. Without the stored
-/// uses (soaks before D-214) no fill is allowed. The fill counts the most uses stored, not the
-/// last: past a day old uses leave the store, the pages they filled stay in the cache.
+/// A quiet sample's uses: from dredgr's metrics (D-295) or, in soaks before it, the store's
+/// count (D-214).
+fn uses_of(s: &Value) -> Option<u64> {
+    s["store"]["uses"].as_u64().or_else(|| s["uses"].as_u64())
+}
+
+/// Quiet RssAnon may span the fill expected from the uses gained plus 2 MB, the bytes in use the
+/// same fill plus [`HEAP_TOLERANCE_KB_PER_H`] for each judged hour (at least
+/// [`HEAP_TOLERANCE_MIN_KB`]); every warm sample must carry the bytes in use. With the store's
+/// page cache in every warm sample (D-295) both are judged without it, the fill is the lists'
+/// alone ([`LISTS_B_PER_USE`]) and the cache must stay within [`STORE_CACHE_LIMIT_KB`]; before
+/// that, the fill per use includes the cache ([`FILL_B_PER_USE`]). Without the uses no fill is
+/// allowed. The fill counts the most uses, not the last: past a day old uses leave the store,
+/// what they filled stays.
 fn memory(warm: &[&Value]) -> Memory {
     let at = |s: &Value| s["elapsed_s"].as_f64().unwrap_or(0.0) / 3600.0;
     let judged_h = match (warm.first(), warm.last()) {
         (Some(a), Some(b)) => at(b) - at(a),
         _ => 0.0,
     };
-    let counts: Vec<u64> = warm.iter().filter_map(|s| s["uses"].as_u64()).collect();
+    let counts: Vec<u64> = warm.iter().filter_map(|s| uses_of(s)).collect();
     let uses_counted = !warm.is_empty() && counts.len() == warm.len();
     let uses = if uses_counted { Some((counts[0], *counts.iter().max().expect("a count"))) } else { None };
-    let fill_kb = uses.map_or(0, |(first, most)| (most - first) * FILL_B_PER_USE / 1024);
+    let store = |s: &Value| s["store"]["store_cache_kb"].as_f64();
+    let store_measured = !warm.is_empty() && warm.iter().all(|s| store(s).is_some());
+    let per_use = if store_measured { LISTS_B_PER_USE } else { FILL_B_PER_USE };
+    let fill_kb = uses.map_or(0, |(first, most)| (most - first) * per_use / 1024);
     let heap_tolerance_kb = HEAP_TOLERANCE_MIN_KB.max((HEAP_TOLERANCE_KB_PER_H * judged_h).round() as u64);
-    let points = |who: &str, f: &str| -> Vec<(f64, f64)> { warm.iter().filter_map(|s| Some((at(s), s[who][f].as_f64()?))).collect() };
-    let heap_points = points("heap", "live_kb");
-    let heap_kb = span(warm, "heap", "live_kb");
+    // A sample's value as judged: less the store's cache when every warm sample has it.
+    let points = |who: &str, f: &str| -> Vec<(f64, f64)> {
+        warm.iter().filter_map(|s| Some((at(s), s[who][f].as_f64()? - if store_measured { store(s)? } else { 0.0 }))).collect()
+    };
+    let span_of = |p: &[(f64, f64)]| -> Option<(u64, u64)> {
+        let (lo, hi) = p.iter().fold((f64::MAX, f64::MIN), |(lo, hi), x| (lo.min(x.1), hi.max(x.1)));
+        (!p.is_empty()).then(|| (lo.max(0.0).round() as u64, hi.max(0.0).round() as u64))
+    };
+    let (heap_points, anon_points) = (points("heap", "live_kb"), points("dredgr", "anon_kb"));
+    let (heap_kb, anon_kb) = (span_of(&heap_points), span_of(&anon_points));
     let heap_measured = heap_points.len() == warm.len();
+    let store_kb = span_of(&warm.iter().filter_map(|s| Some((at(s), store(s)?))).collect::<Vec<_>>());
     let within = |s: Option<(u64, u64)>, tolerance: u64| s.is_none_or(|(a, b)| b - a <= fill_kb + tolerance);
     Memory {
         judged_h: (judged_h * 100.0).round() / 100.0,
         uses,
         uses_counted,
+        store_measured,
+        store_kb,
         fill_kb,
         heap_tolerance_kb,
         heap_kb,
+        anon_kb,
         heap_measured,
-        anon_ok: within(span(warm, "dredgr", "anon_kb"), RSS_ANON_TOLERANCE_KB),
+        anon_ok: within(anon_kb, RSS_ANON_TOLERANCE_KB),
         heap_ok: heap_measured && within(heap_kb, heap_tolerance_kb),
-        anon_slope_kb_per_h: (slope(&points("dredgr", "anon_kb")) * 10.0).round() / 10.0,
+        store_ok: store_kb.is_none_or(|(_, most)| most <= STORE_CACHE_LIMIT_KB),
+        anon_slope_kb_per_h: (slope(&anon_points) * 10.0).round() / 10.0,
         heap_slope_kb_per_h: (slope(&heap_points) * 10.0).round() / 10.0,
     }
 }
@@ -1186,7 +1249,7 @@ fn report(print: bool) -> bool {
         }
     }
     let enough = !warm.is_empty();
-    let pass = dredgr_panics == 0 && same_pid && events.is_empty() && enough && fds_steady && threads_steady && mem.anon_ok && mem.heap_ok;
+    let pass = dredgr_panics == 0 && same_pid && events.is_empty() && enough && fds_steady && threads_steady && mem.anon_ok && mem.heap_ok && mem.store_ok;
     let r = json!({
         "commit": state["commit"], "minutes_planned": state["minutes"], "elapsed_s": elapsed_s, "cycles": cycles.len(), "samples": samples.len(),
         "dredgr_panics": dredgr_panics, "mock_panics": mock_panics, "same_pid": same_pid, "unexpected": events.len(),
@@ -1196,9 +1259,11 @@ fn report(print: bool) -> bool {
         "quiet_mock_anon_kb": all_quiet("mock", "anon_kb"), "quiet_mock_fds": all_quiet("mock", "fds"),
         "warm_dredgr_anon_kb": warm_span("anon_kb"), "warm_dredgr_fds": warm_span("fds"), "warm_dredgr_threads": warm_span("threads"),
         "warm_anon_slope_kb_per_h": mem.anon_slope_kb_per_h,
-        "quiet_heap_live_kb": span(&quiet, "heap", "live_kb"), "warm_heap_live_kb": mem.heap_kb,
+        "quiet_heap_live_kb": span(&quiet, "heap", "live_kb"), "warm_heap_live_kb": span(&warm, "heap", "live_kb"),
+
         "warm_heap_slope_kb_per_h": mem.heap_slope_kb_per_h, "heap_measured": mem.heap_measured && enough,
-        "judged_h": mem.judged_h, "warm_uses": mem.uses, "uses_counted": mem.uses_counted, "fill_b_per_use": FILL_B_PER_USE,
+        "judged_h": mem.judged_h, "warm_uses": mem.uses, "uses_counted": mem.uses_counted,
+        "fill_b_per_use": if mem.store_measured { LISTS_B_PER_USE } else { FILL_B_PER_USE },
         "fill_expected_kb": mem.fill_kb, "heap_tolerance_kb": mem.heap_tolerance_kb,
         "dredgr_hwm_kb": last["dredgr"]["hwm_kb"], "dredgr_cpu_ms": last["dredgr"]["cpu_ms"],
         "cores_avg_all_three": if elapsed_s > 0 { ((cpu_ms as f64 / 1000.0 / elapsed_s as f64) * 10000.0).round() / 10000.0 } else { 0.0 },
@@ -1207,6 +1272,15 @@ fn report(print: bool) -> bool {
         "anon_tolerance_kb": RSS_ANON_TOLERANCE_KB,
         "pass": pass,
     });
+    // The store's cache judged apart (D-295); one macro call would pass its recursion limit.
+    let mut r = r;
+    if let Some(o) = r.as_object_mut() {
+        o.extend(json!({
+            "store_measured": mem.store_measured, "warm_store_cache_kb": mem.store_kb, "quiet_store_cache_kb": span(&quiet, "store", "store_cache_kb"),
+            "store_cache_limit_kb": STORE_CACHE_LIMIT_KB, "store_ok": mem.store_ok,
+            "warm_heap_judged_kb": mem.heap_kb, "warm_anon_judged_kb": mem.anon_kb,
+        }).as_object().expect("object").clone());
+    }
     let _ = std::fs::write(dir().join("report.json"), serde_json::to_string_pretty(&r).expect("json"));
     if print {
         println!("{}", serde_json::to_string_pretty(&r).expect("json"));
@@ -1337,21 +1411,58 @@ mod tests {
         assert!(m.heap_ok, "{m:?}");
     }
 
-    /// The count is read next to a writer that keeps the database open in WAL mode, as dredgr does.
+    /// The uses and the store's cache read from a scrape as dredgr writes it (D-295).
     #[test]
-    fn stored_uses_read_beside_the_writer() {
-        let dir = std::env::temp_dir().join(format!("dredgr-soak-uses-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).expect("dir");
-        let db = dir.join("dredgr.db");
-        let w = rusqlite::Connection::open(&db).expect("open");
-        w.pragma_update(None, "journal_mode", "WAL").expect("wal");
-        w.execute_batch("CREATE TABLE indexer_use (indexer INTEGER, grab INTEGER, at INTEGER); INSERT INTO indexer_use VALUES (1, 0, 5), (2, 1, 6);").expect("fill");
-        assert_eq!(stored_uses_in(&db), Some(2));
-        w.execute("INSERT INTO indexer_use VALUES (1, 0, 7)", []).expect("insert");
-        assert_eq!(stored_uses_in(&db), Some(3));
-        assert_eq!(stored_uses_in(&dir.join("none.db")), None, "no database, no count");
-        drop(w);
-        let _ = std::fs::remove_dir_all(&dir);
+    fn uses_and_the_store_cache_from_the_metrics() {
+        let text = "# TYPE dredgr_indexer_requests_total counter\ndredgr_indexer_requests_total{indexer=\"1\",event=\"query\",outcome=\"success\"} 40\ndredgr_indexer_requests_total{indexer=\"1\",event=\"query\",outcome=\"failure\"} 2\ndredgr_indexer_requests_total{indexer=\"3\",event=\"grab\",outcome=\"success\"} 5\ndredgr_indexer_request_duration_seconds_count{indexer=\"1\",event=\"query\"} 42\ndredgr_store_cache_bytes 413696\n";
+        assert_eq!(metrics_read(text), (Some(47), Some(413_696)));
+        assert_eq!(metrics_read("dredgr_store_cache_bytes 9000\n"), (Some(0), Some(9000)), "no indexer series yet: no use");
+        assert_eq!(metrics_read(""), (None, None), "a failed scrape");
+    }
+
+    /// AC-d's first run (d49a7aaa, D-295) as the store's cache measured apart would judge it: the
+    /// bytes in use rose with the history's pages in the cache (about 190 B a use in all), which
+    /// stays within its limit; the rest is the lists and noise. The same rise without the cache
+    /// measured fails, as that run did; a cache past its limit fails.
+    #[test]
+    fn the_store_cache_is_judged_apart_and_against_its_limit() {
+        // 1,100 uses an hour; the cache holds ~175 B of each, the rest of the heap 12 B and 20 kB/h.
+        let uses = |h: f64| (h * 1100.0) as u64;
+        let cache = |h: f64| 200.0 + h * 1100.0 * 175.0 / 1024.0;
+        let with = |limit_kb: f64| -> Vec<Value> {
+            let mut r = run(6.0, uses, |h| 3600.0 + cache(h).min(limit_kb) + h * 1100.0 * 12.0 / 1024.0 + 20.0 * h);
+            for s in &mut r {
+                let h = s["elapsed_s"].as_f64().expect("t") / 3600.0;
+                let o = s.as_object_mut().expect("object");
+                let u = o.remove("uses").expect("uses");
+                o.insert("store".into(), json!({"uses": u, "store_cache_kb": cache(h).min(limit_kb).round() as u64}));
+            }
+            r
+        };
+        let m = judge(&with(2050.0));
+        assert!(m.store_measured && m.uses_counted && m.heap_ok && m.anon_ok && m.store_ok, "{m:?}");
+        assert_eq!((m.fill_kb, m.store_kb.map(|s| s.1)), (85, Some(1328)));
+        // Not measured: judged as before, the cache's rise counts against the heap and fails.
+        let mut before = with(2050.0);
+        for s in &mut before {
+            let o = s.as_object_mut().expect("object");
+            let u = o["store"]["uses"].clone();
+            o.remove("store");
+            o.insert("uses".into(), u);
+        }
+        let m = judge(&before);
+        assert!(!m.store_measured && !m.heap_ok, "{m:?}");
+        // A cache past SQLite's limit is not the bounded cache.
+        let mut over = with(2050.0);
+        over[20]["store"]["store_cache_kb"] = json!(STORE_CACHE_LIMIT_KB + 1);
+        assert!(!judge(&over).store_ok);
+        // A leak of 100 B an answer beside the cache still fails.
+        let mut leak = with(2050.0);
+        for s in &mut leak {
+            let h = s["elapsed_s"].as_f64().expect("t") / 3600.0;
+            s["heap"]["live_kb"] = json!(s["heap"]["live_kb"].as_f64().expect("live") + h * 1270.0 * 100.0 / 1024.0);
+        }
+        assert!(!judge(&leak).heap_ok);
     }
 
     /// Every warm sample must carry the bytes in use.

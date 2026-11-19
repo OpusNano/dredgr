@@ -10,7 +10,7 @@ use crate::openapi::{api_input, api_object};
 use crate::store::tags::TagError;
 
 api_object! {
-    /// A tag: a label that binds what holds it (an indexer, an app, a proxy). Its id is
+    /// A tag: a label that binds what holds it (an indexer, an app, a proxy, a webhook). Its id is
     /// given by dredgr and never given again.
     pub struct Tag {
         pub id: u32,
@@ -24,6 +24,9 @@ api_object! {
         /// The proxies that hold it, by id (`/proxies`): an indexer sharing a tag with proxies
         /// reaches its site through the one of lowest id.
         pub proxy_ids: Vec<u32>,
+        /// The webhooks that hold it, by id (`/webhooks`): a webhook with tags is sent only the
+        /// grabs of indexers that share one of them.
+        pub webhook_ids: Vec<u32>,
     }
 }
 
@@ -36,7 +39,7 @@ api_input! {
 }
 
 fn tag_of(t: crate::store::tags::Tag) -> Tag {
-    Tag { id: t.id, label: t.label, indexer_ids: t.indexers, app_ids: t.apps, proxy_ids: t.proxies }
+    Tag { id: t.id, label: t.label, indexer_ids: t.indexers, app_ids: t.apps, proxy_ids: t.proxies, webhook_ids: t.webhooks }
 }
 
 fn store_of(call: &Call) -> Result<crate::store::Store, Problem> {
@@ -56,7 +59,7 @@ impl std::fmt::Display for TagError {
         match self {
             TagError::Sqlite(e) => write!(f, "{e}"),
             TagError::Taken(id) => write!(f, "tag {id} has this label"),
-            TagError::InUse { indexers, apps, proxies } => write!(f, "indexers {indexers:?}, apps {apps:?} and proxies {proxies:?} hold the tag"),
+            TagError::InUse { indexers, apps, proxies, webhooks } => write!(f, "indexers {indexers:?}, apps {apps:?}, proxies {proxies:?} and webhooks {webhooks:?} hold the tag"),
         }
     }
 }
@@ -97,7 +100,7 @@ async fn run(call: &Call, op: Op) -> Result<Result<Vec<crate::store::tags::Tag>,
                 Op::Add(label) => tags::add(c, &label).map(|t| vec![t]).map_err(TagError::from),
                 Op::Rename(id, label) => tags::rename(c, id, &label).map(|t| t.into_iter().collect()),
                 // The deleted tag's id stands for it, so a delete of no tag is told apart.
-                Op::Delete(id) => tags::delete(c, id).map(|done| if done { vec![tags::Tag { id, label: String::new(), indexers: Vec::new(), apps: Vec::new(), proxies: Vec::new() }] } else { Vec::new() }),
+                Op::Delete(id) => tags::delete(c, id).map(|done| if done { vec![tags::Tag { id, label: String::new(), indexers: Vec::new(), apps: Vec::new(), proxies: Vec::new(), webhooks: Vec::new() }] } else { Vec::new() }),
             })
         })
         .await
@@ -109,9 +112,9 @@ async fn one(call: &Call, id: u32, op: Op, label: &str) -> Result<Tag, Problem> 
     match run(call, op).await? {
         Ok(mut found) => found.pop().map(tag_of).ok_or_else(|| missing(id)),
         Err(TagError::Taken(other)) => Err(Problem::new(StatusCode::CONFLICT, format!("label: tag {other} has the label {:?}.", label.to_ascii_lowercase()))),
-        Err(TagError::InUse { indexers, apps, proxies }) => {
+        Err(TagError::InUse { indexers, apps, proxies, webhooks }) => {
             let list = |what: &str, ids: &[u32]| (!ids.is_empty()).then(|| format!("{what} {}", ids.iter().map(u32::to_string).collect::<Vec<_>>().join(", ")));
-            let held: Vec<String> = [list("indexer(s)", &indexers), list("app(s)", &apps), list("proxy(ies)", &proxies)].into_iter().flatten().collect();
+            let held: Vec<String> = [list("indexer(s)", &indexers), list("app(s)", &apps), list("proxy(ies)", &proxies), list("webhook(s)", &webhooks)].into_iter().flatten().collect();
             Err(Problem::new(StatusCode::CONFLICT, format!("Tag {id} is held by {}: take it off them first.", held.join(" and "))))
         }
         Err(e) => Err(failed(e)),

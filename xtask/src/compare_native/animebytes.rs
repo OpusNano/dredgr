@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 use super::avistaz::{BAD_TORRENT, TORRENT, search};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "animebytes", implementation: "AnimeBytes", groups, clocked, request_headers: &[] };
+pub const TRACKER: Tracker = Tracker { name: "animebytes", implementation: "AnimeBytes", groups, clocked, request_headers: &[], preset: None };
 
 pub(super) const USER: &str = "dredgruser";
 /// 32 characters, as Prowlarr's validator wants (32, 48 or 56).

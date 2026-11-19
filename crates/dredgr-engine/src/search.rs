@@ -28,7 +28,7 @@ use std::fmt;
 
 use crate::categories::CategoryMap;
 use crate::css;
-use crate::date::{self, Clock, Zone};
+use crate::date::{self, Clock, Timestamp, Zone};
 use crate::definition::{self, Definition, Diagnostic, Field, Privacy, ResponseKind, Sel, Severity, Tpl};
 use crate::encoding::{self, Encoding};
 use crate::filter::{self, Env};
@@ -105,8 +105,9 @@ pub struct Query {
     pub limit: Option<u32>,
     pub offset: Option<u32>,
     /// Age in days and size in bytes the client wants releases within. Generic Torznab passes
-    /// them to the site; Prowlarr also drops older releases itself (observed for `maxage`,
-    /// D-137). Definitions do not use them yet.
+    /// them to the site; dredgr's server drops releases older than `maxage` for every indexer
+    /// ([`Query::oldest`], D-302), as Prowlarr does (observed for definitions, Generic Torznab and
+    /// Torrent RSS). The others are not applied (nor by Prowlarr: no app sends them).
     pub minage: Option<u32>,
     pub maxage: Option<u32>,
     pub minsize: Option<u64>,
@@ -114,6 +115,14 @@ pub struct Query {
 }
 
 impl Query {
+    /// The oldest publication date `maxage` lets through at `now`: `maxage` days of 86,400 s
+    /// before it; none without `maxage` or with `maxage=0` (observed: Prowlarr then drops
+    /// nothing). Prowlarr cuts an hour later in the rig's zone, UTC+1 (EXPLAINED
+    /// `maxage-whole-days`, D-302).
+    pub fn oldest(&self, now: Timestamp) -> Option<Timestamp> {
+        self.maxage.filter(|&days| days > 0).map(|days| Timestamp(now.0 - i64::from(days) * 86_400))
+    }
+
     /// The episode part of a TV search: `S01E02`, `S01`, or `2024.01.15` for a daily show (the
     /// apps send `season=2024&ep=01/15`). **Probe**: the exact forms.
     pub fn episode_string(&self) -> Option<String> {

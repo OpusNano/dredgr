@@ -38,10 +38,12 @@ pub(crate) mod search;
 mod settings;
 mod stats;
 mod tags;
+pub(crate) mod webhooks;
 
 use apps::{create_app, create_sync_profile, delete_app, delete_sync_profile, get_app, get_sync_profile, list_apps, list_sync_profiles, sync_app, test_app, test_apps, update_app, update_sync_profile};
 use backup::{get_backup, restore};
 use health::health_checks;
+use webhooks::{create_webhook, delete_webhook, get_webhook, list_webhooks, test_webhook, update_webhook};
 use history::list_history;
 use import::import_backup;
 use indexers::{answer_captcha, create_indexer, delete_indexer, fetch_captcha, get_captcha, get_definition, get_definition_refresh, refresh_definitions, get_indexer, list_definition_files, list_definitions, list_indexers, list_presets, test_indexer, update_indexer};
@@ -712,6 +714,67 @@ pub static ROUTES: &[Route] = &[
         ],
     },
     route! {
+        "GET" "/webhooks" => list_webhooks -> Vec<webhooks::Webhook>,
+        id: "listWebhooks", tag: "webhooks", public: false,
+        summary: "The webhooks dredgr sends its health events to.",
+        description: "Every webhook, by id. Their passwords are never shown.",
+        errors: [(503, "dredgr's store has stopped.")],
+    },
+    route! {
+        "POST" "/webhooks" => create_webhook(webhooks::WebhookInput) -> webhooks::Webhook, 201,
+        id: "createWebhook", tag: "webhooks", public: false,
+        summary: "Add a webhook.",
+        description: "Saves a new webhook; its id is given by dredgr and never given again. It is sent a `Test` event first and not saved when that fails (no answer of 2xx; the detail says why), unless `forceSave` is true. When no other webhook wanted health events, the issues standing are sent to it at the next look (every 15 seconds, after the first 15 minutes of a start).",
+        query: [("forceSave", bool, "Save the webhook even when its test fails. Left out: false.")],
+        errors: [
+            (400, "The body is not a webhook, a value is not one it takes, or its test failed; the detail names it."),
+            (409, "Another webhook has this name."),
+            (413, "The body is too large."),
+            (415, "The body is not sent as JSON."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
+    },
+    route! {
+        "GET" "/webhooks/{id}" => get_webhook -> webhooks::Webhook,
+        id: "getWebhook", tag: "webhooks", public: false,
+        summary: "One webhook.",
+        description: "The webhook `id`. Its password is never shown.",
+        params: [("id", u32, "The webhook's id.")],
+        errors: [(404, "No webhook has this id."), (503, "dredgr's store has stopped.")],
+    },
+    route! {
+        "PUT" "/webhooks/{id}" => update_webhook(webhooks::WebhookInput) -> webhooks::Webhook,
+        id: "updateWebhook", tag: "webhooks", public: false,
+        summary: "Change a webhook.",
+        description: "Saves the webhook as the body gives it: values left out take their default, except the password, which is kept unless given. It is sent a `Test` event first and not saved when that fails, unless `forceSave` is true.",
+        params: [("id", u32, "The webhook's id.")],
+        query: [("forceSave", bool, "Save the webhook even when its test fails. Left out: false.")],
+        errors: [
+            (400, "The body is not a webhook, a value is not one it takes, or its test failed; the detail names it."),
+            (404, "No webhook has this id."),
+            (409, "Another webhook has this name."),
+            (413, "The body is too large."),
+            (415, "The body is not sent as JSON."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
+    },
+    route! {
+        "POST" "/webhooks/{id}/test" => test_webhook -> webhooks::WebhookTest,
+        id: "testWebhook", tag: "webhooks", public: false,
+        summary: "Test a webhook now.",
+        description: "Sends the webhook a `Test` event (`{\"applicationUrl\": \"\", \"eventType\": \"Test\", \"instanceName\": \"dredgr\"}`), as Prowlarr's test does; the answer says whether the receiver took it, also when it did not (200 all the same).",
+        params: [("id", u32, "The webhook's id.")],
+        errors: [(404, "No webhook has this id."), (503, "dredgr's store has stopped.")],
+    },
+    route! {
+        "DELETE" "/webhooks/{id}" => delete_webhook -> NoContent, 204,
+        id: "deleteWebhook", tag: "webhooks", public: false,
+        summary: "Delete a webhook.",
+        description: "Forgets the webhook; its id is never given again.",
+        params: [("id", u32, "The webhook's id.")],
+        errors: [(404, "No webhook has this id."), (503, "dredgr's store has stopped: nothing can be changed.")],
+    },
+    route! {
         "GET" "/backup" => get_backup -> backup::BackupFile,
         id: "getBackup", tag: "system", public: false,
         summary: "A backup of dredgr: everything a restore needs, as a zip archive.",
@@ -1131,6 +1194,9 @@ mod tests {
             // The fixture's proxy is tested (at a closed port: the test answers that it fails).
             .replace("/proxies/{id}/test", "/proxies/1/test")
             .replace("/proxies/{id}", if method == "GET" { "/proxies/1" } else { "/proxies/2" });
+        // The webhook the route test adds (at a closed port: saved without its test).
+        let path = path.replace("/webhooks/{id}", "/webhooks/1");
+        let path = if (method == "POST" && path == "/webhooks") || (method == "PUT" && path == "/webhooks/1") { format!("{path}?forceSave=true") } else { path };
         // Saved without their test (nothing listens at the proxies' addresses).
         let path = if (method == "POST" && path == "/proxies") || (method == "PUT" && path == "/proxies/2") { format!("{path}?forceSave=true") } else { path };
         // Saved without its test (the app at a closed port; the sync after it fails there).
@@ -1150,6 +1216,8 @@ mod tests {
             ("POST", "/proxies?forceSave=true") => Some(json!({ "name": "Office", "kind": "http", "host": "[::1]", "port": 3128, "username": "u", "password": "p-SECRET", "tags": [2] })),
             ("PUT", "/proxies/2?forceSave=true") => Some(json!({ "name": "Office 2", "kind": "socks4", "host": "proxy.example", "port": 1080, "password": "" })),
             ("POST", "/syncprofiles") => Some(json!({ "name": "RSS only", "enableAutomaticSearch": false, "enableInteractiveSearch": false })),
+            ("POST", "/webhooks?forceSave=true") => Some(json!({ "name": "Ntfy", "url": "http://127.0.0.1:9/hook?k=1", "username": "u", "password": "p-SECRET", "includeHealthWarnings": true })),
+            ("PUT", "/webhooks/1?forceSave=true") => Some(json!({ "name": "Ntfy 2", "url": "https://127.0.0.1:9/h", "method": "PUT", "onHealthRestored": false })),
             ("PUT", "/syncprofiles/2") => Some(json!({ "name": "Interactive only", "enableRss": false, "enableAutomaticSearch": false, "minimumSeeders": 3 })),
             _ => None,
         };
@@ -1377,13 +1445,13 @@ mod tests {
             for (i, part) in guide.split(" -d '").enumerate().skip(1) {
                 let body = part.split('\'').next().expect("a body ends");
                 let before = guide.split(" -d '").nth(i - 1).expect("before").lines().last().unwrap_or("");
-                let schema = ["indexers", "apps"].into_iter().find(|r| before.contains(&format!("/{r}"))).map(|r| if r == "apps" { "AppInput" } else { "IndexerInput" }).unwrap_or_else(|| panic!("a body for no known route: {before}"));
+                let schema = ["indexers", "apps", "webhooks"].into_iter().find(|r| before.contains(&format!("/{r}"))).map(|r| match r { "apps" => "AppInput", "webhooks" => "WebhookInput", _ => "IndexerInput" }).unwrap_or_else(|| panic!("a body for no known route: {before}"));
                 let value: Value = serde_json::from_str(body).unwrap_or_else(|e| panic!("not JSON ({e}): {body}"));
                 assert_valid(&doc, &json!({ "$ref": format!("#/components/schemas/{schema}") }), &value, "a guide's body");
                 seen += 1;
             }
         }
-        assert!(seen >= 3, "the guides' examples are gone");
+        assert!(seen >= 4, "the guides' examples are gone");
     }
 
     #[test]
@@ -1872,11 +1940,11 @@ mod tests {
         assert_eq!(
             got,
             json!([
-                { "check": "storeStopped", "level": "error", "message": "The store has stopped: changes are not saved. dredgr's log says why; restart dredgr.", "indexers": [], "definitions": [], "apps": [], "proxies": [] },
-                { "check": "indexerDefinitionUnusable", "level": "error", "message": "Indexers that cannot search, their definition file missing or refused: gone.", "indexers": [9], "definitions": [], "apps": [], "proxies": [] },
-                { "check": "indexersFailingLong", "level": "error", "message": "Indexers failing for 6 hours or more: probe.", "indexers": [2], "definitions": [], "apps": [], "proxies": [] },
-                { "check": "indexersFailing", "level": "warning", "message": "Indexers failing: tz.", "indexers": [7], "definitions": [], "apps": [], "proxies": [] },
-                { "check": "definitionsRefused", "level": "notice", "message": "Definition files dredgr's loader refuses, so they are not offered: broken.", "indexers": [], "definitions": ["broken"], "apps": [], "proxies": [] },
+                { "check": "storeStopped", "level": "error", "message": "The store has stopped: changes are not saved. dredgr's log says why; restart dredgr.", "indexers": [], "definitions": [], "apps": [], "proxies": [], "webhooks": [] },
+                { "check": "indexerDefinitionUnusable", "level": "error", "message": "Indexers that cannot search, their definition file missing or refused: gone.", "indexers": [9], "definitions": [], "apps": [], "proxies": [], "webhooks": [] },
+                { "check": "indexersFailingLong", "level": "error", "message": "Indexers failing for 6 hours or more: probe.", "indexers": [2], "definitions": [], "apps": [], "proxies": [], "webhooks": [] },
+                { "check": "indexersFailing", "level": "warning", "message": "Indexers failing: tz.", "indexers": [7], "definitions": [], "apps": [], "proxies": [], "webhooks": [] },
+                { "check": "definitionsRefused", "level": "notice", "message": "Definition files dredgr's loader refuses, so they are not offered: broken.", "indexers": [], "definitions": ["broken"], "apps": [], "proxies": [], "webhooks": [] },
             ])
         );
         // A site that answers again is no longer failing.
@@ -1889,7 +1957,7 @@ mod tests {
         for id in [1, 2, 7] {
             s.indexer(id).expect("indexer").record(&Err(crate::indexer::Failure { message: "refused".into(), upstream_429: None, unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false }), crate::indexer::UnixMs::from_s(now));
         }
-        assert_eq!(checks(s).await, json!([{ "check": "indexersFailing", "level": "error", "message": "Indexers failing: login, probe, tz; no indexer works.", "indexers": [1, 2, 7], "definitions": [], "apps": [], "proxies": [] }]));
+        assert_eq!(checks(s).await, json!([{ "check": "indexersFailing", "level": "error", "message": "Indexers failing: login, probe, tz; no indexer works.", "indexers": [1, 2, 7], "definitions": [], "apps": [], "proxies": [], "webhooks": [] }]));
 
         // A failing indexer switched off is left out (D-184): the others' failures are what
         // the searches meet, and every one of those failing is still an error.
@@ -1907,14 +1975,382 @@ mod tests {
         };
         let s = state_with("", catalogue(), off(&[1]));
         failing(&s, &[1, 2]);
-        assert_eq!(checks(Arc::clone(&s)).await, json!([{ "check": "indexersFailing", "level": "warning", "message": "Indexers failing: probe.", "indexers": [2], "definitions": [], "apps": [], "proxies": [] }]));
+        assert_eq!(checks(Arc::clone(&s)).await, json!([{ "check": "indexersFailing", "level": "warning", "message": "Indexers failing: probe.", "indexers": [2], "definitions": [], "apps": [], "proxies": [], "webhooks": [] }]));
         failing(&s, &[7]);
-        assert_eq!(checks(s).await, json!([{ "check": "indexersFailing", "level": "error", "message": "Indexers failing: probe, tz; no indexer works.", "indexers": [2, 7], "definitions": [], "apps": [], "proxies": [] }]));
+        assert_eq!(checks(s).await, json!([{ "check": "indexersFailing", "level": "error", "message": "Indexers failing: probe, tz; no indexer works.", "indexers": [2, 7], "definitions": [], "apps": [], "proxies": [], "webhooks": [] }]));
         // Every indexer switched off: Prowlarr's "No indexers enabled" error, failures or not.
         let s = state_with("", catalogue(), off(&[1, 2, 7]));
         failing(&s, &[2]);
-        assert_eq!(checks(s).await, json!([{ "check": "noIndexersEnabled", "level": "error", "message": "No indexer is enabled: searches find nothing.", "indexers": [], "definitions": [], "apps": [], "proxies": [] }]));
+        assert_eq!(checks(s).await, json!([{ "check": "noIndexersEnabled", "level": "error", "message": "No indexer is enabled: searches find nothing.", "indexers": [], "definitions": [], "apps": [], "proxies": [], "webhooks": [] }]));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// D-291: Prowlarr's VIP checks replayed (golden `vip/vip.json`, `cargo xt compare vip`):
+    /// its Generic Torznab and Newznab indexers left after the values its checks cannot read
+    /// were deleted, each VIP value as Prowlarr stored it and as dredgr's import takes it,
+    /// asked at each of the recording's later points of its clock in its zone; the indexers
+    /// dredgr names expired and expiring are the ones Prowlarr named, but those whose value has
+    /// a time of day, which the import drops (EXPLAINED `vip-expiration-values`).
+    #[tokio::test]
+    async fn vip_checks_as_prowlarr() {
+        let pins = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/pins.env")).expect("pins");
+        let version = pins.lines().find_map(|l| l.strip_prefix("PROWLARR_VERSION=")).expect("pin").trim_matches('"');
+        let path = format!("{}/../../verify/golden/prowlarr-{version}/vip/vip.json", env!("CARGO_MANIFEST_DIR"));
+        let g: Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("golden")).expect("json");
+        let offset = i32::try_from(g["utc_offset_s"].as_i64().expect("offset")).expect("offset");
+        // Any day will do: the golden's dates are offsets from its first day.
+        let day0 = dredgr_engine::date::days_from_civil(2027, 2, 25);
+        let expand = |v: &str| {
+            let mut out = v.to_string();
+            for n in -1..=30 {
+                let (y, m, d) = dredgr_engine::date::civil_from_days(day0 + n);
+                out = out.replace(&format!("{{D{n:+}}}"), &format!("{y:04}-{m:02}-{d:02}"));
+                out = out.replace(&format!("{{M/D/Y{n:+}}}"), &format!("{m:02}/{d:02}/{y:04}"));
+                out = out.replace(&format!("{{D.M.Y{n:+}}}"), &format!("{d:02}.{m:02}.{y:04}"));
+            }
+            out
+        };
+        let mut indexers = Vec::new();
+        let mut names = std::collections::HashMap::new();
+        let deleted: Vec<&str> = g["deleted"].as_array().expect("deleted").iter().filter_map(Value::as_str).collect();
+        let mut dropped = BTreeSet::new();
+        for add in g["adds"].as_array().expect("adds") {
+            let (Some(id), Some(stored)) = (add["id"].as_u64(), add["stored"].as_str()) else { continue };
+            let name = add["name"].as_str().expect("name").to_string();
+            if deleted.contains(&name.as_str()) {
+                continue;
+            }
+            let generic = crate::config::TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None };
+            let mut cfg = IndexerConfig { id: id as u32, name: name.clone(), definition: None, torznab: None, native: None, newznab: None, base_url: "http://127.0.0.1:9/vip/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+            if add["kind"] == "Newznab" {
+                cfg.newznab = Some(generic);
+            } else {
+                cfg.torznab = Some(generic);
+            }
+            cfg.options.vip_expiration = crate::import::plan::vip_expiration(Some(&json!(expand(stored))), &mut Vec::new());
+            if cfg.options.vip_expiration.is_none() && !stored.trim().is_empty() {
+                dropped.insert(name.clone());
+            }
+            names.insert(id as u32, name);
+            indexers.push(cfg);
+        }
+        assert!(indexers.len() >= 12, "{} indexers", indexers.len());
+        assert_eq!(dropped.len(), 2, "the two values with a time of day: {dropped:?}");
+        let s = Arc::new(State {
+            api_key: "k/y+1".into(),
+            url_base: String::new(),
+            deadline: Duration::from_secs(10).into(),
+            config: Current::new(Snapshot { indexers: indexers.into_iter().map(|c| (c.id, Arc::new(crate::indexer::Indexer::new(c)))).collect() }),
+            hosts: HostQueue::default(),
+            zone: LocalZone::fixed(offset),
+            links: LinkKey::from_bytes([7; crate::links::KEY_LEN]),
+            system: System::default(),
+        });
+        // Prowlarr's message lists names after the colon, joined by ", ", which a name may hold
+        // too: read as the longest known names.
+        let known: BTreeSet<&str> = g["adds"].as_array().expect("adds").iter().filter_map(|a| a["name"].as_str()).collect();
+        let listed = |health: &Value, source: &str| -> BTreeSet<String> {
+            let mut out = BTreeSet::new();
+            for h in health.as_array().expect("health").iter().filter(|h| h["source"] == source) {
+                let parts: Vec<&str> = h["message"].as_str().expect("message").split_once(": ").expect("names").1.split(", ").collect();
+                let mut i = 0;
+                while i < parts.len() {
+                    let j = (i + 1..=parts.len()).rev().find(|&j| known.contains(parts[i..j].join(", ").as_str())).unwrap_or_else(|| panic!("an unknown name in {}", h["message"]));
+                    out.insert(parts[i..j].join(", "));
+                    i = j;
+                }
+            }
+            out
+        };
+        // The steps once every value left is one its checks read: after the last delete.
+        let steps = g["health"].as_array().expect("health steps");
+        let last_delete = steps.iter().rposition(|st| st["step"].as_str().is_some_and(|l| l.ends_with(" deleted"))).expect("deletes");
+        assert!(steps.len() - last_delete >= 6, "the clock's points follow");
+        let mut seen = BTreeSet::new();
+        for step in &steps[last_delete..] {
+            let local = (day0 + step["day"].as_i64().expect("day")) * 86_400 + step["local_s"].as_i64().expect("local_s");
+            s.system.clock.set(local - i64::from(offset));
+            let got = ask(&s, "GET", "/dredgr/v1/health/checks", Some("k/y+1")).await.body;
+            let ours = |check: &str| -> BTreeSet<String> { got.as_array().expect("issues").iter().filter(|i| i["check"] == check).flat_map(|i| i["indexers"].as_array().expect("ids").iter().map(|id| names[&(id.as_u64().expect("id") as u32)].clone()).collect::<Vec<_>>()).collect() };
+            let theirs = |source: &str| -> BTreeSet<String> { listed(&step["health"], source).difference(&dropped).cloned().collect() };
+            let (expired, expiring) = (theirs("IndexerVIPExpiredCheck"), theirs("IndexerVIPCheck"));
+            assert_eq!((ours("indexersVipExpired"), ours("indexersVipExpiring")), (expired.clone(), expiring.clone()), "{}", step["step"]);
+            seen.extend(expired.into_iter().chain(expiring).map(|n| format!("{n} at {}", step["step"])));
+        }
+        assert!(seen.len() > 10, "the recording exercises the checks: {seen:?}");
+    }
+
+    /// D-291: the VIP issues as the API gives them: most severe first, each indexer named with
+    /// its date; an indexer switched off left out, as Prowlarr's checks leave it out.
+    #[tokio::test]
+    async fn vip_issues_name_the_indexers_and_dates() {
+        let doc = document("");
+        let schema = doc["paths"]["/health/checks"]["get"]["responses"]["200"]["content"]["application/json"]["schema"].clone();
+        let mut all: Vec<IndexerConfig> = fixture_indexers().into_iter().filter(|c| c.id != 9).collect();
+        for (c, date, on) in all.iter_mut().zip([("2027-03-01", true), ("2027-03-08", true), ("2027-02-20", false)]).map(|(c, (d, on))| (c, d, on)) {
+            c.options.vip_expiration = Some(date.into());
+            c.options.enable = on;
+        }
+        let s = state_with("", System { catalogue: Arc::new(crate::catalogue::Catalogue::new(vec![RIG_DEFS.into()])), ..System::default() }, all);
+        s.system.clock.set(dredgr_engine::date::days_from_civil(2027, 3, 1) * 86_400 + 60);
+        let got = ask(&s, "GET", "/dredgr/v1/health/checks", Some("k/y+1")).await.body;
+        assert_valid(&doc, &schema, &got, "vip issues");
+        assert_eq!(
+            got,
+            json!([
+                { "check": "indexersVipExpired", "level": "error", "message": "Indexers whose VIP has expired: login (2027-03-01).", "indexers": [1], "definitions": [], "apps": [], "proxies": [], "webhooks": [] },
+                { "check": "indexersVipExpiring", "level": "warning", "message": "Indexers whose VIP expires within a week: probe (2027-03-08).", "indexers": [2], "definitions": [], "apps": [], "proxies": [], "webhooks": [] },
+            ])
+        );
+        // The last minute before: the first is expiring, the second not yet.
+        s.system.clock.set(dredgr_engine::date::days_from_civil(2027, 3, 1) * 86_400 - 60);
+        let got = ask(&s, "GET", "/dredgr/v1/health/checks", Some("k/y+1")).await.body;
+        assert_eq!(got.as_array().map(|a| a.iter().map(|i| (i["check"].clone(), i["indexers"].clone())).collect::<Vec<_>>()), Some(vec![(json!("indexersVipExpiring"), json!([1]))]));
+    }
+
+    /// A local webhook receiver: every request's method, path, headers and body, answered 200,
+    /// or 500 on a path starting `/down`.
+    async fn receiver() -> (u16, Arc<std::sync::Mutex<Vec<(String, String, Vec<(String, String)>, Value)>>>) {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let port = listener.local_addr().expect("addr").port();
+        let got = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let log = Arc::clone(&got);
+        tokio::spawn(async move {
+            while let Ok((mut sock, _)) = listener.accept().await {
+                let log = Arc::clone(&log);
+                tokio::spawn(async move {
+                    let mut buf = Vec::new();
+                    let mut chunk = [0u8; 4096];
+                    loop {
+                        let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") else {
+                            match sock.read(&mut chunk).await {
+                                Ok(n @ 1..) => buf.extend_from_slice(&chunk[..n]),
+                                _ => return,
+                            }
+                            continue;
+                        };
+                        let head = String::from_utf8_lossy(&buf[..end]).to_string();
+                        let mut lines = head.split("\r\n");
+                        let mut first = lines.next().unwrap_or("").split(' ');
+                        let (method, path) = (first.next().unwrap_or("").to_string(), first.next().unwrap_or("").to_string());
+                        let headers: Vec<(String, String)> = lines.filter_map(|l| l.split_once(':')).map(|(k, v)| (k.trim().to_ascii_lowercase(), v.trim().to_string())).collect();
+                        let len: usize = headers.iter().find(|h| h.0 == "content-length").and_then(|h| h.1.parse().ok()).unwrap_or(0);
+                        while buf.len() < end + 4 + len {
+                            match sock.read(&mut chunk).await {
+                                Ok(n @ 1..) => buf.extend_from_slice(&chunk[..n]),
+                                _ => return,
+                            }
+                        }
+                        let body = serde_json::from_slice(&buf[end + 4..end + 4 + len]).unwrap_or(Value::Null);
+                        buf.drain(..end + 4 + len);
+                        let status = if path.starts_with("/down") { "500 Internal Server Error" } else { "200 OK" };
+                        log.lock().expect("log").push((method, path, headers, body));
+                        if sock.write_all(format!("HTTP/1.1 {status}\r\ncontent-length: 0\r\n\r\n").as_bytes()).await.is_err() {
+                            return;
+                        }
+                    }
+                });
+            }
+        });
+        (port, got)
+    }
+
+    /// D-292: webhooks through the API and the watch (`webhook::tick`): a test event on save (a
+    /// receiver answering 500 refused unless `forceSave`), the method, Basic credentials and
+    /// the password kept unshown, nothing in the start-up grace, then an event per check as it
+    /// starts and stops, by level, in Prowlarr's bodies (golden `webhook/webhook.json`).
+    #[tokio::test]
+    async fn webhooks_are_sent_health_events() {
+        let fx = Stored::empty("webhooks").await;
+        let s = &fx.state;
+        let doc = document("");
+        let (port, got) = receiver().await;
+        let take = || std::mem::take(&mut *got.lock().expect("log"));
+        let url = |p: &str| format!("http://127.0.0.1:{port}{p}");
+        let all = send_json(s, "POST", "/dredgr/v1/webhooks", json!({ "name": "all", "url": url("/all?k=1"), "includeHealthWarnings": true })).await;
+        assert_eq!(all.status, StatusCode::CREATED, "{}", all.body);
+        assert_eq!(all.body, json!({ "id": 1, "name": "all", "url": url("/all?k=1"), "method": "POST", "username": "", "onHealthIssue": true, "onHealthRestored": true, "includeHealthWarnings": true, "onGrab": false, "tags": [] }));
+        let test = json!({ "applicationUrl": "", "eventType": "Test", "instanceName": "dredgr" });
+        let sent = take();
+        assert_eq!(sent.iter().map(|r| (r.0.as_str(), r.1.as_str(), &r.3)).collect::<Vec<_>>(), [("POST", "/all?k=1", &test)]);
+        let h = |name: &str| sent[0].2.iter().find(|h| h.0 == name).map(|h| h.1.as_str());
+        assert_eq!((h("content-type"), h("accept"), h("authorization")), (Some("application/json"), Some("application/json"), None));
+        let errors = send_json(s, "POST", "/dredgr/v1/webhooks", json!({ "name": "errors", "url": url("/err"), "method": "PUT", "username": "hookuser", "password": "hookpass" })).await;
+        assert_eq!(errors.status, StatusCode::CREATED, "{}", errors.body);
+        assert!(errors.body.get("password").is_none() && errors.body["includeHealthWarnings"] == false, "{}", errors.body);
+        let sent = take();
+        // Prowlarr's header for the same user and password (golden `webhook/webhook.json`).
+        assert_eq!((sent[0].0.as_str(), sent[0].2.iter().find(|h| h.0 == "authorization").map(|h| h.1.as_str())), ("PUT", Some("Basic aG9va3VzZXI6aG9va3Bhc3M=")));
+        let down = json!({ "name": "down", "url": url("/down") });
+        let refused = send_json(s, "POST", "/dredgr/v1/webhooks", down.clone()).await;
+        assert_problem(&doc, &refused, StatusCode::BAD_REQUEST, "a receiver answering 500");
+        assert!(refused.body["detail"].as_str().is_some_and(|d| d.contains("answered 500") && d.contains("forceSave")), "{}", refused.body);
+        assert_eq!(send_json(s, "POST", "/dredgr/v1/webhooks?forceSave=true", down).await.status, StatusCode::CREATED);
+        for (body, why) in [(json!({ "name": "x", "url": "http://u:p@h/" }), "credentials in the URL"), (json!({ "name": "x", "url": "ftp://h/" }), "not HTTP"), (json!({ "name": "All", "url": url("/") }), "a name taken")] {
+            let r = send_json(s, "POST", "/dredgr/v1/webhooks?forceSave=true", body).await;
+            assert!(r.status == StatusCode::BAD_REQUEST || r.status == StatusCode::CONFLICT, "{why}: {} {}", r.status, r.body);
+        }
+        let tested = send_json(s, "POST", "/dredgr/v1/webhooks/3/test", json!(null)).await;
+        assert_eq!((tested.body["ok"].clone(), tested.body["reason"].as_str().is_some_and(|r| r.contains("500"))), (json!(false), true), "{}", tested.body);
+        // D-294: failing from that test on; the others work, so a warning.
+        let checks = || async { ask(s, "GET", "/dredgr/v1/health/checks", Some("k/y+1")).await.body };
+        let failing = json!({ "check": "webhooksFailing", "level": "warning", "message": "Webhooks failing: down (the webhook answered 500); the events that failed are not sent again.", "indexers": [], "definitions": [], "apps": [], "proxies": [], "webhooks": [3] });
+        let got = checks().await;
+        assert_valid(&doc, &doc["paths"]["/health/checks"]["get"]["responses"]["200"]["content"]["application/json"]["schema"], &got, "webhooks failing");
+        assert_eq!(got, json!([failing.clone()]));
+        // A change keeps the password unless given.
+        let changed = send_json(s, "PUT", "/dredgr/v1/webhooks/2", json!({ "name": "errors", "url": url("/err"), "method": "PUT", "username": "hookuser" })).await;
+        assert_eq!(changed.status, StatusCode::OK, "{}", changed.body);
+        assert_eq!(take().last().and_then(|r| r.2.iter().find(|h| h.0 == "authorization").map(|h| h.1.clone())).as_deref(), Some("Basic aG9va3VzZXI6aG9va3Bhc3M="));
+
+        // An indexer whose VIP expires in 3 days: a warning, not sent in the grace.
+        let started = s.system.started.duration_since(std::time::UNIX_EPOCH).expect("started").as_secs() as i64;
+        let day = |t: i64| { let (y, m, d) = dredgr_engine::date::civil_from_days(t.div_euclid(86_400)); format!("{y:04}-{m:02}-{d:02}") };
+        s.system.clock.set(started + 60);
+        let ix = json!({ "name": "vip", "kind": "torznab", "baseUrl": "http://127.0.0.1:9/", "vipExpiration": day(started + 3 * 86_400) });
+        assert_eq!(send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", ix.clone()).await.status, StatusCode::CREATED);
+        crate::webhook::tick(s).await;
+        assert!(take().is_empty(), "nothing in the first 15 minutes");
+        // After it: what stands, to those that want it.
+        s.system.clock.set(started + 15 * 60 + 1);
+        crate::webhook::tick(s).await;
+        let soon = format!("Indexers whose VIP expires within a week: vip ({}).", day(started + 3 * 86_400));
+        let warning = json!({ "applicationUrl": "", "eventType": "Health", "instanceName": "dredgr", "level": "warning", "message": soon, "type": "IndexerVIPCheck" });
+        let hook_warning = json!({ "applicationUrl": "", "eventType": "Health", "instanceName": "dredgr", "level": "warning", "message": failing["message"], "type": "NotificationStatusCheck" });
+        assert_eq!(take().into_iter().map(|r| (r.1, r.3)).collect::<Vec<_>>(), [("/all?k=1".to_string(), warning.clone()), ("/all?k=1".to_string(), hook_warning)]);
+        crate::webhook::tick(s).await;
+        assert!(take().is_empty(), "nothing while it stands");
+        // Expired: the error to every webhook, the warning's end to the one taking warnings.
+        let mut gone = ix.clone();
+        gone["vipExpiration"] = json!(day(started - 86_400));
+        assert_eq!(send_json(s, "PUT", "/dredgr/v1/indexers/1?forceSave=true", gone).await.status, StatusCode::OK);
+        crate::webhook::tick(s).await;
+        let expired = format!("Indexers whose VIP has expired: vip ({}).", day(started - 86_400));
+        let error = json!({ "applicationUrl": "", "eventType": "Health", "instanceName": "dredgr", "level": "error", "message": expired, "type": "IndexerVIPExpiredCheck" });
+        let mut restored = warning.clone();
+        restored["eventType"] = json!("HealthRestored");
+        restored.as_object_mut().expect("object").remove("applicationUrl");
+        let mut sent: Vec<(String, String, Value)> = take().into_iter().map(|r| (r.1, r.0, r.3)).collect();
+        sent.sort_by(|a, b| a.0.cmp(&b.0).then(a.2.to_string().cmp(&b.2.to_string())));
+        assert_eq!(sent, [("/all?k=1".into(), "POST".into(), error.clone()), ("/all?k=1".into(), "POST".into(), restored), ("/down".into(), "POST".into(), error.clone()), ("/err".into(), "PUT".into(), error.clone())]);
+        // Its end, to every webhook: the receiver answering 500 is logged, nothing else.
+        assert_eq!(ask(s, "DELETE", "/dredgr/v1/indexers/1", Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
+        crate::webhook::tick(s).await;
+        let mut end = error.clone();
+        end["eventType"] = json!("HealthRestored");
+        end.as_object_mut().expect("object").remove("applicationUrl");
+        let sent = take();
+        assert_eq!(sent.len(), 3);
+        assert!(sent.iter().all(|r| r.3 == end), "{sent:?}");
+        // A webhook that wants no health event is sent none.
+        assert_eq!(send_json(s, "PUT", "/dredgr/v1/webhooks/1?forceSave=true", json!({ "name": "all", "url": url("/all"), "onHealthIssue": false, "onHealthRestored": false })).await.status, StatusCode::OK);
+        assert_eq!(ask(s, "DELETE", "/dredgr/v1/webhooks/2", Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
+        assert_eq!(ask(s, "DELETE", "/dredgr/v1/webhooks/2", Some("k/y+1")).await.status, StatusCode::NOT_FOUND);
+        assert_eq!(ask(s, "GET", "/dredgr/v1/webhooks", Some("k/y+1")).await.body.as_array().map(|a| a.iter().map(|w| w["id"].clone()).collect::<Vec<_>>()), Some(vec![json!(1), json!(3)]));
+        // D-294: the only webhook wanting events is failing: an error. A change sending it to
+        // the same place untested keeps it failing; one tested that works ends it.
+        let mut every = failing.clone();
+        every["level"] = json!("error");
+        every["message"] = json!("Webhooks failing: down (the webhook answered 500); no webhook receives dredgr's events.");
+        assert_eq!(checks().await, json!([every.clone()]));
+        assert_eq!(send_json(s, "PUT", "/dredgr/v1/webhooks/3?forceSave=true", json!({ "name": "down2", "url": url("/down") })).await.status, StatusCode::OK);
+        every["message"] = json!("Webhooks failing: down2 (the webhook answered 500); no webhook receives dredgr's events.");
+        assert_eq!(checks().await, json!([every]));
+        assert_eq!(send_json(s, "PUT", "/dredgr/v1/webhooks/3", json!({ "name": "down2", "url": url("/up") })).await.status, StatusCode::OK);
+        assert_eq!(checks().await, json!([]));
+        // Failing again, then deleted: nothing left to name.
+        assert_eq!(send_json(s, "PUT", "/dredgr/v1/webhooks/3?forceSave=true", json!({ "name": "down2", "url": url("/down") })).await.status, StatusCode::OK);
+        assert_eq!(checks().await, json!([]), "sent elsewhere untested: nothing known yet");
+        crate::webhook::record(s, 3, &Err("the webhook answered 500".into()));
+        assert_eq!(checks().await.as_array().map(Vec::len), Some(1));
+        assert_eq!(ask(s, "DELETE", "/dredgr/v1/webhooks/3", Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
+        assert_eq!(checks().await, json!([]));
+        fx.done().await;
+    }
+
+    /// D-296: grab events (golden `webhook/grab.json`, replayed by `webhook::tests`): after a
+    /// grab through an indexer's download link, a failed one and a magnet too, a `Grab` event to
+    /// each webhook that wants grabs and has no tags or shares one with the indexer; none for a
+    /// grab refused before the site. Tags of webhooks must exist and keep the tag from deletion.
+    #[tokio::test]
+    async fn webhooks_are_sent_grabs() {
+        let fx = Stored::empty("webhookgrabs").await;
+        let s = &fx.state;
+        let doc = document("");
+        let (port, got) = receiver().await;
+        let take = || std::mem::take(&mut *got.lock().expect("log"));
+        let url = |p: &str| format!("http://127.0.0.1:{port}{p}");
+        let tag = send_json(s, "POST", "/dredgr/v1/tags", json!({ "label": "hooktag" })).await.body["id"].clone();
+        let mut ids = Vec::new();
+        for (name, tags) in [("tz", json!([])), ("tztag", json!([tag]))] {
+            let r = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", json!({ "name": name, "kind": "torznab", "baseUrl": url("/site/"), "tags": tags })).await;
+            assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+            ids.push(r.body["id"].as_u64().expect("id") as u32);
+        }
+        let unknown = send_json(s, "POST", "/dredgr/v1/webhooks?forceSave=true", json!({ "name": "x", "url": url("/x"), "onGrab": true, "tags": [99] })).await;
+        assert_problem(&doc, &unknown, StatusCode::BAD_REQUEST, "an unknown tag");
+        for (name, path, grabs, tags) in [("grabs", "/grabs", true, json!([])), ("tagged", "/tagged", true, json!([tag])), ("health", "/health", false, json!([])), ("down", "/down", true, json!([]))] {
+            let r = send_json(s, "POST", "/dredgr/v1/webhooks?forceSave=true", json!({ "name": name, "url": url(path), "onGrab": grabs, "tags": tags })).await;
+            assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+            assert_eq!((r.body["onGrab"].clone(), r.body["tags"].clone()), (json!(grabs), tags));
+        }
+        let held = ask(s, "GET", &format!("/dredgr/v1/tags/{tag}"), Some("k/y+1")).await;
+        assert_eq!(held.body["webhookIds"], json!([2]), "{}", held.body);
+        let refused = ask(s, "DELETE", &format!("/dredgr/v1/tags/{tag}"), Some("k/y+1")).await;
+        assert_eq!(refused.status, StatusCode::CONFLICT);
+        assert!(refused.body["detail"].as_str().is_some_and(|d| d.contains("webhook(s) 2")), "{}", refused.body);
+        // The grabs' events are sent apart from the answer: wait for them.
+        let got2 = Arc::clone(&got);
+        let events = move |n: usize| {
+            let got = Arc::clone(&got2);
+            async move {
+                for _ in 0..500 {
+                    if got.lock().expect("log").len() >= n {
+                        break;
+                    }
+                    tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+                }
+                let mut sent: Vec<(String, Value)> = std::mem::take(&mut *got.lock().expect("log")).into_iter().map(|r| (r.1, r.3)).collect();
+                sent.sort_by(|a, b| a.0.cmp(&b.0));
+                sent
+            }
+        };
+        let body = |indexer: &str, title: &str, source: &str| json!({ "applicationUrl": "", "eventType": "Grab", "host": "", "instanceName": "dredgr", "release": { "categories": [], "genres": [], "indexer": indexer, "indexerFlags": [], "publishDate": "0001-01-01T00:00:00Z", "releaseTitle": title }, "source": source, "trigger": "api" });
+        let grab = |ix: u32, link: &str, file: &str, agent: &str| {
+            let token = s.links.seal(ix, "", link);
+            let req = Request::builder().uri(format!("/{ix}/download?link={token}&file={file}")).header("user-agent", agent.to_string()).body(Full::new(Bytes::new())).expect("request");
+            serve(Arc::clone(s), req)
+        };
+        let _ = take();
+        // A file the site does not give (the receiver answers an empty 200): a failed grab, sent.
+        let r = grab(ids[0], &url("/site/dl/1.torrent"), "Show.S01E01", "Sonarr/4.0.9.2244 (ubuntu 22.04)").await;
+        assert_ne!(r.status(), StatusCode::OK);
+        let sent = events(3).await;
+        let site: Vec<&(String, Value)> = sent.iter().filter(|r| r.0.starts_with("/site/")).collect();
+        assert_eq!(site.len(), 1, "the site asked once: {sent:?}");
+        let hooks: Vec<(String, Value)> = sent.into_iter().filter(|r| !r.0.starts_with("/site/")).collect();
+        let e = body("tz", "Show.S01E01", "Sonarr");
+        assert_eq!(hooks, [("/down".to_string(), e.clone()), ("/grabs".to_string(), e)]);
+        // A magnet of the tagged indexer, by a browser: to the tagged webhook too.
+        let r = grab(ids[1], "magnet:?xt=urn:btih:3333333333333333333333333333333333333333", "Film+(2024)", "Mozilla/5.0 (X11) Firefox/131.0").await;
+        assert_eq!(r.status(), StatusCode::MOVED_PERMANENTLY);
+        let e = body("tztag", "Film (2024)", "Other");
+        assert_eq!(events(3).await, [("/down".to_string(), e.clone()), ("/grabs".to_string(), e.clone()), ("/tagged".to_string(), e)]);
+        // The failing webhook is named by the health check.
+        let checks = ask(s, "GET", "/dredgr/v1/health/checks", Some("k/y+1")).await.body;
+        assert_eq!(checks.as_array().and_then(|a| a.iter().find(|c| c["check"] == "webhooksFailing")).map(|c| c["webhooks"].clone()), Some(json!([4])), "{checks}");
+        // A grab refused before the site (the indexer switched off): no event.
+        assert_eq!(send_json(s, "PUT", &format!("/dredgr/v1/indexers/{}?forceSave=true", ids[0]), json!({ "name": "tz", "kind": "torznab", "baseUrl": url("/site/"), "enable": false })).await.status, StatusCode::OK);
+        let _ = grab(ids[0], "magnet:?xt=urn:btih:3333333333333333333333333333333333333333", "Off", "Sonarr/4").await;
+        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+        assert!(take().is_empty(), "no event for a refused grab");
+        // A webhook that no longer wants grabs is sent none; the tag freed with it.
+        assert_eq!(send_json(s, "PUT", "/dredgr/v1/webhooks/2?forceSave=true", json!({ "name": "tagged", "url": url("/tagged") })).await.status, StatusCode::OK);
+        assert_eq!(ask(s, "GET", &format!("/dredgr/v1/tags/{tag}"), Some("k/y+1")).await.body["webhookIds"], json!([]));
+        let _ = grab(ids[1], "magnet:?xt=urn:btih:3333333333333333333333333333333333333333", "Again", "Radarr/5").await;
+        assert_eq!(events(2).await.into_iter().map(|r| r.0).collect::<Vec<_>>(), ["/down", "/grabs"]);
+        fx.done().await;
     }
 
     /// The proxies failing (D-219), from what dredgr's connections saw of each: named with why,
@@ -1942,7 +2378,7 @@ mod tests {
         seen.failed(&p(4, ""), 13, "cannot connect to the http proxy 127.0.0.3:4: refused".into());
         assert_eq!(
             checks().await,
-            json!([{ "check": "proxiesFailing", "level": "warning", "message": "Proxies failing: pdown (cannot connect to the http proxy 127.0.0.3:1: refused), pbadauth (the http proxy 127.0.0.3:2 refused the credentials (407)), the global proxy (cannot connect to the http proxy 127.0.0.3:4: refused).", "indexers": [], "definitions": [], "apps": [], "proxies": [3, 5] }])
+            json!([{ "check": "proxiesFailing", "level": "warning", "message": "Proxies failing: pdown (cannot connect to the http proxy 127.0.0.3:1: refused), pbadauth (the http proxy 127.0.0.3:2 refused the credentials (407)), the global proxy (cannot connect to the http proxy 127.0.0.3:4: refused).", "indexers": [], "definitions": [], "apps": [], "proxies": [3, 5], "webhooks": [] }])
         );
         // The global proxy changed: what was seen of the old one is not the new one's.
         seen.set(Some(Global { proxy: Arc::new(p(6, "")), bypass: Vec::new(), bypass_local: true }));
@@ -1974,7 +2410,7 @@ mod tests {
                 ],
                 "generic": null, "requestTimeoutSeconds": null, "tags": [], "syncProfileId": 1,
                 "enable": true, "priority": 25, "torrent": { "minimumSeeders": null, "seedRatio": null, "seedTimeMinutes": null, "packSeedTimeMinutes": null, "preferMagnetUrl": false },
-                "queryLimit": null, "grabLimit": null, "limitsUnit": "day", "redirect": false, "supportsRedirect": false,
+                "queryLimit": null, "grabLimit": null, "limitsUnit": "day", "redirect": false, "supportsRedirect": false, "vipExpiration": null,
                 "source": "file",
                 "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null },
             })
@@ -2052,7 +2488,7 @@ mod tests {
                 ],
                 "generic": null, "requestTimeoutSeconds": null, "tags": [], "syncProfileId": 1,
                 "enable": true, "priority": 25, "torrent": { "minimumSeeders": null, "seedRatio": null, "seedTimeMinutes": null, "packSeedTimeMinutes": null, "preferMagnetUrl": false },
-                "queryLimit": null, "grabLimit": null, "limitsUnit": "day", "redirect": false, "supportsRedirect": false,
+                "queryLimit": null, "grabLimit": null, "limitsUnit": "day", "redirect": false, "supportsRedirect": false, "vipExpiration": null,
                 "source": "api",
                 "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null },
             })
@@ -2134,18 +2570,20 @@ mod tests {
         s.indexer(id).expect("served").record(&Err(crate::indexer::Failure { message: "down".into(), upstream_429: None, unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false }), crate::indexer::UnixMs::from_s(now));
         assert_eq!((&made.body["queryLimit"], &made.body["grabLimit"], &made.body["limitsUnit"]), (&Value::Null, &Value::Null, &json!("day")), "no limits, a day");
         assert_eq!((&made.body["redirect"], &made.body["supportsRedirect"]), (&json!(false), &json!(true)), "redirect off, honoured");
-        let set = json!({ "enable": false, "priority": 1, "torrent": { "minimumSeeders": 0, "seedRatio": 2.5, "seedTimeMinutes": 60, "packSeedTimeMinutes": 2147483647, "preferMagnetUrl": true }, "queryLimit": 3, "grabLimit": 2147483647, "limitsUnit": "hour", "redirect": true });
+        let set = json!({ "enable": false, "priority": 1, "torrent": { "minimumSeeders": 0, "seedRatio": 2.5, "seedTimeMinutes": 60, "packSeedTimeMinutes": 2147483647, "preferMagnetUrl": true }, "queryLimit": 3, "grabLimit": 2147483647, "limitsUnit": "hour", "redirect": true, "vipExpiration": "2027-02-28" });
         let changed = send_json(s, "PUT", &path, tz(set.clone())).await;
         assert_eq!(changed.status, StatusCode::OK, "{}", changed.body);
         assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Indexer" }), &changed.body, "changed");
-        for k in ["enable", "priority", "torrent", "queryLimit", "grabLimit", "limitsUnit", "redirect"] {
+        for k in ["enable", "priority", "torrent", "queryLimit", "grabLimit", "limitsUnit", "redirect", "vipExpiration"] {
             assert_eq!(changed.body[k], set[k], "{k}");
         }
         let now = s.indexer(id).expect("served");
-        let want = crate::config::IndexerOptions { enable: false, priority: 1, minimum_seeders: Some(0), seed_ratio: Some(2.5), seed_time_minutes: Some(60), pack_seed_time_minutes: Some(2_147_483_647), prefer_magnet_url: true, query_limit: Some(3), grab_limit: Some(2_147_483_647), limits_unit: crate::config::LimitsUnit::Hour, redirect: Some(true) };
+        let want = crate::config::IndexerOptions { enable: false, priority: 1, minimum_seeders: Some(0), seed_ratio: Some(2.5), seed_time_minutes: Some(60), pack_seed_time_minutes: Some(2_147_483_647), prefer_magnet_url: true, query_limit: Some(3), grab_limit: Some(2_147_483_647), limits_unit: crate::config::LimitsUnit::Hour, redirect: Some(true), vip_expiration: Some("2027-02-28".into()) };
         assert_eq!(now.cfg.options, want);
         assert_eq!(fx.stored().await.last().map(|c| c.options.clone()), Some(want));
         assert!(now.status(crate::indexer::UnixMs::now()).disabled_until.is_some(), "the back-off is kept");
+        // An empty VIP expiry is none (D-291).
+        assert_eq!(send_json(s, "PUT", &path, tz(json!({ "vipExpiration": "" }))).await.body["vipExpiration"], Value::Null);
         // Left out again: back to the defaults.
         assert_eq!(send_json(s, "PUT", &path, tz(json!({}))).await.body["torrent"]["seedRatio"], Value::Null);
         assert_eq!(s.indexer(id).expect("served").cfg.options, crate::config::IndexerOptions::default());
@@ -2162,6 +2600,10 @@ mod tests {
             (json!({ "queryLimit": 0 }), "queryLimit"),
             (json!({ "grabLimit": 0 }), "grabLimit"),
             (json!({ "grabLimit": 2147483648u64 }), "grabLimit"),
+            (json!({ "vipExpiration": "2027-02-29" }), "vipExpiration"),
+            (json!({ "vipExpiration": " 2027-02-28" }), "vipExpiration"),
+            (json!({ "vipExpiration": "2027-02-28T00:00:00Z" }), "vipExpiration"),
+            (json!({ "vipExpiration": "02/28/2027" }), "vipExpiration"),
         ] {
             let got = send_json(s, "PUT", &path, tz(extra.clone())).await;
             assert_problem(&doc, &got, StatusCode::BAD_REQUEST, &extra.to_string());
@@ -2587,7 +3029,7 @@ mod tests {
         assert_eq!(list(&ask(s, "GET", &tags(""), Some("k/y+1")).await.body), [(1, "unheld".into(), json!([])), (2, "held".into(), json!([7]))]);
 
         let movies = send_json(s, "POST", &tags(""), json!({ "label": "Movies" })).await;
-        assert_eq!((movies.status, &movies.body), (StatusCode::CREATED, &json!({ "id": 3, "label": "movies", "indexerIds": [], "appIds": [], "proxyIds": [] })));
+        assert_eq!((movies.status, &movies.body), (StatusCode::CREATED, &json!({ "id": 3, "label": "movies", "indexerIds": [], "appIds": [], "proxyIds": [], "webhookIds": [] })));
         for again in ["movies", "MOVIES"] {
             assert_eq!(send_json(s, "POST", &tags(""), json!({ "label": again })).await.body, movies.body, "{again}");
         }
@@ -2598,7 +3040,7 @@ mod tests {
         assert_problem(&doc, &send_json(s, "PUT", &tags("/3"), json!({ "label": "Held" })).await, StatusCode::CONFLICT, "onto another");
         assert_problem(&doc, &send_json(s, "PUT", &tags("/3"), json!({ "label": "bad label" })).await, StatusCode::BAD_REQUEST, "bad rename");
         assert_problem(&doc, &send_json(s, "PUT", &tags("/99"), json!({ "label": "x" })).await, StatusCode::NOT_FOUND, "rename missing");
-        assert_eq!(send_json(s, "PUT", &tags("/3"), json!({ "label": "Films" })).await.body, json!({ "id": 3, "label": "films", "indexerIds": [], "appIds": [], "proxyIds": [] }));
+        assert_eq!(send_json(s, "PUT", &tags("/3"), json!({ "label": "Films" })).await.body, json!({ "id": 3, "label": "films", "indexerIds": [], "appIds": [], "proxyIds": [], "webhookIds": [] }));
         for missing in ["/99", "/x", "/+3", "/-1"] {
             assert_problem(&doc, &ask(s, "GET", &tags(missing), Some("k/y+1")).await, StatusCode::NOT_FOUND, missing);
         }
@@ -3242,6 +3684,88 @@ mod tests {
         fx.done().await;
     }
 
+    /// A Torrent RSS Feed through the API (TR-b): listed with no site of its own and a number
+    /// setting; its address the feed's full URL, a query kept; refused before any request: no
+    /// URL, one with a space, a cookie part without `=`, a default size that is not a number.
+    #[tokio::test]
+    async fn a_torrent_rss_feed_is_made_with_its_full_url() {
+        let fx = Stored::empty_with("torrent-rss", |_| {}).await;
+        let s = &fx.state;
+        let doc = document("");
+        let def = ask(s, "GET", "/dredgr/v1/definitions/torrentrss", Some("k/y+1")).await;
+        assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Definition" }), &def.body, "definition");
+        assert_eq!((def.body["kind"].as_str(), def.body["links"].clone(), def.body["privacy"].as_str()), (Some("native"), json!([]), Some("public")));
+        let kinds: Vec<(&str, &str)> = def.body["settings"].as_array().expect("settings").iter().map(|d| (d["name"].as_str().unwrap(), d["type"].as_str().unwrap())).collect();
+        assert_eq!(kinds, [("cookie", "password"), ("allowZeroSize", "checkbox"), ("defaultReleaseSize", "number")]);
+        let input = |url: Option<&str>, settings: Value| {
+            let mut v = json!({ "name": "feed", "kind": "native", "definition": "torrentrss", "settings": settings });
+            if let Some(u) = url {
+                v["baseUrl"] = json!(u);
+            }
+            v
+        };
+        for (body, words) in [
+            (input(None, json!([])), "baseUrl"),
+            (input(Some("http://feed.test/ feed.rss"), json!([])), "baseUrl"),
+            (input(Some("http://feed.test/rss"), json!([{ "name": "cookie", "value": "garbage" }])), "cookie"),
+            (input(Some("http://feed.test/rss"), json!([{ "name": "defaultReleaseSize", "value": "lots" }])), "defaultReleaseSize"),
+        ] {
+            let got = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", body).await;
+            assert_problem(&doc, &got, StatusCode::BAD_REQUEST, words);
+            assert!(got.body["detail"].as_str().unwrap_or_default().contains(words), "{}", got.body);
+        }
+        let url = "http://feed.test/rss.php?passkey=abc&cat=1,2";
+        let made = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", input(Some(url), json!([{ "name": "cookie", "value": "uid=1; pass=x" }, { "name": "defaultReleaseSize", "value": "512" }]))).await;
+        assert_eq!((made.status, made.body["baseUrl"].as_str()), (StatusCode::CREATED, Some(url)), "{}", made.body);
+        // The cookie is the user's login at the site: never shown (EXPLAINED
+        // `torrentrss-cookie-secret`).
+        let cookie = made.body["settings"].as_array().and_then(|s| s.iter().find(|s| s["name"] == "cookie")).cloned();
+        assert_eq!(cookie, Some(json!({ "name": "cookie", "value": null, "secret": true, "set": true })), "{}", made.body);
+        fx.done().await;
+    }
+
+    /// A feed Prowlarr refuses to add (TR-b2, D-299): the add is refused with Prowlarr's reason
+    /// after one fetch; `forceSave` saves it untested; its test action says why without backing
+    /// it off, while a search answers what the feed has; once the feed has sizes the test works.
+    #[tokio::test]
+    async fn a_torrent_rss_feed_prowlarr_refuses_is_explained_not_backed_off() {
+        use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
+        let fx = Stored::empty_with("torrent-rss-refused", |s| s.limits = crate::transport::Limits { spacing: Duration::from_millis(5), tracker_spacing: false, ..Default::default() }).await;
+        let s = &fx.state;
+        let sized = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let asked = Arc::new(AtomicU32::new(0));
+        let (feed_sized, feed_asked) = (Arc::clone(&sized), Arc::clone(&asked));
+        let base = crate::transport::tests::server(move |_, _| {
+            feed_asked.fetch_add(1, SeqCst);
+            let item = |i: u32| {
+                let file = if feed_sized.load(SeqCst) { format!(r#"<enclosure url="/dl/{i}.torrent" type="application/x-bittorrent" length="1468006400"/>"#) } else { format!("<link>/dl/{i}.torrent</link>") };
+                format!("<item><title>Show.S01E0{i}</title><guid>g{i}</guid><pubDate>Mon, 10 Nov 2025 12:00:00 +0000</pubDate>{file}</item>")
+            };
+            let body = format!(r#"<?xml version="1.0"?><rss version="2.0"><channel><title>f</title>{}{}</channel></rss>"#, item(1), item(2));
+            (200, vec![("Content-Type".into(), "application/rss+xml".into())], body.into_bytes(), Duration::ZERO)
+        })
+        .await;
+        let input = json!({ "name": "feed", "kind": "native", "definition": "torrentrss", "baseUrl": format!("{}/rss.php", base.trim_end_matches('/')), "settings": [] });
+        let why = "Indexer feed is not supported: Feed doesn't contain the release content size.";
+        let got = send_json(s, "POST", "/dredgr/v1/indexers", input.clone()).await;
+        let detail = got.body["detail"].as_str().unwrap_or_default();
+        assert!(got.status == StatusCode::BAD_REQUEST && detail.contains(why) && detail.contains("forceSave"), "{}", got.body);
+        assert_eq!(asked.load(SeqCst), 1, "the add's test: one fetch");
+        let made = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", input).await;
+        assert_eq!((made.status, asked.load(SeqCst)), (StatusCode::CREATED, 1), "saved untested: {}", made.body);
+        let id = made.body["id"].as_u64().expect("id");
+        let test = ask(s, "POST", &format!("/dredgr/v1/indexers/{id}/test"), Some("k/y+1")).await;
+        assert_eq!((test.body["ok"].as_bool(), test.body["reason"].as_str(), test.body["disabledUntil"].clone()), (Some(false), Some(why), Value::Null), "{}", test.body);
+        let feed = serve(Arc::clone(s), Request::builder().uri(format!("/{id}/api?t=search&apikey=k/y%2B1")).header("host", "localhost:9696").body(Full::new(Bytes::new())).expect("request")).await;
+        assert_eq!(feed.status(), StatusCode::OK, "not in back-off");
+        let feed = String::from_utf8(feed.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8");
+        assert_eq!(feed.matches("<item>").count(), 2, "{feed}");
+        sized.store(true, SeqCst);
+        let test = ask(s, "POST", &format!("/dredgr/v1/indexers/{id}/test"), Some("k/y+1")).await;
+        assert_eq!((test.body["ok"].as_bool(), test.body["releases"].as_u64()), (Some(true), Some(2)), "{}", test.body);
+        fx.done().await;
+    }
+
     /// Changes at once each get their own id and all end in the snapshot (the edit lock: without
     /// it, one change's snapshot would replace another's).
     #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
@@ -3521,7 +4045,7 @@ mod tests {
     /// A backup posted to a dredgr holding nothing is in the store and served at once: the
     /// indexers in the snapshot as a start reads them (their uses counted), the apps, tags and
     /// profiles listed, the live settings in use where the file does not set them, the key of
-    /// Prowlarr's download links (D-290); the API key at the next start, said so. A body that is no backup, a dredgr that holds something and a
+    /// Prowlarr's download links (D-290), its webhook (D-293); the API key at the next start, said so. A body that is no backup, a dredgr that holds something and a
     /// second import at the same time are refused, nothing written.
     #[tokio::test]
     async fn a_prowlarr_backup_is_imported_and_served() {
@@ -3547,9 +4071,12 @@ mod tests {
         let r = &got.body;
         let entries: usize = plan.entries.iter().map(|(_, e)| e.len()).sum();
         assert_eq!(
-            [&r["indexers"], &r["apps"], &r["appEntries"], &r["tags"], &r["syncProfiles"], &r["proxies"], &r["uses"], &r["apiKey"]],
-            [&json!(plan.indexers.len()), &json!(plan.apps.len()), &json!(entries), &json!(plan.tags.len()), &json!(plan.profiles.len()), &json!(plan.proxies.len()), &json!(plan.uses.len()), &json!(true)]
+            [&r["indexers"], &r["apps"], &r["appEntries"], &r["tags"], &r["syncProfiles"], &r["proxies"], &r["webhooks"], &r["uses"], &r["apiKey"]],
+            [&json!(plan.indexers.len()), &json!(plan.apps.len()), &json!(entries), &json!(plan.tags.len()), &json!(plan.profiles.len()), &json!(plan.proxies.len()), &json!(plan.webhooks.len()), &json!(plan.uses.len()), &json!(true)]
         );
+        // Prowlarr's webhook (D-293), listed with its id, its password not shown.
+        let hooks = send(s, "GET", "/dredgr/v1/webhooks", Some("k/y+1"), None).await;
+        assert_eq!(hooks.body.as_array().map(|a| a.iter().map(|w| (w["id"].clone(), w["name"].clone(), w["method"].clone(), w["onHealthIssue"].clone())).collect::<Vec<_>>()), Some(vec![(json!(1), json!("Webhook"), json!("POST"), json!(false))]), "{}", hooks.body);
         assert!(!plan.proxies.is_empty(), "the recorded backup brings proxies");
         assert!(!plan.indexers.is_empty() && !plan.apps.is_empty() && !plan.uses.is_empty() && entries > 0, "the recorded backup brings each kind");
         let mut want: Vec<Value> = plan.notes.iter().map(|n| json!({ "subject": n.subject, "outcome": if n.outcome == crate::import::plan::Outcome::Changed { "changed" } else { "notImported" }, "why": n.why })).collect();

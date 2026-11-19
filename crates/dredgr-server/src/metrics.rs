@@ -68,6 +68,8 @@ pub struct Process {
     pub resident_bytes: Option<u64>,
     pub heap_in_use_bytes: Option<u64>,
     pub heap_free_bytes: Option<u64>,
+    /// SQLite's page cache of the store (`store::cache_bytes`); None without a store.
+    pub store_cache_bytes: Option<u64>,
 }
 
 impl Metrics {
@@ -173,6 +175,10 @@ impl Metrics {
             head(&mut out, "dredgr_heap_free_bytes", "gauge", "Bytes the allocator holds free for later use (given back to the system after a quiet spell).");
             let _ = writeln!(out, "dredgr_heap_free_bytes {b}");
         }
+        if let Some(b) = process.store_cache_bytes {
+            head(&mut out, "dredgr_store_cache_bytes", "gauge", "Bytes the store's page cache holds: what was written and read lately, up to SQLite's limit of about 2 MB.");
+            let _ = writeln!(out, "dredgr_store_cache_bytes {b}");
+        }
         head(&mut out, "process_start_time_seconds", "gauge", "Start time of the process since unix epoch in seconds.");
         let _ = writeln!(out, "process_start_time_seconds {}", process.start_s);
         out
@@ -247,7 +253,7 @@ mod tests {
         m.add_dropped(3);
         let mut quoted = gauges(2, "a \"b\" \\ c\nd");
         (quoted.enabled, quoted.backoff_s, quoted.failing) = (false, 300, true);
-        let process = Process { start_s: 1_700_000_000, requests_begun: 12, requests_ended: 11, resident_bytes: Some(15_000_000), heap_in_use_bytes: Some(6_000_000), heap_free_bytes: None };
+        let process = Process { start_s: 1_700_000_000, requests_begun: 12, requests_ended: 11, resident_bytes: Some(15_000_000), heap_in_use_bytes: Some(6_000_000), heap_free_bytes: None, store_cache_bytes: Some(400_000) };
         let text = m.render(&[gauges(1, "one"), quoted], &process);
         for line in text.lines() {
             assert!(line.starts_with("# HELP ") || line.starts_with("# TYPE ") || line.rsplit_once(' ').is_some_and(|(_, v)| v.parse::<f64>().is_ok()), "{line:?}");
@@ -276,6 +282,7 @@ mod tests {
             "dredgr_http_requests_in_flight 1",
             "process_resident_memory_bytes 15000000",
             "dredgr_heap_in_use_bytes 6000000",
+            "dredgr_store_cache_bytes 400000",
             "process_start_time_seconds 1700000000",
         ] {
             assert!(has(line), "missing {line:?} in\n{text}");

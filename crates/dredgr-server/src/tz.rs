@@ -35,6 +35,12 @@ impl LocalZone {
         LocalZone { name: "UTC".into(), transitions: Vec::new(), initial: 0, rule: None }
     }
 
+    /// A zone of one fixed offset from UTC, in seconds (tests: a recording's host zone).
+    #[cfg(test)]
+    pub(crate) fn fixed(offset_s: i32) -> LocalZone {
+        LocalZone { name: format!("UTC{offset_s:+}s"), transitions: Vec::new(), initial: offset_s, rule: None }
+    }
+
     /// The host's zone: `TZ` (a zone name, a file path or a POSIX rule), else `/etc/localtime`.
     pub fn from_host() -> Result<LocalZone, String> {
         match std::env::var("TZ") {

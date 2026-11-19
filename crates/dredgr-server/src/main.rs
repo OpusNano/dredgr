@@ -225,7 +225,7 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
             (id, Arc::new(Indexer::new(c).validating(validation.clone()).globally(global_proxy.clone()).by(by).saving(&saver, kept.remove(&id), statuses.remove(&id), uses.remove(&id))))
         })
         .collect();
-    let system = System { limits: Default::default(), started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), apps: dredgr_server::transport::Transport::default().validating(validation.clone()).globally(global_proxy.clone()), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default(), sync: Default::default(), syncs: Default::default(), app_status: std::sync::Mutex::new(dredgr_server::sync::status::Apps::new(started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))), clock: Default::default(), api_key_given, proxies: std::sync::Mutex::new(proxies), global_proxy, definitions: Default::default(), launch: Some(launch), restart: Default::default(), prowlarr_links: std::sync::RwLock::new(prowlarr_link_key.as_deref().and_then(dredgr_server::links::ProwlarrLinks::new)) };
+    let system = System { limits: Default::default(), started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), apps: dredgr_server::transport::Transport::default().validating(validation.clone()).globally(global_proxy.clone()), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default(), sync: Default::default(), syncs: Default::default(), app_status: std::sync::Mutex::new(dredgr_server::sync::status::Apps::new(started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))), clock: Default::default(), api_key_given, proxies: std::sync::Mutex::new(proxies), global_proxy, definitions: Default::default(), launch: Some(launch), restart: Default::default(), prowlarr_links: std::sync::RwLock::new(prowlarr_link_key.as_deref().and_then(dredgr_server::links::ProwlarrLinks::new)), health_seen: Default::default() };
     let state = Arc::new(State { api_key, deadline: values.deadline().into(), url_base: values.url_base, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links, system });
     // The worker count follows the cores the process may use (its affinity mask), which the
     // one-core bench row checks here (D-115).
@@ -311,10 +311,19 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
             dredgr_server::upstream::take_changed(&bg).await;
         }
     };
+    // The health events the webhooks are sent (D-292), looked at apart from the sweep so that a
+    // slow receiver holds up nothing else.
+    let hooks = Arc::clone(&state);
+    let watch = async move {
+        loop {
+            tokio::time::sleep(dredgr_server::webhook::EVERY).await;
+            dredgr_server::webhook::tick(&hooks).await;
+        }
+    };
     // The upstream definitions downloaded and refreshed (D-229) beside, in the same task (a task
     // of its own cost ~8 KB of binary).
     tokio::spawn(async move {
-        tokio::join!(sweep, refresh);
+        tokio::join!(sweep, refresh, watch);
     });
 
     loop {

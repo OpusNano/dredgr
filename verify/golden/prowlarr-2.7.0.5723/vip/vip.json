@@ -1,0 +1,560 @@
+{
+  "adds": [
+    {
+      "errors": null,
+      "id": 1,
+      "kind": "Torznab",
+      "name": "vip none",
+      "status": 201,
+      "stored": "",
+      "value": ""
+    },
+    {
+      "errors": null,
+      "id": 2,
+      "kind": "Torznab",
+      "name": "vip yesterday",
+      "status": 201,
+      "stored": "{D-1}",
+      "value": "{D-1}"
+    },
+    {
+      "errors": null,
+      "id": 3,
+      "kind": "Torznab",
+      "name": "vip today",
+      "status": 201,
+      "stored": "{D+0}",
+      "value": "{D+0}"
+    },
+    {
+      "errors": null,
+      "id": 4,
+      "kind": "Torznab",
+      "name": "vip tomorrow",
+      "status": 201,
+      "stored": "{D+1}",
+      "value": "{D+1}"
+    },
+    {
+      "errors": null,
+      "id": 5,
+      "kind": "Torznab",
+      "name": "vip in 6 days",
+      "status": 201,
+      "stored": "{D+6}",
+      "value": "{D+6}"
+    },
+    {
+      "errors": null,
+      "id": 6,
+      "kind": "Torznab",
+      "name": "vip in 7 days",
+      "status": 201,
+      "stored": "{D+7}",
+      "value": "{D+7}"
+    },
+    {
+      "errors": null,
+      "id": 7,
+      "kind": "Torznab",
+      "name": "vip in 8 days",
+      "status": 201,
+      "stored": "{D+8}",
+      "value": "{D+8}"
+    },
+    {
+      "errors": null,
+      "id": 8,
+      "kind": "Torznab",
+      "name": "vip in 30 days",
+      "status": 201,
+      "stored": "{D+30}",
+      "value": "{D+30}"
+    },
+    {
+      "errors": null,
+      "id": 9,
+      "kind": "Torznab",
+      "name": "vip in 7 days, 22:30 UTC",
+      "status": 201,
+      "stored": "{D+7}T22:30:00Z",
+      "value": "{D+7}T22:30:00Z"
+    },
+    {
+      "errors": null,
+      "id": 10,
+      "kind": "Torznab",
+      "name": "vip in 8 days, 01:00 local",
+      "status": 201,
+      "stored": "{D+8}T01:00:00",
+      "value": "{D+8}T01:00:00"
+    },
+    {
+      "errors": null,
+      "id": 11,
+      "kind": "Torznab",
+      "name": "vip slashes",
+      "status": 201,
+      "stored": "{M/D/Y+3}",
+      "value": "{M/D/Y+3}"
+    },
+    {
+      "errors": null,
+      "id": 12,
+      "kind": "Torznab",
+      "name": "vip dots",
+      "status": 201,
+      "stored": "{D.M.Y+3}",
+      "value": "{D.M.Y+3}"
+    },
+    {
+      "errors": null,
+      "id": 13,
+      "kind": "Torznab",
+      "name": "vip padded",
+      "status": 201,
+      "stored": " {D+3} ",
+      "value": " {D+3} "
+    },
+    {
+      "errors": null,
+      "id": 14,
+      "kind": "Torznab",
+      "name": "vip words",
+      "status": 201,
+      "stored": "soon",
+      "value": "soon"
+    },
+    {
+      "errors": [
+        {
+          "errorMessage": "Must be a future date",
+          "isWarning": true,
+          "propertyName": "VipExpiration"
+        }
+      ],
+      "forced_errors": null,
+      "forced_status": 201,
+      "id": 15,
+      "kind": "Newznab",
+      "name": "nz yesterday",
+      "status": 400,
+      "stored": "{D-1}",
+      "value": "{D-1}"
+    },
+    {
+      "errors": null,
+      "id": 16,
+      "kind": "Newznab",
+      "name": "nz in 3 days",
+      "status": 201,
+      "stored": "{D+3}",
+      "value": "{D+3}"
+    },
+    {
+      "errors": null,
+      "id": 17,
+      "kind": "Newznab",
+      "name": "nz slashes",
+      "status": 201,
+      "stored": "{M/D/Y+3}",
+      "value": "{M/D/Y+3}"
+    },
+    {
+      "errors": null,
+      "id": 18,
+      "kind": "Newznab",
+      "name": "nz padded",
+      "status": 201,
+      "stored": " {D+3} ",
+      "value": " {D+3} "
+    },
+    {
+      "errors": [
+        {
+          "errorMessage": "Correctly formatted date is required",
+          "isWarning": false,
+          "propertyName": "VipExpiration"
+        },
+        {
+          "errorMessage": "Must be a future date",
+          "isWarning": true,
+          "propertyName": "VipExpiration"
+        }
+      ],
+      "forced_errors": [
+        {
+          "errorMessage": "Correctly formatted date is required",
+          "isWarning": false,
+          "propertyName": "VipExpiration"
+        }
+      ],
+      "forced_status": 400,
+      "kind": "Newznab",
+      "name": "nz words",
+      "status": 400,
+      "value": "soon"
+    }
+  ],
+  "deleted": [
+    "vip words",
+    "vip dots",
+    "vip slashes",
+    "nz slashes"
+  ],
+  "health": [
+    {
+      "day": 0,
+      "health": [
+        {
+          "message": "Indexer VIP benefits have expired: vip yesterday, vip today",
+          "source": "IndexerVIPExpiredCheck",
+          "type": "error"
+        },
+        {
+          "message": "Indexer VIP benefits expiring soon: vip tomorrow, vip in 6 days, vip in 7 days",
+          "source": "IndexerVIPCheck",
+          "type": "warning"
+        }
+      ],
+      "local_s": 45000,
+      "step": "every value"
+    },
+    {
+      "day": 0,
+      "health": [
+        {
+          "message": "Indexer VIP benefits have expired: vip yesterday, vip today",
+          "source": "IndexerVIPExpiredCheck",
+          "type": "error"
+        },
+        {
+          "message": "Indexer VIP benefits expiring soon: vip tomorrow, vip in 6 days, vip in 7 days",
+          "source": "IndexerVIPCheck",
+          "type": "warning"
+        }
+      ],
+      "local_s": 45000,
+      "step": "vip words deleted"
+    },
+    {
+      "day": 0,
+      "health": [
+        {
+          "message": "Indexer VIP benefits have expired: vip yesterday, vip today, nz yesterday",
+          "source": "IndexerVIPExpiredCheck",
+          "type": "error"
+        },
+        {
+          "message": "Indexer VIP benefits expiring soon: vip tomorrow, vip in 6 days, vip in 7 days, vip slashes, vip padded, nz in 3 days, nz slashes, nz padded",
+          "source": "IndexerVIPCheck",
+          "type": "warning"
+        }
+      ],
+      "local_s": 45000,
+      "step": "vip dots deleted"
+    },
+    {
+      "day": 0,
+      "health": [
+        {
+          "message": "Indexer VIP benefits have expired: vip yesterday, vip today, nz yesterday",
+          "source": "IndexerVIPExpiredCheck",
+          "type": "error"
+        },
+        {
+          "message": "Indexer VIP benefits expiring soon: vip tomorrow, vip in 6 days, vip in 7 days, vip padded, nz in 3 days, nz slashes, nz padded",
+          "source": "IndexerVIPCheck",
+          "type": "warning"
+        }
+      ],
+      "local_s": 45000,
+      "step": "vip slashes deleted"
+    },
+    {
+      "day": 0,
+      "health": [
+        {
+          "message": "Indexer VIP benefits have expired: vip yesterday, vip today, nz yesterday",
+          "source": "IndexerVIPExpiredCheck",
+          "type": "error"
+        },
+        {
+          "message": "Indexer VIP benefits expiring soon: vip tomorrow, vip in 6 days, vip in 7 days, vip padded, nz in 3 days, nz padded",
+          "source": "IndexerVIPCheck",
+          "type": "warning"
+        }
+      ],
+      "local_s": 45000,
+      "step": "nz slashes deleted"
+    },
+    {
+      "day": 0,
+      "health": [
+        {
+          "message": "Indexer VIP benefits have expired: vip yesterday, vip today, nz yesterday",
+          "source": "IndexerVIPExpiredCheck",
+          "type": "error"
+        },
+        {
+          "message": "Indexer VIP benefits expiring soon: vip tomorrow, vip in 6 days, vip in 7 days, vip in 7 days, 22:30 UTC, vip padded, nz in 3 days, nz padded",
+          "source": "IndexerVIPCheck",
+          "type": "warning"
+        }
+      ],
+      "local_s": 86340,
+      "step": "day 0, 23:59"
+    },
+    {
+      "day": 1,
+      "health": [
+        {
+          "message": "Indexer VIP benefits have expired: vip yesterday, vip today, vip tomorrow, nz yesterday",
+          "source": "IndexerVIPExpiredCheck",
+          "type": "error"
+        },
+        {
+          "message": "Indexer VIP benefits expiring soon: vip in 6 days, vip in 7 days, vip in 8 days, vip in 7 days, 22:30 UTC, vip padded, nz in 3 days, nz padded",
+          "source": "IndexerVIPCheck",
+          "type": "warning"
+        }
+      ],
+      "local_s": 60,
+      "step": "day 1, 00:01"
+    },
+    {
+      "day": 1,
+      "health": [
+        {
+          "message": "Indexer VIP benefits have expired: vip yesterday, vip today, vip tomorrow, nz yesterday",
+          "source": "IndexerVIPExpiredCheck",
+          "type": "error"
+        },
+        {
+          "message": "Indexer VIP benefits expiring soon: vip in 6 days, vip in 7 days, vip in 8 days, vip in 7 days, 22:30 UTC, vip in 8 days, 01:00 local, vip padded, nz in 3 days, nz padded",
+          "source": "IndexerVIPCheck",
+          "type": "warning"
+        }
+      ],
+      "local_s": 45000,
+      "step": "day 1, 12:30"
+    },
+    {
+      "day": 7,
+      "health": [
+        {
+          "message": "Indexer VIP benefits have expired: vip yesterday, vip today, vip tomorrow, vip in 6 days, vip in 7 days, vip padded, nz yesterday, nz in 3 days, nz padded",
+          "source": "IndexerVIPExpiredCheck",
+          "type": "error"
+        },
+        {
+          "message": "Indexer VIP benefits expiring soon: vip in 8 days, vip in 7 days, 22:30 UTC, vip in 8 days, 01:00 local",
+          "source": "IndexerVIPCheck",
+          "type": "warning"
+        }
+      ],
+      "local_s": 45000,
+      "step": "day 7, 12:30"
+    },
+    {
+      "day": 8,
+      "health": [
+        {
+          "message": "Indexer VIP benefits have expired: vip yesterday, vip today, vip tomorrow, vip in 6 days, vip in 7 days, vip in 8 days, vip in 7 days, 22:30 UTC, vip padded, nz yesterday, nz in 3 days, nz padded",
+          "source": "IndexerVIPExpiredCheck",
+          "type": "error"
+        },
+        {
+          "message": "Indexer VIP benefits expiring soon: vip in 8 days, 01:00 local",
+          "source": "IndexerVIPCheck",
+          "type": "warning"
+        }
+      ],
+      "local_s": 60,
+      "step": "day 8, 00:01"
+    }
+  ],
+  "newznab_site": "nzvip",
+  "prowlarr": "2.7.0.5723",
+  "schema": [
+    {
+      "helpText": "Enter date (yyyy-mm-dd) for VIP Expiration or blank, Prowlarr will notify 1 week from expiration of VIP",
+      "implementation": "Newznab",
+      "label": "VIP Expiration",
+      "name": "abNZB",
+      "type": "textbox",
+      "value": ""
+    },
+    {
+      "helpText": "Enter date (yyyy-mm-dd) for VIP Expiration or blank, Prowlarr will notify 1 week from expiration of VIP",
+      "implementation": "Newznab",
+      "label": "VIP Expiration",
+      "name": "altHUB",
+      "type": "textbox",
+      "value": ""
+    },
+    {
+      "helpText": "Enter date (yyyy-mm-dd) for VIP Expiration or blank, Prowlarr will notify 1 week from expiration of VIP",
+      "implementation": "Newznab",
+      "label": "VIP Expiration",
+      "name": "AnimeTosho (Usenet)",
+      "type": "textbox",
+      "value": ""
+    },
+    {
+      "helpText": "Enter date (yyyy-mm-dd) for VIP Expiration or blank, Prowlarr will notify 1 week from expiration of VIP",
+      "implementation": "Newznab",
+      "label": "VIP Expiration",
+      "name": "DOGnzb",
+      "type": "textbox",
+      "value": ""
+    },
+    {
+      "helpText": "Enter date (yyyy-mm-dd) for VIP Expiration or blank, Prowlarr will notify 1 week from expiration of VIP",
+      "implementation": "Newznab",
+      "label": "VIP Expiration",
+      "name": "DrunkenSlug",
+      "type": "textbox",
+      "value": ""
+    },
+    {
+      "helpText": "Enter date (yyyy-mm-dd) for VIP Expiration or blank, Prowlarr will notify 1 week from expiration of VIP",
+      "implementation": "Newznab",
+      "label": "VIP Expiration",
+      "name": "GingaDADDY",
+      "type": "textbox",
+      "value": ""
+    },
+    {
+      "helpText": "Enter date (yyyy-mm-dd) for VIP Expiration or blank, Prowlarr will notify 1 week from expiration of VIP",
+      "implementation": "Newznab",
+      "label": "VIP Expiration",
+      "name": "Miatrix",
+      "type": "textbox",
+      "value": ""
+    },
+    {
+      "helpText": "Enter date (yyyy-mm-dd) for VIP Expiration or blank, Prowlarr will notify 1 week from expiration of VIP",
+      "implementation": "Newznab",
+      "label": "VIP Expiration",
+      "name": "Newz69",
+      "type": "textbox",
+      "value": ""
+    },
+    {
+      "helpText": "Enter date (yyyy-mm-dd) for VIP Expiration or blank, Prowlarr will notify 1 week from expiration of VIP",
+      "implementation": "Newznab",
+      "label": "VIP Expiration",
+      "name": "NinjaCentral",
+      "type": "textbox",
+      "value": ""
+    },
+    {
+      "helpText": "Enter date (yyyy-mm-dd) for VIP Expiration or blank, Prowlarr will notify 1 week from expiration of VIP",
+      "implementation": "Newznab",
+      "label": "VIP Expiration",
+      "name": "Nzb.life",
+      "type": "textbox",
+      "value": ""
+    },
+    {
+      "helpText": "Enter date (yyyy-mm-dd) for VIP Expiration or blank, Prowlarr will notify 1 week from expiration of VIP",
+      "implementation": "Newznab",
+      "label": "VIP Expiration",
+      "name": "NZBCat",
+      "type": "textbox",
+      "value": ""
+    },
+    {
+      "helpText": "Enter date (yyyy-mm-dd) for VIP Expiration or blank, Prowlarr will notify 1 week from expiration of VIP",
+      "implementation": "Newznab",
+      "label": "VIP Expiration",
+      "name": "NZBFinder",
+      "type": "textbox",
+      "value": ""
+    },
+    {
+      "helpText": "Enter date (yyyy-mm-dd) for VIP Expiration or blank, Prowlarr will notify 1 week from expiration of VIP",
+      "implementation": "Newznab",
+      "label": "VIP Expiration",
+      "name": "NZBgeek",
+      "type": "textbox",
+      "value": ""
+    },
+    {
+      "helpText": "Enter date (yyyy-mm-dd) for VIP Expiration or blank, Prowlarr will notify 1 week from expiration of VIP",
+      "implementation": "Newznab",
+      "label": "VIP Expiration",
+      "name": "NzbNoob",
+      "type": "textbox",
+      "value": ""
+    },
+    {
+      "helpText": "Enter date (yyyy-mm-dd) for VIP Expiration or blank, Prowlarr will notify 1 week from expiration of VIP",
+      "implementation": "Newznab",
+      "label": "VIP Expiration",
+      "name": "NZBNDX",
+      "type": "textbox",
+      "value": ""
+    },
+    {
+      "helpText": "Enter date (yyyy-mm-dd) for VIP Expiration or blank, Prowlarr will notify 1 week from expiration of VIP",
+      "implementation": "Newznab",
+      "label": "VIP Expiration",
+      "name": "NzbPlanet",
+      "type": "textbox",
+      "value": ""
+    },
+    {
+      "helpText": "Enter date (yyyy-mm-dd) for VIP Expiration or blank, Prowlarr will notify 1 week from expiration of VIP",
+      "implementation": "Newznab",
+      "label": "VIP Expiration",
+      "name": "NZBStars",
+      "type": "textbox",
+      "value": ""
+    },
+    {
+      "helpText": "Enter date (yyyy-mm-dd) for VIP Expiration or blank, Prowlarr will notify 1 week from expiration of VIP",
+      "implementation": "Newznab",
+      "label": "VIP Expiration",
+      "name": "Tabula Rasa",
+      "type": "textbox",
+      "value": ""
+    },
+    {
+      "helpText": "Enter date (yyyy-mm-dd) for VIP Expiration or blank, Prowlarr will notify 1 week from expiration of VIP",
+      "implementation": "Newznab",
+      "label": "VIP Expiration",
+      "name": "Generic Newznab",
+      "type": "textbox",
+      "value": ""
+    },
+    {
+      "helpText": "Enter date (yyyy-mm-dd) for VIP Expiration or blank, Prowlarr will notify 1 week from expiration of VIP",
+      "implementation": "Torznab",
+      "label": "VIP Expiration",
+      "name": "AnimeTosho",
+      "type": "textbox",
+      "value": ""
+    },
+    {
+      "helpText": "Enter date (yyyy-mm-dd) for VIP Expiration or blank, Prowlarr will notify 1 week from expiration of VIP",
+      "implementation": "Torznab",
+      "label": "VIP Expiration",
+      "name": "Torrent Network",
+      "type": "textbox",
+      "value": ""
+    },
+    {
+      "helpText": "Enter date (yyyy-mm-dd) for VIP Expiration or blank, Prowlarr will notify 1 week from expiration of VIP",
+      "implementation": "Torznab",
+      "label": "VIP Expiration",
+      "name": "Generic Torznab",
+      "type": "textbox",
+      "value": ""
+    }
+  ],
+  "site": "tzvip",
+  "utc_offset_s": 3600
+}

@@ -20,9 +20,9 @@
       "Kestrel"
     ]
   ],
-  "indexer_id": 503,
+  "indexer_id": 504,
   "prowlarr": "2.7.0.5723",
-  "query": "/503/api?t=music&q=x&artist=An+Artist&album=An+Album&extended=1&apikey={APIKEY}",
+  "query": "/504/api?t=music&q=x&artist=An+Artist&album=An+Album&extended=1&apikey={APIKEY}",
   "site": "cmpbenchhtml",
   "status": 200
 }

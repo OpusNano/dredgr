@@ -7,8 +7,9 @@
 
 use std::sync::Arc;
 
-use super::indexers::{blocking, by_id};
+use super::indexers::{blocking, indexers_by_id as by_id};
 use super::{Call, Problem};
+use crate::api::State;
 use crate::openapi::{api_enum, api_object};
 
 /// How long an indexer or an app fails before its failure is an error, not a warning: as long as
@@ -45,6 +46,12 @@ api_enum! {
         /// test), and it has not answered as FlareSolverr since; a challenge it answered it
         /// cannot pass is that indexer's failure.
         ProxiesFailing = "proxiesFailing",
+        /// Indexers whose VIP (`vipExpiration`) has expired: the day it expires is today or
+        /// before, in dredgr's host's zone (Prowlarr's rule, D-291). Searches may find less, or
+        /// the site may limit the account. Indexers switched off are left out.
+        IndexersVipExpired = "indexersVipExpired",
+        /// Indexers whose VIP expires within a week: the day it expires is one of the next 7.
+        IndexersVipExpiring = "indexersVipExpiring",
         /// Indexers whose last search that worked left out rows of the site's answer that
         /// could not be read (a field that is not optional found nothing, a value that cannot
         /// be read), answering the rest; a page none of whose rows can be read fails the search
@@ -58,6 +65,11 @@ api_enum! {
         /// Apps failing: their last sync or test failed, and none has worked since. While one
         /// is in back-off, the automatic syncs leave it alone; its `status` says why it failed.
         AppsFailing = "appsFailing",
+        /// Webhooks failing (D-294): the last sending of an event or test to each failed (no
+        /// connection, no answer in time, an answer other than 2xx), and none has worked since;
+        /// the events that failed are not sent again. An error when every webhook that wants
+        /// events is failing. Not kept across starts.
+        WebhooksFailing = "webhooksFailing",
         /// Files in the definition folders that dredgr's loader refuses: not offered
         /// (`/definition-files` says why).
         DefinitionsRefused = "definitionsRefused",
@@ -92,11 +104,13 @@ api_object! {
         /// The proxies it concerns, by id (`/proxies`; the global proxy has none); empty when
         /// it concerns none.
         pub proxies: Vec<u32>,
+        /// The webhooks it concerns, by id (`/webhooks`); empty when it concerns none.
+        pub webhooks: Vec<u32>,
     }
 }
 
 fn issue(check: HealthCheck, level: HealthLevel, message: String, indexers: Vec<u32>, definitions: Vec<String>) -> HealthIssue {
-    HealthIssue { check, level, message, indexers, definitions, apps: Vec::new(), proxies: Vec::new() }
+    HealthIssue { check, level, message, indexers, definitions, apps: Vec::new(), proxies: Vec::new(), webhooks: Vec::new() }
 }
 
 fn app_issue(check: HealthCheck, level: HealthLevel, message: String, apps: &[(u32, String)]) -> HealthIssue {
@@ -109,12 +123,23 @@ fn names(of: &[(u32, String)]) -> String {
 }
 
 pub(super) async fn health_checks(call: Call) -> Result<Vec<HealthIssue>, Problem> {
+    issues(&call.state).await
+}
+
+/// The issues as they stand: what `GET /health/checks` answers, and what the webhooks watch
+/// (`crate::webhook`). Boxed: each caller elsewhere would build its own copy of the future's
+/// code (two copies, ~22 KB each, D-292).
+pub(crate) fn issues(state: &State) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Vec<HealthIssue>, Problem>> + Send + '_>> {
+    Box::pin(worked_out(state))
+}
+
+async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
     let mut issues = Vec::new();
-    if call.state.system.store.as_ref().is_some_and(|s| !s.running()) {
+    if state.system.store.as_ref().is_some_and(|s| !s.running()) {
         issues.push(issue(HealthCheck::StoreStopped, HealthLevel::Error, "The store has stopped: changes are not saved. dredgr's log says why; restart dredgr.".into(), Vec::new(), Vec::new()));
     }
-    let all = by_id(&call);
-    let catalogue = Arc::clone(&call.state.system.catalogue);
+    let all = by_id(state);
+    let catalogue = Arc::clone(&state.system.catalogue);
     let paths: Vec<(u32, std::path::PathBuf)> = all.iter().filter_map(|ix| ix.cfg.definition.clone().map(|p| (ix.id, p))).collect();
     let (unusable, refused) = blocking(move || {
         let unusable: Vec<u32> = paths.iter().filter(|(_, p)| catalogue.describe(p).is_err()).map(|(id, _)| *id).collect();
@@ -136,8 +161,8 @@ pub(super) async fn health_checks(call: Call) -> Result<Vec<HealthIssue>, Proble
     }
     // Failing since when, for the indexers switched on whose definition can be used (the others
     // are above).
-    let now = call.state.now();
-    let since = |ix: &crate::indexer::Indexer| if unusable.contains(&ix.id) || !ix.cfg.options.enable { None } else { ix.status(call.state.now_ms()).failing_since };
+    let now = state.now();
+    let since = |ix: &crate::indexer::Indexer| if unusable.contains(&ix.id) || !ix.cfg.options.enable { None } else { ix.status(state.now_ms()).failing_since };
     let long = named(&mut all.iter().filter(|ix| since(ix).is_some_and(|t| now - t >= FAILING_LONG_S)));
     let failing = named(&mut all.iter().filter(|ix| since(ix).is_some_and(|t| now - t < FAILING_LONG_S)));
     if !long.is_empty() {
@@ -157,8 +182,10 @@ pub(super) async fn health_checks(call: Call) -> Result<Vec<HealthIssue>, Proble
         let message = format!("Indexers leaving out rows of the site's answer they could not read: {}; the log says which and why.", names(&partial));
         issues.push(issue(HealthCheck::IndexersLeavingRowsOut, HealthLevel::Warning, message, partial.iter().map(|b| b.0).collect(), Vec::new()));
     }
-    proxies(&call, &mut issues);
-    apps(&call, &mut issues).await;
+    vip(state, &all, &mut issues);
+    proxies(state, &mut issues);
+    apps(state, &mut issues).await;
+    webhooks(state, &mut issues).await;
     if !refused.is_empty() {
         let message = format!("Definition files dredgr's loader refuses, so they are not offered: {}.", refused.join(", "));
         issues.push(issue(HealthCheck::DefinitionsRefused, HealthLevel::Notice, message, Vec::new(), refused));
@@ -174,10 +201,43 @@ pub(super) async fn health_checks(call: Call) -> Result<Vec<HealthIssue>, Proble
     Ok(sorted)
 }
 
+/// Where a VIP that expires on the day `day` stands on the day `today` (both days since
+/// 1970-01-01, dates in the host's zone), as Prowlarr's checks put it (D-291, golden
+/// `vip/vip.json`): expired from that day on, expiring in the 7 days before.
+pub fn vip_standing(day: i64, today: i64) -> Option<HealthCheck> {
+    if day <= today {
+        Some(HealthCheck::IndexersVipExpired)
+    } else if day <= today + 7 {
+        Some(HealthCheck::IndexersVipExpiring)
+    } else {
+        None
+    }
+}
+
+/// The indexers switched on whose VIP has expired or expires within a week, each with its date.
+fn vip(state: &State, all: &[Arc<crate::indexer::Indexer>], issues: &mut Vec<HealthIssue>) {
+    use dredgr_engine::date::Zone;
+    let now = state.now();
+    let today = (now + i64::from(state.zone.offset_at(now))).div_euclid(86_400);
+    for (check, level, what) in [(HealthCheck::IndexersVipExpired, HealthLevel::Error, "Indexers whose VIP has expired"), (HealthCheck::IndexersVipExpiring, HealthLevel::Warning, "Indexers whose VIP expires within a week")] {
+        let hit: Vec<(u32, String)> = all
+            .iter()
+            .filter(|ix| ix.cfg.options.enable)
+            .filter_map(|ix| {
+                let date = ix.cfg.options.vip_expiration.as_deref()?;
+                (vip_standing(crate::config::vip_day(date)?, today) == Some(check)).then(|| (ix.id, format!("{} ({date})", ix.name)))
+            })
+            .collect();
+        if !hit.is_empty() {
+            issues.push(issue(check, level, format!("{what}: {}.", names(&hit)), hit.iter().map(|h| h.0).collect(), Vec::new()));
+        }
+    }
+}
+
 /// The proxies failing, FlareSolverrs among them, the global one last, each with why
 /// ([`crate::proxy::Shared::seen`], [`crate::proxy::Shared::solver_seen`]).
-fn proxies(call: &Call, issues: &mut Vec<HealthIssue>) {
-    let sys = &call.state.system;
+fn proxies(state: &State, issues: &mut Vec<HealthIssue>) {
+    let sys = &state.system;
     let all = sys.proxies.lock().expect("proxies lock").clone();
     let shared = &sys.global_proxy;
     // A FlareSolverr as its calls and tests found it (PX-b3, D-224).
@@ -203,8 +263,7 @@ fn proxies(call: &Call, issues: &mut Vec<HealthIssue>) {
 
 /// The apps not disabled that are failing (none when the store has stopped: that is an issue of
 /// its own).
-async fn apps(call: &Call, issues: &mut Vec<HealthIssue>) {
-    let state = &call.state;
+async fn apps(state: &State, issues: &mut Vec<HealthIssue>) {
     let Some(store) = state.system.store.as_ref().filter(|s| s.running()) else { return };
     let Ok(all) = store.call(|c| crate::store::apps::apps(c)).await else { return };
     let all: Vec<_> = all.into_iter().filter(|a| a.level != crate::sync::Level::Disabled).collect();
@@ -229,4 +288,27 @@ async fn apps(call: &Call, issues: &mut Vec<HealthIssue>) {
         let (level, message) = if every { (HealthLevel::Error, format!("Apps failing: {}; dredgr reaches no app.", names(&failing))) } else { (HealthLevel::Warning, format!("Apps failing: {}.", names(&failing))) };
         issues.push(app_issue(HealthCheck::AppsFailing, level, message, &failing));
     }
+}
+
+/// The webhooks failing ([`crate::webhook::record`]), each named with why, by id; none when the
+/// store has stopped (an issue of its own). Prowlarr's levels (`NotificationStatusCheck`, read in
+/// D-294): an error when every webhook is failing, else a warning.
+async fn webhooks(state: &State, issues: &mut Vec<HealthIssue>) {
+    let failing = crate::webhook::failing(state);
+    if failing.is_empty() {
+        return;
+    }
+    let Some(store) = state.system.store.as_ref().filter(|s| s.running()) else { return };
+    let Ok(all) = store.call(|c| crate::store::webhooks::all(c)).await else { return };
+    let why = |id: u32| failing.iter().find(|f| f.0 == id).map(|f| f.1.as_str());
+    let hit: Vec<(u32, String)> = all.iter().filter_map(|w| Some((w.id, format!("{} ({})", w.name, why(w.id)?)))).collect();
+    if hit.is_empty() {
+        return;
+    }
+    // Every webhook dredgr sends events to failing: none receives them.
+    let mut wanting = all.iter().filter(|w| w.on_health_issue || w.on_health_restored || w.on_grab).peekable();
+    let every = wanting.peek().is_some() && wanting.all(|w| why(w.id).is_some());
+    let (level, end) = if every { (HealthLevel::Error, "no webhook receives dredgr's events") } else { (HealthLevel::Warning, "the events that failed are not sent again") };
+    let message = format!("Webhooks failing: {}; {end}.", names(&hit));
+    issues.push(HealthIssue { webhooks: hit.iter().map(|h| h.0).collect(), ..issue(HealthCheck::WebhooksFailing, level, message, Vec::new(), Vec::new()) });
 }

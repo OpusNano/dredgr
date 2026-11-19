@@ -599,6 +599,17 @@ mod replay {
             }
             diffs.extend(fields(&format!("proxy {}", got.id), want, &got.settings));
         }
+        // Notifications (D-293): every flag and setting as the API shows them.
+        let notifications = api["notifications"].as_array().expect("notifications");
+        assert_eq!(b.notifications.len(), notifications.len());
+        for want in notifications {
+            let got = b.notifications.iter().find(|n| Some(u64::from(n.id)) == want["id"].as_u64()).expect("notification read");
+            let flags = [("onHealthIssue", got.on_health_issue), ("includeHealthWarnings", got.include_health_warnings), ("onHealthRestored", got.on_health_restored), ("onGrab", got.on_grab), ("onApplicationUpdate", got.on_application_update)];
+            if got.name != want["name"].as_str().unwrap_or("") || got.implementation != want["implementation"].as_str().unwrap_or("") || flags.iter().any(|(f, v)| want[*f].as_bool() != Some(*v)) {
+                diffs.push(format!("notification {}: read {got:?}", got.id));
+            }
+            diffs.extend(fields(&format!("notification {}", got.id), want, &got.settings));
+        }
         // The host settings: from config.xml where it keeps them, else from the Config table.
         let host = api["host"].as_object().expect("host");
         let xml = |k: &str| b.config_xml.iter().find(|(n, _)| n == k).map(|(_, v)| v.as_str());
@@ -850,6 +861,29 @@ pub(crate) mod plan_replay {
             }
             diffs.extend(checks.into_iter().filter(|(_, ok)| !ok).map(|(n, _)| format!("{what}: {n}: API {want}")));
         }
+        // Webhooks (D-293, D-296): each Webhook notification with its id, url, method, user,
+        // flags and tags; the recorded one wants grab events only, which dredgr sends since D-296:
+        // nothing to report.
+        let shown_hooks = api["notifications"].as_array().expect("notifications");
+        assert_eq!(p.webhooks.len(), shown_hooks.iter().filter(|n| n["implementation"] == "Webhook").count());
+        for want in shown_hooks {
+            let got = p.webhooks.iter().find(|w| u64::from(w.id) == want["id"].as_u64().expect("id")).expect("imported");
+            let what = format!("webhook {}", got.id);
+            let checks = [
+                ("name", want["name"] == got.name.as_str()),
+                ("url", value(want, "url") == got.url.as_str()),
+                ("method", value(want, "method").as_u64() == Some(if got.put { 2 } else { 1 })),
+                ("username", value(want, "username").as_str().unwrap_or("") == got.username),
+                ("onHealthIssue", want["onHealthIssue"] == got.on_health_issue),
+                ("onHealthRestored", want["onHealthRestored"] == got.on_health_restored),
+                ("includeHealthWarnings", want["includeHealthWarnings"] == got.include_health_warnings),
+                ("onGrab", want["onGrab"] == got.on_grab),
+                ("tags", want["tags"] == serde_json::json!(got.tags)),
+            ];
+            diffs.extend(checks.into_iter().filter(|(_, ok)| !ok).map(|(n, _)| format!("{what}: {n}: API {want}")));
+            let notes: Vec<&str> = p.notes.iter().filter(|n| n.subject == format!("notification {} ({})", got.id, got.name)).map(|n| n.why.as_str()).collect();
+            assert!(notes.is_empty(), "{what}: {notes:?}");
+        }
         // The global proxy: Prowlarr's host settings.
         let host = &api["host"];
         let global = p.settings.iter().find(|(n, _)| *n == dredgr_server::settings::Name::GlobalProxy).map(|(_, v)| dredgr_server::proxy::Global::from_text(v).expect("a proxy")).expect("the global proxy imported");
@@ -890,7 +924,6 @@ pub(crate) mod plan_replay {
             ("config.xml LogLevel", changed),
             ("indexer 4 (0DayFiles)", changed),
             ("table DownloadClients", not),
-            ("table Notifications", not),
             ("table Users", not),
         ];
         let got: Vec<(&str, Outcome)> = report.iter().map(|(s, o)| (s.as_str(), *o)).collect();
@@ -981,10 +1014,12 @@ mod apply_replay {
         let read = rt
             .block_on(st.call(move |c| {
                 let entries = apps.iter().map(|a| Ok((a.id, store::apps::entries(c, a.id)?))).collect::<store::rusqlite::Result<Vec<_>>>()?;
-                Ok((store::indexers::load(c)?, store::apps::apps(c)?, store::tags::list(c)?, store::apps::profiles(c)?, entries, store::uses::load(c, now)?, store::settings::load(c)?, store::settings::api_key(c)?, store::proxies::load(c)?))
+                Ok((store::indexers::load(c)?, store::apps::apps(c)?, store::tags::list(c)?, store::apps::profiles(c)?, entries, store::uses::load(c, now)?, store::settings::load(c)?, store::settings::api_key(c)?, (store::proxies::load(c)?, store::webhooks::all(c)?)))
             }))
             .expect("read back");
-        let (indexers, apps, tags, profiles, entries, uses, settings, key, proxies) = read;
+        let (indexers, apps, tags, profiles, entries, uses, settings, key, (proxies, webhooks)) = read;
+        assert!(!plan.webhooks.is_empty());
+        assert_eq!(webhooks, plan.webhooks);
         assert_eq!(indexers, plan.indexers);
         assert!(!plan.proxies.is_empty());
         assert_eq!(proxies, plan.proxies);

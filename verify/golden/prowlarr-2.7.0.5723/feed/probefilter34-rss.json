@@ -20,9 +20,9 @@
       "Kestrel"
     ]
   ],
-  "indexer_id": 233,
+  "indexer_id": 234,
   "prowlarr": "2.7.0.5723",
-  "query": "/233/api?t=search&extended=1&apikey={APIKEY}",
+  "query": "/234/api?t=search&extended=1&apikey={APIKEY}",
   "site": "probefilter34",
   "status": 200
 }

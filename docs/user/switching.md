@@ -56,13 +56,17 @@ reach it by a container name, give dredgr's container that name.
 ## What carries over
 
 - Indexers, with their ids, names, settings, credentials, tags, sync profiles, priority, query
-  and grab limits, redirect and torrent options. The ids are what the apps' entries hold
+  and grab limits, redirect and torrent options, VIP expiry (a date written `YYYY-MM-DD`;
+  another form is reported, to be set again). The ids are what the apps' entries hold
   (`http://prowlarr:9696/<id>/api`).
 - Login sessions of definition indexers that had not expired: the sites see no new login, and a
   site with a captcha needs no answer.
 - Apps (Sonarr, Radarr, Lidarr, Whisparr) with their sync level, categories, tags and API keys,
   and which app entry belongs to which indexer.
 - Sync profiles, tags, indexer proxies and FlareSolverr, the global proxy.
+- Webhook notifications, with their address, method, user name, password, tags, health events
+  (issue, restored, warnings too) and grab events: dredgr sends them its health and grab events
+  in Prowlarr's shape.
 - Settings: API key, port, bind address, URL base, log level, certificate validation, days of
   history kept, days between scheduled backups and days they are kept.
 - The last day's queries and grabs, so query and grab limits go on counting.
@@ -73,8 +77,10 @@ reach it by a container name, give dredgr's container that name.
 
 The report lists each of these that your Prowlarr held:
 
-- Download clients and notifications: dredgr hands grabs to the apps only and has no
-  notifications.
+- Download clients: dredgr hands grabs to the apps only.
+- Update events of a webhook: dredgr does not update itself.
+- Notifications other than webhooks (Discord, Telegram, email, ...): point a webhook at a bridge
+  such as Apprise ([configuration.md](configuration.md), Webhooks).
 - The web interface's sign-in (users, authentication method, trusted networks): dredgr's API
   takes the API key.
 - HTTPS served by Prowlarr itself: dredgr serves HTTP; put a reverse proxy in front for HTTPS
