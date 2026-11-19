@@ -16,3 +16,19 @@ rustflags = ["-C", "llvm-args=-align-loops=64"]
 # literals, no memory statistics (a lock on every allocation).
 [env]
 LIBSQLITE3_FLAGS = "-USQLITE_ENABLE_FTS3 -USQLITE_ENABLE_FTS3_PARENTHESIS -USQLITE_ENABLE_FTS5 -USQLITE_ENABLE_RTREE -USQLITE_ENABLE_DBSTAT_VTAB -USQLITE_ENABLE_STAT4 -USQLITE_SOUNDEX -USQLITE_ENABLE_COLUMN_METADATA -USQLITE_ENABLE_LOAD_EXTENSION -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_OMIT_DEPRECATED -DSQLITE_OMIT_SHARED_CACHE -DSQLITE_DQS=0 -DSQLITE_DEFAULT_MEMSTATUS=0 -DSQLITE_LIKE_DOESNT_MATCH_BLOBS -DSQLITE_OMIT_PROGRESS_CALLBACK -DSQLITE_OMIT_TCL_VARIABLE -DSQLITE_OMIT_GET_TABLE -DSQLITE_OMIT_COMPLETE -DSQLITE_OMIT_JSON -DSQLITE_OMIT_DECLTYPE -DSQLITE_USE_ALLOCA -DSQLITE_MAX_EXPR_DEPTH=0"
+# The static arm64 build's C compiler and archiver (D-307; the target's section below).
+CC_aarch64_unknown_linux_musl = { value = "tools/cc-aarch64-musl", relative = true }
+AR_aarch64_unknown_linux_musl = "aarch64-linux-gnu-ar"
+
+# arm64 (AR-a, D-307): the cross linker from Ubuntu's `gcc-aarch64-linux-gnu`; tests and the
+# binary run under `qemu-aarch64` (`qemu-user`) on an x86_64 host. The cc crate finds the same
+# compiler for ring's and SQLite's C by the target's name.
+[target.aarch64-unknown-linux-gnu]
+linker = "aarch64-linux-gnu-gcc"
+runner = ["qemu-aarch64", "-L", "/usr/aarch64-linux-gnu"]
+
+# The static arm64 build: the same linker driver with Rust's own musl (crt objects and libc.a,
+# self-contained); the C compiled against musl's headers by zig (`tools/cc-aarch64-musl`).
+[target.aarch64-unknown-linux-musl]
+linker = "aarch64-linux-gnu-gcc"
+runner = ["qemu-aarch64"]

@@ -5,27 +5,31 @@ server, no runtime, no web server. It keeps its state in one folder, the data di
 
 ## What it runs on
 
-- Linux on x86-64 with glibc 2.34 or newer: Debian 12, Ubuntu 22.04, RHEL 9 and their
-  relatives, and newer. Every release is checked to need nothing newer.
+- Linux with glibc 2.34 or newer: Debian 12, Ubuntu 22.04, RHEL 9 and their relatives, and
+  newer. Every release is checked to need nothing newer. On:
+  - x86-64 (most PCs and servers): `x86_64-linux-gnu`;
+  - 64-bit ARM (arm64: a Raspberry Pi 3 or newer running a 64-bit system such as Raspberry Pi
+    OS 64-bit, ARM NAS boxes, ARM cloud servers): `aarch64-linux-gnu`. Built and tested in an
+    emulator; its speed and memory are measured on x86-64 only.
 - About 12 MB of memory when idle, around 20 MB with a few dozen indexers in use; a few MB of
   disk for the program and the data directory (plus the log, at most 5 MB).
-- Alpine and other musl systems, ARM and other systems are not built yet.
+- Alpine and other musl systems, 32-bit ARM and other systems are not built yet.
 
 ## Getting it
 
-A release is three files:
+A release is two files per system (`<system>` is `x86_64-linux-gnu` or `aarch64-linux-gnu`;
+`uname -m` prints `x86_64` or `aarch64`) and a list of checksums:
 
-- `dredgr-<version>-<commit>-x86_64-linux-gnu.tar.gz`: the program, these guides and the
-  licence;
-- `dredgr-<version>-<commit>-x86_64-linux-gnu.debug.tar.gz`: the program's line tables, only
-  needed to read a crash report; leave it out otherwise;
+- `dredgr-<version>-<commit>-<system>.tar.gz`: the program, these guides and the licence;
+- `dredgr-<version>-<commit>-<system>.debug.tar.gz`: the program's line tables, only needed to
+  read a crash report; leave it out otherwise;
 - `SHA256SUMS`.
 
 Check and unpack:
 
 ```sh
 sha256sum --check --ignore-missing SHA256SUMS
-tar -xzf dredgr-*-x86_64-linux-gnu.tar.gz
+tar -xzf dredgr-*-$(uname -m)-linux-gnu.tar.gz
 sudo install -m 755 dredgr-*/dredgr /usr/local/bin/dredgr
 dredgr --version
 ```

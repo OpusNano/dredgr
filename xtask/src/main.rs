@@ -209,7 +209,8 @@ fn main() -> std::process::ExitCode {
                  pgo        profile-guided build: instrumented server trained in the rig, then target/pgo/use;\n  \
                             `pgo bench` or `pgo shapes` trains on one set only (default all, D-088)\n  \
                  package    the release package in target/package (D-265): the PGO build from a clean tree,\n  \
-                            stripped, its debug file apart, checked and started in the rig; `cargo xt package <binary>`\n\n\
+                            stripped, its debug file apart, checked and started in the rig; `cargo xt package <binary>`;\n  \
+                            `cargo xt package aarch64-unknown-linux-gnu|-musl`: the arm64 release build (D-307)\n\n\
                  Tasks that start a system under test re-run themselves inside the rig's isolated\n\
                  network namespace (rig/ns.sh, rig/in.sh). Build first: cargo build --release"
             );

@@ -87,7 +87,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 
 | Feature | Proposed | Notes |
 |---|---|---|
-| Single binary, embedded SQLite, no external services | V1 | Built (D-265): `cargo xtask package`, the binary needing only the system's C library (glibc 2.34 or later), its debug info in a separate file. Not static: a static glibc build crashed on another system's name-service modules, and one restricted to `/etc/hosts` and DNS drops `.local` names (D-265 (2)); musl and arm64 builds: `docs/AFTER-V1.md` |
+| Single binary, embedded SQLite, no external services | V1 | Built (D-265): `cargo xtask package`, the binary needing only the system's C library (glibc 2.34 or later), its debug info in a separate file. Not static: a static glibc build crashed on another system's name-service modules, and one restricted to `/etc/hosts` and DNS drops `.local` names (D-265 (2)); arm64 (glibc) built and packaged too (D-307); musl builds: `docs/AFTER-V1.md` |
 | Configuration by file and environment variables | V1 | |
 | API key authentication | V1 | |
 | Import from an existing Prowlarr (indexers with ids, credentials, apps, profiles, tags, proxies, API key) | V1 | Confirmed (P1); definition indexers' unexpired login sessions too (D-270), and AvistaZ's family's token (D-303): no new login, no captcha, after the switch |
