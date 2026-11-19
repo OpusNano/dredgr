@@ -27,6 +27,9 @@ const SCREENS = [
   // Not in the navigation: Indexers' toolbar, its empty state and the palette lead here (G4a).
   {route: "add", label: "Add indexer", icon: "plus", op: "POST /indexers", nav: false, parent: "indexers",
     load: () => import("./screens/add.js")},
+  // Not in the navigation: an indexer's detail, its row menu and the palette lead here (G4d).
+  {route: "edit", label: "Edit indexer", icon: "edit", op: "PUT /indexers/{id}", nav: false, parent: "indexers",
+    load: () => import("./screens/edit.js")},
 ];
 const listed = () => SCREENS.filter(s => s.nav !== false && openapi.has(s.op));
 const home = () => (listed()[0] || SCREENS[0]);
@@ -258,7 +261,7 @@ async function show() {
   if (shown?.name === r.name && shown.mod?.update && el.dataset.state === "ready"
       && shown.mod.update({params: r.params, query: r.query})) return;
   shown?.abort.abort();
-  const mine = shown = {abort: new AbortController(), name: r.name, mod: null};
+  const mine = shown = {abort: new AbortController(), name: r.name, mod: null, href: location.hash};
   renderNav();
   const def = SCREENS.find(s => s.route === r.name);
   el.dataset.screen = r.name;
@@ -360,7 +363,25 @@ events.addEventListener("reachable", () => {
 
 events.addEventListener("unauthorized", () => { if (frame) toGate("refused"); });
 
-window.addEventListener("hashchange", () => { if (frame) show(); });
+// Leaving a screen with changes not saved (a form): its `leave()` asks, the URL back meanwhile; the
+// way out the user took (a link, the palette, Back) follows once they say so.
+let leaving = false, asking = false;
+window.addEventListener("hashchange", () => {
+  if (!frame) return;
+  if (asking) return history.replaceState(history.state, "", shown.href); // one question at a time
+  const ask = leaving || frame.content.dataset.state !== "ready" ? null : shown?.mod?.leave?.();
+  leaving = false;
+  if (!ask) return show();
+  const to = location.hash;
+  asking = true;
+  history.replaceState(history.state, "", shown.href);
+  ask.then(go => {
+    asking = false;
+    if (!go) return;
+    leaving = true;
+    location.hash = to;
+  });
+});
 openapi.onChange(() => { if (frame) { renderNav(); if (frame.content.dataset.state === "missing") show(); } });
 
 if (auth.signedIn()) openFrame();

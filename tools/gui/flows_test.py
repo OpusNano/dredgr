@@ -277,7 +277,7 @@ class Flows(unittest.TestCase):
         _, indexers = dredgr("GET", "indexers")
         self.assertEqual({ix["kind"] for ix in indexers}, {"definition", "torznab", "newznab", "native"})
         for ix in indexers:
-            sent = p.evaluate("async ix => (await import(new URL('screens/indexers.js', document.baseURI))).inputOf(ix)", ix)
+            sent = p.evaluate("async ix => (await import(new URL('input.js', document.baseURI))).inputOf(ix)", ix)
             self.assertEqual(set(sent), props, ix["name"])  # nothing left to its default by omission
             status, back = dredgr("PUT", f"indexers/{ix['id']}?forceSave=true", sent)
             self.assertEqual(status, 200, (ix["name"], back))
@@ -415,7 +415,7 @@ class Flows(unittest.TestCase):
         p.focus("tr[data-id='5'] [data-part=menu]")
         _, ix = dredgr("GET", "indexers/5")
         ix["priority"] = 3
-        sent = p.evaluate("async ix => (await import(new URL('screens/indexers.js', document.baseURI))).inputOf(ix)", ix)
+        sent = p.evaluate("async ix => (await import(new URL('input.js', document.baseURI))).inputOf(ix)", ix)
         self.assertEqual(dredgr("PUT", "indexers/5?forceSave=true", sent)[0], 200)
         self.assertEqual(p.text_content("tr[data-id='5'] .c-priority"), "25")
         p.clock.run_for(31_000)
@@ -878,7 +878,7 @@ class Flows(unittest.TestCase):
         self.assertIn("all results.\nNote:", info)
         self.assertNotIn("<", p.text_content(".add-settings"))
         self.assertIn("Bot protection", p.text_content(".add-settings"))
-        text = p.evaluate("""import('./screens/add.js').then(m => m.infoText(
+        text = p.evaluate("""import('./screens/indexer-form.js').then(m => m.infoText(
             'Go to <a href="https://site.example/x" target="_blank">your <b>profile</b></a>:<ol><li>Copy &lt;it&gt;</li>'
             + '<li>Paste &amp; save&#33;</li></ol>Then\\n  wait.<script>alert(1)</script><img src=x onerror=y>'))""")
         self.assertEqual(text, "Go to your profile (https://site.example/x):\n• Copy <it>\n• Paste & save!\nThen wait.alert(1)")
@@ -952,7 +952,8 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.text_content("#add-set-4-error"), "")  # corrected as chosen
         # A feed's address keeps its query.
         p.goto(self.base + "#/add/native/torrentrss")
-        p.wait_for_selector(READY + " #add-save")
+        p.click("dialog[open] button[value=leave]")  # the choice made above, not saved: asked first (G4d)
+        p.wait_for_selector(READY + " #add-url")
         self.assertEqual(p.locator("#add-site").count(), 0)
         p.fill("#add-url", "http://127.0.14.9:18100/rss?passkey=x&cat=1")
         p.fill("#add-set-2", "1,5")
@@ -1057,6 +1058,182 @@ class Flows(unittest.TestCase):
                                                   "baseUrl": "https://1337x.to/", "settings": [], "priority": 3, "enable": False})])
         self.assertEqual(self.errors, [])
 
+
+    def test_edit_indexer(self):
+        """G4d (U-20): editing. The form filled from the indexer, secrets shown as set (empty keeps,
+        Remove empties one that may be empty, a required one cannot be removed); only a real change
+        sent, as the indexer whole with the change over it; leaving with changes asks (Cancel, the
+        navigation, Back), saving or leaving unchanged does not; a config-file indexer read only."""
+        self.fresh()
+        p = self.page()
+        sent = []
+        p.on("request", lambda r: sent.append((r.method, r.url.split("/dredgr/v1/")[1].split("?")[0], json.loads(r.post_data or "null")))
+             if r.method in ("PUT", "POST") else None)
+        put = lambda: [x[2] for x in sent if x[0] == "PUT"]  # noqa: E731
+        inputs = lambda ix: p.evaluate("async ix => (await import(new URL('input.js', document.baseURI))).inputOf(ix)", ix)  # noqa: E731
+
+        # A Generic site, from its detail: filled, the key set and not shown; unchanged, nothing sent.
+        p.goto(self.base + "#/indexers/5")  # TV feed
+        p.click("#ix-edit")
+        p.wait_for_selector(READY + " #add-save")
+        self.assertTrue(p.url.endswith("#/edit/5"))
+        _, tv = dredgr("GET", "indexers/5")
+        self.assertEqual([p.input_value(s) for s in ("#add-name", "#add-url", "#add-path", "#add-key", "#add-params", "#opt-priority")],
+                         ["TV feed", tv["baseUrl"], "/api", "", "&extended=1", "25"])
+        self.assertIn("Set, and never shown", p.text_content("#add-key-hint"))
+        self.assertEqual(p.text_content("label[for=add-key] .secret-state"), "Set")
+        self.assertTrue(p.is_checked(".tag-pick:has-text('tv') input"))
+        p.click("#add-save")
+        p.wait_for_selector(READY + " #ix-detail-title:has-text('TV feed')")
+        p.wait_for_selector(".toast:has-text('Nothing changed in TV feed.')")
+        self.assertEqual(sent, [])
+
+        # A change: the indexer whole with the change over it; the key kept (not sent).
+        p.goto(self.base + "#/edit/5")
+        p.wait_for_selector(READY + " #add-save")
+        p.fill("#opt-priority", "9")
+        p.fill("#add-params", "")
+        p.uncheck(".tag-pick:has-text('tv') input")
+        p.uncheck("#add-enable")
+        p.click("#add-save")
+        p.wait_for_selector(READY + " #ix-detail-title:has-text('TV feed')")
+        p.wait_for_selector(".toast:has-text('Saved TV feed.')")
+        want = {**inputs(tv), "priority": 9, "tags": [], "enable": False,
+                "generic": {"apiPath": "/api", "additionalParameters": None}}
+        self.assertEqual(put(), [want])
+        _, now = dredgr("GET", "indexers/5")
+        self.assertEqual((now["priority"], now["tags"], now["enable"], now["generic"]),
+                         (9, [], False, {"apiPath": "/api", "apiKeySet": True, "additionalParameters": None}))
+
+        # Remove: the key sent empty; typing again keeps it from going.
+        p.goto(self.base + "#/edit/5")
+        p.wait_for_selector(READY + " #add-save")
+        p.click("#add-key ~ button:has-text('Remove')")
+        self.assertIn("Removed when you save", p.text_content("#add-key-hint"))
+        self.assertEqual(p.text_content("label[for=add-key] .secret-state"), "Removed")
+        p.fill("#add-key", "x")
+        self.assertIn("Set, and never shown", p.text_content("#add-key-hint"))
+        p.fill("#add-key", "")
+        p.click("#add-key ~ button:has-text('Remove')")
+        p.click("#add-save")
+        p.wait_for_selector(READY + " #ix-detail-title:has-text('TV feed')")
+        self.assertEqual(put()[-1]["generic"], {"apiPath": "/api", "apiKey": "", "additionalParameters": None})
+        self.assertFalse(dredgr("GET", "indexers/5")[1]["generic"]["apiKeySet"])
+
+        # A definition: its settings in the indexer's order, the secret cookie kept (null), a select changed.
+        _, city = dredgr("GET", "indexers/3")  # 13City
+        p.goto(self.base + "#/edit/3")
+        p.wait_for_selector(READY + " #add-save")
+        self.assertEqual(p.input_value("#add-site"), "")  # an address the definition does not list
+        self.assertEqual(p.input_value("#add-url"), city["baseUrl"])
+        sort = p.locator("#add-settings-title ~ .field select").first
+        self.assertEqual(sort.input_value(), "4")
+        sort.select_option("7")
+        self.assertTrue(p.is_visible("details.opt-more[open]"))  # its seeding options set: shown
+        p.uncheck("#add-enable")
+        p.click("#add-save")
+        p.wait_for_selector(READY + " #ix-detail-title:has-text('13City')")
+        self.assertEqual(put()[-1], {**inputs(city), "enable": False, "settings": [
+            {"name": "cookie", "value": None}, {"name": "freeleech", "value": "false"},
+            {"name": "sort", "value": "7"}, {"name": "type", "value": "desc"}]})
+        self.assertEqual([(x["name"], x["set"], x["value"]) for x in dredgr("GET", "indexers/3")[1]["settings"]],
+                         [("cookie", True, None), ("freeleech", True, "false"), ("sort", True, "7"), ("type", True, "desc")])
+
+        # A native: its user shown, its required key set and kept, never removable.
+        p.goto(self.base + "#/edit/8")  # PassThePopcorn
+        p.wait_for_selector(READY + " #add-save")
+        user = p.locator(".field:has(label:has-text('API User')) input")
+        self.assertEqual(user.input_value(), "riguser")
+        key = p.locator(".field:has(label:has-text('API Key'))")
+        self.assertEqual(key.locator("input").input_value(), "")
+        self.assertEqual(key.locator("button:has-text('Remove')").count(), 0)
+        user.fill("otheruser")
+        p.uncheck("#add-enable")
+        p.click("#add-save")
+        p.wait_for_selector(READY + " #ix-detail-title:has-text('PassThePopcorn')")
+        settings = {x["name"]: x["value"] for x in put()[-1]["settings"]}
+        self.assertEqual((settings["apiUser"], settings["apiKey"]), ("otheruser", None))
+        self.assertTrue([x for x in dredgr("GET", "indexers/8")[1]["settings"] if x["name"] == "apiKey"][0]["set"])
+
+        # A taken name refused in place, nothing sent; leaving with a change asks.
+        n = len(sent)
+        p.goto(self.base + "#/edit/6")  # Usenet
+        p.wait_for_selector(READY + " #add-save")
+        p.fill("#add-name", "tv FEED")
+        p.click("#add-save")
+        p.wait_for_selector("#add-name-error:has-text('Another indexer')")
+        self.assertEqual(len(sent), n)
+        p.click(".form-actions a:has-text('Cancel')")
+        p.wait_for_selector("dialog[open]")
+        self.assertIn("Usenet", p.text_content("dialog[open]"))
+        self.assertTrue(p.url.endswith("#/edit/6"))
+        p.click("dialog[open] button[value=stay]")
+        self.assertEqual(p.input_value("#add-name"), "tv FEED")
+        p.click("nav[aria-label=Screens] a:has-text('Indexers')")
+        p.wait_for_selector("dialog[open]")
+        p.click("dialog[open] button[value=leave]")
+        p.wait_for_selector(READY + " #ix-filter")
+        self.assertTrue(p.url.endswith("#/indexers"))
+        # Back with a change: asked; Stay keeps the form. Unchanged: Back leaves at once.
+        p.goto(self.base + "#/edit/6")
+        p.wait_for_selector(READY + " #add-save")
+        p.fill("#add-name", "Usenet two")
+        p.go_back()
+        p.wait_for_selector("dialog[open]")
+        p.click("dialog[open] button[value=stay]")
+        self.assertTrue(p.url.endswith("#/edit/6"))
+        self.assertEqual(p.input_value("#add-name"), "Usenet two")
+        p.fill("#add-name", "Usenet")  # as it was: nothing to lose
+        p.click(".form-actions a:has-text('Cancel')")
+        p.wait_for_selector(READY + " #ix-detail-title:has-text('Usenet')")
+        self.assertEqual(p.locator("dialog[open]").count(), 0)
+        # Two tags, listed by label (anime, flare) but held by id (4, 5): saved unchanged, nothing sent.
+        p.click("#ix-edit")
+        p.wait_for_selector(READY + " #add-save")
+        p.click("#add-save")
+        p.wait_for_selector(".toast:has-text('Nothing changed in Usenet.')")
+        # The Add forms ask too ("Choose another").
+        p.goto(self.base + "#/add/torznab")
+        p.wait_for_selector(READY + " #add-save")
+        p.fill("#add-name", "Half done")
+        p.click(".back-link:has-text('Choose another')")
+        p.wait_for_selector("dialog[open]")
+        self.assertIn("What you entered is not saved yet", p.text_content("dialog[open]"))
+        p.click("dialog[open] button[value=leave]")
+        p.wait_for_selector(READY + " #add-rows tr")
+        self.assertEqual(len(sent), n)
+
+        # From the row menu and the palette.
+        p.goto(self.base + "#/indexers")
+        p.wait_for_selector(READY + " tr[data-id='11']")
+        p.click("tr[data-id='11'] [data-part=menu]")
+        p.click("#ix-menu [role=menuitem]:has-text('Edit')")
+        p.wait_for_selector(READY + " #add-name")
+        self.assertTrue(p.url.endswith("#/edit/11"))
+        self.assertEqual(p.input_value("#add-name"), "Grab feed")
+        p.goto(self.base + "#/indexers/10")
+        p.wait_for_selector(READY + " #ix-detail-title")
+        self.palette(p)
+        p.keyboard.type("edit movies")
+        p.keyboard.press("Enter")
+        p.wait_for_selector(READY + " #add-name")
+        self.assertTrue(p.url.endswith("#/edit/10"))
+
+        # A config-file indexer: every field read only, no Save, where it is changed.
+        p.route("**/dredgr/v1/indexers/10", lambda r: r.fulfill(json={**dredgr("GET", "indexers/10")[1], "source": "file"})
+                if r.request.method == "GET" else r.continue_())
+        p.goto(self.base + "#/edit/10")
+        p.reload()
+        p.wait_for_selector(READY + " #add-file")
+        self.assertIn("config file", p.text_content("#add-file"))
+        self.assertTrue(p.is_disabled("#add-name"))
+        self.assertTrue(p.is_visible("#opt-query"))  # "More options" open: everything in view
+        self.assertEqual(p.locator("#add-save").count(), 0)
+        p.goto(self.base + "#/indexers")  # nothing to lose: no question
+        p.wait_for_selector(READY + " #ix-filter")
+        self.assertEqual(p.locator("dialog[open]").count(), 0)
+        self.assertEqual(len(sent), n)
+        self.assertEqual(self.errors, [])
 
 if __name__ == "__main__":
     os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(pathlib.Path.home() / "tools/pw-browsers"))

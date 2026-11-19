@@ -28,6 +28,7 @@ import {h, icon, fill, when, clock, count, plural, pending, path} from "../dom.j
 import {has} from "../openapi.js";
 import {toast, mount} from "../toast.js";
 import {LEVELS, levelTitle} from "../levels.js";
+import {inputOf} from "../input.js";
 
 export const title = "Indexers";
 
@@ -117,27 +118,6 @@ function drop(id) {
   if (!r) return;
   data.rows.splice(data.rows.indexOf(r), 1);
   data.byId.delete(id);
-}
-
-/**
- * The indexer `ix` (GET /indexers/{id}) as PUT /indexers/{id} takes it, every value as it is:
- * secrets left out (null keeps them), the rest as shown. Exported for tools/gui/flows_test.py,
- * which proves it sends every property IndexerInput has and that a round trip changes nothing.
- */
-export function inputOf(ix) {
-  const own = ix.kind === "definition" || ix.kind === "native";
-  const t = ix.torrent;
-  return {
-    name: ix.name, kind: ix.kind, definition: ix.definition, baseUrl: ix.baseUrl,
-    settings: own ? ix.settings.map(s => ({name: s.name, value: s.secret ? null : s.value})) : null,
-    generic: ix.generic && {apiPath: ix.generic.apiPath, additionalParameters: ix.generic.additionalParameters},
-    requestTimeoutSeconds: ix.requestTimeoutSeconds, tags: ix.tags, syncProfileId: ix.syncProfileId,
-    enable: ix.enable, priority: ix.priority,
-    torrent: t && {minimumSeeders: t.minimumSeeders, seedRatio: t.seedRatio, seedTimeMinutes: t.seedTimeMinutes,
-      packSeedTimeMinutes: t.packSeedTimeMinutes, preferMagnetUrl: t.preferMagnetUrl},
-    queryLimit: ix.queryLimit, grabLimit: ix.grabLimit, limitsUnit: ix.limitsUnit, redirect: ix.redirect,
-    vipExpiration: ix.vipExpiration ?? null,
-  };
 }
 
 const failed = r => r.ix.status.lastFailure ? Date.parse(r.ix.status.lastFailure) : -Infinity;
@@ -438,6 +418,7 @@ function rowMenu() {
       fill(el,
         item(testing.has(which) ? "Testing…" : "Test", () => runTest(which), testing.has(which), "A test runs."),
         item(ix.enable ? "Disable" : "Enable", () => setEnable(which, !ix.enable), !!why, why),
+        has("PUT /indexers/{id}") ? item(file ? "Settings" : "Edit", () => { location.hash = `#/edit/${which}`; }) : null,
         h("div", {role: "separator", class: "menu-sep"}),
         item("Delete…", back => confirmDelete(which, back), !!why, why, "danger"),
         file ? h("p", {class: "menu-note"}, "Listed in the config file: change it there.") : null);
@@ -776,6 +757,7 @@ function panel(id) {
     if (ix && toggle.getAttribute("aria-disabled") !== "true") setEnable(id, !ix.enable);
   });
   const test = h("button", {type: "button", class: "btn", id: "ix-test"});
+  const edit = has("PUT /indexers/{id}") ? h("a", {class: "btn", id: "ix-edit", href: `#/edit/${id}`}) : null;
   test.addEventListener("click", () => { if (!testing.has(id)) runTest(id); });
   const fileNote = h("p", {class: "muted"}, "Listed in the config file: change it there.");
   const result = h("p", {class: "test-result", "aria-live": "polite"});
@@ -812,7 +794,7 @@ function panel(id) {
   }
   const feedLabel = h("label", {for: "ix-feed", class: "label"});
   const body = h("div", {class: "detail-body"},
-    h("div", {class: "detail-actions"}, toggle, result, test),
+    h("div", {class: "detail-actions"}, toggle, result, h("div", {class: "detail-buttons"}, edit, test)),
     fileNote, status,
     h("div", {class: "prio-field"},
       h("label", {for: "ix-priority", class: "label"}, "Priority"),
@@ -820,7 +802,7 @@ function panel(id) {
       prioError),
     h("div", {class: "feed"}, feedLabel, h("div", {class: "input-row"}, feedInput, copy)),
     facts, deleteZone);
-  return {id, title, body, toggle, test, fileNote, result, status, prio, prioError, saved, facts, feedLabel, deleteZone, del, copy};
+  return {id, title, body, toggle, test, edit, fileNote, result, status, prio, prioError, saved, facts, feedLabel, deleteZone, del, copy};
 }
 
 function refreshPanel(r) {
@@ -836,6 +818,7 @@ function refreshPanel(r) {
   const t = testing.has(ix.id);
   fill(p.test, t ? h("span", {class: "spinner", "aria-hidden": "true"}) : icon("test"), h("span", null, t ? "Testing…" : "Test"));
   p.test.setAttribute("aria-disabled", String(t));
+  if (p.edit) fill(p.edit, icon("edit"), h("span", null, file ? "Settings" : "Edit"));
   p.fileNote.hidden = !file;
   p.deleteZone.hidden = file;
   p.prio.readOnly = file;
@@ -1218,6 +1201,10 @@ export function commands() {
     const free = ix.source !== "file" && !busy.has(ix.id);
     const on = (label, more) => ({label, target: ix.name, keywords: "indexer", ...more});
     if (has("POST /indexers/{id}/test") && !testing.has(ix.id)) out.push(on("Test", {icon: "test", run: () => runTest(ix.id)}));
+    if (has("PUT /indexers/{id}")) {
+      out.push(on(ix.source === "file" ? "Show the settings of" : "Edit", {icon: "edit", keywords: "change settings",
+        run: () => { location.hash = `#/edit/${ix.id}`; }}));
+    }
     if (has("PUT /indexers/{id}") && free) {
       out.push(on(ix.enable ? "Disable" : "Enable", {icon: ix.enable ? "off" : "ok", run: () => setEnable(ix.id, !ix.enable)}));
       out.push(on("Change the priority of", {icon: "sort", run: () => { if (p.prio.isConnected) { p.prio.focus(); p.prio.select(); } }}));

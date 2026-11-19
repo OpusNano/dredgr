@@ -185,7 +185,8 @@ export function options({kind, tags, profiles, ix = null}) {
     const pq = whole(query.control.value), pg = whole(grab.control.value);
     const out = {
       priority: whole(prio.control.value),
-      tags: picks.filter(p => p.box.checked && p.id !== null).map(p => p.id),
+      // Ascending, as dredgr holds them; not read (no /tags): the indexer's own, unchanged.
+      tags: tags ? picks.filter(p => p.box.checked && p.id !== null).map(p => p.id).sort((a, b) => a - b) : [...now.tags],
       syncProfileId: profile ? Number(profile.control.value) : now.syncProfileId,
       requestTimeoutSeconds: whole(timeout.control.value),
       queryLimit: pq, grabLimit: pg, limitsUnit: unit.value,

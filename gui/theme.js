@@ -9,15 +9,22 @@ try {
 // The screen the URL names, fetched beside main.js and its imports instead of after them (139 to
 // 154 ms to data on screen instead of 186 to 230, U-9). Only that one: a static preload of
 // Indexers cost every other page 20 KB of its first-load budget (U-13). The routes with their
-// own module, as main.js's SCREENS ("" is the home screen, Indexers); with it the shared modules
-// they import (levels.js, form.js: found by them only after they arrive, a round trip later).
+// own module, as main.js's SCREENS ("" is the home screen, Indexers); with it the modules they
+// import (levels.js, form.js and the rest: found by them only after they arrive, a round trip later).
 {
   const route = location.hash.replace(/^#\/?/, "").split(/[/?]/)[0];
-  const mod = {"": "indexers", indexers: "indexers", import: "import", add: "add", system: "system"}[route];
-  const files = mod ? [`screens/${mod}.js`, ...(mod === "indexers" || mod === "add" ? ["levels.js"] : [])] : [];
-  // Add imports the shared form parts; its forms (#/add/{kind}...) also load the options (G4c,
-  // U-19), which the picker (#/add alone) never does.
-  if (mod === "add") files.push("form.js", ...(/^#\/?add\/./.test(location.hash) ? ["screens/options.js"] : []));
+  const mod = {"": "indexers", indexers: "indexers", import: "import", add: "add", edit: "edit", system: "system"}[route];
+  const files = mod ? [`screens/${mod}.js`] : [];
+  // Add's picker (#/add alone) and its forms (#/add/{kind}...) are modules of their own (U-20); the
+  // edit screen is the forms' too. A form imports the shared form parts and the options (G4c, U-19).
+  const form = mod === "edit" || mod === "add" && /^#\/?add\/./.test(location.hash);
+  if (mod === "add") files.push(form ? "screens/indexer-form.js" : "screens/picker.js");
+  if (mod === "edit") files.push("screens/indexer-form.js", "screens/add.js");
+  if (form) files.push("form.js", "screens/options.js", "input.js");
+  if (mod === "indexers" || mod === "add" || mod === "edit") files.push("levels.js");
+  if (mod === "indexers") files.push("input.js");
+  // The notes: Indexers and Import show them from the start; a form reads them once used (U-20).
+  if (mod === "indexers" || mod === "import") files.push("toast.js");
   for (const f of files) {
     const l = document.createElement("link");
     l.rel = "modulepreload";

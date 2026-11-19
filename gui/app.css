@@ -442,6 +442,7 @@ col.c-actions { width: 2.75rem; }
 .menu-sep { height: 1px; margin: var(--s1) 0; background: var(--border); }
 .menu-note { padding: var(--s1) var(--s3) var(--s2); color: var(--fg-muted); font-size: var(--text-sm); }
 .detail-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.detail-buttons { display: flex; gap: var(--s2); flex: none; }
 .switch {
   display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--control); padding: 0 var(--s1); margin-left: calc(-1 * var(--s1));
   border: 0; border-radius: var(--radius); background: transparent; color: var(--fg); font: inherit; font-weight: var(--weight-strong); cursor: pointer;
@@ -636,6 +637,13 @@ body:has(.bulk:not([hidden])) .toasts { bottom: calc(var(--s4) + 4rem); }
 .add-facts > span { white-space: nowrap; }
 .add-fields { display: grid; gap: var(--s4); }
 .add-fields .input-row .input { flex: 1; min-width: 0; }
+/* The fields in one fieldset, so an indexer the config file lists shows them all read only (G4d). */
+.add-all { display: grid; gap: var(--s4); margin: 0; padding: 0; border: 0; min-width: 0; }
+.add-all:disabled .input, .add-all:disabled .check { cursor: not-allowed; }
+.add-all:disabled .input { background: var(--bg-subtle); }
+/* A secret's state beside its label when editing: "Set", or "Removed" (pressed Remove) in the warning colour. */
+.secret-state { margin-left: var(--s1); font-weight: normal; }
+.secret-state.gone { color: var(--warn); border-color: currentColor; background: var(--bg); }
 .optional { font-weight: normal; color: var(--fg-muted); }
 .field > .field-error + .field-hint { margin-top: var(--s1); }
 .check-field .field-hint { margin-top: 0; padding-left: calc(1rem + var(--s2)); } /* under the label's words */

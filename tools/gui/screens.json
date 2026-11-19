@@ -826,6 +826,70 @@
      "wait": "#opt-query-error:not(:empty)"
     }
    ]
+  },
+  {
+   "name": "edit",
+   "path": "#/edit/3",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #add-save",
+   "interact": [
+    {
+     "click": "#add-name"
+    },
+    {
+     "press": "a"
+    },
+    {
+     "click": "#add-enable"
+    }
+   ]
+  },
+  {
+   "name": "edit-generic",
+   "path": "#/edit/5",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #add-save"
+  },
+  {
+   "name": "edit-native",
+   "path": "#/edit/8",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #add-save"
+  },
+  {
+   "name": "edit-leave",
+   "path": "#/edit/5",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #add-save",
+   "steps": [
+    {
+     "click": ".input-row:has(#add-key) button:has-text('Remove')"
+    },
+    {
+     "fill": [
+      "#add-name",
+      "TV feed, renamed"
+     ]
+    },
+    {
+     "click": ".form-actions a"
+    },
+    {
+     "wait": "dialog[open]"
+    }
+   ]
+  },
+  {
+   "name": "edit-missing",
+   "path": "#/edit/99",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] .state",
+   "allow_console": [
+    "Failed to load resource: the server responded with a status of 404"
+   ],
+   "allow_status": [
+    404
+   ]
   }
  ]
 }

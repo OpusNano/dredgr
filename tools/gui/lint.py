@@ -122,7 +122,7 @@ def lint_tokens(name, css):
 
 def lint_preload(main, theme):
     """theme.js's route map against main.js's SCREENS."""
-    screens = re.findall(r"""\{route:\s*"([\w-]+)"[^{}]*?import\(\s*"\./screens/([\w-]+)\.js"\s*\)""", main, re.S)
+    screens = re.findall(r"""\{route:\s*"([\w-]+)"(?:[^{}]|\{\w+\})*?import\(\s*"\./screens/([\w-]+)\.js"\s*\)""", main, re.S)
     m = re.search(r"""\{\s*("":[^{}]*)\}\[route\]""", theme)
     if not screens or not m:
         return ["theme.js: the route map or main.js's SCREENS not found"]

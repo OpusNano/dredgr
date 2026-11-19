@@ -67,6 +67,7 @@ const ICONS = {
   tick: ["M5 4h14v16H5z", "M8.5 12l2.5 2.5 4.5-5"],
   upload: ["M12 15.5V4", "M7 9l5-5 5 5", "M4 15v4.5h16V15"],
   plus: ["M12 5v14", "M5 12h14"],
+  edit: ["M4 20h4L19 9l-4-4L4 16z", "M13.5 6.5l4 4"],
 };
 
 // Each icon built once, then cloned: a list redraw makes two per row (U-11).
