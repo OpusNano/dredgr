@@ -37,6 +37,11 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   everything else passes. Packages: `cargo xt
   package aarch64-unknown-linux-gnu|-musl` (clean tree; plain release build, not PGO) or `cargo
   xt package <binary>`; `SHA256SUMS` lists every system's archives of the same commit.
+- **Containers** (D-308): Docker needs root here; `rig/in.sh rig/bare.sh <dredgr binary>` runs
+  the binary in a bare root (its C libraries, a CA bundle, one zone file, `/etc/hosts`; no
+  shell, `/dev` or `/proc`) as PID 1 under bwrap, with an HTTPS site by name, a search and
+  SIGTERM checked (~3 s; `BARE_NO_CERTS=1`: the add must say why it fails). Needs
+  `target/release/dredgr-mock`.
 - **Disk**: `target/debug/incremental` grows by a session's worth of stale folders (31 GB on
   2026-11-19, the disk at 98%); `find target/debug/incremental -mindepth 1 -maxdepth 1 -type d
   -mmin +1440 -exec rm -rf {} +` frees what no build touched for a day (D-307).
