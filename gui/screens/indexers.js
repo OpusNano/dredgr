@@ -2,7 +2,8 @@
 // GET /indexers holds everything the list and the detail show; /tags and /syncprofiles give names
 // to the ids. The API has no paging, so the list is paged here (500 indexers are about 330 KB of
 // JSON): never more than a page in the DOM. 50 rows: a sort over 500 indexers redrawing 100 rows
-// took 88 to 104 ms to the next paint at 4x CPU (budget 100), 50 rows 56 ms (U-8).
+// took 88 to 104 ms to the next paint at 4x CPU (budget 100), 50 rows 56 ms (U-8). U-9's and U-10's
+// columns took the 50 to a median of 96 ms; a sort now draws the window's rows first (U-11, draw()).
 //
 // The URL holds the state: #/indexers/{id}?q=text&status=failing&tag=3&sort=-priority&page=2.
 // Typing, the status, the tag and the sort replace the URL (no history entry each); a page and a
@@ -174,11 +175,12 @@ function href(s) {
   return `#/indexers${s.id === null ? "" : `/${s.id}`}${qs ? `?${qs}` : ""}`;
 }
 
-// A change of filter or sort: the URL replaced, the list drawn again at its first page.
+// A change of filter or sort: the URL replaced, the list drawn again at its first page, the rows a
+// window shows before the next paint.
 function refine(change) {
   want = {...want, page: 1, ...change};
   history.replaceState(history.state, "", href(want));
-  draw();
+  draw(undefined, true);
 }
 
 // ---- the screen ----------------------------------------------------------------------------------
@@ -462,8 +464,14 @@ function visible() {
   return {shown, counts};
 }
 
-// `closed`: the id whose detail was open before this change, when the selection changed.
-function draw(closed) {
+// `closed`: the id whose detail was open before this change, when the selection changed. `soon`
+// (a filter or sort changed, the focus in the toolbar or a header): only the rows one window can
+// show (rows are at least 36 px) before the next paint, the rest of the page right after it. A sort
+// over 50 rows took 80 to 112 ms to the next paint at 4x CPU, by the machine's load (budget 100,
+// U-11). Every other redraw draws the page whole: an action looks its row up at once.
+let drawing = 0;
+
+function draw(closed, soon = false) {
   const {filter, statusButtons, tagSelect, heads, tbody, countLine, pager, none} = ui;
   if (document.activeElement !== filter && filter.value !== want.q) filter.value = want.q;
   const {shown, counts} = visible();
@@ -478,14 +486,24 @@ function draw(closed) {
     fill(b.lastChild, count(counts[b.dataset.status]));
     b.classList.toggle("alert", b.dataset.status === "failing" && counts.failing > 0);
   }
-  fill(tagSelect, h("option", {value: ""}, "All tags"),
-    data.tags.map(t => h("option", {value: String(t.id), selected: t.id === want.tag}, t.label)));
+  // The tags' options and the headers' arrows only when they change (each redraw is on the clock of
+  // the click that caused it, U-11).
+  if (ui.tagsDrawn !== data.tags || ui.tagDrawn !== want.tag) {
+    fill(tagSelect, h("option", {value: ""}, "All tags"),
+      data.tags.map(t => h("option", {value: String(t.id), selected: t.id === want.tag}, t.label)));
+    ui.tagsDrawn = data.tags;
+    ui.tagDrawn = want.tag;
+  }
   const [key, dir] = want.sort.startsWith("-") ? [want.sort.slice(1), "descending"] : [want.sort, "ascending"];
   for (const th of heads) {
     const on = th.dataset.key === key;
+    const arrow = on ? (dir === "ascending" ? "up" : "down") : "sort";
     if (on) th.setAttribute("aria-sort", dir);
     else th.removeAttribute("aria-sort");
-    th.querySelector(".sort-icon").replaceWith(icon(on ? (dir === "ascending" ? "up" : "down") : "sort", "sort-icon"));
+    if (th.dataset.arrow !== arrow) {
+      th.querySelector(".sort-icon").replaceWith(icon(arrow, "sort-icon"));
+      th.dataset.arrow = arrow;
+    }
   }
 
   const pages = Math.max(1, Math.ceil(shown.length / PAGE));
@@ -498,7 +516,16 @@ function draw(closed) {
   // A redraw (a poll, a change saved) keeps the focus on the same control of the same row.
   const f = document.activeElement;
   const keep = tbody.contains(f) ? [f.closest("tr")?.dataset.id, f.dataset.part] : null;
-  fill(tbody, slice.map(row));
+  const gen = ++drawing;
+  const now = soon ? Math.max(10, Math.ceil(innerHeight / 36)) : slice.length;
+  fill(tbody, slice.slice(0, now).map(row));
+  if (now < slice.length) {
+    requestAnimationFrame(() => setTimeout(() => {
+      if (gen !== drawing || ui?.tbody !== tbody) return; // drawn again meanwhile, or left
+      tbody.append(...slice.slice(now).map(row));
+      showPicks();
+    }, 0));
+  }
   if (keep) tbody.querySelector(`tr[data-id="${keep[0]}"] [data-part="${keep[1]}"]`)?.focus({preventScroll: true});
   ui.root.querySelector(".toolbar").hidden = total === 0;
   ui.root.querySelector(".table").hidden = total === 0;
@@ -550,24 +577,49 @@ function statusCell(r) {
       : r.status === "failing" ? more(st.failingSince, `for ${span(Date.now() - Date.parse(st.failingSince))}`) : null);
 }
 
+// A row is a clone of one built once, filled in: a sort or a page redraws 50 of them, and cloning
+// takes about half the script time of building each element (U-11).
+let rowShape = null;
+
 function row(r) {
   const ix = r.ix;
   const st = ix.status;
   const selected = ix.id === want.id;
   const on = picked.has(ix.id);
-  return h("tr", {"data-id": String(ix.id), class: [selected ? "selected" : "", on ? "picked" : "", ix.enable ? "" : "is-off"].join(" ").trim() || null},
-    h("td", {class: "c-pick"}, h("input", {type: "checkbox", class: "pick", "data-part": "pick", checked: on,
-      "aria-label": `Select ${ix.name}`, "aria-keyshortcuts": "x"})),
-    h("td", {class: "c-name"}, h("a", {href: href({...want, id: ix.id}), class: "row-link", dir: "auto", title: ix.name,
-      "aria-current": selected ? "true" : null, "data-part": "link"}, ix.name)),
-    h("td", {class: "c-status"}, statusCell(r)),
-    h("td", {class: "c-kind"}, protocol(ix)),
-    h("td", {class: "c-priority num"}, count(ix.priority)),
-    h("td", {class: "c-tags"}, r.tagLabels.length ? r.tagLabels.map(t => h("span", {class: "tag"}, t)) : null),
-    h("td", {class: "c-failure", title: st.lastFailureReason || null}, st.lastFailure
-      ? [when(st.lastFailure), h("span", {class: "muted"}, " · ", h("bdi", null, st.lastFailureReason || ""))] : h("span", {class: "muted"}, "—")),
-    h("td", {class: "c-actions"}, h("button", {type: "button", class: "btn icon-btn row-menu", "data-part": "menu", "aria-haspopup": "menu",
-      popovertarget: "ix-menu", "aria-expanded": String(ui.menu.id === ix.id), "aria-label": `Actions for ${ix.name}`}, icon("more"))));
+  rowShape ||= h("tr", null,
+    h("td", {class: "c-pick"}, h("input", {type: "checkbox", class: "pick", "data-part": "pick", "aria-keyshortcuts": "x"})),
+    h("td", {class: "c-name"}, h("a", {class: "row-link", dir: "auto", "data-part": "link"})),
+    h("td", {class: "c-status"}),
+    h("td", {class: "c-kind"}),
+    h("td", {class: "c-priority num"}),
+    h("td", {class: "c-tags"}),
+    h("td", {class: "c-failure"}),
+    h("td", {class: "c-actions"}, h("button", {type: "button", class: "btn icon-btn row-menu", "data-part": "menu",
+      "aria-haspopup": "menu", popovertarget: "ix-menu"}, icon("more"))));
+  const tr = rowShape.cloneNode(true);
+  const [pick, name, status, kind, priority, tags, failure, actions] = tr.children;
+  tr.dataset.id = String(ix.id);
+  const cls = [selected ? "selected" : "", on ? "picked" : "", ix.enable ? "" : "is-off"].join(" ").trim();
+  if (cls) tr.className = cls;
+  const box = pick.firstChild;
+  box.checked = on;
+  box.setAttribute("aria-label", `Select ${ix.name}`);
+  const link = name.firstChild;
+  link.href = href({...want, id: ix.id});
+  link.title = ix.name;
+  if (selected) link.setAttribute("aria-current", "true");
+  link.textContent = ix.name;
+  status.append(statusCell(r));
+  kind.textContent = protocol(ix);
+  priority.textContent = count(ix.priority);
+  for (const t of r.tagLabels) tags.append(h("span", {class: "tag"}, t));
+  if (st.lastFailureReason) failure.title = st.lastFailureReason;
+  failure.append(...(st.lastFailure
+    ? [when(st.lastFailure), h("span", {class: "muted"}, " · ", h("bdi", null, st.lastFailureReason || ""))] : [h("span", {class: "muted"}, "—")]));
+  const more = actions.firstChild;
+  more.setAttribute("aria-expanded", String(ui.menu.id === ix.id));
+  more.setAttribute("aria-label", `Actions for ${ix.name}`);
+  return tr;
 }
 
 // ---- ticked rows and the bar of their actions ------------------------------------------------------

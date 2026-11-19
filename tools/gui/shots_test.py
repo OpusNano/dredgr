@@ -212,6 +212,18 @@ def main():
     t1 = pages["budget-throttled.desktop.light"]["metrics"].get("ready_ms") or 0
     t4 = pages["budget-throttled.desktop.light.cpu4"]["metrics"].get("ready_ms") or 0
     check("4x CPU throttling slows the page's work", t1 > 0 and t4 > 2 * t1, f"{t1} ms, at 4x {t4} ms")
+    inp = pages["budget-inp.desktop.light.cpu4"]["metrics"]
+    check("4x CPU: every run measured, the median judged", len(inp.get("inp_runs", [])) == shots.THROTTLED_RUNS
+          and len(pages["budget-throttled.desktop.light.cpu4"]["metrics"].get("ready_runs", [])) == shots.THROTTLED_RUNS,
+          str(inp))
+    ev = lambda *ms: [{"name": "click", "duration": d} for d in ms]
+    once = [(300, ev(40, 104)), (310, ev(80)), (320, ev(88)), (900, ev(72)), (330, ev(96))]
+    m, f = shots.throttled_verdict(once, {"ready_ms_throttled": 500})
+    check("4x CPU: one slow run of five fails no budget", not f and m["inp_ms"] == 88 and m["ready_ms"] == 320, f"{m} {f}")
+    most = [(600, ev(120)), (300, ev(80)), (700, ev(112)), (650, ev(104)), (310, ev(96))]
+    m, f = shots.throttled_verdict(most, {"ready_ms_throttled": 500})
+    check("4x CPU: three slow runs of five fail both budgets", sorted(c for c, _ in f) == ["budget-inp", "budget-ready"]
+          and m["inp_ms"] == 104, f"{m} {f}")
     flags = {p["page"]: p["flags"] for p in report["pages"]}
     check("a first run flags the missing baseline", any("no baseline" in d for c, d in flags["clean.desktop.light"]))
 

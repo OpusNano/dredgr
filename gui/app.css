@@ -243,7 +243,7 @@ main { min-width: 0; padding: var(--s4) var(--s6) var(--s6); }
 .table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
 .table th, .table td {
   height: var(--row); padding: 0 var(--s3); text-align: left; vertical-align: middle;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid var(--border);
+  white-space: nowrap; overflow: clip; text-overflow: ellipsis; border-bottom: 1px solid var(--border);
 }
 .table th {
   position: sticky; top: var(--sticky-top, 0); z-index: 1; background: var(--bg);
@@ -255,7 +255,7 @@ main { min-width: 0; padding: var(--s4) var(--s6) var(--s6); }
   display: inline-flex; align-items: center; gap: var(--s1); max-width: 100%; min-height: 1.75rem; margin: 0 calc(-1 * var(--s1));
   padding: 0 var(--s1); border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; cursor: pointer;
 }
-.sort > span { overflow: hidden; text-overflow: ellipsis; }
+.sort > span { overflow: clip; text-overflow: ellipsis; }
 .sort:hover { background: var(--bg-muted); color: var(--fg); }
 .sort-icon { width: 0.95em; height: 0.95em; color: var(--fg-muted); }
 th:not([aria-sort]) .sort-icon { opacity: 0; } /* the arrow only on the sorted column, and as a hint on hover */
@@ -281,7 +281,7 @@ col.c-failure { width: 28%; }
 
 .status { display: inline-flex; align-items: center; gap: var(--s1); max-width: 100%; }
 .status > span { flex: none; }
-.status > .status-more { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.status > .status-more { flex: 0 1 auto; min-width: 0; overflow: clip; text-overflow: ellipsis; }
 .status .icon { width: 1.05em; height: 1.05em; }
 .status.ok { color: var(--fg-muted); } /* a working row stays quiet: the icon says OK, problems stand out */
 .status.ok .icon { color: var(--ok); }
@@ -293,7 +293,7 @@ col.c-failure { width: 28%; }
 .tag {
   display: inline-block; max-width: 100%; margin-right: var(--s1); padding: 0 var(--s2); vertical-align: middle;
   border: 1px solid var(--border); border-radius: 999px; background: var(--bg-muted);
-  font-size: var(--text-sm); line-height: 1.5; overflow: hidden; text-overflow: ellipsis;
+  font-size: var(--text-sm); line-height: 1.5; overflow: clip; text-overflow: ellipsis;
 }
 
 .ix-none { display: grid; justify-items: start; gap: var(--s3); padding: var(--s5) 0; }

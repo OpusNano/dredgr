@@ -62,19 +62,27 @@ const ICONS = {
   trash: ["M4 7h16", "M10 11v6", "M14 11v6", "M6 7l1 13h10l1-13", "M9 7V4h6v3"],
 };
 
+// Each icon built once, then cloned: a list redraw makes two per row (U-11).
+const built = new Map();
+
 /** An icon, hidden from assistive technology (the text beside it says the same). */
 export function icon(name, cls) {
-  const s = document.createElementNS(SVG, "svg");
-  s.setAttribute("viewBox", "0 0 24 24");
-  s.setAttribute("aria-hidden", "true");
-  s.setAttribute("focusable", "false");
-  s.setAttribute("class", "icon" + (cls ? " " + cls : ""));
-  for (const d of ICONS[name] || []) {
-    const p = document.createElementNS(SVG, "path");
-    p.setAttribute("d", d);
-    s.append(p);
+  const key = name + " " + (cls || "");
+  let s = built.get(key);
+  if (!s) {
+    s = document.createElementNS(SVG, "svg");
+    s.setAttribute("viewBox", "0 0 24 24");
+    s.setAttribute("aria-hidden", "true");
+    s.setAttribute("focusable", "false");
+    s.setAttribute("class", "icon" + (cls ? " " + cls : ""));
+    for (const d of ICONS[name] || []) {
+      const p = document.createElementNS(SVG, "path");
+      p.setAttribute("d", d);
+      s.append(p);
+    }
+    built.set(key, s);
   }
-  return s;
+  return s.cloneNode(true);
 }
 
 /** A file path that may wrap after each "/" (and only inside a part too long for the line). */
