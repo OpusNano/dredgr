@@ -1495,6 +1495,7 @@ What an import brought into dredgr, and what it did not.
 - `syncProfiles` (integer, always present): How many sync profiles were imported (Prowlarr's profile 1 replaced dredgr's default).
 - `tags` (integer, always present): How many tags were imported.
 - `uses` (integer, always present): How many queries and grabs of the last day count against the indexers' limits.
+- `webhooks` (integer, always present): How many of Prowlarr's Webhook notifications were imported (`/webhooks` lists them, with Prowlarr's ids): they are sent dredgr's health events.
 
 ### ImportedSetting
 

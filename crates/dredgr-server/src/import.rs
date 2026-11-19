@@ -40,7 +40,7 @@ pub const TABLES: &[(&str, Use, &str)] = &[
     ("Config", Use::Imported, "the global proxy, certificate validation, the days of history kept, the scheduled backups' interval and retention and the key of Prowlarr's download links; the rest is Prowlarr's own"),
     ("History", Use::Imported, "the last day's queries and grabs, counted against the indexers' limits (D-186)"),
     ("DownloadClients", Use::Reported, "download clients: dredgr hands grabs to the apps only"),
-    ("Notifications", Use::Reported, "notifications: not imported; dredgr sends health events to webhooks (`/webhooks`, D-292), set there by hand"),
+    ("Notifications", Use::Imported, "webhooks, with their ids, for their health events (D-293); other kinds and the events dredgr does not send are reported"),
     ("Users", Use::Reported, "the web interface's sign-in: dredgr's API takes the API key"),
     ("CustomFilters", Use::Reported, "filters saved in Prowlarr's web interface"),
     ("IndexerStatus", Use::Imported, "definition indexers' login sessions while unexpired (D-270); failures not: dredgr starts without back-off"),
@@ -177,6 +177,22 @@ pub struct Event {
     pub successful: bool,
 }
 
+/// A row of `Notifications` (D-293).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Notification {
+    pub id: u32,
+    pub name: String,
+    /// `Webhook`, `Discord`, `Telegram`, `Email`, ...
+    pub implementation: String,
+    /// A webhook's: `url`, `method` (1 POST, 2 PUT), `username`, `password`.
+    pub settings: Value,
+    pub on_health_issue: bool,
+    pub include_health_warnings: bool,
+    pub on_health_restored: bool,
+    pub on_grab: bool,
+    pub on_application_update: bool,
+}
+
 /// The session cookies of a row of `IndexerStatus` (D-270).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Session {
@@ -208,6 +224,7 @@ pub struct Backup {
     pub history: Vec<Event>,
     /// `IndexerStatus` rows that hold cookies.
     pub sessions: Vec<Session>,
+    pub notifications: Vec<Notification>,
 }
 
 /// The largest file read out of a backup: the database with a long history.
@@ -363,6 +380,28 @@ fn read_db(path: &Path, out: &mut Backup) -> Result<(), ImportError> {
                 out.history.push(Event { indexer_id, at, kind, successful });
             }
         }
+    }
+    // A version whose table lacks these columns (they came with Prowlarr's later migrations)
+    // reads none: the plan reports the rows as not read.
+    if has("Notifications")
+        && let Ok(mut st) = conn.prepare("SELECT Id, Name, Implementation, Settings, OnHealthIssue, IncludeHealthWarnings, OnHealthRestored, OnGrab, OnApplicationUpdate FROM Notifications ORDER BY Id")
+    {
+        out.notifications = st
+            .query_map([], |r| {
+                let flag = |i: usize| -> rusqlite::Result<bool> { Ok(r.get::<_, Option<bool>>(i)?.unwrap_or(false)) };
+                Ok(Notification {
+                    id: id(r.get(0)?),
+                    name: r.get::<_, Option<String>>(1)?.unwrap_or_default(),
+                    implementation: r.get::<_, Option<String>>(2)?.unwrap_or_default(),
+                    settings: json(r.get(3)?),
+                    on_health_issue: flag(4)?,
+                    include_health_warnings: flag(5)?,
+                    on_health_restored: flag(6)?,
+                    on_grab: flag(7)?,
+                    on_application_update: flag(8)?,
+                })
+            })?
+            .collect::<Result<_, _>>()?;
     }
     // Sessions are a saving, not something the user set: a version whose table lacks these
     // columns imports without them.

@@ -44,6 +44,9 @@ api_object! {
         /// How many proxies and FlareSolverrs were imported (`/proxies` lists them, with
         /// Prowlarr's ids).
         pub proxies: u32,
+        /// How many of Prowlarr's Webhook notifications were imported (`/webhooks` lists them,
+        /// with Prowlarr's ids): they are sent dredgr's health events.
+        pub webhooks: u32,
         /// How many queries and grabs of the last day count against the indexers' limits.
         pub uses: u32,
         /// How many login sessions Prowlarr held were taken (its definition indexers' that it
@@ -284,6 +287,7 @@ fn report(call: &Call, plan: &Plan, notes: Vec<Note>) -> ImportReport {
         tags: count(plan.tags.len()),
         sync_profiles: count(plan.profiles.len()),
         proxies: count(plan.proxies.len()),
+        webhooks: count(plan.webhooks.len()),
         uses: count(plan.uses.len()),
         sessions: count(plan.sessions.len()),
         settings: plan.settings.iter().map(|(n, v)| ImportedSetting { name: n.key().into(), value: n.shown(v), in_use: n.live() && !s.source(*n).fixed() }).collect(),

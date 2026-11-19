@@ -1209,6 +1209,12 @@
             "maximum": 4294967295,
             "minimum": 0,
             "type": "integer"
+          },
+          "webhooks": {
+            "description": "How many of Prowlarr's Webhook notifications were imported (`/webhooks` lists them, with Prowlarr's ids): they are sent dredgr's health events.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
           }
         },
         "required": [
@@ -1218,6 +1224,7 @@
           "tags",
           "syncProfiles",
           "proxies",
+          "webhooks",
           "uses",
           "sessions",
           "settings",

@@ -64,6 +64,8 @@ reach it by a container name, give dredgr's container that name.
 - Apps (Sonarr, Radarr, Lidarr, Whisparr) with their sync level, categories, tags and API keys,
   and which app entry belongs to which indexer.
 - Sync profiles, tags, indexer proxies and FlareSolverr, the global proxy.
+- Webhook notifications, with their address, method, user name, password and health events
+  (issue, restored, warnings too): dredgr sends them its health events in Prowlarr's shape.
 - Settings: API key, port, bind address, URL base, log level, certificate validation, days of
   history kept, days between scheduled backups and days they are kept.
 - The last day's queries and grabs, so query and grab limits go on counting.
@@ -75,9 +77,9 @@ reach it by a container name, give dredgr's container that name.
 The report lists each of these that your Prowlarr held:
 
 - Download clients: dredgr hands grabs to the apps only.
-- Notifications: dredgr sends health events to webhooks in Prowlarr's shape; add yours again
-  ([configuration.md](configuration.md), Webhooks). Grab and update events and the other kinds
-  of notification are not sent.
+- Grab and update events of a webhook: dredgr sends health events only.
+- Notifications other than webhooks (Discord, Telegram, email, ...): point a webhook at a bridge
+  such as Apprise ([configuration.md](configuration.md), Webhooks).
 - The web interface's sign-in (users, authentication method, trusted networks): dredgr's API
   takes the API key.
 - HTTPS served by Prowlarr itself: dredgr serves HTTP; put a reverse proxy in front for HTTPS

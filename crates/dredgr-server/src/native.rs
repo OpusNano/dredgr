@@ -3854,7 +3854,7 @@ mod tests {
     /// A backup posted to a dredgr holding nothing is in the store and served at once: the
     /// indexers in the snapshot as a start reads them (their uses counted), the apps, tags and
     /// profiles listed, the live settings in use where the file does not set them, the key of
-    /// Prowlarr's download links (D-290); the API key at the next start, said so. A body that is no backup, a dredgr that holds something and a
+    /// Prowlarr's download links (D-290), its webhook (D-293); the API key at the next start, said so. A body that is no backup, a dredgr that holds something and a
     /// second import at the same time are refused, nothing written.
     #[tokio::test]
     async fn a_prowlarr_backup_is_imported_and_served() {
@@ -3880,9 +3880,12 @@ mod tests {
         let r = &got.body;
         let entries: usize = plan.entries.iter().map(|(_, e)| e.len()).sum();
         assert_eq!(
-            [&r["indexers"], &r["apps"], &r["appEntries"], &r["tags"], &r["syncProfiles"], &r["proxies"], &r["uses"], &r["apiKey"]],
-            [&json!(plan.indexers.len()), &json!(plan.apps.len()), &json!(entries), &json!(plan.tags.len()), &json!(plan.profiles.len()), &json!(plan.proxies.len()), &json!(plan.uses.len()), &json!(true)]
+            [&r["indexers"], &r["apps"], &r["appEntries"], &r["tags"], &r["syncProfiles"], &r["proxies"], &r["webhooks"], &r["uses"], &r["apiKey"]],
+            [&json!(plan.indexers.len()), &json!(plan.apps.len()), &json!(entries), &json!(plan.tags.len()), &json!(plan.profiles.len()), &json!(plan.proxies.len()), &json!(plan.webhooks.len()), &json!(plan.uses.len()), &json!(true)]
         );
+        // Prowlarr's webhook (D-293), listed with its id, its password not shown.
+        let hooks = send(s, "GET", "/dredgr/v1/webhooks", Some("k/y+1"), None).await;
+        assert_eq!(hooks.body.as_array().map(|a| a.iter().map(|w| (w["id"].clone(), w["name"].clone(), w["method"].clone(), w["onHealthIssue"].clone())).collect::<Vec<_>>()), Some(vec![(json!(1), json!("Webhook"), json!("POST"), json!(false))]), "{}", hooks.body);
         assert!(!plan.proxies.is_empty(), "the recorded backup brings proxies");
         assert!(!plan.indexers.is_empty() && !plan.apps.is_empty() && !plan.uses.is_empty() && entries > 0, "the recorded backup brings each kind");
         let mut want: Vec<Value> = plan.notes.iter().map(|n| json!({ "subject": n.subject, "outcome": if n.outcome == crate::import::plan::Outcome::Changed { "changed" } else { "notImported" }, "why": n.why })).collect();

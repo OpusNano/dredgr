@@ -103,6 +103,17 @@ pub fn save(conn: &mut Connection, w: &Webhook, change: bool) -> Result<Option<W
     Ok(saved)
 }
 
+/// Write `w` with its own id (an import's, D-293: Prowlarr's); AUTOINCREMENT then gives later
+/// additions higher ones.
+pub(crate) fn import(conn: &Connection, w: &Webhook) -> rusqlite::Result<()> {
+    let method = if w.put { "PUT" } else { "POST" };
+    conn.execute(
+        &format!("INSERT INTO webhook ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"),
+        params![w.id, w.name, w.url, method, w.username, w.password, w.on_health_issue, w.include_health_warnings, w.on_health_restored],
+    )
+    .map(drop)
+}
+
 /// Forget the webhook `id`; whether there was one.
 pub fn delete(conn: &mut Connection, id: u32) -> rusqlite::Result<bool> {
     Ok(conn.execute("DELETE FROM webhook WHERE id = ?1", [id])? == 1)

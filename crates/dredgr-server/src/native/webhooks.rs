@@ -96,7 +96,7 @@ fn shown(w: stored::Webhook) -> Webhook {
 }
 
 /// The webhook `input` describes, checked; `current` is the one it changes.
-fn configure(input: WebhookInput, current: Option<&stored::Webhook>) -> Result<stored::Webhook, Problem> {
+pub(crate) fn configure(input: WebhookInput, current: Option<&stored::Webhook>) -> Result<stored::Webhook, Problem> {
     let name = input.name.trim();
     if name.is_empty() || name.chars().any(char::is_control) {
         return Err(bad("name: give the webhook a name, without control characters."));

@@ -64,6 +64,8 @@ pub struct Plan {
     /// by indexer id: written bound to the indexer as imported, so its first search needs no
     /// login (none for a captcha site, whose login waits for the user).
     pub sessions: Vec<(u32, crate::store::sessions::Cookies)>,
+    /// Prowlarr's Webhook notifications with their ids, made by the API's checks (D-293).
+    pub webhooks: Vec<crate::store::webhooks::Webhook>,
     /// What is not imported, or imported changed, and why.
     pub notes: Vec<Note>,
 }
@@ -511,6 +513,60 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
         }
     }
 
+    // Notifications (D-293): Prowlarr's webhooks with their ids, for the events dredgr sends
+    // (health issues and their end; Prowlarr's tags filter only grab events, so they go).
+    // Other kinds are reported.
+    let mut webhooks: Vec<crate::store::webhooks::Webhook> = Vec::new();
+    for n in &backup.notifications {
+        let subject = format!("notification {} ({})", n.id, n.name);
+        if n.implementation != "Webhook" {
+            note(subject, Outcome::NotImported, format!("a {} notification: dredgr sends its health events to webhooks only (`/webhooks`)", n.implementation));
+            continue;
+        }
+        use crate::native::webhooks::{WebhookInput, WebhookMethod};
+        let text = |k: &str| n.settings.get(k).and_then(Value::as_str).map(str::to_string);
+        // Prowlarr's `WebhookMethod`: 1 POST (its default when left out), 2 PUT.
+        let method = match n.settings.get("method").filter(|v| !v.is_null()) {
+            None => WebhookMethod::Post,
+            Some(v) if v.as_i64() == Some(1) => WebhookMethod::Post,
+            Some(v) if v.as_i64() == Some(2) => WebhookMethod::Put,
+            Some(v) => {
+                note(subject, Outcome::NotImported, format!("method {v} is neither 1 (POST) nor 2 (PUT)"));
+                continue;
+            }
+        };
+        if webhooks.iter().any(|w| w.name.to_lowercase() == n.name.trim().to_lowercase()) {
+            note(subject, Outcome::NotImported, "another webhook has its name (letter case aside)".into());
+            continue;
+        }
+        let input = WebhookInput {
+            name: n.name.clone(),
+            url: text("url").unwrap_or_default(),
+            method: Some(method),
+            username: text("username"),
+            password: text("password"),
+            on_health_issue: Some(n.on_health_issue),
+            on_health_restored: Some(n.on_health_restored),
+            include_health_warnings: Some(n.include_health_warnings),
+        };
+        match crate::native::webhooks::configure(input, None) {
+            Ok(mut w) => {
+                w.id = n.id;
+                let unsent: Vec<&str> = [(n.on_grab, "grab"), (n.on_application_update, "application update")].into_iter().filter(|(on, _)| *on).map(|(_, e)| e).collect();
+                if !unsent.is_empty() {
+                    let idle = if w.on_health_issue || w.on_health_restored { "" } else { "; it wants no health event, so it sends nothing until onHealthIssue or onHealthRestored is set (`/webhooks`)" };
+                    note(subject, Outcome::Changed, format!("its {} events are not sent: dredgr sends health events only{idle}", unsent.join(" and ")));
+                }
+                webhooks.push(w);
+            }
+            Err(p) => note(subject, Outcome::NotImported, p.detail.trim_end_matches('.').to_string()),
+        }
+    }
+    // A Prowlarr whose table lacks the columns read (`import::read_db`) reads no row.
+    if let Some((_, rows)) = backup.tables.iter().find(|(t, rows)| t == "Notifications" && *rows > 0).filter(|_| backup.notifications.is_empty()) {
+        note("table Notifications".into(), Outcome::NotImported, format!("rows: {rows}; not read: its columns are not those of Prowlarr 2.7.0; add the webhooks through `/webhooks`"));
+    }
+
     // Prowlarr's tables with rows dredgr does not take.
     for (table, rows) in &backup.tables {
         match TABLES.iter().find(|(t, _, _)| t == table) {
@@ -523,6 +579,7 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
     out.api_key = api_key;
     out.prowlarr_link_key = prowlarr_link_key;
     out.proxies = proxies;
+    out.webhooks = webhooks;
     out.settings = settings;
     out.tags = tags;
     out.profiles = profiles;
@@ -974,6 +1031,55 @@ mod tests {
         // The last day of imported indexers, oldest first: not older than a day, not after now,
         // not a kind that counts nothing.
         assert_eq!(p.uses, [(1, Use::Query, 98_000), (1, Use::Grab, 99_000)]);
+    }
+
+    /// D-293: Prowlarr's Webhook notifications become webhooks with their ids, method, credentials
+    /// and health flags (`WebhookSettings`: `url`, `method` 1 POST or 2 PUT, `username`,
+    /// `password`); the events dredgr does not send are reported, other kinds not imported.
+    #[test]
+    fn webhooks_imported_with_their_ids() {
+        let n = |id: u32, name: &str, implementation: &str, settings: Value| crate::import::Notification {
+            id,
+            name: name.into(),
+            implementation: implementation.into(),
+            settings,
+            on_health_issue: true,
+            include_health_warnings: false,
+            on_health_restored: true,
+            on_grab: false,
+            on_application_update: false,
+        };
+        let notifications = vec![
+            crate::import::Notification { include_health_warnings: true, on_health_restored: false, on_grab: true, ..n(3, "Ntfy", "Webhook", json!({"url": " https://ntfy.lan/x?k=1 ", "method": 2, "username": "u", "password": "hooksecret"})) },
+            n(4, "Plain", "Webhook", json!({"url": "http://hooks.lan/h"})),
+            crate::import::Notification { on_health_issue: false, on_health_restored: false, on_application_update: true, ..n(5, "Updates", "Webhook", json!({"url": "http://hooks.lan/u", "method": 1})) },
+            n(6, "Chat", "Discord", json!({"webHookUrl": "https://discord.example/x"})),
+            n(7, "Odd", "Webhook", json!({"url": "http://hooks.lan/o", "method": 3})),
+            n(8, "ntfy", "Webhook", json!({"url": "http://hooks.lan/n"})),
+            n(9, "Creds", "Webhook", json!({"url": "http://me:pw@hooks.lan/c"})),
+        ];
+        let mut b = Backup { notifications, tables: vec![("Notifications".into(), 7)], ..Backup::default() };
+        let p = plan(&b, |_| None, 100_000);
+        let hook = |id: u32, name: &str, url: &str| crate::store::webhooks::Webhook { id, name: name.into(), url: url.into(), put: false, username: String::new(), password: String::new(), on_health_issue: true, include_health_warnings: false, on_health_restored: true };
+        assert_eq!(
+            p.webhooks,
+            [
+                crate::store::webhooks::Webhook { put: true, username: "u".into(), password: "hooksecret".into(), include_health_warnings: true, on_health_restored: false, ..hook(3, "Ntfy", "https://ntfy.lan/x?k=1") },
+                hook(4, "Plain", "http://hooks.lan/h"),
+                crate::store::webhooks::Webhook { on_health_issue: false, on_health_restored: false, ..hook(5, "Updates", "http://hooks.lan/u") },
+            ]
+        );
+        assert_eq!(notes_of(&p, "notification 3 (Ntfy)"), [(Outcome::Changed, "its grab events are not sent: dredgr sends health events only")]);
+        assert!(notes_of(&p, "notification 4 (Plain)").is_empty());
+        assert_eq!(notes_of(&p, "notification 5 (Updates)"), [(Outcome::Changed, "its application update events are not sent: dredgr sends health events only; it wants no health event, so it sends nothing until onHealthIssue or onHealthRestored is set (`/webhooks`)")]);
+        assert_eq!(notes_of(&p, "notification 6 (Chat)"), [(Outcome::NotImported, "a Discord notification: dredgr sends its health events to webhooks only (`/webhooks`)")]);
+        assert_eq!(notes_of(&p, "notification 7 (Odd)"), [(Outcome::NotImported, "method 3 is neither 1 (POST) nor 2 (PUT)")]);
+        assert_eq!(notes_of(&p, "notification 8 (ntfy)"), [(Outcome::NotImported, "another webhook has its name (letter case aside)")]);
+        assert!(notes_of(&p, "notification 9 (Creds)")[0].1.contains("give them as `username` and `password`"), "{:?}", p.notes);
+        assert!(notes_of(&p, "table Notifications").is_empty(), "every row read: {:?}", p.notes);
+        // A table whose columns were not read (another Prowlarr version) is reported whole.
+        b.notifications.clear();
+        assert_eq!(notes_of(&plan(&b, |_| None, 100_000), "table Notifications")[0].0, Outcome::NotImported);
     }
 
     /// D-270: an imported definition indexer's session is taken while Prowlarr did not count it
