@@ -2298,6 +2298,9 @@ mod tests {
         }
         let backoff = text.lines().find_map(|l| l.strip_prefix("dredgr_indexer_backoff_seconds{indexer=\"1\"} ")).and_then(|v| v.parse::<u64>().ok());
         assert!(backoff.is_some_and(|s| s > 0), "in back-off: {backoff:?}");
+        // The store's page cache, read on its writer (D-295): the history just written is in it.
+        let cache = text.lines().find_map(|l| l.strip_prefix("dredgr_store_cache_bytes ")).and_then(|v| v.parse::<u64>().ok());
+        assert!(cache.is_some_and(|b| b > 4096), "the store's cache: {cache:?}");
         assert_eq!(ask("/dredgr/v1/metrics", None).await.0, StatusCode::UNAUTHORIZED, "the key is needed");
         store.close().await;
     }

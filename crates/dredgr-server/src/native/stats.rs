@@ -159,6 +159,10 @@ pub(super) async fn metrics(call: Call) -> Result<MetricsText, Problem> {
         .collect();
     let (begun, ended) = crate::alloc::requests();
     let heap = crate::metrics::heap_bytes();
+    let store_cache_bytes = match &s.system.store {
+        Some(store) => store.call(|c| Ok(crate::store::cache_bytes(c))).await.ok(),
+        None => None,
+    };
     let process = crate::metrics::Process {
         start_s: s.system.started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()),
         requests_begun: begun,
@@ -166,6 +170,7 @@ pub(super) async fn metrics(call: Call) -> Result<MetricsText, Problem> {
         resident_bytes: crate::metrics::resident_bytes(),
         heap_in_use_bytes: heap.map(|h| h.0),
         heap_free_bytes: heap.map(|h| h.1),
+        store_cache_bytes,
     };
     let text = match counts {
         Some(saver) => saver.metrics().render(&gauges, &process),
