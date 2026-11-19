@@ -61,8 +61,9 @@ pub struct Plan {
     /// Proxies and FlareSolverrs with their ids, made by the API's checks.
     pub proxies: Vec<crate::proxy::Configured>,
     /// The login sessions Prowlarr held for imported definition indexers, unexpired (D-270),
-    /// by indexer id: written bound to the indexer as imported, so its first search needs no
-    /// login (none for a captcha site, whose login waits for the user).
+    /// and native trackers (AvistaZ's family's token, D-303), by indexer id: written bound to
+    /// the indexer as imported, so its first search needs no login (none for a captcha site,
+    /// whose login waits for the user).
     pub sessions: Vec<(u32, crate::store::sessions::Cookies)>,
     /// Prowlarr's Webhook notifications with their ids, made by the API's checks (D-293).
     pub webhooks: Vec<crate::store::webhooks::Webhook>,
@@ -505,11 +506,19 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
 
     // The sessions of imported definition indexers that Prowlarr did not count expired (D-270);
     // one without a date is taken (the site turns it away if it ended, then dredgr logs in).
-    // A native tracker's are not: what Prowlarr keeps for one is not observed, and the one
-    // that logs in (AvistaZ's family) keeps its token in its own way; it logs in once.
     for s in &backup.sessions {
         if s.expires.is_none_or(|e| e > now) && indexers.iter().any(|i| i.id == s.indexer_id && i.definition.is_some()) {
             out.sessions.push((s.indexer_id, s.cookies.clone()));
+        }
+    }
+    // A native tracker's from its stored settings (D-303): AvistaZ's family keeps its last
+    // login's token there, without a date (the site turns an ended one away, then dredgr logs
+    // in, as Prowlarr does).
+    for ix in &backup.indexers {
+        if let Some((_, Some(session))) = dredgr_native::stored_session(&ix.implementation, &ix.settings)
+            && indexers.iter().any(|i| i.id == ix.id && i.native.is_some())
+        {
+            out.sessions.push((ix.id, session));
         }
     }
 
@@ -774,15 +783,17 @@ pub(crate) fn vip_expiration(v: Option<&Value>, changes: &mut Vec<String>) -> Op
 /// (`compare_native::tests::native_settings_are_prowlarrs_fields`): text as written, a checkbox
 /// `true`/`false`, a multi-select's list of options joined by commas. What is null or missing is left out (a required one then refuses the indexer,
 /// named); what dredgr's tracker does not take is dropped and reported, except Prowlarr's own
-/// fields every indexer has (`baseUrl`, `baseSettings`, `torrentBaseSettings`) and the VIP
-/// expiry, read elsewhere.
+/// fields every indexer has (`baseUrl`, `baseSettings`, `torrentBaseSettings`), the VIP
+/// expiry and the login session (AvistaZ's `token`, D-303), read elsewhere.
 fn native_settings(stored: &Value, spec: &dredgr_native::Spec, changes: &mut Vec<String>) -> Vec<SettingInput> {
     use dredgr_native::SettingKind;
     let mut out = Vec::new();
+    // The setting Prowlarr keeps the tracker's login session in is the session's (D-303).
+    let session = dredgr_native::stored_session(spec.implementation, stored).map(|(name, _)| name);
     let Some(stored) = stored.as_object() else { return out };
     for (name, v) in stored {
         let Some(setting) = spec.settings.iter().find(|s| s.name == name) else {
-            if !matches!(name.as_str(), "baseUrl" | "baseSettings" | "torrentBaseSettings" | "vipExpiration") && !v.is_null() && v != "" {
+            if !matches!(name.as_str(), "baseUrl" | "baseSettings" | "torrentBaseSettings" | "vipExpiration") && session != Some(name.as_str()) && !v.is_null() && v != "" {
                 changes.push(format!("setting {name:?}: dredgr's {} has no such setting: dropped", spec.name));
             }
             continue;
@@ -1118,6 +1129,37 @@ mod tests {
         assert!(p.indexers.iter().any(|i| i.id == 12 && i.native.is_some()), "the native imports");
         assert!(p.sessions.is_empty(), "{:?}", p.sessions);
         assert!(p.notes.iter().all(|n| !n.subject.contains("IndexerStatus")), "{:?}", p.notes);
+    }
+
+    /// D-303: an imported tracker of AvistaZ's family starts with the token Prowlarr kept in its
+    /// stored settings (`token`, golden `native/avistaz.json` group `kept`), and the setting is
+    /// not reported dropped; an empty one is no session; another tracker's `token`, an indexer
+    /// not imported and a Prowlarr `IndexerStatus` row of a native tracker give none.
+    #[test]
+    fn avistaz_family_token_taken_as_its_session() {
+        let creds = |extra: Value| {
+            let mut s = json!({"username": "me", "password": "pw", "pid": "p1d"});
+            s.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            s
+        };
+        let backup = Backup {
+            indexers: vec![
+                indexer(1, "AvistaZ", "AvistaZ", creds(json!({"token": "tokk2"}))),
+                indexer(2, "CinemaZ", "CinemaZ", creds(json!({"token": ""}))),
+                indexer(3, "AnimeZ", "AnimeZ", creds(json!({"token": "tokz"}))),
+                indexer(4, "NoPid", "PrivateHD", json!({"username": "me", "password": "pw", "token": "tokn"})),
+                indexer(5, "FL", "FileList", json!({"username": "me", "passkey": "pk", "token": "x"})),
+                indexer(6, "ExoticaZ", "ExoticaZ", creds(json!({}))),
+            ],
+            sessions: vec![PSession { indexer_id: 6, cookies: vec![("sid".into(), "1".into())], expires: None }],
+            ..backup()
+        };
+        let p = plan(&backup, |_| None, 100_000);
+        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 3, 5, 6], "{:?}", p.notes);
+        assert_eq!(p.sessions, [(1, vec![("token".to_string(), "tokk2".to_string())]), (3, vec![("token".to_string(), "tokz".to_string())])]);
+        let dropped: Vec<&Note> = p.notes.iter().filter(|n| n.why.contains("\"token\"")).collect();
+        assert_eq!(dropped.len(), 1, "only FileList's is reported: {dropped:?}");
+        assert!(dropped[0].subject.contains("FL"), "{dropped:?}");
     }
 
     /// AR-a2: Prowlarr's Lidarr and Whisparr apps are imported with their settings as its app

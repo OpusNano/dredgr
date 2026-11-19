@@ -158,6 +158,10 @@ pub enum Step {
     Search { case: &'static str, params: Vec<(&'static str, &'static str)> },
     /// The indexer's caps document.
     Caps,
+    /// What Prowlarr keeps of the indexer's session in its database (D-303): the stored
+    /// settings' `token` (AvistaZ's family writes its login's token there) and the indexer's
+    /// `IndexerStatus` row's `Cookies` and `CookiesExpirationDate` (where definitions keep theirs).
+    Stored,
     /// The `item`th release of the last feed fetched through its download link.
     Grab { item: usize },
     /// The stepped clock moved 3 s past the end of the indexer's back-off, if it is in one
@@ -299,7 +303,7 @@ const CLOCK_SETTLE: Duration = Duration::from_millis(1500);
 
 /// One group's steps against Prowlarr, recorded; on the stepped `clock` in the second phase.
 #[allow(clippy::too_many_arguments)]
-fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &str, bodies: &Path, clock: Option<&rig::Clock>) -> Value {
+fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &str, bodies: &Path, db: &Path, clock: Option<&rig::Clock>) -> Value {
     let tracker = t.name;
     let site = site_name(tracker, group.name);
     let base = format!("http://{host}:{}/", rig::MOCK_PORT);
@@ -327,8 +331,8 @@ fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &st
                 steps.push(json!({"step": "force", "skipped": true}));
                 continue;
             }
-            Step::Search { .. } | Step::Test | Step::Caps | Step::Grab { .. } | Step::Past if id.is_none() && unsaved => {
-                steps.push(json!({"step": match step { Step::Search { .. } => "search", Step::Test => "test", Step::Caps => "caps", Step::Grab { .. } => "grab", _ => "past" }, "case": match step { Step::Search { case, .. } => json!(case), _ => Value::Null }, "skipped": true}));
+            Step::Search { .. } | Step::Test | Step::Caps | Step::Grab { .. } | Step::Past | Step::Stored if id.is_none() && unsaved => {
+                steps.push(json!({"step": match step { Step::Search { .. } => "search", Step::Test => "test", Step::Caps => "caps", Step::Grab { .. } => "grab", Step::Stored => "stored", _ => "past" }, "case": match step { Step::Search { case, .. } => json!(case), _ => Value::Null }, "skipped": true}));
                 continue;
             }
             Step::Add { .. } | Step::Retry | Step::ForceIfRefused if matches!(step, Step::Retry) || id.is_none() => {
@@ -390,6 +394,10 @@ fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &st
                 let path = url.split_once("://").and_then(|(_, rest)| rest.split_once('/')).map(|(_, p)| format!("/{p}")).expect("a link with a path");
                 let (reply, bytes) = http::get_bytes(&rig::prowlarr_url(&path), 60).unwrap_or_else(|e| panic!("grab {n} on {name}: {e}"));
                 json!({"step": "grab", "item": n, "status": reply.status, "headers": kept_headers(&reply), "body_file": keep(bodies, &bytes)})
+            }
+            Step::Stored => {
+                let id = id.unwrap_or_else(|| panic!("{name}: stored before the add"));
+                json!({"step": "stored", "kept": kept_session(db, id)})
             }
             Step::Past => {
                 let id = id.unwrap_or_else(|| panic!("{name}: past a back-off before the add"));
@@ -462,6 +470,19 @@ fn stored_settings(data: &Path, implementation: &str) -> Value {
     json!(v.as_object().map(|o| o.keys().cloned().collect::<Vec<_>>()).unwrap_or_default())
 }
 
+/// What Prowlarr's database `db` keeps of indexer `id`'s session (D-303, [`Step::Stored`]): its
+/// stored settings' `token` (null when it has none) and its `IndexerStatus` row's `Cookies`
+/// (as JSON) and `CookiesExpirationDate` (null without a row).
+fn kept_session(db: &Path, id: u64) -> Value {
+    use dredgr_server::store::rusqlite::{Connection, OpenFlags, OptionalExtension};
+    let db = Connection::open_with_flags(db, OpenFlags::SQLITE_OPEN_READ_ONLY).expect("Prowlarr's database");
+    let settings: String = db.query_row("SELECT Settings FROM Indexers WHERE Id = ?1", [id as i64], |r| r.get(0)).expect("the indexer's row");
+    let settings: Value = serde_json::from_str(&settings).expect("settings JSON");
+    let status: Option<(Option<String>, Option<String>)> = db.query_row("SELECT Cookies, CookiesExpirationDate FROM IndexerStatus WHERE ProviderId = ?1", [id as i64], |r| Ok((r.get(0)?, r.get(1)?))).optional().expect("IndexerStatus");
+    let cookies = status.as_ref().and_then(|(c, _)| c.as_deref()).map(|c| serde_json::from_str::<Value>(c).unwrap_or_else(|_| json!(c)));
+    json!({"settings_token": settings.get("token"), "status_row": status.is_some(), "status_cookies": cookies, "status_cookies_expire": status.and_then(|(_, e)| e)})
+}
+
 /// One phase of the trackers `due`, in a Prowlarr of its own, written to their goldens.
 fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
     for t in due {
@@ -494,7 +515,7 @@ fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
     let started = Instant::now();
     // The clocked groups share one clock: one after another.
     let threads = if clock.is_some() { 1 } else { rig::record_threads(work.len()) };
-    let one = |(t, g, item): &(&Tracker, Group, Value), clock: Option<&rig::Clock>| record_group(&key, item, t, g, &hosts[&format!("{}/{}", t.name, g.name)], &dir.join(phase.stem(t)), clock);
+    let one = |(t, g, item): &(&Tracker, Group, Value), clock: Option<&rig::Clock>| record_group(&key, item, t, g, &hosts[&format!("{}/{}", t.name, g.name)], &dir.join(phase.stem(t)), &data.join("prowlarr.db"), clock);
     let done: Vec<Value> = match &clock {
         Some(clock) => work.iter().map(|w| one(w, Some(clock))).collect(),
         None => crate::corpus_search::par_map(&work, threads, |w| one(w, None)),

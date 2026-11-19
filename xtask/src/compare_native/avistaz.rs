@@ -269,6 +269,24 @@ fn groups() -> Vec<Group> {
                 search("after", &[("t", "search"), ("q", "x")]),
             ],
         },
+        // What Prowlarr keeps of the session (D-303): after the add (its test's login), after a
+        // search's login, after the site's new token met by a test, and by a search.
+        Group {
+            name: "kept",
+            settings: login(&[]),
+            steps: vec![
+                Step::Site { site: site("tokk1", &few()) },
+                Step::Add { force: false },
+                Step::Stored,
+                search("first", &[("t", "search"), ("q", "x")]),
+                Step::Stored,
+                Step::Site { site: site("tokk2", &few()) },
+                Step::Test,
+                Step::Stored,
+                search("after", &[("t", "search"), ("q", "y")]),
+                Step::Stored,
+            ],
+        },
         // An add whose test fails, then the same add on a site that works.
         Group {
             name: "test-fails",
@@ -596,6 +614,35 @@ mod tests {
         u["headers"].as_array().expect("headers").iter().find(|kv| kv[0] == name).and_then(|kv| kv[1].as_str())
     }
 
+    /// D-303: what Prowlarr keeps of the session (`kept`): the token of the indexer's last login
+    /// in its stored settings (`token`), from the add on and after the site's new token met by a
+    /// test; always the token the last search sent; its `IndexerStatus` row, once there, holds
+    /// no cookies. What the import reads (`dredgr_native::stored_session`).
+    #[test]
+    fn the_token_is_kept_in_the_stored_settings() {
+        let doc = golden();
+        let g = group(&doc, "kept");
+        let mut last_sent: Option<String> = None;
+        let mut kept = Vec::new();
+        for s in g["steps"].as_array().expect("steps") {
+            for u in s["upstream"].as_array().into_iter().flatten().filter(|u| u["uri"].as_str().is_some_and(|x| x.starts_with("/api/v1/jackett/torrents?")) && u["status"] == 200) {
+                last_sent = header(u, "authorization").and_then(|a| a.strip_prefix("Bearer ")).map(str::to_string);
+            }
+            if s["step"] == "stored" {
+                let k = &s["kept"];
+                assert_eq!(k["settings_token"].as_str(), last_sent.as_deref(), "{k}");
+                assert!(k["status_cookies"].is_null() || k["status_cookies"] == serde_json::json!({}), "{k}");
+                kept.push(k["settings_token"].as_str().expect("token").to_string());
+            }
+        }
+        assert_eq!(kept, ["tokk1", "tokk1", "tokk2", "tokk2"]);
+        // The import reads it by the name Prowlarr stores it under, as the session dredgr's
+        // tracker sends.
+        let (name, session) = dredgr_native::stored_session("AvistaZ", &serde_json::json!({"token": "tokk2"})).expect("AvistaZ keeps one");
+        assert!(doc["stored_settings"].as_array().expect("names").contains(&serde_json::json!(name)), "{name}");
+        assert_eq!(session, Some(vec![("token".to_string(), "tokk2".to_string())]));
+    }
+
     /// The golden was recorded from today's model and table.
     #[test]
     fn the_golden_is_of_this_model() {
@@ -604,8 +651,8 @@ mod tests {
 
     /// A login is a form POST of `username`, `password` and the PID (only the PID trimmed),
     /// asking for JSON; every search carries `Authorization: Bearer <token>` of the indexer's
-    /// last login (bare `Bearer` before any), asks for JSON and has no body. Downloads carry
-    /// neither.
+    /// last login (bare `Bearer` before any; a test's own first login is not the indexer's, its
+    /// search's is: D-303), asks for JSON and has no body. Downloads carry neither.
     #[test]
     fn logins_are_forms_and_searches_carry_the_last_token() {
         let doc = golden();
@@ -613,8 +660,10 @@ mod tests {
         for g in doc["groups"].as_array().expect("groups") {
             let mut token: Option<String> = None;
             for s in g["steps"].as_array().expect("steps") {
-                // A test action logs in with settings of its own: its token is not the indexer's.
+                // A test action logs in with settings of its own: that token is not the
+                // indexer's; the one its search's login got is (stored, D-303 `kept`).
                 let before_test = token.clone();
+                let mut search_login: Option<String> = None;
                 // An add's or test's first search goes out before any token is kept.
                 let mut bare_first = matches!(s["step"].as_str(), Some("add" | "retry" | "test"));
                 for u in s["upstream"].as_array().into_iter().flatten() {
@@ -627,6 +676,9 @@ mod tests {
                             let dir = rig::root().join(format!("verify/golden/prowlarr-{}/native", rig::pin("PROWLARR_VERSION")));
                             let answer: Value = serde_json::from_str(&std::fs::read_to_string(dir.join(u["body_file"].as_str().expect("file"))).expect("body")).expect("JSON");
                             token = answer["token"].as_str().map(str::to_string);
+                            if !bare_first {
+                                search_login.clone_from(&token);
+                            }
                         }
                     } else if uri.starts_with("/api/v1/jackett/torrents?") {
                         searches += 1;
@@ -640,7 +692,7 @@ mod tests {
                     }
                 }
                 if s["step"] == "test" {
-                    token = before_test.or(token);
+                    token = search_login.or(before_test).or(token);
                 }
             }
         }
