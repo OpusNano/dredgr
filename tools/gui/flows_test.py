@@ -966,6 +966,97 @@ class Flows(unittest.TestCase):
         self.assertEqual(posts[-1][1]["settings"], [{"name": "defaultReleaseSize", "value": "1.5"}])
         self.assertEqual(self.errors, [])
 
+    def test_add_options(self):
+        """G4c (U-19): the options every kind shares. Each refused in place (one under "More options"
+        opens it), nothing sent; a tag typed and not added is made with the save; only what differs
+        from dredgr's default sent, and stored as sent; Newznab offers no seeding or redirect."""
+        self.fresh()
+        p = self.page()
+        sent = []
+        p.on("request", lambda r: sent.append((r.url.split("?")[0].rsplit("/", 1)[1], json.loads(r.post_data or "null")))
+             if r.method == "POST" else None)
+        p.goto(self.base + "#/add/torznab")
+        p.wait_for_selector(READY + " #add-save")
+        p.fill("#add-name", "With options")
+        p.fill("#add-url", "http://127.0.0.1:9")
+        p.uncheck("#add-enable")  # saved untested: the site is down
+        self.assertEqual(p.input_value("#opt-priority"), "25")
+        self.assertFalse(p.is_visible("#opt-ratio"))  # under "More options", closed
+        p.fill("#opt-priority", "0")
+        p.click("#add-save")
+        p.wait_for_selector("#opt-priority-error:has-text('1 to 50')")
+        self.assertEqual(p.evaluate("document.activeElement.id"), "opt-priority")
+        p.fill("#opt-priority", "7")
+        p.click("#content .opt-more summary")
+        p.fill("#opt-ratio", "1,5")  # a decimal comma is refused, never read as 15
+        p.click("#content .opt-more summary")  # closed again
+        p.click("#add-save")
+        p.wait_for_selector("#opt-ratio-error:has-text('Use a dot: 1.5')")
+        self.assertTrue(p.is_visible("#opt-ratio"), "the invalid field's group opened")
+        self.assertEqual(p.evaluate("document.activeElement.id"), "opt-ratio")
+        self.assertEqual(sent, [])
+        # A new tag: refused in place when it is no tag; Enter in the field adds it, not the form's submit.
+        p.fill("#opt-tag-new", "4k uhd")
+        p.press("#opt-tag-new", "Enter")
+        p.wait_for_selector("#opt-tag-new-error:has-text('no spaces: 4k-uhd')")
+        self.assertEqual(sent, [])
+        p.fill("#opt-tag-new", "Fresh-One")
+        p.press("#opt-tag-new", "Enter")
+        p.wait_for_selector(".tag-pick:has-text('fresh-one') input:checked")
+        self.assertEqual(p.input_value("#opt-tag-new"), "")
+        p.fill("#opt-tag-new", "later")  # typed, not added: made with the save
+        p.check(".tag-pick:has-text('tv') input")
+        p.select_option("#opt-profile", label="Interactive")
+        self.assertIn("needs 7 seeders", p.text_content("#opt-profile-hint"))
+        self.assertIn("profile's (7)", p.text_content("#opt-seeders-hint"))
+        p.fill("#opt-ratio", "1.5")
+        p.fill("#opt-query", "100")
+        p.select_option("#opt-unit", "hour")
+        p.fill("#opt-timeout", "30")
+        p.check("#opt-redirect")
+        p.fill("#opt-seeders", "0")
+        p.fill("#opt-packtime", "90")
+        p.check("#opt-magnet")
+        p.fill("#opt-vip", "2027-03-01")
+        p.click("#add-save")
+        p.wait_for_selector(READY + " #ix-detail-title:has-text('With options')")
+        _, tags = dredgr("GET", "tags")
+        tid = {t["label"]: t["id"] for t in tags}
+        self.assertEqual([x for x in sent if x[0] == "tags"], [("tags", {"label": "fresh-one"}), ("tags", {"label": "later"})])
+        body = [x[1] for x in sent if x[0] == "indexers"]
+        self.assertEqual(body, [{
+            "name": "With options", "kind": "torznab", "baseUrl": "http://127.0.0.1:9",
+            "generic": {"apiPath": "/api", "apiKey": None, "additionalParameters": None},
+            "priority": 7, "tags": [tid["tv"], tid["fresh-one"], tid["later"]],
+            "syncProfileId": 2, "requestTimeoutSeconds": 30, "queryLimit": 100, "limitsUnit": "hour", "redirect": True,
+            "vipExpiration": "2027-03-01",
+            "torrent": {"minimumSeeders": 0, "seedRatio": 1.5, "packSeedTimeMinutes": 90, "preferMagnetUrl": True},
+            "enable": False}])
+        _, ixs = dredgr("GET", "indexers")
+        ix = [x for x in ixs if x["name"] == "With options"][0]
+        self.assertEqual((ix["priority"], sorted(ix["tags"]), ix["syncProfileId"], ix["requestTimeoutSeconds"], ix["queryLimit"],
+                          ix["grabLimit"], ix["limitsUnit"], ix["redirect"], ix["vipExpiration"], ix["torrent"]),
+                         (7, sorted([tid["tv"], tid["fresh-one"], tid["later"]]), 2, 30, 100, None, "hour", True, "2027-03-01",
+                          {"minimumSeeders": 0, "seedRatio": 1.5, "seedTimeMinutes": None, "packSeedTimeMinutes": 90,
+                           "preferMagnetUrl": True}))
+        # Newznab: no seeding, no redirect (always on); the profile's words without seeders.
+        p.goto(self.base + "#/add/newznab")
+        p.wait_for_selector(READY + " #add-save")
+        self.assertEqual(p.locator("#opt-seeders, #opt-ratio, #opt-magnet, #opt-redirect").count(), 0)
+        self.assertNotIn("seeder", p.text_content("#opt-profile-hint"))
+        # A definition: its options sent beside its settings.
+        n = len(sent)
+        p.goto(self.base + "#/add/definition/1337x")
+        p.wait_for_selector(READY + " #add-save")
+        self.assertEqual(p.locator("#opt-redirect").count(), 0)  # a definition's grabs go through dredgr
+        p.fill("#opt-priority", "3")
+        p.uncheck("#add-enable")
+        p.click("#add-save")
+        p.wait_for_selector(READY + " #ix-detail-title:has-text('1337x (2)')")
+        self.assertEqual(sent[n:], [("indexers", {"name": "1337x (2)", "kind": "definition", "definition": "1337x",
+                                                  "baseUrl": "https://1337x.to/", "settings": [], "priority": 3, "enable": False})])
+        self.assertEqual(self.errors, [])
+
 
 if __name__ == "__main__":
     os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(pathlib.Path.home() / "tools/pw-browsers"))

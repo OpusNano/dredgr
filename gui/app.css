@@ -403,7 +403,7 @@ col.c-failure { width: 25%; }
   .ix[data-detail="true"] { grid-template-columns: minmax(0, 1fr) 20rem; }
 }
 @media (max-width: 767.98px) {
-  :root { --sticky-top: calc(3.25rem + 1px); }
+  :root { --sticky-top: calc(3.25rem + 1px); scroll-padding-top: calc(var(--sticky-top) + var(--s2)); } /* a field focused never under the top bar */
   .detail-close { display: none; }
   .filter-box { flex: 1 1 100%; }
   .toolbar .segmented { flex: 1 1 100%; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
@@ -647,7 +647,7 @@ body:has(.bulk:not([hidden])) .toasts { bottom: calc(var(--s4) + 4rem); }
 /* A definition's settings (G4b): a section of the form; its text to read, quiet; a multi-select's
    boxes in columns; a number's field as wide as a number. */
 .add-settings { display: grid; gap: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--border); }
-.add-settings h3 { font-size: var(--text); font-weight: var(--weight-strong); }
+.add-settings h3 { font-size: var(--text-lg); font-weight: var(--weight-strong); } /* a section, above its fields' labels */
 .add-settings h3 + .muted { margin-top: calc(-1 * var(--s3)); }
 .setting-info { display: flex; align-items: flex-start; gap: var(--s2); padding: var(--s1) 0 var(--s1) var(--s3); border-left: 2px solid var(--border-strong); font-size: var(--text-sm); color: var(--fg-muted); }
 .setting-info > .icon { flex: none; margin-top: 0.1em; width: 1rem; height: 1rem; }
@@ -667,3 +667,19 @@ select.input:not(#add-site):has(option[value=""]:checked) { color: var(--fg-mute
 .add-settings .check-field .check .pick { flex: none; margin-top: calc((var(--text) * var(--leading) - 1rem) / 2); }
 .add-settings + .check-field { padding-top: var(--s4); border-top: 1px solid var(--border); }
 #add-site { text-overflow: ellipsis; }
+/* The options every kind shares (G4c, U-19): tags as boxes that wrap, a new one typed beside Add;
+   a group's numbers side by side; the rarely changed ones behind "More options". */
+.tag-picks { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.tag-picks:empty { display: none; }
+.tag-pick { display: inline-flex; align-items: center; gap: var(--s2); min-height: 2rem; padding: 0 var(--s3); border: 1px solid var(--border); border-radius: 1rem; cursor: pointer; overflow-wrap: anywhere; }
+.tag-pick:hover { background: var(--bg-muted); }
+.tag-pick:has(:checked) { border-color: var(--accent); background: var(--accent-bg); }
+.tag-new { max-width: 22rem; }
+.tag-new .input { flex: 1; min-width: 0; }
+fieldset.opt-group { display: grid; gap: var(--s2); }
+.opt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--s3) var(--s4); align-items: start; }
+.opt-grid .input.short { max-width: none; }
+.opt-more > summary { padding: var(--s2) 0; cursor: pointer; }
+.opt-more > summary:hover .opt-more-title { text-decoration: underline; }
+.opt-more-title { font-weight: var(--weight-strong); }
+.opt-more-body { display: grid; gap: var(--s4); padding-top: var(--s3); }

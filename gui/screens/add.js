@@ -19,6 +19,7 @@ import {h, icon, fill, count, plural, pending} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast} from "../toast.js";
 import {LEVELS, levelTitle} from "../levels.js";
+import {field, say, input, optional, secretInput} from "../form.js";
 
 export const title = "Add indexer";
 
@@ -135,17 +136,17 @@ export async function render({el, params, query, signal}) {
   if (!params.length) return picker(el, query, signal);
   const [kind, id, more] = params;
   if ((kind === "torznab" || kind === "newznab") && id === undefined) {
-    const [names] = await readNames(el, signal);
-    return genericForm(el, names, {kind}, signal);
+    const [names, , shared] = await readNames(el, signal);
+    return genericForm(el, names, shared, {kind}, signal);
   }
   if (kind === "preset" && id !== undefined && more === undefined) {
-    const [names, list] = await readNames(el, signal, readPresets());
+    const [names, list, shared] = await readNames(el, signal, readPresets());
     const it = list.find(p => p.id === id);
-    if (it) return genericForm(el, names, {kind: it.preset.kind, preset: it}, signal);
+    if (it) return genericForm(el, names, shared, {kind: it.preset.kind, preset: it}, signal);
   }
   if ((kind === "definition" || kind === "native") && id !== undefined && more === undefined) {
-    const [names, it] = await readNames(el, signal, readDefinition(kind, id));
-    if (it) return definitionForm(el, names, it, signal);
+    const [names, it, shared] = await readNames(el, signal, readDefinition(kind, id));
+    if (it) return definitionForm(el, names, shared, it, signal);
   }
   fill(el, h("div", {class: "state"}, h("p", null, "There is nothing of that name to add an indexer from."),
     h("a", {class: "btn primary", href: back}, "Choose what to add")));
@@ -409,38 +410,6 @@ function head(name, description, line, lineTitle) {
     line ? h("p", {class: "add-facts", title: lineTitle}, line.split(" · ").map((f, i) => [i ? " · " : null, h("span", null, f)])) : null);
 }
 
-const optional = label => [label, " ", h("span", {class: "optional"}, "(optional)")];
-
-/** A labelled field: its hint and error tied to the control (aria-describedby). */
-function field(id, label, control, hint, extra) {
-  const err = h("p", {class: "field-error", id: `${id}-error`});
-  control.setAttribute("aria-describedby", [hint ? `${id}-hint` : null, `${id}-error`].filter(Boolean).join(" "));
-  const box = h("div", {class: "field"}, h("label", {class: "label", for: id}, label), extra || control, err,
-    hint ? h("p", {class: "field-hint muted", id: `${id}-hint`, dir: "auto"}, hint) : null);
-  return {box, control, err};
-}
-
-function say(f, text) {
-  fill(f.err, ...(text ? [icon("error"), h("span", null, text)] : []));
-  f.control.setAttribute("aria-invalid", text ? "true" : "false");
-}
-
-const input = (id, attrs) => h("input", {id, class: "input", autocomplete: "off", spellcheck: "false", ...attrs});
-
-/** A secret's field: written, hidden, with a button that shows it while asked. */
-function secretInput(id, what, attrs) {
-  const control = input(id, {type: "password", class: "input mono", ...attrs});
-  const reveal = h("button", {type: "button", class: "btn icon-btn", "aria-label": `Show the ${what}`, title: `Show the ${what}`, "aria-pressed": "false",
-    "aria-controls": id}, icon("eye"));
-  reveal.addEventListener("click", () => {
-    const shown = control.type === "text";
-    control.type = shown ? "password" : "text";
-    reveal.setAttribute("aria-pressed", String(!shown));
-    reveal.replaceChildren(icon(shown ? "eye" : "eyeOff"));
-  });
-  return {control, row: h("div", {class: "input-row"}, control, reveal)};
-}
-
 /** Why a site's address will be refused, or null (IndexerInput's baseUrl: http(s), no user, query or fragment). */
 export function urlProblem(text, {query = false, user = "the API key goes below"} = {}) {
   if (!text) return "Enter the site's address.";
@@ -486,10 +455,18 @@ const INFO = {
   info_category_8000: ["Categories", "The site does not say what its releases are: dredgr files every one of them under Other (8000)."],
 };
 
+// What every form needs besides its own data: the indexers' names (a taken one is refused in
+// place), /tags and /syncprofiles for the options, and the options' module (screens/options.js,
+// fetched beside the reads: the picker never needs it). A read that fails is quiet: the names are
+// then checked by dredgr (409), the tags or profiles not offered.
 async function readNames(el, signal, also) {
-  const names = api("indexers", {signal}).then(list => new Set(list.map(ix => ix.name.toLowerCase())),
-    e => { if (e.name === "AbortError" || e.kind === "unauthorized") throw e; return new Set(); });
-  return pending(el, Promise.all([names, also]), formSkeleton);
+  const quiet = (op, path, f) => has(op) ? api(path, {signal}).then(f,
+    e => { if (e.name === "AbortError" || e.kind === "unauthorized") throw e; return null; }) : Promise.resolve(null);
+  const names = quiet("GET /indexers", "indexers", list => new Set(list.map(ix => ix.name.toLowerCase())));
+  const tags = quiet("GET /tags", "tags", list => list.toSorted((a, b) => collate(a.label, b.label)));
+  const profiles = quiet("GET /syncprofiles", "syncprofiles", list => list.toSorted((a, b) => a.id - b.id));
+  const [n, extra, t, p, mod] = await pending(el, Promise.all([names, also, tags, profiles, import("./options.js")]), formSkeleton);
+  return [n || new Set(), extra, {tags: t, profiles: p, options: mod.options}];
 }
 
 // A name no indexer has: the site's own, or with a number after it when the user has one of it.
@@ -510,7 +487,7 @@ function nameField(names, value) {
 }
 
 // The Generic form (G4a): a site that answers the Torznab or Newznab API itself, or a preset of one.
-function genericForm(el, names, {kind, preset: it = null}, signal) {
+function genericForm(el, names, shared, {kind, preset: it = null}, signal) {
   const preset = it?.preset || null;
   const usenet = kind === "newznab";
   const generic = GENERIC.find(g => g.kind === kind);
@@ -525,21 +502,25 @@ function genericForm(el, names, {kind, preset: it = null}, signal) {
     "From your account's page at the site. dredgr keeps it and never shows it again.", secret.row);
   const params = field("add-params", optional("Additional parameters"),
     input("add-params", {class: "input mono"}), "Added to every search URL as written, such as &extended=1. Usually empty.");
+  const opts = shared.options({kind, tags: shared.tags, profiles: shared.profiles});
   page(el, signal, {
     head: head(it ? it.name : generic.name, it ? it.description : generic.description,
       [facts(it || generic), preset ? `Preset of ${usenet ? "Generic Newznab" : "Generic Torznab"}` : null].filter(Boolean).join(" · ")),
-    fields: [name[0].box, url.box, path.box, key.box, params.box],
+    fields: [name[0].box, url.box, path.box, key.box, params.box, opts.box],
     checks: [
       name,
       [url, () => urlProblem(url.control.value.trim())],
       [path, () => /^\//.test(path.control.value.trim()) || !path.control.value.trim() ? null : "Start the path with /."],
       [key, () => preset?.apiKeyRequired && !secret.control.value.trim() ? `${preset.name} needs your API key.` : null],
+      ...opts.checks,
     ],
+    prepare: opts.prepare,
     focus: preset ? secret.control : name[0].control,
     body: () => ({
       name: name[0].control.value.trim(), kind, baseUrl: url.control.value.trim(),
       generic: {apiPath: path.control.value.trim() || "/api", apiKey: secret.control.value.trim() || null,
         additionalParameters: params.control.value.trim() || null},
+      ...opts.body(),
     }),
   });
 }
@@ -547,7 +528,7 @@ function genericForm(el, names, {kind, preset: it = null}, signal) {
 // A definition's or a native tracker's form (G4b): the address from its links (or one's own), then
 // its settings in the definition's order, each by its type. A setting left at the definition's
 // default is not sent: the indexer then keeps following the definition's default.
-function definitionForm(el, names, it, signal) {
+function definitionForm(el, names, shared, it, signal) {
   const def = it.def;
   const native = def.kind === "native";
   const name = nameField(names, def.name);
@@ -661,6 +642,9 @@ function definitionForm(el, names, it, signal) {
       shown));
   }
 
+  const opts = shared.options({kind: def.kind, tags: shared.tags, profiles: shared.profiles});
+  fields.push(opts.box);
+  checks.push(...opts.checks);
   const v = def.verification;
   page(el, signal, {
     head: head(def.name, def.description, [facts(it), native ? "Built into dredgr" : null, v ? LEVELS[v.level] || v.level : null]
@@ -671,15 +655,16 @@ function definitionForm(el, names, it, signal) {
     focus: el => (def.privacy !== "public" && el.querySelector(".add-settings input:not([type=checkbox])")) || name[0].control,
     body: () => {
       const settings = values.map(x => ({name: x.s.name, value: x.value()})).filter(x => x.value !== undefined);
-      return {name: name[0].control.value.trim(), kind: def.kind, definition: def.id, baseUrl: address(), settings};
+      return {name: name[0].control.value.trim(), kind: def.kind, definition: def.id, baseUrl: address(), settings, ...opts.body()};
     },
+    prepare: opts.prepare,
   });
 }
 
 // The form's frame, shared: the fields given, Enabled, Save and Cancel, and the save itself. Save is
 // dredgr's test then the save; a 400 to an enabled one offers "Save without testing" (forceSave);
 // a 409 is the name.
-function page(el, signal, {head: top, fields, checks, focus, body: bodyOf}) {
+function page(el, signal, {head: top, fields, checks, focus, body: bodyOf, prepare = null}) {
   const [name] = checks[0];
   const enable = h("input", {type: "checkbox", id: "add-enable", class: "pick", checked: true, "aria-describedby": "add-enable-hint"});
   const submit = h("button", {type: "submit", class: "btn primary", id: "add-save"}, "Save");
@@ -731,16 +716,20 @@ function page(el, signal, {head: top, fields, checks, focus, body: bodyOf}) {
     }
     fill(problem);
     if (bad) {
+      const closed = bad.control.closest("details:not([open])");
+      if (closed) closed.open = true;
       bad.control.focus();
       return;
     }
     const on = enable.checked;
-    const body = {...bodyOf(), enable: on};
+    let body = {name: name.control.value.trim()};
     saving = true;
     submit.setAttribute("aria-disabled", "true");
     fill(submit, on && !force ? "Testing…" : "Saving…");
     fill(status, on && !force ? "dredgr is testing the site; a slow site takes a while." : "");
     try {
+      await prepare?.(); // the new tags, made first: the indexer names them by id
+      body = {...bodyOf(), enable: on};
       const ix = await api("indexers", {method: "POST", body, query: force ? {forceSave: "true"} : null});
       if (signal.aborted) {
         toast(`Added ${ix.name}.`, {action: {label: "Show it", run: () => { location.hash = `#/indexers/${ix.id}`; }}});
@@ -754,7 +743,13 @@ function page(el, signal, {head: top, fields, checks, focus, body: bodyOf}) {
         toast(`${body.name} was not added.`, {tone: "danger", detail: e.kind === "unreachable" ? "dredgr did not answer." : e.problem?.detail || e.message});
         return;
       }
-      if (e.status === 409) {
+      if (e.tag) {
+        fill(problem, icon("error"), h("div", null,
+          h("p", {class: "problem-head"}, `Not saved: the tag “${e.tag}” was not made`),
+          h("p", {class: "problem-detail", dir: "auto"}, e.kind === "unreachable" ? "dredgr is not answering. Try again once it is back."
+            : e.problem?.detail || e.message)));
+        submit.focus();
+      } else if (e.status === 409) {
         say(name, e.problem?.detail || "Another indexer has this name.");
         name.control.focus();
       } else {

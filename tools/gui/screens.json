@@ -779,6 +779,53 @@
    "path": "#/add/definition/korsar",
    "scenario": "imported",
    "ready": "#content[data-state=ready] #add-save"
+  },
+  {
+   "name": "add-options",
+   "path": "#/add/torznab",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #add-save",
+   "steps": [
+    {
+     "fill": [
+      "#add-name",
+      "Options shown"
+     ]
+    },
+    {
+     "fill": [
+      "#add-url",
+      "http://127.0.0.1:9"
+     ]
+    },
+    {
+     "click": "#content .opt-more summary"
+    },
+    {
+     "fill": [
+      "#opt-query",
+      "0"
+     ]
+    },
+    {
+     "fill": [
+      "#opt-ratio",
+      "1,5"
+     ]
+    },
+    {
+     "fill": [
+      "#opt-tag-new",
+      "4k uhd"
+     ]
+    },
+    {
+     "click": "#add-save"
+    },
+    {
+     "wait": "#opt-query-error:not(:empty)"
+    }
+   ]
   }
  ]
 }
