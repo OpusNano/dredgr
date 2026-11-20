@@ -164,11 +164,15 @@
   },
   "history": {
    "files": [
-    "gui/screens/history.js"
+    "gui/screens/history.js",
+    "gui/screens/stats.js"
    ],
    "screens": [
     "history",
-    "history-*"
+    "history-*",
+    "stats",
+    "stats-*",
+    "indexers-used"
    ],
    "flows": []
   }
@@ -1690,6 +1694,48 @@
    "path": "#/history",
    "scenario": "empty",
    "ready": "#content[data-state=ready] .hist .ix-none:not([hidden])"
+  },
+  {
+   "name": "stats",
+   "path": "#/stats",
+   "scenario": "failing",
+   "ready": "#content[data-state=ready] .stats-ix tbody tr"
+  },
+  {
+   "name": "stats-rss",
+   "path": "#/stats?event=rss&period=all",
+   "scenario": "failing",
+   "ready": "#content[data-state=ready] .stats-ix tbody tr"
+  },
+  {
+   "name": "stats-grabs-day",
+   "path": "#/stats?event=grab&period=day",
+   "scenario": "failing",
+   "ready": "#content[data-state=ready] .stats-ix tbody tr"
+  },
+  {
+   "name": "stats-stress",
+   "path": "#/stats?period=all",
+   "scenario": "stress",
+   "ready": "#content[data-state=ready] .stats-ix tbody tr"
+  },
+  {
+   "name": "stats-stress-sorted",
+   "path": "#/stats?period=all&sort=-p95&page=2",
+   "scenario": "stress",
+   "ready": "#content[data-state=ready] .stats-ix tbody tr"
+  },
+  {
+   "name": "stats-empty",
+   "path": "#/stats",
+   "scenario": "empty",
+   "ready": "#content[data-state=ready] .stats .ix-none:not([hidden])"
+  },
+  {
+   "name": "indexers-used",
+   "path": "#/indexers/5",
+   "scenario": "failing",
+   "ready": "#content[data-state=ready] #ix-detail .fact a[href^='#/history?in=']"
   }
  ]
 }

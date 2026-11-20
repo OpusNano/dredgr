@@ -28,7 +28,6 @@ import {api} from "../api.js";
 import {h, icon, fill, when, clock, count, plural, pending, path} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast, mount} from "../toast.js";
-import {LEVELS, levelTitle} from "../levels.js";
 import {inputOf} from "../input.js";
 
 export const title = "Indexers";
@@ -70,6 +69,7 @@ let anchor = null; // the row ticked last: a shift-click ticks the range from it
 let bulk = null; // indexers-bulk.js once loaded (a promise of it)
 let run = null; // the bulk action under way: {label, done, total, stop}
 let levels = null; // definition id -> its verification (GET /definitions), once read
+let words = null; // levels.js, read with them (not on the first load: only a detail shows a level)
 let levelsAsked = null; // the read under way
 let levelsRetry = 0; // after a failed read: when the next detail may ask again
 
@@ -898,7 +898,7 @@ function verified(ix) {
   // The words first; the level on the ladder after them (L3 is the top; a native tracker has none).
   // One line (it comes after the panel is drawn: a second line would move what is below it), cut
   // short only in a narrow panel; the whole as the tooltip.
-  return h("span", {class: "clip level", title: levelTitle(v)}, LEVELS[v.level] || v.level,
+  return h("span", {class: "clip level", title: words.levelTitle(v)}, words.LEVELS[v.level] || v.level,
     v.level === "prowlarrOnly" ? null : h("span", {class: "muted"}, ` · level ${v.level.slice(1)} of 3`));
 }
 
@@ -911,7 +911,9 @@ function readLevels() {
     levels = new Map();
     return;
   }
-  levelsAsked = api("definitions").then(list => {
+  // levels.js asked for once they come: after the detail's first paint, off the first load.
+  levelsAsked = api("definitions").then(list => import("../levels.js").then(m => [list, m])).then(([list, m]) => {
+    words = m;
     levels = new Map(list.map(d => [d.id, d.verification]));
     levelsRetry = 0;
   }, () => {
@@ -922,6 +924,32 @@ function readLevels() {
     const r = ui?.panel && data?.byId.get(ui.panel.id);
     if (r) fill(ui.panel.facts, facts(r));
   });
+}
+
+// Its numbers over the last 7 days (GET /stats, G8b), read when its detail shows and again after a
+// minute; the line kept from the start (moving nothing when they come), leading to its entries.
+const used = new Map(); // id -> {at, s} (s: its IndexerStats, undefined: none, null: not read)
+function activity(id) {
+  if (!has("GET /stats")) return null;
+  const got = used.get(id);
+  if (!got || got.at && Date.now() - got.at > 60_000) {
+    used.set(id, {...got, at: 0});
+    api("stats", {query: {indexerIds: id, since: new Date(Date.now() - 6048e5).toISOString().replace(/\.\d+Z$/, "Z")}})
+      .then(st => st.indexers.find(x => x.indexerId === id), () => got?.s ?? null)
+      .then(s => {
+        used.set(id, {at: Date.now(), s});
+        const r = ui?.panel?.id === id && data?.byId.get(id);
+        if (r) fill(ui.panel.facts, facts(r));
+      });
+  }
+  if (!got || !("s" in got)) return h("span", {class: "muted"}, "…");
+  const s = got.s;
+  if (s === null) return none("Not known now");
+  const parts = s ? [[s.queries.count, "search", "searches"], [s.rss.count, "RSS sync"], [s.grabs.count, "grab"]].filter(p => p[0]) : [];
+  if (!parts.length) return none("Nothing asked");
+  const failed = s.queries.failed + s.rss.failed + s.grabs.failed;
+  const text = parts.map(p => plural(...p)).join(", ") + (failed ? `; ${count(failed)} failed` : "");
+  return h(has("GET /history") ? "a" : "span", {class: "clip", href: has("GET /history") ? `#/history?in=${id}` : null, title: text}, text);
 }
 
 function facts(r) {
@@ -938,6 +966,7 @@ function facts(r) {
     fact("Limits", limits.length ? `${limits.join(", ")} per ${ix.limitsUnit}` : none("None")),
     fact("Timeout", ix.requestTimeoutSeconds == null ? none("Automatic") : `${count(ix.requestTimeoutSeconds)} s`),
     ix.supportsRedirect ? fact("Downloads", ix.redirect ? "Straight from the site" : "Through dredgr") : null,
+    fact("Last 7 days", activity(ix.id)),
     fact("Managed in", ix.source === "file" ? "The config file: change it there" : "dredgr (the API or this page)"),
   ];
 }

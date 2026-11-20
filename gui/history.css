@@ -33,3 +33,49 @@
 @media (max-width: 767.98px) {
   .hist[data-detail="true"] .hist-list { display: none; }
 }
+
+/* The two views, Entries and Stats (G8b): links over both, the current one underlined in the accent. */
+.view-tabs { display: flex; gap: var(--s4); margin-bottom: var(--s3); border-bottom: 1px solid var(--border); }
+.view-tabs a {
+  display: inline-flex; align-items: center; min-height: var(--control); margin-bottom: -1px; padding: 0 var(--s1);
+  border-bottom: 2px solid transparent; color: var(--fg-muted); text-decoration: none;
+}
+.view-tabs a:hover { color: var(--fg); }
+.view-tabs a[aria-current="page"] { border-bottom-color: var(--accent-fill); color: var(--fg); font-weight: var(--weight-strong); }
+
+/* Stats (screens/stats.js): the figures, then by app and by indexer; a period read again dims what
+   is on show until it comes. */
+.stats { container: stats / inline-size; min-width: 0; }
+.stats[aria-busy] .stats-main { opacity: 0.6; }
+.stats-main { display: grid; gap: var(--s5); }
+.stats-window { margin-left: auto; }
+.stats-figures {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: 4rem; margin: 0;
+  border: 1px solid var(--border); border-radius: var(--radius);
+}
+.stats-figure { display: grid; align-content: center; gap: 2px; padding: 0 var(--s4); min-width: 0; }
+.stats-figure + .stats-figure { border-left: 1px solid var(--border); }
+.stats-figure dt { color: var(--fg-muted); font-size: var(--text-sm); }
+.stats-figure dd { margin: 0; font-size: var(--text-xl); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: clip; text-overflow: ellipsis; }
+.stats-figure dd .muted { font-size: var(--text); }
+.stats-part { display: grid; gap: var(--s2); }
+.stats-table tbody tr { cursor: default; }
+.stats-table col.c-count { width: 7rem; }
+.stats-table col.c-failed { width: 8.5rem; }
+.stats-table col.c-mean, .stats-table col.c-p95 { width: 6.5rem; }
+.stats-table .row-link { display: block; overflow: hidden; text-overflow: ellipsis; }
+.stats-table td a:not(.row-link) { color: inherit; text-decoration: none; } /* a column of links: underlined on hover */
+.stats-table td a:not(.row-link):hover { text-decoration: underline; }
+.stats .segment { white-space: nowrap; }
+.stats-skel-period { width: 17rem; }
+.stats-skel-event { width: 13rem; }
+@container stats (max-width: 40rem) {
+  .stats-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); height: 7rem; }
+  .stats-figure:nth-child(3) { border-left: 0; }
+  .stats-figure:nth-child(n + 3) { border-top: 1px solid var(--border); }
+  .stats-table .c-mean { display: none; }
+  .stats-table col.c-count { width: 4rem; }
+  .stats-table col.c-failed { width: 5.5rem; }
+  .stats-table col.c-p95 { width: 4rem; }
+  .stats-window { flex-basis: 100%; margin-left: 0; }
+}

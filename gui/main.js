@@ -25,6 +25,9 @@ const SCREENS = [
   {route: "apps", label: "Apps", op: "GET /apps", load: () => import("./screens/apps.js")},
   {route: "history", label: "History", op: "GET /history", keywords: "queries grabs rss activity log",
     load: () => import("./screens/history.js")},
+  // History's other view (G8b): its tabs lead here; in the palette's Go to (`go`).
+  {route: "stats", label: "Stats", op: "GET /stats", nav: false, go: true, parent: "history",
+    keywords: "statistics history numbers failures times", load: () => import("./screens/stats.js")},
   {route: "system", label: "Health", op: "GET /system/status", keywords: "system status version",
     load: () => import("./screens/system.js")},
   // Not in the navigation: reached from the Indexers empty state and the palette (G3a, U-13).
@@ -200,7 +203,7 @@ function renderNav() {
 function offer() {
   const r = route();
   const ready = frame.content.dataset.state === "ready";
-  const screens = listed();
+  const screens = SCREENS.filter(s => (s.nav !== false || s.go) && openapi.has(s.op));
   const theme = document.documentElement.dataset.theme || "system";
   const own = ready && shown?.mod?.commands ? shown.mod.commands() : [];
   const groups = [

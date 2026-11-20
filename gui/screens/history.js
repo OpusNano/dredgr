@@ -8,6 +8,7 @@
 // &ok=no&before=812. No total and no way to the newer page is given: "Newer" is known only for a
 // page reached through Older this visit (else "Newest"). No sort: a page is a slice of time.
 // The first page is read again every 30 s while the tab shows (no event stream: Known gaps).
+// Stats (stats.js, G8b) is the other view of it: the tabs above both.
 
 import {api} from "../api.js";
 import {h, icon, fill, when, clock, count, plural, pending} from "../dom.js";
@@ -153,6 +154,10 @@ function table(body) {
     h("tbody", null, body));
 }
 
+// The two views of the history (also in stats.js).
+const views = () => has("GET /stats") ? h("nav", {class: "view-tabs", "aria-label": "History views"},
+  h("a", {href: "#/history", "aria-current": "page"}, "Entries"), h("a", {href: "#/stats"}, "Stats")) : null;
+
 function segments(label, words, key) {
   const buttons = Object.entries(words).map(([k, text]) => {
     const b = h("button", {type: "button", class: "segment", "data-value": k}, text);
@@ -184,7 +189,7 @@ function build(el, signal) {
   const pager = h("nav", {class: "pager", "aria-label": "Pages"});
   const detail = h("aside", {class: "ix-detail", id: "hist-detail", "aria-labelledby": "hist-detail-title", hidden: true});
   const root = h("div", {class: "ix hist"},
-    h("div", {class: "hist-list"},
+    h("div", {class: "hist-list"}, views(),
       h("div", {class: "toolbar"}, names.size ? indexer : null, events.el, outcomes.el),
       tbl, none, pager),
     detail);
@@ -372,7 +377,7 @@ function body(e) {
 function skeleton() {
   const bar = () => h("span", {class: "skeleton-bar"});
   return h("div", {class: "ix hist", "aria-busy": "true"},
-    h("div", {class: "hist-list"},
+    h("div", {class: "hist-list"}, views(),
       h("div", {class: "toolbar"}, h("div", {class: "skeleton-box hist-skel-select"}), h("div", {class: "segmented skeleton-box hist-skel-seg"})),
       table(Array.from({length: 8}, () => h("tr", null, COLUMNS.map(c => h("td", {class: c[1]}, bar())))))));
 }
@@ -381,6 +386,7 @@ function skeleton() {
 export function commands() {
   if (!ui) return [];
   const out = [];
+  if (has("GET /stats")) out.push({label: "History stats", keywords: "statistics numbers counts failures times", group: "View", run: () => { location.hash = "#/stats"; }});
   if (want.ok !== "no") out.push({label: "Show failures only", keywords: "failed errors history", group: "View", run: () => refine({ok: "no"})});
   if (filtered(want)) out.push({label: "Clear the history filters", keywords: "reset all entries", group: "View", run: () => refine({in: "", event: "", ok: ""})});
   if (want.before) out.push({label: "Newest entries", keywords: "first page latest", group: "View", run: () => { location.hash = href({...want, before: "", id: null}); }});
