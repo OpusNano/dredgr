@@ -183,7 +183,10 @@ BENCH_PROBE=1 cargo xtask bench b   # also dredgr's exact CPU, minor faults and 
 python3 -I tools/memsample.py record|compare <file>  # RssAnon and RssFile of an `ab` run's two
                              # dredgr processes every 100 ms, side by side per phase (D-319);
                              # tools/malloccount.c: live heap against glibc's arenas, a preload
-                             # (build and wrapper in its head); both with BENCH_NO_LOG=1
+                             # (build and wrapper in its head); both with BENCH_NO_LOG=1;
+                             # tools/bigalloc.c + tools/bigheld.py: the blocks of 16 KiB or more
+                             # still held, by allocating stack (D-321). Run the newer build as A
+                             # once and as B once: position and thread placement move RSS by MBs
 cargo xtask bench prowlarr   # Prowlarr again (only after a pin change, or for a new or changed
                              # scenario: AGENTS.md, D-158); `both` for both
 cargo xtask baseline startup # startup rows only, on the last run's data directory
