@@ -179,6 +179,10 @@ cargo xtask ab A B [b|b3|b6|b7|b8|d1|quiet]  # two dredgr binaries at once, ever
                              # a build older than D7's worker line: D7 not checked, D-197)
 BENCH_PROBE=1 cargo xtask bench b   # also dredgr's exact CPU, minor faults and thread wake-ups
                              # per B search, first of round against the rest (D-093; marked in the note)
+python3 -I tools/memsample.py record|compare <file>  # RssAnon and RssFile of an `ab` run's two
+                             # dredgr processes every 100 ms, side by side per phase (D-319);
+                             # tools/malloccount.c: live heap against glibc's arenas, a preload
+                             # (build and wrapper in its head); both with BENCH_NO_LOG=1
 cargo xtask bench prowlarr   # Prowlarr again (only after a pin change, or for a new or changed
                              # scenario: AGENTS.md, D-158); `both` for both
 cargo xtask baseline startup # startup rows only, on the last run's data directory

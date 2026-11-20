@@ -2085,9 +2085,17 @@ pub fn ab(args: &[String]) -> bool {
         } else {
             note
         };
+        // BENCH_NO_LOG=1 as for `bench` (D-319: a run beside a sampler or a preload).
+        if std::env::var("BENCH_NO_LOG").is_ok_and(|v| v == "1") {
+            continue;
+        }
         run.append(&rig::root().join("bench"), &note);
     }
-    eprintln!("appended {} rows to bench/LOG.md and bench/log.jsonl ({:.0} s)", runs.iter().map(|r| r.rows.len()).sum::<usize>(), started.elapsed().as_secs_f64());
+    if std::env::var("BENCH_NO_LOG").is_ok_and(|v| v == "1") {
+        eprintln!("BENCH_NO_LOG=1: {} rows not appended", runs.iter().map(|r| r.rows.len()).sum::<usize>());
+    } else {
+        eprintln!("appended {} rows to bench/LOG.md and bench/log.jsonl ({:.0} s)", runs.iter().map(|r| r.rows.len()).sum::<usize>(), started.elapsed().as_secs_f64());
+    }
     crate::summary::print_ab(&runs[0], &runs[1], &bins[0], &bins[1]);
     true
 }

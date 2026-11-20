@@ -7,13 +7,16 @@
 //!   search, failed ones too; grabs of files and magnets. Not caps, not the indexer's test, not
 //!   a request refused (limit, back-off, switched off).
 //! - Off the request path: the handler builds the entry from what it holds anyway and hands it
-//!   to the [`Saver`](crate::store::Saver), which writes many in one transaction on the store's
-//!   writer thread ([`crate::store::history`]); the query's text is put together there.
+//!   to the [`Saver`](crate::store::Saver), which packs it (the query's text put together then,
+//!   the entry freed with the request, D-319) and writes many in one transaction on the store's
+//!   writer thread ([`crate::store::history`]).
 //! - P9: a search that found nothing keeps a glimpse of the site's last answer ([`Glimpse`]:
 //!   status, content type, size and its first [`GLIMPSE_BYTES`] bytes), so a "no results" that
 //!   was a login page or a changed layout can be told apart later.
 //! - Kept for `historyDays` (Prowlarr's 30 by default; 0 keeps everything), pruned by the idle
 //!   sweep once an hour.
+
+use std::fmt::Write as _;
 
 use dredgr_engine::search::{Query, SearchType};
 
@@ -96,6 +99,13 @@ impl Glimpse {
 
     /// The head as text: invalid UTF-8 replaced, a character the cut split dropped.
     pub fn text(&self) -> String {
+        let mut out = String::new();
+        self.push_text(&mut out);
+        out
+    }
+
+    /// [`Glimpse::text`] written at the end of `out`.
+    pub fn push_text(&self, out: &mut String) {
         let mut end = self.head.len();
         if self.bytes > self.head.len() as u64 {
             // At most three bytes of a character cut at the end.
@@ -105,7 +115,7 @@ impl Glimpse {
                 end = e.valid_up_to();
             }
         }
-        String::from_utf8_lossy(&self.head[..end]).into_owned()
+        out.push_str(&String::from_utf8_lossy(&self.head[..end]));
     }
 }
 
@@ -156,6 +166,12 @@ pub fn source_of(user_agent: Option<&str>) -> String {
 /// order, values form-encoded as in a feed URL (a space as `+`): what the history shows.
 pub fn query_text(q: &Query) -> String {
     let mut out = String::with_capacity(64);
+    push_query_text(q, &mut out);
+    out
+}
+
+/// [`query_text`] written at the end of `out`.
+pub fn push_query_text(q: &Query, out: &mut String) {
     out.push_str("t=");
     out.push_str(match q.kind {
         SearchType::Search => "search",
@@ -166,19 +182,18 @@ pub fn query_text(q: &Query) -> String {
     });
     if let Some(v) = &q.q {
         out.push_str("&q=");
-        dredgr_engine::filter::push_url_encoded(v, &mut out);
+        dredgr_engine::filter::push_url_encoded(v, out);
     }
     // Digits and commas, as the apps send them.
-    if !q.categories.is_empty() {
-        let cats: Vec<String> = q.categories.iter().map(u32::to_string).collect();
-        out.push_str("&cat=");
-        out.push_str(&cats.join(","));
+    for (i, c) in q.categories.iter().enumerate() {
+        out.push_str(if i == 0 { "&cat=" } else { "," });
+        let _ = write!(out, "{c}");
     }
     let mut put = |name: &str, value: &str| {
         out.push('&');
         out.push_str(name);
         out.push('=');
-        dredgr_engine::filter::push_url_encoded(value, &mut out);
+        dredgr_engine::filter::push_url_encoded(value, out);
     };
     let named = [
         ("imdbid", &q.imdbid),
@@ -208,10 +223,10 @@ pub fn query_text(q: &Query) -> String {
     let numbers = [("limit", q.limit.map(u64::from)), ("offset", q.offset.map(u64::from)), ("minage", q.minage.map(u64::from)), ("maxage", q.maxage.map(u64::from)), ("minsize", q.minsize), ("maxsize", q.maxsize)];
     for (name, v) in numbers {
         if let Some(v) = v {
-            put(name, &v.to_string());
+            // Digits only: nothing to encode.
+            let _ = write!(out, "&{name}={v}");
         }
     }
-    out
 }
 
 #[cfg(test)]
