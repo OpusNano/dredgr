@@ -3,7 +3,25 @@
 //! apps' are. A webhook's tags (D-296, table `webhook_tag`) must exist; a tag a webhook holds is
 //! not deleted (`store::tags`).
 
+use std::sync::atomic::{AtomicU64, Ordering};
+
 use rusqlite::{Connection, OptionalExtension as _, Row, params};
+
+/// Bumped by every write to the webhook tables, on the store's writer once the write is made
+/// (D-320): a list read before the latest bump may be out of date ([`crate::webhook::all`] reads
+/// the store again), one read after it is not. A grab or a health tick then asks the store
+/// nothing while no webhook changed. One count for the process: another store's write (tests)
+/// only costs a read.
+static CHANGES: AtomicU64 = AtomicU64::new(0);
+
+/// Writes to the webhook tables so far (see [`CHANGES`]).
+pub fn changes() -> u64 {
+    CHANGES.load(Ordering::Acquire)
+}
+
+fn changed() {
+    CHANGES.fetch_add(1, Ordering::AcqRel);
+}
 
 /// A webhook as stored. `password` is never shown by the API.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -137,12 +155,16 @@ pub fn save(conn: &mut Connection, w: &Webhook, change: bool) -> Result<Option<W
     write_tags(&tx, id, &w.tags)?;
     let saved = get(&tx, id)?;
     tx.commit()?;
+    changed();
     Ok(saved)
 }
 
 /// Write `w` with its own id (an import's, D-293: Prowlarr's) and its tags (the import's, written
-/// before it); AUTOINCREMENT then gives later additions higher ones.
+/// before it); AUTOINCREMENT then gives later additions higher ones. Counted as a change before
+/// the import's transaction ends: no read runs on the writer in between, and one rolled back
+/// only costs a read.
 pub(crate) fn import(conn: &Connection, w: &Webhook) -> rusqlite::Result<()> {
+    changed();
     let method = if w.put { "PUT" } else { "POST" };
     conn.execute(
         &format!("INSERT INTO webhook ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)"),
@@ -153,7 +175,9 @@ pub(crate) fn import(conn: &Connection, w: &Webhook) -> rusqlite::Result<()> {
 
 /// Forget the webhook `id`; whether there was one.
 pub fn delete(conn: &mut Connection, id: u32) -> rusqlite::Result<bool> {
-    Ok(conn.execute("DELETE FROM webhook WHERE id = ?1", [id])? == 1)
+    let gone = conn.execute("DELETE FROM webhook WHERE id = ?1", [id])? == 1;
+    changed();
+    Ok(gone)
 }
 
 #[cfg(test)]
@@ -210,5 +234,21 @@ mod tests {
         assert!(crate::store::tags::delete(&mut c, films).expect("delete"), "the webhook's tags go with it");
         import(&c, &Webhook { id: 7, on_grab: true, ..hook("Imported") }).expect("import");
         assert_eq!(get(&c, 7).expect("get").map(|w| w.on_grab), Some(true));
+    }
+
+    /// D-320: every way a webhook is written moves [`changes`] (a list read before it is read
+    /// again); others' writes run beside this test, so only the moves are checked.
+    #[test]
+    fn every_write_is_counted() {
+        let mut c = conn();
+        let moved = |c: &mut Connection, write: &dyn Fn(&mut Connection)| {
+            let before = changes();
+            write(c);
+            assert!(changes() > before);
+        };
+        moved(&mut c, &|c| assert!(save(c, &hook("A"), false).expect("save").is_some()));
+        moved(&mut c, &|c| assert!(save(c, &Webhook { id: 1, on_grab: true, ..hook("A") }, true).expect("save").is_some()));
+        moved(&mut c, &|c| import(c, &Webhook { id: 5, ..hook("B") }).expect("import"));
+        moved(&mut c, &|c| assert!(delete(c, 1).expect("delete")));
     }
 }

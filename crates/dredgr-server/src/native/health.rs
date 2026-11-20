@@ -291,15 +291,14 @@ async fn apps(state: &State, issues: &mut Vec<HealthIssue>) {
 }
 
 /// The webhooks failing ([`crate::webhook::record`]), each named with why, by id; none when the
-/// store has stopped (an issue of its own). Prowlarr's levels (`NotificationStatusCheck`, read in
+/// store has stopped before the webhooks were read (an issue of its own). Prowlarr's levels (`NotificationStatusCheck`, read in
 /// D-294): an error when every webhook is failing, else a warning.
 async fn webhooks(state: &State, issues: &mut Vec<HealthIssue>) {
     let failing = crate::webhook::failing(state);
     if failing.is_empty() {
         return;
     }
-    let Some(store) = state.system.store.as_ref().filter(|s| s.running()) else { return };
-    let Ok(all) = store.call(|c| crate::store::webhooks::all(c)).await else { return };
+    let Some(all) = crate::webhook::all(state).await else { return };
     let why = |id: u32| failing.iter().find(|f| f.0 == id).map(|f| f.1.as_str());
     let hit: Vec<(u32, String)> = all.iter().filter_map(|w| Some((w.id, format!("{} ({})", w.name, why(w.id)?)))).collect();
     if hit.is_empty() {
