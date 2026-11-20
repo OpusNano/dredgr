@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
-# The GUI's checks (docs/GUI.md, "Verification each step"), run by each GUI session after it
-# commits and by tools/gui/loop.sh after each step:
+# The GUI's checks (docs/GUI.md, "Verification each step"). Quick (the default while building, U-30):
+# run once at the end of a step and by tools/gui/loop.sh after it, aimed at well under a minute:
+#   - the branch-path rule, docs/GUI.md's sections, shellcheck, Python syntax, tools/gui/lint.py;
+#   - the screens the changes since the last passing check touch (tools/gui/target.py --quick; a
+#     shared file: the representative screen) by shots.py's quick pass: desktop and phone in one
+#     theme, the page loads, no console error, exception, failed or undocumented request; their shots
+#     in .rig/gui/shots/current/ for the session to look at. No tool tests, flows, budgets, timing,
+#     axe, focus, baselines.
+# Full (`--full`, the polish pass, U-30: everything quick leaves out):
 #   - the branch touches only what GUI work may touch (gui/, tools/gui/, docs/GUI.md, .gitignore),
 #     compared with where it last met origin/main, committed and uncommitted alike;
 #   - docs/GUI.md holds the sections the loop and the sessions rely on;
@@ -17,20 +24,18 @@
 #     focus, budgets, the whole GUI's size, token contrast; shots and diffs in .rig/gui/shots/current/,
 #     flags there are for the session to look at, not failures). U-6.
 #   - the flows (tools/gui/flows_test.py). U-7.
-# Targeted (the default, U-26): the screens touched since the last passing check get the full
-# matrix and their areas' flows, every other screen the smoke pass (target.py says what and why).
-# `--full` (the polish pass only): every screen and flow. A pass on a clean tree is stamped
+# `--full` (the polish pass only): every screen and flow, the full matrix. A pass on a clean tree is stamped
 # (.rig/gui/check/) and becomes the next plan's base; `--stamped` says whether this exact tree
 # already passed, so tools/gui/loop.sh skips its own run (as tools/loop.sh, D-252).
 #
 #   tools/gui/check.sh [--full] [log-prefix]   # log in <prefix>.check (default .scratch/gui/check);
-#                                              # exit 0 passed, 1 failed, 3 partial: run it again
+#                                              # exit 0 passed, 1 failed, 3 partial (--full): run it again
 #   GUI_CHECK_LIMIT=0 tools/gui/check.sh       # no time limit per call (the loop; default 480 s)
 #   tools/gui/check.sh --stamped               # exit 0 if a check passed on exactly this clean tree
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 [ "${1:-}" = "--stamped" ] && exec python3 -I tools/gui/target.py stamped
-full=
+full=--quick
 [ "${1:-}" = "--full" ] && { full=--full; shift; }
 # Seconds after which no further part starts (0: no limit, the loop's run); a session's call stays
 # under the Bash tool's 10 min with the default.
@@ -87,12 +92,15 @@ started=$SECONDS
         python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f" || bad "python syntax: $f"
     done
 
-    # 4. The plan: what this check covers fully, what by the smoke pass.
-    bg timeout 60 python3 -I tools/gui/target_test.py || bad "tools/gui/target_test.py"
+    python3 -I tools/gui/lint.py || bad "tools/gui/lint.py"
+
+    # 4. The plan: what this check covers fully, what by the smoke pass (--full), or quick.
+    [ "$full" = --full ] && { bg timeout 60 python3 -I tools/gui/target_test.py || bad "tools/gui/target_test.py"; }
     plan=.scratch/gui/plan.json
     rm -f "$plan" # no plan read: a full run
     python3 -I tools/gui/target.py plan $full --out "$plan" || bad "tools/gui/target.py plan: $(jq -c .errors "$plan" 2>/dev/null)"
     mode=$(jq -r '.mode // "full"' "$plan" 2>/dev/null || echo full)
+    [ "$mode" = quick ] && echo "check: quick; screens: $(jq -r '.quick | join(" ")' "$plan" 2>/dev/null); since $(jq -r '.base // "none" | .[0:10]' "$plan" 2>/dev/null)" ||
     echo "check: $mode; full matrix: $(jq -r '.full | length' "$plan" 2>/dev/null) screens, smoke: $(jq -r '.smoke | length' "$plan" 2>/dev/null), flows: $(jq -r 'if .flows == "all" then "all" else (.flows | length) end' "$plan" 2>/dev/null); since $(jq -r '.base // "none" | .[0:10]' "$plan" 2>/dev/null)"
     jq -r '.reasons[] | "check:   " + .' "$plan" 2>/dev/null
     took "scripts and the plan"
@@ -109,7 +117,7 @@ started=$SECONDS
         rm -rf .rig/gui/shots/current
     }
     n=$(jq -r '.parts | length' "$plan" 2>/dev/null || echo 0)
-    [ "$n" -gt 0 ] || bad "the plan has no parts"
+    [ "$n" -gt 0 ] || [ "$mode" = quick ] || bad "the plan has no parts"
     partial=
     for ((i = 0; i < n && fail == 0; i++)); do
         part=$(jq -r ".parts[$i].name" "$plan")
@@ -126,7 +134,6 @@ started=$SECONDS
             tests)
                 bg timeout 120 python3 -I tools/gui/serve_test.py || bad "tools/gui/serve_test.py"
                 bg timeout 120 python3 -I tools/gui/bridge_test.py || bad "tools/gui/bridge_test.py"
-                python3 -I tools/gui/lint.py || bad "tools/gui/lint.py"
                 bg timeout 60 python3 -I tools/gui/lint_test.py || bad "tools/gui/lint_test.py"
                 bg timeout 60 python3 -I tools/gui/warm_test.py || bad "tools/gui/warm_test.py"
                 bg timeout 300 tools/gui/shots.sh test || bad "tools/gui/shots_test.py" ;;
@@ -138,6 +145,9 @@ started=$SECONDS
                     # shellcheck disable=SC2086 # the names, one word each
                     bg timeout 900 tools/gui/shots.sh flows $flows || bad "tools/gui/flows_test.py ($flows)"
                 fi ;;
+            quick)
+                bg timeout 300 tools/gui/shots.sh run --quick --only "$(jq -r ".parts[$i].only | join(\",\")" "$plan")" ||
+                    bad "tools/gui/shots.sh run --quick (.rig/gui/shots/current/report.json)" ;;
             screens-*)
                 only=$(jq -r ".parts[$i].only | join(\",\")" "$plan")
                 smoke=$(jq -r ".parts[$i].smoke | join(\",\")" "$plan")

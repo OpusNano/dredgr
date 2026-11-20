@@ -6,7 +6,7 @@
 # missing ones filled at once, in parallel); the timing budgets only of the screens the changes since
 # the last passing check can affect (shots.py `prep`; `--timed all`: every one; check.sh's).
 #
-#   tools/gui/shots.sh run [--only a,b] [--smoke c,d] [--workers N] [--reuse] [--no-throttle]
+#   tools/gui/shots.sh run [--only a,b] [--smoke c,d] [--quick] [--workers N] [--reuse] [--no-throttle]
 #                          [--timed all|plan] [--no-warm]
 #                                                  # exit 0: no check failed (shots.py's docstring)
 #   python3 -I tools/gui/warm.py status | down     # the warm instances: list | stop them all
@@ -55,5 +55,5 @@ case "${1:-}" in
     cargo build -q --release -p dredgr-mock
     tools/gui/ns.sh up >/dev/null
     exec rig/in.sh "$py" -I tools/gui/flows_test.py "$@" ;;
-  *) echo "usage: tools/gui/shots.sh run [--only a,b] [--smoke c,d] [--workers N] [--reuse] [--no-throttle] [--timed all|plan] [--no-warm] | accept [--only a,b] | test | flows [Flows.test_x ...]" >&2; exit 2 ;;
+  *) echo "usage: tools/gui/shots.sh run [--only a,b] [--smoke c,d] [--quick] [--workers N] [--reuse] [--no-throttle] [--timed all|plan] [--no-warm] | accept [--only a,b] | test | flows [Flows.test_x ...]" >&2; exit 2 ;;
 esac

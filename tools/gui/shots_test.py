@@ -299,6 +299,20 @@ def main():
           and all(p.get("smoke") and not p["metrics"].get("ready_runs") for p in sm["pages"]),
           str(sorted(f.name for f in (SCRATCH / "out-smoke/current").glob("*.png"))))
 
+    # 2c. The quick pass (U-30): each viewport in light; loads, console, requests caught; CLS, axe,
+    # focus, budgets and the viewport meta not judged; a shot of each page, no baseline compared.
+    caught = {"console-error", "exception", "csp", "status", "request-failed", "openapi", "ready"}
+    q = shots.run(registry(some | caught), WEB, SCRATCH / "out-quick", upstream, fixture=False, quick=True)
+    got = page_checks(q)
+    want = {"clean.desktop.light": set(), "clean.mobile.light": set(), "viewport.mobile.light": set()}
+    want |= {f"{n}.desktop.light": EXPECT[n] if n in caught else set() for n in (some | caught) - {"clean", "viewport"}}
+    check("quick: each viewport in light, the load, console and request checks caught; CLS, axe, focus, "
+          "budgets and viewport not judged", got == want, str(got))
+    shots_q = sorted(f.name for f in (SCRATCH / "out-quick/current").glob("*.png"))
+    check("quick: a shot of each page, nothing flagged, no timing runs",
+          shots_q == sorted(f"{k}.png" for k in want) and not any(p["flags"] for p in q["pages"])
+          and all(p.get("quick") and not p["metrics"].get("ready_runs") for p in q["pages"]), str(shots_q))
+
     # 3. The baseline: accepted, a rerun flags nothing; a changed page flags pixels and ARIA.
     shots.accept(OUT, {"clean"})
     again = shots.run(registry({"clean"}), WEB, OUT, upstream, fixture=False, throttle=False)

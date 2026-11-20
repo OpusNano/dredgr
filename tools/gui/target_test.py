@@ -19,6 +19,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import target  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+FLOWS_PATH = "tools/gui/flows_test.py"
 SCRATCH = ROOT / ".scratch/gui/target_test"
 
 FLOWS = '''
@@ -120,6 +121,23 @@ class Plan(unittest.TestCase):
         p = plan([], full=True, why_full="polish")
         self.assertEqual((p["mode"], p["reasons"], len(p["full"])), ("full", ["polish"], 6))
 
+    def test_quick_runs_the_touched_screens_and_one_for_a_shared_file(self):
+        q = dict(quick=True)
+        p = plan(["gui/toast.js", "docs/GUI.md", "tools/gui/check.sh", FLOWS_PATH], **q)
+        self.assertEqual((p["mode"], p["quick"], p["flows"], p["full"], p["smoke"]),
+                         ("quick", ["ix", "ix-detail"], [], [], []))  # the first of "ix", of "ix-*"
+        self.assertEqual(p["parts"], [{"name": "quick", "only": ["ix", "ix-detail"]}])
+        reg = registry(screens=registry()["screens"] + [{"name": "ix-new", "path": "#/ix/new"}])
+        self.assertEqual(plan(["gui/screens/ix.js", "tools/gui/screens.json"], reg=reg, **q)["quick"],
+                         ["ix", "ix-detail", "ix-new"], "a new entry: the state the step built")
+        for f in ("gui/dom.js", "tools/gui/shots.py", "gui/stray.js", "gui/new.js"):
+            self.assertEqual(plan([f], **q)["quick"], ["gate"], f)  # the first screen without `representative`
+            self.assertEqual(plan([f, "gui/screens/apps.js"], reg=registry(representative="ix"), **q)["quick"],
+                             ["ix", "apps"], f)
+        self.assertEqual(plan(["docs/GUI.md"], **q)["parts"], [], "docs only: no screen")
+        self.assertEqual(plan([], base_known=False, **q)["quick"], ["gate"])
+        self.assertEqual(plan([], reg=registry(representative="nope"), **q)["errors"], ["representative 'nope' is no screen"])
+
     def test_screens_json_entries(self):
         reg = registry()
         reg["screens"][2] = {**reg["screens"][2], "steps": [{"wait": "x"}]}
@@ -177,6 +195,7 @@ class Plan(unittest.TestCase):
         self.assertEqual([f for f, a in fa.items() if not a and f not in reg["shared"]], [])
         self.assertEqual(p["full"], [], "every screen in an area")
         self.assertEqual(p["flows"], [], "every flow in an area")
+        self.assertIn(reg["representative"], [s["name"] for s in reg["screens"]])
 
 
 class Stamp(unittest.TestCase):

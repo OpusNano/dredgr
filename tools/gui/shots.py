@@ -1,7 +1,7 @@
 """The GUI's screenshots and page checks (docs/GUI.md, "Verification each step", G0e, U-6).
 
-    tools/gui/shots.sh run [--only a,b] [--smoke c,d] [--workers N] [--keep] [--report R] [--reuse] [--no-throttle]
-                           [--timed all|plan] [--no-warm]
+    tools/gui/shots.sh run [--only a,b] [--smoke c,d] [--quick] [--workers N] [--keep] [--report R] [--reuse]
+                           [--no-throttle] [--timed all|plan] [--no-warm]
     RIG_NS=gui rig/in.sh ~/tools/pw/bin/python -I tools/gui/shots.py run [...]
     python3 -I tools/gui/shots.py accept [--only a,b]               # current shots become the baseline
 
@@ -35,6 +35,10 @@ time to data on screen of a page checked beside others is reported as ready_busy
 `--smoke`: those screens get the smoke pass only (one page: the screen's first viewport and theme,
 desktop and light unless it has only others; every page check above but the
 shot, ARIA, axe, focus and the timing budgets): tools/gui/check.sh's targeted mode (target.py).
+`--quick` (tools/gui/check.sh's default while building, U-30): every screen run by the quick pass:
+each viewport in one theme (light unless it has only dark), the page loads (ready), console,
+exception, csp, request-failed, status, external, openapi, and a shot with no baseline compared;
+no first-load, overflow, CLS, rows, ARIA, axe, focus, timing, whole-GUI size or contrast.
 Once per run: gui-size (every file of the GUI gzipped -9, summed) <= 150 KB (UQ-1); contrast: each
 `@contrast --fg on --bg <ratio>` line in a comment of a GUI stylesheet holds in light and dark.
 Flagged, not failed (the session looks): a pixel difference from the baseline screenshot, an ARIA
@@ -464,9 +468,10 @@ class Run:
             pass
         page.wait_for_timeout(400)  # a skeleton shown at 300 ms, then the data: any shift shows by now
 
-    def page(self, screen, viewport, theme, storage, smoke=False):
+    def page(self, screen, viewport, theme, storage, smoke=False, quick=False):
         """Loads and checks one screen in one viewport and theme. `smoke`: the page checks only (no
-        shot, ARIA, axe or focus). Timing budgets are not judged here but by `timed`, alone; the time
+        shot, ARIA, axe or focus). `quick` (the building steps' check, U-30): the page loads, no console
+        error, exception, CSP violation or failed or undocumented request; its shot, no baseline. Timing budgets are not judged here but by `timed`, alone; the time
         to data on screen is reported as ready_ms when this page ran alone, else as ready_busy_ms."""
         name = f"{screen['name']}.{viewport}.{theme}"
         failures, flags, metrics = [], [], {}
@@ -488,6 +493,11 @@ class Run:
             metrics["api"] = sorted(set(api))
             if m["events"]:
                 metrics["longest_event_ms"] = max(e["duration"] for e in m["events"])
+            for c in m["csp"]:
+                failures.append(("csp", c))
+            if quick:
+                self.shoot(page, name, m["height"], VIEWPORTS[viewport]["viewport"]["width"], flags, compare=False)
+                return {"page": name, "failures": failures, "flags": flags, "metrics": metrics, "quick": True}
             if metrics["first_load"] > FIRST_LOAD:
                 failures.append(("first-load", f"{metrics['first_load']} B > {FIRST_LOAD} B: " +
                                  ", ".join(f"{urllib.parse.urlsplit(n).path} {s}" for n, s in first)))
@@ -502,8 +512,6 @@ class Run:
                     f"{s['value']} at {s['at']} ms {','.join(s['nodes'])}" for s in m["shifts"][:5])))
             for r in m["rows"]:
                 failures.append(("rows", f"{r} rows rendered (> {MAX_ROWS}: page them on the server)"))
-            for c in m["csp"]:
-                failures.append(("csp", c))
             if not smoke:
                 # The screenshot and ARIA snapshot before axe and Tab change anything.
                 self.shoot(page, name, m["height"], VIEWPORTS[viewport]["viewport"]["width"], flags)
@@ -592,12 +600,14 @@ class Run:
         return {"page": name, "failures": verdict + [f for f in failures if f[0].startswith(("harness", "ready"))],
                 "flags": [], "metrics": metrics}
 
-    def shoot(self, page, name, height, width, flags):
+    def shoot(self, page, name, height, width, flags, compare=True):
         cur, base = self.out / "current" / f"{name}.png", self.out / "baseline" / f"{name}.png"
         opts = {"full_page": True, "animations": "disabled", "caret": "hide"}
         if height > SHOT_MAX_HEIGHT:
             opts["clip"] = {"x": 0, "y": 0, "width": width, "height": SHOT_MAX_HEIGHT}
         cur.write_bytes(page.screenshot(**opts))
+        if not compare:
+            return
         if not base.is_file():
             flags.append(("pixels", "no baseline (accept to make one)"))
             return
@@ -788,13 +798,16 @@ class Scenarios:
         return u
 
 
-def variants(screen, light):
-    """The (viewport, theme) pages of a screen: its first only for the smoke pass."""
+def variants(screen, light, quick=False):
+    """The (viewport, theme) pages of a screen: its first only for the smoke pass; each viewport in
+    its first theme (light unless it has only dark) for the quick pass."""
+    if quick:
+        return [(vp, screen.get("themes", list(THEMES))[0]) for vp in screen.get("viewports", list(VIEWPORTS))]
     return [(vp, theme) for vp in screen.get("viewports", list(VIEWPORTS))
             for theme in screen.get("themes", list(THEMES))][:1 if light else None]
 
 
-def bringups(screens, smoke=()):
+def bringups(screens, smoke=(), quick=False):
     """{scenario: count}: the scenarios `run` brings up for these screens, as it does (each when a
     screen first needs it, one per page of a `fresh` screen, one for the screen after that)."""
     need = {}
@@ -804,7 +817,7 @@ def bringups(screens, smoke=()):
         have = dirty = False
         for s in (s for s in screens if s["scenario"] == scenario):
             if s.get("fresh"):
-                need[scenario] = need.get(scenario, 0) + len(variants(s, s["name"] in smoke))
+                need[scenario] = need.get(scenario, 0) + len(variants(s, s["name"] in smoke, quick))
                 dirty = True
             elif not have or dirty:
                 need[scenario] = need.get(scenario, 0) + 1
@@ -869,13 +882,14 @@ def quiet(screen):
 
 
 def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle=True, openapi=None, smoke=(),
-        workers=WORKERS, keep=False, report_name="report.json", scenarios=None, untimed=()):
+        workers=WORKERS, keep=False, report_name="report.json", scenarios=None, untimed=(), quick=False):
     """Checks every screen of `reg` (or those in `only`), those in `smoke` by the smoke pass (its first
     viewport and theme, the page checks: no shot, ARIA, axe, focus or timing); returns the report. Up to `workers`
     pages at once (quiet screens, `quiet`); a screen with steps that change data runs its pages one
     by one, and every timing budget is measured with nothing else running. The data from
     `scenarios` (Scenarios: warm instances, else brought up here); the timing budgets of the
-    screens in `untimed` are not measured."""
+    screens in `untimed` are not measured. `quick` (the building steps' check, U-30): every screen
+    by the quick pass (`Run.page`, `variants`), nothing timed, no whole-GUI size or contrast."""
     from playwright.sync_api import sync_playwright
 
     screens = [s for s in reg["screens"] if not only or s["name"] in only]
@@ -896,7 +910,8 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
                                                        "full": len(screens) - len(smoke), "untimed": 0}}
     total, sizes = gui_size(root)
     report["metrics"]["gui_gz"] = total
-    if total > WHOLE_GUI:
+    report["metrics"]["quick"] = quick
+    if total > WHOLE_GUI and not quick:
         report["failures"].append(("gui-size", f"{total} B gzipped > {WHOLE_GUI} B: " +
                                    ", ".join(f"{p} {s}" for p, s in sorted(sizes, key=lambda x: -x[1])[:8])))
     url_base = "/" + reg.get("url_base", "").strip("/") if reg.get("url_base", "").strip("/") else ""
@@ -930,10 +945,11 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch()
-            css, pairs = contrast_pairs(root)
-            fails, measured = contrast(browser, css, pairs)
-            report["failures"] += fails
-            report["metrics"]["contrast"] = measured
+            if not quick:
+                css, pairs = contrast_pairs(root)
+                fails, measured = contrast(browser, css, pairs)
+                report["failures"] += fails
+                report["metrics"]["contrast"] = measured
             order = sorted({s["scenario"] for s in screens}, key=SCENARIOS.index)
             for scenario in order:
                 flush()
@@ -942,8 +958,8 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
                 for s in (s for s in screens if s["scenario"] == scenario):
                     storage = {**reg.get("storage", {}), **s.get("storage", {})}
                     fresh = s.get("fresh") and fixture and scenario != "down"
-                    light = s["name"] in smoke
-                    pages = variants(s, light)
+                    light = s["name"] in smoke or quick
+                    pages = variants(s, light and not quick, quick)
                     b = s.get("budget", {})
                     budgeted = s.get("interact") or b.get("ready_ms_throttled") or b.get("ready_ms") or b.get("render_ms")
                     if budgeted and not light and s["name"] in untimed:
@@ -958,7 +974,7 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
                     if pool and quiet(s):
                         futs = [pool.submit(lambda br, s=s, vp=vp, th=th, st=storage, rr=r, sm=light:
                                             Run(br, rr.base, url_base, out, openapi, rr.clock, alone=False,
-                                                inst=rr.inst).page(s, vp, th, st, sm))
+                                                inst=rr.inst).page(s, vp, th, st, sm and not quick, quick))
                                 for vp, th in pages]
                         if not (timed or slow):
                             pending.extend(futs)
@@ -971,7 +987,7 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
                         runs = [fresh_run(browser, scenario) for _ in pages]
                         futs = [pool.submit(lambda br, s=s, vp=vp, th=th, st=storage, rr=rr, sm=light:
                                             Run(br, rr.base, url_base, out, openapi, rr.clock, alone=False,
-                                                inst=rr.inst).page(s, vp, th, st, sm))
+                                                inst=rr.inst).page(s, vp, th, st, sm and not quick, quick))
                                 for (vp, th), rr in zip(pages, runs)]
                         results = [f.result() for f in futs]
                         r, dirty = runs[-1], True
@@ -982,7 +998,7 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
                             if fresh:
                                 r = fresh_run(browser, scenario)
                                 dirty = True
-                            results.append(r.page(s, vp, theme, storage, light))
+                            results.append(r.page(s, vp, theme, storage, light and not quick, quick))
                     # Alone from here: the pool is idle (counted, so the self-test can hold it).
                     if (timed or slow) and pool:
                         report["metrics"]["timed_beside"] = report["metrics"].get("timed_beside", 0) + pool.busy + len(pending)
@@ -1000,9 +1016,9 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
         for srv in servers.values():
             srv.shutdown()
             srv.server_close()
-    if fixture and scen.made != bringups(screens, smoke):
+    if fixture and scen.made != bringups(screens, smoke, quick):
         # A run that brings up other than `bringups` says would use instances it was not lent.
-        report["failures"].append(("harness", f"bring-ups {scen.made} differ from bringups() {bringups(screens, smoke)}"))
+        report["failures"].append(("harness", f"bring-ups {scen.made} differ from bringups() {bringups(screens, smoke, quick)}"))
     report["metrics"]["bringups"] = scen.made
     report["metrics"]["warm"] = len(scen.taken)
     (cur / report_name).write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n")
@@ -1014,7 +1030,7 @@ def print_page(res):
     bits = [f"{k} {m[k]}" for k in ("ready_ms", "ready_busy_ms", "render_ms", "first_load", "cls", "inp_ms")
             if m.get(k) is not None]
     bits += [f"{k} {'/'.join(map(str, m[k]))}" for k in ("ready_runs", "inp_runs") if m.get(k)]
-    print(f"{'FAIL' if res['failures'] else 'ok  '} {res['page']}{' (smoke)' if res.get('smoke') else ''}: "
+    print(f"{'FAIL' if res['failures'] else 'ok  '} {res['page']}{' (smoke)' if res.get('smoke') else ' (quick)' if res.get('quick') else ''}: "
           f"{', '.join(bits)}", flush=True)
     for c, d in res["failures"]:
         print(f"     {c}: {d}")
@@ -1054,7 +1070,7 @@ def prep(args, only):
         sys.exit(f"shots: unknown screens {sorted(set(only) - {s['name'] for s in screens})}")
     smoke = set(args.smoke.split(",")) if args.smoke else set()
     notes, untimed = [], []
-    if args.timed == "plan":
+    if args.timed == "plan" and not args.quick:
         import target
         plan = target.repo_plan(False)
         if plan["errors"]:
@@ -1065,7 +1081,7 @@ def prep(args, only):
             if untimed:
                 notes.append(f"shots: not timed, nothing they load changed since the last passing check "
                              f"({(plan.get('base') or '')[:10]}; --timed all times them): {', '.join(untimed)}")
-    need = bringups(screens, smoke)
+    need = bringups(screens, smoke, args.quick)
     print(json.dumps({"need": ",".join(f"{k}={v}" for k, v in need.items()), "untimed": untimed,
                       "warm": not args.no_warm, "notes": notes}))
     return 0
@@ -1084,6 +1100,7 @@ def main():
         r.add_argument("--reuse", action="store_true", help="keep a running fixture of the same scenario")
         r.add_argument("--no-throttle", action="store_true", help="skip the 4x CPU runs")
         r.add_argument("--smoke", help="screen names checked by the smoke pass only, comma separated")
+        r.add_argument("--quick", action="store_true", help="every screen by the quick pass (check.sh's default, U-30)")
         r.add_argument("--workers", type=int, default=WORKERS, help=f"pages at once (default {WORKERS})")
         r.add_argument("--keep", action="store_true", help="keep current/ (a part of check.sh's run)")
         r.add_argument("--report", default="report.json", help="the report's name in current/")
@@ -1115,7 +1132,7 @@ def main():
     report = run(load_screens(args.screens), pathlib.Path(args.root), pathlib.Path(args.out), DREDGR, only,
                  reuse=args.reuse, throttle=not args.no_throttle, smoke=smoke, workers=max(1, args.workers),
                  keep=args.keep, report_name=pathlib.PurePath(args.report).name, scenarios=scen,
-                 untimed=set(args.untimed.split(",")) if args.untimed else ())
+                 untimed=set(args.untimed.split(",")) if args.untimed else (), quick=args.quick)
     if args.warm:  # warm.py lends again only what this says was left unchanged
         pathlib.Path(args.warm).with_suffix(".usage").write_text(json.dumps(scen.usage()) + "\n")
     for c, d in report["failures"]:

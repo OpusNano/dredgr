@@ -1,13 +1,20 @@
 """What tools/gui/check.sh checks, and whether it already passed (docs/GUI.md, "Verification each
 step", U-26). Host-side, stdlib only, no browser.
 
-    python3 -I tools/gui/target.py plan [--full] [--out F]   # the plan as JSON (F, default stdout)
+    python3 -I tools/gui/target.py plan [--quick|--full] [--out F]  # the plan as JSON (F, default stdout)
     python3 -I tools/gui/target.py key                       # this tree's key, empty when not clean
     python3 -I tools/gui/target.py stamped                   # exit 0: check.sh passed on this tree
-    python3 -I tools/gui/target.py record KEY MODE           # check.sh passed with KEY (MODE: targeted|full)
+    python3 -I tools/gui/target.py record KEY MODE           # check.sh passed with KEY (MODE: quick|targeted|full)
     python3 -I tools/gui/target.py state PLAN                # a hash of the tree as it is (committed or not) and the plan
 
-The plan. Targeted (the default): the screens touched since the last passing check get the full
+Quick (`--quick`, tools/gui/check.sh's default while building, U-30): only the screens the changes
+since the last passing check touch, each by shots.py's quick pass, no flows: of an area's screens
+the first each of its patterns matches, and the screens.json entries that changed. A shared file, a GUI
+file in no area, a new screens.json or a changed url_base or storage touch only the representative
+screen (`representative` in screens.json) instead of every screen; flows_test.py touches nothing;
+no passing check recorded: the representative screen. Nothing touched (docs): no screen at all.
+
+The plan. Targeted (shots.py's `--timed plan`): the screens touched since the last passing check get the full
 matrix (each viewport and theme, axe, focus, shots, budgets) and the flows of their areas; every
 other screen a smoke pass (desktop, light: console, requests, openapi, overflow, CLS, rows, first
 load). Full (`--full`, the polish pass only): every screen and flow. Touched, by what changed
@@ -139,11 +146,13 @@ def parts(reg, out):
 
 
 def plan(reg, changed, *, base_reg=None, flows_src="", base_flows_src=None, gui_files=None, full=False,
-         why_full=""):
+         why_full="", quick=False, base_known=True):
     """The check's plan. `reg`: screens.json now; `changed`: repo paths changed since the base;
     `base_reg`, `base_flows_src`: screens.json and flows_test.py at the base (None: absent);
     `gui_files`: {path: text} of gui/ now. Returns a dict: mode, reasons, full (screen names, in
-    the registry's order), smoke (the rest), flows ("all" or names), errors."""
+    the registry's order), smoke (the rest), flows ("all" or names), errors. `quick`: mode quick,
+    `quick` the touched screens (a shared file: the representative one), no flows; `base_known`
+    False (no passing check): the representative screen."""
     gui_files = gui_files or {}
     screens = [s["name"] for s in reg["screens"]]
     tests, _ = test_methods(flows_src) if flows_src else ({}, "")
@@ -163,32 +172,54 @@ def plan(reg, changed, *, base_reg=None, flows_src="", base_flows_src=None, gui_
     def area_screens(name):
         return {s for p in areas[name].get("screens", []) for s in fnmatch.filter(screens, p)}
 
+    def area_first(name):
+        """Quick: the first screen each of the area's patterns matches (its main states)."""
+        return {m[0] for p in areas[name].get("screens", []) if (m := fnmatch.filter(screens, p))}
+
     def area_flows(name):
         return {t for p in areas[name].get("flows", []) for t in fnmatch.filter(tests, p)}
 
-    every = full
-    if full:
+    rep = reg.get("representative") or (screens[0] if screens else "")
+    if quick and rep not in screens:
+        errors.append(f"representative {rep!r} is no screen")
+
+    def representative(why):
+        hit_screens.add(rep)
+        reasons.append(f"{why}: the representative screen {rep}")
+
+    every = full and not quick
+    if every:
         reasons.append(why_full or "full run asked (--full)")
     hit_screens, hit_flows, all_flows = set(), set(), False
     shared = set(reg.get("shared", []))
     fa = file_areas(reg, gui_files)
+    if quick and not base_known:
+        representative("no passing check recorded")
     for f in sorted(changed):
         if every:
             break
         if f in shared:
+            if quick:
+                representative(f"{f} is shared")
+                continue
             every = True
             reasons.append(f"{f} is shared: every screen")
         elif f.startswith("gui/"):
             names = fa.get(f, set())
-            if not names:
+            if not names and quick:
+                representative(f"{f} is in no area")
+            elif not names:
                 every = True
                 reasons.append(f"{f} is in no area: every screen")
             else:
                 reasons.append(f"{f}: {', '.join(sorted(names))}")
                 for n in names:
-                    hit_screens |= area_screens(n)
+                    hit_screens |= area_first(n) if quick else area_screens(n)
                     hit_flows |= area_flows(n)
         elif f == SCREENS:
+            if quick and (base_reg is None or any(reg.get(k) != base_reg.get(k) for k in ("url_base", "storage"))):
+                representative(f"{f} new, or its url_base or storage changed")
+                continue
             if base_reg is None:
                 every = True
                 reasons.append(f"{f} new: every screen")
@@ -202,7 +233,7 @@ def plan(reg, changed, *, base_reg=None, flows_src="", base_flows_src=None, gui_
             if entries:
                 reasons.append(f"{f}: entries {', '.join(sorted(entries))}")
             hit_screens |= entries
-        elif f == FLOWS:
+        elif f == FLOWS and not quick:  # quick: no flows
             if base_flows_src is None:
                 all_flows = True
                 reasons.append(f"{f} new: every flow")
@@ -220,6 +251,10 @@ def plan(reg, changed, *, base_reg=None, flows_src="", base_flows_src=None, gui_
     mapped_screens = {s for n in areas for s in area_screens(n)}
     mapped_flows = {t for n in areas for t in area_flows(n)}
     loose = [s for s in screens if s not in mapped_screens]
+    if quick:
+        names = [s for s in screens if s in hit_screens]
+        return {"mode": "quick", "reasons": reasons, "full": [], "quick": names, "smoke": [], "flows": [],
+                "errors": errors, "parts": [{"name": "quick", "only": names}] if names else []}
     if loose and not every:
         reasons.append(f"in no area (always full): {', '.join(loose)}")
     if every:
@@ -252,7 +287,7 @@ def show(commit, path):
     return r.stdout if r.returncode == 0 else None
 
 
-def repo_plan(full):
+def repo_plan(full, quick=False):
     reg = json.loads((ROOT / SCREENS).read_text())
     gui_files = {str(p.relative_to(ROOT)): p.read_text(errors="replace")
                  for p in sorted((ROOT / "gui").rglob("*")) if p.is_file() and p.suffix in (".js", ".css", ".html")}
@@ -261,6 +296,10 @@ def repo_plan(full):
             gui_files.setdefault(str(p.relative_to(ROOT)), "")
     flows = (ROOT / FLOWS).read_text()
     base = last_pass()
+    if quick and base is None:
+        out = plan(reg, [], flows_src=flows, gui_files=gui_files, quick=True, base_known=False)
+        out["base"] = None
+        return out
     if full or base is None:
         out = plan(reg, [], flows_src=flows, gui_files=gui_files, full=True,
                    why_full="full run asked (--full)" if full else "no passing check recorded: full")
@@ -270,7 +309,7 @@ def repo_plan(full):
         set(git("ls-files", "--others", "--exclude-standard").stdout.split())
     old = show(base, SCREENS)
     out = plan(reg, changed, base_reg=json.loads(old) if old else None, flows_src=flows,
-               base_flows_src=show(base, FLOWS), gui_files=gui_files)
+               base_flows_src=show(base, FLOWS), gui_files=gui_files, quick=quick)
     out["base"] = base
     return out
 
@@ -342,7 +381,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("plan")
-    p.add_argument("--full", action="store_true")
+    m = p.add_mutually_exclusive_group()
+    m.add_argument("--full", action="store_true")
+    m.add_argument("--quick", action="store_true")
     p.add_argument("--out")
     sub.add_parser("key")
     st = sub.add_parser("state")
@@ -350,10 +391,10 @@ def main():
     sub.add_parser("stamped")
     r = sub.add_parser("record")
     r.add_argument("key")
-    r.add_argument("mode", choices=("targeted", "full"))
+    r.add_argument("mode", choices=("quick", "targeted", "full"))
     a = ap.parse_args()
     if a.cmd == "plan":
-        out = repo_plan(a.full)
+        out = repo_plan(a.full, a.quick)
         text = json.dumps(out, indent=1) + "\n"
         if a.out:
             pathlib.Path(a.out).write_text(text)

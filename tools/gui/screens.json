@@ -8,8 +8,9 @@
   "allow_status (statuses), allow_failed (URL regexes), viewports ([desktop, mobile]), themes ([light, dark]),",
   "budget: ready_ms, ready_ms_throttled, render_after (an API path, or a list: the last answer) with render_ms, inp_ms (default 100).",
   "parallel (true: the steps change nothing dredgr or a site keeps, so the screen's pages may run at once in tools/gui/shots.py's workers; a screen without steps or with only wait, hover and sleep needs no flag; a step that saves, tests, syncs, imports or toggles: leave it out).",
-  "shared (files whose change touches every screen and flow) and areas (name: files, the entry modules only, what they import or load follows; screens and flows, name patterns): what tools/gui/target.py maps a change to (U-26). A new screen's entries and flows go into its area; a new screen module into `files`."
+  "shared (files whose change touches every screen and flow) and areas (name: files, the entry modules only, what they import or load follows; screens and flows, name patterns): what tools/gui/target.py maps a change to (U-26). A new screen's entries and flows go into its area; a new screen module into `files`. representative: the one screen the quick check (U-30) runs for a shared file changed."
  ],
+ "representative": "indexers",
  "url_base": "",
  "storage": {
   "dredgr.apiKey": "guifixture0000000000000000000000"
