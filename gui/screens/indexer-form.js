@@ -28,6 +28,8 @@ let shown = null; // the form on show: {dirty(), name()}
 let notes = null;
 const ready = () => notes ||= import("../toast.js").then(m => { m.mount(); return m; });
 const toast = (...a) => ready().then(m => m.toast(...a));
+// Why a save was refused (save-problem.js): read with the notes, at the form's first change.
+const problems = () => import("./save-problem.js");
 
 // ---- the routes ----------------------------------------------------------------------------------
 
@@ -353,7 +355,7 @@ function definitionForm(el, names, shared, it, signal, ix = null) {
       const sel = h("select", {id, class: "input select", required: start === null || null},
         start === null ? h("option", {value: ""}, "Choose one") : null,
         s.options.map(o => h("option", {value: o.value, selected: o.value === start}, o.label)));
-      const fld = field(id, label, sel, s.help || (dflt === null ? "The definition chooses none for you." : null));
+      const fld = field(id, label, sel, s.help || (dflt === null ? "No default: choose one." : null));
       shown.push(fld.box);
       if (start === null) checks.push([fld, () => sel.value ? null : `Choose a ${label.toLowerCase()}: the site needs one.`]);
       values.push({s, dflt: dflt ?? "", form: () => kept(sel.value)});
@@ -391,7 +393,7 @@ function definitionForm(el, names, shared, it, signal, ix = null) {
     fields.push(h("section", {class: "add-settings", "aria-labelledby": "add-settings-title"},
       h("h3", {id: "add-settings-title"}, "Settings"),
       native || def.privacy === "public" || ix ? null
-        : h("p", {class: "muted"}, "The definition does not mark which of these are needed; a private site needs your login or key."),
+        : h("p", {class: "muted"}, "Your login for the site goes here: the fields it asks for, such as a user name and password or a cookie."),
       shown));
   }
   if (it.missing) {
@@ -479,7 +481,7 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
     if (shown === mine) shown = null;
   });
 
-  for (const type of ["input", "change", "submit"]) f.addEventListener(type, ready, {once: true});
+  for (const type of ["input", "change", "submit"]) f.addEventListener(type, () => { ready(); problems(); }, {once: true});
   checkAsLeft(el.querySelector(".add-form"), checks, ready);
 
   // Done: the indexer's detail, with a note (left meanwhile: the note leads there).
@@ -502,6 +504,7 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
     }
     fill(problem);
     problem.classList.remove("warn");
+    submit.classList.add("primary");
     if (bad) return focusBad(bad.control);
     const on = enable.checked;
     let body = {name: name.control.value.trim()};
@@ -529,39 +532,12 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
           detail: e.kind === "unreachable" ? "dredgr is not answering. Nothing was saved; try again once it is back." : e.problem?.detail || e.message});
         return;
       }
-      if (e.tag) {
+      if (e.kind === "unreachable") {
         fill(problem, icon("error"), h("div", null,
-          h("p", {class: "problem-head"}, `Not saved: the tag “${e.tag}” was not made`),
-          h("p", {class: "problem-detail", dir: "auto"}, e.kind === "unreachable" ? "dredgr is not answering. Nothing was saved; try again once it is back."
-            : e.problem?.detail || e.message)));
+          h("p", {class: "problem-head"}, e.tag ? `Not saved: the tag “${e.tag}” was not made` : "dredgr is not answering"),
+          h("p", {class: "problem-detail"}, `${e.tag ? "dredgr is not answering. " : ""}Nothing was saved; try again once it is back.`)));
         submit.focus();
-      } else if (e.status === 409 && (!ix || body.name.toLowerCase() !== ix.name.toLowerCase())) {
-        say(name, e.problem?.detail || "Another indexer has this name.");
-        name.control.focus();
-      } else {
-        const tested = on && !force && e.status === 400;
-        // Which 400 met a captcha only its text tells (GUI.md, API asks): then saved untested and
-        // the captcha answered at once. Any other: "Save without testing".
-        const captcha = tested && body.kind === "definition" && /captcha/i.test(e.problem?.detail || "")
-          && has("POST /indexers/{id}/captcha") && has("POST /indexers/{id}/captcha/answer");
-        const anyway = tested ? h("button", {type: "button", class: captcha ? "btn primary" : "btn", id: "add-anyway"}, captcha ? "Save, then answer the captcha" : "Save without testing") : null;
-        anyway?.addEventListener("click", () => save(true, captcha));
-        const failed = tested && /not saved: ([^]*?)\. Correct it, or send/.exec(e.problem?.detail); // the reason, not the API's advice
-        // A captcha is no fault: the way on, in the warning's colours.
-        problem.classList.toggle("warn", captcha);
-        fill(problem, icon(captcha ? "warning" : "error"), h("div", null,
-          h("p", {class: "problem-head"}, e.kind === "unreachable" ? "dredgr is not answering"
-            : e.status === 404 && ix ? "Not saved: the indexer is gone"
-            : captcha ? "Not saved: the site's login shows a captcha"
-            : failed ? "Not saved: the site's test failed" : tested ? "Not saved: the site's test or a value failed" : "Not saved"),
-          // dredgr's words for a captcha tell an API client what to call: the button says it here.
-          captcha ? null : h("p", {class: "problem-detail", dir: "auto"}, e.kind === "unreachable" ? "Nothing was saved; try again once it is back."
-            : e.status === 404 && ix ? "It was deleted after this page read it." : failed ? `${failed[1][0].toUpperCase()}${failed[1].slice(1)}.` : e.problem?.detail || e.message),
-          anyway ? h("p", {class: "muted"}, captcha ? "dredgr saves it untested, then shows the site's image: what you type logs it in and tests it."
-            : "Saved without a test it goes to the apps as it is; its searches then show whether the site works.") : null,
-          anyway ? h("p", {class: "problem-ways"}, anyway) : null));
-        (anyway || submit).focus();
-      }
+      } else (await problems()).show({e, problem, submit, name, ix, body, on, force, save});
     } finally {
       saving = false;
       if (submit.isConnected) {

@@ -356,6 +356,8 @@ class Flows(unittest.TestCase):
         p.click("tr[data-id='5'] [data-part=menu]")  # TV feed works
         p.wait_for_selector("#ix-menu:popover-open")
         self.assertEqual(p.get_attribute("tr[data-id='5'] [data-part=menu]", "aria-expanded"), "true")
+        self.assertEqual(p.evaluate("document.activeElement.textContent"), "Edit")  # reads first (U-47)
+        p.keyboard.press("ArrowDown")
         self.assertEqual(p.evaluate("document.activeElement.textContent"), "Test")
         p.keyboard.press("Enter")
         p.wait_for_selector(".toast.tone-ok")
@@ -364,7 +366,7 @@ class Flows(unittest.TestCase):
         p.click("tr[data-id='9'] td.c-kind")  # Failing feed, from the detail
         p.wait_for_selector("#ix-detail:not([hidden])")
         p.click("#ix-test")
-        p.wait_for_selector(".test-result .status.danger")
+        p.wait_for_selector(".test-result .test-line.danger")
         self.assertIn("Test failed", p.text_content(".test-result"))
         self.assertIn("404", p.text_content(".test-result"))
         self.assertIn("Back-off", p.text_content(".detail-status"))  # read again after the test
@@ -379,12 +381,13 @@ class Flows(unittest.TestCase):
         p.focus("tr[data-id='2'] [data-part=menu]")
         p.keyboard.press("Enter")
         p.wait_for_selector("#ix-menu:popover-open")
-        p.keyboard.press("ArrowDown")
-        self.assertEqual(p.evaluate("document.activeElement.textContent"), "Enable")  # TorrentLeech is off
+        for want in ("Test", "Search", "Enable"):  # Edit, Test, Search; the state's change after a line (U-47)
+            p.keyboard.press("ArrowDown")
+            self.assertEqual(p.evaluate("document.activeElement.textContent"), want)  # TorrentLeech is off
         p.keyboard.press("End")
         self.assertEqual(p.evaluate("document.activeElement.textContent"), "Delete…")
         p.keyboard.press("ArrowDown")
-        self.assertEqual(p.evaluate("document.activeElement.textContent"), "Test")
+        self.assertEqual(p.evaluate("document.activeElement.textContent"), "Edit")
         p.keyboard.press("Escape")
         p.wait_for_selector("#ix-menu:not(:popover-open)", state="attached")
         self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.id"), "2")
@@ -958,7 +961,7 @@ class Flows(unittest.TestCase):
         p.fill("#add-set-0", "me")
         p.fill("#add-set-1", "pass key ")  # a secret is sent as typed
         self.assertEqual(p.get_attribute("#add-set-1", "type"), "password")
-        p.click("button[aria-label='Show the passkey']")
+        p.click("button[aria-label='Show the passkey as typed']")
         self.assertEqual(p.get_attribute("#add-set-1", "type"), "text")
         p.check("#add-set-2-0")
         p.check("#add-set-2-4")
@@ -1023,10 +1026,10 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.evaluate("document.activeElement.id"), "opt-priority")
         p.fill("#opt-priority", "7")
         p.click("#content .opt-more summary")
-        p.fill("#opt-ratio", "1,5")  # a decimal comma is refused, never read as 15
+        p.fill("#opt-ratio", "0")
         p.click("#content .opt-more summary")  # closed again
         p.click("#add-save")
-        p.wait_for_selector("#opt-ratio-error:has-text('Use a dot: 1.5')")
+        p.wait_for_selector("#opt-ratio-error:has-text('above 0')")
         self.assertTrue(p.is_visible("#opt-ratio"), "the invalid field's group opened")
         self.assertEqual(p.evaluate("document.activeElement.id"), "opt-ratio")
         self.assertEqual(sent, [])
@@ -1044,7 +1047,7 @@ class Flows(unittest.TestCase):
         p.select_option("#opt-profile", label="Interactive")
         self.assertIn("needs 7 seeders", p.text_content("#opt-profile-hint"))
         self.assertIn("profile's (7)", p.text_content("#opt-seeders-hint"))
-        p.fill("#opt-ratio", "1.5")
+        p.fill("#opt-ratio", "1,5")  # a decimal comma read as the dot it means, never as 15 (U-47)
         p.fill("#opt-query", "100")
         p.select_option("#opt-unit", "hour")
         p.fill("#opt-timeout", "30")
@@ -1393,7 +1396,7 @@ class Flows(unittest.TestCase):
 
         # A test that meets the captcha says so and keeps offering it.
         p.click("#ix-test")
-        p.wait_for_selector(".test-result .status.warn")
+        p.wait_for_selector(".test-result .test-line.warn")
         self.assertIn("Captcha waiting", p.text_content(".test-result"))
         self.assertEqual(p.locator("#ix-captcha").count(), 1)
         self.assertEqual(self.errors, [])

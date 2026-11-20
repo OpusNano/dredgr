@@ -4,7 +4,7 @@
 .pick-table col.c-name { width: 22%; }
 .pick-table col.c-proto { width: 6.5rem; }
 .pick-table col.c-privacy { width: 7.5rem; }
-.pick-table col.c-lang { width: 9rem; }
+.pick-table col.c-lang { width: 11rem; } /* "Hungarian (Hungary)" whole (U-47) */
 .pick-table col.c-level { width: 16.5rem; } /* the longest level's words whole */
 .pick-table .used { margin: 0 0 0 var(--s2); color: var(--fg-muted); }
 @container pick (max-width: 72rem) { .pick-table .c-lang { display: none; } .pick-table col.c-name { width: 30%; } }

@@ -79,7 +79,7 @@ code { background: var(--bg-muted); border-radius: var(--radius-sm); padding: 0.
 .input:focus-visible { outline-offset: -1px; border-color: var(--focus); }
 .input[aria-invalid="true"] { border-color: var(--danger); }
 .input[aria-invalid="true"]:focus-visible { outline-color: var(--danger); }
-.select { padding-right: var(--s2); }
+.select { padding: 0 var(--s2) 0 var(--s1); } /* plus the browser's 4 px: in line with an input's text */
 .input-row { display: flex; gap: var(--s2); }
 .input-row > * { height: var(--control); }
 .field-error { display: flex; align-items: flex-start; gap: var(--s2); color: var(--danger); }
@@ -303,7 +303,9 @@ col.c-status { width: 11.5rem; }
 col.c-kind { width: 7.5rem; }
 col.c-priority { width: 5.5rem; }
 col.c-tags { width: 9rem; }
-col.c-failure { width: 25%; }
+col.c-failure { width: 30%; }
+td.c-kind, td.c-failure { color: var(--fg-muted); } /* second to the name and status */
+.row-why { display: none; }
 .table .c-priority { text-align: right; }
 .c-priority .sort { flex-direction: row-reverse; }
 
@@ -328,7 +330,7 @@ col.c-failure { width: 25%; }
 /* The list narrows when the detail shows beside it: columns give way by importance. */
 .ix-list { container: ixlist / inline-size; min-width: 0; }
 @container ixlist (max-width: 60rem) { .c-tags { display: none; } col.c-failure { width: 28%; } }
-@container ixlist (max-width: 46rem) { .c-failure, .c-kind { display: none; } }
+@container ixlist (max-width: 46rem) { .c-failure, .c-kind { display: none; } .row-why { display: block; overflow: clip; text-overflow: ellipsis; } }
 @container ixlist (max-width: 32rem) { .c-priority, .status-more { display: none; } col.c-status { width: 7.5rem; } }
 
 /* ---- a detail panel beside a list ---- */
@@ -429,6 +431,7 @@ col.c-actions { width: 2.75rem; }
 .status-head > .status { flex: none; max-width: 60%; }
 .test-result { flex: 1 1 auto; min-width: 0; display: flex; justify-content: flex-end; }
 .test-result .status { min-width: 0; }
+.test-line { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-muted); }
 .test-result .status > span:not(.visually-hidden) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #ix-test { flex: none; min-width: 7.5rem; } /* "Testing…" as wide as "Test": nothing beside it moves */
 .prio-row { display: flex; align-items: center; gap: var(--s3); }
@@ -459,7 +462,7 @@ col.c-pick { width: 2.5rem; }
 .pick { width: 0.875rem; height: 0.875rem; margin: 0; vertical-align: middle; accent-color: var(--accent-fill); cursor: pointer; }
 .table tbody tr.picked td { background: var(--accent-bg); }
 .table tbody tr.picked:hover td { background: var(--accent-bg); }
-.table tbody tr.picked.selected td:first-child { box-shadow: inset 2px 0 0 var(--accent-fill); }
+.table tbody tr.picked.selected td { background: var(--bg-muted); } /* the open one, not ticked-looking */
 /* The bar itself and its dialogs: bulk.css, read with indexers-bulk.js at the first tick (U-40). */
 .link-btn { min-height: var(--control); padding: 0 var(--s1); border-color: transparent; background: transparent; color: var(--accent); font-weight: normal; }
 .link-btn:hover { background: transparent; text-decoration: underline; }
@@ -483,12 +486,12 @@ col.c-pick { width: 2.5rem; }
 
 /* ---- Add indexer (screen 4; G4a): the picker, then the form ------------------------------------ */
 .empty-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
-/* The toolbar's way to add: words while the toolbar has room, the icon alone beside the detail. */
+/* The toolbar's way to add: words while the toolbar has room, the icon alone beside a detail in less. */
 .add-btn { flex: none; }
 .add-btn .icon { display: none; } /* the words say it; the icon only when they give way */
 .ix-count + .add-btn { margin-left: 0; }
 @media (min-width: 768px) { /* beside the detail; a phone shows the detail alone, the words fit */
-  @container ixlist (max-width: 46rem) { .add-words { display: none; } .add-btn { width: var(--control); padding: 0; } .add-btn .icon { display: block; } }
+  @container ixlist (max-width: 42rem) { .add-words { display: none; } .add-btn { width: var(--control); padding: 0; } .add-btn .icon { display: block; } }
 }
 
 .add-form { display: grid; gap: var(--s4); max-width: 40rem; }
@@ -513,6 +516,8 @@ col.c-pick { width: 2.5rem; }
 @media (max-width: 767.98px) { .add-pick .toolbar .select { flex: 1 1 0; max-width: none; } }
 .check-field .check { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--control); font-weight: var(--weight-strong); cursor: pointer; }
 .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+/* A long form: Save stays in reach */
+.add-fields > .form-actions { position: sticky; bottom: 0; z-index: 1; padding: var(--s3) 0; border-top: 1px solid var(--border); background: var(--bg); }
 #add-save { min-width: 7rem; } /* "Testing…" as wide as "Save": nothing beside it moves */
 .add-status { flex: 1 1 14rem; min-height: calc(1em * var(--leading)); }
 /* A definition's settings (G4b): a section of the form; its text to read, quiet; a multi-select's
@@ -547,9 +552,10 @@ select.input:not(#add-site):has(option[value=""]:checked) { color: var(--fg-mute
 .tag-new { max-width: 22rem; margin-top: var(--s2); }
 .tag-new .input { flex: 1; min-width: 0; }
 fieldset.opt-group { display: grid; gap: var(--s2); }
+fieldset.opt-group > legend { font-weight: var(--weight-head); }
 .opt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--s3) var(--s4); align-items: start; }
 .opt-grid .input.short { max-width: none; }
 .opt-more > summary { padding: var(--s2) 0; cursor: pointer; }
 .opt-more > summary:hover .opt-more-title { text-decoration: underline; }
 .opt-more-title { font-weight: var(--weight-strong); }
-.opt-more-body { display: grid; gap: var(--s4); padding-top: var(--s3); }
+.opt-more-body { display: grid; gap: var(--s4); margin-top: var(--s3); padding-left: var(--s4); border-left: 1px solid var(--border); }

@@ -81,10 +81,11 @@ export function icon(name, cls) {
   return s.cloneNode(true);
 }
 
-/** A file path that may wrap after each "/" (and only inside a part too long for the line). */
+/** A file path that may wrap after each "/" (and only inside a part too long for the line); a
+ * trailing "/" stays with what it ends. */
 export function path(text) {
   const parts = String(text).split("/");
-  return h("span", {class: "mono path"}, parts.flatMap((p, i) => i ? [document.createElement("wbr"), "/" + p] : [p]));
+  return h("span", {class: "mono path"}, parts.flatMap((p, i) => !i ? [p] : p ? [document.createElement("wbr"), "/" + p] : ["/"]));
 }
 
 const rel = new Intl.RelativeTimeFormat("en", {numeric: "auto"});

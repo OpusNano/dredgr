@@ -48,7 +48,7 @@ export function options({kind, tags, profiles, ix = null}) {
   };
 
   // Priority: always a value (25 unless changed).
-  const prio = number("opt-priority", "Priority", now.priority, "1 to 50; of equal releases the apps prefer the lower number. Usually 25.", 1, 50);
+  const prio = number("opt-priority", "Priority", now.priority, "1 = the apps' first choice of equal releases, 50 = last. Usually 25.", 1, 50);
   checks.find(c => c[0] === prio)[1] = () => prio.control.value.trim() ? wholeProblem(prio.control.value, 1, 50) : "Enter a priority from 1 to 50.";
 
   const tagPart = tags ? tagPicker("opt", tags, now.tags, "Apps with tags use only the indexers sharing one. A proxy serves the indexers sharing its tag.") : null;
@@ -94,14 +94,15 @@ export function options({kind, tags, profiles, ix = null}) {
     const n = p ? ` (${count(p.minimumSeeders)})` : "";
     return `The apps leave releases with fewer seeders. Empty: the sync profile's${n}.`;
   };
+  // A decimal comma ("1,5") taken as the dot it means (U-47).
+  const ratioOf = () => ratio.control.value.trim().replace(/^(\d*),(\d+)$/, "$1.$2");
   if (!usenet) {
     const t = now.torrent;
     seeders = number("opt-seeders", optional("Minimum seeders"), t.minimumSeeders, seederWords(), 0, MAX);
     ratio = field("opt-ratio", "Ratio", input("opt-ratio", {inputmode: "decimal", class: "input short", value: t.seedRatio ?? ""}), null);
     checks.push([ratio, () => {
-      const v = ratio.control.value.trim();
-      if (!v || /^(\d+\.?\d*|\.\d+)$/.test(v) && Number(v) > 0) return null;
-      return /^\d*,\d+$/.test(v) ? `Use a dot: ${v.replace(",", ".")}.` : "Enter a ratio above 0, such as 1 or 1.5.";
+      const v = ratioOf();
+      return !v || /^(\d+\.?\d*|\.\d+)$/.test(v) && Number(v) > 0 ? null : "Enter a ratio above 0, such as 1 or 1.5.";
     }]);
     seedTime = number("opt-seedtime", "Time, minutes", t.seedTimeMinutes, null, 1, MAX);
     packTime = number("opt-packtime", "Season packs, minutes", t.packSeedTimeMinutes, null, 1, MAX);
@@ -141,7 +142,7 @@ export function options({kind, tags, profiles, ix = null}) {
     };
     out.torrent = usenet ? null : {
       minimumSeeders: whole(seeders.control.value),
-      seedRatio: ratio.control.value.trim() ? Number(ratio.control.value.trim()) : null,
+      seedRatio: ratioOf() ? Number(ratioOf()) : null,
       seedTimeMinutes: whole(seedTime.control.value), packSeedTimeMinutes: whole(packTime.control.value),
       preferMagnetUrl: magnet.box.checked,
     };

@@ -25,7 +25,7 @@ body:has(.bulk:not([hidden])) .toasts { bottom: calc(var(--s4) + 4rem); }
 .tag-option:hover { background: var(--bg-muted); }
 .tag-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .tag-held { font-size: var(--text-sm); white-space: nowrap; }
-.tag-held.changes { color: var(--accent); font-weight: var(--weight-strong); }
+.tag-held.changes { color: var(--fg); font-weight: var(--weight-strong); } /* a change to come: the main colour, the accent is for actions (U-47) */
 .name-list { display: grid; gap: var(--s1); padding-left: var(--s4); list-style: disc; }
 .name-list li { overflow-wrap: anywhere; }
 @media (max-width: 1099.98px) {

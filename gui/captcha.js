@@ -144,7 +144,8 @@ export function answerCaptcha({id, name, captcha = null, fetch = false, saved = 
         else notify(`Logged in to ${name}: ${plural(t.releases, "release")}.`);
         return;
       }
-      const reason = stop(t.reason || "no reason given");
+      // "Not logged in" says the login failed: dredgr's own "login failed: " would say it twice (U-47).
+      const reason = stop((t.reason || "no reason given").replace(/^login failed: /i, ""));
       if (t.captcha) {
         shown = t.captcha;
         mode = "answer";

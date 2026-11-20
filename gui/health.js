@@ -72,6 +72,7 @@ export function healthIndicator() {
     if (!worst) {
       fill(button, icon("ok"), h("span", null, "No issues"));
       button.setAttribute("aria-label", "Health: no issues");
+      button.title = "";
       fill(panel, title("Health"), issueList(issues));
       return;
     }
@@ -79,6 +80,8 @@ export function healthIndicator() {
     const said = plural(issues.length, worst === "notice" ? "notice" : "issue");
     fill(button, icon(worst), h("span", null, said));
     button.setAttribute("aria-label", `Health: ${said} (${n.map(([l, c]) => plural(c, l)).join(", ")})`);
+    // What it counts: dredgr's health checks (one for all the failing indexers), not indexers (U-47).
+    button.title = `dredgr's health checks: ${said}. Press for the list.`;
     fill(panel, title(`Health: ${said}`), issueList(issues));
   }
 

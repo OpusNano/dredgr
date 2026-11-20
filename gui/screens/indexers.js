@@ -427,10 +427,12 @@ function rowMenu() {
       const file = ix.source === "file";
       const why = file ? "Listed in the config file: change it there." : busy.has(which) ? "A change is being saved." : "";
       fill(el,
-        item(testing.has(which) ? "Testing…" : "Test", () => runTest(which), testing.has(which), "A test runs."),
-        item(ix.enable ? "Disable" : "Enable", () => setEnable(which, !ix.enable), !!why, why),
+        // Reads, the state's change, the delete: each after a line.
         has("PUT /indexers/{id}") ? item(file ? "Settings" : "Edit", () => { location.hash = `#/edit/${which}`; }) : null,
+        item(testing.has(which) ? "Testing…" : "Test", () => runTest(which), testing.has(which), "A test runs."),
         has("GET /search") ? item("Search", () => { location.hash = `#/search?in=${which}`; }) : null,
+        h("div", {role: "separator", class: "menu-sep"}),
+        item(ix.enable ? "Disable" : "Enable", () => setEnable(which, !ix.enable), !!why, why),
         h("div", {role: "separator", class: "menu-sep"}),
         item("Delete…", back => confirmDelete(which, back), !!why, why, "danger"),
         file ? h("p", {class: "menu-note"}, "Listed in the config file: change it there.") : null);
@@ -573,12 +575,14 @@ const abs = iso => absFmt.format(new Date(iso));
 function statusCell(r) {
   const doing = testing.has(r.ix.id) ? "test" : busy.get(r.ix.id);
   if (BUSY[doing]) return h("span", {class: "status busy"}, h("span", {class: "spinner", "aria-hidden": "true"}), h("span", null, BUSY[doing]));
-  const s = STATUS[r.status];
   const st = r.ix.status;
+  // A captcha waiting: its word in the row too (what captcha.js learnt, else askCaptcha's test).
+  const cap = captchas.get(r.ix.id) ?? (r.ix.kind === "definition" && r.status === "failing" && /captcha/i.test(st.lastFailureReason));
+  const s = cap ? {...CAPTCHA, label: "Captcha"} : STATUS[r.status];
   const more = (iso, text) => h("time", {class: "muted status-more", datetime: iso, title: abs(iso)}, ` · ${text}`);
   return h("span", {class: `status ${s.cls}`}, icon(s.icon), h("span", null, s.label),
     r.status === "backoff" ? more(st.disabledUntil, `${span(Date.parse(st.disabledUntil) - Date.now())} left`)
-      : r.status === "failing" ? more(st.failingSince, `for ${span(Date.now() - Date.parse(st.failingSince))}`) : null);
+      : r.status === "failing" && !cap ? more(st.failingSince, `for ${span(Date.now() - Date.parse(st.failingSince))}`) : null);
 }
 
 // A row is a clone of one built once, filled in: a sort or a page redraws 50 of them, and cloning
@@ -613,6 +617,8 @@ function row(r) {
   link.title = ix.name;
   if (selected) link.setAttribute("aria-current", "true");
   link.textContent = ix.name;
+  // Under the name where the failure column gives way.
+  if (r.status === "failing" || r.status === "backoff") name.append(h("span", {class: "row-why muted", dir: "auto", title: st.lastFailureReason}, st.lastFailureReason));
   status.append(statusCell(r));
   kind.textContent = protocol(ix);
   priority.textContent = count(ix.priority);
@@ -661,6 +667,7 @@ function showPicks() {
     some ||= on;
   }
   const rows = ui.tbody.childElementCount;
+  ui.pickAll.disabled = !rows;
   ui.pickAll.checked = rows > 0 && all;
   ui.pickAll.indeterminate = some && !all;
   ui.pickAll.setAttribute("aria-label", rows > 0 && all ? "Clear the ticks on this page" : "Select the indexers on this page");
@@ -814,7 +821,7 @@ function panel(id) {
     fileNote, status,
     h("div", {class: "prio-field"},
       h("label", {for: "ix-priority", class: "label"}, "Priority"),
-      h("div", {class: "prio-row"}, prio, saved, h("span", {id: "ix-priority-hint", class: "muted"}, "1 = the apps' first choice, 50 = last.")),
+      h("div", {class: "prio-row"}, prio, saved, h("span", {id: "ix-priority-hint", class: "muted"}, "1 = the apps' first choice of equal releases, 50 = last.")),
       prioError),
     h("div", {class: "feed"}, feedLabel, h("div", {class: "input-row"}, feedInput, copy)),
     facts, deleteZone);
@@ -854,11 +861,12 @@ function testLine(id) {
   const t = tests.get(id);
   if (!t) return null;
   const at = new Date(t.at);
-  const [cls, ic, text, more] = t.ok ? ["ok", "ok", `Works: ${plural(t.releases, "release")}`, ""]
-    : t.refused ? ["danger", "error", "Not enabled: test failed", t.reason]
-    : t.captcha ? ["warn", "warning", "Captcha waiting", "The site's login asks for a captcha; dredgr cannot log in until it is answered."]
-    : ["danger", "error", "Test failed", t.reason || ""];
-  return h("span", {class: `status ${cls}`, title: [`Tested ${absFmt.format(at)}`, more].filter(Boolean).join(". ")}, icon(ic), h("span", null, text),
+  const [cls, text, more] = t.ok ? ["ok", `Works: ${plural(t.releases, "release")}`, ""]
+    : t.refused ? ["danger", "Not enabled: test failed", t.reason]
+    : t.captcha ? ["warn", "Captcha waiting", "The site's login asks for a captcha; dredgr cannot log in until it is answered."]
+    : ["danger", "Test failed", t.reason || ""];
+  // Muted, no dot: the box holds one status.
+  return h("span", {class: `test-line ${cls}`, title: [`Tested ${absFmt.format(at)}`, more].filter(Boolean).join(". ")}, text,
     more ? h("span", {class: "visually-hidden"}, `: ${more}`) : null);
 }
 
@@ -1197,25 +1205,9 @@ async function runTest(id) {
   else toast(`${name} failed its test`, {tone: "danger", detail: found.reason || "No reason given."});
 }
 
-// Asks first; `back` is where the focus returns when the answer is no.
-function confirmDelete(id, back) {
-  const name = nameOf(id);
-  const dialog = h("dialog", {class: "dialog", "aria-labelledby": "ix-delete-title", "aria-describedby": "ix-delete-what"},
-    h("form", {method: "dialog"},
-      h("h2", {id: "ix-delete-title"}, "Delete ", h("bdi", null, name), "?"),
-      h("p", {id: "ix-delete-what", class: "muted"}, "Its feed stops answering and dredgr removes it from the apps. This cannot be undone."),
-      h("div", {class: "dialog-actions"},
-        h("button", {type: "submit", value: "cancel", class: "btn", autofocus: true}, "Cancel"),
-        h("button", {type: "submit", value: "delete", class: "btn danger-btn"}, "Delete"))));
-  dialog.addEventListener("close", () => {
-    dialog.remove();
-    if (dialog.returnValue === "delete") remove(id);
-    else (back?.isConnected ? back : home(id, "del"))?.focus();
-  });
-  (ui?.root || document.body).append(dialog);
-  dialog.returnValue = "";
-  dialog.showModal();
-}
+// Asks first (the question in indexers-bulk.js, with the bulk one's); `back` takes the focus on a no.
+const confirmDelete = (id, back) => loadBulk().then(m => m.confirmDelete(id, back, {remove, home, root: ui?.root}),
+  () => toast(`${nameOf(id)} was not deleted`, {tone: "danger", detail: "dredgr is not answering."}));
 
 /**
  * Deletes indexer `id`: "deleted", "gone" (deleted elsewhere), "busy", or the failure (an ApiError).

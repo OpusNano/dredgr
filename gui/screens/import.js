@@ -11,6 +11,7 @@
 import {api, ApiError} from "../api.js";
 import {h, icon, fill, clock, when, count, plural} from "../dom.js";
 import {toast} from "../toast.js";
+import {has} from "../openapi.js";
 
 export const title = "Import from Prowlarr";
 
@@ -67,7 +68,8 @@ export function commands() {
 
 function picker(el, signal, own) {
   const input = h("input", {type: "file", accept: ".zip,application/zip", hidden: true, id: "import-file"});
-  const choose = h("button", {type: "button", class: "btn primary", "aria-describedby": "import-hint"},
+  // dredgr known not to be empty (U-47): the way on is the notice's, the file stays a second choice.
+  const choose = h("button", {type: "button", class: own ? "btn" : "btn primary", "aria-describedby": "import-hint"},
     h("span", null, "Choose backup file…"));
   const zone = h("div", {class: "drop"},
     h("p", {class: "drop-words"}, "Drop Prowlarr's backup here, or"),
@@ -78,8 +80,8 @@ function picker(el, signal, own) {
   // Said before a file is chosen; a refusal under the zone then says it again with dredgr's words,
   // so this one goes (U-46: two boxes saying one thing).
   const notice = own ? h("p", {class: "import-notice"}, icon("warning"), h("span", null,
-    `dredgr already has ${plural(own, "indexer")}, so it would refuse the import. Import into a new dredgr (a new data directory), or `,
-    h("a", {href: "#/indexers"}, "see the indexers"), ".")) : null;
+    `dredgr already has ${plural(own, "indexer")}, so it would refuse the import. Import into a new dredgr (a new data directory).`,
+    h("a", {class: "btn primary", href: "#/indexers"}, "Go to Indexers"))) : null;
   const last = kept();
   fill(el, h("div", {class: "import"},
     h("p", {class: "lead"}, "Bring Prowlarr's indexers, apps, tags, sync profiles, proxies, webhooks and settings into dredgr in one go."),
@@ -87,7 +89,9 @@ function picker(el, signal, own) {
       h("li", null, "dredgr must have no indexers, apps, tags, sync profiles, proxies or webhooks yet."),
       h("li", null, "If dredgr refuses the backup, nothing changes."),
       h("li", null, "The apps are not changed until their next sync.")),
-    notice, zone, status, problem,
+    notice, zone,
+    own || !has("POST /indexers") ? null : h("p", {class: "muted"}, "No backup from Prowlarr? ", h("a", {href: "#/add"}, "Add an indexer"), " instead."),
+    status, problem,
     last ? h("p", {class: "muted import-last"}, "Last import in this browser: ", clock(last.at), " · ",
       h("a", {href: "#/import/report"}, "View its report")) : null));
   ui = {input, choose, zone, status, problem, notice};
@@ -206,7 +210,10 @@ function failed(e, file) {
     case 0: return refuse("dredgr is not answering.",
       "The import happens completely or not at all: once dredgr answers, Indexers shows whether it did.", again(), " ", indexers());
     case 400: return refuse("dredgr cannot read this backup.", detail);
-    case 409: return refuse("dredgr is not empty.", detail, indexers()); // its detail ends "Nothing was imported."
+    // The way out first; what dredgr holds (its detail names every one) folded away (U-47).
+    case 409: return refuse("dredgr is not empty, so nothing was imported.",
+      ["Import into a dredgr without indexers, apps, tags, sync profiles, proxies or webhooks: a new data directory, or delete them first.",
+        detail ? h("details", {class: "problem-more"}, h("summary", null, "What dredgr holds"), h("span", {dir: "auto"}, detail)) : null], indexers());
     case 413: return refuse("The file is larger than the import takes.", detail,
       ["Import it from the command line, with dredgr stopped: ", h("code", null, CLI)]);
     case 502: return refuse("The definitions the backup needs could not be downloaded, so nothing was imported.", detail, again());

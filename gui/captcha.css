@@ -22,3 +22,5 @@
 .captcha-note .icon { vertical-align: -0.05em; margin-right: var(--s1); }
 .captcha-note.tone-danger { color: var(--danger); }
 .captcha-note.tone-danger span { color: var(--fg); }
+/* Nothing to type until a new image is in (U-47): the field looks it. */
+.captcha-dialog .input:disabled { background: var(--bg-subtle); cursor: not-allowed; }

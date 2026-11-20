@@ -132,7 +132,8 @@
   "add": {
    "files": [
     "gui/screens/add.js",
-    "gui/screens/edit.js"
+    "gui/screens/edit.js",
+    "gui/screens/save-problem.js"
    ],
    "screens": [
     "add",
@@ -898,7 +899,7 @@
      "click": "#ix-test"
     },
     {
-     "wait": ".test-result .status"
+     "wait": ".test-result .test-line"
     }
    ]
   },
@@ -1264,7 +1265,7 @@
     {
      "fill": [
       "#opt-ratio",
-      "1,5"
+      "0"
      ]
     },
     {

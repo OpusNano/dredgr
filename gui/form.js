@@ -44,7 +44,7 @@ export const input = (id, attrs) => h("input", {id, class: "input", autocomplete
 /** A secret's field: written, hidden, with a button that shows it while asked. */
 export function secretInput(id, what, attrs) {
   const control = input(id, {type: "password", class: "input mono", ...attrs});
-  const reveal = h("button", {type: "button", class: "btn icon-btn", "aria-label": `Show the ${what}`, title: `Show the ${what}`, "aria-pressed": "false",
+  const reveal = h("button", {type: "button", class: "btn icon-btn", "aria-label": `Show the ${what} as typed`, title: `Show the ${what} as typed`, "aria-pressed": "false",
     "aria-controls": id}, icon("eye"));
   reveal.addEventListener("click", () => {
     const shown = control.type === "text";
