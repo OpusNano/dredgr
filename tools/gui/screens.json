@@ -170,9 +170,7 @@
     "history",
     "history-*"
    ],
-   "flows": [
-    "test_history*"
-   ]
+   "flows": []
   }
  },
  "screens": [
