@@ -13,7 +13,8 @@ try {
 // import (levels.js, form.js and the rest: found by them only after they arrive, a round trip later).
 {
   const route = location.hash.replace(/^#\/?/, "").split(/[/?]/)[0];
-  const mod = {"": "indexers", indexers: "indexers", import: "import", add: "add", edit: "edit", apps: "apps", system: "system", search: "search", history: "history", stats: "stats"}[route];
+  const mod = {"": "indexers", indexers: "indexers", import: "import", add: "add", edit: "edit", apps: "apps", system: "system", search: "search", history: "history", stats: "stats",
+    proxies: "proxies", tags: "tags"}[route];
   const files = mod ? [`screens/${mod}.js`] : [];
   // Add's picker (#/add alone) and its forms (#/add/{kind}...) are modules of their own (U-20); the
   // edit screen is the forms' too. A form imports the shared form parts and the options (G4c, U-19).
@@ -31,6 +32,9 @@ try {
   if (mod === "search") files.push("search.css");
   if (mod === "history") files.push("history.css", "categories.js");
   if (mod === "stats") files.push("history.css");
+  // Proxies and Tags (U-38) share their CSS and list parts; the proxy form its parts.
+  if (mod === "proxies" || mod === "tags") files.push("proxies.css", "toast.js", "screens/listing.js", mod === "tags" ? "form.js" : []);
+  if (mod === "proxies" && /^#\/?proxies\/(add|edit)/.test(location.hash)) files.push("screens/proxy-form.js", "form.js", "input.js");
   // The app form (#/apps/add..., #/apps/edit/...; G5b) and the parts it imports.
   if (mod === "apps") files.push(/^#\/?apps\/(add|edit)/.test(location.hash) ? ["screens/app-form.js", "form.js", "input.js"] : "screens/apps-list.js");
   for (const f of files.flat()) {

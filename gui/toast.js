@@ -9,6 +9,11 @@ import {h, icon} from "./dom.js";
 const LIFE = 6000;
 const MAX = 4;
 let region = null;
+// The notes' styles (toast.css), read with the first note (U-38): no screen's first load carries
+// them, and a note goes into the page only once they are there (an unstyled one would move it).
+let sheet = null;
+const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
+  href: new URL("toast.css", import.meta.url).href, onload: done, onerror: done})));
 
 /** Puts the region in the page ahead of the first note, so screen readers hear the first one too. */
 export function mount() {
@@ -33,8 +38,9 @@ export function toast(text, {tone = "ok", detail = "", action = null, back = nul
       detail ? h("p", {class: "toast-detail", dir: "auto"}, detail) : null,
       act),
     close);
-  let timer = 0;
+  let timer = 0, gone = false;
   const done = () => {
+    gone = true;
     clearTimeout(timer);
     // Focus inside a note that goes would fall to the page's start: it moves to the next note, or
     // to `back()`, the control the note is about.
@@ -55,7 +61,10 @@ export function toast(text, {tone = "ok", detail = "", action = null, back = nul
     el.addEventListener("focusout", e => { if (!el.contains(e.relatedTarget)) arm(); });
     arm();
   }
-  region.append(el);
-  while (region.children.length > MAX) region.firstElementChild.remove();
+  styled().then(() => {
+    if (gone) return;
+    region.append(el);
+    while (region.children.length > MAX) region.firstElementChild.remove();
+  });
   return done;
 }

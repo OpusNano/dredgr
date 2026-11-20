@@ -18,12 +18,11 @@ let readAt = 0;
 
 // Where an issue's subjects are seen (several indexers not failing: no list; the message names them).
 function show(issue) {
-  const ix = issue.indexers || [], apps = issue.apps || [];
-  const to = ix.length === 1 ? `#/indexers/${ix[0]}` : ix.length ? /^indexersFailing/.test(issue.check) && "#/indexers?status=failing"
-    : apps.length === 1 ? `#/apps/${apps[0]}` : apps.length && "#/apps";
-  const one = ix.length + apps.length === 1;
-  return to ? [" ", h("a", {href: to, class: "issue-link"}, ix.length ? one ? "Show the indexer" : "Show the failing indexers"
-    : one ? "Show the app" : "Show the apps")] : null;
+  const ix = issue.indexers || [], apps = issue.apps || [], px = issue.proxies || [];
+  const [ids, route, one, many] = ix.length ? [ix, "indexers", "the indexer", /^indexersFailing/.test(issue.check) && "the failing indexers"]
+    : apps.length ? [apps, "apps", "the app", "the apps"] : [px, "proxies", "the proxy", "the proxies"];
+  const to = ids.length === 1 ? `#/${route}/${ids[0]}` : ids.length && many ? `#/${route}${ix.length ? "?status=failing" : ""}` : null;
+  return to ? [" ", h("a", {href: to, class: "issue-link"}, `Show ${ids.length === 1 ? one : many}`)] : null;
 }
 
 export function issueList(issues) {

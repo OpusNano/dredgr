@@ -175,6 +175,19 @@
     "indexers-used"
    ],
    "flows": []
+  },
+  "proxies": {
+   "files": [
+    "gui/screens/proxies.js",
+    "gui/screens/tags.js"
+   ],
+   "screens": [
+    "proxies",
+    "proxies-*",
+    "tags",
+    "tags-*"
+   ],
+   "flows": []
   }
  },
  "screens": [
@@ -1736,6 +1749,171 @@
    "path": "#/indexers/5",
    "scenario": "failing",
    "ready": "#content[data-state=ready] #ix-detail .fact a[href^='#/history?in=']"
+  },
+  {
+   "name": "proxies",
+   "path": "#/proxies",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] .px-table tbody tr"
+  },
+  {
+   "name": "proxies-detail",
+   "path": "#/proxies/2",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #px-detail-title"
+  },
+  {
+   "name": "proxies-solver",
+   "path": "#/proxies/4",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #px-detail-title"
+  },
+  {
+   "name": "proxies-idle",
+   "path": "#/proxies/3",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #px-detail-title"
+  },
+  {
+   "name": "proxies-tested",
+   "path": "#/proxies/1",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #px-test",
+   "steps": [
+    {
+     "click": "#px-test"
+    },
+    {
+     "wait": [
+      "#px-detail .status-times time",
+      15000
+     ]
+    }
+   ]
+  },
+  {
+   "name": "proxies-delete",
+   "path": "#/proxies/3",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #px-delete",
+   "steps": [
+    {
+     "click": "#px-delete"
+    },
+    {
+     "wait": "dialog[open]"
+    }
+   ],
+   "parallel": true
+  },
+  {
+   "name": "proxies-failing",
+   "path": "#/proxies/1",
+   "scenario": "failing",
+   "ready": "#content[data-state=ready] #px-detail-title"
+  },
+  {
+   "name": "proxies-add",
+   "path": "#/proxies/add",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #px-save"
+  },
+  {
+   "name": "proxies-add-solver",
+   "path": "#/proxies/add/flaresolverr",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #px-save"
+  },
+  {
+   "name": "proxies-edit",
+   "path": "#/proxies/edit/2",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #px-save"
+  },
+  {
+   "name": "proxies-add-refused",
+   "path": "#/proxies/add",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #px-save",
+   "steps": [
+    {
+     "fill": [
+      "#px-host",
+      "127.0.0.1"
+     ]
+    },
+    {
+     "fill": [
+      "#px-port",
+      "9"
+     ]
+    },
+    {
+     "click": "#px-save"
+    },
+    {
+     "wait": [
+      "#px-problem:not(:empty)",
+      15000
+     ]
+    }
+   ],
+   "allow_console": [
+    "Failed to load resource: the server responded with a status of 400"
+   ],
+   "allow_status": [
+    400
+   ]
+  },
+  {
+   "name": "proxies-empty",
+   "path": "#/proxies",
+   "scenario": "empty",
+   "ready": "#content[data-state=ready] .px .ix-none:not([hidden])"
+  },
+  {
+   "name": "tags",
+   "path": "#/tags",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] .tags-table tbody tr"
+  },
+  {
+   "name": "tags-detail",
+   "path": "#/tags/3",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #tag-detail-title"
+  },
+  {
+   "name": "tags-added",
+   "path": "#/tags",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #tag-add",
+   "steps": [
+    {
+     "fill": [
+      "#tag-new",
+      "spare"
+     ]
+    },
+    {
+     "click": "#tag-add"
+    },
+    {
+     "wait": "#tag-delete[aria-disabled=false]"
+    }
+   ]
+  },
+  {
+   "name": "tags-stress",
+   "path": "#/tags/1",
+   "scenario": "stress",
+   "ready": "#content[data-state=ready] #tag-detail-title"
+  },
+  {
+   "name": "tags-empty",
+   "path": "#/tags",
+   "scenario": "empty",
+   "ready": "#content[data-state=ready] .tg .ix-none:not([hidden])"
   }
  ]
 }

@@ -9,7 +9,7 @@
 // `update({params, query})` takes a change of its own URL (a filter, a selection) in place: it
 // returns true when it did, and the shell then leaves the screen, its data and the focus alone.
 // A screen may export `commands()`: its actions for the command palette now (palette.js), and
-// `findable(signal)`: items the palette finds by typing (indexers).
+// `findable(signal)`: items the palette finds by typing (its entry's `find` names the group).
 
 import {h, icon, fill} from "./dom.js";
 import {api, events, ApiError} from "./api.js";
@@ -19,15 +19,18 @@ import * as openapi from "./openapi.js";
 
 // The screens, in navigation order; each hidden when dredgr lacks its operation (openapi.js).
 const SCREENS = [
-  {route: "indexers", label: "Indexers", op: "GET /indexers", load: () => import("./screens/indexers.js")},
+  {route: "indexers", label: "Indexers", op: "GET /indexers", find: 1, load: () => import("./screens/indexers.js")},
   {route: "search", label: "Search", op: "GET /search", keywords: "find release query",
     load: () => import("./screens/search.js")},
-  {route: "apps", label: "Apps", op: "GET /apps", load: () => import("./screens/apps.js")},
+  {route: "apps", label: "Apps", op: "GET /apps", find: 1, load: () => import("./screens/apps.js")},
   {route: "history", label: "History", op: "GET /history", keywords: "queries grabs rss activity log",
     load: () => import("./screens/history.js")},
   // History's other view (G8b): its tabs lead here; in the palette's Go to (`go`).
   {route: "stats", label: "Stats", op: "GET /stats", nav: false, go: true, parent: "history",
     keywords: "statistics history numbers failures times", load: () => import("./screens/stats.js")},
+  {route: "proxies", label: "Proxies", op: "GET /proxies", find: 1, keywords: "flaresolverr socks http cloudflare",
+    load: () => import("./screens/proxies.js")},
+  {route: "tags", label: "Tags", op: "GET /tags", find: 1, keywords: "labels", load: () => import("./screens/tags.js")},
   {route: "system", label: "Health", op: "GET /system/status", keywords: "system status version",
     load: () => import("./screens/system.js")},
   // Not in the navigation: reached from the Indexers empty state and the palette (G3a, U-13).
@@ -220,11 +223,7 @@ function offer() {
       {label: "Forget key…", keywords: "api key sign out log out", run: () => document.getElementById("forget-key")?.click()},
     ]},
   ];
-  const finds = [];
-  if (openapi.has("GET /indexers")) {
-    finds.push({name: "Indexers", load: signal => import("./screens/indexers.js").then(m => m.findable(signal))});
-  }
-  if (openapi.has("GET /apps")) finds.push({name: "Apps", load: signal => import("./screens/apps.js").then(m => m.findable(signal))});
+  const finds = screens.filter(s => s.find).map(s => ({name: s.label, load: signal => s.load().then(m => m.findable(signal))}));
   return {groups, finds};
 }
 
