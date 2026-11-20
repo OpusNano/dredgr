@@ -46,16 +46,22 @@ UNDER_BAR_JS = """addEventListener('load', () => {
   document.body.dataset.at = 'set';
 });"""
 
+# Text cut short (U-45): fine with a title to read it whole; a planted one without fails, on one line
+# (an ellipsis) or on two (a clamp).
+CUT_CSS = ".cut { width: 80px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }"
+CLAMP_CSS = (".cut { width: 80px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;"
+             " overflow: hidden; }")
+
 # name -> (body html, script, own css)
 PAGES = {
     "clean": ('<p>A clean page with <a href="#more">a link</a>.</p><button id="b" type="button">Toggle</button>'
-              '<ul id="list" aria-label="Items"></ul>',
+              '<p class="cut" title="A name too long for its box">A name too long for its box</p><ul id="list" aria-label="Items"></ul>',
               """fetch('/dredgr/v1/indexers').then(r => r.json()).then(() => {
                    const ul = document.getElementById('list');
                    for (const t of ['one', 'two', 'three']) { const li = document.createElement('li'); li.textContent = t; ul.append(li); }
                  });
                  document.getElementById('b').addEventListener('click', e => { e.target.textContent = e.target.textContent === 'Toggle' ? 'Toggled' : 'Toggle'; });""",
-              ""),
+              CUT_CSS),
     "console-error": ("<p>x</p>", "console.error('planted error');", ""),
     "console-warning": ("<p>x</p>", "console.warn('planted warning');", ""),
     "exception": ("<p>x</p>", "setTimeout(() => { throw new Error('planted exception'); });", ""),
@@ -81,6 +87,8 @@ PAGES = {
                             '<div id="t" class="pair"><a href="#a">a</a><a href="#b">b</a></div><div class="pad"></div>',
                             UNDER_BAR_JS, BAR_CSS + " .pair { display: flex; } .pair a { width: 10px; height: 10px;"
                             " font-size: 8px; line-height: 10px; overflow: hidden; }"),
+    "truncated": ('<p class="cut">A name too long for its box</p>', "", CUT_CSS),
+    "truncated-clamp": ('<p class="cut">A reason far too long for two lines of its narrow box</p>', "", CLAMP_CSS),
     "focus": ('<button type="button">Fine</button> <button type="button" class="nofocus">Hidden focus</button>', "",
               "button.nofocus:focus, button.nofocus:focus-visible { outline: none; }"),
     "ready": ("<p>x</p>", "", ""),
@@ -118,6 +126,8 @@ SCREENS = [
     {"name": "target-small", **DESKTOP_LIGHT},
     {"name": "target-sticky", "ready": "body[data-at]", **DESKTOP_LIGHT},
     {"name": "target-sticky-small", "ready": "body[data-at]", **DESKTOP_LIGHT},
+    {"name": "truncated", **DESKTOP_LIGHT},
+    {"name": "truncated-clamp", **DESKTOP_LIGHT},
     {"name": "focus", **DESKTOP_LIGHT},
     {"name": "ready", "ready": "#never", **DESKTOP_LIGHT},
     {"name": "steps", "steps": [{"click": "#missing"}], **DESKTOP_LIGHT},
@@ -133,6 +143,7 @@ EXPECT = {
     "console-error": {"console"}, "console-warning": {"console"}, "exception": {"exception"}, "csp": {"csp"},
     "status": {"status"}, "request-failed": {"request-failed"}, "openapi": {"openapi"}, "overflow": {"overflow"},
     "viewport": {"viewport"}, "cls": {"cls"}, "rows": {"rows"}, "axe": {"axe"}, "target-small": {"axe"}, "target-sticky-small": {"axe"}, "focus": {"focus"},
+    "truncated": {"truncated"}, "truncated-clamp": {"truncated"},
     "ready": {"ready"}, "steps": {"steps"}, "first-load": {"first-load"}, "budget-ready": {"budget-ready"},
     "budget-render": {"budget-render"}, "budget-throttled.desktop.light.cpu4": {"budget-ready"},
     "budget-inp.desktop.light.cpu4": {"budget-inp"},
@@ -300,6 +311,16 @@ def main():
     css_read, pairs = shots.contrast_pairs(tokens)
     check("contrast: pairs read from the declaring stylesheet only", css_read == css and len(pairs) == 5,
           str(pairs))
+    # The GUI's way (U-45): the pairs in a list of their own, the tokens' stylesheet without any.
+    listed = SCRATCH / "tokens-listed"
+    listed.mkdir()
+    (listed / "tokens.css").write_text(TOKENS.replace("/* @contrast --fg on --bg 4.5 */", ""))
+    (listed / "plain.css").write_text("p.plain { margin: 1px; }")
+    (SCRATCH / "contrast.txt").write_text("# pairs\n@contrast --fg on --bg 4.5\n@contrast --accent on --bg 3\n")
+    css_l, pairs_l = shots.contrast_pairs(listed, SCRATCH / "contrast.txt")
+    check("contrast: a listed file's pairs, over the stylesheet defining the tokens (not one without)",
+          "--accent:" in css_l and "p.plain" not in css_l and pairs_l == [("--fg", "--bg", 4.5), ("--accent", "--bg", 3.0)],
+          str(pairs_l))
     with sync_playwright() as p:
         b = p.chromium.launch()
         fails, measured = shots.contrast(b, css, pairs)

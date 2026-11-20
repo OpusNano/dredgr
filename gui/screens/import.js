@@ -29,7 +29,9 @@ function kept() {
   } catch (e) { return null; }
 }
 
-const size = n => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MiB` : n >= 1024 ? `${Math.round(n / 1024)} KiB` : plural(n, "byte");
+// As Search writes a release's size (U-45): a decimal only under 100.
+const size = n => n >= 1048576 ? `${n < 104857600 ? (n / 1048576).toFixed(1) : Math.round(n / 1048576)} MiB`
+  : n >= 1024 ? `${Math.round(n / 1024)} KiB` : plural(n, "byte");
 
 // Its styles (import.css), before anything shows: no shift once they arrive.
 let sheet = null;

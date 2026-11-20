@@ -1,7 +1,7 @@
 """The GUI's screenshots and page checks (docs/GUI.md, "Verification each step", G0e, U-6).
 
     tools/gui/shots.sh run [--only a,b] [--smoke c,d] [--quick] [--workers N] [--keep] [--report R] [--reuse]
-                           [--no-throttle] [--timed all|plan] [--no-warm]
+                           [--no-throttle] [--timed all|plan|none] [--no-warm]
     RIG_NS=gui rig/in.sh ~/tools/pw/bin/python -I tools/gui/shots.py run [...]
     python3 -I tools/gui/shots.py accept [--only a,b]               # current shots become the baseline
 
@@ -19,7 +19,8 @@ failure fails the run):
   dredgr) is a method and path of crates/dredgr-server/src/openapi.json: the feeds, the grabs and
   /ping are not the GUI's; any other path is a GUI file (a missing one fails `status`);
 - viewport: laid out at the device's width (the viewport meta); overflow: no horizontal overflow;
-  cls: layout shift 0; rows: no list or table above 200 rows;
+  cls: layout shift 0; rows: no list or table above 200 rows; truncated: no text cut short (an
+  ellipsis, a line clamp, a clip) without a title on it, around it or in it to read it whole (U-45);
 - axe: no axe-core violation (WCAG 2.0 to 2.2 A and AA, best practice; a target-size one beside a
   sticky or fixed bar judged again in view, U-43); focus: every element Tab
   reaches shows a visible change when focused; ready: the `ready` selector appears in 10 s;
@@ -39,9 +40,10 @@ shot, ARIA, axe, focus and the timing budgets): tools/gui/check.sh's targeted mo
 `--quick` (tools/gui/check.sh's default while building, U-30): every screen run by the quick pass:
 each viewport in one theme (light unless it has only dark), the page loads (ready), console,
 exception, csp, request-failed, status, external, openapi, and a shot with no baseline compared;
-no first-load, overflow, CLS, rows, ARIA, axe, focus, timing, whole-GUI size or contrast.
+no first-load, overflow, CLS, rows, truncated, ARIA, axe, focus, timing, whole-GUI size or contrast.
 Once per run: gui-size (every file of the GUI gzipped -9, summed) <= 220 KB (UQ-1, UQ-2, U-39); contrast: each
-`@contrast --fg on --bg <ratio>` line in a comment of a GUI stylesheet holds in light and dark.
+`@contrast --fg on --bg <ratio>` line of tools/gui/contrast.txt (or in a comment of a GUI stylesheet)
+holds in light and dark.
 Flagged, not failed (the session looks): a pixel difference from the baseline screenshot, an ARIA
 snapshot differing from the baseline's. Shots, ARIA snapshots, diff images and report.json in
 .rig/gui/shots/current/, baselines in .rig/gui/shots/baseline/ (`accept`). Browser time is set to
@@ -56,7 +58,8 @@ instance's report (`<manifest>.usage`): "changed" once anything but a read reach
 (`changes_dredgr`: a search, a feed or a grab count as changes), so warm.py never lends it again.
 `--untimed a,b`: those screens' timing budgets (the 5 loads alone, the 4x CPU runs) are not measured;
 shots.sh passes the screens nothing changed since the last passing check can affect (`prep`,
-tools/gui/target.py's plan; `--timed all` there measures every one, as tools/gui/check.sh does).
+tools/gui/target.py's plan; `--timed all` there measures every one, as tools/gui/check.sh does;
+`--timed none`, none: a look at the page checks alone).
 
 Refuses `run` outside a rig namespace. tools/gui/shots_test.py proves each check fails on a planted
 fault and a clean page passes.
@@ -89,6 +92,7 @@ import serve  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SCREENS = ROOT / "tools/gui/screens.json"
+CONTRAST = ROOT / "tools/gui/contrast.txt"  # the GUI's pairs: off every page's first load (U-45)
 OUT = ROOT / ".rig/gui/shots"
 OPENAPI = ROOT / "crates/dredgr-server/src/openapi.json"
 STATE = ROOT / ".rig/gui"
@@ -183,6 +187,18 @@ COLLECT_JS = r"""
     for (const c of el.children) if (c.matches('tr, li, [role=row], [role=option], [role=listitem]')) n++;
     if (n > maxRows) rows.push(`${describe(el)}: ${n}`);
   }
+  // Text cut short (an ellipsis, a clamp, a clip) with no title to read it whole on it, around it or
+  // in it (P5, U-45). Fields and lists the user scrolls are not cut; nor what is not drawn.
+  const cut = [];
+  for (const el of document.body.querySelectorAll('*')) {
+    if (cut.length >= 8 || el.closest('svg, input, select, textarea, .visually-hidden')) continue;
+    const cs = getComputedStyle(el), hides = v => v === 'hidden' || v === 'clip';
+    const wide = hides(cs.overflowX) && el.scrollWidth > el.clientWidth + 1;
+    const tall = cs.webkitLineClamp !== 'none' && hides(cs.overflowY) && el.scrollHeight > el.clientHeight + 1;
+    if (!(wide || tall) || el.clientWidth < 2 || !el.getClientRects().length || !el.textContent.trim()) continue;
+    if (el.closest('[title]') || el.querySelector('[title]')) continue;
+    cut.push(`${describe(el)} "${el.textContent.trim().replace(/\s+/g, ' ').slice(0, 60)}"`);
+  }
   const nav = performance.getEntriesByType('navigation')[0];
   const until = readyAt > 0 ? readyAt : Infinity;
   const first = nav ? [[nav.name, nav.encodedBodySize]] : [];
@@ -192,7 +208,7 @@ COLLECT_JS = r"""
     if (!['fetch', 'xmlhttprequest', 'beacon'].includes(r.initiatorType) && r.startTime <= until)
       first.push([r.name, r.encodedBodySize]);
   }
-  return {overflow: Math.max(0, de.scrollWidth - de.clientWidth), layout: de.clientWidth, height: de.scrollHeight, rows, first,
+  return {overflow: Math.max(0, de.scrollWidth - de.clientWidth), layout: de.clientWidth, height: de.scrollHeight, rows, cut, first,
           resources, cls: g.cls, shifts: g.shifts, csp: g.csp, ready: g.ready, events: g.events};
 }
 """
@@ -303,16 +319,19 @@ def gui_size(root):
 CONTRAST_LINE = re.compile(r"@contrast\s+(--[\w-]+)\s+on\s+(--[\w-]+)\s+(\d+(?:\.\d+)?)")
 
 
-def contrast_pairs(root):
-    """The stylesheets declaring `@contrast` pairs (in a comment) and the pairs: (css text, pairs)."""
+def contrast_pairs(root, listed=None):
+    """The `@contrast` pairs declared in a stylesheet's comment or in the file `listed` (the GUI's:
+    CONTRAST), and the stylesheets declaring pairs or custom properties: (css text, pairs)."""
     root = pathlib.Path(root)
     css, pairs = [], []
     for p in sorted(root.rglob("*.css")) if root.is_dir() else []:
         text = p.read_text()
         found = [(fg, bg, float(r)) for fg, bg, r in CONTRAST_LINE.findall(text)]
-        if found:
+        if found or re.search(r"--[\w-]+\s*:", text):
             css.append(text)
             pairs += found
+    if listed:
+        pairs += [(fg, bg, float(r)) for fg, bg, r in CONTRAST_LINE.findall(pathlib.Path(listed).read_text())]
     return "\n".join(css), pairs
 
 
@@ -513,6 +532,8 @@ class Run:
                     f"{s['value']} at {s['at']} ms {','.join(s['nodes'])}" for s in m["shifts"][:5])))
             for r in m["rows"]:
                 failures.append(("rows", f"{r} rows rendered (> {MAX_ROWS}: page them on the server)"))
+            for c in m["cut"]:
+                failures.append(("truncated", f"{c}: cut short with no title to read it whole"))
             if not smoke:
                 # The screenshot and ARIA snapshot before axe and Tab change anything.
                 self.shoot(page, name, m["height"], VIEWPORTS[viewport]["viewport"]["width"], flags)
@@ -923,7 +944,7 @@ def quiet(screen):
 
 
 def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle=True, openapi=None, smoke=(),
-        workers=WORKERS, keep=False, report_name="report.json", scenarios=None, untimed=(), quick=False):
+        workers=WORKERS, keep=False, report_name="report.json", scenarios=None, untimed=(), quick=False, contrast_list=None):
     """Checks every screen of `reg` (or those in `only`), those in `smoke` by the smoke pass (its first
     viewport and theme, the page checks: no shot, ARIA, axe, focus or timing); returns the report. Up to `workers`
     pages at once (quiet screens, `quiet`); a screen with steps that change data runs its pages one
@@ -987,7 +1008,7 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
         with sync_playwright() as p:
             browser = p.chromium.launch()
             if not quick:
-                css, pairs = contrast_pairs(root)
+                css, pairs = contrast_pairs(root, contrast_list)
                 fails, measured = contrast(browser, css, pairs)
                 report["failures"] += fails
                 report["metrics"]["contrast"] = measured
@@ -1111,6 +1132,9 @@ def prep(args, only):
         sys.exit(f"shots: unknown screens {sorted(set(only) - {s['name'] for s in screens})}")
     smoke = set(args.smoke.split(",")) if args.smoke else set()
     notes, untimed = [], []
+    if args.timed == "none" and not args.quick:
+        untimed = [s["name"] for s in screens if s["name"] not in smoke and budgeted(s)]
+        notes.append("shots: nothing timed (--timed none)")
     if args.timed == "plan" and not args.quick:
         import target
         plan = target.repo_plan(False)
@@ -1147,8 +1171,8 @@ def main():
         r.add_argument("--report", default="report.json", help="the report's name in current/")
         r.add_argument("--warm", help="warm.py's manifest: the instances lent to this run (shots.sh)")
         r.add_argument("--untimed", help="screens whose timing budgets are not measured, comma separated")
-        r.add_argument("--timed", choices=("all", "plan"), default="plan",
-                           help="for `prep`: time every screen, or those the changes since the last passing check can affect")
+        r.add_argument("--timed", choices=("all", "plan", "none"), default="plan",
+                           help="for `prep`: time every screen, those the changes since the last passing check can affect, or none")
         r.add_argument("--no-warm", action="store_true", help="for `prep`: no warm instances, every scenario brought up here")
     a = sub.add_parser("accept")
     a.add_argument("--only")
@@ -1173,7 +1197,7 @@ def main():
     report = run(load_screens(args.screens), pathlib.Path(args.root), pathlib.Path(args.out), DREDGR, only,
                  reuse=args.reuse, throttle=not args.no_throttle, smoke=smoke, workers=max(1, args.workers),
                  keep=args.keep, report_name=pathlib.PurePath(args.report).name, scenarios=scen,
-                 untimed=set(args.untimed.split(",")) if args.untimed else (), quick=args.quick)
+                 untimed=set(args.untimed.split(",")) if args.untimed else (), quick=args.quick, contrast_list=CONTRAST)
     if args.warm:  # warm.py lends again only what this says was left unchanged
         pathlib.Path(args.warm).with_suffix(".usage").write_text(json.dumps(scen.usage()) + "\n")
     for c, d in report["failures"]:

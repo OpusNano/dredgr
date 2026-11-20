@@ -61,7 +61,8 @@ code { background: var(--bg-muted); border-radius: var(--radius-sm); padding: 0.
 .btn:hover { background: var(--bg-muted); }
 .btn:disabled { cursor: progress; opacity: 0.7; }
 .btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
-.btn.primary:hover { filter: brightness(1.1); }
+/* Filled buttons darken on hover: lightening took the indigo under 4.5:1 with white (U-45). */
+.btn:is(.primary, .danger-btn):hover { filter: brightness(0.92); }
 .btn.quiet { border-color: transparent; background: transparent; color: var(--fg-muted); justify-content: flex-start; padding: 0 var(--s2); font-weight: normal; }
 .btn.danger-btn { background: var(--danger); border-color: var(--danger); color: var(--on-danger); }
 .btn.quiet:hover { background: var(--bg-muted); color: var(--fg); }
@@ -449,6 +450,11 @@ col.c-actions { width: 2.75rem; }
   .spinner { animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(1turn); } }
   .switch-thumb { transition: transform 0.12s ease-out; }
+  /* What opens over the screen grows in from where it stands (P5, U-45); hovers stay instant. */
+  dialog[open], :popover-open, .side-body.open { animation: pop 0.12s ease-out; }
+  dialog[open]::backdrop { animation: fade 0.12s; }
+  @keyframes pop { from { opacity: 0; transform: scale(0.98); } }
+  @keyframes fade { from { opacity: 0; } }
 }
 /* ---- ticked rows and their bar (Indexers, G2c) ---- */
 col.c-pick { width: 2.5rem; }

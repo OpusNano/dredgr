@@ -20,7 +20,9 @@ let ui = null;
 let drops = null; // the drop listeners' AbortController
 let job = null; // {file, phase: "sending" | "restarting" | "back" | "slow", report} of the restore under way or last done
 
-const size = n => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MiB` : n >= 1024 ? `${Math.round(n / 1024)} KiB` : plural(n, "byte");
+// As Search writes a release's size (U-45): a decimal only under 100.
+const size = n => n >= 1048576 ? `${n < 104857600 ? (n / 1048576).toFixed(1) : Math.round(n / 1048576)} MiB`
+  : n >= 1024 ? `${Math.round(n / 1024)} KiB` : plural(n, "byte");
 
 export async function render({el, signal}) {
   ui = null;

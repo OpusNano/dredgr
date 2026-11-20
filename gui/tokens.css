@@ -2,57 +2,8 @@
    Vercel's restraint): colour, type, spacing, in light and dark. Dark follows prefers-color-scheme unless the theme setting (theme.js) pins one:
    <html data-theme="light|dark">. Every colour the GUI paints comes from here.
 
-   Contrast, checked in both themes by tools/gui/shots.py (WCAG 2.2 AA: text 4.5, non-text 3):
-   @contrast --fg on --bg 7
-   @contrast --fg on --bg-subtle 7
-   @contrast --fg on --bg-muted 7
-   @contrast --fg-muted on --bg 4.5
-   @contrast --fg-muted on --bg-subtle 4.5
-   @contrast --fg-muted on --bg-muted 4.5
-   @contrast --accent on --bg 4.5
-   @contrast --accent on --bg-subtle 4.5
-   @contrast --accent on --bg-muted 4.5
-   @contrast --on-accent on --accent-fill 4.5
-   @contrast --accent-fill on --bg 3
-   @contrast --accent-fill on --bg-subtle 3
-   @contrast --focus on --bg 3
-   @contrast --focus on --bg-subtle 3
-   @contrast --border-strong on --bg 3
-   @contrast --border-strong on --bg-subtle 3
-   @contrast --ok on --bg 4.5
-   @contrast --ok on --bg-subtle 4.5
-   @contrast --ok on --ok-bg 4.5
-   @contrast --warn on --bg 4.5
-   @contrast --warn on --bg-subtle 4.5
-   @contrast --warn on --warn-bg 4.5
-   @contrast --danger on --bg 4.5
-   @contrast --danger on --bg-subtle 4.5
-   @contrast --danger on --danger-bg 4.5
-   @contrast --notice on --bg 4.5
-   @contrast --notice on --notice-bg 4.5
-   @contrast --fg on --bg-raised 7
-   @contrast --fg-muted on --bg-raised 4.5
-   @contrast --accent on --bg-raised 4.5
-   @contrast --ok on --bg-raised 4.5
-   @contrast --warn on --bg-raised 4.5
-   @contrast --danger on --bg-raised 4.5
-   @contrast --danger on --bg-muted 4.5
-   @contrast --fg on --bg-muted 7
-   @contrast --notice on --bg-raised 4.5
-   @contrast --on-danger on --danger 4.5
-   @contrast --fg on --danger-bg 4.5
-   @contrast --fg-muted on --danger-bg 4.5
-   @contrast --fg on --warn-bg 4.5
-   @contrast --fg-muted on --warn-bg 4.5
-   @contrast --fg on --accent-bg 4.5
-   @contrast --fg-muted on --accent-bg 4.5
-   @contrast --ok on --accent-bg 4.5
-   @contrast --warn on --accent-bg 4.5
-   @contrast --danger on --accent-bg 4.5
-   @contrast --accent on --accent-bg 4.5
-   @contrast --ok on --bg-muted 4.5
-   @contrast --warn on --bg-muted 4.5
-   @contrast --accent on --bg-muted 4.5
+   Contrast: each pair of tools/gui/contrast.txt holds in both themes (WCAG 2.2 AA: text 4.5,
+   non-text 3), checked by tools/gui/shots.py; a new pairing of tokens goes there.
 */
 
 :root {

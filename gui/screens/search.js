@@ -181,7 +181,8 @@ function optionsBox() {
     h("p", {class: "field-hint muted"}, "None ticked: every category. Each indexer is sent them as the apps send theirs."),
     h("div", {class: "multi-options"}, tops.map(box)), h("div", null, fams));
   const said = h("span", {class: "muted so-said"});
-  const details = h("details", {class: "opt-more search-opts"}, h("summary", null, h("span", {class: "opt-more-title"}, "Options"), said),
+  const sum = h("summary", null, h("span", {class: "opt-more-title"}, "Options"), said);
+  const details = h("details", {class: "opt-more search-opts"}, sum,
     h("div", {class: "so-body"},
       h("div", {class: "so-row"},
         h("div", {class: "field"}, h("label", {class: "label", for: "so-type"}, "Type"), type), fields,
@@ -230,6 +231,7 @@ function optionsBox() {
     const words = [o.type ? TYPES[o.type][0] : "", ...Object.entries(o.fields).map(([k, v]) => `${WORDS[k]} ${v}`),
       o.cats.length ? o.cats.map(categoryName).join(", ") : "", o.limit ? `${count(o.limit)} per indexer` : ""].filter(Boolean);
     said.textContent = words.length ? ` · ${words.join(" · ")}` : " · any type, every category";
+    sum.title = `Options${said.textContent}`; // cut short on a phone (U-45)
   };
   details.addEventListener("input", tell);
   details.addEventListener("change", tell);
@@ -537,7 +539,8 @@ function say(text) {
 let frame = 0;
 const soon = () => { frame ||= requestAnimationFrame(() => { frame = 0; if (ui) draw(); }); };
 
-const secs = ms => ms < 10_000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms / 1000)} s`;
+// As History and Stats write a time taken (U-45).
+const secs = ms => ms < 1000 ? `${count(Math.round(ms))} ms` : ms < 10_000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms / 1000)} s`;
 // "2 h", "12 min", "45 s": how long until an indexer is asked again.
 const span = s => s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : s < 172800 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 86400)} d`;
 
