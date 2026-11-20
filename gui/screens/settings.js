@@ -46,7 +46,8 @@ export const watch = (form, signal) => {
 export function leave() {
   const own = sub?.mod?.leave?.();
   if (own) return own;
-  return shownForm?.dirty() ? import("../form.js").then(m => m.discard(shownForm.name)) : null;
+  // discard.js asks (read then; unread, the tab stays), not form.js: this module stays small.
+  return shownForm?.dirty() ? import("../discard.js").then(m => m.discard(shownForm.name), () => false) : null;
 }
 
 const tabOf = params => TABS.find(t => t.route === (params[0] ?? "") && tabOn(t));

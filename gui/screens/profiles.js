@@ -5,7 +5,7 @@
 import {api} from "../api.js";
 import {h, icon, fill, plural} from "../dom.js";
 import {has} from "../openapi.js";
-import {field, say, input, wholeProblem, whole} from "../form.js";
+import {field, say, input, wholeProblem, whole, focusBad} from "../form.js";
 import {toast} from "../toast.js";
 import {SEARCHES} from "./apps.js";
 
@@ -76,7 +76,7 @@ export function profileDialog({p, id, names, done}) {
       say(f, w);
       bad ||= w && f;
     }
-    if (bad) return bad.control.focus();
+    if (bad) return focusBad(bad.control);
     const body = {name: name.control.value.trim(), minimumSeeders: whole(seeders.control.value),
       ...Object.fromEntries(boxes.map(([k, box]) => [k, box.checked]))};
     if (p && Object.entries(body).every(([k, v]) => p[k] === v)) return close();

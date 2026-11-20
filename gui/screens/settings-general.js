@@ -2,7 +2,7 @@
 
 import {api} from "../api.js";
 import {h, fill, icon} from "../dom.js";
-import {field, say, input, optional, secretInput, wholeProblem, whole, checkAsLeft} from "../form.js";
+import {field, say, input, optional, secretInput, wholeProblem, whole, checkAsLeft, focusBad} from "../form.js";
 import {has} from "../openapi.js";
 import {read as readHealth} from "../health.js";
 import {toast} from "../toast.js";
@@ -165,7 +165,7 @@ function proxyPage(el, s, outer) {
         say(fld, t);
         if (t && !bad) bad = fld;
       }
-      if (bad) return bad.control.focus();
+      if (bad) return focusBad(bad.control);
     }
     if (snap() === start) return toast("Nothing changed.");
     const k = kind();

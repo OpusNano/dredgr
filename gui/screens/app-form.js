@@ -4,7 +4,7 @@
 
 import {api} from "../api.js";
 import {h, icon, fill, pending} from "../dom.js";
-import {field, say, input, optional, secretInput, tagPicker, discard, checkAsLeft} from "../form.js";
+import {field, say, input, optional, secretInput, tagPicker, ask, checkAsLeft, focusBad} from "../form.js";
 import {same} from "../input.js";
 import {categoryName, categories} from "../categories.js";
 import {toast} from "../toast.js";
@@ -48,7 +48,7 @@ export async function render({el, params: [what, arg, more], signal}) {
 }
 
 /** Leaving with changes not saved: a promise of whether to leave (asked), or null. */
-export const leave = () => shown?.dirty() ? discard(shown.name) : null;
+export const leave = () => shown?.dirty() ? ask(shown.name) : null;
 
 function skeleton() {
   return h("div", {class: "add-form", "aria-busy": "true"}, Array.from({length: 4}, () =>
@@ -235,11 +235,7 @@ function form(el, signal, apps, tags, a, kind) {
       if (w && !bad) bad = fld;
     }
     fill(problem);
-    if (bad) {
-      const closed = bad.control.closest("details:not([open])");
-      if (closed) closed.open = true;
-      return bad.control.focus();
-    }
+    if (bad) return focusBad(bad.control);
     const test = f.querySelector("#app-level-disabled:checked") === null && !force;
     let v = body();
     saving = true;

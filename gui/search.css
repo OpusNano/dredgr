@@ -91,13 +91,14 @@
 .rel-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-bottom: var(--s3); }
 .rel-tools .select { width: 13rem; }
 .rel-tools .rel-order { display: none; }
-.rel-shown { margin-left: auto; font-variant-numeric: tabular-nums; }
+/* Fills the row's end, its text at the right: a count growing as results come moves no box (CLS 0). */
+.rel-shown { flex: 1 0 auto; text-align: end; font-variant-numeric: tabular-nums; }
 .rel-more { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); padding-top: var(--s3); }
 @container rels (max-width: 40rem) {
   .rel-tools .filter-box { flex: 1 1 100%; }
   .rel-tools .select { flex: 1 1 9rem; width: auto; }
   .rel-tools .rel-order { display: block; }
-  .rel-shown { flex-basis: 100%; margin-left: 0; } /* its own line: a count growing moves nothing */
+  .rel-shown { flex-basis: 100%; text-align: start; } /* its own line: a count growing moves nothing */
   .rel-shown:empty { display: none; }
 }
 

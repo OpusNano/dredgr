@@ -1,13 +1,29 @@
 // The parts every form of the GUI builds its fields from (G4a, U-16; shared since G4c, U-19): a
 // labelled field with its hint and error tied to the control, the error said or cleared, a text
 // input, a secret's input with its show button, "(optional)" after a label, the whole-number
-// check the option fields share, the tags, and the question before changes are discarded.
+// check the option fields share, the tags (the question before changes are discarded: discard.js).
 
 import {h, icon, fill} from "./dom.js";
 import {api} from "./api.js";
 import {has} from "./openapi.js";
 
 export const optional = label => [label, " ", h("span", {class: "optional"}, "(optional)")];
+
+/**
+ * Focuses the first field a save found wrong (U-43): opened if a closed <details> holds it, and
+ * scrolled only as far as needed to show its whole box, its label just under a sticky top bar
+ * (scroll-padding). `focus()` alone centres a field out of view, which on a phone leaves what is
+ * above it, such as the form's back link, a sliver under the top bar where a tap leaves the form.
+ */
+export function focusBad(control) {
+  const closed = control.closest("details:not([open])");
+  if (closed) closed.open = true;
+  control.focus({preventScroll: true});
+  (control.closest(".field, .set-row") || control).scrollIntoView({block: "nearest"});
+}
+
+/** Leaving a form with changes: discard.js asks whether to (read then); unread, the form stays. */
+export const ask = name => import("./discard.js").then(m => m.discard(name), () => false);
 
 /** A labelled field: its hint and error tied to the control (aria-describedby). */
 export function field(id, label, control, hint, extra) {
@@ -158,23 +174,4 @@ export function tagPicker(p, tags, held, hint) {
       }
     },
   };
-}
-
-/** Leaving a form with changes not saved (G4d, U-20): a promise of whether to leave, asked. */
-export function discard(name) {
-  const dialog = h("dialog", {class: "dialog", "aria-labelledby": "leave-title", "aria-describedby": "leave-what"},
-    h("form", {method: "dialog"},
-      h("h2", {id: "leave-title"}, "Discard changes?"),
-      h("p", {id: "leave-what", class: "muted"}, name ? ["Your changes to ", h("bdi", null, name), " are not saved yet."]
-        : "What you entered is not saved yet."),
-      h("div", {class: "dialog-actions"},
-        h("button", {type: "submit", value: "stay", class: "btn", autofocus: true}, "Keep editing"),
-        h("button", {type: "submit", value: "leave", class: "btn danger-btn"}, "Discard"))));
-  document.body.append(dialog);
-  dialog.returnValue = "";
-  dialog.showModal();
-  return new Promise(done => dialog.addEventListener("close", () => {
-    dialog.remove();
-    done(dialog.returnValue === "leave");
-  }));
 }

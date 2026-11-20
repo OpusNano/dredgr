@@ -6,7 +6,7 @@
 
 import {api} from "../api.js";
 import {h, icon, fill, plural, pending} from "../dom.js";
-import {field, say, input, optional, secretInput, tagPicker, discard, checkAsLeft, wholeProblem, whole} from "../form.js";
+import {field, say, input, optional, secretInput, tagPicker, ask, checkAsLeft, wholeProblem, whole, focusBad} from "../form.js";
 import {same} from "../input.js";
 import {toast} from "../toast.js";
 import {has} from "../openapi.js";
@@ -20,7 +20,7 @@ const title = text => {
 };
 
 /** Leaving with changes not saved: a promise of whether to leave (asked), or null. */
-export const leave = () => shown?.dirty() ? discard(shown.name) : null;
+export const leave = () => shown?.dirty() ? ask(shown.name) : null;
 
 function skeleton() {
   return h("div", {class: "add-form", "aria-busy": "true"}, Array.from({length: 4}, () =>
@@ -190,7 +190,7 @@ function build(el, signal, proxies, tags, ixs, p, fs) {
       if (w && !bad) bad = fld;
     }
     fill(problem);
-    if (bad) return bad.control.focus();
+    if (bad) return focusBad(bad.control);
     saving = true;
     submit.setAttribute("aria-disabled", "true");
     fill(submit, force ? "Saving…" : "Testing…");

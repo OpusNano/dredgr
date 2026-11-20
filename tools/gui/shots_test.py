@@ -36,6 +36,16 @@ button { min-height: 32px; min-width: 32px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 """
 
+# A 48 px sticky bar whose link fills its height (as the phone's top bar's home link; axe counts only
+# an overlap by another target); the page scrolled so the bar's lower edge cuts #t in half.
+BAR_CSS = (".bar { position: sticky; top: 0; z-index: 1; display: flex; height: 48px; background: var(--bg); }"
+           " .bar a { display: flex; align-items: center; width: 200px; } .pad { height: 1200px; }")
+UNDER_BAR_JS = """addEventListener('load', () => {
+  const r = document.getElementById('t').getBoundingClientRect();
+  scrollTo(0, r.top + scrollY + r.height / 2 - 48);
+  document.body.dataset.at = 'set';
+});"""
+
 # name -> (body html, script, own css)
 PAGES = {
     "clean": ('<p>A clean page with <a href="#more">a link</a>.</p><button id="b" type="button">Toggle</button>'
@@ -61,6 +71,16 @@ PAGES = {
     "rows": ('<ul id="l" aria-label="Many"></ul>', """const ul = document.getElementById('l');
               for (let i = 0; i < 201; i++) { const li = document.createElement('li'); li.textContent = i; ul.append(li); }""", ""),
     "axe": ('<p>x</p><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">', "", ""),
+    # target-size (U-43): two 10 px links side by side fail; so do they half under a sticky bar (judged
+    # again in view, still too small); a 32 px button half under that bar passes (fine once in view).
+    "target-small": ('<div class="pair"><a href="#a">a</a><a href="#b">b</a></div>', "",
+                     ".pair { display: flex; } .pair a { width: 10px; height: 10px; font-size: 8px; line-height: 10px; overflow: hidden; }"),
+    "target-sticky": ('<header class="bar"><a href="#top">Top</a></header><div class="pad"></div>'
+                      '<button id="t" type="button">Half under the bar</button><div class="pad"></div>', UNDER_BAR_JS, BAR_CSS),
+    "target-sticky-small": ('<header class="bar"><a href="#top">Top</a></header><div class="pad"></div>'
+                            '<div id="t" class="pair"><a href="#a">a</a><a href="#b">b</a></div><div class="pad"></div>',
+                            UNDER_BAR_JS, BAR_CSS + " .pair { display: flex; } .pair a { width: 10px; height: 10px;"
+                            " font-size: 8px; line-height: 10px; overflow: hidden; }"),
     "focus": ('<button type="button">Fine</button> <button type="button" class="nofocus">Hidden focus</button>', "",
               "button.nofocus:focus, button.nofocus:focus-visible { outline: none; }"),
     "ready": ("<p>x</p>", "", ""),
@@ -95,6 +115,9 @@ SCREENS = [
     {"name": "cls", **DESKTOP_LIGHT},
     {"name": "rows", **DESKTOP_LIGHT},
     {"name": "axe", **DESKTOP_LIGHT},
+    {"name": "target-small", **DESKTOP_LIGHT},
+    {"name": "target-sticky", "ready": "body[data-at]", **DESKTOP_LIGHT},
+    {"name": "target-sticky-small", "ready": "body[data-at]", **DESKTOP_LIGHT},
     {"name": "focus", **DESKTOP_LIGHT},
     {"name": "ready", "ready": "#never", **DESKTOP_LIGHT},
     {"name": "steps", "steps": [{"click": "#missing"}], **DESKTOP_LIGHT},
@@ -109,7 +132,7 @@ SCREENS = [
 EXPECT = {
     "console-error": {"console"}, "console-warning": {"console"}, "exception": {"exception"}, "csp": {"csp"},
     "status": {"status"}, "request-failed": {"request-failed"}, "openapi": {"openapi"}, "overflow": {"overflow"},
-    "viewport": {"viewport"}, "cls": {"cls"}, "rows": {"rows"}, "axe": {"axe"}, "focus": {"focus"},
+    "viewport": {"viewport"}, "cls": {"cls"}, "rows": {"rows"}, "axe": {"axe"}, "target-small": {"axe"}, "target-sticky-small": {"axe"}, "focus": {"focus"},
     "ready": {"ready"}, "steps": {"steps"}, "first-load": {"first-load"}, "budget-ready": {"budget-ready"},
     "budget-render": {"budget-render"}, "budget-throttled.desktop.light.cpu4": {"budget-ready"},
     "budget-inp.desktop.light.cpu4": {"budget-inp"},
@@ -239,6 +262,10 @@ def main():
           "ready_busy_ms" in pages["cls.desktop.light"]["metrics"] and "ready_busy_ms" not in clean
           and report["metrics"].get("workers", 0) > 1 and report["metrics"].get("timed_beside") == 0,
           f"{pages['cls.desktop.light']['metrics']} {report['metrics'].get('timed_beside')}")
+    sizes = {p["page"]: " ".join(d for c, d in p["failures"] if c == "axe") for p in report["pages"]}
+    check("axe: the planted targets fail as target-size, the two links half under a bar named, not the bar",
+          all(sizes.get(f"{n}.desktop.light", "").startswith("target-size") for n in ("target-small", "target-sticky-small"))
+          and ", 2):" in sizes.get("target-sticky-small.desktop.light", ""), str({k: v for k, v in sizes.items() if v}))
     flags = {p["page"]: p["flags"] for p in report["pages"]}
     check("a first run flags the missing baseline", any("no baseline" in d for c, d in flags["clean.desktop.light"]))
 

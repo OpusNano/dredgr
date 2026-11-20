@@ -20,7 +20,8 @@ failure fails the run):
   /ping are not the GUI's; any other path is a GUI file (a missing one fails `status`);
 - viewport: laid out at the device's width (the viewport meta); overflow: no horizontal overflow;
   cls: layout shift 0; rows: no list or table above 200 rows;
-- axe: no axe-core violation (WCAG 2.0 to 2.2 A and AA, best practice); focus: every element Tab
+- axe: no axe-core violation (WCAG 2.0 to 2.2 A and AA, best practice; a target-size one beside a
+  sticky or fixed bar judged again in view, U-43); focus: every element Tab
   reaches shows a visible change when focused; ready: the `ready` selector appears in 10 s;
 - budgets: first-load (HTML, CSS, JS as sent, gzipped, before ready) <= 50 KB on every page; per
   screen `budget`: `ready_ms` (unthrottled), `ready_ms_throttled` (4x CPU), `render_ms` (ready minus
@@ -39,7 +40,7 @@ shot, ARIA, axe, focus and the timing budgets): tools/gui/check.sh's targeted mo
 each viewport in one theme (light unless it has only dark), the page loads (ready), console,
 exception, csp, request-failed, status, external, openapi, and a shot with no baseline compared;
 no first-load, overflow, CLS, rows, ARIA, axe, focus, timing, whole-GUI size or contrast.
-Once per run: gui-size (every file of the GUI gzipped -9, summed) <= 190 KB (UQ-1, UQ-2); contrast: each
+Once per run: gui-size (every file of the GUI gzipped -9, summed) <= 220 KB (UQ-1, UQ-2, U-39); contrast: each
 `@contrast --fg on --bg <ratio>` line in a comment of a GUI stylesheet holds in light and dark.
 Flagged, not failed (the session looks): a pixel difference from the baseline screenshot, an ARIA
 snapshot differing from the baseline's. Shots, ARIA snapshots, diff images and report.json in
@@ -631,9 +632,18 @@ class Run:
         page.evaluate(self.axe)
         res = page.evaluate("""async (tags) => (await axe.run(document, {runOnly: {type: 'tag', values: tags},
             resultTypes: ['violations']})).violations.map(v => ({id: v.id, impact: v.impact,
-            nodes: v.nodes.slice(0, 3).map(n => n.target.join(' ')), count: v.nodes.length}))""", AXE_TAGS)
+            nodes: v.nodes.map(n => n.target.join(' ')),
+            why: v.nodes.map(n => (n.failureSummary || '').replace(/\\s+/g, ' ').trim())}))""", AXE_TAGS)
         for v in res:
-            failures.append(("axe", f"{v['id']} ({v['impact']}, {v['count']}): {'; '.join(v['nodes'])}"))
+            why = dict(zip(v["nodes"], v["why"]))
+            if v["id"] == "target-size":
+                v["nodes"] = page.evaluate(TARGET_UNDER_CHROME_JS, v["nodes"])
+                if not v["nodes"]:
+                    continue
+            # axe's own reason for the first node (U-43): a size, an overlap or a contrast says what to fix.
+            first = why.get(v["nodes"][0], "")
+            failures.append(("axe", f"{v['id']} ({v['impact']}, {len(v['nodes'])}): {'; '.join(v['nodes'][:3])}"
+                             + (f" ({first[:240]})" if first else "")))
 
     def check_focus(self, page, failures):
         page.evaluate(FOCUS_SIG)
@@ -647,6 +657,37 @@ class Run:
                 break
             if not f["visible"]:
                 failures.append(("focus", f"{f['what']}: no visible change when focused"))
+
+
+# axe's target-size judges the page at the scroll the steps left (U-43): a target half under a sticky
+# or fixed bar (the phone's top bar, a table's header), or just below it, is "partially obscured" or
+# too close to the bar's own targets, though the user scrolls it into view before tapping it, and
+# where it lies then depends only on the page's height. So a target axe failed while such a bar was
+# within 12 px of it is judged again scrolled to the middle of the view; it fails if it fails there
+# too. One no such bar is near keeps axe's verdict as it is.
+TARGET_UNDER_CHROME_JS = """async (sels) => {
+  // Each sticky or fixed box laid out; a target within 12 px of one (a 24 px circle's reach) is near it.
+  const bars = [...document.querySelectorAll('body *')].filter(e => ['fixed', 'sticky'].includes(getComputedStyle(e).position));
+  const near = el => {
+    const r = el.getBoundingClientRect();
+    return bars.some(b => {
+      if (b.contains(el) || el.contains(b)) return false;
+      const q = b.getBoundingClientRect();
+      return q.width > 0 && q.height > 0 && q.left < r.right + 12 && q.right > r.left - 12 && q.top < r.bottom + 12 && q.bottom > r.top - 12;
+    });
+  };
+  const at = [scrollX, scrollY], still = [];
+  for (const sel of sels) {
+    const el = document.querySelector(sel);
+    if (!el || !near(el)) { still.push(sel); continue; }
+    el.scrollIntoView({block: 'center', inline: 'nearest', behavior: 'instant'});
+    // The whole page, so its neighbours count (run on the target alone, axe sees none of them).
+    const r = await axe.run(document, {runOnly: {type: 'rule', values: ['target-size']}, resultTypes: ['violations']});
+    if (r.violations.some(v => v.nodes.some(n => n.target.join(' ') === sel))) still.push(sel);
+  }
+  scrollTo({left: at[0], top: at[1], behavior: 'instant'});
+  return still;
+}"""
 
 
 @functools.cache

@@ -4,7 +4,7 @@
 
 import {api} from "../api.js";
 import {h, fill, icon} from "../dom.js";
-import {say, input, wholeProblem, whole, checkAsLeft} from "../form.js";
+import {say, input, wholeProblem, whole, checkAsLeft, focusBad} from "../form.js";
 import {has} from "../openapi.js";
 import {toast} from "../toast.js";
 import {problemBox} from "./settings.js";
@@ -116,7 +116,7 @@ export function settingsForm(start, sections, id, onSaved) {
       if (w && !bad) bad = x;
     }
     fill(problem);
-    if (bad) return bad.c.focus.focus();
+    if (bad) return focusBad(bad.c.focus);
     const todo = changed();
     if (!todo.length) return toast("Nothing changed.");
     saving = true;

@@ -17,7 +17,7 @@ import {api} from "../api.js";
 import {h, icon, fill, count, pending} from "../dom.js";
 import {has} from "../openapi.js";
 import {LEVELS, levelTitle} from "../levels.js";
-import {field, say, input, optional, secretInput, discard, checkAsLeft} from "../form.js";
+import {field, say, input, optional, secretInput, ask, checkAsLeft, focusBad} from "../form.js";
 import {inputOf, same} from "../input.js";
 import {options} from "./options.js";
 import {GENERIC, PRIVACY, collate, langName, readPresets, readDefinition, nav} from "./add.js";
@@ -76,7 +76,7 @@ export async function editForm({el, id, signal}) {
 
 /** Leaving with changes not saved: a promise of whether to leave (asked), or null (nothing to lose). */
 export function leave() {
-  return shown?.dirty() ? discard(shown.name()) : null;
+  return shown?.dirty() ? ask(shown.name()) : null;
 }
 
 // ---- the parts ----------------------------------------------------------------------------------
@@ -502,12 +502,7 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
     }
     fill(problem);
     problem.classList.remove("warn");
-    if (bad) {
-      const closed = bad.control.closest("details:not([open])");
-      if (closed) closed.open = true;
-      bad.control.focus();
-      return;
-    }
+    if (bad) return focusBad(bad.control);
     const on = enable.checked;
     let body = {name: name.control.value.trim()};
     saving = true;
