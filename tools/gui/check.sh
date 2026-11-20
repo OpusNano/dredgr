@@ -31,7 +31,17 @@ cd "$(dirname "$0")/../.." || exit 1
 full=
 [ "${1:-}" = "--full" ] && { full=--full; shift; }
 log=${1:-.scratch/gui/check}
-mkdir -p "$(dirname "$log")" .scratch/gui/tmp
+mkdir -p "$(dirname "$log")" .scratch/gui/tmp .rig/gui
+# One check at a time: two would bring fixtures up under each other in the one namespace. The lock
+# is inherited by what the check starts, so whatever outlives a check cut short (SIGKILL) holds it.
+exec 9>.rig/gui/check.lock
+flock -n 9 || { echo "check: another tools/gui/check.sh, or what is left of one, runs: $(pgrep -af 'shots\.py|flows_test\.py|fixture\.py' | head -n 3 | tr '\n' ' ')"; exit 1; }
+# Cut short (a timeout, Ctrl-C): nothing of the check runs on. Each part runs in the background and
+# is waited for, so the trap fires at once; their own `timeout`s start new process groups, which a
+# signal to this one does not reach (U-26: a cut check's shots.py ran on and broke the next check).
+kill_tree() { local c; for c in $(pgrep -P "$1"); do kill_tree "$c"; done; kill -TERM "$1" 2>/dev/null; }
+trap 'for c in $(pgrep -P $$); do kill_tree "$c"; done; exit 143' TERM INT HUP
+bg() { "$@" & wait $!; }
 export TMPDIR=$PWD/.scratch/gui/tmp
 fail=0
 bad() { echo "check: $1"; fail=1; }
@@ -73,7 +83,7 @@ started=$SECONDS
     done
 
     # 4. The plan: what this check covers fully, what by the smoke pass.
-    timeout 60 python3 -I tools/gui/target_test.py || bad "tools/gui/target_test.py"
+    bg timeout 60 python3 -I tools/gui/target_test.py || bad "tools/gui/target_test.py"
     plan=.scratch/gui/plan.json
     rm -f "$plan" # no plan read: a full run
     python3 -I tools/gui/target.py plan $full --out "$plan" || bad "tools/gui/target.py plan: $(jq -c .errors "$plan" 2>/dev/null)"
@@ -85,25 +95,25 @@ started=$SECONDS
     took "scripts and the plan"
 
     # 5. Tests.
-    timeout 120 python3 -I tools/gui/serve_test.py || bad "tools/gui/serve_test.py"
-    timeout 120 python3 -I tools/gui/bridge_test.py || bad "tools/gui/bridge_test.py"
+    bg timeout 120 python3 -I tools/gui/serve_test.py || bad "tools/gui/serve_test.py"
+    bg timeout 120 python3 -I tools/gui/bridge_test.py || bad "tools/gui/bridge_test.py"
     python3 -I tools/gui/lint.py || bad "tools/gui/lint.py"
-    timeout 60 python3 -I tools/gui/lint_test.py || bad "tools/gui/lint_test.py"
+    bg timeout 60 python3 -I tools/gui/lint_test.py || bad "tools/gui/lint_test.py"
     took "the dev server's, the relay's and the lint's tests"
-    timeout 300 tools/gui/shots.sh test || bad "tools/gui/shots_test.py"
+    bg timeout 300 tools/gui/shots.sh test || bad "tools/gui/shots_test.py"
     took "shots_test"
     if [ "$flows" = all ]; then
-        timeout 600 tools/gui/shots.sh flows || bad "tools/gui/flows_test.py"
+        bg timeout 600 tools/gui/shots.sh flows || bad "tools/gui/flows_test.py"
     elif [ -n "$flows" ]; then
         # shellcheck disable=SC2086 # the names, one word each
-        timeout 600 tools/gui/shots.sh flows $flows || bad "tools/gui/flows_test.py ($flows)"
+        bg timeout 600 tools/gui/shots.sh flows $flows || bad "tools/gui/flows_test.py ($flows)"
     else
         echo "check: no flow touched"
     fi
     took "flows"
 
     # 6. The GUI's screens: the plan's full ones fully, the rest by the smoke pass.
-    timeout 1800 tools/gui/shots.sh run ${smoke:+--smoke "$smoke"} ||
+    bg timeout 1800 tools/gui/shots.sh run ${smoke:+--smoke "$smoke"} ||
         bad "tools/gui/shots.sh run (.rig/gui/shots/current/report.json)"
     took "screens"
 
