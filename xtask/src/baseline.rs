@@ -4672,15 +4672,21 @@ fn quiet_rounds() -> usize {
 /// system, then each system in turn (the first rotated per round) is asked one JSON search and,
 /// right after, one HTML search, each of an indexer not asked before in the run (no cached
 /// connection, as after any quiet spell longer than the pool's 90 s). Local overhead as in B1 and
-/// B2, with the probe (CPU, minor faults, wake-ups) around every search.
+/// B2, with the probe (CPU, minor faults, wake-ups) around every search. Each system's RssAnon at
+/// the end of each quiet spell, before its searches, goes with B1-quiet (`anon_kb`, D-322): what
+/// the trim left held.
 fn after_quiet(cs: &mut [Ctx], rounds: usize) {
     let mark = log_mark();
     let read_probe = |pid: u32| [rig::cpu_us(pid), rig::minor_faults(pid), rig::scheduled_ins(pid)];
     // Per system, per row (JSON, HTML): (token, reply, probe).
     type Sample = (String, Reply, [u64; 3]);
     let mut taken: Vec<[Vec<Sample>; 2]> = cs.iter().map(|_| [Vec::new(), Vec::new()]).collect();
+    let mut anon: Vec<Vec<u64>> = cs.iter().map(|_| Vec::new()).collect();
     for round in 0..rounds {
         std::thread::sleep(QUIET_WAIT);
+        for (c, anon) in cs.iter().zip(anon.iter_mut()) {
+            anon.push(rig::rss_anon_kb(c.sut.proc.pid()));
+        }
         for n in turns(cs.len(), round) {
             for (row, kind) in ["json", "html"].into_iter().enumerate() {
                 let c = &mut cs[n];
@@ -4698,7 +4704,7 @@ fn after_quiet(cs: &mut [Ctx], rounds: usize) {
     }
     let log = mock_log_since(mark);
     let rows = [("B1-quiet", "local overhead of the first JSON search after 110 s quiet (100 rows, 46 kB)"), ("B2-quiet", "local overhead of an HTML search right after B1-quiet's (100 rows, 168 kB)")];
-    for (c, taken) in cs.iter_mut().zip(&taken) {
+    for ((c, taken), anon) in cs.iter_mut().zip(&taken).zip(&anon) {
         for ((id, label), samples) in rows.iter().zip(taken) {
             let splits: Vec<Split> = samples.iter().map(|(t, r, _)| split(r, entry_for(&log, t))).collect();
             let overheads: Vec<f64> = splits.iter().map(|s| s.total - s.upstream).collect();
@@ -4708,6 +4714,9 @@ fn after_quiet(cs: &mut [Ctx], rounds: usize) {
                 "probe": {"cpu_us_p50": col(0), "minor_faults_p50": col(1), "scheduled_ins_p50": col(2)},
                 "minor_faults": samples.iter().map(|s| s.2[1]).collect::<Vec<_>>(),
             });
+            if *id == "B1-quiet" {
+                extra["anon_kb"] = json!(anon);
+            }
             let timings: Vec<Option<&str>> = samples.iter().map(|(_, r, _)| r.header("server-timing")).collect();
             stage_times(&mut extra, &timings, &splits, false);
             c.run.dist("B", id, label, "ms", &overheads, extra);

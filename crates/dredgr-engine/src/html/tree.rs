@@ -247,9 +247,22 @@ fn ws_prefix(s: &str) -> usize {
     s.bytes().position(|b| !matches!(b, b'\t' | b'\n' | b'\x0C' | b' ')).unwrap_or(s.len())
 }
 
+/// Every thread's tree builder per-node table from its last parse, for reuse
+/// (`super::release_spares`).
+static INFO_SPARES: super::spare::Spares<Vec<Info>> = super::spare::Spares::new();
+
 thread_local! {
-    /// The tree builder's per-node table from the last parse on this thread, for reuse.
-    static INFO_SPARE: std::cell::Cell<Option<Vec<Info>>> = const { std::cell::Cell::new(None) };
+    static INFO_SPARE: super::spare::Slot<Vec<Info>> = INFO_SPARES.register();
+}
+
+/// Frees every thread's kept per-node table.
+pub(super) fn release_spares() {
+    INFO_SPARES.release();
+}
+
+/// Bytes every thread's kept per-node table holds.
+pub(super) fn spare_bytes() -> usize {
+    INFO_SPARES.sum(|i| i.capacity() * std::mem::size_of::<Info>())
 }
 
 /// Parse a whole document.
@@ -264,7 +277,7 @@ pub(crate) fn parse(text: &str, scripting: bool) -> Document {
 impl Builder {
     fn new(scripting: bool, input_len: usize) -> Builder {
         let doc = Document::with_capacity(input_len);
-        let mut info = INFO_SPARE.with(|s| s.take()).unwrap_or_default();
+        let mut info = super::spare::take(&INFO_SPARE).unwrap_or_default();
         info.reserve(doc.nodes.capacity());
         info.push(Info::default());
         Builder {
@@ -296,7 +309,7 @@ impl Builder {
         doc.index();
         let mut info = std::mem::take(&mut self.info);
         info.clear();
-        INFO_SPARE.with(|s| s.set(Some(info)));
+        super::spare::keep(&INFO_SPARE, info);
         doc
     }
 

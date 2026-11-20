@@ -174,7 +174,8 @@ cargo xtask ab A B [b|b3|b6|b7|b8|d1|h1|quiet]  # two dredgr binaries at once, e
                              # `b`: G1 and B rows, 90 s; `d1`: G1 and D1 alone, AB_BURSTS bursts each,
                              # default 40, ~2.5 min, D-198; `quiet`: B1-quiet and B2-quiet, the searches
                              # after 110 s quiet (the trim's cost), AB_ROUNDS rounds, default 10, ~19 min,
-                             # D-211); one log section each, printed side by side
+                             # D-211; B1-quiet's `anon_kb`: RssAnon after each quiet spell, D-322);
+                             # one log section each, printed side by side
                              # (about 8.5 min in full; a section's header names the tree's commit, its
                              # note the binary: copy an old commit's build to a name with its sha;
                              # a build older than D7's worker line: D7 not checked, D-197)
