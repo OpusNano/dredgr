@@ -9,7 +9,11 @@
 # with call chains (`--call-graph fp --user-callchains`, allowed at perf_event_paranoid 2; needs a
 # frame-pointer build: RUSTFLAGS="-C force-frame-pointers=yes -C llvm-args=-align-loops=64"
 # CARGO_TARGET_DIR=target/fp cargo build --release -p dredgr-server --bin dredgr).
-# STRACE=1: `strace -f -c` instead. Runs in $FAN_DIR (default .scratch/fan in the repo, D-200).
+# REC_WINDOW=1 with REC: record only the timed bursts (`perf record -p` after the warm-up; the
+# process's start and warm-up left out, MB-2f2b). STRACE=1: `strace -f -c` instead.
+# FAN_OLD_CONFIG=1 for builds before `definitions_url` (00c49bf). t0 and t1 in the output: the
+# timed window (unix seconds; tools/allocsites.py takes them). Runs in $FAN_DIR (default
+# .scratch/fan in the repo, D-200).
 import json, os, sys, subprocess, time, threading, urllib.request, signal, shutil, random, string
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 bin_, bursts = sys.argv[1], int(sys.argv[2])
@@ -22,6 +26,7 @@ net = {"json": 1, "html": 2}
 cfg = {"api_key": "benchkey0123456789abcdef", "data_dir": f"{run}/data", "deadline_s": 35, "listen": "127.0.0.1:9697", "definitions_url": "",
        "indexers": [{"id": n + 1, "name": f"{k}{i}", "definition": f"{root}/rig/defs/dredgrbench{k}.yml",
                      "base_url": f"http://127.0.{net[k]}.{i}:18100/site/{k}{i}/"} for n, (k, i) in enumerate(ixs)]}
+if os.environ.get("FAN_OLD_CONFIG"): del cfg["definitions_url"]  # builds before the catalogue (00c49bf)
 json.dump(cfg, open(f"{run}/dredgr.json", "w"))
 def req(method, url, body=None, timeout=100):
     r = urllib.request.Request(url, data=body.encode() if body else None, method=method)
@@ -34,7 +39,8 @@ for k, i in ixs:
     req("PUT", f"{mock}/__mock/sites/{k}{i}", json.dumps({"kind": k, "total": 100, "latency_ms": 200, "jitter_ms": 0, "fault": "none"}))
 rec_ev = {"instructions": ("instructions:u", "100003"), "cycles": ("cycles:u", "50021")}.get(os.environ.get("REC", ""), ("instructions:u", "100003"))
 cg = ["--call-graph", "fp", "--user-callchains"] if os.environ.get("FAN_CALLGRAPH") else []
-pre = ["perf", "record", "-q", *cg, "-e", rec_ev[0], "-c", rec_ev[1], "-o", f"{run}/perf.data", "--"] if os.environ.get("REC") else ["strace", "-f", "-c", "-o", f"{run}/strace.txt", "--"] if os.environ.get("STRACE") else []
+window = bool(os.environ.get("REC")) and bool(os.environ.get("REC_WINDOW"))
+pre = ["perf", "record", "-q", *cg, "-e", rec_ev[0], "-c", rec_ev[1], "-o", f"{run}/perf.data", "--"] if os.environ.get("REC") and not window else ["strace", "-f", "-c", "-o", f"{run}/strace.txt", "--"] if os.environ.get("STRACE") else []
 dp = subprocess.Popen(pre + [bin_, "--config", f"{run}/dredgr.json"], stdout=open(f"{run}/dredgr.log", "w"), stderr=subprocess.STDOUT)
 for _ in range(300):
     try: req("GET", "http://127.0.0.1:9697/ping", timeout=1); break
@@ -66,12 +72,14 @@ def burst():
     return lat
 for w in range(3): burst(); time.sleep(2.1)
 perf = subprocess.Popen(["perf", "stat", "-x,", "-e", os.environ.get("EVENTS", "instructions:u,cycles:u"), "-p", str(d.pid), "-o", f"{run}/perf.txt"])
+wrec = subprocess.Popen(["perf", "record", "-q", *cg, "-e", rec_ev[0], "-c", rec_ev[1], "-p", str(d.pid), "-o", f"{run}/perf.data"]) if window else None
 time.sleep(0.5)
-c0 = cpu(d.pid); s0 = sched(d.pid); lats = []
+c0 = cpu(d.pid); s0 = sched(d.pid); lats = []; t0 = time.time()
 for b in range(bursts):
     t = time.monotonic(); lats += burst(); time.sleep(max(0, 2.1 - (time.monotonic() - t)))
-c1 = cpu(d.pid); s1 = sched(d.pid)
+c1 = cpu(d.pid); s1 = sched(d.pid); t1 = time.time()
 perf.send_signal(signal.SIGINT); perf.wait()
+if wrec: wrec.send_signal(signal.SIGINT); wrec.wait()
 os.kill(d.pid, signal.SIGTERM); dp.wait(); mp.terminate(); mp.wait()
 p = {l.split(",")[2]: float(l.split(",")[0]) for l in open(f"{run}/perf.txt") if l.count(",") > 3 and l[0].isdigit()}
 lats.sort(); n = len(lats)
@@ -84,4 +92,4 @@ s = bursts * 50
 print(json.dumps({"ev": {k: round(v / (bursts * 50)) for k, v in p.items()}, "bin": bin_, "searches": s, "cpu_us_per_search": (c1 - c0) * 10000 / s,
    "instr_u_per_search": p.get("instructions:u", 0) / s, "cycles_u_per_search": p.get("cycles:u", 0) / s,
    "instr_k_per_search": p.get("instructions:k", 0) / s, "task_clock_us_per_search": p.get("task-clock", 0) * 1000 / s,
-   "sched": sched_per, "p50": lats[n // 2], "p99": lats[int(n * .99)]}))
+   "sched": sched_per, "p50": lats[n // 2], "p99": lats[int(n * .99)], "t0": round(t0, 3), "t1": round(t1, 3)}))
