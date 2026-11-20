@@ -8,7 +8,7 @@
 
 import {api} from "../api.js";
 import {h, icon, fill, pending} from "../dom.js";
-import {field, say, input, optional, secretInput, tagPicker, discard} from "../form.js";
+import {field, say, input, optional, secretInput, tagPicker, discard, checkAsLeft} from "../form.js";
 import {same} from "../input.js";
 import {categoryName, categories} from "../categories.js";
 import {toast} from "../toast.js";
@@ -214,30 +214,7 @@ function form(el, signal, apps, tags, a, kind) {
     if (shown === mine) shown = null;
   });
 
-  // Checked when left (not for Save, Cancel or the way back: Save checks all), and as corrected.
-  let pressing = null;
-  const later = [];
-  el.querySelector(".add-form").addEventListener("pointerdown", e => {
-    pressing = e.target.closest(".form-actions, .back-link") ? "leave" : "other";
-    // A press to leave is over once released (a field left next is checked); another's checks wait
-    // until its click has landed.
-    addEventListener("pointerup", () => {
-      if (pressing === "leave") pressing = null;
-      setTimeout(() => {
-        pressing = null;
-        for (const g of later.splice(0)) g();
-      }, 0);
-    }, {once: true});
-  });
-  for (const [fld, why] of checks) {
-    fld.control.addEventListener("blur", e => {
-      if (pressing === "leave" || e.relatedTarget?.closest?.(".form-actions, .back-link") || !fld.control.value.trim()) return;
-      const run = () => { if (fld.control.isConnected) say(fld, why()); };
-      if (pressing) later.push(run);
-      else run();
-    });
-    fld.control.addEventListener("input", () => { if (fld.control.getAttribute("aria-invalid") === "true") say(fld, why()); });
-  }
+  checkAsLeft(el.querySelector(".add-form"), checks);
   f.addEventListener("change", e => { if (e.target.closest("#app-cats, #app-anime") && cats.fld.control.getAttribute("aria-invalid") === "true") say(cats.fld, catsCheck()); });
 
   const body = () => {

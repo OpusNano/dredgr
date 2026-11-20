@@ -41,7 +41,7 @@ G0f, U-7), in the `gui` namespace's Chromium against the `imported` scenario thr
   a preset that needs a key refuses Save without one, nothing sent; "Choose another" goes back to
   the picker as it was; the palette offers "Add indexer…" from another screen.
 - The captcha (G4e, U-21): see test_captcha. Apps (G5a, U-22): test_apps; the app form (G5b,
-  U-23): test_app_form.
+  U-23): test_app_form; sync profiles (G5c, U-24): test_sync_profiles.
 - Add from a definition (G4b, U-18): the picker leads to a definition's form; its text shows
   without markup, its links offered with "Another address…" (a bad one said, nothing sent); only
   the settings changed from the definition's defaults are sent, a refused test then forceSave
@@ -1643,6 +1643,96 @@ class Flows(unittest.TestCase):
         self.assertIn("Add app", self.active_option(p))
         p.keyboard.press("Enter")
         p.wait_for_selector(READY + " .kind-list")
+        self.assertEqual(self.errors, [])
+
+    def test_sync_profiles(self):
+        """G5c, on `apps`: the profiles under the apps; an indexer's detail links its profile, whose
+        dialog names the indexers holding it; a bad value refused in place with nothing sent, the
+        exact PUT, nothing sent unchanged; a taken name on its field (dredgr's 409), Enter saves a new
+        one; delete not offered while indexers hold it (said why), asked first otherwise; the default has no
+        Delete; Escape closes, the focus back on the row; a missing id said."""
+        fixture("up", "apps")
+        self.addCleanup(fixture, "up", "imported")
+        p = self.page()
+        sent = []
+        p.on("request", lambda r: sent.append((r.method, r.url, r.post_data)) if "/syncprofiles" in r.url and r.method != "GET" else None)
+        p.goto(self.base + "#/indexers/4")
+        p.wait_for_selector("#ix-detail-title:text-is('0DayFiles')")
+        p.click("#ix-detail a[href='#/apps/profiles/2']")
+        p.wait_for_selector("dialog[open] #profile-held a")
+        self.assertTrue(p.url.endswith("#/apps/profiles/2"))
+        self.assertEqual(p.text_content("#profile-title"), "Edit sync profile")
+        self.assertEqual(p.text_content("#profile-held"), "Held by 0DayFiles. To delete it, give them another sync profile first.")
+        self.assertEqual(p.locator("#profile-delete").count(), 0)  # held: not offered
+        self.assertEqual(p.locator("tr[data-profile]").all_text_contents()[0], "StandardDefaultAll19")
+
+        # A bad value: said in place, nothing sent; then the exact PUT.
+        p.fill("#profile-seeders", "x")
+        p.click("dialog[open] button[value=save]")
+        self.assertIn("whole number", p.text_content("#profile-seeders-error"))
+        self.assertEqual(sent, [])
+        p.fill("#profile-seeders", "5")
+        self.assertEqual(p.text_content("#profile-seeders-error"), "")
+        p.check("#profile-enableRss")
+        p.uncheck("#profile-enableInteractiveSearch")
+        p.click("dialog[open] button[value=save]")
+        p.wait_for_selector("dialog[open]", state="detached")
+        p.wait_for_url("**/#/apps")
+        self.assertEqual(sent[-1][0], "PUT")
+        self.assertEqual(json.loads(sent[-1][2]), {"name": "Interactive", "minimumSeeders": 5, "enableRss": True,
+                                                   "enableAutomaticSearch": False, "enableInteractiveSearch": False})
+        self.assertIn("Saved Interactive.", p.locator(".toast").last.text_content())
+        p.wait_for_selector("tr[data-profile='2'] .c-searches:text-is('RSS')")
+        self.assertEqual(p.text_content("tr[data-profile='2'] .c-seeders"), "5")
+        self.assertEqual(p.evaluate("document.activeElement.textContent"), "Interactive")
+
+        # Unchanged: nothing sent. Escape closes too.
+        p.click("tr[data-profile='2'] .row-link")
+        p.wait_for_selector("dialog[open] #profile-name")
+        n = len(sent)
+        p.click("dialog[open] button[value=save]")
+        p.wait_for_selector("dialog[open]", state="detached")
+        self.assertEqual(len(sent), n)
+        p.click("tr[data-profile='1'] .row-link")
+        p.wait_for_selector("dialog[open] #profile-name")
+        self.assertEqual(p.locator("#profile-delete").count(), 0)  # the default is never deleted
+        p.keyboard.press("Escape")
+        p.wait_for_selector("dialog[open]", state="detached")
+        p.wait_for_url("**/#/apps")
+        self.assertEqual(p.evaluate("document.activeElement.textContent"), "Standard")
+
+        # A new one: a taken name on its field, then Enter saves.
+        p.click("a[href='#/apps/profiles/new']")
+        p.wait_for_selector("dialog[open] #profile-name")
+        self.assertEqual(p.text_content("#profile-title"), "Add sync profile")
+        p.fill("#profile-name", "standard")
+        p.press("#profile-name", "Enter")
+        p.wait_for_selector("#profile-name[aria-invalid=true]")
+        self.assertIn("name", p.text_content("#profile-name-error").lower())
+        p.fill("#profile-name", "Spare")
+        p.press("#profile-name", "Enter")
+        p.wait_for_selector("dialog[open]", state="detached")
+        self.assertEqual(json.loads(sent[-1][2]), {"name": "Spare", "minimumSeeders": 1, "enableRss": True,
+                                                   "enableAutomaticSearch": True, "enableInteractiveSearch": True})
+        new = next(x["id"] for x in dredgr("GET", "syncprofiles")[1] if x["name"] == "Spare")
+        p.wait_for_selector(f"tr[data-profile='{new}']")
+        self.assertEqual(p.evaluate("document.activeElement.textContent"), "Spare")
+
+        # Delete (not offered while indexers hold it, above): asked first, kept, then done.
+        p.click(f"tr[data-profile='{new}'] .row-link")
+        p.click("#profile-delete")
+        self.assertIn("Delete Spare?", p.text_content(".profile-ask"))
+        p.click(".profile-ask button:text-is('Keep it')")
+        self.assertEqual(p.evaluate("document.activeElement.id"), "profile-delete")
+        self.assertEqual(dredgr("GET", f"syncprofiles/{new}")[0], 200)
+        p.click("#profile-delete")
+        p.click("#profile-delete-yes")
+        p.wait_for_selector(f"tr[data-profile='{new}']", state="detached")
+        self.assertEqual(dredgr("GET", f"syncprofiles/{new}")[0], 404)
+        self.assertIn("Deleted Spare.", p.locator(".toast").last.text_content())
+
+        p.goto(self.base + "#/apps/profiles/99")
+        p.wait_for_selector("dialog[open] #profile-title:text-is('Sync profile not found')")
         self.assertEqual(self.errors, [])
 
 if __name__ == "__main__":

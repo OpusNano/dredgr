@@ -929,7 +929,8 @@ function facts(r) {
     fact("Verified", verified(ix)),
     fact("Site", path(ix.baseUrl)),
     fact("Tags", r.tagLabels.length ? h("span", {class: "tags"}, r.tagLabels.map(t => h("span", {class: "tag"}, t))) : none("None")),
-    fact("Sync profile", data.profiles.get(ix.syncProfileId) ?? `#${ix.syncProfileId}`),
+    fact("Sync profile", has("GET /apps") ? h("a", {href: `#/apps/profiles/${ix.syncProfileId}`}, data.profiles.get(ix.syncProfileId) ?? `#${ix.syncProfileId}`)
+      : data.profiles.get(ix.syncProfileId) ?? `#${ix.syncProfileId}`),
     fact("Limits", limits.length ? `${limits.join(", ")} per ${ix.limitsUnit}` : none("None")),
     fact("Timeout", ix.requestTimeoutSeconds == null ? none("Automatic") : `${count(ix.requestTimeoutSeconds)} s`),
     ix.supportsRedirect ? fact("Downloads", ix.redirect ? "Straight from the site" : "Through dredgr") : null,

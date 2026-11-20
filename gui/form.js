@@ -57,6 +57,40 @@ export function wholeProblem(text, min, max) {
 /** The whole number `text` holds (wholeProblem said it is one), or null when empty. */
 export const whole = text => (text.trim() ? Number(text.trim()) : null);
 
+/**
+ * Checks each field of `checks` ([field, why]) when left, and again as it is corrected once it
+ * showed a problem (G4a; shared since G5c). Left by a press on something else in `box`, its message
+ * waits until that press's click has landed (a message appearing between press and release moves
+ * what is below from under the pointer); left for Save, Cancel or the way back, none (Save checks
+ * all), that press over at its release. Safari does not focus a button it clicks: the press says it.
+ * `onPress` runs at each press in `box`.
+ */
+export function checkAsLeft(box, checks, onPress) {
+  let pressing = null; // "leave" (Save, Cancel, back) or "other"
+  const later = [];
+  box.addEventListener("pointerdown", e => {
+    onPress?.();
+    pressing = e.target.closest(".form-actions, .back-link") ? "leave" : "other";
+    addEventListener("pointerup", () => {
+      if (pressing === "leave") pressing = null;
+      setTimeout(() => {
+        pressing = null;
+        for (const g of later.splice(0)) g();
+      }, 0);
+    }, {once: true});
+  });
+  for (const [fld, why] of checks) {
+    const c = fld.control;
+    c.addEventListener("blur", e => {
+      if (pressing === "leave" || e.relatedTarget?.closest?.(".form-actions, .back-link") || !c.value.trim()) return;
+      const run = () => { if (c.isConnected) say(fld, why()); };
+      if (pressing) later.push(run);
+      else run();
+    });
+    c.addEventListener(c.tagName === "SELECT" ? "change" : "input", () => { if (c.getAttribute("aria-invalid") === "true") say(fld, why()); });
+  }
+}
+
 const LABEL = /^[a-z0-9-]+$/;
 
 /**

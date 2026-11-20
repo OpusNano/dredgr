@@ -17,7 +17,7 @@ import {api} from "../api.js";
 import {h, icon, fill, count, pending} from "../dom.js";
 import {has} from "../openapi.js";
 import {LEVELS, levelTitle} from "../levels.js";
-import {field, say, input, optional, secretInput, discard} from "../form.js";
+import {field, say, input, optional, secretInput, discard, checkAsLeft} from "../form.js";
 import {inputOf, same} from "../input.js";
 import {options} from "./options.js";
 import {GENERIC, PRIVACY, collate, langName, readPresets, readDefinition, nav} from "./add.js";
@@ -479,32 +479,8 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
     if (shown === mine) shown = null;
   });
 
-  // A field is checked when left, and again as it is corrected once it showed a problem. Left by a
-  // press on something else in the form, its message waits until that press's click has landed (a
-  // message appearing between press and release moves what is below from under the pointer); left
-  // for Save or Cancel, none (Save checks everything itself). Safari does not focus a button it
-  // clicks: the press itself says it.
-  let pressing = null; // what the pointer is pressing in the form: "leave" (Save, Cancel, back), "other"
-  const later = [];
   for (const type of ["input", "change", "submit"]) f.addEventListener(type, ready, {once: true});
-  el.querySelector(".add-form").addEventListener("pointerdown", e => {
-    ready();
-    pressing = e.target.closest(".form-actions, .back-link") ? "leave" : "other";
-    addEventListener("pointerup", () => setTimeout(() => {
-      pressing = null;
-      for (const f of later.splice(0)) f();
-    }, 0), {once: true});
-  });
-  for (const [fld, check] of checks) {
-    const event = fld.control.tagName === "SELECT" ? "change" : "input";
-    fld.control.addEventListener("blur", e => {
-      if (pressing === "leave" || e.relatedTarget?.closest?.(".form-actions, .back-link") || !fld.control.value.trim()) return;
-      const run = () => { if (fld.control.isConnected) say(fld, check()); };
-      if (pressing) later.push(run);
-      else run();
-    });
-    fld.control.addEventListener(event, () => { if (fld.control.getAttribute("aria-invalid") === "true") say(fld, check()); });
-  }
+  checkAsLeft(el.querySelector(".add-form"), checks, ready);
 
   // Done: the indexer's detail, with a note (left meanwhile: the note leads there).
   const finish = (saved, words, quiet = false) => {

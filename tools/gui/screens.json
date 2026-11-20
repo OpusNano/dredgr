@@ -1180,6 +1180,58 @@
    "ready": "#content[data-state=ready] .state"
   },
   {
+   "name": "apps-profile",
+   "path": "#/apps/profiles/2",
+   "scenario": "apps",
+   "ready": "#content[data-state=ready] .apps-table",
+   "steps": [
+    {
+     "wait": "dialog[open] #profile-held a"
+    }
+   ],
+   "interact": [
+    {
+     "click": "#profile-enableRss"
+    },
+    {
+     "press": "Escape"
+    }
+   ]
+  },
+  {
+   "name": "apps-profile-new",
+   "path": "#/apps/profiles/new",
+   "scenario": "apps",
+   "ready": "#content[data-state=ready] .apps-table",
+   "steps": [
+    {
+     "wait": "dialog[open] #profile-name"
+    }
+   ]
+  },
+  {
+   "name": "apps-profile-held",
+   "path": "#/apps/profiles/3",
+   "scenario": "apps",
+   "ready": "#content[data-state=ready] .apps-table",
+   "steps": [
+    {
+     "wait": "dialog[open] #profile-held a"
+    }
+   ]
+  },
+  {
+   "name": "apps-profile-missing",
+   "path": "#/apps/profiles/99",
+   "scenario": "apps",
+   "ready": "#content[data-state=ready] .apps-table",
+   "steps": [
+    {
+     "wait": "dialog[open] #profile-title"
+    }
+   ]
+  },
+  {
    "name": "apps-tested",
    "path": "#/apps",
    "scenario": "apps",

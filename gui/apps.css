@@ -39,3 +39,17 @@ col.c-sync { width: 11rem; }
 .kind-choice .used { margin: 0; color: var(--fg-muted); }
 .kind-choice .icon { flex: none; color: var(--fg-muted); }
 .cat-group .multi-options { margin-top: var(--s1); }
+
+/* Sync profiles (G5c): a section under the apps; a profile's dialog. */
+.profiles { display: grid; gap: var(--s3); margin-top: var(--s6); }
+.profiles .toolbar h2 { flex: 1; }
+.profiles .used { margin: 0 0 0 var(--s2); color: var(--fg-muted); }
+col.c-searches { width: 40%; }
+col.c-seeders { width: 11rem; }
+col.c-held { width: 7rem; }
+.profiles-table :is(.c-seeders, .c-held) { text-align: end; }
+@container ixlist (max-width: 46rem) { .profiles-table .c-seeders { display: none; } }
+.profile-dialog { width: min(32rem, calc(100vw - 2 * var(--s4))); }
+.profile-dialog .dialog-actions #profile-delete { margin-right: auto; }
+.profile-ask { align-items: center; }
+.profile-ask p { flex: 1; min-width: 0; overflow-wrap: anywhere; }

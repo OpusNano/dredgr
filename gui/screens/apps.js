@@ -7,6 +7,7 @@
 // in a box of fixed height (a sync waits for the app's tests: a box appearing then would move what
 // is below). Read again every 30 s while visible. Styles in apps.css, loaded with this.
 // #/apps/add[/{kind}] and #/apps/edit/{id} are the app form (app-form.js, G5b), loaded with them.
+// Under the list the sync profiles (G5c); #/apps/profiles/{id|new} opens one's dialog (profiles.js).
 
 import {api} from "../api.js";
 import {h, icon, fill, when, clock, count, plural, pending, path} from "../dom.js";
@@ -57,10 +58,10 @@ function statusOf(a, now = Date.now()) {
   return st.lastSync || st.lastFailure || tests.get(a.id)?.ok ? "ok" : "unchecked";
 }
 
-function prepare(apps, tags) {
+function prepare(apps, tags, profiles) {
   const labels = new Map(tags.map(t => [t.id, t.label]));
   const sorted = apps.toSorted((a, b) => collate(a.name, b.name) || a.id - b.id);
-  return {apps: sorted, byId: new Map(sorted.map(a => [a.id, a])), labels, at: Date.now()};
+  return {apps: sorted, byId: new Map(sorted.map(a => [a.id, a])), labels, profiles: profiles?.toSorted((a, b) => a.id - b.id), at: Date.now()};
 }
 
 function put(a) {
@@ -75,11 +76,13 @@ function drop(id) {
   data.byId.delete(id);
 }
 
-const load = signal => Promise.all([api("apps", {signal}), has("GET /tags") ? api("tags", {signal}) : []]);
+const load = signal => Promise.all([api("apps", {signal}), has("GET /tags") ? api("tags", {signal}) : [],
+  has("GET /syncprofiles") ? api("syncprofiles", {signal}) : null]);
 const tagsOf = a => a.tags.map(t => data.labels.get(t) ?? `#${t}`);
 const href = id => `#/apps${id === null ? "" : `/${id}`}`;
 
 function parse(params) {
+  if (params[0] === "profiles") return {id: null, profile: params[1] === "new" ? "new" : Number(params[1])};
   if (params[0] === undefined) return {id: null};
   const id = Number(params[0]);
   return {id: Number.isInteger(id) && id >= 0 ? id : NaN};
@@ -96,8 +99,8 @@ export async function render({el, params, signal}) {
     return m.render({el, params, signal});
   }
   want = parse(params);
-  const [[apps, tags]] = await pending(el, Promise.all([load(signal), styled()]), skeleton);
-  data = prepare(apps, tags);
+  const [[apps, tags, profiles]] = await pending(el, Promise.all([load(signal), styled()]), skeleton);
+  data = prepare(apps, tags, profiles);
   build(el, signal);
   poll(signal);
   draw();
@@ -117,9 +120,9 @@ function poll(signal) {
     clearTimeout(timer);
     if (document.visibilityState === "visible" && !all) {
       try {
-        const [apps, tags] = await load(signal);
+        const [apps, tags, profiles] = await load(signal);
         if (signal.aborted || !ui) return;
-        data = prepare(apps.map(a => busy.has(a.id) && data.byId.get(a.id) || a), tags);
+        data = prepare(apps.map(a => busy.has(a.id) && data.byId.get(a.id) || a), tags, profiles);
         draw();
       } catch (e) {
         if (e.name === "AbortError") return;
@@ -166,10 +169,10 @@ function build(el, signal) {
       h("div", {class: "toolbar"},
         h("p", {class: "muted apps-lead"}, "dredgr writes its indexers into these apps and keeps them in step."),
         testAll, add()),
-      tbl, none),
+      tbl, none, data.profiles ? profileBox() : null),
     detail);
   el.replaceChildren(root);
-  ui = {root, tbody, tbl, none, detail, testAll, add, toolbar: root.querySelector(".toolbar"), panel: null};
+  ui = {root, tbody, tbl, none, detail, testAll, add, toolbar: root.querySelector(".toolbar"), panel: null, profiles: root.querySelector("#profiles")};
 
   // A row's whole width opens its detail (the name is the link).
   tbody.addEventListener("click", e => {
@@ -200,6 +203,12 @@ function draw(closed) {
   if (keep) tbody.querySelector(`tr[data-id="${keep}"] .row-link`)?.focus({preventScroll: true});
   const empty = data.apps.length === 0;
   tbl.hidden = toolbar.hidden = empty;
+  if (ui.profiles) {
+    ui.profiles.hidden = empty;
+    fill(ui.profiles.querySelector("tbody"), data.profiles.map(profileRow));
+    if (back !== null) ui.profiles.querySelector(`tr[data-profile="${back}"] .row-link`)?.focus();
+    back = null;
+  }
   none.hidden = !empty;
   if (empty) {
     fill(none, h("h2", null, "No apps yet"),
@@ -211,6 +220,52 @@ function draw(closed) {
     testAll.setAttribute("aria-disabled", String(all));
   }
   drawDetail(closed);
+  if (want.profile !== undefined) openProfile();
+}
+
+// ---- the sync profiles (G5c): a table under the apps; a profile's dialog in profiles.js ----------
+
+export const SEARCHES = [["enableRss", "RSS"], ["enableAutomaticSearch", "Automatic search"], ["enableInteractiveSearch", "Interactive search"]];
+const PCOLS = [["Name", "c-name"], ["Searches", "c-searches"], ["Minimum seeders", "c-seeders"], ["Indexers", "c-held"]];
+
+function profileBox() {
+  return h("section", {class: "profiles", id: "profiles", "aria-labelledby": "profiles-title"},
+    h("div", {class: "toolbar"}, h("h2", {id: "profiles-title"}, "Sync profiles"),
+      has("POST /syncprofiles") ? h("a", {class: "btn", href: "#/apps/profiles/new"}, icon("plus"), h("span", null, "Add profile")) : null),
+    h("p", {class: "muted"}, "Each indexer has one: which of the apps' searches it serves, and its minimum seeders. New indexers get the default."),
+    h("table", {class: "table profiles-table"},
+      h("colgroup", null, PCOLS.map(c => h("col", {class: c[1]}))),
+      h("thead", null, h("tr", null, PCOLS.map(([label, cls]) => h("th", {scope: "col", class: cls}, label)))),
+      h("tbody")));
+}
+
+function profileRow(p) {
+  const on = SEARCHES.filter(([k]) => p[k]).map(s => s[1].replace(" search", ""));
+  return h("tr", {"data-profile": String(p.id)},
+    h("td", {class: "c-name"}, h("a", {class: "row-link", dir: "auto", href: `#/apps/profiles/${p.id}`, title: p.name}, p.name),
+      p.id === 1 ? h("span", {class: "tag used"}, "Default") : null),
+    h("td", {class: "c-searches"}, on.length > 2 ? "All" : on.length ? on.join(", ") : none("None")),
+    h("td", {class: "c-seeders"}, count(p.minimumSeeders)),
+    h("td", {class: "c-held"}, count(p.indexerIds.length)));
+}
+
+let dialogOpen = false;
+let back = null; // the profile whose row takes the focus once its dialog is closed
+async function openProfile() {
+  if (dialogOpen) return;
+  dialogOpen = true;
+  const m = await import("./profiles.js");
+  const id = want.profile;
+  m.profileDialog({p: id === "new" ? null : data.profiles?.find(x => x.id === id), id, names: async () => {
+    if (!names && has("GET /indexers")) names = new Map((await api("indexers")).map(ix => [ix.id, ix.name]));
+    return names;
+  }, done: async (changed, saved) => {
+    dialogOpen = false;
+    if (changed) try { data.profiles = (await api("syncprofiles")).toSorted((a, b) => a.id - b.id); } catch (e) { /* the next read */ }
+    back = saved;
+    if (location.hash.startsWith("#/apps/profiles")) location.hash = "#/apps";
+    else redraw();
+  }});
 }
 
 function span(ms) {
@@ -520,8 +575,8 @@ async function runAll() {
   }
   for (const id of ids) busy.delete(id);
   try {
-    const [apps, tags] = await load();
-    data = prepare(apps.map(a => busy.has(a.id) && data.byId.get(a.id) || a), tags);
+    const [apps, tags, profiles] = await load();
+    data = prepare(apps.map(a => busy.has(a.id) && data.byId.get(a.id) || a), tags, profiles);
   } catch (e) { /* the shell says when dredgr does not answer */ }
   all = false;
   redraw();
@@ -605,6 +660,7 @@ export function commands() {
   if (a) out.push({label: "Close the details", icon: "close", group: "View", run: () => { location.hash = href(null); }});
   if (ui.testAll && data.apps.length && !all) out.push({label: "Test every app", icon: "test", keywords: "apps check all", run: () => runAll()});
   if (has("POST /apps")) out.push({label: "Add app…", icon: "plus", keywords: "new create sonarr radarr lidarr whisparr", run: () => { location.hash = "#/apps/add"; }});
+  if (data.profiles && has("POST /syncprofiles")) out.push({label: "Add sync profile…", icon: "plus", keywords: "new rss search seeders", run: () => { location.hash = "#/apps/profiles/new"; }});
   return out;
 }
 
