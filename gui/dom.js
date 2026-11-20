@@ -68,6 +68,7 @@ const ICONS = {
   upload: ["M12 15.5V4", "M7 9l5-5 5 5", "M4 15v4.5h16V15"],
   plus: ["M12 5v14", "M5 12h14"],
   edit: ["M4 20h4L19 9l-4-4L4 16z", "M13.5 6.5l4 4"],
+  apps: ["M4 4h6.5v6.5H4z", "M13.5 4H20v6.5h-6.5z", "M4 13.5h6.5V20H4z", "M13.5 13.5H20V20h-6.5z"],
 };
 
 // Each icon built once, then cloned: a list redraw makes two per row (U-11).

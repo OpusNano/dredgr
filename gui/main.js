@@ -20,6 +20,7 @@ import * as openapi from "./openapi.js";
 // The screens, in navigation order; each hidden when dredgr lacks its operation (openapi.js).
 const SCREENS = [
   {route: "indexers", label: "Indexers", icon: "list", op: "GET /indexers", load: () => import("./screens/indexers.js")},
+  {route: "apps", label: "Apps", icon: "apps", op: "GET /apps", load: () => import("./screens/apps.js")},
   {route: "system", label: "System", icon: "server", op: "GET /system/status", load: () => import("./screens/system.js")},
   // Not in the navigation: reached from the Indexers empty state and the palette (G3a, U-13).
   {route: "import", label: "Import from Prowlarr", icon: "upload", op: "POST /import", nav: false, parent: "indexers",
@@ -215,6 +216,7 @@ function offer() {
   if (openapi.has("GET /indexers")) {
     finds.push({name: "Indexers", load: signal => import("./screens/indexers.js").then(m => m.findable(signal))});
   }
+  if (openapi.has("GET /apps")) finds.push({name: "Apps", load: signal => import("./screens/apps.js").then(m => m.findable(signal))});
   return {groups, finds};
 }
 

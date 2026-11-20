@@ -13,7 +13,7 @@ try {
 // import (levels.js, form.js and the rest: found by them only after they arrive, a round trip later).
 {
   const route = location.hash.replace(/^#\/?/, "").split(/[/?]/)[0];
-  const mod = {"": "indexers", indexers: "indexers", import: "import", add: "add", edit: "edit", system: "system"}[route];
+  const mod = {"": "indexers", indexers: "indexers", import: "import", add: "add", edit: "edit", apps: "apps", system: "system"}[route];
   const files = mod ? [`screens/${mod}.js`] : [];
   // Add's picker (#/add alone) and its forms (#/add/{kind}...) are modules of their own (U-20); the
   // edit screen is the forms' too. A form imports the shared form parts and the options (G4c, U-19).
@@ -24,10 +24,12 @@ try {
   if (mod === "indexers" || mod === "add" || mod === "edit") files.push("levels.js");
   if (mod === "indexers") files.push("input.js");
   // The notes: Indexers and Import show them from the start; a form reads them once used (U-20).
-  if (mod === "indexers" || mod === "import") files.push("toast.js");
+  if (mod === "indexers" || mod === "import" || mod === "apps") files.push("toast.js");
+  if (mod === "apps") files.push("categories.js", "apps.css");
   for (const f of files) {
     const l = document.createElement("link");
-    l.rel = "modulepreload";
+    l.rel = f.endsWith(".css") ? "preload" : "modulepreload";
+    if (f.endsWith(".css")) l.as = "style";
     l.href = f;
     document.head.append(l);
   }

@@ -16,6 +16,9 @@ Scenarios (each starts from an empty data folder):
 - stress: 500 indexers (Torznab and Newznab on the mock; long, CJK, RTL and mixed-direction names;
   some switched off, priorities and tags spread, ten on a failing site), about 10k history rows
   from searches through `GET /search` as Sonarr, Radarr and a caller without a user agent.
+- apps: `imported`, and a real Sonarr (vendor/sonarr, rig/pins.env's version) in the namespace on
+  8989: the backup's Sonarr app pointed at it with its key, tested and synced (its entries made);
+  Radarr tested while nothing listens at its address (failing); Lidarr's sync level off.
 - failing: healthy feeds of different delays (quick, steady, slow), sites in back-off (500, 429
   with Retry-After, a hang cut by the request timeout, garbage), a captcha waiting
   (rig/defs/dredgrbenchcaptcha.yml: the answer is ACC7Q), an indexer behind a proxy that refuses
@@ -49,9 +52,12 @@ RUN = STATE / f"run{'' if NS == 'gui' else '-' + NS}.json"
 FIXTURE_KEY = "guifixture0000000000000000000000"
 BACKUP = ROOT / "verify/golden/prowlarr-2.7.0.5723/import/backup.zip"
 DEFS = ROOT / "vendor/indexers/definitions"
-SCENARIOS = ("empty", "imported", "stress", "failing")
+SCENARIOS = ("empty", "imported", "stress", "failing", "apps")
 STRESS_INDEXERS = 500
 STRESS_HISTORY = 10_000
+# The real Sonarr of `apps`: its key is set in its config.xml before its first start (not a secret).
+SONARR_KEY = "guisonarr0000000000000000000000a"
+SONARR_PORT = 8989
 # A port nothing in the namespace listens on: the failing proxy and Sonarr point there.
 DEAD_PORT = 18999
 
@@ -137,8 +143,8 @@ def start(cmd, log, env=None):
                                 env=env, start_new_session=True, cwd=ROOT)
 
 
-def wait_ready(client, path, what, proc, log):
-    deadline = time.monotonic() + 60
+def wait_ready(client, path, what, proc, log, limit=60):
+    deadline = time.monotonic() + limit
     while time.monotonic() < deadline:
         if proc.poll() is not None:
             die(f"{what} exited at start; its log ({log}):\n{log.read_text()[-2000:]}")
@@ -148,7 +154,7 @@ def wait_ready(client, path, what, proc, log):
         except OSError:
             pass
         time.sleep(0.05)
-    die(f"{what} not ready within 60 s ({log})")
+    die(f"{what} not ready within {limit} s ({log})")
 
 
 def bring_up(scenario, dredgr_port, mock_port):
@@ -179,8 +185,35 @@ def bring_up(scenario, dredgr_port, mock_port):
     RUN.write_text(json.dumps({"scenario": scenario, "dredgrPort": dredgr_port, "mockPort": mock_port,
                                "pids": {"dredgr": dredgr_proc.pid, "dredgr-mock": mock_proc.pid}}) + "\n")
     api = Http(dredgr_port, FIXTURE_KEY)
+    if scenario == "apps":
+        sonarr_proc, sonarr_log = start_sonarr(data / "sonarr")
+        run = json.loads(RUN.read_text())
+        run["pids"]["Sonarr"] = sonarr_proc.pid
+        RUN.write_text(json.dumps(run) + "\n")
+        wait_ready(Http(SONARR_PORT), "/ping", "Sonarr", sonarr_proc, sonarr_log, limit=120)
     wait_ready(api, "/dredgr/v1/health", "dredgr", dredgr_proc, dredgr_log)
     return api, mock
+
+
+def start_sonarr(data):
+    """Sonarr from vendor/ (rig/fetch.sh sonarr) with a fresh data folder whose config.xml sets its
+    key, address and no authentication for local addresses."""
+    version = next(l.split("=", 1)[1].strip() for l in (ROOT / "rig/pins.env").read_text().splitlines()
+                   if l.startswith("SONARR_VERSION="))
+    binary = ROOT / f"vendor/sonarr/{version}/Sonarr/Sonarr"
+    if not binary.is_file():
+        die(f"{binary} missing: rig/fetch.sh sonarr")
+    data.mkdir(parents=True)
+    (data / "config.xml").write_text(
+        f"<Config>\n  <BindAddress>127.0.0.1</BindAddress>\n  <Port>{SONARR_PORT}</Port>\n"
+        f"  <ApiKey>{SONARR_KEY}</ApiKey>\n  <AuthenticationMethod>External</AuthenticationMethod>\n"
+        "  <AuthenticationRequired>DisabledForLocalAddresses</AuthenticationRequired>\n"
+        "  <AnalyticsEnabled>False</AnalyticsEnabled>\n  <UpdateMechanism>External</UpdateMechanism>\n"
+        "  <LogLevel>info</LogLevel>\n</Config>\n")
+    log = data.parent / "sonarr.log"
+    # No ICU in the rig: .NET's invariant culture (the app's own text is English anyway).
+    env = dict(os.environ, DOTNET_SYSTEM_GLOBALIZATION_INVARIANT="1")
+    return start([str(binary), "-nobrowser", f"-data={data}"], log, env), log
 
 
 # ---- scenario helpers ------------------------------------------------------------------------
@@ -233,6 +266,23 @@ def fill_imported(api, mock):
     (STATE / (PREFIX + "imported") / "import-report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n")
     return {"indexers": len(api.ok("GET", f"{V1}/indexers")), "apps": len(api.ok("GET", f"{V1}/apps")),
             "notes": len(report.get("notes") or [])}
+
+
+def fill_apps(api, mock):
+    out = fill_imported(api, mock)
+    apps = {a["name"]: a for a in api.ok("GET", f"{V1}/apps")}
+    # Sonarr pointed at the real one with its key: the save tests it first (refused if it fails).
+    sonarr = apps["Sonarr"]
+    body = {k: v for k, v in sonarr.items() if k not in ("id", "status")}
+    api.ok("PUT", f"{V1}/apps/{sonarr['id']}", {**body, "baseUrl": f"http://127.0.0.1:{SONARR_PORT}", "apiKey": SONARR_KEY})
+    report = api.ok("POST", f"{V1}/apps/{sonarr['id']}/sync", want=(200,))
+    entries = Http(SONARR_PORT, None).call("GET", "/api/v3/indexer", headers={"X-Api-Key": SONARR_KEY})[1]
+    if not isinstance(entries, list) or not entries:
+        die(f"Sonarr holds no entry after the sync: {str(entries)[:300]} (report {report})")
+    out["sonarrEntries"] = sorted(e["name"] for e in entries)
+    # Radarr: nothing listens at its address; its test fails (no back-off in dredgr's first 15 minutes).
+    out["radarrTest"] = api.ok("POST", f"{V1}/apps/{apps['Radarr']['id']}/test", want=(200,))["ok"]
+    return out
 
 
 # Names that test what a list must survive: length, scripts, direction. Each gets a number to stay unique.
@@ -459,7 +509,7 @@ def main():
         t0 = time.monotonic()
         api, mock = bring_up(a.scenario, a.dredgr_port, a.mock_port)
         filled = {"empty": lambda *_: {}, "imported": fill_imported, "stress": fill_stress,
-                  "failing": fill_failing}[a.scenario](api, mock)
+                  "failing": fill_failing, "apps": fill_apps}[a.scenario](api, mock)
         (STATE / (PREFIX + a.scenario) / "filled.json").write_text(json.dumps(filled, indent=1, ensure_ascii=False) + "\n")
         print(f"fixture: {a.scenario} up in {time.monotonic() - t0:.1f} s: dredgr on 127.0.0.1:{a.dredgr_port} "
               f"(key {FIXTURE_KEY}), mock on 127.0.0.1:{a.mock_port}; {json.dumps(filled, ensure_ascii=False)}")

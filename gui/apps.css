@@ -1,0 +1,30 @@
+/* Apps (screens/apps.js, G5a): loaded with the screen; the list and detail are Indexers' (app.css). */
+.apps-lead { flex: 1 1 16rem; min-width: 0; }
+.apps .toolbar { flex-wrap: nowrap; }
+.apps .toolbar .btn { flex: none; }
+#apps-test-all, #app-sync { min-width: 8rem; } /* "Testing…", "Syncing…": nothing moves */
+.app-tag { margin: 0; }
+col.c-app { width: 6.5rem; }
+col.c-level { width: 10rem; }
+col.c-sync { width: 11rem; }
+@container ixlist (max-width: 46rem) { .apps-table .c-level, .apps-table .c-app { display: none; } }
+@container ixlist (max-width: 32rem) { .apps-table .c-sync { display: none; } }
+
+/* Sync now's box: a head line and two lines under it in every state (nothing below moves when a
+   sync ends); the report's lists open from its summary. */
+.sync-box { display: grid; gap: var(--s1); padding: var(--s3); border: 1px solid var(--border); border-radius: var(--radius); }
+.sync-box > :last-child { min-height: calc(2em * var(--leading)); }
+.sync-head { display: flex; align-items: center; gap: var(--s2); min-width: 0; white-space: nowrap; overflow: hidden; }
+.sync-head.status { max-width: none; }
+.sync-head > .muted { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sync-note {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
+}
+.sync-details summary { cursor: pointer; width: fit-content; max-width: 100%; }
+.sync-details summary:hover { text-decoration: underline; }
+.sync-parts { display: grid; gap: var(--s3); padding-top: var(--s3); }
+.sync-part h3 { margin: 0 0 var(--s1); font-size: var(--text-sm); color: var(--fg-muted); }
+.sync-part h3.warn { color: var(--warn); }
+.sync-part h3.danger { color: var(--danger); }
+.sync-part ul { display: grid; gap: var(--s1); padding-left: var(--s4); list-style: disc; }
+.sync-part li { overflow-wrap: anywhere; }

@@ -1365,6 +1365,130 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.locator("#ix-captcha").count(), 1)
         self.assertEqual(self.errors, [])
 
+    # ---- apps (G5a) ------------------------------------------------------------------------------
+
+    def sonarr(self, method, path):
+        """The `apps` scenario's real Sonarr (fixture.py SONARR_KEY): (status, JSON or None)."""
+        req = urllib.request.Request("http://127.0.0.1:8989/api/v3/" + path, method=method,
+                                     headers={"X-Api-Key": "guisonarr0000000000000000000000a"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            raw = r.read()
+            return r.status, json.loads(raw) if raw else None
+
+    def test_apps(self):
+        """G5a (U-22), on `apps` (a real Sonarr, Radarr down, Lidarr off): the list and its states;
+        the detail's test and Sync now (busy in place, nothing below moving, the report naming the
+        indexer it put back into the real Sonarr and the warnings, a refused sync's reason); Test
+        all; the palette; delete asked first, then gone from dredgr, the focus on the next row."""
+        fixture("up", "apps")
+        self.addCleanup(fixture, "up", "imported")
+        p = self.page()
+        p.goto(self.base + "#/apps")
+        p.wait_for_selector(READY + " .apps-table")
+        self.assertEqual(p.get_attribute("a.nav-link[aria-current=page]", "href"), "#/apps")
+        self.assertEqual(p.locator("tbody .row-link").all_text_contents(), ["Lidarr", "Radarr", "Sonarr"])
+        status = lambda i: p.text_content(f"tr[data-id='{i}'] .c-status")  # noqa: E731
+        self.assertEqual(status(1), "OK")
+        self.assertIn("Failing", status(2))
+        self.assertEqual(status(3), "Sync off")
+        self.assertNotIn("Not yet", p.text_content("tr[data-id='1'] .c-sync"))
+        self.assertEqual(p.text_content("tr[data-id='2'] .c-sync"), "Not yet")
+
+        # Sonarr's detail: its test passes with the real Sonarr's version.
+        p.click("tr[data-id='1'] td.c-status")
+        p.wait_for_selector("#app-detail-title:text-is('Sonarr')")
+        self.assertTrue(p.url.endswith("#/apps/1"))
+        self.assertEqual(p.evaluate("document.activeElement.id"), "app-detail-title")
+        self.assertIn("Those tagged tv or anime with a category", p.text_content("#app-detail .facts"))
+        p.click("#app-test")
+        p.wait_for_selector(".test-result .status.ok")
+        self.assertRegex(p.text_content(".test-result"), r"^Works: 4\.\d")
+        self.assertEqual(p.locator(".toast").count(), 0)  # the detail said it
+
+        # Sync now: an entry deleted in Sonarr is put back; the box keeps its height meanwhile.
+        _, entries = self.sonarr("GET", "indexer")
+        tv = next(e for e in entries if e["name"].startswith("TV feed"))
+        self.sonarr("DELETE", f"indexer/{tv['id']}")
+        held = []
+        p.route("**/dredgr/v1/apps/1/sync", lambda r: held.append(r))
+        box = lambda: p.evaluate("(b => [b.top, b.height])(document.querySelector('.sync-box').getBoundingClientRect())")  # noqa: E731
+        facts = lambda: p.evaluate("document.querySelector('#app-detail .facts').getBoundingClientRect().top")  # noqa: E731
+        before, below = box(), facts()
+        p.click("#app-sync")
+        p.wait_for_selector("#app-sync:has-text('Syncing…')")
+        self.assertIn("Syncing…", p.text_content(".sync-box"))
+        self.assertEqual(p.text_content("tr[data-id='1'] .c-status"), "Syncing…")
+        self.assertEqual((box(), facts()), (before, below))
+        while not held:
+            p.wait_for_timeout(50)
+        held[0].continue_()
+        p.unroute("**/dredgr/v1/apps/1/sync")
+        p.wait_for_selector(".sync-details summary")
+        self.assertEqual((box(), facts()), (before, below))  # the summary in the same two lines
+        summary = p.text_content(".sync-details summary")
+        self.assertIn("1 added", summary)
+        self.assertIn("2 warnings", summary)
+        p.click(".sync-details summary")
+        self.assertEqual(p.get_attribute(".sync-part a", "href"), "#/indexers/5")
+        self.assertEqual(p.text_content(".sync-part a"), "TV feed")
+        self.assertIn("categories cannot be known", p.text_content(".sync-box"))
+        self.assertEqual(p.locator(".sync-part li a[href='#/indexers/6']").count(), 1)  # "Indexer 6 ..." by its name
+        self.assertNotIn("Indexer 6", p.text_content(".sync-box"))
+        self.assertTrue(any(e["name"].startswith("TV feed") for e in self.sonarr("GET", "indexer")[1]))
+        # A refused sync says dredgr's reason in the same place.
+        p.route("**/dredgr/v1/apps/1/sync", lambda r: r.fulfill(status=502, content_type="application/problem+json",
+                body=json.dumps({"title": "Bad Gateway", "status": 502, "detail": "Sonarr could not be reached."})))
+        p.click("#app-sync")
+        p.wait_for_selector(".sync-head.danger")
+        self.assertIn("Sync failed", p.text_content(".sync-box"))
+        self.assertIn("Sonarr could not be reached.", p.text_content(".sync-box"))
+        p.unroute("**/dredgr/v1/apps/1/sync")
+        p.keyboard.press("Escape")
+        p.wait_for_selector("#app-detail", state="hidden")
+        self.assertTrue(p.url.endswith("#/apps"))
+        self.assertEqual(p.evaluate("document.activeElement.textContent"), "Sonarr")  # back on its row
+
+        # Test all: each outcome, the failures named in one note.
+        p.click("#apps-test-all")
+        p.wait_for_selector(".toast.tone-danger")
+        note = p.text_content(".toast")
+        self.assertIn("2 of 3 apps failed the test: Radarr, Lidarr.", note)
+        self.assertEqual(status(1), "OK")
+        self.assertIn("Failing", status(3))  # its sync is off, but it does not answer
+        p.click("tr[data-id='3'] .row-link")
+        p.wait_for_selector("#app-detail-title:text-is('Lidarr')")
+        self.assertEqual(p.get_attribute("#app-sync", "aria-disabled"), "true")  # a sync would write nothing
+        self.assertIn("connection refused", p.text_content("#app-detail .facts").lower())  # the whole reason
+
+        # The palette finds an app and offers its actions.
+        self.palette(p)
+        p.keyboard.type("radarr")
+        self.assertIn("Radarr", self.active_option(p))
+        p.keyboard.press("Enter")
+        p.wait_for_selector("#app-detail-title:text-is('Radarr')")
+        self.assertIn("Failing", p.text_content(".detail-status"))
+        self.assertIn("connection failed", p.text_content(".detail-status .reason"))
+        self.palette(p)
+        self.assertIn("Sync Radarr now", self.active_option(p))
+        p.keyboard.press("Escape")
+
+        # Delete: asked first (the entries stay in the app), cancelled, then done.
+        p.click("#app-delete")
+        p.wait_for_selector("dialog[open]")
+        self.assertIn("Delete Radarr?", p.text_content("dialog[open] h2"))
+        self.assertIn("stay there", p.text_content("dialog[open]"))
+        p.click("dialog[open] button[value=cancel]")
+        self.assertEqual(p.evaluate("document.activeElement.id"), "app-delete")
+        self.assertEqual(dredgr("GET", "apps/2")[0], 200)
+        p.click("#app-delete")
+        p.click("dialog[open] button[value=delete]")
+        p.wait_for_selector("tr[data-id='2']", state="detached")
+        self.assertTrue(p.url.endswith("#/apps"))
+        self.assertIn("Deleted Radarr.", p.text_content(".toast.tone-ok"))
+        self.assertEqual(p.evaluate("document.activeElement.textContent"), "Sonarr")
+        self.assertEqual(dredgr("GET", "apps/2")[0], 404)
+        self.assertEqual(self.errors, [])
+
 if __name__ == "__main__":
     os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(pathlib.Path.home() / "tools/pw-browsers"))
     unittest.main(verbosity=1)

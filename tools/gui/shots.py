@@ -65,7 +65,7 @@ OUT = ROOT / ".rig/gui/shots"
 OPENAPI = ROOT / "crates/dredgr-server/src/openapi.json"
 STATE = ROOT / ".rig/gui"
 DREDGR = ("127.0.0.1", 9696)
-SCENARIOS = ("empty", "imported", "stress", "failing", "down")
+SCENARIOS = ("empty", "imported", "stress", "failing", "apps", "down")
 
 VIEWPORTS = {"desktop": {"viewport": {"width": 1440, "height": 900}},
              "mobile": {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True}}

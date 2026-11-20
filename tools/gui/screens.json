@@ -2,7 +2,7 @@
  "_doc": [
   "The screens tools/gui/shots.py checks (docs/GUI.md, G0e, U-6). Each step that builds or changes a screen adds or updates it here.",
   "url_base: dredgr's URL base for the run (empty: none). storage: localStorage entries for every screen (a screen's own merge over them).",
-  "A screen: name (a-z, 0-9, -), path (after the GUI root, e.g. \"#/indexers\"), scenario (empty, imported, stress, failing: tools/gui/fixture.py; down: dredgr stopped),",
+  "A screen: name (a-z, 0-9, -), path (after the GUI root, e.g. \"#/indexers\"), scenario (empty, imported, stress, failing, apps: tools/gui/fixture.py; down: dredgr stopped),",
   "ready (CSS selector that matches once the screen's data is on screen), steps (setup after ready: {click|hover|wait: sel}, {wait: [sel, ms]} (a site's answer awaited longer than 5 s), {fill: [sel, text]}, {press: key}, {sleep: ms}, {upload: [file input sel, path from the repo root]}), fresh (true: the scenario brought up again for each viewport and theme, for a screen whose steps change the data; the next screen gets it fresh too),",
   "interact (steps measured under 4x CPU for INP), allow_console (regexes of console lines the flow provokes, e.g. Chromium's 'Failed to load resource' for a 401),",
   "allow_status (statuses), allow_failed (URL regexes), viewports ([desktop, mobile]), themes ([light, dark]),",
@@ -1036,6 +1036,104 @@
    "allow_status": [
     404
    ]
+  },
+  {
+   "name": "apps",
+   "path": "#/apps",
+   "scenario": "apps",
+   "ready": "#content[data-state=ready] .apps-table",
+   "interact": [
+    {
+     "click": "tr[data-id='2'] td.c-app"
+    }
+   ],
+   "budget": {
+    "ready_ms": 200,
+    "ready_ms_throttled": 500,
+    "render_after": "/dredgr/v1/apps",
+    "render_ms": 50
+   }
+  },
+  {
+   "name": "apps-detail",
+   "path": "#/apps/1",
+   "scenario": "apps",
+   "ready": "#content[data-state=ready] #app-detail-title"
+  },
+  {
+   "name": "apps-failing-detail",
+   "path": "#/apps/2",
+   "scenario": "apps",
+   "ready": "#content[data-state=ready] #app-detail-title"
+  },
+  {
+   "name": "apps-off-detail",
+   "path": "#/apps/3",
+   "scenario": "apps",
+   "ready": "#content[data-state=ready] #app-detail-title"
+  },
+  {
+   "name": "apps-delete",
+   "path": "#/apps/2",
+   "scenario": "apps",
+   "ready": "#content[data-state=ready] #app-delete",
+   "steps": [
+    {
+     "click": "#app-delete"
+    },
+    {
+     "wait": "dialog[open]"
+    }
+   ]
+  },
+  {
+   "name": "apps-tested",
+   "path": "#/apps",
+   "scenario": "apps",
+   "ready": "#content[data-state=ready] #apps-test-all",
+   "steps": [
+    {
+     "click": "#apps-test-all"
+    },
+    {
+     "wait": ".toast"
+    }
+   ]
+  },
+  {
+   "name": "apps-synced",
+   "path": "#/apps/1",
+   "scenario": "apps",
+   "ready": "#content[data-state=ready] #app-sync",
+   "steps": [
+    {
+     "click": "#app-sync"
+    },
+    {
+     "wait": ".sync-details summary"
+    },
+    {
+     "click": ".sync-details summary"
+    }
+   ]
+  },
+  {
+   "name": "apps-down",
+   "path": "#/apps/1",
+   "scenario": "failing",
+   "ready": "#content[data-state=ready] #app-detail-title"
+  },
+  {
+   "name": "apps-imported",
+   "path": "#/apps",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] tr[data-id='1'] .c-status[data-status=unchecked]"
+  },
+  {
+   "name": "apps-empty",
+   "path": "#/apps",
+   "scenario": "empty",
+   "ready": "#content[data-state=ready] .ix-none:not([hidden])"
   }
  ]
 }
