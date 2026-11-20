@@ -94,7 +94,7 @@ const HEAP_FILE: &str = "heap.json";
 
 /// The soak's indexers: definitions of their own (JSON, HTML), one login site, Generic Torznab
 /// (`torznab`), Generic Newznab, and one whose port never accepts.
-const PROFILE: Profile = Profile { json: 6, html: 6, spare: 0, spare_kind: "html", login: 1, default_deadline: true, own_definitions: true, torznab: 2, tls: false, dl: 0, ptp: 0, avistaz: 0 };
+const PROFILE: Profile = Profile { json: 6, html: 6, spare: 0, spare_kind: "html", login: 1, default_deadline: true, own_definitions: true, torznab: 2, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0 };
 
 /// What the mock does to a site for a cycle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

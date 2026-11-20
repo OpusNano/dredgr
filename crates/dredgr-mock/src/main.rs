@@ -88,6 +88,9 @@ enum Style {
     /// its own, as the tracker's paths start at its root); `download/<id>.torrent` is a file. The
     /// login (`api/v1/jackett/auth`) is a route.
     Avistaz,
+    /// TorrentDay's JSON search (kind `json` only, row B8): every listing path answers
+    /// `sites::json_page_torrentday`; `download.php/<t>/<t>.torrent` is a file.
+    Torrentday,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -752,6 +755,7 @@ fn page_key(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str)
     let origin = if matches!(cfg.style, Style::Unit3d | Style::Avistaz) && cfg.kind == Kind::Json { origin } else { "" };
     let listing = match cfg.kind {
         Kind::Json if cfg.style == Style::Ptp => query_param(query, "action") != Some("download"),
+        Kind::Json if cfg.style == Style::Torrentday => !rest.starts_with("download.php/"),
         Kind::Json => !rest.starts_with("download/") && rest != "details.php",
         Kind::Html => !rest.starts_with("download.php"),
         Kind::Xml => false,
@@ -777,6 +781,13 @@ fn site_page(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str
             let range = sites::page_range(cfg.total, cfg.page_size, page.saturating_sub(1));
             (StatusCode::OK, "application/json", Bytes::from(sites::json_page_ptp(name, cfg.total, range)))
         }
+        Kind::Json if cfg.style == Style::Torrentday => {
+            if let Some(file) = rest.strip_prefix("download.php/") {
+                return torrent(file.split('/').next().and_then(|t| t.parse().ok()));
+            }
+            let range = sites::page_range(cfg.total, cfg.page_size, page);
+            (StatusCode::OK, "application/json", Bytes::from(sites::json_page_torrentday(name, range)))
+        }
         Kind::Json => {
             if let Some(file) = rest.strip_prefix("download/") {
                 return torrent(file.trim_end_matches(".torrent").parse().ok());
@@ -790,7 +801,7 @@ fn site_page(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str
             }
             let range = sites::page_range(cfg.total, cfg.page_size, page);
             let body = match cfg.style {
-                Style::Classic | Style::Ptp => sites::json_page(name, cfg.total, range),
+                Style::Classic | Style::Ptp | Style::Torrentday => sites::json_page(name, cfg.total, range),
                 Style::Avistaz => sites::json_page_avistaz(name, &format!("{origin}/"), range),
                 Style::Unit3d => sites::json_page_unit3d(name, &format!("{origin}/site/{name}/"), cfg.total, range),
             };
@@ -802,7 +813,7 @@ fn site_page(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str
             }
             let range = sites::page_range(cfg.total, cfg.page_size, page);
             let body = match cfg.style {
-                Style::Classic | Style::Ptp | Style::Avistaz => sites::html_page(name, cfg.total, range),
+                Style::Classic | Style::Ptp | Style::Avistaz | Style::Torrentday => sites::html_page(name, cfg.total, range),
                 Style::Unit3d => sites::html_page_unit3d(name, cfg.total, range),
             };
             (StatusCode::OK, "text/html; charset=utf-8", Bytes::from(body))
