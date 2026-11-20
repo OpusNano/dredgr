@@ -190,7 +190,7 @@
     "stats-*",
     "indexers-used"
    ],
-   "flows": []
+   "flows": ["test_history", "test_stats"]
   },
   "proxies": {
    "files": [
@@ -203,7 +203,7 @@
     "tags",
     "tags-*"
    ],
-   "flows": []
+   "flows": ["test_proxies", "test_proxy_form", "test_tags"]
   },
   "settings": {
    "files": [
@@ -213,7 +213,7 @@
     "settings",
     "settings-*"
    ],
-   "flows": []
+   "flows": ["test_settings_*", "test_webhooks"]
   }
  },
  "screens": [
