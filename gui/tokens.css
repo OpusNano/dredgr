@@ -36,6 +36,8 @@
   --warn-bg: #fdf5e3;
   --danger: #c42b3b;
   --danger-bg: #fdeef0;
+  /* A filled destructive button, white on it in both themes (as the accent's fill; P6c2). */
+  --danger-fill: #c42b3b;
   --on-danger: #ffffff;
   /* Notice is the calm level: neutral, not the accent (which means "you can act here"). */
   --notice: #62626b;
@@ -91,7 +93,6 @@
     --warn-bg: #291f0d;
     --danger: #f0646a;
     --danger-bg: #2e1416;
-    --on-danger: #0b0b0d;
     --notice: #9a9aa3;
     --notice-bg: #1d1d21;
     --shadow: 0 0 0 1px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.45);
@@ -121,7 +122,6 @@
   --warn-bg: #291f0d;
   --danger: #f0646a;
   --danger-bg: #2e1416;
-  --on-danger: #0b0b0d;
   --notice: #9a9aa3;
   --notice-bg: #1d1d21;
   --shadow: 0 0 0 1px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.45);

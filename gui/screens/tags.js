@@ -222,7 +222,7 @@ function panel(t) {
 function renameForm(id) {
   const control = input("tag-label", {maxlength: 64});
   const button = h("button", {type: "submit", class: "btn", id: "tag-rename"}, "Rename");
-  const fld = field("tag-label", "Label", control, "Letters, digits and “-”. What holds the tag keeps it.", h("div", {class: "input-row"}, control, button));
+  const fld = field("tag-label", "Label", control, "Letters, digits and “-”. Renamed, it stays on everything that has it.", h("div", {class: "input-row"}, control, button));
   const form = h("form", {class: "tg-rename", novalidate: true}, fld.box);
   form.addEventListener("submit", async e => {
     e.preventDefault();

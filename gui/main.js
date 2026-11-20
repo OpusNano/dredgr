@@ -221,7 +221,7 @@ function offer() {
       ? [{label: "Add indexer…", keywords: "new create site tracker definition torznab newznab",
         run: () => { location.hash = "#/add"; }}] : []]},
     {name: "Go to", items: screens.map(s => ({label: s.label, keywords: "screen go " + (s.keywords || ""),
-      hint: s.route === r.name ? "Here" : null, run: () => { location.hash = `#/${s.route}`; }}))},
+      hint: s.route === r.name ? "Here" : s.go ? `In ${SCREENS.find(p => p.route === s.parent).label}` : null, run: () => { location.hash = `#/${s.route}`; }}))},
     {name: "View", items: own.filter(c => c.group === "View")},
     {name: "General", items: [
       ...["system", "light", "dark"].filter(t => t !== theme).map(t => ({label: `Theme: ${t[0].toUpperCase() + t.slice(1)}`,

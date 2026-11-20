@@ -1919,6 +1919,7 @@
    "path": "#/tags",
    "scenario": "imported",
    "ready": "#content[data-state=ready] #tag-add",
+   "fresh": true,
    "steps": [
     {
      "fill": [

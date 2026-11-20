@@ -896,7 +896,6 @@ function statusBox(r, result) {
     : r.status === "failing" ? ["Since ", clock(st.failingSince), st.lastFailure !== st.failingSince ? [" · last failed ", when(st.lastFailure)] : null]
     : !ix.enable && st.lastFailure ? ["Last failed ", when(st.lastFailure), "."] : null;
   const when_ = h("p", {class: "status-times muted"}, times);
-  when_.title = when_.textContent; // cut short beside a list
   return h("section", {class: `detail-status tone-${s.cls}`, "aria-label": "Status"},
     h("div", {class: "status-head"},
       h("p", {class: `status ${s.cls}`}, icon(s.icon), h("strong", null, s.label), head ? h("span", {class: "muted status-more"}, ` · ${head}`) : null),

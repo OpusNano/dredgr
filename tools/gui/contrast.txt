@@ -37,7 +37,9 @@
 @contrast --danger on --bg-muted 4.5
 @contrast --fg on --bg-muted 7
 @contrast --notice on --bg-raised 4.5
-@contrast --on-danger on --danger 4.5
+@contrast --on-danger on --danger-fill 4.5
+@contrast --danger-fill on --bg-raised 3
+@contrast --danger-fill on --bg 3
 @contrast --fg on --danger-bg 4.5
 @contrast --fg-muted on --danger-bg 4.5
 @contrast --fg on --warn-bg 4.5

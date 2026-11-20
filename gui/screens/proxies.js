@@ -24,7 +24,8 @@ export const KIND_MEANS = {
 
 
 const STATUS = {
-  failing: {label: "Failing", icon: "error", cls: "danger"},
+  // Amber as an indexer's or app's "Failing"; red for what the user ran and saw fail (P6c2).
+  failing: {label: "Failing", icon: "warning", cls: "warn"},
   failed: {label: "Test failed", icon: "error", cls: "danger"},
   ok: {label: "Works", icon: "ok", cls: "ok"},
   idle: {label: "Carries nothing", icon: "off", cls: "off"},
@@ -257,15 +258,19 @@ function refresh(p) {
   fill(x.status, statusBox(p));
   const t = tests.get(p.id);
   x.sites.hidden = !t?.sites.length;
-  if (t?.sites.length) fill(x.sites, h("h3", null, "Sites tried"), h("ul", null, t.sites.map(site)));
+  // A site's reason the status already says (the health check's words) is not said again.
+  const said = flat(x.status.querySelector(".reason")?.textContent);
+  if (t?.sites.length) fill(x.sites, h("h3", null, "Sites tried"), h("ul", null, t.sites.map(s => site(s, said))));
   fill(x.facts, facts(p));
 }
 
-function site(s) {
+const flat = t => (t || "").trim().replace(/\.$/, "").toLowerCase();
+
+function site(s, said) {
   return h("li", {class: "px-site"},
     h("p", {class: `status ${s.ok ? "ok" : "danger"}`}, icon(s.ok ? "ok" : "error"), h("span", {class: "mono"}, s.site)),
     h("p", {class: "muted"}, s.indexerIds.map(ixName).join(", ")),
-    h("p", {class: "px-site-detail", dir: "auto"}, s.detail));
+    s.detail && flat(s.detail) !== said ? h("p", {class: "px-site-detail", dir: "auto"}, s.detail) : null);
 }
 
 // Why it carries nothing, when it does not.
@@ -276,7 +281,7 @@ function idle(p) {
   return `The indexers with its tags go through ${solver(p) ? "a FlareSolverr" : "a proxy"} listed above it.`;
 }
 
-// A box of fixed height (word, two lines of reason, one of times), as Apps' and Indexers'.
+// The status box (word, the reason whole, times), as Apps' and Indexers'.
 function statusBox(p) {
   const k = statusOf(p);
   const s = STATUS[k];

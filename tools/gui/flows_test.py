@@ -2558,9 +2558,10 @@ class Flows(unittest.TestCase):
         p.click("#px-test")
         p.wait_for_selector("#px-detail .px-sites .status.danger")
         self.assertIn("http://127.0.16.3:18100", p.text_content("#px-detail .px-sites"))
-        self.assertIn("Connection refused", p.text_content("#px-detail .px-site-detail"))
-        self.assertIn("Failing", p.text_content("#px-detail .detail-status"))
+        # Failing in amber as an indexer's or app's; the site's reason is the status's, said once (P6c2).
+        p.wait_for_selector("#px-detail .detail-status .status.warn:has-text('Failing')")
         self.assertIn("Connection refused", p.text_content("#px-detail .detail-status .reason"))
+        self.assertEqual(p.locator("#px-detail .px-site-detail").count(), 0)
         self.assertEqual(cell(1, "c-status"), "Failing")
         self.assertIn("127.0.0.1:18181", p.get_attribute(".px-table tr[data-id='1'] .c-status", "title"))
         _, checks = dredgr("GET", "health/checks")
@@ -3189,7 +3190,7 @@ class Flows(unittest.TestCase):
 
         # A test the receiver refuses (no such site on the mock), then one it takes.
         p.click("#wh-test")
-        p.wait_for_selector("#wh-detail .detail-status .status.danger")
+        p.wait_for_selector("#wh-detail .detail-status .status.warn:has-text('Failing')")  # amber, as elsewhere (P6c2)
         self.assertIn("answered 404", p.text_content("#wh-detail .detail-status .reason"))
         mock_site("webhook", {})
         p.click("#wh-test")

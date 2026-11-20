@@ -15,7 +15,7 @@ import {poll, rows, ask, describe, styled, why} from "./listing.js";
 import {tabs} from "./settings.js";
 
 const STATUS = {
-  failing: {label: "Failing", icon: "error", cls: "danger"},
+  failing: {label: "Failing", icon: "warning", cls: "warn"}, // amber, as the other screens' "Failing" (P6c2)
   failed: {label: "Test failed", icon: "error", cls: "danger"},
   ok: {label: "Works", icon: "ok", cls: "ok"},
   idle: {label: "Sent nothing", icon: "off", cls: "off"},
@@ -212,7 +212,7 @@ function refresh(w) {
   fill(x.status, h("section", {class: `detail-status tone-${s.cls}`, "aria-label": "Status", "aria-live": "polite"},
     h("p", {class: `status ${s.cls}`}, icon(s.icon), h("strong", null, s.label)),
     h("p", {class: `reason${k === "failing" || k === "failed" ? "" : " quiet"}`, dir: "auto", title: reason}, reason),
-    h("p", {class: "status-times muted"}, doing === "test" ? "Testing…" : t ? ["Tested ", clock(t.at)] : k === "failing" ? "As dredgr's health check found it" : "Not tested on this page")));
+    h("p", {class: "status-times muted"}, doing === "test" ? "Testing…" : t ? ["Tested ", clock(t.at)] : k === "failing" ? "Found by dredgr's health check" : "Not tested here yet")));
   const tags = w.tags.map(id => {
     const label = data.labels.get(id) ?? `#${id}`;
     return has("GET /tags") ? h("a", {class: "tag tag-link", href: `#/tags/${id}`}, label) : h("span", {class: "tag"}, label);

@@ -385,7 +385,6 @@ function statusBox(a, result) {
     : st.lastSync ? ["Last synced ", when(st.lastSync), next]
     : k === "off" ? null : ["Not synced since dredgr started", next];
   const line = h("p", {class: "status-times muted"}, times);
-  line.title = line.textContent;
   return h("section", {class: `detail-status tone-${s.cls}`, "aria-label": "Status"},
     h("div", {class: "status-head"},
       h("p", {class: `status ${s.cls}`}, icon(s.icon), h("strong", null, s.label), head ? h("span", {class: "muted status-more"}, ` · ${head}`) : null),
