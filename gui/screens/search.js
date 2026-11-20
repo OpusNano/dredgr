@@ -222,7 +222,7 @@ function optionsBox() {
     const t = type.value;
     const f = {};
     for (const k of fieldsOf(t)) if (vals[k]) f[k] = vals[k];
-    return {type: t, fields: f, cats: boxes.filter(b => b.checked).map(b => Number(b.value)), limit: Number(limit.value) > 0 ? Math.floor(Number(limit.value)) : null};
+    return {type: t, fields: f, cats: boxes.filter(b => b.checked).map(b => Number(b.value)).sort((a, b) => a - b), limit: Number(limit.value) > 0 ? Math.floor(Number(limit.value)) : null};
   };
   // What is set, in the summary: nothing set hides unseen when it is closed.
   const tell = () => {

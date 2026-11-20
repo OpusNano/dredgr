@@ -42,7 +42,8 @@ G0f, U-7), in the `gui` namespace's Chromium against the `imported` scenario thr
   the picker as it was; the palette offers "Add indexer…" from another screen.
 - The captcha (G4e, U-21): see test_captcha. Apps (G5a, U-22): test_apps; the app form (G5b,
   U-23): test_app_form; sync profiles (G5c, U-24): test_sync_profiles. Health (G6a, U-28):
-  test_health. Search (G7a, U-29): test_search.
+  test_health. Search (G7a, U-29): test_search; its options, narrowing, More and a release's detail
+  (G7b, G7c, written and run in G7d, U-33): test_search_options, _narrow, _more, _release.
 - Add from a definition (G4b, U-18): the picker leads to a definition's form; its text shows
   without markup, its links offered with "Another address…" (a bad one said, nothing sent); only
   the settings changed from the definition's defaults are sent, a refused test then forceSave
@@ -63,6 +64,7 @@ import threading
 import time
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 
 sys.dont_write_bytecode = True
@@ -77,6 +79,19 @@ READY = "#content[data-state=ready]"
 
 def fixture(*args):
     subprocess.run(FIXTURE + list(args), check=True, stdout=subprocess.DEVNULL)
+
+
+def hash_query(url):
+    """The pairs of a GUI URL's query (after `#/screen?`), decoded."""
+    return urllib.parse.parse_qsl(url.partition("#")[2].partition("?")[2], keep_blank_values=True)
+
+
+def mock_site(name, cfg):
+    """Sets the fixture mock's site `name` (as fixture.py's site())."""
+    req = urllib.request.Request(f"http://127.0.0.1:18100/__mock/sites/{name}", method="PUT",
+                                 data=json.dumps(cfg).encode(), headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        assert r.status == 200, r.status
 
 
 def dredgr(method, path, body=None):
@@ -121,6 +136,14 @@ class Flows(unittest.TestCase):
         self.errors = []
         p.on("pageerror", lambda e: self.errors.append(str(e)))
         return p
+
+    def until(self, check, what, ms=10_000):
+        """Polls `check` (wait_for_function evaluates a string: the CSP refuses it, U-6)."""
+        for _ in range(ms // 20):
+            if check():
+                return
+            time.sleep(0.02)
+        self.fail(f"not within {ms} ms: {what}")
 
     def test_dredgr_stops_and_comes_back(self):
         p = self.page()
@@ -1810,7 +1833,7 @@ class Flows(unittest.TestCase):
         p.on("request", lambda r: searches.append(r.url) if "/dredgr/v1/search" in r.url else None)
         p.goto(self.base + "#/search")
         p.wait_for_selector(READY + " .search[data-end=none]")
-        p.wait_for_function("document.activeElement?.id === 'search-q'")
+        self.until(lambda: p.evaluate("document.activeElement?.id") == "search-q", "the field focused")
         self.assertEqual(searches, [])
 
         # Streaming: rows before the slow feed's part, which the status names as awaited.
@@ -1861,7 +1884,7 @@ class Flows(unittest.TestCase):
         first = p.locator(".rel-table tbody tr").first
         self.assertEqual(first.locator("a.rel-title").get_attribute("href"), "#/search?q=mock&rel=1.1")
         first.locator("a.rel-title").click()
-        p.wait_for_function("document.activeElement?.id === 'rel-detail-title'")
+        self.until(lambda: p.evaluate("document.activeElement?.id") == "rel-detail-title", "the detail's title focused")
         site = p.locator("#rel-detail .rel-acts a[target=_blank]")
         self.assertEqual(site.get_attribute("href"), "http://127.1.0.1:18100/site/quick/details/1")
         self.assertIn("Quick feed", p.text_content("#rel-detail .facts"))
@@ -1925,6 +1948,286 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(".search[data-end=done]", timeout=20_000)
         self.assertEqual(len(searches), n + 1)
         self.assertEqual(self.errors, [])
+
+    # ---- the search's options, narrowing, More, a release's detail (G7b, G7c; G7d, U-33)
+
+    def searching(self, p):
+        """The /search requests the page sends, each as its decoded query pairs."""
+        sent = []
+        p.on("request", lambda r: sent.append(urllib.parse.parse_qsl(urllib.parse.urlsplit(r.url).query))
+             if "/dredgr/v1/search" in r.url else None)
+        return sent
+
+    def rows(self, p):
+        return p.locator(".rel-table tbody tr").count()
+
+    def asked(self, p, act):
+        """Runs `act`, which starts a search, and waits for its end: the request's query pairs."""
+        with p.expect_request(lambda r: "/dredgr/v1/search" in r.url) as req:
+            act()
+        p.wait_for_selector(".search[data-end=done]", timeout=20_000)
+        return urllib.parse.parse_qsl(urllib.parse.urlsplit(req.value.url).query)
+
+    def test_search_options(self):
+        """G7b (U-31), on `failing`: the options are closed until set; the type, its id (one kind at a
+        time), its fields, categories (a subcategory in its folded family) and the releases per indexer
+        go into the URL under the API's names and are sent as asked; the summary says what is set; a
+        reload fills them again from the URL; another id kind replaces the first; another type keeps the
+        id they share and drops the rest; Back shows the kept search, its options as they were."""
+        fixture("up", "failing")
+        self.addCleanup(fixture, "up", "imported")
+        p = self.page()
+        sent = self.searching(p)
+        p.goto(self.base + "#/search")
+        p.wait_for_selector(READY + " .search[data-end=none]")
+        self.assertIsNone(p.get_attribute(".search-opts", "open"))
+        self.assertIn("any type, every category", p.text_content(".so-said"))
+
+        p.click(".search-opts > summary")
+        p.select_option("#so-type", "tv")
+        self.assertEqual(p.input_value("#so-ref"), "tvdbId")  # the type's first id
+        p.fill("#so-ref-v", "81189")
+        p.fill("#so-season", "1")
+        p.fill("#so-episode", "2")
+        p.check("#so-c5000")
+        self.assertFalse(p.is_visible("#so-c5040"))  # folded under its family
+        p.click(".so-subs[data-top='5000'] > summary")
+        p.check("#so-c5040")
+        p.fill("#so-limit", "7")
+        said = p.text_content(".so-said")
+        for w in ("TV", "TheTVDB 81189", "Season 1", "Episode 2", "7 per indexer"):
+            self.assertIn(w, said)
+        p.fill("#search-q", "show")
+        self.asked(p, lambda: p.press("#search-q", "Enter"))
+        self.assertEqual(hash_query(p.url), [("q", "show"), ("type", "tv"), ("tvdbId", "81189"), ("season", "1"),
+                                             ("episode", "2"), ("cats", "5000,5040"), ("limit", "7")])
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(dict(sent[0]), {"query": "show", "type": "tvsearch", "tvdbId": "81189", "season": "1",
+                                         "episode": "2", "categories": "5000,5040", "limit": "7"})
+
+        # A reload: the options open and filled from the URL, the search sent again as it was.
+        p.reload()
+        p.wait_for_selector(READY + " .search-opts[open] #so-ref-v")
+        p.wait_for_selector(".search[data-end=done]", timeout=20_000)
+        self.assertEqual([p.input_value(f) for f in ("#so-type", "#so-ref", "#so-ref-v", "#so-season", "#so-episode", "#so-limit")],
+                         ["tv", "tvdbId", "81189", "1", "2", "7"])
+        self.assertTrue(p.is_checked("#so-c5000") and p.is_checked("#so-c5040"))
+        self.assertFalse(p.is_checked("#so-c2000"))
+        self.assertEqual(p.get_attribute(".so-subs[data-top='5000']", "open"), "")  # a ticked subcategory unfolds
+        self.assertIsNone(p.get_attribute(".so-subs[data-top='2000']", "open"))
+        self.assertEqual(sent[1], sent[0])
+
+        # Another id kind replaces the first.
+        p.select_option("#so-ref", "imdbId")
+        p.fill("#so-ref-v", "tt0944947")
+        self.asked(p, lambda: p.click("#search-go"))
+        q = dict(hash_query(p.url))
+        self.assertEqual((q.get("imdbId"), q.get("tvdbId")), ("tt0944947", None))
+        self.assertEqual((dict(sent[2]).get("imdbId"), dict(sent[2]).get("tvdbId")), ("tt0944947", None))
+        tv_url = p.url
+
+        # Movies: the IMDb id kept (both types take it), season and episode dropped; categories as they were.
+        p.select_option("#so-type", "movie")
+        self.assertEqual((p.input_value("#so-ref"), p.input_value("#so-ref-v")), ("imdbId", "tt0944947"))
+        self.assertEqual(p.locator("#so-season").count(), 0)
+        self.asked(p, lambda: p.click("#search-go"))
+        self.assertEqual(hash_query(p.url), [("q", "show"), ("type", "movie"), ("imdbId", "tt0944947"),
+                                             ("cats", "5000,5040"), ("limit", "7")])
+        self.assertEqual(dict(sent[3]), {"query": "show", "type": "movie", "imdbId": "tt0944947",
+                                         "categories": "5000,5040", "limit": "7"})
+
+        # Back: the TV search kept from this visit, its options shown as they were, nothing sent.
+        p.go_back()
+        self.until(lambda: p.url == tv_url, "Back to the TV search")
+        p.wait_for_selector(".search[data-end=done]")
+        self.assertEqual([p.input_value(f) for f in ("#so-type", "#so-ref", "#so-ref-v", "#so-season", "#so-episode")],
+                         ["tv", "imdbId", "tt0944947", "1", "2"])
+        self.assertEqual(len(sent), 4)
+        self.assertEqual(self.errors, [])
+
+    def test_search_narrow(self):
+        """G7b (U-31), on `failing` (three feeds of the same ten titles: six TV, four movies): words,
+        an indexer and a category narrow what came, in the URL without a history entry and without
+        asking again; the lists offer only what came, with counts; "N of M releases"; a family takes
+        its subcategories; Back to the search shows it narrowed as left; nothing matching says so and
+        "Clear the filters" brings every release back, the focus in the filter."""
+        fixture("up", "failing")
+        self.addCleanup(fixture, "up", "imported")
+        p = self.page()
+        sent = self.searching(p)
+        p.goto(self.base + "#/search?q=mock")
+        p.wait_for_selector(READY + " .search[data-end=done]", timeout=20_000)
+        self.assertEqual(self.rows(p), 30)
+        depth = p.evaluate("history.length")
+        opts = lambda sel: p.eval_on_selector_all(sel + " option", "os => os.map(o => [o.value, o.textContent])")  # noqa: E731
+        self.assertEqual(opts("#search-from"), [["", "Every indexer"], ["1", "Quick feed (10)"], ["3", "Slow feed (10)"],
+                                                ["2", "Steady feed (10)"]])
+        self.assertEqual([v for v, _ in opts("#search-cat")], ["", "2000", "2040", "5000", "5040"])
+        self.assertIn("(12)", opts("#search-cat")[1][1])  # four movies from each feed
+
+        p.fill("#search-find", "e10")
+        self.until(lambda: hash_query(p.url) == [("q", "mock"), ("find", "e10")], "find in the URL")
+        self.assertEqual(self.rows(p), 3)
+        self.assertEqual(p.text_content(".rel-shown"), "3 of 30 releases")
+        p.fill("#search-find", "S01E0 release")  # every word, any case
+        p.select_option("#search-cat", "5000")
+        self.until(lambda: self.rows(p) == 18, "18 TV releases of episodes 1 to 9")
+        self.assertEqual(p.text_content(".rel-shown"), "18 of 30 releases")
+        p.select_option("#search-from", "2")
+        self.until(lambda: self.rows(p) == 6, "the steady feed's six")
+        self.assertEqual(set(p.locator(".rel-table tbody td.c-indexer").all_text_contents()), {"Steady feed"})
+        self.assertEqual(hash_query(p.url), [("q", "mock"), ("find", "S01E0 release"), ("from", "2"), ("cat", "5000")])
+        p.select_option("#search-cat", "2000")  # the family: its subcategory's releases too
+        self.until(lambda: self.rows(p) == 3, "the steady feed's movies of episodes 1 to 9")
+        self.assertEqual(p.evaluate("history.length"), depth)
+        self.assertEqual(len(sent), 1)  # narrowing asks nothing
+
+        # Back to the search: narrowed as it was left, nothing asked again.
+        p.click("a.nav-link[href='#/indexers']")
+        p.wait_for_selector(READY + "[data-screen=indexers]")
+        p.go_back()
+        p.wait_for_selector(READY + " .search[data-end=done]")
+        self.assertEqual(self.rows(p), 3)
+        self.assertEqual([p.input_value(f) for f in ("#search-find", "#search-from", "#search-cat")], ["S01E0 release", "2", "2000"])
+        self.assertEqual(len(sent), 1)
+
+        # Nothing matching: said, and the way back to every release.
+        p.fill("#search-find", "nothing like it")
+        p.wait_for_selector(".search-none:not([hidden])")
+        self.assertIn("None of the 30 releases match the filters.", p.text_content(".search-none"))
+        p.click(".search-none button")
+        self.until(lambda: self.rows(p) == 30, "every release back")
+        self.assertEqual(hash_query(p.url), [("q", "mock")])
+        self.assertEqual([p.input_value(f) for f in ("#search-find", "#search-from", "#search-cat")], ["", "", ""])
+        self.assertEqual(p.evaluate("document.activeElement?.id"), "search-find")
+        self.assertEqual(p.text_content(".rel-shown"), "")
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(self.errors, [])
+
+    def test_search_more(self):
+        """G7b (U-31), on `failing` with the steady feed holding 60 releases: More asks each indexer
+        that answered with releases to skip what it gave, indexers that gave alike in one request
+        (10 for the quick and slow feeds, 60 for the steady one: two), the other parameters as the
+        search's; with no sort the page moves to where the new releases start; an empty answer ends
+        More. With a limit, only those that gave a full page are asked again. Stop during More: the
+        awaited named, nothing more added."""
+        fixture("up", "failing")
+        self.addCleanup(fixture, "up", "imported")
+        mock_site("steady", {"kind": "xml", "total": 60, "latency_ms": 600})
+        p = self.page()
+        sent = self.searching(p)
+        p.goto(self.base + "#/search?q=mock")
+        p.wait_for_selector(READY + " .search[data-end=done]", timeout=20_000)
+        self.assertEqual(p.text_content(".pager .muted"), "1–50 of 80")
+        self.assertEqual(p.text_content("#search-more"), "More from 3 indexers")
+        p.click("#search-more")
+        self.until(lambda: p.get_attribute(".search", "data-round") == "2", "round 2")
+        p.wait_for_selector(".search[data-end=done]", timeout=20_000)
+        self.assertEqual(len(sent), 3)
+        groups = sorted((d["indexerIds"], d["offset"]) for d in map(dict, sent[1:]))
+        self.assertEqual(groups, [("1,3", "10"), ("2", "60")])
+        for d in map(dict, sent[1:]):
+            self.assertEqual(d["query"], "mock")
+        self.assertEqual(dict(hash_query(p.url)).get("page"), "2")  # where the next would have started
+        self.assertEqual(p.text_content(".pager .muted"), "51–80 of 80")
+        self.assertTrue(p.locator(".rel-more").is_hidden())  # nothing came: none has more
+
+        # A limit: a full page asks again, a short one does not; Stop during More.
+        p.goto(self.base + "#/search?q=mock&limit=5")
+        self.until(lambda: p.get_attribute(".search", "data-end") == "done" and self.rows(p) == 15, "the search with a limit")
+        with p.expect_request(lambda r: "/dredgr/v1/search" in r.url) as req:
+            p.click("#search-more")
+        self.assertEqual(dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(req.value.url).query)),
+                         {"query": "mock", "indexerIds": "1,2,3", "offset": "5", "limit": "5"})
+        self.until(lambda: self.rows(p) >= 20, "the quick feed's next five")
+        p.click("#search-stop")
+        self.assertEqual(p.get_attribute(".search", "data-end"), "stopped")
+        self.assertIn("Not waited for", p.text_content(".ss-more"))
+        self.assertIn("Slow feed", p.text_content(".ss-more"))
+        rows = self.rows(p)
+        p.wait_for_timeout(3_000)  # the slow feed answers at 2.5 s: nothing of it shows
+        self.assertEqual(self.rows(p), rows)
+        self.assertEqual(p.locator(".rel-table tbody td.c-indexer", has_text="Slow feed").count(), 5)
+        self.assertTrue(p.locator(".rel-more").is_hidden())  # a stopped search is not asked for more
+
+        # The limit honoured round by round: the steady feed shortened to 7, only the full pages asked again.
+        mock_site("steady", {"kind": "xml", "total": 7, "latency_ms": 600})
+        self.asked(p, lambda: p.click("#search-go"))
+        p.click("#search-more")
+        p.wait_for_selector(".search[data-round='2'][data-end=done]", timeout=20_000)
+        self.assertEqual(self.rows(p), 27)  # 5 + 5, 5 + 2, 5 + 5
+        self.assertEqual(p.text_content("#search-more"), "More from 2 indexers")
+        with p.expect_request(lambda r: "/dredgr/v1/search" in r.url) as req:
+            p.click("#search-more")
+        d = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(req.value.url).query))
+        self.assertEqual((d["indexerIds"], d["offset"]), ("1,3", "10"))
+        self.assertEqual(self.errors, [])
+
+    def test_search_release(self):
+        """G7c (U-32), on `failing`: a deep link to the slow feed's release while the search runs says
+        "Waiting", then shows it without taking the focus; the open row is marked; Escape in the filled
+        field leaves it open, from the detail closes it (the focus on its row); a sort while it is open
+        keeps it and its links keep the sort; a release the search did not send is "Not found"; on a
+        phone the detail takes the screen and "All releases" goes back to its row."""
+        fixture("up", "failing")
+        self.addCleanup(fixture, "up", "imported")
+        p = self.page()
+        sent = self.searching(p)
+        p.goto(self.base + "#/search?q=mock&rel=3.1")
+        p.wait_for_selector(READY + " .search[data-end=running]")
+        p.wait_for_selector("#rel-detail-title:text('Waiting for the release')")
+        self.until(lambda: p.evaluate("document.activeElement?.id") == "rel-detail-title", "the detail's title focused")
+        p.focus("#search-q")
+        p.wait_for_selector(".search[data-end=done]", timeout=20_000)
+        self.assertTrue(p.text_content("#rel-detail-title").startswith("Mock.Release.0001.S01E01"))
+        self.assertIn("Slow feed", p.text_content("#rel-detail .facts"))
+        self.assertEqual(p.evaluate("document.activeElement?.id"), "search-q")  # the focus kept
+        self.assertIn("selected", p.get_attribute("tr[data-rel='3.1']", "class"))
+        self.assertEqual(p.get_attribute("tr[data-rel='3.1'] .rel-title", "aria-current"), "true")
+
+        # Escape in the filled field is the field's; from the detail it closes it.
+        p.press("#search-q", "Escape")
+        self.assertTrue(p.is_visible("#rel-detail"))
+        p.focus("#rel-detail-title")
+        p.keyboard.press("Escape")
+        p.wait_for_selector("#rel-detail", state="hidden")
+        self.assertEqual(hash_query(p.url), [("q", "mock")])
+        self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.rel"), "3.1")
+
+        # A sort while one is open: the same release, every link keeping the sort.
+        p.click("tr[data-rel='1.1'] .rel-title")
+        p.wait_for_selector("#rel-detail .rel-acts")
+        self.assertFalse(p.is_visible("th[data-key=size]"))  # the list beside the detail: the order as a list
+        p.select_option("#search-order", "-size")
+        self.until(lambda: hash_query(p.url) == [("q", "mock"), ("sort", "-size"), ("rel", "1.1")], "the sort in the URL")
+        self.assertIn("Quick feed", p.text_content("#rel-detail .facts"))
+        self.assertTrue(p.text_content("#rel-detail-title").startswith("Mock.Release.0001.S01E01"))
+        self.assertEqual(p.get_attribute("#rel-detail .detail-close", "href"), "#/search?q=mock&sort=-size")
+        self.assertEqual(p.get_attribute("tr[data-rel='2.4'] .rel-title", "href"), "#/search?q=mock&sort=-size&rel=2.4")
+        p.click("#rel-detail .detail-close")
+        p.wait_for_selector("#rel-detail", state="hidden")
+        self.assertEqual(p.get_attribute("th[data-key=size]", "aria-sort"), "descending")
+
+        # A release this search did not send.
+        p.goto(self.base + "#/search?q=mock&rel=1.99")
+        p.wait_for_selector("#rel-detail-title:text('Not found')")
+        self.assertEqual(len(sent), 1)  # the same search, kept
+
+        self.assertEqual(self.errors, [])
+
+        # A phone: the detail alone on the screen, "All releases" back to its row.
+        m = self.page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        m.goto(self.base + "#/search?q=mock&rel=2.3")
+        m.wait_for_selector(READY + " .search[data-end=done] #rel-detail .rel-acts", timeout=20_000)
+        self.assertFalse(m.is_visible("#search-q"))
+        self.assertFalse(m.is_visible(".rel-table"))
+        m.click("#rel-detail .back-link")
+        m.wait_for_selector("#rel-detail", state="hidden")
+        self.assertTrue(m.is_visible(".rel-table"))
+        self.assertEqual(hash_query(m.url), [("q", "mock")])
+        self.until(lambda: m.evaluate("document.activeElement.closest('tr')?.dataset.rel") == "2.3", "the focus on its row")
+        self.assertEqual(self.errors, [])
+
 
 if __name__ == "__main__":
     os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(pathlib.Path.home() / "tools/pw-browsers"))
