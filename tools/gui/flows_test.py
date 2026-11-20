@@ -1798,7 +1798,8 @@ class Flows(unittest.TestCase):
         the quick feed's releases show while the slow feed is still awaited (named), then every
         indexer that failed or was not asked is named, each one's outcome in the list opened from the
         status; releases in the order found, a column sorts them (natural order, reverse, found);
-        the title links to the site's page, the download link is copied; Back to a finished search
+        the title opens the release's detail (the site's page there; Escape closes it, the focus back on
+        its row), the download link is copied; Back to a finished search
         shows it without asking again, the button asks anew; Stop ends one under way (the awaited
         named, nothing more added); a scope with no enabled indexer sends nothing; a refused
         search shows dredgr's problem; leaving mid-search raises nothing."""
@@ -1855,10 +1856,19 @@ class Flows(unittest.TestCase):
         self.assertEqual(indexer()[0], "Quick feed")
         self.assertEqual(len(searches), 1)  # sorting asks nothing
 
-        # Links: the site's page in a new tab; the download link copied (no magnet on the mock).
+        # Links: the title opens the release's detail (G7c), which holds the site's page in a new tab;
+        # the download link copied (no magnet on the mock).
         first = p.locator(".rel-table tbody tr").first
-        self.assertEqual(first.locator("a.rel-title").get_attribute("href"), "http://127.1.0.1:18100/site/quick/details/1")
-        self.assertEqual(first.locator("a.rel-title").get_attribute("target"), "_blank")
+        self.assertEqual(first.locator("a.rel-title").get_attribute("href"), "#/search?q=mock&rel=1.1")
+        first.locator("a.rel-title").click()
+        p.wait_for_function("document.activeElement?.id === 'rel-detail-title'")
+        site = p.locator("#rel-detail .rel-acts a[target=_blank]")
+        self.assertEqual(site.get_attribute("href"), "http://127.1.0.1:18100/site/quick/details/1")
+        self.assertIn("Quick feed", p.text_content("#rel-detail .facts"))
+        p.keyboard.press("Escape")
+        p.wait_for_selector("#rel-detail", state="hidden")
+        self.assertTrue(p.url.endswith("#/search?q=mock"))
+        self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.rel"), "1.1")
         get = first.locator("a[download]")
         self.assertTrue(get.get_attribute("download").endswith("-MOCK.torrent"))
         link = get.get_attribute("href")

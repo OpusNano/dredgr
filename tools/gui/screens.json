@@ -1576,6 +1576,36 @@
      ]
     }
    ]
+  },
+  {
+   "name": "search-release",
+   "path": "#/search?q=mock&rel=1.1",
+   "scenario": "failing",
+   "fresh": true,
+   "ready": "#content[data-state=ready] .search",
+   "steps": [
+    {
+     "wait": [
+      ".search[data-end=done] #rel-detail .rel-acts",
+      15000
+     ]
+    }
+   ]
+  },
+  {
+   "name": "search-release-missing",
+   "path": "#/search?q=mock&rel=1.99",
+   "scenario": "failing",
+   "fresh": true,
+   "ready": "#content[data-state=ready] .search",
+   "steps": [
+    {
+     "wait": [
+      ".search[data-end=done] #rel-detail-title",
+      15000
+     ]
+    }
+   ]
   }
  ]
 }

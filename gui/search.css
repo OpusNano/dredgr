@@ -42,7 +42,6 @@
 .part-ms { text-align: right; font-variant-numeric: tabular-nums; }
 
 .rel-list { container: rels / inline-size; min-width: 0; }
-.rel-table tbody tr { cursor: default; }
 .rel-table col.c-indexer { width: 9rem; }
 .rel-table col.c-size { width: 6.5rem; }
 .rel-table col.c-age { width: 7.5rem; }
@@ -50,8 +49,8 @@
 .rel-table col.c-grabs { width: 5rem; }
 .rel-table col.c-actions { width: 5.5rem; }
 .rel-table td.c-actions { text-align: right; white-space: nowrap; }
-.rel-table .c-actions .btn { border-color: transparent; }
-.rel-table .c-actions .btn:hover { border-color: var(--border); }
+.rel-table .c-actions .btn { border-color: transparent; background: transparent; } /* a marked row keeps its tint */
+.rel-table .c-actions .btn:hover { border-color: var(--border); background: var(--bg); }
 .rel-title { display: block; overflow: hidden; text-overflow: ellipsis; }
 .rel-meta { display: none; font-size: var(--text-sm); }
 .search-none { display: grid; justify-items: start; gap: var(--s2); padding: var(--s4) 0; }
@@ -105,4 +104,11 @@
   .rel-tools .rel-order { display: block; }
   .rel-shown { flex-basis: 100%; margin-left: 0; } /* its own line: a count growing moves nothing */
   .rel-shown:empty { display: none; }
+}
+
+/* A release's detail (G7c) beside the list, as Indexers' (app.css); on a phone it takes the screen. */
+.rel-acts { flex-wrap: wrap; }
+.rel-desc { padding-top: var(--s3); border-top: 1px solid var(--border); white-space: pre-line; overflow-wrap: anywhere; }
+@media (max-width: 767.98px) {
+  .search[data-detail="true"] > :not(.rel-wrap), .rel-wrap[data-detail="true"] > .rel-list { display: none; }
 }

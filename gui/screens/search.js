@@ -3,7 +3,7 @@
 // send). GET /indexers names who is searched, so the status says who is still awaited.
 //
 // The URL holds the search (#/search?q=term&in=all|torrent|usenet|{id}&type=tv&season=1&cats=5000&limit=100,
-// then &find=text&from={id}&cat=5040&sort=-size&page=2 narrowing what came); a URL with `q` (empty:
+// then &find=text&from={id}&cat=5040&sort=-size&page=2 narrowing what came, &rel=3.1 the release open); a URL with `q` (empty:
 // the latest releases) searches. G7b (U-31): the options, the narrowing, More (the next releases). The last 5 finished searches are kept for the
 // visit: Back shows one without asking the sites again (each query counts against their limits); the
 // Search button always asks anew. Leaving, Stop or a new search stops reading one under way (dredgr
@@ -81,6 +81,7 @@ function parse(query) {
     find: query.get("find") || "", from: num("from"), cat: num("cat"),
     sort: SORTS.has(sort.replace(/^-/, "")) ? sort : "",
     page: page >= 1 ? page : 1,
+    rel: /^\d+\.\d+$/.test(query.get("rel")) ? query.get("rel") : "",
   };
 }
 
@@ -95,6 +96,7 @@ function href(s) {
   for (const k of ["find", "from", "cat"]) if (s[k]) q.set(k, s[k]);
   if (s.sort) q.set("sort", s.sort);
   if (s.page > 1) q.set("page", String(s.page));
+  if (s.rel) q.set("rel", s.rel);
   const qs = q.toString();
   return `#/search${qs ? `?${qs}` : ""}`;
 }
@@ -134,7 +136,7 @@ export function update({query}) {
   const before = want;
   want = parse(query);
   if (again || keyOf(before) !== keyOf(want)) show();
-  else draw(true);
+  else draw(before.page !== want.page);
   again = false;
   return true;
 }
@@ -256,7 +258,7 @@ function build(el, signal) {
     h("div", {class: "filter-box search-box"}, field, h("kbd", {class: "key-hint", "aria-hidden": "true"}, "/")), scope, go, opts.box);
   form.addEventListener("submit", e => {
     e.preventDefault();
-    const next = {...want, q: field.value.trim(), in: scope.value, ...opts.get(), page: 1, find: "", from: "", cat: ""};
+    const next = {...want, q: field.value.trim(), in: scope.value, ...opts.get(), page: 1, find: "", from: "", cat: "", rel: ""};
     kept.delete(keyOf(next)); // the button always asks anew
     if (href(next) === location.hash) {
       want = next;
@@ -312,7 +314,9 @@ function build(el, signal) {
   moreBtn.addEventListener("click", () => askMore(run));
   const moreRow = h("p", {class: "rel-more", hidden: true}, moreBtn, h("span", {class: "muted"}, "Each indexer asked counts it against its query limit."));
   const tools = narrowBox();
-  const root = h("div", {class: "search"}, form, status, said, parts, h("div", {class: "rel-list"}, tools.el, table, none, pager, moreRow));
+  const detail = h("aside", {class: "ix-detail", id: "rel-detail", "aria-labelledby": "rel-detail-title", hidden: true});
+  const wrap = h("div", {class: "ix rel-wrap"}, h("div", {class: "rel-list"}, tools.el, table, none, pager, moreRow), detail);
+  const root = h("div", {class: "search"}, form, status, said, parts, wrap);
   if (!indexers.length) {
     // Nothing to search: one sentence and the way to add one.
     fill(root, h("div", {class: "search-none"}, h("h2", null, "No indexers to search yet"),
@@ -320,27 +324,35 @@ function build(el, signal) {
       has("POST /indexers") ? h("p", {class: "empty-actions"}, h("a", {class: "btn primary", href: "#/add"}, icon("plus"), h("span", null, "Add indexer"))) : null));
   }
   el.replaceChildren(root);
-  ui = {root, field, scope, ones, opts, tools, moreBtn, moreRow, line, more, stopBtn, partsBtn, parts, said, heads, tbody, table, none, pager, drawn: null, empty: !indexers.length};
+  ui = {root, wrap, detail, field, scope, ones, opts, tools, moreBtn, moreRow, line, more, stopBtn, partsBtn, parts, said, heads, tbody, table, none, pager, drawn: null, empty: !indexers.length};
 
-  // A row's copy button.
-  tbody.addEventListener("click", async e => {
+  // A copy button (a row's, the detail's); a row's whole width opens its detail (its title is the link).
+  wrap.addEventListener("click", async e => {
     const b = e.target.closest("[data-part=copy]");
-    if (!b) return;
+    const tr = e.target.closest("tbody tr");
+    if (!b) {
+      if (tr && !e.target.closest("a, button") && !getSelection().toString()) tr.querySelector(".rel-title").click();
+      return;
+    }
     try {
       await navigator.clipboard.writeText(b.dataset.link);
       b.title = "Copied";
       b.setAttribute("aria-label", "Copied");
-      b.replaceChildren(icon("ok"));
+      b.replaceChildren(icon("ok"), b.dataset.words ? h("span", null, "Copied") : "");
     } catch (err) { /* refused: the download link itself can still be copied from its menu */ }
   });
   const onKey = e => {
-    if (e.key !== "/" || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open], :popover-open")) return;
     const t = e.target;
-    if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-    if (document.querySelector("dialog[open], :popover-open")) return;
-    e.preventDefault();
-    field.focus();
-    field.select();
+    const typing = t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    if (e.key === "/" && !typing) {
+      e.preventDefault();
+      field.focus();
+      field.select();
+    } else if (e.key === "Escape" && want.rel && !(typing && t.value)) {
+      e.preventDefault();
+      location.hash = href({...want, rel: ""});
+    }
   };
   document.addEventListener("keydown", onKey);
   signal.addEventListener("abort", () => document.removeEventListener("keydown", onKey));
@@ -362,7 +374,7 @@ function awaited(scope) {
 
 function begin(s) {
   const r = {key: keyOf(s), s, q: s.q, in: s.in, at: Date.now(), ms: 0, round: 1, waiting: awaited(s.in), parts: [], rows: [],
-    byId: new Map(), got: new Map(), last: new Map(), cats: new Map(), end: null, problem: null, abort: null};
+    byId: new Map(), refs: new Map(), got: new Map(), last: new Map(), cats: new Map(), end: null, problem: null, abort: null};
   r.total = r.asked = r.waiting.size;
   if (!r.total && !/^\d+$/.test(s.in)) {
     r.end = "nothing";
@@ -471,6 +483,7 @@ function take(r, part) {
   r.byId.set(part.id, now);
   r.last.set(part.id, part.status === "ok" ? part.releases.length : 0);
   r.got.set(part.id, (r.got.get(part.id) || 0) + part.releases.length);
+  let k = old ? old.releases.length : 0;
   for (const rel of part.releases) {
     // Standard categories and their families, for narrowing (a site's own, above 100000, are not named).
     const cats = new Set(rel.categories.filter(c => c < 100000).flatMap(c => [c, top(c)]));
@@ -478,9 +491,11 @@ function take(r, part) {
     const age = Date.parse(rel.publishDate);
     // Text keys lower-cased once and compared by code point: a collator over 6,000 titles took 88 ms
     // to the next paint at 4x CPU (budget 100, U-29), this a third of it.
-    r.rows.push({rel, part, n: r.rows.length, title: rel.title.toLowerCase(), indexer: part.name.toLowerCase(), size: rel.size,
+    const x = {rel, part, n: r.rows.length, ref: `${part.id}.${++k}`, title: rel.title.toLowerCase(), indexer: part.name.toLowerCase(), size: rel.size,
       age: Number.isNaN(age) ? null : -age,
-      peers: rel.seeders, grabs: rel.grabs, cats});
+      peers: rel.seeders, grabs: rel.grabs, cats};
+    r.rows.push(x);
+    r.refs.set(x.ref, x);
   }
   if (r === run) soon();
 }
@@ -608,7 +623,21 @@ function draw(scroll = false) {
   if (!drawn || drawn.length !== slice.length || slice.some((x, i) => drawn[i] !== x)) {
     fill(ui.tbody, slice.map(row));
     ui.drawn = slice;
+    ui.linked = null;
   }
+  // The rows' links keep the rest of the URL; the open one is marked.
+  const base = href(want);
+  if (ui.linked !== base) {
+    ui.linked = base;
+    for (const tr of ui.tbody.children) {
+      const a = tr.querySelector(".rel-title");
+      a.href = href({...want, rel: tr.dataset.rel});
+      tr.classList.toggle("selected", tr.dataset.rel === want.rel);
+      if (tr.dataset.rel === want.rel) a.setAttribute("aria-current", "true");
+      else a.removeAttribute("aria-current");
+    }
+  }
+  drawDetail(r);
   table.hidden = !rows.length;
   ui.tools.el.hidden = !r?.rows.length;
   if (r?.rows.length) ui.tools.refresh(r, found.length);
@@ -740,16 +769,14 @@ let shape = null;
 function row(x) {
   const {rel, part} = x;
   shape ||= h("tr", null,
-    h("td", {class: "c-title"}, h("span", {class: "rel-title", dir: "auto"}), h("span", {class: "rel-meta muted"})),
+    h("td", {class: "c-title"}, h("a", {class: "rel-title row-link", dir: "auto"}), h("span", {class: "rel-meta muted"})),
     h("td", {class: "c-indexer"}, h("bdi")), h("td", {class: "c-size num"}), h("td", {class: "c-age num"}),
     h("td", {class: "c-peers num"}), h("td", {class: "c-grabs num"}), h("td", {class: "c-actions"}));
   const tr = shape.cloneNode(true);
   const [title, ix, size, age, peers, grabs, actions] = tr.children;
-  const info = web(rel.infoUrl);
-  const name = info ? h("a", {class: "rel-title row-link", dir: "auto", href: info, target: "_blank", rel: "noopener noreferrer"}) : title.firstChild;
-  name.textContent = rel.title;
-  name.title = rel.title;
-  if (info) title.firstChild.replaceWith(name);
+  tr.dataset.rel = x.ref;
+  title.firstChild.textContent = rel.title;
+  title.firstChild.title = rel.title;
   const torrent = part.protocol === "torrent";
   const peerText = !torrent || rel.seeders == null ? "—" : count(rel.seeders);
   if (torrent && rel.leechers != null) peers.title = `${plural(rel.seeders ?? 0, "seeder")}, ${plural(rel.leechers, "leecher")}`;
@@ -762,20 +789,92 @@ function row(x) {
   age.append(ageCell);
   peers.textContent = peerText;
   grabs.textContent = rel.grabs == null ? "—" : count(rel.grabs);
-  // The file through dredgr (as the apps grab it), or the magnet link; copying gives what the apps get.
+  actions.append(...grab(rel, torrent, false));
+  return tr;
+}
+
+// The file through dredgr (as the apps grab it), or the magnet link; copying gives what the apps get.
+// In a row icons; in the detail with words.
+function grab(rel, torrent, words) {
   const magnet = web(rel.magnetUrl, ["magnet:"]);
   const file = web(rel.downloadUrl);
-  if (magnet) {
-    actions.append(h("a", {class: "btn icon-btn", href: magnet, "aria-label": "Open the magnet link", title: "Magnet link"}, icon("download")));
-  } else if (file) {
-    actions.append(h("a", {class: "btn icon-btn", href: file, download: `${rel.title}.${torrent ? "torrent" : "nzb"}`,
-      "aria-label": "Download", title: "Download"}, icon("download")));
+  const btn = (tag, p, ic, word, label, main) => h(tag, {class: `btn${words ? main ? " primary" : "" : " icon-btn"}`, title: words ? null : label,
+    "aria-label": words ? null : label, ...p}, icon(ic), words ? h("span", null, word) : null);
+  return [
+    magnet ? btn("a", {href: magnet}, "download", "Magnet link", "Open the magnet link", true)
+      : file ? btn("a", {href: file, download: `${rel.title}.${torrent ? "torrent" : "nzb"}`}, "download", "Download", "Download", true) : null,
+    file && COPY ? btn("button", {type: "button", "data-part": "copy", "data-link": file, "data-words": words ? "1" : null}, "copy", "Copy link", "Copy the download link") : null,
+  ].filter(Boolean);
+}
+
+// ---- a release's detail (G7c): every field the API gives, beside the list. The URL names it by
+// its indexer's id and its place in that indexer's answer (1 first), the same after Back or a reload.
+
+const DATE = new Intl.DateTimeFormat("en", {dateStyle: "medium", timeStyle: "short"});
+const PCT = new Intl.NumberFormat("en", {style: "percent", maximumFractionDigits: 1});
+const EXTRA = ["imdbId", "tmdbId", "tvdbId", "tvMazeId", "traktId", "tvRageId", "doubanId",
+  "artist", "album", "label", "track", "author", "bookTitle", "publisher", "genre", "year"];
+const word = k => WORDS[{tvRageId: "rId", bookTitle: "title"}[k] || k];
+
+function drawDetail(r) {
+  const {detail} = ui;
+  const x = want.rel && r ? r.refs.get(want.rel) || null : null;
+  const state = !want.rel ? "" : x ? "shown" : r && !r.end ? "waiting" : "missing";
+  const was = ui.shown || {};
+  const inside = detail.contains(document.activeElement); // closed from within: the focus goes back to its row
+  ui.root.dataset.detail = ui.wrap.dataset.detail = String(!!want.rel);
+  detail.hidden = !want.rel;
+  // Its way back keeps the rest of the URL (a sort or filter changed while it is open).
+  for (const a of detail.querySelectorAll("[data-part=close]")) a.href = href({...want, rel: ""});
+  if (was.rel === want.rel && was.x === x && was.state === state) return;
+  ui.shown = {rel: want.rel, x, state};
+  if (!want.rel) {
+    fill(detail);
+    if (inside) (ui.tbody.querySelector(`tr[data-rel="${was.rel}"] .rel-title`) || ui.field).focus();
+    return;
   }
-  if (file && COPY) {
-    actions.append(h("button", {type: "button", class: "btn icon-btn", "data-part": "copy", "data-link": file,
-      "aria-label": "Copy the download link", title: "Copy the download link"}, icon("copy")));
-  }
-  return tr;
+  const close = h("a", {class: "btn icon-btn detail-close", "data-part": "close", href: href({...want, rel: ""}), "aria-label": "Close the details"}, icon("close"));
+  const back = h("a", {class: "back-link", "data-part": "close", href: href({...want, rel: ""})}, icon("back"), h("span", null, "All releases"));
+  const head = h("h2", {id: "rel-detail-title", tabindex: "-1", dir: "auto"},
+    // A release name breaks after its dots and dashes, not inside a word.
+    x ? x.rel.title.split(/(?<=[.\-_])/).flatMap((w, i) => i ? [h("wbr"), w] : [w]) : state === "waiting" ? "Waiting for the release" : "Not found");
+  fill(detail, back, h("div", {class: "detail-head"}, head, close), x ? releaseBody(x)
+    : h("p", {class: "detail-body muted"}, state === "waiting" ? "It shows when its indexer answers."
+      : "This search has no such release: its indexer may have answered differently this time."));
+  if (was.rel === want.rel) return; // the same release, arrived: the focus stays where it is
+  if (matchMedia("(max-width: 767.98px)").matches) scrollTo({top: 0});
+  head.focus({preventScroll: true});
+}
+
+function releaseBody({rel, part}) {
+  const torrent = part.protocol === "torrent";
+  const info = web(rel.infoUrl);
+  const poster = web(rel.posterUrl);
+  const out = (href, text) => h("a", {href, target: "_blank", rel: "noopener noreferrer"}, text);
+  const n = v => v == null ? null : count(v);
+  const list = a => a.join(", ") || null;
+  const factor = (v, free) => v == null ? null : `${PCT.format(v)} counted${v === 0 && free ? " (freeleech)" : ""}`;
+  const facts = [
+    ["Indexer", h("a", {href: `#/indexers/${part.id}`}, h("bdi", null, part.name))],
+    ["Published", Number.isNaN(Date.parse(rel.publishDate)) ? null : [DATE.format(new Date(rel.publishDate)), " · ", when(rel.publishDate)]],
+    ["Size", rel.size == null || rel.size < 0 ? null : `${bytes(rel.size)} (${plural(rel.size, "byte")})`],
+    ["Files", n(rel.files)], ["Grabs", n(rel.grabs)],
+    ["Seeders", torrent ? n(rel.seeders) : null], ["Leechers", torrent ? n(rel.leechers) : null],
+    ["Categories", list(rel.categories.map(c => c < 100000 ? `${categoryName(c)} (${c})` : `The site's ${c}`))],
+    ["Flags", rel.indexerFlags.length ? h("span", {class: "tags"}, rel.indexerFlags.map(f => h("span", {class: "tag"}, f))) : null],
+    ["Download", factor(rel.downloadVolumeFactor, true)], ["Upload", factor(rel.uploadVolumeFactor)],
+    ["Ratio", rel.minimumRatio == null ? null : `at least ${rel.minimumRatio}`],
+    ["Seed time", rel.minimumSeedTime == null ? null : `at least ${span(rel.minimumSeedTime)}`],
+    ["Languages", list(rel.languages)], ["Subtitles", list(rel.subtitles)],
+    ...EXTRA.map(k => [word(k), rel[k] == null || rel[k] === "" ? null : k === "imdbId" ? `tt${String(rel[k]).padStart(7, "0")}` : String(rel[k])]),
+    ["Info hash", rel.infoHash ? h("span", {class: "mono"}, rel.infoHash) : null],
+    ["Feed id", rel.guid ? h("span", {class: "mono"}, rel.guid) : null],
+    ["Poster", poster ? out(poster, "Open the image") : null],
+  ];
+  return h("div", {class: "detail-body"},
+    h("div", {class: "detail-buttons rel-acts"}, grab(rel, torrent, true), info ? h("a", {class: "btn", href: info, target: "_blank", rel: "noopener noreferrer"}, icon("arrow"), h("span", null, "Site page")) : null),
+    h("dl", {class: "facts"}, facts.filter(f => f[1] != null).map(([k, v]) => h("div", {class: "fact"}, h("dt", null, k), h("dd", null, v)))),
+    rel.description ? h("p", {class: "rel-desc", dir: "auto"}, rel.description) : null);
 }
 
 function skeleton() {
@@ -790,6 +889,7 @@ export function commands() {
   const out = [{label: "New search", icon: "search", keywords: "find release query", run: () => { ui?.field.focus(); ui?.field.select(); }}];
   if (run && !run.end) out.unshift({label: "Stop the search", icon: "close", keywords: "cancel abort", run: () => ui?.stopBtn.click()});
   if (run?.end === "done" && further(run).length) out.push({label: "More results", icon: "search", keywords: "next offset", run: () => askMore(run)});
+  if (want?.rel) out.push({label: "Close the release details", icon: "close", keywords: "back", group: "View", run: () => { location.hash = href({...want, rel: ""}); }});
   if (run?.rows.length && narrowing(want)) out.push({label: "Clear the release filters", icon: "filter", keywords: "reset narrow", group: "View", run: unnarrow});
   return out;
 }
