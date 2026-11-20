@@ -31,7 +31,13 @@ function kept() {
 
 const size = n => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n >= 1024 ? `${Math.round(n / 1024)} KB` : plural(n, "byte");
 
+// Its styles (import.css), before anything shows: no shift once they arrive.
+let sheet = null;
+const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
+  href: new URL("../import.css", import.meta.url).href, onload: done, onerror: done})));
+
 export async function render({el, params, signal}) {
+  await styled();
   if (params[0] === "report") return report(el);
   if (params.length) {
     fill(el, h("div", {class: "state"}, h("p", null, "There is no such page of the import."),

@@ -21,5 +21,8 @@ const NAMES = {
   8000: "Other", 8010: "Other/Misc", 8020: "Other/Hashed",
 };
 
+/** Every standard category's number. */
+export const categories = () => Object.keys(NAMES).map(Number);
+
 /** A category's name, or its number when it is not a standard one. */
 export const categoryName = n => NAMES[n] || String(n);

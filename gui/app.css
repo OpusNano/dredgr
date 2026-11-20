@@ -232,54 +232,6 @@ main { min-width: 0; padding: var(--s4) var(--s6) var(--s6); }
 
 .noscript { padding: var(--s4); }
 
-/* ---- the command palette (G2d): one field and its results, high on the page ---- */
-.palette {
-  width: min(38rem, calc(100vw - 2 * var(--s4))); max-height: min(40rem, calc(100vh - 12vh - var(--s4))); margin: 12vh auto auto; padding: 0;
-  border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-raised); color: var(--fg);
-  box-shadow: var(--shadow); overflow: hidden;
-}
-.palette[open] { display: flex; flex-direction: column; }
-.palette::backdrop { background: rgb(0 0 0 / 0.4); }
-.palette-field { flex: none; position: relative; border-bottom: 1px solid var(--border); }
-.palette-field .icon { position: absolute; left: var(--s4); top: 50%; transform: translateY(-50%); color: var(--fg-muted); pointer-events: none; }
-.palette-input {
-  display: block; width: 100%; height: 3rem; padding: 0 var(--s4) 0 calc(var(--s4) + 1.5rem); border: 0;
-  background: transparent; color: var(--fg); font: inherit; font-size: var(--text-lg);
-}
-/* The field is the dialog's one control: a line along its foot shows the focus, not a ring. */
-.palette-input:focus-visible { outline: none; box-shadow: inset 0 -2px 0 var(--focus); }
-.palette-close { display: none; position: absolute; right: var(--s2); top: 50%; transform: translateY(-50%); }
-.palette-input::placeholder { color: var(--fg-muted); }
-.palette-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: var(--s1) var(--s2) var(--s2); }
-.palette-group-name { padding: var(--s2) var(--s2) var(--s1); color: var(--fg-muted); font-size: var(--text-sm); font-weight: var(--weight-strong); }
-.palette-item {
-  display: flex; align-items: center; gap: var(--s2); min-height: var(--row); padding: 0 var(--s2);
-  border-radius: 4px; cursor: pointer;
-}
-.palette-item[aria-selected="true"] { background: var(--bg-muted); box-shadow: inset 3px 0 0 var(--accent); }
-.palette-item.danger { color: var(--danger); }
-.palette-icon { flex: none; color: var(--fg-muted); }
-.palette-item.danger .palette-icon { color: var(--danger); }
-.palette-icon.ok { color: var(--ok); }
-.palette-icon.warn, .palette-hint.warn { color: var(--warn); }
-.palette-icon.danger, .palette-hint.danger { color: var(--danger); }
-.palette-label { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.palette-hint { flex: none; color: var(--fg-muted); font-size: var(--text-sm); }
-.palette-more { color: var(--fg); }
-.palette-empty { padding: var(--s4); }
-.palette-foot {
-  flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s1) var(--s3);
-  padding: var(--s2) var(--s4); border-top: 1px solid var(--border); font-size: var(--text-sm);
-}
-.palette-keys { margin-left: auto; }
-.palette-keys kbd { padding: 0 0.25rem; margin: 0 0.1rem; border: 1px solid var(--border); border-radius: 4px; font: inherit; font-family: var(--mono); }
-@media (hover: none) { .palette-keys { display: none; } }
-@media (max-width: 767.98px) {
-  .palette { margin-top: var(--s4); max-height: calc(100vh - 2 * var(--s4)); }
-  .palette-close { display: inline-flex; } /* no Escape key on a phone; the backdrop left is thin */
-  .palette-input { padding-right: calc(var(--control) + var(--s3)); }
-}
-
 /* ---- lists: toolbar, table, pager (Indexers, G2a) ---- */
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin-bottom: var(--s3); }
 .filter-box { position: relative; flex: 0 1 18rem; min-width: 8rem; height: var(--control); }
@@ -569,20 +521,8 @@ body:has(.bulk:not([hidden])) .toasts { bottom: calc(var(--s4) + 4rem); }
 }
 .danger-note { color: var(--danger); font-weight: var(--weight-strong); }
 
-/* ---- Import from Prowlarr (screen 3; G3a, U-13) ------------------------------------------------ */
-.import { display: grid; gap: var(--s4); max-width: 40rem; }
-.import-facts { display: grid; gap: var(--s1); padding-left: 1.25rem; list-style: disc; color: var(--fg-muted); }
-.drop {
-  display: grid; justify-items: center; gap: var(--s3); padding: var(--s6) var(--s4); text-align: center;
-  border: 2px dashed var(--border-strong); border-radius: var(--radius); background: var(--bg-subtle);
-}
-.drop.over { border-color: var(--accent); background: var(--accent-bg); }
-.drop-words { font-weight: var(--weight-strong); }
-/* Nothing to drop on a touch screen: the button and its hint only. */
-@media (hover: none) { .drop-words { display: none; } .drop { justify-items: start; padding: 0; border: 0; background: none; text-align: start; } }
-.import-notice { display: flex; align-items: flex-start; gap: var(--s2); padding: var(--s3) var(--s4); border: 1px solid var(--warn); border-radius: var(--radius); background: var(--warn-bg); }
-.import-notice > .icon { flex: none; margin-top: 0.15em; color: var(--warn); }
-.import-status:empty, .import-problem:empty { display: none; }
+/* ---- a form's problem after Save or a refused upload (Import, the forms) ---- */
+.import-problem:empty { display: none; }
 .import-problem {
   display: flex; align-items: flex-start; gap: var(--s2); padding: var(--s3) var(--s4);
   border: 1px solid var(--danger); border-radius: var(--radius); background: var(--danger-bg);
@@ -594,27 +534,7 @@ body:has(.bulk:not([hidden])) .toasts { bottom: calc(var(--s4) + 4rem); }
 .problem-head { font-weight: var(--weight-strong); }
 .problem-detail { color: var(--fg-muted); overflow-wrap: anywhere; }
 .problem-ways { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s1); }
-
-.import-report { display: grid; gap: var(--s4); max-width: 56rem; }
-.report-head { display: grid; gap: var(--s1); }
-.report-done { display: flex; align-items: center; gap: var(--s2); font-size: var(--text-lg); font-weight: var(--weight-strong); }
-.report-done .icon { color: var(--ok); }
-.counts { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: var(--s2); }
-.count-box { padding: var(--s2) var(--s3); border: 1px solid var(--border); border-radius: var(--radius); }
-.count-box dt { color: var(--fg-muted); font-size: var(--text-sm); }
-.count-box dd { font-size: var(--text-xl); font-weight: var(--weight-strong); }
-.report-next { display: grid; gap: var(--s1); padding-left: 1.25rem; list-style: disc; }
 .panel-title .count { font-weight: normal; }
-.note { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: var(--s3); padding: var(--s2) var(--s4); }
-.note + .note { border-top: 1px solid var(--border); }
-.note-subject { font-weight: var(--weight-strong); overflow-wrap: anywhere; }
-.setting { display: grid; grid-template-columns: minmax(0, 1fr) 12rem; align-items: baseline; gap: var(--s1) var(--s3); }
-.setting > :first-child { overflow-wrap: anywhere; }
-.setting-use { font-size: var(--text-sm); }
-.setting-use .icon { margin-right: var(--s1); vertical-align: -0.2em; color: var(--notice); }
-@media (max-width: 767.98px) {
-  .note, .setting { grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
-}
 
 /* ---- Add indexer (screen 4; G4a): the picker, then the form ------------------------------------ */
 .empty-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }

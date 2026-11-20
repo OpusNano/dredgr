@@ -17,7 +17,7 @@ import {api} from "../api.js";
 import {h, icon, fill, count, pending} from "../dom.js";
 import {has} from "../openapi.js";
 import {LEVELS, levelTitle} from "../levels.js";
-import {field, say, input, optional, secretInput} from "../form.js";
+import {field, say, input, optional, secretInput, discard} from "../form.js";
 import {inputOf, same} from "../input.js";
 import {options} from "./options.js";
 import {GENERIC, PRIVACY, collate, langName, readPresets, readDefinition, nav} from "./add.js";
@@ -76,23 +76,7 @@ export async function editForm({el, id, signal}) {
 
 /** Leaving with changes not saved: a promise of whether to leave (asked), or null (nothing to lose). */
 export function leave() {
-  if (!shown?.dirty()) return null;
-  const name = shown.name();
-  const dialog = h("dialog", {class: "dialog", "aria-labelledby": "leave-title", "aria-describedby": "leave-what"},
-    h("form", {method: "dialog"},
-      h("h2", {id: "leave-title"}, "Discard changes?"),
-      h("p", {id: "leave-what", class: "muted"}, name ? ["Your changes to ", h("bdi", null, name), " are not saved yet."]
-        : "What you entered is not saved yet."),
-      h("div", {class: "dialog-actions"},
-        h("button", {type: "submit", value: "stay", class: "btn", autofocus: true}, "Keep editing"),
-        h("button", {type: "submit", value: "leave", class: "btn danger-btn"}, "Discard"))));
-  document.body.append(dialog);
-  dialog.returnValue = "";
-  dialog.showModal();
-  return new Promise(done => dialog.addEventListener("close", () => {
-    dialog.remove();
-    done(dialog.returnValue === "leave");
-  }));
+  return shown?.dirty() ? discard(shown.name()) : null;
 }
 
 // ---- the parts ----------------------------------------------------------------------------------

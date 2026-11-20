@@ -6,6 +6,7 @@
 // count for the status, so the app is read again after. A sync's report stays for the page's life
 // in a box of fixed height (a sync waits for the app's tests: a box appearing then would move what
 // is below). Read again every 30 s while visible. Styles in apps.css, loaded with this.
+// #/apps/add[/{kind}] and #/apps/edit/{id} are the app form (app-form.js, G5b), loaded with them.
 
 import {api} from "../api.js";
 import {h, icon, fill, when, clock, count, plural, pending, path} from "../dom.js";
@@ -15,9 +16,9 @@ import {categoryName} from "../categories.js";
 
 export const title = "Apps";
 
-const KIND = {sonarr: "Sonarr", radarr: "Radarr", lidarr: "Lidarr", whisparr: "Whisparr"};
-const LEVEL = {fullSync: "Full sync", addOnly: "Add and remove", disabled: "Off"};
-const LEVEL_MEANS = {
+export const KIND = {sonarr: "Sonarr", radarr: "Radarr", lidarr: "Lidarr", whisparr: "Whisparr"};
+export const LEVEL = {fullSync: "Full sync", addOnly: "Add and remove", disabled: "Off"};
+export const LEVEL_MEANS = {
   fullSync: "dredgr adds and removes the app's indexers and keeps their settings as dredgr has them.",
   addOnly: "dredgr adds and removes the app's indexers; their settings are left as the app has them.",
   disabled: "dredgr writes nothing into the app.",
@@ -42,6 +43,7 @@ let all = false; // Test all under way
 let data = null; // {apps (by name), byId, labels, at}
 let ui = null;
 let want = null; // {id}
+let form = null; // app-form.js while a form shows
 
 let sheet = null;
 const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
@@ -83,10 +85,17 @@ function parse(params) {
   return {id: Number.isInteger(id) && id >= 0 ? id : NaN};
 }
 
+const isForm = params => params[0] === "add" || params[0] === "edit";
+
 export async function render({el, params, signal}) {
-  want = parse(params);
-  ui = null;
+  ui = form = null;
   mount();
+  if (isForm(params)) {
+    const [m] = await Promise.all([import("./app-form.js"), styled()]);
+    form = m;
+    return m.render({el, params, signal});
+  }
+  want = parse(params);
   const [[apps, tags]] = await pending(el, Promise.all([load(signal), styled()]), skeleton);
   data = prepare(apps, tags);
   build(el, signal);
@@ -95,7 +104,7 @@ export async function render({el, params, signal}) {
 }
 
 export function update({params}) {
-  if (!ui || !data) return false;
+  if (!ui || !data || isForm(params)) return false;
   const before = want.id;
   want = parse(params);
   draw(before !== want.id ? before : undefined);
@@ -144,6 +153,8 @@ function skeleton() {
 
 function build(el, signal) {
   const testAll = has("POST /apptests") ? h("button", {type: "button", class: "btn", id: "apps-test-all"}) : null;
+  const add = words => has("POST /apps") ? h("a", {class: words ? "btn primary" : "btn primary add-btn", href: "#/apps/add", "aria-label": words ? null : "Add app"},
+    icon("plus"), h("span", {class: words ? null : "add-words"}, "Add app")) : null;
   testAll?.addEventListener("click", () => { if (!all) runAll(); });
   const tbody = h("tbody");
   const tbl = table([]);
@@ -154,11 +165,11 @@ function build(el, signal) {
     h("div", {class: "ix-list apps-list"},
       h("div", {class: "toolbar"},
         h("p", {class: "muted apps-lead"}, "dredgr writes its indexers into these apps and keeps them in step."),
-        testAll),
+        testAll, add()),
       tbl, none),
     detail);
   el.replaceChildren(root);
-  ui = {root, tbody, tbl, none, detail, testAll, toolbar: root.querySelector(".toolbar"), panel: null};
+  ui = {root, tbody, tbl, none, detail, testAll, add, toolbar: root.querySelector(".toolbar"), panel: null};
 
   // A row's whole width opens its detail (the name is the link).
   tbody.addEventListener("click", e => {
@@ -192,7 +203,8 @@ function draw(closed) {
   none.hidden = !empty;
   if (empty) {
     fill(none, h("h2", null, "No apps yet"),
-      h("p", {class: "muted"}, "Add Sonarr, Radarr, Lidarr or Whisparr, and dredgr keeps their indexers in step with its own."));
+      h("p", {class: "muted"}, "Add Sonarr, Radarr, Lidarr or Whisparr, and dredgr keeps their indexers in step with its own."),
+      ui.add(true));
   }
   if (testAll) {
     fill(testAll, all ? h("span", {class: "spinner", "aria-hidden": "true"}) : icon("test"), h("span", null, all ? "Testing…" : "Test all"));
@@ -269,6 +281,7 @@ function panel(id) {
   const title = h("h2", {id: "app-detail-title", tabindex: "-1", dir: "auto"});
   const sync = has("POST /apps/{id}/sync") ? h("button", {type: "button", class: "btn", id: "app-sync"}) : null;
   const test = has("POST /apps/{id}/test") ? h("button", {type: "button", class: "btn", id: "app-test"}) : null;
+  const edit = has("PUT /apps/{id}") ? h("a", {class: "btn", id: "app-edit", href: `#/apps/edit/${id}`}, icon("edit"), h("span", null, "Edit")) : null;
   sync?.addEventListener("click", () => { if (!busy.has(id) && data.byId.get(id)?.syncLevel !== "disabled") runSync(id); });
   test?.addEventListener("click", () => { if (!busy.has(id)) runTest(id); });
   const result = h("p", {class: "test-result", "aria-live": "polite"});
@@ -279,9 +292,9 @@ function panel(id) {
     icon("trash"), h("span", null, "Delete app")) : null;
   del?.addEventListener("click", () => confirmDelete(id, del));
   const body = h("div", {class: "detail-body"},
-    sync || test ? h("div", {class: "detail-actions"}, h("div", {class: "detail-buttons"}, sync, test)) : null,
+    sync || test || edit ? h("div", {class: "detail-actions"}, h("div", {class: "detail-buttons"}, sync, test, edit)) : null,
     status, sync ? report : null, facts, del ? h("div", {class: "delete-zone"}, del) : null);
-  return {id, title, body, sync, test, result, status, report, facts, del};
+  return {id, title, body, sync, test, edit, result, status, report, facts, del};
 }
 
 function refresh(a) {
@@ -577,7 +590,7 @@ async function remove(id) {
 
 // ---- for the command palette --------------------------------------------------------------------
 
-/** This screen's actions now: on the app whose detail shows, and testing every app. */
+/** This screen's actions now: on the app whose detail shows, testing every app, adding one. */
 export function commands() {
   if (!ui || !data) return [];
   const out = [];
@@ -586,10 +599,12 @@ export function commands() {
     const on = (label, more) => ({label, target: a.name, keywords: "app", ...more});
     if (ui.panel.sync) out.push(on("Sync", {after: " now", icon: "refresh", keywords: "app write indexers", run: () => runSync(a.id)}));
     if (ui.panel.test) out.push(on("Test", {icon: "test", run: () => runTest(a.id)}));
+    if (ui.panel.edit) out.push(on("Edit", {icon: "edit", keywords: "app change settings", run: () => { location.hash = `#/apps/edit/${a.id}`; }}));
     if (ui.panel.del) out.push(on("Delete", {after: "…", icon: "trash", danger: true, run: () => confirmDelete(a.id, ui.panel.del)}));
   }
   if (a) out.push({label: "Close the details", icon: "close", group: "View", run: () => { location.hash = href(null); }});
   if (ui.testAll && data.apps.length && !all) out.push({label: "Test every app", icon: "test", keywords: "apps check all", run: () => runAll()});
+  if (has("POST /apps")) out.push({label: "Add app…", icon: "plus", keywords: "new create sonarr radarr lidarr whisparr", run: () => { location.hash = "#/apps/add"; }});
   return out;
 }
 
@@ -602,3 +617,6 @@ export async function findable(signal) {
       hintTone: s.cls === "ok" || s.cls === "off" ? "" : s.cls, run: () => { location.hash = href(a.id); }};
   });
 }
+
+/** Leaving a form with changes not saved asks first (main.js). */
+export const leave = () => form?.leave() ?? null;

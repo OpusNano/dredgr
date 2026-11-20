@@ -15,6 +15,10 @@
 
 import {h, icon, fill, count} from "./dom.js";
 
+// Its styles (palette.css) before the module is ready: the first opening shows it styled.
+await new Promise(done => document.head.append(h("link", {rel: "stylesheet", href: new URL("palette.css", import.meta.url).href,
+  onload: done, onerror: done})));
+
 const PER_FIND = 20; // a find's matches shown at most (the best first): the list stays short
 let ui = null;
 let ctx = null;

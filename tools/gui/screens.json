@@ -1087,6 +1087,99 @@
    ]
   },
   {
+   "name": "apps-add",
+   "path": "#/apps/add",
+   "scenario": "apps",
+   "ready": "#content[data-state=ready] .kind-list"
+  },
+  {
+   "name": "apps-add-sonarr",
+   "path": "#/apps/add/sonarr",
+   "scenario": "apps",
+   "ready": "#content[data-state=ready] #app-save",
+   "interact": [
+    {
+     "click": "#app-name"
+    },
+    {
+     "press": "a"
+    },
+    {
+     "click": "#app-cats-5060"
+    }
+   ]
+  },
+  {
+   "name": "apps-add-radarr",
+   "path": "#/apps/add/radarr",
+   "scenario": "apps",
+   "ready": "#content[data-state=ready] #app-save"
+  },
+  {
+   "name": "apps-add-refused",
+   "path": "#/apps/add/radarr",
+   "scenario": "apps",
+   "ready": "#content[data-state=ready] #app-save",
+   "steps": [
+    {
+     "fill": [
+      "#app-url",
+      "http://127.0.0.1:9"
+     ]
+    },
+    {
+     "fill": [
+      "#app-key",
+      "0123456789abcdef0123456789abcdef"
+     ]
+    },
+    {
+     "click": "#app-save"
+    },
+    {
+     "wait": "#app-problem:not(:empty)"
+    }
+   ],
+   "allow_console": [
+    "Failed to load resource: the server responded with a status of 400"
+   ],
+   "allow_status": [
+    400
+   ]
+  },
+  {
+   "name": "apps-edit",
+   "path": "#/apps/edit/1",
+   "scenario": "apps",
+   "ready": "#content[data-state=ready] #app-save"
+  },
+  {
+   "name": "apps-edit-leave",
+   "path": "#/apps/edit/3",
+   "scenario": "apps",
+   "ready": "#content[data-state=ready] #app-save",
+   "steps": [
+    {
+     "fill": [
+      "#app-name",
+      "Lidarr, renamed"
+     ]
+    },
+    {
+     "click": ".form-actions a"
+    },
+    {
+     "wait": "dialog[open]"
+    }
+   ]
+  },
+  {
+   "name": "apps-edit-missing",
+   "path": "#/apps/edit/99",
+   "scenario": "apps",
+   "ready": "#content[data-state=ready] .state"
+  },
+  {
    "name": "apps-tested",
    "path": "#/apps",
    "scenario": "apps",

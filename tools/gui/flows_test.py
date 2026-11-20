@@ -40,7 +40,8 @@ G0f, U-7), in the `gui` namespace's Chromium against the `imported` scenario thr
   that is down is refused with dredgr's reason and "Save without testing" saves it with forceSave;
   a preset that needs a key refuses Save without one, nothing sent; "Choose another" goes back to
   the picker as it was; the palette offers "Add indexer…" from another screen.
-- The captcha (G4e, U-21): see test_captcha.
+- The captcha (G4e, U-21): see test_captcha. Apps (G5a, U-22): test_apps; the app form (G5b,
+  U-23): test_app_form.
 - Add from a definition (G4b, U-18): the picker leads to a definition's form; its text shows
   without markup, its links offered with "Another address…" (a bad one said, nothing sent); only
   the settings changed from the definition's defaults are sent, a refused test then forceSave
@@ -1487,6 +1488,161 @@ class Flows(unittest.TestCase):
         self.assertIn("Deleted Radarr.", p.text_content(".toast.tone-ok"))
         self.assertEqual(p.evaluate("document.activeElement.textContent"), "Sonarr")
         self.assertEqual(dredgr("GET", "apps/2")[0], 404)
+        self.assertEqual(self.errors, [])
+
+    def test_app_form(self):
+        """G5b, on `apps`: the toolbar's Add app leads to the kinds, then Sonarr's form (a free name,
+        the usual categories, dredgr's address as the other apps have it); a missing key, a taken
+        name and no category refused in place with nothing sent; saved against the real Sonarr with
+        a new tag (exact body), its detail then; a Radarr that does not answer refused, then saved
+        with forceSave; editing sends nothing unchanged, then the exact PUT without the key, untested
+        when the sync is off; leaving with changes asks; the palette's Add app and Edit."""
+        fixture("up", "apps")
+        self.addCleanup(fixture, "up", "imported")
+        p = self.page()
+        sent = []
+        p.on("request", lambda r: sent.append((r.method, r.url, r.post_data)) if "/dredgr/v1/apps" in r.url and r.method in ("POST", "PUT") else None)
+        p.goto(self.base + "#/apps")
+        p.wait_for_selector(READY + " .apps-table")
+        p.click(".toolbar a.add-btn")
+        p.wait_for_selector(READY + " .kind-list")
+        self.assertTrue(p.url.endswith("#/apps/add"))
+        self.assertEqual(p.text_content("#title"), "Add app")
+        self.assertEqual(p.get_attribute("a.nav-link[aria-current=page]", "href"), "#/apps")
+        self.assertIn("Added", p.text_content(".kind-choice[href$='/sonarr']"))
+        self.assertEqual(p.locator(".kind-choice[href$='/whisparr'] .used").count(), 0)
+        p.click(".kind-choice[href$='/sonarr']")
+        p.wait_for_selector(READY + " #app-save")
+        self.assertEqual(p.input_value("#app-name"), "Sonarr (2)")
+        self.assertEqual(p.input_value("#app-url"), "http://localhost:8989")
+        self.assertEqual(p.input_value("#app-dredgr"), "http://127.0.0.1:9696")
+        ticked = lambda sel: [int(x) for x in p.eval_on_selector_all(sel + " input:checked", "l => l.map(b => b.value)")]  # noqa: E731
+        self.assertEqual(ticked("#app-cats"), [5000, 5010, 5020, 5030, 5040, 5045, 5050, 5090])
+        self.assertEqual(ticked("#app-anime"), [5070])
+        self.assertTrue(p.is_checked("#app-level-fullSync"))
+        self.assertTrue(p.is_checked("#app-standard"))
+
+        # Refused in place, nothing sent: the key missing, a taken name (on leaving it), no category.
+        p.click("#app-save")
+        self.assertIn("needs Sonarr's API key", p.text_content("#app-key-error"))
+        self.assertEqual(p.evaluate("document.activeElement.id"), "app-key")
+        p.fill("#app-name", "radarr")
+        p.focus("#app-url")
+        self.assertIn("Another app is called", p.text_content("#app-name-error"))
+        p.fill("#app-name", "Sonarr 4K")
+        self.assertEqual(p.text_content("#app-name-error"), "")
+        self.assertIn("TV/Anime · standard numbering too", p.text_content("details:has(#app-anime) summary"))
+        p.click("details:has(#app-anime) summary")  # folded while as Sonarr has it by default
+        for box in p.query_selector_all("#app-cats input:checked, #app-anime input:checked"):
+            box.uncheck()
+        p.fill("#app-key", "guisonarr0000000000000000000000a")
+        p.click("#app-save")
+        self.assertIn("Tick a category", p.text_content("#app-cats-error"))
+        self.assertEqual(sent, [])
+        p.check("#app-cats-5045")
+        self.assertEqual(p.text_content("#app-cats-error"), "")  # corrected in place
+
+        # Saved against the real Sonarr: a tag made on the way, the body exact.
+        p.fill("#app-url", "http://127.0.0.1:8989")
+        p.check(".tag-pick:has-text('tv') input")
+        p.fill("#app-tag-new", "uhd")
+        p.check("#app-level-addOnly")
+        p.check("#app-reject")
+        p.click("#app-save")
+        p.wait_for_selector("#app-detail-title:text-is('Sonarr 4K')")
+        self.assertIn("Added Sonarr 4K.", p.locator(".toast").last.text_content())
+        posted = [x for x in sent if x[1].endswith("/apps")]
+        self.assertEqual(len(posted), 1)
+        uhd = next(t["id"] for t in dredgr("GET", "tags")[1] if t["label"] == "uhd")
+        self.assertEqual(json.loads(posted[0][2]), {
+            "name": "Sonarr 4K", "kind": "sonarr", "baseUrl": "http://127.0.0.1:8989", "dredgrUrl": "http://127.0.0.1:9696",
+            "syncLevel": "addOnly", "syncCategories": [5045], "animeSyncCategories": [], "animeStandardFormatSearch": True,
+            "rejectBlocklistedTorrentHashes": True, "tags": sorted([2, uhd]), "apiKey": "guisonarr0000000000000000000000a"})
+        new = int(p.url.rsplit("/", 1)[1])
+        self.assertEqual(dredgr("GET", f"apps/{new}")[1]["syncCategories"], [5045])
+
+        # A Radarr that does not answer: dredgr's reason, then saved untested; no anime, reject kept.
+        p.goto(self.base + "#/apps/add/radarr")
+        p.wait_for_selector(READY + " #app-save")
+        self.assertEqual(p.locator("#app-anime, #app-standard").count(), 0)
+        p.fill("#app-url", "http://127.0.0.1:9")
+        p.fill("#app-key", "0123456789abcdef0123456789abcdef")
+        p.click("#app-save")
+        p.wait_for_selector("#app-problem:not(:empty)")
+        self.assertIn("Not saved: Radarr's test failed", p.text_content("#app-problem"))
+        self.assertNotIn("forceSave", p.text_content("#app-problem"))  # API words: the button says it
+        self.assertIn("127.0.0.1:9", p.text_content("#app-problem"))
+        self.assertEqual(p.evaluate("document.activeElement.id"), "app-anyway")
+        p.click("#app-anyway")
+        p.wait_for_selector("#app-detail-title:text-is('Radarr (2)')")
+        self.assertIn("without testing it", p.locator(".toast").last.text_content())
+        self.assertIn("forceSave=true", sent[-1][1])
+        p.goto(self.base + "#/apps/add/whisparr")
+        p.wait_for_selector(READY + " #app-save")
+        self.assertEqual(p.locator("#app-reject").count(), 0)
+
+        # Editing Sonarr from its detail: the key shows as set; unchanged, nothing is sent.
+        p.goto(self.base + "#/apps/1")
+        p.wait_for_selector("#app-detail-title:text-is('Sonarr')")
+        p.click("#app-edit")
+        p.wait_for_selector(READY + " #app-save")
+        self.assertEqual(p.text_content("#title"), "Edit app")
+        self.assertIn("Set", p.text_content("label[for=app-key]"))
+        self.assertEqual(p.input_value("#app-key"), "")
+        n = len(sent)
+        p.click("#app-save")
+        p.wait_for_selector("#app-detail-title:text-is('Sonarr')")
+        self.assertIn("Nothing changed in Sonarr.", p.locator(".toast").last.text_content())
+        self.assertEqual(len(sent), n)
+
+        # Sync off and a tag taken off: the PUT is the app as it was with those changes, no key, no test.
+        before = dredgr("GET", "apps/1")[1]
+        p.click("#app-edit")
+        p.wait_for_selector(READY + " #app-save")
+        p.check("#app-level-disabled")
+        p.uncheck("#app-tag-0")  # anime
+        p.click("#app-save")
+        p.wait_for_selector("#app-detail-title:text-is('Sonarr')")
+        put = sent[-1]
+        self.assertEqual(put[0], "PUT")
+        self.assertNotIn("forceSave", put[1])
+        want = {k: before[k] for k in ("name", "kind", "baseUrl", "dredgrUrl", "animeStandardFormatSearch", "rejectBlocklistedTorrentHashes")}
+        want.update(syncLevel="disabled", syncCategories=sorted(before["syncCategories"]),
+                    animeSyncCategories=sorted(before["animeSyncCategories"]), tags=[2])
+        self.assertEqual(json.loads(put[2]), want)
+        self.assertEqual(dredgr("GET", "apps/1")[1]["tags"], [2])
+
+        # Leaving with changes asks: kept, then discarded.
+        p.click("#app-edit")
+        p.wait_for_selector(READY + " #app-save")
+        p.fill("#app-name", "Sonarr renamed")
+        p.click("a.nav-link[href='#/indexers']")
+        p.wait_for_selector("dialog[open]")
+        self.assertIn("Discard changes?", p.text_content("dialog[open] h2"))
+        p.click("dialog[open] button[value=stay]")
+        self.assertTrue(p.url.endswith("#/apps/edit/1"))
+        self.assertEqual(p.input_value("#app-name"), "Sonarr renamed")
+        p.click("a.nav-link[href='#/indexers']")
+        p.click("dialog[open] button[value=leave]")
+        p.wait_for_selector(READY + " table")
+        self.assertEqual(dredgr("GET", "apps/1")[1]["name"], "Sonarr")
+
+        # The palette: Add app on the list, Edit on the detail.
+        p.goto(self.base + "#/apps/1")
+        p.wait_for_selector("#app-detail-title:text-is('Sonarr')")
+        self.palette(p)
+        p.keyboard.type("edit son")
+        self.assertIn("Edit Sonarr", self.active_option(p))
+        p.keyboard.press("Enter")
+        p.wait_for_selector(READY + " #app-save")
+        self.assertTrue(p.url.endswith("#/apps/edit/1"))
+        p.goto(self.base + "#/apps")
+        p.wait_for_selector(READY + " .apps-table")
+        self.palette(p)
+        p.keyboard.type("add app")
+        self.assertIn("Add app", self.active_option(p))
+        p.keyboard.press("Enter")
+        p.wait_for_selector(READY + " .kind-list")
         self.assertEqual(self.errors, [])
 
 if __name__ == "__main__":

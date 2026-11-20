@@ -2,7 +2,7 @@
 // forms build it empty, the edit form (G4d) filled from the indexer. Loaded by the forms only (the
 // picker does not need it), beside their reads.
 //
-// Shown: priority, tags (chosen, or made on the spot: made by POST /tags when the form is saved),
+// Shown: priority, tags (form.js's tagPicker: chosen, or made on the spot when the form is saved),
 // the sync profile (when there is a choice), then under "More options" the query and grab limits
 // with their window, the request timeout, redirect (Generic Torznab only: Newznab always redirects,
 // a definition's or native's grabs always go through dredgr: `supportsRedirect`), the torrent
@@ -10,13 +10,10 @@
 // range; `body()` gives only what differs from dredgr's default (a new indexer: what is left out
 // takes it), `body(true)` every value (PUT replaces the whole indexer).
 
-import {api} from "../api.js";
 import {h, fill, count} from "../dom.js";
-import {has} from "../openapi.js";
-import {field, say, input, optional, wholeProblem, whole} from "../form.js";
+import {field, input, optional, wholeProblem, whole, tagPicker} from "../form.js";
 
 const MAX = 2147483647;
-const LABEL = /^[a-z0-9-]+$/;
 const DEFAULTS = {priority: 25, tags: [], syncProfileId: 1, requestTimeoutSeconds: null, queryLimit: null, grabLimit: null,
   limitsUnit: "day", redirect: false, vipExpiration: null,
   torrent: {minimumSeeders: null, seedRatio: null, seedTimeMinutes: null, packSeedTimeMinutes: null, preferMagnetUrl: false}};
@@ -54,59 +51,8 @@ export function options({kind, tags, profiles, ix = null}) {
   const prio = number("opt-priority", "Priority", now.priority, "1 to 50; of equal releases the apps prefer the lower number. Usually 25.", 1, 50);
   checks.find(c => c[0] === prio)[1] = () => prio.control.value.trim() ? wholeProblem(prio.control.value, 1, 50) : "Enter a priority from 1 to 50.";
 
-  // Tags: one box per tag; a new one typed is added to the list ticked, made when the form is saved.
-  const picks = []; // {id (null: to make), label, box}
-  const list = h("div", {class: "tag-picks"});
-  const pick = (id, label, on) => {
-    const box = h("input", {type: "checkbox", class: "pick", id: `opt-tag-${picks.length}`, checked: on});
-    list.append(h("label", {class: "tag-pick", for: box.id}, box, h("span", null, label)));
-    picks.push({id, label, box});
-    return box;
-  };
-  // The tag typed in the field: ticked in the list (added to it when new). False when it is no tag.
-  let tagNew = null;
-  const tagProblem = () => {
-    const v = tagNew.control.value.trim();
-    if (!v || LABEL.test(v.toLowerCase())) return null;
-    const dashed = v.toLowerCase().replace(/\s+/g, "-");
-    return LABEL.test(dashed) ? `A tag has no spaces: ${dashed}, for one.` : "A tag takes letters, digits and “-” only.";
-  };
-  const take = () => {
-    const label = tagNew.control.value.trim().toLowerCase();
-    if (!label || tagProblem()) return false;
-    const have = picks.find(p => p.label === label);
-    (have ? have.box : pick(null, label, true)).checked = true;
-    tagNew.control.value = "";
-    return true;
-  };
-  let tagBox = null;
-  if (tags) {
-    const held = new Set(now.tags);
-    for (const t of tags) pick(t.id, t.label, held.has(t.id));
-    let adder = null;
-    if (has("POST /tags")) {
-      tagNew = field("opt-tag-new", "New tag", input("opt-tag-new", {maxlength: 64, "aria-label": "New tag", placeholder: "New tag"}), null);
-      const button = h("button", {type: "button", class: "btn"}, "Add");
-      const add = () => {
-        say(tagNew, tagProblem());
-        take();
-        tagNew.control.focus();
-      };
-      button.addEventListener("click", add);
-      tagNew.control.addEventListener("keydown", e => {
-        if (e.key !== "Enter") return;
-        e.preventDefault(); // not the form's submit
-        add();
-      });
-      adder = h("div", {class: "input-row tag-new"}, tagNew.control, button);
-      checks.push([tagNew, tagProblem]);
-    }
-    tagBox = h("fieldset", {class: "field multi", "aria-describedby": "opt-tags-hint"},
-      h("legend", {class: "label"}, optional("Tags")),
-      h("p", {class: "field-hint muted", id: "opt-tags-hint"},
-        "Apps with tags use only the indexers sharing one. A proxy serves the indexers sharing its tag."),
-      tags.length ? null : h("p", {class: "muted"}, "No tags yet."), list, adder, tagNew?.err);
-  }
+  const tagPart = tags ? tagPicker("opt", tags, now.tags, "Apps with tags use only the indexers sharing one. A proxy serves the indexers sharing its tag.") : null;
+  if (tagPart?.check) checks.push(tagPart.check);
 
   // The sync profile, when there is a choice (one profile: every indexer has it).
   const profileOf = id => profiles?.find(p => p.id === id) || profiles?.find(p => p.id === 1);
@@ -179,14 +125,14 @@ export function options({kind, tags, profiles, ix = null}) {
     h("div", {class: "opt-more-body"}, limits, timeout.box, redirect?.el, seeders?.box, seeding, magnet?.el, vip.box));
 
   const box = h("section", {class: "add-settings add-options", "aria-labelledby": "opt-title"},
-    h("h3", {id: "opt-title"}, "Options"), prio.box, tagBox, profile?.box, more);
+    h("h3", {id: "opt-title"}, "Options"), prio.box, tagPart?.box, profile?.box, more);
 
   const values = () => {
     const pq = whole(query.control.value), pg = whole(grab.control.value);
     const out = {
       priority: whole(prio.control.value),
       // Ascending, as dredgr holds them; not read (no /tags): the indexer's own, unchanged.
-      tags: tags ? picks.filter(p => p.box.checked && p.id !== null).map(p => p.id).sort((a, b) => a - b) : [...now.tags],
+      tags: tagPart ? tagPart.ids() : [...now.tags],
       syncProfileId: profile ? Number(profile.control.value) : now.syncProfileId,
       requestTimeoutSeconds: whole(timeout.control.value),
       queryLimit: pq, grabLimit: pg, limitsUnit: unit.value,
@@ -209,17 +155,7 @@ export function options({kind, tags, profiles, ix = null}) {
   return {
     box, checks,
     /** Makes the tags typed but not yet made (and the one still in the field). */
-    async prepare() {
-      if (tagNew) take();
-      for (const p of picks.filter(x => x.id === null && x.box.checked)) {
-        try {
-          p.id = (await api("tags", {method: "POST", body: {label: p.label}})).id;
-        } catch (e) {
-          e.tag = p.label;
-          throw e;
-        }
-      }
-    },
+    prepare: () => tagPart?.prepare(),
     /** The options to send: every one (`all`), or only those that differ from dredgr's default. */
     body(all = false) {
       const v = values();
