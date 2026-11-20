@@ -4,8 +4,7 @@
 // or a click elsewhere closes it). It sits in a box of fixed size at the header's end, so its
 // answer moves nothing (CLS 0). While dredgr does not answer it says "Offline" on every screen.
 // Read again every 30 s while the tab is visible, and at once when it becomes visible again (no
-// event stream yet: Known gaps). The Health screen (screens/system.js) reads them through read() and
-// draws them with issueList(), so the screen and the indicator always agree.
+// event stream yet: Known gaps). The Health screen uses read() and issueList() too.
 
 import {api} from "./api.js";
 import {h, icon, fill, plural} from "./dom.js";
@@ -15,10 +14,9 @@ const LEVELS = {error: "Error", warning: "Warning", notice: "Notice"};
 const ORDER = ["error", "warning", "notice"];
 
 let live = null; // the indicator on show
-let readAt = 0; // when read() last asked
+let readAt = 0;
 
-// Where an issue's subjects are seen: one indexer or app, the failing indexers, the apps. Several
-// indexers for another check have no list of their own (the message names them).
+// Where an issue's subjects are seen (several indexers not failing: no list; the message names them).
 function show(issue) {
   const ix = issue.indexers || [], apps = issue.apps || [];
   const to = ix.length === 1 ? `#/indexers/${ix[0]}` : ix.length ? /^indexersFailing/.test(issue.check) && "#/indexers?status=failing"
@@ -28,14 +26,12 @@ function show(issue) {
     : one ? "Show the app" : "Show the apps")] : null;
 }
 
-/** The issues as a list, worst first as dredgr sends them, or the one line saying there are none. */
 export function issueList(issues) {
   return issues.length ? h("ul", {class: "issues"}, issues.map(i => h("li", {class: "issue " + i.level},
     icon(i.level), h("span", {class: "level"}, LEVELS[i.level] || i.level), h("span", {class: "message"}, i.message, show(i)))))
     : h("p", {class: "issues-none ok"}, icon("ok"), "The health checks find nothing wrong.");
 }
 
-/** GET /health/checks, shown by the indicator too. */
 export async function read(signal) {
   readAt = Date.now();
   const issues = await api("health/checks", {signal});
@@ -84,8 +80,7 @@ export function healthIndicator() {
     fill(panel, title(`Health: ${plural(issues.length, "issue")}`), issueList(issues));
   }
 
-  // `auto` (the timer's, the shell's after a screen): not when a read began in the last 5 s (the
-  // Health screen's, which feeds the indicator: one read every 30 s, not two).
+  // `auto` (timer, shell): none when a read began < 5 s ago (Health's: one read per 30 s, not two).
   async function poll(auto) {
     clearTimeout(timer);
     if (stopped) return;
