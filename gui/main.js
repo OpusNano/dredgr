@@ -33,6 +33,8 @@ const SCREENS = [
   {route: "tags", label: "Tags", op: "GET /tags", find: 1, keywords: "labels", load: () => import("./screens/tags.js")},
   {route: "system", label: "Health", op: "GET /system/status", keywords: "system status version",
     load: () => import("./screens/system.js")},
+  {route: "settings", label: "Settings", op: "GET /settings", keywords: "configuration options backup restore webhooks definitions global proxy",
+    load: () => import("./screens/settings.js")},
   // Not in the navigation: reached from the Indexers empty state and the palette (G3a, U-13).
   {route: "import", label: "Import from Prowlarr", op: "POST /import", nav: false, parent: "indexers",
     load: () => import("./screens/import.js")},

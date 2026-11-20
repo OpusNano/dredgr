@@ -98,7 +98,7 @@ VIEWPORTS = {"desktop": {"viewport": {"width": 1440, "height": 900}},
              "mobile": {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True}}
 THEMES = ("light", "dark")
 FIRST_LOAD = 50 * 1024
-WHOLE_GUI = 190 * 1024
+WHOLE_GUI = 220 * 1024  # U-39 (190 since U-34)
 INP_MS = 100
 # The 4x CPU runs per screen, a budget held by their median: one run of the same page swings by a third
 # under the emulated throttle (64 to 152 ms for one click, U-11), so one run alone is no verdict.

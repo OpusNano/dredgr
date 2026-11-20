@@ -14,7 +14,7 @@ try {
 {
   const route = location.hash.replace(/^#\/?/, "").split(/[/?]/)[0];
   const mod = {"": "indexers", indexers: "indexers", import: "import", add: "add", edit: "edit", apps: "apps", system: "system", search: "search", history: "history", stats: "stats",
-    proxies: "proxies", tags: "tags"}[route];
+    proxies: "proxies", tags: "tags", settings: "settings"}[route];
   const files = mod ? [`screens/${mod}.js`] : [];
   // Add's picker (#/add alone) and its forms (#/add/{kind}...) are modules of their own (U-20); the
   // edit screen is the forms' too. A form imports the shared form parts and the options (G4c, U-19).
@@ -35,9 +35,15 @@ try {
   // Proxies and Tags (U-38) share their CSS and list parts; the proxy form its parts.
   if (mod === "proxies" || mod === "tags") files.push("proxies.css", "toast.js", "screens/listing.js", mod === "tags" ? "form.js" : []);
   if (mod === "proxies" && /^#\/?proxies\/(add|edit)/.test(location.hash)) files.push("screens/proxy-form.js", "form.js", "input.js");
+  // Settings (U-39): the tab's module, its form parts.
+  if (mod === "settings") {
+    const t = (/^#\/?settings\/(\w+)\/?(\w*)/.exec(location.hash) || [])[1];
+    files.push("settings.css", t === "webhooks" ? /\/(add|edit)/.test(location.hash) ? [] : "screens/webhooks.js" : ["screens/settings-form.js", "form.js",
+      t === "definitions" || t === "backup" ? `screens/${t}.js` : "screens/settings-general.js"]);
+  }
   // The app form (#/apps/add..., #/apps/edit/...; G5b) and the parts it imports.
   if (mod === "apps") files.push(/^#\/?apps\/(add|edit)/.test(location.hash) ? ["screens/app-form.js", "form.js", "input.js"] : "screens/apps-list.js");
-  for (const f of files.flat()) {
+  for (const f of files.flat(2)) {
     const l = document.createElement("link");
     l.rel = f.endsWith(".css") ? "preload" : "modulepreload";
     if (f.endsWith(".css")) l.as = "style";

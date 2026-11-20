@@ -1,0 +1,236 @@
+// Settings, Backups (GUI.md screen 10, U-39; #/settings/backup): a backup made now and saved by the
+// browser (GET /backup, read with the key in its header, never in a link), the scheduled backups'
+// settings, and a restore (POST /restore): asked first (it replaces everything dredgr holds), then
+// its report while dredgr starts again with it, until the new process answers. The API lists no
+// scheduled backup (an ask): the folder they go to is shown.
+
+import {api, ApiError} from "../api.js";
+import {h, fill, icon, clock, count, plural} from "../dom.js";
+import {has} from "../openapi.js";
+import {toast} from "../toast.js";
+import {ask} from "./listing.js";
+import {tabs, watch, problemBox} from "./settings.js";
+import {settingsForm} from "./settings-form.js";
+
+const LIMIT = 268435456; // POST /restore's documented limit (256 MiB)
+const CLI = "dredgr restore <backup.zip> --config <file>";
+const WAIT = 120_000; // how long a restart is awaited before saying so
+
+let ui = null;
+let drops = null; // the drop listeners' AbortController
+let job = null; // {file, phase: "sending" | "restarting" | "back" | "slow", report} of the restore under way or last done
+
+const size = n => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n >= 1024 ? `${Math.round(n / 1024)} KB` : plural(n, "byte");
+
+export async function render({el, signal}) {
+  ui = null;
+  const s = has("GET /settings") ? await api("settings", {signal}) : null;
+  const now = has("GET /backup") ? h("section", {class: "set-section", "aria-labelledby": "bk-now-title"},
+    h("div", {class: "set-section-head"}, h("h2", {id: "bk-now-title"}, "Back up now")),
+    h("p", null, "A zip of everything a restore needs: indexers with their credentials, apps, tags, sync profiles, proxies, settings, history, the config file and the definitions in use."),
+    h("p", {class: "set-source"}, icon("warning"), h("span", null, "It holds every password and key dredgr holds: keep it as safe as the data directory.")),
+    h("div", {class: "form-actions"}, h("button", {type: "button", class: "btn primary", id: "bk-download"}, h("span", null, "Download backup")),
+      h("p", {class: "add-status muted", role: "status", id: "bk-status"}))) : null;
+  const schedule = s ? settingsForm(s, [{title: "Scheduled backups", note: "dredgr checks once an hour whether one is due.", rows: [
+    {name: "backupIntervalDays", label: "Every", kind: "whole", min: 0, max: 365, unit: "days", hint: "Days between backups; 0 makes none."},
+    {name: "backupRetentionDays", label: "Kept for", kind: "whole", min: 1, max: 3650, unit: "days",
+      hint: "Older ones are removed within the hour; the newest is always kept. With backups off, none is removed."},
+    {name: "backupFolder", label: "Folder", kind: "text", mono: true, placeholder: "backups", inUse: "backupFolderInUse", always: "Written to",
+      hint: "Empty: backups in the data directory; a relative path is relative to it."},
+  ]}], "bk") : null;
+  const restore = has("POST /restore") ? h("section", {class: "set-section", "aria-labelledby": "bk-restore-title"}) : null;
+  fill(el, h("div", {class: "set-page"}, tabs("backup"), h("div", {class: "set"}, now, schedule?.el, restore)));
+  ui = {el, restore, signal};
+  if (schedule) watch(schedule, signal);
+  now?.querySelector("#bk-download").addEventListener("click", e => download(e.currentTarget));
+  if (restore) drawRestore();
+  signal.addEventListener("abort", () => { if (ui?.el === el) ui = null; });
+}
+
+export function commands() {
+  if (!ui) return [];
+  const out = [];
+  const b = document.getElementById("bk-download");
+  if (b) out.push({label: "Download a backup", keywords: "backup save zip", run: () => b.click()});
+  const c = document.getElementById("bk-choose");
+  if (c && !c.disabled) out.push({label: "Restore a backup…", keywords: "restore zip file", run: () => c.click()});
+  return out;
+}
+
+// ---- the backup ---------------------------------------------------------------------------------
+
+let saving = false;
+
+async function download(button) {
+  if (saving) return;
+  saving = true;
+  const status = document.getElementById("bk-status");
+  button.setAttribute("aria-disabled", "true");
+  fill(button, h("span", {class: "spinner", "aria-hidden": "true"}), h("span", null, "Making the backup…"));
+  fill(status);
+  try {
+    const res = await api("backup", {raw: true});
+    const blob = await res.blob();
+    // The name dredgr offers (Content-Disposition), else one of the same kind.
+    const offered = /filename="?([^";]+)"?/.exec(res.headers.get("Content-Disposition") || "")?.[1];
+    const name = offered && /^[\w.-]+\.zip$/.test(offered) ? offered : `dredgr_backup_${new Date().toISOString().replace(/[-:]/g, ".").slice(0, 19).replace("T", "_")}.zip`;
+    const url = URL.createObjectURL(blob);
+    const a = h("a", {href: url, download: name, hidden: true});
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    if (status?.isConnected) fill(status, `Made ${name} (${size(blob.size)}).`);
+    else toast("Backup made.", {detail: `${name}, ${size(blob.size)}.`});
+  } catch (e) {
+    if (e.name === "AbortError" || e.kind === "unauthorized") return;
+    toast("The backup was not made", {tone: "danger", detail: e.kind === "unreachable" ? "dredgr is not answering." : e.problem?.detail || String(e.message || e)});
+  } finally {
+    saving = false;
+    if (button.isConnected) {
+      button.removeAttribute("aria-disabled");
+      fill(button, h("span", null, "Download backup"));
+    }
+  }
+}
+
+// ---- the restore --------------------------------------------------------------------------------
+
+function drawRestore() {
+  const box = ui.restore;
+  const head = h("div", {class: "set-section-head"}, h("h2", {id: "bk-restore-title"}, "Restore"));
+  if (job && job.phase !== "failed") return fill(box, head, report());
+  const input = h("input", {type: "file", accept: ".zip,application/zip", hidden: true, id: "bk-file"});
+  const choose = h("button", {type: "button", class: "btn", id: "bk-choose", "aria-describedby": "bk-restore-hint"}, h("span", null, "Choose backup file…"));
+  const zone = h("div", {class: "drop"}, h("p", {class: "drop-words"}, "Drop a dredgr backup here, or"), choose,
+    h("p", {id: "bk-restore-hint", class: "muted"}, "A .zip dredgr made: here, scheduled, or by another dredgr. At most 256 MiB."), input);
+  const problem = h("div", {class: "import-problem", role: "alert", id: "bk-problem"});
+  fill(box, head,
+    h("p", null, "dredgr becomes what the backup holds, then starts again. Everything it holds now is replaced; the files replaced are kept beside, until the next restore. The config file is never changed: its settings and indexers stay over the backup's."),
+    zone, problem);
+  if (job?.phase === "failed") failed(problem, job.error, job.file);
+  choose.addEventListener("click", () => input.click());
+  input.addEventListener("change", () => {
+    const f = input.files[0];
+    input.value = "";
+    if (f) start(f, problem);
+  });
+  // The page's drop listeners, one set at a time (a failed restore draws this again).
+  drops?.abort();
+  const mine = drops = new AbortController();
+  ui.signal.addEventListener("abort", () => mine.abort(), {once: true});
+  const opts = {signal: mine.signal};
+  let depth = 0;
+  const has_ = e => e.dataTransfer?.types.includes("Files");
+  document.addEventListener("dragover", e => { if (has_(e)) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } }, opts);
+  document.addEventListener("dragenter", e => { if (has_(e)) { depth++; zone.classList.add("over"); } }, opts);
+  document.addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; zone.classList.remove("over"); } }, opts);
+  document.addEventListener("drop", e => {
+    if (!has_(e)) return;
+    e.preventDefault();
+    depth = 0;
+    zone.classList.remove("over");
+    const files = [...e.dataTransfer.files];
+    if (files.length > 1) return problemBox(problem, "Drop one file: the backup's .zip.");
+    if (files[0] && (!job || job.phase === "failed")) start(files[0], problem);
+  }, opts);
+}
+
+async function start(file, problem) {
+  if (job && job.phase !== "failed") return;
+  const named = ["“", h("bdi", null, file.name), "”"];
+  if (!/\.zip$/i.test(file.name) && !/zip/.test(file.type)) return problemBox(problem, [...named, " is not a .zip file."], "Choose the .zip a dredgr backup made.");
+  if (file.size > LIMIT) {
+    return problemBox(problem, [...named, ` is ${size(file.size)}: a restore here takes at most 256 MiB.`], ["Restore it from the command line, with dredgr stopped: ", h("code", null, CLI)]);
+  }
+  const yes = await ask("bk-confirm", ["Restore ", h("bdi", null, file.name), "?"],
+    "dredgr's indexers, apps, tags, sync profiles, proxies, settings and history are replaced by the backup's, and dredgr starts again. The searches and syncs under way stop.", "Restore");
+  if (!yes) return document.getElementById("bk-choose")?.focus();
+  let before = null;
+  try { before = (await api("system/status")).startTime; } catch (e) { /* compared below only when known */ }
+  job = {file, phase: "sending", report: null};
+  redraw();
+  try {
+    job.report = await api("restore", {method: "POST", body: file, type: "application/zip"});
+  } catch (e) {
+    if (e instanceof ApiError && e.kind === "unauthorized") { job = null; return; }
+    job = {file, phase: "failed", error: e};
+    return redraw();
+  }
+  job.phase = "restarting";
+  redraw();
+  back(job, before);
+}
+
+// The new process answers with another start time; the old one may answer a moment more.
+async function back(mine, before) {
+  const until = Date.now() + WAIT;
+  while (job === mine && Date.now() < until) {
+    await new Promise(done => setTimeout(done, 1000));
+    try {
+      const st = await api("system/status");
+      if (before === null || st.startTime !== before) {
+        mine.phase = "back";
+        mine.at = st.startTime;
+        toast("dredgr runs with the restored backup.");
+        return redraw();
+      }
+    } catch (e) {
+      if (e.kind === "unauthorized") return; // the backup's API key: the gate asks for it
+    }
+  }
+  if (job === mine) {
+    mine.phase = "slow";
+    redraw();
+  }
+}
+
+function redraw() { if (ui?.restore?.isConnected) drawRestore(); }
+
+const CONFIG = {
+  same: null,
+  differs: "The backup's config file differs from the one in use, which stays; the backup's copy is in the archive.",
+  absent: "The backup holds no config file.",
+  noneInUse: "dredgr runs without a config file: the backup's copy is in the archive only.",
+};
+
+function report() {
+  const {file, phase, report: r} = job;
+  const status = phase === "sending" ? ["Restoring…", "notice", ["Checking and staging ", h("bdi", null, file.name), ` (${size(file.size)})…`]]
+    : phase === "restarting" ? ["Starting again…", "notice", "dredgr is starting again with the backup. This page goes on once it answers."]
+    : phase === "back" ? ["Restored", "ok", ["dredgr started again with the backup ", job.at ? clock(job.at) : null, "."]]
+    : ["Not back yet", "warning", "dredgr has not answered for two minutes since the restore. Its log says why; this page goes on once it answers."];
+  const done = phase === "back";
+  const again = h("button", {type: "button", class: "btn", id: "bk-again"}, "Restore another");
+  again.addEventListener("click", () => { job = null; redraw(); document.getElementById("bk-choose")?.focus(); });
+  return [
+    h("section", {class: `detail-status tone-${phase === "slow" ? "warn" : done ? "ok" : "off"}`, "aria-label": "Restore", "aria-live": "polite", id: "bk-report"},
+      h("p", {class: `status ${phase === "slow" ? "warn" : done ? "ok" : "off"}`}, phase === "sending" || phase === "restarting" ? h("span", {class: "spinner", "aria-hidden": "true"}) : icon(status[1]),
+        h("strong", null, status[0])),
+      h("p", {class: "reason quiet", dir: "auto"}, status[2])),
+    r ? h("dl", {class: "facts set-facts"},
+      h("div", {class: "fact"}, h("dt", null, "Backup"), h("dd", null, ["Made ", clock(r.made), " by dredgr ", h("span", {class: "mono"}, r.madeBy)])),
+      h("div", {class: "fact"}, h("dt", null, "Brings"), h("dd", null,
+        [plural(r.indexers, "indexer"), plural(r.apps, "app"), plural(r.tags, "tag"), plural(r.proxies, "proxy", "proxies")].join(", "))),
+      h("div", {class: "fact"}, h("dt", null, "Definitions"), h("dd", null, `${count(r.customDefinitions)} custom; ${count(r.upstreamDefinitions)} downloaded put back`)),
+      h("div", {class: "fact"}, h("dt", null, "Download links"), h("dd", null, r.linkKey ? "The links the apps hold keep working."
+        : "The backup holds no link key: the links the apps hold from before no longer work; their next search gets new ones.")),
+      CONFIG[r.configFile] ? h("div", {class: "fact"}, h("dt", null, "Config file"), h("dd", null, CONFIG[r.configFile])) : null) : null,
+    done ? h("p", {class: "problem-ways"}, has("GET /indexers") ? h("a", {class: "btn primary", href: "#/indexers"}, "Go to Indexers") : null, again) : null,
+  ];
+}
+
+function failed(problem, e, file) {
+  const again = h("button", {type: "button", class: "btn"}, "Try again");
+  again.addEventListener("click", () => { job = null; start(file, problem); });
+  const detail = e instanceof ApiError ? e.problem?.detail || null : String(e?.message || e);
+  const named = ["“", h("bdi", null, file.name), "”"];
+  switch (e instanceof ApiError ? e.kind === "unreachable" ? 0 : e.status : -1) {
+    case 0: return problemBox(problem, "dredgr is not answering: nothing was restored.", "Try again once it is back.", again);
+    case 400: return problemBox(problem, [...named, " is not a backup this dredgr can take. Nothing was changed."], detail,
+      has("POST /import") ? h("a", {class: "btn", href: "#/import"}, "Prowlarr's backup? Import it") : null);
+    case 409: return problemBox(problem, "dredgr would not start with this backup and its config file. Nothing was changed.", detail);
+    case 413: return problemBox(problem, [...named, " is too large to restore here."], ["Restore it from the command line, with dredgr stopped: ", h("code", null, CLI)]);
+    default: return problemBox(problem, "The restore failed. Nothing was changed.", detail, again);
+  }
+}

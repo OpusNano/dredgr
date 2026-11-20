@@ -1,0 +1,201 @@
+// Settings, General (#/settings) and Global proxy (#/settings/proxy) (GUI.md screen 10, U-39).
+
+import {api} from "../api.js";
+import {h, fill, icon} from "../dom.js";
+import {field, say, input, optional, secretInput, wholeProblem, whole, checkAsLeft} from "../form.js";
+import {has} from "../openapi.js";
+import {read as readHealth} from "../health.js";
+import {toast} from "../toast.js";
+import {why} from "./listing.js";
+import {tabs, watch, problemBox} from "./settings.js";
+import {settingsForm, SOURCE, describe} from "./settings-form.js";
+
+export async function render({el, signal, route}) {
+  const s = await pending(el, api("settings", {signal}));
+  if (route === "proxy") return proxyPage(el, s, signal);
+  const page = h("div", {class: "set"});
+  fill(el, h("div", {class: "set-page"}, tabs(""), page));
+  const form = settingsForm(s, GENERAL, "set");
+  page.append(form.el);
+  watch(form, signal);
+}
+
+// A skeleton of rows the size of the form, after 300 ms (dom.js pending's rule, here with the tabs).
+function pending(el, promise) {
+  const t = setTimeout(() => fill(el, h("div", {class: "set-page", "aria-busy": "true"}, h("div", {class: "set-tabs"}),
+    h("div", {class: "set"}, h("div", {class: "set-rows"}, Array.from({length: 4}, () =>
+      h("div", {class: "set-row"}, h("span", {class: "skeleton-bar"}), h("div", {class: "input skeleton-box"}))))))), 300);
+  return promise.finally(() => clearTimeout(t));
+}
+
+// General: each a setting's name (GET /settings), its words and how it is entered.
+const GENERAL = [
+  {title: "Requests", rows: [
+    {name: "deadlineSeconds", label: "Request deadline", kind: "whole", min: 1, max: 600, unit: "seconds",
+      hint: "How long a search, a feed, a grab or a test may take before dredgr answers with a failure. The apps stop waiting after 100 s: under that, they hear of the failure."},
+    {name: "certificateValidation", label: "Certificate validation", kind: "choice", choices: {
+      enabled: ["Check every site", "A site whose certificate is not valid is not reached."],
+      disabledForLocalAddresses: ["Not for local addresses", "Sites on your own network are reached without the check."],
+      disabled: ["Never check", "Any certificate is taken, a forged one too."]},
+    hint: "Sites addressed as this machine (localhost) are never checked."},
+  ]},
+  {title: "Logs and history", rows: [
+    {name: "logLevel", label: "Log level", kind: "select", choices: {
+      error: ["Errors", "Only what failed that needs you: the store, a start."],
+      warn: ["Warnings", "Also what failed that dredgr goes on from: a search, a grab, a sync, a definition."],
+      info: ["Information", "Also what changed: the start, changes made here, the apps' syncs."],
+      debug: ["Debug", "Also every request served, every query and grab, with times."]},
+    hint: "Written to the console and to logs/dredgr.txt in the data directory."},
+    {name: "historyDays", label: "History kept", kind: "whole", min: 0, max: 36500, unit: "days",
+      hint: "0 keeps everything. Older entries go within the hour."},
+  ]},
+  {title: "Address", note: "From the next start of dredgr.", rows: [
+    {name: "listen", label: "Listen on", kind: "text", mono: true, placeholder: "0.0.0.0:9696", inUse: "listenInUse", check: listenProblem,
+      hint: "An IP address and a port: 0.0.0.0:9696 for every network, 127.0.0.1:9696 for this machine only, [::]:9696 for IPv6 too."},
+    {name: "urlBase", label: "URL base", kind: "text", mono: true, placeholder: "/dredgr", inUse: "urlBaseInUse", check: baseProblem,
+      hint: "The path in front of every address, for a reverse proxy serving dredgr under it; empty for none. This page's address changes with it."},
+  ]},
+];
+
+function listenProblem(v) {
+  const m = /^(?:\d{1,3}(?:\.\d{1,3}){3}|\[[0-9a-f:.]+\]):(\d{1,5})$/i.exec(v);
+  if (!m) return v.includes(":") ? "Enter an IP address and a port, as 0.0.0.0:9696 (an IPv6 address in brackets)." : "Enter an IP address and a port, as 0.0.0.0:9696.";
+  return Number(m[1]) >= 1 && Number(m[1]) <= 65535 ? null : "The port is a number from 1 to 65535.";
+}
+
+function baseProblem(v) {
+  return !v || /^\/?[A-Za-z0-9._~-]+(\/[A-Za-z0-9._~-]+)*\/?$/.test(v) ? null : "Use letters, digits, “-”, “.”, “_” and “~” between the slashes, as /dredgr.";
+}
+
+// ---- the global proxy ---------------------------------------------------------------------------
+
+const KINDS = {http: ["HTTP", "Plain sites' requests go to it whole; HTTPS sites through a tunnel (CONNECT)."],
+  socks5: ["SOCKS5", "The proxy looks up the sites' addresses."], socks4: ["SOCKS4", "dredgr looks up the sites' addresses (IPv4 only)."]};
+
+function hostProblem(v) {
+  if (!v) return "Enter the proxy's host: a name or an IP address.";
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(v)) return "Leave the scheme (http://) out: the protocol says it.";
+  if (/[\s/?#@]/.test(v)) return "Only the name or address: no spaces, path or user name.";
+  if (/^[^:[\]]+:\d*$/.test(v)) return "Put the port in Port, not after the host.";
+  return null;
+}
+
+// The global proxy: carries every indexer no proxy of Proxies carries, the apps' calls and the
+// definitions' download, except to the hosts it bypasses. Not tested before it is saved (the API's
+// rule); the health check names it when it fails.
+function proxyPage(el, s, outer) {
+  const life = new AbortController(); // this page's form; a save builds the next
+  const signal = life.signal;
+  outer.addEventListener("abort", () => life.abort(), {signal});
+  const g = s.globalProxy;
+  const src = s.sources?.globalProxy || "default";
+  const locked = !!SOURCE[src] || !has("PATCH /settings");
+  const on = h("input", {type: "checkbox", class: "pick", id: "gp-on", checked: !!g, disabled: locked, "aria-describedby": "gp-on-hint"});
+  const kinds = h("fieldset", {class: "field multi"}, h("legend", {class: "label"}, "Protocol"),
+    Object.entries(KINDS).map(([k, [label, means]]) => h("div", {class: "check-field"},
+      h("label", {class: "check", for: `gp-kind-${k}`}, h("input", {type: "radio", class: "pick", name: "gp-kind", id: `gp-kind-${k}`, value: k,
+        checked: k === (g?.kind || "http"), "aria-describedby": `gp-kind-${k}-hint`}), h("span", null, label)),
+      h("p", {class: "field-hint muted", id: `gp-kind-${k}-hint`}, means))));
+  const kind = () => kinds.querySelector("input:checked").value;
+  const host = field("gp-host", "Host", input("gp-host", {class: "input mono", value: g?.host ?? "", placeholder: "proxy.example.org"}),
+    "A name or an IP address, without a scheme or port.");
+  const port = field("gp-port", "Port", input("gp-port", {class: "input mono", inputmode: "numeric", value: g?.port ?? "", placeholder: "8080"}), null);
+  const user = field("gp-user", optional("User name"), input("gp-user", {class: "input mono", value: g?.username ?? ""}), null);
+  const sec = secretInput("gp-pass", "password", g?.passwordSet ? {placeholder: "Saved: type to replace it"} : {});
+  const pass = field("gp-pass", g?.passwordSet ? [optional("Password"), " ", h("span", {class: "tag secret-state"}, "Set")] : optional("Password"),
+    sec.control, g?.passwordSet ? "Never shown. Empty keeps it while the user name stays the same." : "It goes with the user name; SOCKS5 takes both or neither.", sec.row);
+  const bypass = field("gp-bypass", optional("Bypass"), input("gp-bypass", {class: "input mono", value: (g?.bypass || []).join(", "),
+    placeholder: "*.example.org, 192.168.1.*"}), "Hosts reached straight, not through it, separated by commas; * stands for any run of characters.");
+  const local = h("div", {class: "check-field"}, h("label", {class: "check", for: "gp-local"},
+    h("input", {type: "checkbox", class: "pick", id: "gp-local", checked: g ? g.bypassLocal : true, "aria-describedby": "gp-local-hint"}),
+    h("span", null, "Reach local addresses straight")), h("p", {class: "field-hint muted", id: "gp-local-hint"}, "This machine and names without a dot (localhost, tracker)."));
+  const parts = h("fieldset", {class: "add-all", disabled: locked}, kinds, h("div", {class: "set-where"}, host.box, port.box), user.box, pass.box, bypass.box, local);
+  const submit = h("button", {type: "submit", class: "btn primary", id: "gp-save", hidden: locked}, "Save");
+  const status = h("p", {class: "add-status muted", role: "status"});
+  const problem = h("div", {class: "import-problem", role: "alert", id: "gp-problem"});
+  const failing = h("div", {class: "set-failing", "aria-live": "polite"});
+  const f = h("form", {class: "add-fields", novalidate: true, "aria-label": "Global proxy"},
+    h("div", {class: "check-field"}, h("label", {class: "check", for: "gp-on"}, on, h("span", null, "Use a global proxy")),
+      h("p", {class: "field-hint muted", id: "gp-on-hint"}, "Off: those requests go straight to the sites.")),
+    parts, h("div", {class: "form-actions"}, submit, status), problem);
+  fill(el, h("div", {class: "set-page"}, tabs("proxy"), h("div", {class: "set add-form"},
+    h("p", {class: "muted"}, "Carries the requests of every indexer that no proxy of ", has("GET /proxies") ? h("a", {href: "#/proxies"}, "Proxies") : "Proxies",
+      " carries, the calls to the apps and the definitions' download. dredgr does not test it before saving; the health check names it when it fails."),
+    SOURCE[src] ? h("p", {class: "set-source"}, icon("off"), h("span", null, `Set by ${SOURCE[src]}: change it there, then restart dredgr.`)) : null,
+    failing, f)));
+
+  const shown = () => {
+    parts.hidden = !on.checked;
+    pass.box.hidden = kind() === "socks4";
+  };
+  shown();
+  on.addEventListener("change", shown);
+  kinds.addEventListener("change", shown);
+  const checks = [[host, () => hostProblem(host.control.value.trim())],
+    [port, () => !port.control.value.trim() ? "Enter the proxy's port." : wholeProblem(port.control.value, 1, 65535)],
+    [user, () => kind() === "http" && user.control.value.includes(":") ? "An HTTP proxy's user name cannot hold “:”." : null],
+    [pass, () => {
+      const k = kind(), u = user.control.value.trim(), w = sec.control.value;
+      const kept = g?.passwordSet && u === g.username;
+      if (k === "socks4" || !w && !(k === "socks5" && u && !kept)) return null;
+      return w && !u ? "Enter the user name this password goes with." : !w ? "SOCKS5 needs the password with the user name." : null;
+    }]];
+  checkAsLeft(f, checks);
+  const snap = () => JSON.stringify([...f.elements].map(c => c.type === "checkbox" || c.type === "radio" ? c.checked : c.value ?? ""));
+  const start = snap();
+  let saving = false;
+  watch({dirty: () => !saving && snap() !== start, name: "the global proxy"}, signal);
+
+  // Whether the health check names it failing (its words: "the global proxy (why)").
+  if (g && has("GET /health/checks")) readHealth(signal).then(issues => {
+    const i = issues.find(x => x.check === "proxiesFailing" && x.message.includes("the global proxy ("));
+    if (i && !signal.aborted) fill(failing, h("section", {class: "detail-status tone-danger", "aria-label": "Status"},
+      h("p", {class: "status danger"}, icon("error"), h("strong", null, "Failing")), h("p", {class: "reason", dir: "auto"}, why(i.message, "the global proxy"))));
+  }, () => { /* the indicator says it */ });
+
+  f.addEventListener("submit", async e => {
+    e.preventDefault();
+    if (saving || locked) return;
+    fill(problem);
+    if (on.checked) {
+      let bad = null;
+      for (const [fld, w] of checks) {
+        if (fld.box.hidden) continue;
+        const t = w();
+        say(fld, t);
+        if (t && !bad) bad = fld;
+      }
+      if (bad) return bad.control.focus();
+    }
+    if (snap() === start) return toast("Nothing changed.");
+    const k = kind();
+    const v = {kind: k, host: host.control.value.trim().replace(/^\[(.*)\]$/, "$1"), port: whole(port.control.value),
+      username: user.control.value.trim(), bypass: bypass.control.value.split(",").map(x => x.trim()).filter(Boolean),
+      bypassLocal: f.querySelector("#gp-local").checked};
+    if (k !== "socks4" && sec.control.value) v.password = sec.control.value;
+    if (k === "socks4" && g?.passwordSet) v.password = "";
+    saving = true;
+    submit.setAttribute("aria-disabled", "true");
+    fill(submit, "Saving…");
+    try {
+      const off = !on.checked;
+      if (off && g) await api("settings/globalProxy", {method: "DELETE"});
+      else if (!off) await api("settings", {method: "PATCH", body: {globalProxy: v}});
+      toast(off ? "The global proxy is off." : "Global proxy saved.", {detail: off ? "Requests go straight to the sites." : "Requests go through it from now on."});
+      const next = await api("settings", {signal});
+      life.abort();
+      proxyPage(el, next, outer);
+    } catch (err) {
+      if (err.name === "AbortError" || err.kind === "unauthorized") return;
+      if (!submit.isConnected) return toast("The global proxy was not saved.", {tone: "danger", detail: describe(err)});
+      problemBox(problem, "Not saved", describe(err));
+      submit.focus();
+    } finally {
+      saving = false;
+      if (submit.isConnected) {
+        submit.removeAttribute("aria-disabled");
+        fill(submit, "Save");
+      }
+    }
+  });
+}

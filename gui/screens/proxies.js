@@ -11,7 +11,7 @@ import {h, icon, fill, clock, count, plural, pending} from "../dom.js";
 import {has} from "../openapi.js";
 import {read as readHealth} from "../health.js";
 import {toast, mount} from "../toast.js";
-import {poll, rows, ask, describe, styled, EVERY} from "./listing.js";
+import {poll, rows, ask, describe, styled, why, EVERY} from "./listing.js";
 
 export const title = "Proxies";
 export const KIND = {http: "HTTP", socks4: "SOCKS4", socks5: "SOCKS5", flaresolverr: "FlareSolverr"};
@@ -62,20 +62,6 @@ function prepare(proxies, tags, ixs, failing) {
 
 const load = signal => Promise.all([api("proxies", {signal}), has("GET /tags") ? api("tags", {signal}) : [],
   has("GET /indexers") ? api("indexers", {signal}) : []]);
-
-// The health check's sentence names every failing proxy, "Proxies failing: a (why), b (why).": this
-// one's why, capitalised (the whole sentence when it is not found).
-function why(msg, name) {
-  for (const pre of name ? [": ", ", "] : []) {
-    const i = msg.indexOf(`${pre}${name} (`);
-    const from = i + pre.length + name.length + 2;
-    for (let j = from, d = 1; i >= 0 && j < msg.length; j++) {
-      if (msg[j] === "(") d++;
-      else if (msg[j] === ")" && !--d) return msg[from].toUpperCase() + msg.slice(from + 1, j) + ".";
-    }
-  }
-  return msg;
-}
 
 // The failing proxies by the health checks; read after the screen's data (U-8), never holding it up.
 async function health(signal) {
@@ -156,7 +142,8 @@ function build(el, signal) {
   const root = h("div", {class: "ix px"},
     h("div", {class: "ix-list"},
       h("div", {class: "toolbar"},
-        h("p", {class: "muted px-lead"}, "An indexer goes through the first one here that shares a tag with it: one proxy, and one FlareSolverr."),
+        h("p", {class: "muted px-lead"}, "An indexer goes through the first one here that shares a tag with it: one proxy, and one FlareSolverr.",
+          has("GET /settings") ? [" Any other through the ", h("a", {href: "#/settings/proxy"}, "global proxy"), ", if one is set."] : null),
         addLinks()),
       tbl, none),
     detail);

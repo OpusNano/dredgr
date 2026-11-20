@@ -1,0 +1,82 @@
+/* Settings (screens/settings.js, definitions.js, backup.js, webhooks.js, webhook-form.js; screen 10,
+   U-39): loaded with the screen. The tabs as History's; a setting a row: its name and words on the
+   left, the control on the right (stacked when narrow), as Linear's settings. */
+.set-page { display: grid; gap: var(--s4); min-width: 0; }
+.set-tabs { display: flex; gap: var(--s4); min-height: calc(var(--control) + 1px); border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+.set-tabs a {
+  display: inline-flex; align-items: center; flex: none; min-height: var(--control); padding: 0 var(--s1);
+  border-bottom: 2px solid transparent; color: var(--fg-muted); text-decoration: none; white-space: nowrap;
+}
+.set-tabs a:hover { color: var(--fg); }
+.set-tabs a[aria-current="page"] { border-bottom-color: var(--accent-fill); color: var(--fg); font-weight: var(--weight-strong); }
+.set-tabs a:focus-visible { outline-offset: -2px; }
+@media (max-width: 767.98px) { .set-tabs { gap: var(--s3); } .set-tabs a { padding: 0; } } /* the last one cut: there is more */
+
+.set { container: set / inline-size; display: grid; gap: var(--s6); max-width: 48rem; min-width: 0; }
+.set-form, .set-fields { display: grid; gap: var(--s6); min-width: 0; }
+.set-section { display: grid; gap: var(--s3); min-width: 0; }
+.set-section-head { display: grid; gap: 2px; }
+.set-section-head h2 { font-size: var(--text-lg); }
+.set-rows { border: 1px solid var(--border); border-radius: var(--radius); }
+.set-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 15rem); gap: var(--s2) var(--s5); align-items: start; margin: 0; padding: var(--s3) var(--s4); border: 0; min-width: 0; }
+.set-row + .set-row { border-top: 1px solid var(--border); }
+.set-row.wide { grid-template-columns: minmax(0, 1fr); }
+.set-row > legend { float: left; padding: 0; } /* a fieldset's legend in the grid like a label */
+.set-what { display: grid; gap: 2px; min-width: 0; }
+.set-what .field-hint { margin-top: 0; }
+.set-control { display: grid; gap: var(--s1); min-width: 0; }
+.set-control .input { width: 100%; }
+.set-control .input:disabled, .set-control .pick:disabled { cursor: not-allowed; }
+.set-control .input:disabled { background: var(--bg-subtle); color: var(--fg-muted); }
+.set-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0 var(--s4); }
+.set-unit { display: flex; align-items: center; gap: var(--s2); }
+.input.set-num { width: 6rem; flex: none; }
+.set-source { display: flex; align-items: center; gap: var(--s1) var(--s2); font-size: var(--text-sm); color: var(--fg-muted); }
+.set-source > span { min-width: 0; overflow-wrap: anywhere; }
+.set-source > .icon { flex: none; }
+.set-failing:empty { display: none; }
+.set.add-form { gap: var(--s4); }
+.set-where { display: grid; grid-template-columns: minmax(0, 1fr) 7rem; gap: var(--s3); align-items: start; }
+.set-reset { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.set-reset[aria-disabled="true"] { cursor: progress; opacity: 0.7; }
+.set-wrap { overflow-wrap: anywhere; }
+.set-facts { border: 1px solid var(--border); border-radius: var(--radius); }
+.set-refresh { display: grid; gap: var(--s3); align-items: start; }
+.set-refresh:has(> .detail-buttons) { grid-template-columns: minmax(0, 1fr) auto; }
+#def-refresh { min-width: 8.5rem; }
+#bk-download { min-width: 10rem; }
+@container set (max-width: 36rem) {
+  .set-row { grid-template-columns: minmax(0, 1fr); }
+  .set-refresh:has(> .detail-buttons) { grid-template-columns: minmax(0, 1fr); }
+  .fact { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+
+/* The definition files: a filter, then id with its file, state and why. */
+.set-toolbar { margin-bottom: 0; }
+.set-toolbar .segment { white-space: nowrap; }
+.set-toolbar .input { flex: 1 1 12rem; min-width: 0; max-width: 18rem; }
+.def-table { table-layout: fixed; }
+.def-table .c-def { width: 40%; }
+.def-table .c-state { width: 7.5rem; }
+.def-table td { vertical-align: top; padding-top: var(--s2); padding-bottom: var(--s2); }
+.def-file { display: block; font-size: var(--text-sm); overflow-wrap: anywhere; }
+.def-why { overflow-wrap: anywhere; white-space: pre-line; }
+.def-why-under { display: none; margin-top: var(--s1); }
+@container set (max-width: 36rem) { .def-table .c-def { width: 62%; } .def-table .c-why { display: none; } .def-why-under { display: block; } }
+
+/* The restore's drop zone, as the import's. */
+.drop {
+  display: grid; justify-items: center; gap: var(--s3); padding: var(--s6) var(--s4); text-align: center;
+  border: 1px dashed var(--border-strong); border-radius: var(--radius); background: var(--bg-subtle);
+}
+.drop.over { border-color: var(--accent-fill); background: var(--accent-bg); }
+.drop-words { font-weight: var(--weight-strong); }
+@media (hover: none) { .drop-words { display: none; } .drop { justify-items: start; padding: 0; border: 0; background: none; text-align: start; } }
+
+/* Webhooks: the list is Proxies' (proxies.css); the events column, the method's two choices. */
+.wh-table col.c-events { width: 28%; }
+.wh-table .c-events { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@container ixlist (max-width: 32rem) { .wh-table .c-events { display: none; } }
+.wh-methods { display: flex; gap: var(--s4); }
+.wh-methods .check { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--control); cursor: pointer; }
+.wh-sub { padding-left: calc(1rem + var(--s2)); }

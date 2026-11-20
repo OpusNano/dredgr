@@ -188,6 +188,16 @@
     "tags-*"
    ],
    "flows": []
+  },
+  "settings": {
+   "files": [
+    "gui/screens/settings.js"
+   ],
+   "screens": [
+    "settings",
+    "settings-*"
+   ],
+   "flows": []
   }
  },
  "screens": [
@@ -1914,6 +1924,236 @@
    "path": "#/tags",
    "scenario": "empty",
    "ready": "#content[data-state=ready] .tg .ix-none:not([hidden])"
+  },
+  {
+   "name": "settings",
+   "path": "#/settings",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #set-save"
+  },
+  {
+   "name": "settings-saved",
+   "path": "#/settings",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #set-save",
+   "steps": [
+    {
+     "fill": [
+      "#set-historyDays",
+      "60"
+     ]
+    },
+    {
+     "click": "#set-save"
+    },
+    {
+     "wait": "#set-historyDays-reset"
+    }
+   ]
+  },
+  {
+   "name": "settings-invalid",
+   "path": "#/settings",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #set-save",
+   "steps": [
+    {
+     "fill": [
+      "#set-deadlineSeconds",
+      "0"
+     ]
+    },
+    {
+     "fill": [
+      "#set-urlBase",
+      "a b"
+     ]
+    },
+    {
+     "click": "#set-save"
+    },
+    {
+     "wait": "#set-deadlineSeconds[aria-invalid=true]"
+    }
+   ],
+   "parallel": true
+  },
+  {
+   "name": "settings-proxy",
+   "path": "#/settings/proxy",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #gp-on"
+  },
+  {
+   "name": "settings-proxy-on",
+   "path": "#/settings/proxy",
+   "scenario": "empty",
+   "ready": "#content[data-state=ready] #gp-on",
+   "steps": [
+    {
+     "click": "#gp-on"
+    },
+    {
+     "click": "#gp-kind-socks5"
+    }
+   ],
+   "parallel": true
+  },
+  {
+   "name": "settings-definitions",
+   "path": "#/settings/definitions",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] .def-table"
+  },
+  {
+   "name": "settings-definitions-all",
+   "path": "#/settings/definitions?show=all&q=an",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] .def-table tbody tr"
+  },
+  {
+   "name": "settings-backup",
+   "path": "#/settings/backup",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #bk-download"
+  },
+  {
+   "name": "settings-backup-made",
+   "path": "#/settings/backup",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #bk-download",
+   "steps": [
+    {
+     "click": "#bk-download"
+    },
+    {
+     "wait": [
+      "#bk-status:not(:empty)",
+      15000
+     ]
+    }
+   ],
+   "parallel": true
+  },
+  {
+   "name": "settings-restore-ask",
+   "path": "#/settings/backup",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #bk-choose",
+   "steps": [
+    {
+     "upload": [
+      "#bk-file",
+      "verify/golden/prowlarr-2.7.0.5723/import/backup.zip"
+     ]
+    },
+    {
+     "wait": "dialog[open]"
+    }
+   ],
+   "parallel": true
+  },
+  {
+   "name": "settings-restore-refused",
+   "path": "#/settings/backup",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #bk-choose",
+   "steps": [
+    {
+     "upload": [
+      "#bk-file",
+      "verify/golden/prowlarr-2.7.0.5723/import/backup.zip"
+     ]
+    },
+    {
+     "wait": "dialog[open]"
+    },
+    {
+     "click": "dialog[open] button[value=yes]"
+    },
+    {
+     "wait": [
+      "#bk-problem:not(:empty)",
+      15000
+     ]
+    }
+   ],
+   "allow_console": [
+    "Failed to load resource: the server responded with a status of 400"
+   ],
+   "allow_status": [
+    400
+   ]
+  },
+  {
+   "name": "settings-webhooks",
+   "path": "#/settings/webhooks",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] .wh-table tbody tr"
+  },
+  {
+   "name": "settings-webhook",
+   "path": "#/settings/webhooks/1",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #wh-detail-title"
+  },
+  {
+   "name": "settings-webhook-tested",
+   "path": "#/settings/webhooks/1",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #wh-test",
+   "steps": [
+    {
+     "click": "#wh-test"
+    },
+    {
+     "wait": [
+      "#wh-detail .status-times time",
+      15000
+     ]
+    }
+   ]
+  },
+  {
+   "name": "settings-webhook-edit",
+   "path": "#/settings/webhooks/edit/1",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #wh-save"
+  },
+  {
+   "name": "settings-webhook-add-refused",
+   "path": "#/settings/webhooks/add",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #wh-save",
+   "steps": [
+    {
+     "fill": [
+      "#wh-url",
+      "http://127.0.0.1:9/hook"
+     ]
+    },
+    {
+     "click": "#wh-save"
+    },
+    {
+     "wait": [
+      "#wh-problem:not(:empty)",
+      15000
+     ]
+    }
+   ],
+   "allow_console": [
+    "Failed to load resource: the server responded with a status of 400"
+   ],
+   "allow_status": [
+    400
+   ]
+  },
+  {
+   "name": "settings-webhooks-empty",
+   "path": "#/settings/webhooks",
+   "scenario": "empty",
+   "ready": "#content[data-state=ready] .px .ix-none:not([hidden])"
   }
  ]
 }
