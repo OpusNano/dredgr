@@ -2033,7 +2033,7 @@ class Flows(unittest.TestCase):
         p.goto(self.base + "#/search")
         p.wait_for_selector(READY + " .search[data-end=none]")
         self.assertIsNone(p.get_attribute(".search-opts", "open"))
-        self.assertIn("any type, every category", p.text_content(".so-said"))
+        self.assertIn("any type, all categories", p.text_content(".so-said"))
 
         p.click(".search-opts > summary")
         p.select_option("#so-type", "tv")
@@ -2041,10 +2041,19 @@ class Flows(unittest.TestCase):
         p.fill("#so-ref-v", "81189")
         p.fill("#so-season", "1")
         p.fill("#so-episode", "2")
-        p.check("#so-c5000")
-        self.assertFalse(p.is_visible("#so-c5040"))  # folded under its family
+        self.assertFalse(p.is_visible("#so-c5040"))  # folded beside its family
         p.click(".so-subs[data-top='5000'] > summary")
         p.check("#so-c5040")
+        # A ticked category takes in its subcategories: shown ticked and fixed, not sent on their own;
+        # unticked, each is as it was.
+        p.check("#so-c5000")
+        self.assertTrue(p.is_checked("#so-c5020") and p.is_disabled("#so-c5020") and p.is_disabled("#so-c5040"))
+        self.assertIn("TV", p.text_content(".so-said"))
+        self.assertNotIn("TV/HD", p.text_content(".so-said"))
+        p.uncheck("#so-c5000")
+        self.assertTrue(p.is_checked("#so-c5040") and p.is_enabled("#so-c5040"))
+        self.assertFalse(p.is_checked("#so-c5020"))
+        p.check("#so-c2000")
         p.fill("#so-limit", "7")
         said = p.text_content(".so-said")
         for w in ("TV", "TheTVDB 81189", "Season 1", "Episode 2", "7 per indexer"):
@@ -2052,10 +2061,10 @@ class Flows(unittest.TestCase):
         p.fill("#search-q", "show")
         self.asked(p, lambda: p.press("#search-q", "Enter"))
         self.assertEqual(hash_query(p.url), [("q", "show"), ("type", "tv"), ("tvdbId", "81189"), ("season", "1"),
-                                             ("episode", "2"), ("cats", "5000,5040"), ("limit", "7")])
+                                             ("episode", "2"), ("cats", "2000,5040"), ("limit", "7")])
         self.assertEqual(len(sent), 1)
         self.assertEqual(dict(sent[0]), {"query": "show", "type": "tvsearch", "tvdbId": "81189", "season": "1",
-                                         "episode": "2", "categories": "5000,5040", "limit": "7"})
+                                         "episode": "2", "categories": "2000,5040", "limit": "7"})
 
         # A reload: the options open and filled from the URL, the search sent again as it was.
         p.reload()
@@ -2063,8 +2072,8 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(".search[data-end=done]", timeout=20_000)
         self.assertEqual([p.input_value(f) for f in ("#so-type", "#so-ref", "#so-ref-v", "#so-season", "#so-episode", "#so-limit")],
                          ["tv", "tvdbId", "81189", "1", "2", "7"])
-        self.assertTrue(p.is_checked("#so-c5000") and p.is_checked("#so-c5040"))
-        self.assertFalse(p.is_checked("#so-c2000"))
+        self.assertTrue(p.is_checked("#so-c2000") and p.is_checked("#so-c5040"))
+        self.assertFalse(p.is_checked("#so-c5000"))
         self.assertEqual(p.get_attribute(".so-subs[data-top='5000']", "open"), "")  # a ticked subcategory unfolds
         self.assertIsNone(p.get_attribute(".so-subs[data-top='2000']", "open"))
         self.assertEqual(sent[1], sent[0])
@@ -2084,9 +2093,9 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.locator("#so-season").count(), 0)
         self.asked(p, lambda: p.click("#search-go"))
         self.assertEqual(hash_query(p.url), [("q", "show"), ("type", "movie"), ("imdbId", "tt0944947"),
-                                             ("cats", "5000,5040"), ("limit", "7")])
+                                             ("cats", "2000,5040"), ("limit", "7")])
         self.assertEqual(dict(sent[3]), {"query": "show", "type": "movie", "imdbId": "tt0944947",
-                                         "categories": "5000,5040", "limit": "7"})
+                                         "categories": "2000,5040", "limit": "7"})
 
         # Back: the TV search kept from this visit, its options shown as they were, nothing sent.
         p.go_back()
@@ -2112,7 +2121,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.rows(p), 30)
         depth = p.evaluate("history.length")
         opts = lambda sel: p.eval_on_selector_all(sel + " option", "os => os.map(o => [o.value, o.textContent])")  # noqa: E731
-        self.assertEqual(opts("#search-from"), [["", "Every indexer"], ["1", "Quick feed (10)"], ["3", "Slow feed (10)"],
+        self.assertEqual(opts("#search-from"), [["", "From all indexers"], ["1", "Quick feed (10)"], ["3", "Slow feed (10)"],
                                                 ["2", "Steady feed (10)"]])
         self.assertEqual([v for v, _ in opts("#search-cat")], ["", "2000", "2040", "5000", "5040"])
         self.assertIn("(12)", opts("#search-cat")[1][1])  # four movies from each feed
@@ -2395,7 +2404,7 @@ class Flows(unittest.TestCase):
         self.until(lambda: rows() == [9, 8, 7, 6, 5], "page 2 again")
         q.reload()
         q.wait_for_selector(READY + " .hist-table tbody tr")
-        self.assertEqual(q.text_content(".pager a.btn:first-child"), "Newest")
+        self.assertEqual(q.text_content(".pager a.btn:first-child"), "Newer")  # to the newest: the page before is not known
         self.assertEqual(q.get_attribute(".pager a.btn:first-child", "href"), "#/history")
 
         # Page 1 read again every 30 s: a new entry on top, the focused row keeps the focus.
@@ -2428,8 +2437,8 @@ class Flows(unittest.TestCase):
         self.assertRegex(asked[0], r"^since=\d{4}-\d\d-\d\dT")
         self.assertEqual(p.get_attribute(".segmented[aria-label=Period] [aria-pressed=true]", "data-value"), "week")
         self.assertEqual(fig("Searches"), "12")
-        self.assertEqual(fig("Failed"), "50% · 6")
-        self.assertEqual(fig("Indexers"), "9")
+        self.assertEqual(fig("Failed"), "6 · 50%")
+        self.assertEqual(fig("Indexers used"), "9")
         self.assertEqual(p.locator(".stats-apps tbody .c-name").evaluate_all("cs => cs.map(c => c.textContent)"),
                          ["Not named", "Sonarr", "Radarr"])
         self.assertEqual(names()[0], "Quick feed")
@@ -2455,7 +2464,7 @@ class Flows(unittest.TestCase):
         # Another event, another window: RSS and grabs, the day (a new read).
         p.click(".segmented[aria-label=Event] .segment[data-value=rss]")
         self.until(lambda: names() == ["Quick feed"], "RSS: the quick feed alone")
-        self.assertEqual(fig("RSS"), "1")
+        self.assertEqual(fig("RSS syncs"), "1")
         self.assertEqual(p.get_attribute(".stats-ix tbody .c-count a", "href"), "#/history?in=1&event=rss")
         n = len(asked)
         p.click(".segmented[aria-label=Period] .segment[data-value=day]")
@@ -2471,10 +2480,10 @@ class Flows(unittest.TestCase):
         later.goto(self.base + "#/stats?period=day")
         later.wait_for_selector(READY + " .stats .ix-none:not([hidden])")
         self.assertIn("the last 24 hours", later.text_content(".stats .ix-none"))
-        later.click(".stats .ix-none button:has-text('Show everything kept')")
+        later.click(".stats .ix-none button:has-text('Show all')")
         later.wait_for_selector(".stats-ix tbody tr")
         self.assertEqual(hash_query(later.url), [("period", "all")])
-        self.assertEqual(later.text_content(".stats-window"), "Everything kept")
+        self.assertEqual(later.text_content(".stats-window"), "All the history keeps")
 
         # More than 50 indexers: paged here, 50 a page.
         one = real["indexers"][0]

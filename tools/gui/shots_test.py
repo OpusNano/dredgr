@@ -83,6 +83,10 @@ PAGES = {
                      ".pair { display: flex; } .pair a { width: 10px; height: 10px; font-size: 8px; line-height: 10px; overflow: hidden; }"),
     "target-sticky": ('<header class="bar"><a href="#top">Top</a></header><div class="pad"></div>'
                       '<button id="t" type="button">Half under the bar</button><div class="pad"></div>', UNDER_BAR_JS, BAR_CSS),
+    # Two such buttons in one row (a release's Download and Copy, P6d): each judged at the steps' scroll.
+    "target-sticky-pair": ('<header class="bar"><a href="#top">Top</a></header><div class="pad"></div>'
+                           '<div id="t" class="row"><button type="button">One</button><button type="button">Two</button></div>'
+                           '<div class="pad"></div>', UNDER_BAR_JS, BAR_CSS + " .row { display: flex; gap: 0; } .row button { width: 32px; height: 32px; }"),
     "target-sticky-small": ('<header class="bar"><a href="#top">Top</a></header><div class="pad"></div>'
                             '<div id="t" class="pair"><a href="#a">a</a><a href="#b">b</a></div><div class="pad"></div>',
                             UNDER_BAR_JS, BAR_CSS + " .pair { display: flex; } .pair a { width: 10px; height: 10px;"
@@ -125,6 +129,7 @@ SCREENS = [
     {"name": "axe", **DESKTOP_LIGHT},
     {"name": "target-small", **DESKTOP_LIGHT},
     {"name": "target-sticky", "ready": "body[data-at]", **DESKTOP_LIGHT},
+    {"name": "target-sticky-pair", "ready": "body[data-at]", **DESKTOP_LIGHT},
     {"name": "target-sticky-small", "ready": "body[data-at]", **DESKTOP_LIGHT},
     {"name": "truncated", **DESKTOP_LIGHT},
     {"name": "truncated-clamp", **DESKTOP_LIGHT},

@@ -21,9 +21,9 @@ const PAGE = 50;
 const EVERY = 30_000;
 const EVENTS = {"": "All", query: "Searches", rss: "RSS", grab: "Grabs"};
 const EVENT = {query: "Search", rss: "RSS sync", grab: "Grab"};
-const OUTCOMES = {"": "All", yes: "Worked", no: "Failed"};
+const OUTCOMES = {"": "Any outcome", yes: "Worked", no: "Failed"};
 const KINDS = {search: "Search", tvsearch: "TV search", movie: "Movie search", music: "Music search", book: "Book search"};
-const UPSTREAM = {asked: "Asked", shared: "Shared: an identical search under way or just done answered both",
+const UPSTREAM = {asked: "Contacted", shared: "Shared: an identical search under way or just done answered both",
   none: "Not asked: answered by dredgr (a page the site does not have, a magnet or redirect handed out)"};
 // The feed parameters shown in words; any other is shown under its own name.
 const WORDS = {imdbid: "IMDb", tvdbid: "TVDB", tmdbid: "TMDB", tvmazeid: "TVmaze", rid: "TVRage", traktid: "Trakt",
@@ -240,21 +240,22 @@ function draw(closed) {
     fill(none, h("h2", null, "History could not be loaded"), h("p", {dir: "auto"}, page.error.kind === "unreachable" ? "dredgr is not answering." : page.error.message), retry);
   } else if (empty) {
     fill(none, h("h2", null, "Nothing asked yet"),
-      h("p", {class: "muted"}, "Each search, RSS sync and grab the apps or Search send to an indexer shows here."),
+      h("p", {class: "muted"}, "Searches, RSS syncs and grabs sent to your indexers appear here."),
       has("GET /search") ? h("p", {class: "empty-actions"}, h("a", {class: "btn primary", href: "#/search"}, h("span", null, "Search"))) : null);
   } else if (!entries.length && current) {
     const clear = h("button", {type: "button", class: "btn"}, "Clear filters");
     clear.addEventListener("click", () => { refine({in: "", event: "", ok: ""}); ui.events[0].focus(); });
-    fill(none, want.before ? [h("p", null, "No older entries."), h("a", {class: "btn", href: href({...want, before: "", id: null})}, "Newest entries")]
-      : [h("p", null, "No entry matches these filters."), clear]);
+    fill(none, want.before ? [h("h2", null, "No older entries"), h("a", {class: "btn", href: href({...want, before: "", id: null})}, "Newest entries")]
+      : [h("h2", null, "No entry matches these filters"), clear]);
   }
   const back = newer.get(keyOf(want));
   const link = (s, text, rel) => s === null ? h("span", {class: "btn", "aria-disabled": "true"}, text)
     : h("a", {class: "btn", href: href({...want, id: null, before: s}), rel}, text);
   pager.hidden = !want.before && page.next === null;
-  fill(pager, !want.before ? link(null, "Newer") : back === undefined ? link("", "Newest") : link(back, "Newer", "prev"),
-    h("span", {class: "muted"}, entries.length ? `${plural(entries.length, "entry", "entries")}, newest first` : ""),
-    link(page.next === null ? null : String(page.next), "Older", "next"));
+  // "Newer" without a known page before this one goes to the newest (U-35: no way back is given).
+  fill(pager, link(!want.before ? null : back ?? "", "Newer", back === undefined ? null : "prev"),
+    link(page.next === null ? null : String(page.next), "Older", "next"), // the buttons first: the times' width moves neither
+    h("span", {class: "muted"}, entries.length ? [clock(entries[0].at), " – ", clock(entries.at(-1).at)] : ""));
   drawDetail(closed);
 }
 
@@ -281,7 +282,7 @@ function request(e) {
 
 function outcome(e) {
   if (!e.successful) return ["danger", "error", "Failed", e.error || (e.status ? `HTTP ${e.status}` : "")];
-  if (e.event === "grab") return ["ok", "ok", "Handed out", ""];
+  if (e.event === "grab") return ["ok", "ok", "Release sent", ""];
   return e.results ? ["ok", "ok", plural(e.results, "release"), ""] : ["off", "notice", "Nothing found", ""];
 }
 
@@ -298,7 +299,9 @@ function row(e) {
     h("td", {class: "c-request"},
       h("a", {class: "row-link", href: href({...want, id: e.id}), "aria-current": selected ? "true" : null, title: terms || null}, main,
         more.length ? h("span", {class: "muted"}, ` · ${more.join(" · ")}`) : null),
-      h("span", {class: "hist-meta muted"}, clock(e.at), " · ", h("bdi", null, nameOf(e.indexerId)), ` · ${EVENT[e.event] || e.event} · ${ms(e.elapsedMs)}`)),
+      h("span", {class: "hist-meta muted"}, h("span", null, clock(e.at)), " · ", h("bdi", null, nameOf(e.indexerId)), " · ",
+        h("span", null, EVENT[e.event] || e.event), " · ", h("span", null, ms(e.elapsedMs))),
+      why ? h("span", {class: "hist-why muted", dir: "auto"}, why) : null),
     h("td", {class: "c-outcome", title: why || null}, h("span", {class: `status ${cls}`}, icon(ic), h("span", null, word),
       why ? h("span", {class: "muted status-why"}, ` · ${why}`) : null)),
     h("td", {class: "c-time num"}, ms(e.elapsedMs)));
@@ -350,6 +353,7 @@ function body(e) {
   const fact = (k, v) => v == null || v === "" ? null : h("div", {class: "fact"}, h("dt", null, k), h("dd", null, v));
   const [terms, more] = request(e);
   const via = e.route === "search" ? "dredgr's Search" : "the indexer's feed";
+  const fix = !e.successful && has("GET /indexers") ? h("a", {class: "btn", href: `#/indexers/${e.indexerId}`}, h("span", null, "Open the indexer")) : null;
   const again = has("GET /search") && e.event !== "grab" && p.get("q")
     ? h("a", {class: "btn", href: `#/search?${new URLSearchParams({q: p.get("q"), in: String(e.indexerId)})}`}, h("span", null, "Search again")) : null;
   const a = e.answer;
@@ -357,13 +361,14 @@ function body(e) {
     h("div", {class: `detail-status${cls === "danger" ? " tone-danger" : ""}`},
       h("span", {class: `status ${cls}`}, icon(ic), h("span", null, word)),
       why ? h("p", {class: "reason", dir: "auto"}, why) : null),
-    h("div", {class: "detail-buttons hist-acts"}, again,
+    h("div", {class: "detail-buttons hist-acts"}, fix, again,
       h("a", {class: "btn", href: href({in: String(e.indexerId), event: "", ok: "", before: "", id: null})}, h("span", null, "This indexer's entries"))),
     h("dl", {class: "facts"},
       fact("When", [clock(e.at), " · ", when(e.at)]),
       fact("Indexer", has("GET /indexers") ? h("a", {href: `#/indexers/${e.indexerId}`}, h("bdi", null, nameOf(e.indexerId))) : nameOf(e.indexerId)),
-      fact("Asked by", [e.source ? h("bdi", null, e.source) : h("span", {class: "muted"}, "Not named"), ` through ${via}`]),
-      e.event === "grab" ? fact("Release", terms && h("bdi", null, terms))
+      fact("Asked by", e.source ? [h("bdi", null, e.source), ` through ${via}`] : e.route === "search" ? "You, in dredgr's Search"
+        : "A client that gave no name, through the indexer's feed"),
+      e.event === "grab" ? fact("Release", terms && h("bdi", null, terms.split(/(?<=[._])/).flatMap((w, i) => i ? [h("wbr"), w] : [w])))
         : [fact("Kind", KINDS[p.get("t")] || p.get("t")), fact("Terms", terms && h("bdi", null, terms)), fact("Narrowed by", more.join(" · "))],
       fact("Results", e.results == null ? null : count(e.results)),
       fact("Time", ms(e.elapsedMs)),

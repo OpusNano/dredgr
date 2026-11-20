@@ -177,12 +177,23 @@ function optionsBox() {
   };
   const all = categories();
   const tops = all.filter(n => n === top(n));
-  // Each family's subcategories folded on their own: open, the ones held (69 boxes at once fill a screen).
-  const fams = tops.map(t => h("details", {class: "opt-more so-subs", "data-top": t}, h("summary", null, `${categoryName(t)} subcategories`),
+  // A family a row: the category, then its subcategories folded beside it (69 boxes at once fill a
+  // screen); open, the ones held. A ticked category takes in its subcategories (dredgr sends the site
+  // every one mapped under it): they show ticked and fixed, and are not sent on their own.
+  const fams = tops.map(t => h("details", {class: "opt-more so-subs", "data-top": t}, h("summary", null, "Subcategories"),
     h("div", {class: "multi-options"}, all.filter(n => n !== t && top(n) === t).map(box))));
+  const imply = () => {
+    for (const b of boxes) {
+      const on = Number(b.value) !== top(Number(b.value)) && boxes.find(x => x.value === String(top(Number(b.value))))?.checked;
+      if (on && !b.disabled) b.dataset.own = String(b.checked);
+      else if (!on && b.disabled) b.checked = b.dataset.own === "true";
+      b.disabled = !!on;
+      if (on) b.checked = true;
+    }
+  };
   const cats = h("fieldset", {class: "field multi so-cats"}, h("legend", {class: "label"}, "Categories"),
-    h("p", {class: "field-hint muted"}, "None ticked: every category. Each indexer is sent them as the apps send theirs."),
-    h("div", {class: "multi-options"}, tops.map(box)), h("div", null, fams));
+    h("p", {class: "field-hint muted"}, "None ticked: every category; a category takes in its subcategories. Each indexer is sent them as the apps send theirs."),
+    tops.map((t, i) => h("div", {class: "so-fam"}, box(t), fams[i])));
   const said = h("span", {class: "muted so-said"});
   const sum = h("summary", null, h("span", {class: "opt-more-title"}, "Options"), said);
   const details = h("details", {class: "opt-more search-opts"}, sum,
@@ -206,7 +217,7 @@ function optionsBox() {
     let ref = null;
     if (refs.length) {
       const on = refs.find(k => vals[k]) || refs[0];
-      const kind = h("select", {id: "so-ref", class: "input select", "aria-label": "Which id"}, refs.map(k => h("option", {value: k}, WORDS[k])));
+      const kind = h("select", {id: "so-ref", class: "input select", "aria-label": "Which ID"}, refs.map(k => h("option", {value: k}, WORDS[k])));
       kind.value = on;
       const v = h("input", {id: "so-ref-v", class: "input", "data-k": on, value: vals[on] || "", autocomplete: "off", spellcheck: "false",
         pattern: ID_PATTERN[on] || "[0-9]+", inputmode: on === "imdbId" ? "text" : "numeric", "aria-labelledby": "so-ref-l so-ref"});
@@ -216,7 +227,7 @@ function optionsBox() {
         v.pattern = ID_PATTERN[kind.value] || "[0-9]+";
         v.inputMode = kind.value === "imdbId" ? "text" : "numeric";
       });
-      ref = h("div", {class: "field so-ref"}, h("label", {class: "label", id: "so-ref-l", for: "so-ref-v"}, "Id"), h("div", {class: "input-row"}, kind, v));
+      ref = h("div", {class: "field so-ref"}, h("label", {class: "label", id: "so-ref-l", for: "so-ref-v"}, "ID"), h("div", {class: "input-row"}, kind, v));
     }
     fill(fields, ref, (FIELDS[t] || []).map(one));
   };
@@ -226,26 +237,29 @@ function optionsBox() {
     const t = type.value;
     const f = {};
     for (const k of fieldsOf(t)) if (vals[k]) f[k] = vals[k];
-    return {type: t, fields: f, cats: boxes.filter(b => b.checked).map(b => Number(b.value)).sort((a, b) => a - b), limit: Number(limit.value) > 0 ? Math.floor(Number(limit.value)) : null};
+    return {type: t, fields: f, cats: boxes.filter(b => b.checked && !b.disabled).map(b => Number(b.value)).sort((a, b) => a - b), limit: Number(limit.value) > 0 ? Math.floor(Number(limit.value)) : null};
   };
   // What is set, in the summary: nothing set hides unseen when it is closed.
   const tell = () => {
     const o = get();
     const words = [o.type ? TYPES[o.type][0] : "", ...Object.entries(o.fields).map(([k, v]) => `${WORDS[k]} ${v}`),
       o.cats.length ? o.cats.map(categoryName).join(", ") : "", o.limit ? `${count(o.limit)} per indexer` : ""].filter(Boolean);
-    said.textContent = words.length ? ` · ${words.join(" · ")}` : " · any type, every category";
+    said.textContent = words.length ? ` · ${words.join(" · ")}` : " · any type, all categories";
     sum.title = `Options${said.textContent}`; // cut short on a phone (U-45)
   };
-  details.addEventListener("input", tell);
-  details.addEventListener("change", tell);
+  // The start's hint follows the options (an empty term searches by them); cheap with no search on show.
+  const told = () => { imply(); tell(); if (ui && !run) soon(); };
+  details.addEventListener("input", told);
+  details.addEventListener("change", told);
   return {box: details, get, set(s) {
     vals = {...s.fields};
     type.value = s.type;
     draw();
-    for (const b of boxes) b.checked = s.cats.includes(Number(b.value));
+    for (const b of boxes) [b.disabled, b.checked] = [false, s.cats.includes(Number(b.value))];
     for (const f of fams) f.open = s.cats.some(n => n !== top(n) && top(n) === Number(f.dataset.top));
     limit.value = s.limit || "";
     if (s.type || s.cats.length || s.limit) details.open = true;
+    imply();
     tell();
   }};
 }
@@ -317,10 +331,10 @@ function build(el, signal) {
   const pager = h("nav", {class: "pager", "aria-label": "Pages", hidden: true});
   const moreBtn = h("button", {type: "button", class: "btn", id: "search-more"});
   moreBtn.addEventListener("click", () => askMore(run));
-  const moreRow = h("p", {class: "rel-more", hidden: true}, moreBtn, h("span", {class: "muted"}, "Each indexer asked counts it against its query limit."));
+  const moreRow = h("p", {class: "rel-more", hidden: true}, moreBtn, h("span", {class: "muted"}, "Uses one more query from each one's limit."));
   const tools = narrowBox();
   const detail = h("aside", {class: "ix-detail", id: "rel-detail", "aria-labelledby": "rel-detail-title", hidden: true});
-  const wrap = h("div", {class: "ix rel-wrap"}, h("div", {class: "rel-list"}, tools.el, table, none, pager, moreRow), detail);
+  const wrap = h("div", {class: "ix rel-wrap"}, h("div", {class: "rel-list"}, tools.el, table, none, h("div", {class: "rel-foot"}, pager, moreRow)), detail);
   const root = h("div", {class: "search"}, form, status, said, parts, wrap);
   if (!indexers.length) {
     // Nothing to search: one sentence and the way to add one.
@@ -563,9 +577,10 @@ function summary(r) {
   const found = plural(r.rows.length, "release");
   if (r.end === "nothing") return [`No ${r.in === "all" ? "" : r.in + " "}indexer is enabled.`, ["Enable one on the Indexers screen to search it."]];
   if (r.end === "refused" || r.end === "cut" && !answered) return [r.problem.title, [r.problem.detail]];
-  const by = k => r.parts.filter(p => p.status === k).map(p => p.name);
-  const failed = names("Failed", [...by("failed"), ...by("timedOut")]);
-  const skipped = names("Not asked", r.parts.filter(p => OUTCOME[p.status]?.[3]).map(p => p.name));
+  // In the order of the indexers' list below: a line that reads the same however the answers came.
+  const by = f => r.parts.filter(f).sort(ranked).map(p => p.name);
+  const failed = names("Failed", by(p => p.status === "failed" || p.status === "timedOut"));
+  const skipped = names("Not asked", by(p => OUTCOME[p.status]?.[3]));
   const late = [...r.waiting.values()];
   const of = `${count(answered)} of ${plural(again ? r.asked : r.total, "indexer")} answered · ${found}`;
   if (!r.end) return [`${again ? "Asking" : "Searching"} ${plural(again ? r.asked : r.total, "indexer")}${again ? " for more" : ""}… ${count(answered)} answered · ${found}`,
@@ -592,7 +607,8 @@ function draw(scroll = false) {
   stopBtn.hidden = partsBtn.hidden;
   if (!r) {
     fill(line, h("span", {class: "ss-words quiet"}, "Search every indexer at once."));
-    fill(more, "Leave it empty for the latest releases.");
+    const o = ui.opts.get();
+    fill(more, o.type || o.cats.length ? "Leave it empty to search by the options alone." : "Leave it empty for the latest releases.");
     more.title = "";
   } else {
     const [first, second] = summary(r);
@@ -698,8 +714,8 @@ function narrowBox() {
     "aria-label": "Filter the releases", autocomplete: "off", spellcheck: "false"});
   const from = h("select", {id: "search-from", class: "input select", "aria-label": "Releases from"});
   const cat = h("select", {id: "search-cat", class: "input select", "aria-label": "Releases in"});
-  const order = h("select", {id: "search-order", class: "input select rel-order", "aria-label": "Order"}, h("option", {value: ""}, "As found"),
-    COLUMNS.flatMap(([k, w]) => ORDER[k].map((o, i) => h("option", {value: i ? `-${k}` : k}, `${w}, ${o}`))));
+  const order = h("select", {id: "search-order", class: "input select rel-order", "aria-label": "Order"}, h("option", {value: ""}, "Order: as found"),
+    COLUMNS.flatMap(([k, w]) => ORDER[k].map((o, i) => h("option", {value: i ? `-${k}` : k}, `Order: ${w}, ${o}`))));
   const shown = h("span", {class: "muted rel-shown", role: "status"});
   const el = h("div", {class: "rel-tools", hidden: true}, h("div", {class: "filter-box"}, find), from, cat, order, shown);
   const set = change => {
@@ -724,10 +740,10 @@ function narrowBox() {
     const ixs = r.parts.filter(p => p.releases.length).sort((a, b) => collate(a.name, b.name))
       .map(p => [String(p.id), `${p.name} (${count(p.releases.length)})`]);
     if (want.from && !ixs.some(x => x[0] === want.from)) ixs.push([want.from, `Indexer ${want.from} (0)`]);
-    offer(from, JSON.stringify([ixs, want.from]), "Every indexer", ixs, want.from);
+    offer(from, JSON.stringify([ixs, want.from]), "From all indexers", ixs, want.from);
     const cs = [...r.cats].sort((a, b) => top(a[0]) - top(b[0]) || a[0] - b[0]).map(([c, k]) => [String(c), `${categoryName(c)} (${count(k)})`]);
     if (want.cat && !r.cats.has(Number(want.cat))) cs.push([want.cat, `${categoryName(Number(want.cat))} (0)`]);
-    offer(cat, JSON.stringify([cs, want.cat]), "Every category", cs, want.cat);
+    offer(cat, JSON.stringify([cs, want.cat]), "In all categories", cs, want.cat);
     shown.textContent = narrowing(want) ? `${count(n)} of ${plural(r.rows.length, "release")}` : "";
   }};
 }
@@ -740,10 +756,11 @@ function unnarrow() {
 const clearBtn = () => h("button", {type: "button", class: "btn", onclick: unnarrow}, "Clear filters");
 
 // Each indexer's outcome: problems first, then the awaited, then those that answered.
+const RANK = {failed: 0, timedOut: 1, backoff: 2, limit: 3, disabled: 4, stopped: 5, waiting: 6, ok: 7};
+const ranked = (a, b) => RANK[a.status] - RANK[b.status] || collate(a.name, b.name);
 function drawParts(r) {
-  const RANK = {failed: 0, timedOut: 1, backoff: 2, limit: 3, disabled: 4, stopped: 5, waiting: 6, ok: 7};
   const left = r ? [...r.waiting].map(([id, name]) => ({id, name, status: r.end ? "stopped" : "waiting", releases: [], late: true})) : [];
-  const all = [...(r?.parts || []), ...left].sort((a, b) => RANK[a.status] - RANK[b.status] || collate(a.name, b.name));
+  const all = [...(r?.parts || []), ...left].sort(ranked);
   fill(ui.parts, all.map(p => {
     const [word, ic, cls] = OUTCOME[p.status] || [p.status, "notice", "off"];
     const detail = p.status === "ok" ? (p.releases.length ? plural(p.releases.length, "release") : "No releases")
@@ -860,14 +877,18 @@ function releaseBody({rel, part}) {
   const out = (href, text) => h("a", {href, target: "_blank", rel: "noopener noreferrer"}, text);
   const n = v => v == null ? null : count(v);
   const list = a => a.join(", ") || null;
-  const factor = (v, free) => v == null ? null : `${PCT.format(v)} counted${v === 0 && free ? " (freeleech)" : ""}`;
+  // The share of the size the site counts against the account's ratio.
+  const factor = (v, free) => v == null ? null : v === 1 ? "Counts in full" : v === 0 ? (free ? "Free (freeleech)" : "Not counted") : `Counts ${PCT.format(v)}`;
+  const std = rel.categories.filter(c => c < 100000), own = rel.categories.filter(c => c >= 100000);
   const facts = [
     ["Indexer", h("a", {href: `#/indexers/${part.id}`}, h("bdi", null, part.name))],
     ["Published", Number.isNaN(Date.parse(rel.publishDate)) ? null : [DATE.format(new Date(rel.publishDate)), " · ", when(rel.publishDate)]],
     ["Size", rel.size == null || rel.size < 0 ? null : `${bytes(rel.size)} (${plural(rel.size, "byte")})`],
-    ["Files", n(rel.files)], ["Grabs", n(rel.grabs)],
+    // 0 files is what dredgr writes when the site gives no count (a release has at least one).
+    ["Files", rel.files ? n(rel.files) : null], ["Grabs", n(rel.grabs)],
     ["Seeders", torrent ? n(rel.seeders) : null], ["Leechers", torrent ? n(rel.leechers) : null],
-    ["Categories", list(rel.categories.map(c => c < 100000 ? `${categoryName(c)} (${c})` : `The site's ${c}`))],
+    ["Categories", rel.categories.length ? [...std.map(c => `${categoryName(c)} (${c})`), own.length ? `The site's own: ${own.join(", ")}` : ""]
+      .filter(Boolean).flatMap((t, i) => i ? [h("br"), t] : [t]) : null],
     ["Flags", rel.indexerFlags.length ? h("span", {class: "tags"}, rel.indexerFlags.map(f => h("span", {class: "tag"}, f))) : null],
     ["Download", factor(rel.downloadVolumeFactor, true)], ["Upload", factor(rel.uploadVolumeFactor)],
     ["Ratio", rel.minimumRatio == null ? null : `at least ${rel.minimumRatio}`],

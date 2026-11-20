@@ -6,12 +6,15 @@
 .hist-table col.c-indexer { width: 11rem; }
 .hist-table col.c-event { width: 6rem; }
 .hist-table col.c-outcome { width: 13rem; }
+@container hist (min-width: 64rem) { .hist-table col.c-outcome { width: 20rem; } } /* the reason, the most useful words */
 .hist-table col.c-time { width: 5rem; }
 .hist-table .c-time { text-align: right; }
 .hist-table .row-link { display: block; overflow: hidden; text-overflow: ellipsis; }
 .hist-table .status { width: 100%; }
 .status > .status-why { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.hist-meta { display: none; font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; }
+.hist-meta, .hist-why { display: none; font-size: var(--text-sm); white-space: normal; }
+.hist-meta > * { white-space: nowrap; } /* wraps between its items */
+.hist .reason::first-letter, .hist-why::first-letter { text-transform: uppercase; } /* dredgr's reasons begin in lower case */
 .hist-skel-select { width: 12rem; height: var(--control); }
 .hist-skel-seg { width: 16rem; }
 .hist-acts { flex-wrap: wrap; }
@@ -23,12 +26,12 @@
   background: var(--bg-subtle); font-family: var(--mono); font-size: var(--text-sm); white-space: pre-wrap; overflow-wrap: anywhere;
 }
 @container hist (max-width: 60rem) { .hist-table .c-time { display: none; } .hist-table col.c-outcome { width: 10rem; } .status-why { display: none; } }
-@container hist (max-width: 48rem) { .hist-table .c-event, .hist-table .c-indexer { display: none; } }
+@container hist (max-width: 48rem) { .hist-table .c-event, .hist-table .c-when { display: none; } }
 @container hist (max-width: 34rem) {
-  .hist-table .c-when { display: none; }
+  .hist-table .c-indexer { display: none; }
   .hist-table col.c-outcome { width: 8.5rem; }
   .hist-table td.c-request { height: auto; padding-block: var(--s2); }
-  .hist-meta { display: block; }
+  .hist-meta, .hist-why { display: block; }
 }
 @media (max-width: 767.98px) {
   .hist[data-detail="true"] .hist-list { display: none; }
@@ -48,6 +51,7 @@
 .stats { container: stats / inline-size; min-width: 0; }
 .stats[aria-busy] .stats-main { opacity: 0.6; }
 .stats-main { display: grid; gap: var(--s5); }
+.stats-main, .stats .toolbar { max-width: 60rem; } /* a name near its numbers */
 .stats-window { margin-left: auto; }
 .stats-figures {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: 4rem; margin: 0;
@@ -64,9 +68,10 @@
 .stats-table col.c-failed { width: 8.5rem; }
 .stats-table col.c-mean, .stats-table col.c-p95 { width: 6.5rem; }
 .stats-table .row-link { display: block; overflow: hidden; text-overflow: ellipsis; }
+.stats-table .c-failed .dot { margin-right: var(--s1); vertical-align: -1px; }
 .stats-table td a:not(.row-link) { color: inherit; text-decoration: none; } /* a column of links: underlined on hover */
 .stats-table td a:not(.row-link):hover { text-decoration: underline; }
-.stats .segment { white-space: nowrap; }
+.stats .segment, .hist .segment { white-space: nowrap; }
 .stats-skel-period { width: 17rem; }
 .stats-skel-event { width: 13rem; }
 @container stats (max-width: 40rem) {
@@ -74,8 +79,14 @@
   .stats-figure:nth-child(3) { border-left: 0; }
   .stats-figure:nth-child(n + 3) { border-top: 1px solid var(--border); }
   .stats-table .c-mean { display: none; }
-  .stats-table col.c-count { width: 4rem; }
-  .stats-table col.c-failed { width: 5.5rem; }
-  .stats-table col.c-p95 { width: 4rem; }
+  .stats-table col.c-count { width: 4.5rem; }
+  .stats-table col.c-failed { width: 6rem; }
+  .stats-table col.c-p95 { width: 4.5rem; }
+  .stats-table .num { padding-left: var(--s1); }
+  /* A name wraps, never cut: the number that tells two apart is often at its end. */
+  .stats-table td.c-name { height: auto; padding-block: var(--s2); white-space: normal; overflow-wrap: anywhere; }
+  .stats-table .c-name .row-link { white-space: normal; }
   .stats-window { flex-basis: 100%; margin-left: 0; }
 }
+@media (max-width: 767.98px) { .hist .toolbar .select { flex: 1 1 100%; width: 100%; min-width: 0; max-width: none; } }
+.stats .pager > span.muted { min-width: 10rem; text-align: center; font-variant-numeric: tabular-nums; } /* Next stays put */

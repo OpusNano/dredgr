@@ -32,12 +32,15 @@
 }
 .part + .part { border-top: 1px solid var(--border); }
 
-.part-name { overflow-wrap: anywhere; color: var(--fg); }
+.part-name { overflow-wrap: anywhere; color: var(--fg); text-decoration: none; }
+.part-name:hover { text-decoration: underline; }
 .part-detail { overflow-wrap: anywhere; }
+.part-detail::first-letter { text-transform: uppercase; } /* dredgr's reasons begin in lower case */
 .part-ms { text-align: right; font-variant-numeric: tabular-nums; }
 
 .rel-list { container: rels / inline-size; min-width: 0; }
 .rel-table col.c-indexer { width: 9rem; }
+@container rels (min-width: 64rem) { .rel-table col.c-indexer { width: 13rem; } }
 .rel-table col.c-size { width: 6.5rem; }
 .rel-table col.c-age { width: 7.5rem; }
 .rel-table col.c-peers { width: 6rem; }
@@ -51,9 +54,10 @@
 .rel-meta time { white-space: nowrap; }
 .search-none { display: grid; justify-items: start; gap: var(--s2); padding: var(--s4) 0; }
 @container rels (max-width: 64rem) { .rel-table .c-grabs { display: none; } }
-@container rels (max-width: 52rem) { .rel-table .c-indexer { display: none; } }
+@container rels (max-width: 52rem) { .rel-table .c-age { display: none; } }
 @container rels (max-width: 40rem) {
-  .rel-table .c-size, .rel-table .c-age, .rel-table .c-peers { display: none; }
+  .rel-table .c-indexer, .rel-table .c-size, .rel-table .c-age, .rel-table .c-peers { display: none; }
+  .rel-table thead { display: none; } /* the order is a list here; a release says what each fact is */
   .rel-table td.c-title { height: auto; padding-block: var(--s2); white-space: normal; }
   .rel-title { overflow-wrap: anywhere; }
   .rel-meta { display: block; }
@@ -84,9 +88,12 @@
 .so-row .field { flex: 0 1 10rem; min-width: 0; }
 .so-row .so-ref { flex-basis: 19rem; }
 .so-row .so-limit { flex-basis: 12rem; }
-.so-subs > summary { padding: var(--s1) 0; }
 .so-ref .select { flex: none; width: 7.5rem; }
-.so-cats .multi-options { margin-top: var(--s1); }
+/* A family a row: its category, its subcategories folded beside it, opened under their summary. */
+.so-fam { display: grid; grid-template-columns: 9rem minmax(0, 1fr); align-items: start; gap: 0 var(--s4); }
+.so-fam > .check { display: flex; align-items: center; gap: var(--s2); min-height: var(--control); cursor: pointer; }
+.so-subs > summary { display: flex; align-items: center; min-height: var(--control); padding: 0; }
+.so-cats .check:has(:disabled) { color: var(--fg-muted); cursor: default; }
 
 /* Narrowing what came; the order as a list only where the columns are hidden. */
 .rel-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-bottom: var(--s3); }
@@ -94,6 +101,7 @@
 .rel-tools .rel-order { display: none; }
 /* Fills the row's end, its text at the right: a count growing as results come moves no box (CLS 0). */
 .rel-shown { flex: 1 0 auto; text-align: end; font-variant-numeric: tabular-nums; }
+.rel-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s4); }
 .rel-more { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); padding-top: var(--s3); }
 @container rels (max-width: 40rem) {
   .rel-tools .filter-box { flex: 1 1 100%; }
@@ -109,3 +117,4 @@
 @media (max-width: 767.98px) {
   .search[data-detail="true"] > :not(.rel-wrap), .rel-wrap[data-detail="true"] > .rel-list { display: none; }
 }
+.pager > span.muted { min-width: 10rem; text-align: center; font-variant-numeric: tabular-nums; } /* Next stays put */

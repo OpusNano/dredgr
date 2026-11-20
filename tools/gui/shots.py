@@ -699,6 +699,9 @@ TARGET_UNDER_CHROME_JS = """async (sels) => {
   };
   const at = [scrollX, scrollY], still = [];
   for (const sel of sels) {
+    // Each judged where the steps left the page, not where the one before was scrolled to (two
+    // targets of one row: the second was judged in the middle of the view, far from any bar).
+    scrollTo({left: at[0], top: at[1], behavior: 'instant'});
     const el = document.querySelector(sel);
     if (!el || !near(el)) { still.push(sel); continue; }
     el.scrollIntoView({block: 'center', inline: 'nearest', behavior: 'instant'});

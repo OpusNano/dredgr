@@ -19,7 +19,7 @@ const EVERY = 60_000;
 const DAY = 86_400_000;
 // key -> [segment label, span, the words after "in"/"over"]
 const PERIODS = {day: ["Day", DAY, "the last 24 hours"], week: ["Week", 7 * DAY, "the last 7 days"],
-  month: ["30 days", 30 * DAY, "the last 30 days"], all: ["All kept", 0, "everything the history keeps"]};
+  month: ["30 days", 30 * DAY, "the last 30 days"], all: ["All", 0, "everything the history keeps"]};
 // key -> [segment label, the API's member, one, many]
 const EVENTS = {query: ["Searches", "queries", "search", "searches"], rss: ["RSS", "rss", "RSS sync", "RSS syncs"],
   grab: ["Grabs", "grabs", "grab", "grabs"]};
@@ -251,7 +251,7 @@ function draw() {
   const {stats, error} = data;
   const [, member, one, many] = EVENTS[want.event];
   const words = PERIODS[data.period][2];
-  fill(ui.window, stats ? stats.since ? ["Since ", clock(stats.since)] : "Everything kept" : null);
+  fill(ui.window, stats ? stats.since ? ["Since ", clock(stats.since)] : "All the history keeps" : null);
   const rows = stats ? stats.indexers.map(ix => ({id: ix.indexerId, name: ix.name, s: ix[member], sources: ix.sources}))
     .filter(r => r.s.count) : [];
   const apps = stats ? stats.sources.filter(a => a[member].count).toSorted((a, b) => b[member].count - a[member].count
@@ -264,23 +264,24 @@ function draw() {
     fill(ui.none, h("h2", null, "Stats could not be loaded"), h("p", {dir: "auto"}, error.kind === "unreachable" ? "dredgr is not answering." : error.message), retry);
   } else if (!rows.length) {
     const asked = stats.indexers.length > 0;
-    const wider = data.period === "all" ? null : h("button", {type: "button", class: "btn"}, h("span", null, "Show everything kept"));
+    const wider = data.period === "all" ? null : h("button", {type: "button", class: "btn"}, h("span", null, "Show all"));
     wider?.addEventListener("click", () => refine({period: "all"}));
     fill(ui.none, asked ? h("p", null, `No ${many} in ${words}.`)
       : [h("h2", null, data.period === "all" ? "Nothing asked yet" : `Nothing asked in ${words}`),
-        h("p", {class: "muted"}, "Each search, RSS sync and grab the apps or Search send to an indexer is counted here.")],
-      // As History's: nothing kept at all leads to Search, the one way to make an entry here.
-      wider || (asked || !has("GET /search") ? null : h("p", {class: "empty-actions"}, h("a", {class: "btn primary", href: "#/search"}, h("span", null, "Search")))));
+        h("p", {class: "muted"}, "Searches, RSS syncs and grabs sent to your indexers are counted here.")],
+      // As History's: nothing asked leads to Search, the one way to make an entry here; a shorter
+      // period also offers all (whether older entries exist is not known before asking).
+      h("p", {class: "empty-actions"}, asked || !has("GET /search") ? null : h("a", {class: "btn primary", href: "#/search"}, h("span", null, "Search")), wider));
   }
   if (!rows.length) return;
 
   const all = total(rows.map(r => r.s));
   const figure = (label, value, tip) => h("div", {class: "stats-figure", title: tip || null}, h("dt", null, label), h("dd", null, value));
   fill(ui.figures,
-    figure(EVENTS[want.event][0], count(all.count)),
-    figure("Failed", [percent(rate(all)), h("span", {class: "muted"}, ` · ${count(all.failed)}`)]),
+    figure(many[0].toUpperCase() + many.slice(1), count(all.count)),
+    figure("Failed", [h("span", {class: "muted"}, `${count(all.failed)} · `), percent(rate(all))]), // as a row's
     figure("Mean", ms(all.averageMs), TIPS.mean),
-    figure("Indexers", count(rows.length), `Indexers with a ${one} in ${words}`));
+    figure("Indexers used", count(rows.length), `Indexers with a ${one} in ${words}`));
 
   ui.apps.hidden = !apps.length;
   fill(ui.appBody, apps.map(a => line(a.source ? h("bdi", null, a.source) : h("span", {class: "muted", title: "Requests without a User-Agent"}, "Not named"),
@@ -310,7 +311,9 @@ function line(name, s, ix, sources) {
   return h("tr", null,
     h("td", {class: "c-name"}, name),
     h("td", {class: "c-count num"}, to({}, count(s.count), tip)),
-    h("td", {class: "c-failed num"}, s.failed ? to({ok: "no"}, [h("span", {class: "muted"}, `${count(s.failed)} · `), percent(rate(s))])
+    // Every one failed: the red dot, so a dead indexer does not read as a quiet one.
+    h("td", {class: "c-failed num"}, s.failed ? to({ok: "no"}, [s.failed === s.count ? icon("error") : null,
+      h("span", {class: "muted"}, `${count(s.failed)} · `), percent(rate(s))])
       : h("span", {class: "muted"}, "0")),
     h("td", {class: "c-mean num"}, ms(s.averageMs)),
     h("td", {class: "c-p95 num"}, ms(s.p95Ms)));
