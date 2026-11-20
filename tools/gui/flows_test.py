@@ -1387,7 +1387,7 @@ class Flows(unittest.TestCase):
         p.goto(self.base + "#/apps")
         p.wait_for_selector(READY + " .apps-table")
         self.assertEqual(p.get_attribute("a.nav-link[aria-current=page]", "href"), "#/apps")
-        self.assertEqual(p.locator("tbody .row-link").all_text_contents(), ["Lidarr", "Radarr", "Sonarr"])
+        self.assertEqual(p.locator(".apps-table tbody .row-link").all_text_contents(), ["Lidarr", "Radarr", "Sonarr"])
         status = lambda i: p.text_content(f"tr[data-id='{i}'] .c-status")  # noqa: E731
         self.assertEqual(status(1), "OK")
         self.assertIn("Failing", status(2))

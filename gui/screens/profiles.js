@@ -15,7 +15,10 @@ const HINT = {
   enableInteractiveSearch: "The apps search these indexers when you search by hand.",
 };
 
-/** Opens the dialog for `p` (null: a new one; undefined: no profile has `id`); `done(changed, id)` when closed. */
+/**
+ * Opens the dialog for `p` (null: a new one; undefined: no profile has `id`); `names` the indexers'
+ * (read first: names arriving later would move the dialog), or null; `done(changed, id)` when closed.
+ */
 export function profileDialog({p, id, names, done}) {
   const fresh = p === null;
   let changed = false, savedId = id;
@@ -47,20 +50,15 @@ export function profileDialog({p, id, names, done}) {
   const save = h("button", {type: "submit", class: "btn primary", value: "save"}, "Save");
   const cancel = h("button", {type: "button", class: "btn"}, "Cancel");
   cancel.addEventListener("click", close);
-  const held = p?.indexerIds.length ? h("p", {class: "muted", id: "profile-held"}, `Held by ${plural(p.indexerIds.length, "indexer")}.`) : null;
+  const held = p?.indexerIds.length ? h("p", {class: "muted", id: "profile-held"}, "Held by ", names
+    ? p.indexerIds.flatMap((i, n) => [n ? ", " : "", h("a", {href: `#/indexers/${i}`, dir: "auto"}, names.get(i) ?? `Indexer ${i}`)])
+    : plural(p.indexerIds.length, "indexer"), p.id === 1 ? "." : ". To delete it, give them another sync profile first.") : null;
   const del = p && p.id !== 1 && !held && has("DELETE /syncprofiles/{id}") ? h("button", {type: "button", class: "btn danger-outline", id: "profile-delete"},
     icon("trash"), h("span", null, "Delete")) : null;
   const actions = h("div", {class: "dialog-actions"}, del, cancel, save);
   fill(form, title, name.box,
     h("fieldset", {class: "field multi"}, h("legend", {class: "label"}, "Searches it serves"), boxes.map(b => b[2])),
     seeders.box, held, problem, actions);
-
-  // Who holds it, by name (read when asked: the apps screen has no indexer list).
-  if (held) names().then(map => {
-    if (!map || !held.isConnected) return;
-    fill(held, "Held by ", p.indexerIds.flatMap((i, n) => [n ? ", " : "", h("a", {href: `#/indexers/${i}`, dir: "auto"}, map.get(i) ?? `Indexer ${i}`)]),
-      p.id === 1 ? "." : ". To delete it, give them another sync profile first.");
-  }, () => {});
 
   const checks = [[name, () => name.control.value.trim() ? null : "Give it a name."],
     [seeders, () => seeders.control.value.trim() ? wholeProblem(seeders.control.value, 0, 4294967295) : "Enter a number, 0 or more."]];

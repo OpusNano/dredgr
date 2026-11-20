@@ -1,10 +1,6 @@
-// Add or edit an app (docs/GUI.md screen 5, G5b): #/apps/add (which app: Sonarr, Radarr, Lidarr or
-// Whisparr), #/apps/add/{kind} and #/apps/edit/{id}, loaded by apps.js for these routes. Save is
-// POST /apps or PUT /apps/{id} with every value (PUT replaces the app; the API key left out keeps
-// it), only when something changed. dredgr tests the app first unless its sync is off, and refuses
-// it when the test fails: after a 400 "Save without testing" is offered (forceSave; which 400 was
-// the test only its text tells, GUI.md API asks). A 409 is the name, or editing with the name
-// unchanged, a change made meanwhile (dredgr's words). Leaving with changes asks first.
+// Add or edit an app (GUI.md screen 5, G5b, U-23): #/apps/add, #/apps/add/{kind}, #/apps/edit/{id}.
+// Save sends every value (PUT replaces; no key keeps it), only a change; dredgr tests it unless its
+// sync is off: a failed test offers "Save without testing". Leaving with changes asks first.
 
 import {api} from "../api.js";
 import {h, icon, fill, pending} from "../dom.js";

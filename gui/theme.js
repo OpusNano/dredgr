@@ -28,8 +28,8 @@ try {
   if (mod === "apps") files.push("categories.js", "apps.css");
   if (mod === "import") files.push("import.css");
   // The app form (#/apps/add..., #/apps/edit/...; G5b) and the parts it imports.
-  if (/^#\/?apps\/(add|edit)/.test(location.hash)) files.push("screens/app-form.js", "form.js", "input.js");
-  for (const f of files) {
+  if (mod === "apps") files.push(/^#\/?apps\/(add|edit)/.test(location.hash) ? ["screens/app-form.js", "form.js", "input.js"] : "screens/apps-list.js");
+  for (const f of files.flat()) {
     const l = document.createElement("link");
     l.rel = f.endsWith(".css") ? "preload" : "modulepreload";
     if (f.endsWith(".css")) l.as = "style";
