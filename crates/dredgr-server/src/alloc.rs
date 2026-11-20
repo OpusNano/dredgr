@@ -19,6 +19,56 @@ pub fn tune() {
         // kB, rising with use).
         libc::mallopt(libc::M_TRIM_THRESHOLD, TRIM_THRESHOLD);
     }
+    #[cfg(target_env = "musl")]
+    sqlite_on_mimalloc();
+}
+
+/// SQLite's memory from mimalloc too in the static build (D-328): on musl's own `malloc` the
+/// store thread mapped and unmapped its page cache and statement buffers on every write (about 7
+/// `mmap`/`munmap` pairs a search) and took 94 against glibc's 17 us of CPU a search in
+/// `tools/fan.py`. Must run before SQLite starts (the first connection), which `tune` does;
+/// later SQLite refuses it and keeps `malloc`. True when SQLite took it.
+#[cfg(target_env = "musl")]
+fn sqlite_on_mimalloc() -> bool {
+    use core::ffi::{c_int, c_void};
+    use rusqlite::ffi;
+    unsafe extern "C" fn malloc(n: c_int) -> *mut c_void {
+        // SAFETY: SQLite asks for a positive size; mimalloc's alignment (16) covers its 8.
+        unsafe { mi_malloc(usize::try_from(n).unwrap_or(0)) }
+    }
+    unsafe extern "C" fn free(p: *mut c_void) {
+        // SAFETY: `p` came from `malloc` or `realloc` here (SQLite frees only its own).
+        unsafe { mi_free(p) }
+    }
+    unsafe extern "C" fn realloc(p: *mut c_void, n: c_int) -> *mut c_void {
+        // SAFETY: as `free`; SQLite asks for a positive size.
+        unsafe { mi_realloc(p, usize::try_from(n).unwrap_or(0)) }
+    }
+    unsafe extern "C" fn size(p: *mut c_void) -> c_int {
+        // SAFETY: as `free`.
+        c_int::try_from(unsafe { mi_usable_size(p) }).unwrap_or(c_int::MAX)
+    }
+    unsafe extern "C" fn roundup(n: c_int) -> c_int {
+        // SAFETY: only computes a size.
+        c_int::try_from(unsafe { mi_good_size(usize::try_from(n).unwrap_or(0)) }).unwrap_or(n)
+    }
+    unsafe extern "C" fn init(_: *mut c_void) -> c_int {
+        ffi::SQLITE_OK
+    }
+    unsafe extern "C" fn shutdown(_: *mut c_void) {}
+    let methods = ffi::sqlite3_mem_methods {
+        xMalloc: Some(malloc),
+        xFree: Some(free),
+        xRealloc: Some(realloc),
+        xSize: Some(size),
+        xRoundup: Some(roundup),
+        xInit: Some(init),
+        xShutdown: Some(shutdown),
+        pAppData: core::ptr::null_mut(),
+    };
+    // SAFETY: SQLite copies the methods; it refuses (SQLITE_MISUSE) once started, and is not
+    // started by anything before `tune`.
+    unsafe { ffi::sqlite3_config(ffi::SQLITE_CONFIG_MALLOC, &raw const methods) == ffi::SQLITE_OK }
 }
 
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
@@ -132,7 +182,8 @@ fn release_spares() {
 const QUIET_TRIM_THRESHOLD: libc::c_int = 128 << 10;
 
 /// Return the allocator's free memory to the system: every arena's free pages, the heap's top
-/// (glibc); every thread's free pages (mimalloc, the static build's, D-310).
+/// (glibc); this thread's free pages and the arenas' freed ones (mimalloc, the static build's,
+/// D-310: each thread's pages are its own; the store's writer trims its own, `Store::trim`).
 pub fn trim() {
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
     // SAFETY: `malloc_trim` only returns free memory to the kernel.
@@ -155,12 +206,52 @@ use mimalloc as _;
 unsafe extern "C" {
     /// mimalloc's: gives back what the allocator holds free (`force`: from every thread too).
     fn mi_collect(force: bool);
+    fn mi_malloc(size: usize) -> *mut core::ffi::c_void;
+    fn mi_free(p: *mut core::ffi::c_void);
+    fn mi_realloc(p: *mut core::ffi::c_void, size: usize) -> *mut core::ffi::c_void;
+    fn mi_usable_size(p: *const core::ffi::c_void) -> usize;
+    fn mi_good_size(size: usize) -> usize;
+    #[cfg(test)]
+    fn mi_is_in_heap_region(p: *const core::ffi::c_void) -> bool;
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::time::{Duration, Instant};
+
+    /// The static build's SQLite allocates from mimalloc (D-328). In a process of its own (this
+    /// test binary run again for this test alone), since SQLite takes its allocator only before
+    /// it starts and other tests in this process may have started it.
+    #[cfg(target_env = "musl")]
+    #[test]
+    fn sqlite_allocates_from_mimalloc() {
+        if std::env::var_os("DREDGR_SQLITE_ALLOC_CHILD").is_none() {
+            let exe = std::env::current_exe().expect("test binary");
+            let out = std::process::Command::new(exe)
+                .args(["--exact", "alloc::tests::sqlite_allocates_from_mimalloc", "--test-threads=1"])
+                .env("DREDGR_SQLITE_ALLOC_CHILD", "1")
+                .output()
+                .expect("run the test alone");
+            let text = String::from_utf8_lossy(&out.stdout);
+            assert!(out.status.success() && text.contains("1 passed"), "{text}{}", String::from_utf8_lossy(&out.stderr));
+            return;
+        }
+        assert!(sqlite_on_mimalloc(), "SQLite refused the allocator before starting");
+        let conn = rusqlite::Connection::open_in_memory().expect("open");
+        conn.execute_batch("CREATE TABLE t (a TEXT); INSERT INTO t VALUES (hex(randomblob(3000)));").expect("write");
+        // SAFETY: a plain allocation and its free, through SQLite's allocator.
+        unsafe {
+            let p = rusqlite::ffi::sqlite3_malloc(100);
+            assert!(!p.is_null() && mi_is_in_heap_region(p), "SQLite's block is not mimalloc's");
+            assert!(rusqlite::ffi::sqlite3_msize(p) >= 100);
+            let p = rusqlite::ffi::sqlite3_realloc(p, 100_000);
+            assert!(!p.is_null() && mi_is_in_heap_region(p));
+            rusqlite::ffi::sqlite3_free(p);
+        }
+        let n: i64 = conn.query_row("SELECT length(a) FROM t", [], |r| r.get(0)).expect("read");
+        assert_eq!(n, 6000);
+    }
 
     /// Once per quiet spell, after QUIET_BEFORE_TRIM without a request begun or in flight; a
     /// request in flight however long, or one begun and ended between sweeps, starts it anew.

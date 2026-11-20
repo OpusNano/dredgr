@@ -190,6 +190,8 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
         .call(move |c| dredgr_server::store::read_start(c, &file, &file_proxies, dredgr_server::indexer::unix_now()))
         .await
         .map_err(|e| e.to_string())??;
+    // What the start's reads and writes freed on the store's thread, given back (D-328).
+    store.trim();
     let dredgr_server::store::Start { indexers: stored, indexers_done: done, proxies, proxies_done, sessions, mut statuses, mut uses, settings, api_key: stored_key, prowlarr_link_key } = start;
     if !done.is_empty() {
         dredgr_server::log!(Info, "indexers from the config file: {} added, {} changed, {} removed", done.added, done.changed, done.removed);
@@ -285,7 +287,9 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
                 ix.close_idle(now);
             }
             // After a quiet spell, the memory kept for the next search goes back (D-211).
-            trim.sweep(now.into_std());
+            if trim.sweep(now.into_std()) {
+                history_store.trim();
+            }
             // Sessions and statuses whose save the store's full queue refused (D-161, D-169), and
             // the uses counted against the indexers' limits since the last sweep (D-186).
             saver.queue();

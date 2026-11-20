@@ -141,6 +141,7 @@ pub async fn check(state: &crate::api::State) -> Result<Done, String> {
         // blocking thread's heaps, which searches do not reuse: given back now, not at the next
         // quiet spell (the first one at start kept RSS 1 MB higher through the bench, D-319).
         crate::alloc::trim();
+        store.trim();
     }
     let (backups, _) = list(&dir).map_err(io(&dir))?;
     for name in expired(&backups, now_s, retention) {
