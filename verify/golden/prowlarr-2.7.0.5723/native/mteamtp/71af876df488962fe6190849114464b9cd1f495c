@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<error code="500" description="Invalid torrent file contents. Reason: The supplied torrent did not contain BitTorrent V1 or BitTorrent V2 metadata." />

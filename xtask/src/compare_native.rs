@@ -45,6 +45,7 @@ mod family;
 mod filelist;
 mod hdbits;
 mod iptorrents;
+mod mteamtp;
 mod nebulance;
 mod torrentday;
 mod torrentrss;
@@ -72,6 +73,12 @@ pub struct Tracker {
     /// implementation (Torrent RSS: `showRSS` and `Torrent RSS Feed`, its default definitions);
     /// none: the first.
     pub preset: Option<&'static str>,
+    /// The tracker's API is at another host than its address: `https://api.<the address past
+    /// its first dot>` (M-Team's, NT2-b1). Its groups' addresses are names
+    /// (`https://kp.<group>.<tracker>.test/`, [`site_at`]), the mock site at the API's host,
+    /// reached over HTTPS through Prowlarr's global proxy (the mock's HTTP proxy, as `compare
+    /// legacy` reaches its hosts); models write the API's address as `{API}`.
+    pub api_host: bool,
 }
 
 /// The harness's two phases: the cases at once, and the clocked groups one after another.
@@ -113,7 +120,7 @@ pub const TRACKERS: &[Tracker] = &[avistaz::TRACKER, family::CINEMAZ, family::PR
 /// Trackers recorded whose dredgr side is not built yet: `compare native` records them with the
 /// others; they move to [`TRACKERS`] (replayed, their settings checked) once `dredgr-native`
 /// has them (Torrent RSS was one from TR-a to TR-b2, D-297, D-299).
-pub const RECORDED_ONLY: &[Tracker] = &[];
+pub const RECORDED_ONLY: &[Tracker] = &[mteamtp::TRACKER];
 
 /// Every tracker `compare native` records.
 fn recorded() -> impl Iterator<Item = &'static Tracker> {
@@ -185,22 +192,51 @@ pub fn digest(t: &Tracker, phase: Phase) -> String {
     if let Some(preset) = t.preset {
         doc["preset"] = json!(preset);
     }
+    if t.api_host {
+        doc["api_host"] = json!(true);
+    }
     hex(&dredgr_engine::sha1::sha1(doc.to_string().as_bytes()))
 }
 
 /// Bumped when what a clocked step records or how the clocked phase runs changes.
 const CLOCK_FORMAT: u32 = 1;
 
-/// Each group's host: a hash of `<tracker>/<group>` in the phase's network.
+/// Each group's host: a hash of `<tracker>/<group>` in the phase's network; for a tracker
+/// whose API is at another host ([`Tracker::api_host`]), that host's name.
 pub fn hosts(trackers: &[&Tracker], phase: Phase) -> BTreeMap<String, String> {
-    let names: Vec<String> = trackers.iter().flat_map(|t| phase.groups(t).into_iter().map(move |g| format!("{}/{}", t.name, g.name))).collect();
-    crate::corpus::hosts_in(phase.net(), names.iter().map(String::as_str))
+    let (named, numbered): (Vec<&Tracker>, Vec<&Tracker>) = trackers.iter().partition(|t| t.api_host);
+    let names: Vec<String> = numbered.iter().flat_map(|t| phase.groups(t).into_iter().map(move |g| format!("{}/{}", t.name, g.name))).collect();
+    let mut hosts = crate::corpus::hosts_in(phase.net(), names.iter().map(String::as_str));
+    for t in named {
+        for g in phase.groups(t) {
+            hosts.insert(format!("{}/{}", t.name, g.name), format!("api.{}.{}.test", g.name, t.name));
+        }
+    }
+    hosts
 }
 
-/// A model's text with the group's base URL in place of `{BASE}`, and of `{SBASE}` the same
-/// URL with `https` (a link the site gives in another scheme than it is asked in: BTN's).
+/// A group's base URL (what the indexer is added at) from its host: `http://<host>:<port>/`,
+/// or for a tracker whose API is at another host, `https://kp.<the API host past api.>/`.
+pub fn site_at(t: &Tracker, host: &str) -> String {
+    if t.api_host {
+        let rest = host.strip_prefix("api.").expect("an API host's name starts api.");
+        format!("https://kp.{rest}/")
+    } else {
+        format!("http://{host}:{}/", rig::MOCK_PORT)
+    }
+}
+
+/// The API's address of a tracker at `base` whose API is at another host ([`Tracker::api_host`]):
+/// `https://api.` and the base URL past its first dot (M-Team's rule, the port and path kept).
+pub fn api_of(base: &str) -> String {
+    format!("https://api.{}", base.split_once('.').map_or("", |(_, rest)| rest))
+}
+
+/// A model's text with the group's base URL in place of `{BASE}`, of `{SBASE}` the same
+/// URL with `https` (a link the site gives in another scheme than it is asked in: BTN's), and
+/// of `{API}` the API's address at another host ([`api_of`]).
 pub fn with_base(model: &str, base: &str) -> String {
-    model.replace("{SBASE}", &base.replacen("http://", "https://", 1)).replace("{BASE}", base)
+    model.replace("{SBASE}", &base.replacen("http://", "https://", 1)).replace("{API}", &api_of(base)).replace("{BASE}", base)
 }
 
 /// The mock site's name of a group (the mock's log is read by it).
@@ -308,7 +344,7 @@ const CLOCK_SETTLE: Duration = Duration::from_millis(1500);
 fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &str, bodies: &Path, db: &Path, clock: Option<&rig::Clock>) -> Value {
     let tracker = t.name;
     let site = site_name(tracker, group.name);
-    let base = format!("http://{host}:{}/", rig::MOCK_PORT);
+    let base = site_at(t, host);
     let name = format!("{tracker}-{}", group.name);
     let item = item_for(schema, group, &name, &base);
     let mut id: Option<u64> = None;
@@ -505,6 +541,10 @@ fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
         clock.advance_to(clock.now() + dredgr_server::indexer::GRACE_S + 60);
     }
     let key = prowlarr.key.clone();
+    if due.iter().any(|t| t.api_host) {
+        // Names reach the mock through its proxy; the numbered hosts are local, not proxied.
+        crate::compare_legacy::proxy_settings(&key);
+    }
     let schema = api(&key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
     let hosts = hosts(due, phase);
     let work: Vec<(&Tracker, Group, Value)> = due
@@ -562,7 +602,12 @@ mod tests {
             let hosts = hosts(&all, phase);
             let distinct: std::collections::BTreeSet<&String> = hosts.values().collect();
             assert_eq!(distinct.len(), hosts.len());
-            assert!(hosts.values().all(|h| h.starts_with(&format!("{}.", phase.net()))));
+            for t in &all {
+                for g in phase.groups(t) {
+                    let h = &hosts[&format!("{}/{}", t.name, g.name)];
+                    assert!(if t.api_host { h.starts_with("api.") && h.ends_with(".test") } else { h.starts_with(&format!("{}.", phase.net())) }, "{}/{}: {h}", t.name, g.name);
+                }
+            }
             for t in recorded() {
                 for g in phase.groups(t) {
                     assert!(sites.insert(site_name(t.name, g.name)), "{}/{}: two groups of one name", t.name, g.name);
@@ -574,13 +619,28 @@ mod tests {
         }
     }
 
+    /// A tracker whose API is at another host: its group's address is a name whose API host is
+    /// the group's site (M-Team's rule: `api.` and the address past its first dot, port and
+    /// path kept); `{API}` in a model is that address.
+    #[test]
+    fn an_api_at_another_host_is_the_groups_site() {
+        let t = &mteamtp::TRACKER;
+        let base = site_at(t, "api.rows.mteamtp.test");
+        assert_eq!(base, "https://kp.rows.mteamtp.test/");
+        assert_eq!(api_of(&base), "https://api.rows.mteamtp.test/");
+        assert_eq!(api_of("https://kp.m-team.cc/"), "https://api.m-team.cc/");
+        assert_eq!(api_of("http://127.11.3.4:18080/"), "https://api.11.3.4:18080/");
+        assert_eq!(with_base("{API}x {BASE}y", &base), "https://api.rows.mteamtp.test/x https://kp.rows.mteamtp.test/y");
+        assert_eq!(site_at(&TRACKERS[0], "127.11.0.1"), format!("http://127.11.0.1:{}/", rig::MOCK_PORT));
+    }
+
     /// The digest covers the model: a changed answer is a new digest; the phases differ.
     #[test]
     fn the_digest_follows_the_model() {
         let t = &TRACKERS[0];
         assert_eq!(digest(t, Phase::Cases), digest(t, Phase::Cases));
         assert_ne!(digest(t, Phase::Cases), digest(t, Phase::Clocked));
-        let other = Tracker { name: t.name, implementation: t.implementation, groups: || vec![Group { name: "x", settings: vec![], steps: vec![Step::Caps] }], clocked: t.clocked, request_headers: &[], preset: None };
+        let other = Tracker { name: t.name, implementation: t.implementation, groups: || vec![Group { name: "x", settings: vec![], steps: vec![Step::Caps] }], clocked: t.clocked, request_headers: &[], preset: None, api_host: false };
         assert_ne!(digest(t, Phase::Cases), digest(&other, Phase::Cases));
         assert_eq!(digest(t, Phase::Clocked), digest(&other, Phase::Clocked));
     }

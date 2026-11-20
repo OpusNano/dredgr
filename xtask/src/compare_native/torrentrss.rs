@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use super::avistaz::{TORRENT, search};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "torrentrss", implementation: "TorrentRssIndexer", groups, clocked, request_headers: &["cookie"], preset: Some("Torrent RSS Feed") };
+pub const TRACKER: Tracker = Tracker { name: "torrentrss", implementation: "TorrentRssIndexer", groups, clocked, request_headers: &["cookie"], preset: Some("Torrent RSS Feed"), api_host: false };
 
 /// A group's settings: the feed at `path` of the group's site, the cookie, Allow Zero Size and
 /// Default Release Size (MB). All four are set on every add: the schema item's own values are

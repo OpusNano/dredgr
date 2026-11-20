@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use super::avistaz::{BAD_TORRENT, TORRENT, search};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "nebulance", implementation: "Nebulance", groups, clocked, request_headers: &[], preset: None };
+pub const TRACKER: Tracker = Tracker { name: "nebulance", implementation: "Nebulance", groups, clocked, request_headers: &[], preset: None, api_host: false };
 
 pub(super) const KEY: &str = "dredgr-apikey-fake-0000-0001";
 

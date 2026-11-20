@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use super::avistaz::{BAD_TORRENT, TORRENT, search};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "filelist", implementation: "FileList", groups, clocked, request_headers: &[], preset: None };
+pub const TRACKER: Tracker = Tracker { name: "filelist", implementation: "FileList", groups, clocked, request_headers: &[], preset: None, api_host: false };
 
 pub(super) const USER: &str = "dredgruser";
 pub(super) const PASSKEY: &str = "dredgr-passkey-fake-0000-0001";

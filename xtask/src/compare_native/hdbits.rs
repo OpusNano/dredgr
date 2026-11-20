@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use super::avistaz::{BAD_TORRENT, TORRENT, search};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "hdbits", implementation: "HDBits", groups, clocked, request_headers: &[], preset: None };
+pub const TRACKER: Tracker = Tracker { name: "hdbits", implementation: "HDBits", groups, clocked, request_headers: &[], preset: None, api_host: false };
 
 pub(super) const TORRENTS: &str = "api/torrents";
 

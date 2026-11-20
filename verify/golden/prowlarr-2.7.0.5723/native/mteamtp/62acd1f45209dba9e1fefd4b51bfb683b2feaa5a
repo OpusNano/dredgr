@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<error code="500" description="HTTP request failed: [401:Unauthorized] [POST] at [https://api.token-401.mteamtp.test/api/torrent/genDlToken?id=5102]" />
