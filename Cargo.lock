@@ -2181,11 +2181,14 @@ dependencies = [
  "http-body-util",
  "hyper",
  "libc",
+ "rcgen",
  "regex-syntax",
  "rusqlite",
+ "rustls",
  "serde",
  "serde_json",
  "tokio",
+ "tokio-rustls",
  "ureq",
 ]
 

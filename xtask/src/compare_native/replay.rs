@@ -68,6 +68,10 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("nebulance", "seed-neg", "seed-neg", &["attr:seeders"], "EXPLAINED nebulance-out-of-range: dredgr writes a negative count as 0"),
     ("nebulance", "snatch-neg", "snatch-neg", &["attr:grabs"], "EXPLAINED nebulance-out-of-range: dredgr writes a negative count as 0"),
     ("nebulance", "leech-sum", "leech-sum", &["attr:peers"], "EXPLAINED nebulance-out-of-range: dredgr writes the sum above 2^31"),
+    ("mteamtp", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED mteamtp-out-of-range: dredgr writes a negative count as 0"),
+    ("mteamtp", "times-neg", "times-neg", &["attr:grabs"], "EXPLAINED mteamtp-out-of-range: dredgr writes a negative count as 0"),
+    ("mteamtp", "files-neg", "files-neg", &["attr:files"], "EXPLAINED mteamtp-out-of-range: dredgr writes a negative count as 0"),
+    ("mteamtp", "leechers-sum", "leechers-sum", &["attr:peers"], "EXPLAINED mteamtp-out-of-range: dredgr writes the sum above 2^31"),
     ("torrentrss", "dates", "rss", &["pubDate"], "EXPLAINED torrentrss-dates: dredgr reads EST as -0500, Prowlarr as UTC"),
     ("torrentrss", "no-guid", "rss", &["guid"], "EXPLAINED torrentrss-stable-guid: dredgr's guid is the item's file link, Prowlarr's a new random one each fetch"),
     ("torrentrss", "seeders-desc", "rss", &["attr:seeders", "attr:peers"], "EXPLAINED torrentrss-counts: dredgr reads `Label: N` before `N label`"),
@@ -144,6 +148,28 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("iptorrents", "files-big", "files-big", 2, false),
     ("iptorrents", "seeders-big", "seeders-big", 2, false),
     ("iptorrents", "sub-none", "sub-none", 2, false),
+    ("mteamtp", "discount-missing", "discount-missing", 2, false),
+    ("mteamtp", "discount-null", "discount-null", 2, false),
+    ("mteamtp", "files-big", "files-big", 2, false),
+    ("mteamtp", "files-missing", "files-missing", 2, false),
+    ("mteamtp", "files-null", "files-null", 2, false),
+    ("mteamtp", "id-big", "id-big", 2, false),
+    ("mteamtp", "id-float", "id-float", 2, false),
+    ("mteamtp", "id-missing", "id-missing", 2, false),
+    ("mteamtp", "id-null", "id-null", 2, false),
+    ("mteamtp", "id-text", "id-text", 2, false),
+    ("mteamtp", "leechers-missing", "leechers-missing", 2, false),
+    ("mteamtp", "leechers-null", "leechers-null", 2, false),
+    ("mteamtp", "name-missing", "name-missing", 2, false),
+    ("mteamtp", "name-null", "name-null", 2, false),
+    ("mteamtp", "seeders-big", "seeders-big", 2, false),
+    ("mteamtp", "seeders-null", "seeders-null", 2, false),
+    ("mteamtp", "size-big", "size-big", 2, false),
+    ("mteamtp", "size-float", "size-float", 2, false),
+    ("mteamtp", "size-null", "size-null", 2, false),
+    ("mteamtp", "status-missing", "status-missing", 2, false),
+    ("mteamtp", "status-null", "status-null", 2, false),
+    ("mteamtp", "times-null", "times-null", 2, false),
     ("nebulance", "cat-missing", "cat-missing", 2, false),
     ("nebulance", "cat-null", "cat-null", 2, false),
     ("nebulance", "download-relative", "download-relative", 2, false),
@@ -186,6 +212,11 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("torrentday", "t-text", "t-text", 2, false),
 ];
 
+/// Grabs answered with another status than Prowlarr's on purpose: (tracker, group, Prowlarr's
+/// status, dredgr's, why). Prowlarr backed the indexer off for its failure and dredgr does not,
+/// so the rest of the group is left uncompared.
+const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[("mteamtp", "file-magnet", 500, 301, "EXPLAINED mteamtp-magnet: the file's link redirects to a magnet link; dredgr hands it out, Prowlarr fails the grab and backs off")];
+
 /// Adds answered with another status than Prowlarr's on purpose: (tracker, `*` for any, group,
 /// Prowlarr's status, dredgr's, why). The site is not asked for them by dredgr where `forceSave`
 /// was given.
@@ -194,6 +225,7 @@ const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
     ("*", "add-empty", 400, 201, "EXPLAINED native-add-empty: Prowlarr refuses an add whose test finds no releases; dredgr saves it (P9)"),
     ("*", "add-sort-bad", 201, 400, "EXPLAINED native-select-options: Prowlarr saves a select's value that is none of its options; dredgr refuses it"),
     ("torrentrss", "bom", 400, 201, "EXPLAINED torrentrss-text: Prowlarr refuses a feed that starts with a byte order mark as not XML; dredgr reads it"),
+    ("mteamtp", "add-adult-only", 400, 201, "EXPLAINED native-add-empty: the test, a basic search without categories, asks only for the normal torrents, of which there are none; Prowlarr refuses the add, dredgr saves it (P9)"),
 ];
 
 /// A request the local site got.
@@ -217,12 +249,14 @@ struct Site {
 
 impl Site {
     /// The answer of the model to a request, as the mock gives it: the first route of that path
-    /// (and method and query, when the route names them); without the session (its header) the logged-out
+    /// (and method, query and a text in the body, when the route names them); without the session (its header) the logged-out
     /// answer where the route needs it, or no route matched.
-    fn answer(&self, method: &str, target: &str, headers: &[(String, String)]) -> (u16, String, Vec<u8>, Vec<(String, String)>) {
+    fn answer(&self, method: &str, target: &str, headers: &[(String, String)], body: &str) -> (u16, String, Vec<u8>, Vec<(String, String)>) {
         let model = self.model.lock().unwrap().clone();
         let (path, query) = target.trim_start_matches('/').split_once('?').unwrap_or((target.trim_start_matches('/'), ""));
-        let route = model["routes"].as_array().into_iter().flatten().find(|r| r["path"] == path && r["method"].as_str().is_none_or(|m| m.eq_ignore_ascii_case(method)) && r["query"].as_str().is_none_or(|q| q == query));
+        let route = model["routes"].as_array().into_iter().flatten().find(|r| {
+            r["path"] == path && r["method"].as_str().is_none_or(|m| m.eq_ignore_ascii_case(method)) && r["query"].as_str().is_none_or(|q| q == query) && r["body_has"].as_str().is_none_or(|b| body.contains(b))
+        });
         let session = &model["session"];
         let header_held = session["header"].as_array().is_some_and(|h| {
             let (name, want) = (h[0].as_str().unwrap_or(""), h[1].as_str().unwrap_or(""));
@@ -261,14 +295,26 @@ impl Drop for Served {
 /// while the [`Served`] lives: a run replays about 1,000 groups, and sites left open past their
 /// group exhaust a 1,024 file limit (D-300).
 async fn serve(site: Arc<Site>) -> Served {
-    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+    listen(site, None).await
+}
+
+/// Serve `site` as the site at `authority` (`api.<group>.mteamtp.test:443`) behind an HTTP proxy
+/// on a loopback port: a `CONNECT` to that name and port is tunnelled into TLS (a throwaway
+/// certificate: the replay's indexers do not check it) and served as [`serve`] serves; any other
+/// request is refused, so a request to another host fails as it would (D-333). A tracker whose
+/// API is at another host is replayed through it with its recorded names ([`Tracker::api_host`]).
+async fn serve_behind_proxy(site: Arc<Site>, authority: String) -> Served {
+    listen(site, Some(authority)).await
+}
+
+async fn listen(site: Arc<Site>, tunnel_to: Option<String>) -> Served {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let addr = listener.local_addr().expect("addr");
     let task = tokio::spawn(async move {
         // The connections, ended with the listener.
         let mut conns = tokio::task::JoinSet::new();
         loop {
-            let (mut s, _) = match listener.accept().await {
+            let (s, _) = match listener.accept().await {
                 Ok(c) => c,
                 Err(e) => {
                     // Loud: a site that stops accepting looks to dredgr like one that is down.
@@ -278,40 +324,91 @@ async fn serve(site: Arc<Site>) -> Served {
             };
             while conns.try_join_next().is_some() {}
             let site = Arc::clone(&site);
+            let tunnel_to = tunnel_to.clone();
             conns.spawn(async move {
-                let mut buf: Vec<u8> = Vec::new();
-                let mut chunk = [0u8; 8192];
-                loop {
-                    while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                        let head = String::from_utf8_lossy(&buf[..end]).into_owned();
-                        let mut lines = head.split("\r\n");
-                        let first: Vec<&str> = lines.next().unwrap_or("").split(' ').collect();
-                        let headers: Vec<(String, String)> = lines.filter_map(|l| l.split_once(':')).map(|(k, v)| (k.trim().to_ascii_lowercase(), v.trim().to_string())).collect();
-                        let length: usize = headers.iter().find(|(k, _)| k == "content-length").and_then(|(_, v)| v.parse().ok()).unwrap_or(0);
-                        if buf.len() < end + 4 + length {
-                            break;
+                match tunnel_to {
+                    None => conversation(s, site).await,
+                    Some(authority) => {
+                        if let Some(inside) = tunnel(s, &authority).await {
+                            conversation(inside, site).await;
                         }
-                        let body = String::from_utf8_lossy(&buf[end + 4..end + 4 + length]).into_owned();
-                        buf.drain(..end + 4 + length);
-                        let (method, target) = (first.first().copied().unwrap_or("").to_string(), first.get(1).copied().unwrap_or("").to_string());
-                        let (status, ct, data, extra) = site.answer(&method, &target, &headers);
-                        site.asked.lock().unwrap().push(Asked { method, uri: target, headers, body, status, answer: String::from_utf8_lossy(&data).into_owned() });
-                        let extra: String = extra.iter().map(|(k, v)| format!("{k}: {v}\r\n")).collect();
-                        let mut out = format!("HTTP/1.1 {status} X\r\ncontent-type: {ct}\r\n{extra}content-length: {}\r\n\r\n", data.len()).into_bytes();
-                        out.extend_from_slice(&data);
-                        if s.write_all(&out).await.is_err() {
-                            return;
-                        }
-                    }
-                    match s.read(&mut chunk).await {
-                        Ok(0) | Err(_) => return,
-                        Ok(n) => buf.extend_from_slice(&chunk[..n]),
                     }
                 }
             });
         }
     });
     Served { addr, task: task.abort_handle() }
+}
+
+/// A proxy's `CONNECT` to `authority` taken and the TLS inside it accepted; none (the connection
+/// closed) for any other request.
+async fn tunnel(mut s: tokio::net::TcpStream, authority: &str) -> Option<tokio_rustls::server::TlsStream<tokio::net::TcpStream>> {
+    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+    let mut head = Vec::new();
+    let mut byte = [0u8; 1];
+    // Byte by byte: what follows the head is the TLS handshake's.
+    while !head.ends_with(b"\r\n\r\n") {
+        if s.read(&mut byte).await.ok()? == 0 || head.len() > 8192 {
+            return None;
+        }
+        head.push(byte[0]);
+    }
+    let first = String::from_utf8_lossy(&head).lines().next().unwrap_or("").to_string();
+    if first != format!("CONNECT {authority} HTTP/1.1") {
+        let _ = s.write_all(b"HTTP/1.1 502 Bad Gateway\r\ncontent-length: 0\r\n\r\n").await;
+        eprintln!("the replay's proxy was asked {first:?}, not a tunnel to {authority}");
+        return None;
+    }
+    s.write_all(b"HTTP/1.1 200 Connection established\r\n\r\n").await.ok()?;
+    tokio_rustls::TlsAcceptor::from(tls_config()).accept(s).await.ok()
+}
+
+/// The TLS configuration of every tunnelled site: one self-signed certificate, made once.
+fn tls_config() -> Arc<rustls::ServerConfig> {
+    static CONFIG: std::sync::OnceLock<Arc<rustls::ServerConfig>> = std::sync::OnceLock::new();
+    CONFIG
+        .get_or_init(|| {
+            let key = rcgen::KeyPair::generate().expect("key");
+            let cert = rcgen::CertificateParams::new(vec!["replay.test".to_string()]).expect("params").self_signed(&key).expect("certificate");
+            let der = rustls::pki_types::PrivateKeyDer::Pkcs8(rustls::pki_types::PrivatePkcs8KeyDer::from(key.serialize_der()));
+            let provider = Arc::new(rustls::crypto::ring::default_provider());
+            Arc::new(rustls::ServerConfig::builder_with_provider(provider).with_safe_default_protocol_versions().expect("versions").with_no_client_auth().with_single_cert(vec![cert.der().clone()], der).expect("server certificate"))
+        })
+        .clone()
+}
+
+/// One client connection to `site`: its requests answered in turn until it closes.
+async fn conversation<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin>(mut s: S, site: Arc<Site>) {
+    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+    let mut buf: Vec<u8> = Vec::new();
+    let mut chunk = [0u8; 8192];
+    loop {
+        while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+            let head = String::from_utf8_lossy(&buf[..end]).into_owned();
+            let mut lines = head.split("\r\n");
+            let first: Vec<&str> = lines.next().unwrap_or("").split(' ').collect();
+            let headers: Vec<(String, String)> = lines.filter_map(|l| l.split_once(':')).map(|(k, v)| (k.trim().to_ascii_lowercase(), v.trim().to_string())).collect();
+            let length: usize = headers.iter().find(|(k, _)| k == "content-length").and_then(|(_, v)| v.parse().ok()).unwrap_or(0);
+            if buf.len() < end + 4 + length {
+                break;
+            }
+            let body = String::from_utf8_lossy(&buf[end + 4..end + 4 + length]).into_owned();
+            buf.drain(..end + 4 + length);
+            let (method, target) = (first.first().copied().unwrap_or("").to_string(), first.get(1).copied().unwrap_or("").to_string());
+            let (status, ct, data, extra) = site.answer(&method, &target, &headers, &body);
+            site.asked.lock().unwrap().push(Asked { method, uri: target, headers, body, status, answer: String::from_utf8_lossy(&data).into_owned() });
+            let extra: String = extra.iter().map(|(k, v)| format!("{k}: {v}\r\n")).collect();
+            let mut out = format!("HTTP/1.1 {status} X\r\ncontent-type: {ct}\r\n{extra}content-length: {}\r\n\r\n", data.len()).into_bytes();
+            out.extend_from_slice(&data);
+            if s.write_all(&out).await.is_err() || s.flush().await.is_err() {
+                return;
+            }
+        }
+        match s.read(&mut chunk).await {
+            Ok(0) | Err(_) => return,
+            Ok(n) => buf.extend_from_slice(&chunk[..n]),
+        }
+    }
 }
 
 fn golden_dir() -> std::path::PathBuf {
@@ -461,10 +558,18 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
     use http_body_util::BodyExt as _;
 
     let site = Arc::new(Site::default());
-    // The group's site, closed when the group ends (D-300).
-    let served = serve(Arc::clone(&site)).await;
-    let base = format!("http://{}/", served.addr);
     let theirs_base = rec["base"].as_str().expect("base").to_string();
+    // The group's site, closed when the group ends (D-300): at a loopback port, or for a tracker
+    // whose API is at another host at its recorded names behind a proxy (D-333).
+    let (served, base) = if t.api_host {
+        let api = super::api_of(&theirs_base);
+        let authority = format!("{}:443", api.trim_start_matches("https://").trim_end_matches('/'));
+        (serve_behind_proxy(Arc::clone(&site), authority).await, theirs_base.clone())
+    } else {
+        let served = serve(Arc::clone(&site)).await;
+        let base = format!("http://{}/", served.addr);
+        (served, base)
+    };
     let name = format!("{}-{}", t.name, table.name);
     // A store of the group's own, as a new data directory's; the API builds the indexer with
     // short spacing and no tracker spacing (replays only).
@@ -494,6 +599,13 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
         system,
     });
+    if t.api_host {
+        // Names reach the site through the proxy, as Prowlarr's through the mock's; its
+        // certificate is the replay's own, not checked (D-333).
+        let proxy = dredgr_server::proxy::Proxy { kind: dredgr_server::proxy::Kind::Http, host: "127.0.0.1".into(), port: served.addr.port(), username: String::new(), password: String::new() };
+        state.system.global_proxy.set(Some(dredgr_server::proxy::Global { proxy: Arc::new(proxy), bypass: Vec::new(), bypass_local: true }));
+        state.system.validation.set(dredgr_server::tls::Validation::Disabled);
+    }
     let send = |method: &'static str, uri: String, body: Option<Value>| {
         let state = Arc::clone(&state);
         async move {
@@ -696,8 +808,10 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                         diffs.push(format!("{label}: items: prowlarr {} | dredgr {}", theirs.len(), ours.len()));
                     }
                     // Prowlarr read a relative date after its last request, each 2 s after the one
-                    // before (a redirect's: `redirect-page`).
-                    let slack = if at.is_some() { AT_SLACK + 3 * (upstream.len().max(1) as i64 - 1) } else { 0 };
+                    // before (a redirect's: `redirect-page`), or a date it lacked as the search's end
+                    // (M-Team's, its first request waiting out the 5 s spacing: the step's `ms`).
+                    let waited = s["ms"].as_i64().unwrap_or(0) / 1000;
+                    let slack = if at.is_some() { AT_SLACK + (3 * (upstream.len().max(1) as i64 - 1)).max(waited) } else { 0 };
                     let declared = DIFFERENT_FIELDS.iter().find(|(tr, g, c, ..)| *tr == t.name && *g == table.name && c == case);
                     let mut seen_declared = false;
                     for (n, (p, d)) in theirs.iter().zip(&ours).enumerate() {
@@ -739,6 +853,12 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                 let link = links.get(*item).unwrap_or_else(|| panic!("{label}: no item {item} in dredgr's last feed"));
                 let path = link.split_once("://").and_then(|(_, rest)| rest.split_once('/')).map(|(_, p)| format!("/{p}")).expect("a link with a path");
                 let (status, retry_after, body) = ask(path).await;
+                if let Some((.., theirs, ours, why)) = DIFFERENT_GRABS.iter().find(|(tr, g, ..)| *tr == t.name && *g == table.name) {
+                    if (s["status"].as_u64(), status) != (Some(*theirs), *ours) {
+                        diffs.push(format!("{label}: declared ({why}) but prowlarr {} | dredgr {status}", s["status"]));
+                    }
+                    break;
+                }
                 let theirs_retry = their_retry_after(s);
                 // A file gone at the site: Prowlarr's 410, dredgr's 404 (EXPLAINED `grab-gone-404`).
                 let gone_declared = s["status"] == 410 && status == 404;
@@ -884,7 +1004,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         let login_path = match t.name {
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
             // No login: a path no request has.
-            "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" => "-",
+            "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" => "-",
             other => panic!("{other}: its login path"),
         };
         let table = phase.groups(t);
