@@ -27,6 +27,7 @@ try {
   if (mod === "indexers" || mod === "import" || mod === "apps") files.push("toast.js");
   if (mod === "apps") files.push("categories.js", "apps.css");
   if (mod === "import") files.push("import.css");
+  if (mod === "system") files.push("system.css");
   // The app form (#/apps/add..., #/apps/edit/...; G5b) and the parts it imports.
   if (mod === "apps") files.push(/^#\/?apps\/(add|edit)/.test(location.hash) ? ["screens/app-form.js", "form.js", "input.js"] : "screens/apps-list.js");
   for (const f of files.flat()) {

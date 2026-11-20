@@ -41,7 +41,8 @@ G0f, U-7), in the `gui` namespace's Chromium against the `imported` scenario thr
   a preset that needs a key refuses Save without one, nothing sent; "Choose another" goes back to
   the picker as it was; the palette offers "Add indexer…" from another screen.
 - The captcha (G4e, U-21): see test_captcha. Apps (G5a, U-22): test_apps; the app form (G5b,
-  U-23): test_app_form; sync profiles (G5c, U-24): test_sync_profiles.
+  U-23): test_app_form; sync profiles (G5c, U-24): test_sync_profiles. Health (G6a, U-28):
+  test_health.
 - Add from a definition (G4b, U-18): the picker leads to a definition's form; its text shows
   without markup, its links offered with "Another address…" (a bad one said, nothing sent); only
   the settings changed from the definition's defaults are sent, a refused test then forceSave
@@ -632,8 +633,8 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(".palette", state="hidden")
         # A screen by name.
         self.palette(p)
-        p.keyboard.type("syst")
-        self.assertEqual(self.active_option(p), "System")
+        p.keyboard.type("heal")
+        self.assertEqual(self.active_option(p), "Health")
         p.keyboard.press("Enter")
         p.wait_for_selector("#content[data-screen=system][data-state=ready]")
         self.assertTrue(p.url.endswith("#/system"))
@@ -1733,6 +1734,63 @@ class Flows(unittest.TestCase):
 
         p.goto(self.base + "#/apps/profiles/99")
         p.wait_for_selector("dialog[open] #profile-title:text-is('Sync profile not found')")
+        self.assertEqual(self.errors, [])
+
+    # ---- health (G6a) -------------------------------------------------------------------------
+
+    def test_health(self):
+        """G6a (U-28): one health read on load, shared with the header's indicator; the counts as the
+        lists word them, each a link to its filtered list (none: no link); the list follows a change
+        at the next read with the focus kept; on `failing`, each issue's link leads to its subject."""
+        self.fresh()
+        p = self.page()
+        reads = []
+        p.on("request", lambda r: reads.append(r.url) if r.url.endswith("/health/checks") else None)
+        p.clock.install()
+        p.goto(self.base + "#/system")
+        p.wait_for_selector(READY + " .overview")
+        p.wait_for_selector("#health-button:not([hidden])")
+        p.clock.run_for(2_000)
+        self.assertEqual(len(reads), 1)  # the shell's poll after the screen reuses the screen's read
+        self.assertEqual(p.get_attribute("a.nav-link[aria-current=page]", "href"), "#/system")
+        row = lambda panel, label: p.locator(f"[aria-labelledby=glance-{panel}] .tally-row:has-text('{label}')")  # noqa: E731
+        self.assertEqual(row("indexers", "OK").locator(".n").text_content(), "10")
+        self.assertEqual(row("indexers", "Failing").evaluate("e => e.tagName"), "SPAN")  # none: no link
+        self.assertEqual(row("indexers", "Disabled").get_attribute("href"), "#/indexers?status=disabled")
+        self.assertEqual(row("apps", "Sync off").get_attribute("href"), "#/apps/3")  # one app: its detail
+        self.assertEqual(row("apps", "Not checked").get_attribute("href"), "#/apps")
+        self.assertIn("· 11", p.text_content("#glance-indexers"))
+
+        # A change made elsewhere shows at the next read; the focused link keeps the focus.
+        row("indexers", "OK").focus()
+        _, ix = dredgr("GET", "indexers/5")
+        self.assertTrue(ix["enable"])
+        ix["enable"] = False
+        sent = p.evaluate("async ix => (await import(new URL('input.js', document.baseURI))).inputOf(ix)", ix)
+        self.assertEqual(dredgr("PUT", "indexers/5", sent)[0], 200)
+        p.clock.run_for(31_000)
+        p.wait_for_selector("[aria-labelledby=glance-indexers] .tally-row:has-text('Disabled') .n:text-is('2')")
+        self.assertEqual(row("indexers", "OK").locator(".n").text_content(), "9")
+        self.assertEqual(p.evaluate("document.activeElement.getAttribute('href')"), "#/indexers?status=ok")
+        self.assertEqual(len(reads), 2)  # the indicator's own timer waits on the screen's reads
+        p.click("[aria-labelledby=glance-indexers] .tally-row:has-text('Disabled')")
+        p.wait_for_selector(READY + "[data-screen=indexers]")
+        self.assertEqual(sorted(p.locator("tbody tr").evaluate_all("rows => rows.map(r => r.dataset.id)")), sorted(
+            str(i["id"]) for i in dredgr("GET", "indexers")[1] if not i["enable"]))
+
+        # Issues on `failing`: an app's link to its detail, the failing indexers' to the filtered list.
+        fixture("up", "failing")
+        p.goto(self.base + "#/system")
+        p.wait_for_selector(READY + " .overview .issue")
+        p.click(".overview .issue:has-text('Apps failing') .issue-link")
+        p.wait_for_selector("#app-detail-title:text-is('Sonarr')")
+        self.assertTrue(p.url.endswith("#/apps/1"))
+        p.go_back()
+        p.wait_for_selector(READY + " .overview .issue")
+        p.click(".overview .issue:has-text('Indexers failing') .issue-link")
+        p.wait_for_selector(READY + "[data-screen=indexers]")
+        self.assertTrue(p.url.endswith("#/indexers?status=failing"))
+        self.assertIsNone(p.query_selector(".overview .issue:has-text('Proxies failing') .issue-link"))  # no screen yet
         self.assertEqual(self.errors, [])
 
 if __name__ == "__main__":

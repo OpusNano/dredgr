@@ -21,7 +21,8 @@ import * as openapi from "./openapi.js";
 const SCREENS = [
   {route: "indexers", label: "Indexers", icon: "list", op: "GET /indexers", load: () => import("./screens/indexers.js")},
   {route: "apps", label: "Apps", icon: "apps", op: "GET /apps", load: () => import("./screens/apps.js")},
-  {route: "system", label: "System", icon: "server", op: "GET /system/status", load: () => import("./screens/system.js")},
+  {route: "system", label: "Health", icon: "pulse", op: "GET /system/status", keywords: "system status version",
+    load: () => import("./screens/system.js")},
   // Not in the navigation: reached from the Indexers empty state and the palette (G3a, U-13).
   {route: "import", label: "Import from Prowlarr", icon: "upload", op: "POST /import", nav: false, parent: "indexers",
     load: () => import("./screens/import.js")},
@@ -155,7 +156,7 @@ function openFrame() {
   renderNav();
   // Health after the screen's own data: dredgr's first health check after a start holds other
   // answers back (GET /indexers waited 0.36 s behind it, release build; U-8).
-  show().finally(() => frame?.health.poll());
+  show().finally(() => frame?.health.poll(true));
   loadStatus();
 }
 
@@ -202,7 +203,7 @@ function offer() {
     {name: "Actions", items: [...own.filter(c => c.group !== "View"), ...openapi.has("POST /indexers") && r.name !== "add"
       ? [{label: "Add indexer…", icon: "plus", keywords: "new create site tracker definition torznab newznab",
         run: () => { location.hash = "#/add"; }}] : []]},
-    {name: "Go to", items: screens.map(s => ({label: s.label, icon: s.icon, keywords: "screen go",
+    {name: "Go to", items: screens.map(s => ({label: s.label, icon: s.icon, keywords: "screen go " + (s.keywords || ""),
       hint: s.route === r.name ? "Here" : null, run: () => { location.hash = `#/${s.route}`; }}))},
     {name: "View", items: own.filter(c => c.group === "View")},
     {name: "General", items: [

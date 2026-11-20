@@ -24,7 +24,7 @@ failure fails the run):
   reaches shows a visible change when focused; ready: the `ready` selector appears in 10 s;
 - budgets: first-load (HTML, CSS, JS as sent, gzipped, before ready) <= 50 KB on every page; per
   screen `budget`: `ready_ms` (unthrottled), `ready_ms_throttled` (4x CPU), `render_ms` (ready minus
-  the end of the `render_after` API answer); `interact` steps under 4x CPU: the longest event of an
+  the end of the last `render_after` API answer, a path or a list); `interact` steps under 4x CPU: the longest event of an
   interaction <= 100 ms (INP). The 4x CPU budgets hold for the median of THROTTLED_RUNS fresh loads
   (one run swings by a third under the emulated throttle, U-11); `ready_ms` for the median of
   READY_RUNS fresh loads of each page (one run is no verdict either, U-15).
@@ -35,7 +35,7 @@ time to data on screen of a page checked beside others is reported as ready_busy
 `--smoke`: those screens get the smoke pass only (one page: the screen's first viewport and theme,
 desktop and light unless it has only others; every page check above but the
 shot, ARIA, axe, focus and the timing budgets): tools/gui/check.sh's targeted mode (target.py).
-Once per run: gui-size (every file of the GUI gzipped -9, summed) <= 120 KB; contrast: each
+Once per run: gui-size (every file of the GUI gzipped -9, summed) <= 150 KB (UQ-1); contrast: each
 `@contrast --fg on --bg <ratio>` line in a comment of a GUI stylesheet holds in light and dark.
 Flagged, not failed (the session looks): a pixel difference from the baseline screenshot, an ARIA
 snapshot differing from the baseline's. Shots, ARIA snapshots, diff images and report.json in
@@ -94,7 +94,7 @@ VIEWPORTS = {"desktop": {"viewport": {"width": 1440, "height": 900}},
              "mobile": {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True}}
 THEMES = ("light", "dark")
 FIRST_LOAD = 50 * 1024
-WHOLE_GUI = 120 * 1024
+WHOLE_GUI = 150 * 1024
 INP_MS = 100
 # The 4x CPU runs per screen, a budget held by their median: one run of the same page swings by a third
 # under the emulated throttle (64 to 152 ms for one click, U-11), so one run alone is no verdict.
@@ -536,8 +536,9 @@ class Run:
                 if ready:
                     runs.append(ready)
                 if render and i == 0:
+                    after = b["render_after"] if isinstance(b["render_after"], list) else [b["render_after"]]
                     ends = [r["end"] for r in page.evaluate(RESOURCES_JS)
-                            if b["render_after"] in urllib.parse.urlsplit(r["name"]).path and r["end"] <= (ready or 0)]
+                            if any(a in urllib.parse.urlsplit(r["name"]).path for a in after) and r["end"] <= (ready or 0)]
                     if not ready or not ends:
                         failures.append(("budget-render", f"no answer of {b['render_after']} before the data showed"))
                     else:

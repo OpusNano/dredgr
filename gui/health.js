@@ -4,7 +4,8 @@
 // or a click elsewhere closes it). It sits in a box of fixed size at the header's end, so its
 // answer moves nothing (CLS 0). While dredgr does not answer it says "Offline" on every screen.
 // Read again every 30 s while the tab is visible, and at once when it becomes visible again (no
-// event stream yet: Known gaps).
+// event stream yet: Known gaps). The Health screen (screens/system.js) reads them through read() and
+// draws them with issueList(), so the screen and the indicator always agree.
 
 import {api} from "./api.js";
 import {h, icon, fill, plural} from "./dom.js";
@@ -13,12 +14,33 @@ const EVERY = 30_000;
 const LEVELS = {error: "Error", warning: "Warning", notice: "Notice"};
 const ORDER = ["error", "warning", "notice"];
 
-// Where an issue's indexers are seen: the one indexer, or the list's failing ones (screen 2).
+let live = null; // the indicator on show
+let readAt = 0; // when read() last asked
+
+// Where an issue's subjects are seen: one indexer or app, the failing indexers, the apps. Several
+// indexers for another check have no list of their own (the message names them).
 function show(issue) {
-  const ids = issue.indexers || [];
-  const to = ids.length === 1 ? `#/indexers/${ids[0]}`
-    : ids.length && (issue.check === "indexersFailing" || issue.check === "indexersFailingLong") ? "#/indexers?status=failing" : null;
-  return to ? [" ", h("a", {href: to, class: "issue-link"}, ids.length === 1 ? "Show it" : "Show them")] : null;
+  const ix = issue.indexers || [], apps = issue.apps || [];
+  const to = ix.length === 1 ? `#/indexers/${ix[0]}` : ix.length ? /^indexersFailing/.test(issue.check) && "#/indexers?status=failing"
+    : apps.length === 1 ? `#/apps/${apps[0]}` : apps.length && "#/apps";
+  const one = ix.length + apps.length === 1;
+  return to ? [" ", h("a", {href: to, class: "issue-link"}, ix.length ? one ? "Show the indexer" : "Show the failing indexers"
+    : one ? "Show the app" : "Show the apps")] : null;
+}
+
+/** The issues as a list, worst first as dredgr sends them, or the one line saying there are none. */
+export function issueList(issues) {
+  return issues.length ? h("ul", {class: "issues"}, issues.map(i => h("li", {class: "issue " + i.level},
+    icon(i.level), h("span", {class: "level"}, LEVELS[i.level] || i.level), h("span", {class: "message"}, i.message, show(i)))))
+    : h("p", {class: "issues-none ok"}, icon("ok"), "The health checks find nothing wrong.");
+}
+
+/** GET /health/checks, shown by the indicator too. */
+export async function read(signal) {
+  readAt = Date.now();
+  const issues = await api("health/checks", {signal});
+  live?.set(issues);
+  return issues;
 }
 
 export function healthIndicator() {
@@ -53,44 +75,51 @@ export function healthIndicator() {
     if (!worst) {
       fill(button, icon("ok"), h("span", null, "No issues"));
       button.setAttribute("aria-label", "Health: no issues");
-      fill(panel, title("Health"), h("p", {class: "issues-none ok"}, icon("ok"), "The health checks find nothing wrong."));
+      fill(panel, title("Health"), issueList(issues));
       return;
     }
     const n = ORDER.map(l => [l, issues.filter(i => i.level === l).length]).filter(([, c]) => c);
     fill(button, icon(worst), h("span", null, plural(issues.length, "issue")));
     button.setAttribute("aria-label", `Health: ${plural(issues.length, "issue")} (${n.map(([l, c]) => plural(c, l)).join(", ")})`);
-    fill(panel, title(`Health: ${plural(issues.length, "issue")}`),
-      h("ul", {class: "issues"}, issues.map(i => h("li", {class: "issue " + i.level},
-        icon(i.level), h("span", {class: "level"}, LEVELS[i.level] || i.level), h("span", {class: "message"}, i.message, show(i))))));
+    fill(panel, title(`Health: ${plural(issues.length, "issue")}`), issueList(issues));
   }
 
-  async function poll() {
+  // `auto` (the timer's, the shell's after a screen): not when a read began in the last 5 s (the
+  // Health screen's, which feeds the indicator: one read every 30 s, not two).
+  async function poll(auto) {
     clearTimeout(timer);
     if (stopped) return;
-    if (document.visibilityState === "visible") {
+    if (document.visibilityState === "visible" && !(auto === true && Date.now() - readAt < 5000)) {
       try {
-        issues = await api("health/checks");
-        render();
+        return void await read(); // set() schedules the next
       } catch (e) {
         // unreachable and unauthorized are the shell's to show; a problem leaves the last answer
       }
     }
-    if (!stopped) timer = setTimeout(poll, EVERY);
+    if (!stopped) timer = setTimeout(poll, EVERY, true);
   }
 
   const onVisible = () => { if (document.visibilityState === "visible") poll(); };
   document.addEventListener("visibilitychange", onVisible);
-  return {
+  const me = live = {
     slot, panel, poll,
+    set(x) {
+      issues = x;
+      render();
+      clearTimeout(timer);
+      if (!stopped) timer = setTimeout(poll, EVERY, true);
+    },
     /** dredgr not answering (true) or answering again (false). */
     offline(on) {
       offline = on;
       render();
     },
     stop() {
+      if (live === me) live = null;
       stopped = true;
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     },
   };
+  return me;
 }

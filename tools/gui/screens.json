@@ -6,7 +6,7 @@
   "ready (CSS selector that matches once the screen's data is on screen), steps (setup after ready: {click|hover|wait: sel}, {wait: [sel, ms]} (a site's answer awaited longer than 5 s), {fill: [sel, text]}, {press: key}, {sleep: ms}, {upload: [file input sel, path from the repo root]}), fresh (true: the scenario brought up again for each viewport and theme, for a screen whose steps change the data; the next screen gets it fresh too),",
   "interact (steps measured under 4x CPU for INP), allow_console (regexes of console lines the flow provokes, e.g. Chromium's 'Failed to load resource' for a 401),",
   "allow_status (statuses), allow_failed (URL regexes), viewports ([desktop, mobile]), themes ([light, dark]),",
-  "budget: ready_ms, ready_ms_throttled, render_after (an API path) with render_ms, inp_ms (default 100).",
+  "budget: ready_ms, ready_ms_throttled, render_after (an API path, or a list: the last answer) with render_ms, inp_ms (default 100).",
   "parallel (true: the steps change nothing dredgr or a site keeps, so the screen's pages may run at once in tools/gui/shots.py's workers; a screen without steps or with only wait, hover and sleep needs no flag; a step that saves, tests, syncs, imports or toggles: leave it out).",
   "shared (files whose change touches every screen and flow) and areas (name: files, the entry modules only, what they import or load follows; screens and flows, name patterns): what tools/gui/target.py maps a change to (U-26). A new screen's entries and flows go into its area; a new screen module into `files`."
  ],
@@ -63,7 +63,9 @@
     "system",
     "system-*"
    ],
-   "flows": []
+   "flows": [
+    "test_health"
+   ]
   },
   "indexers": {
    "files": [
@@ -253,7 +255,12 @@
    "budget": {
     "ready_ms": 200,
     "ready_ms_throttled": 500,
-    "render_after": "/dredgr/v1/system/status",
+    "render_after": [
+     "/dredgr/v1/system/status",
+     "/dredgr/v1/health/checks",
+     "/dredgr/v1/indexers",
+     "/dredgr/v1/apps"
+    ],
     "render_ms": 50
    }
   },
@@ -274,6 +281,18 @@
     }
    ],
    "parallel": true
+  },
+  {
+   "name": "system-failing",
+   "path": "#/system",
+   "scenario": "failing",
+   "ready": "#content[data-state=ready] .overview"
+  },
+  {
+   "name": "system-empty",
+   "path": "#/system",
+   "scenario": "empty",
+   "ready": "#content[data-state=ready] .overview"
   },
   {
    "name": "indexers-captcha",
