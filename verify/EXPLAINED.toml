@@ -656,6 +656,20 @@ reason = "No torrent has fewer than no seeders or snatches, and a negative sum i
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seed-neg`, attr:grabs of `snatch-neg`, attr:peers of `leech-sum`, the rest equal); dredgr-native nebulance::tests"
 
 [[difference]]
+what = "mteamtp-out-of-range: an M-Team - TP torrent whose seeders, completed count or file count are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
+prowlarr = "writes the negative count as it is (seeders -3 with peers 1, grabs -1, files -1) and the sum cast to a signed 32-bit number (peers -2147483631 for 25 and 2147483640; verify/golden/.../native/mteamtp.json: `seeders-neg`, `times-neg`, `files-neg`, `leechers-sum`)"
+dredgr = "writes a count below 0 as 0 and the sum as it is (peers 2147483665); peers is never below 0"
+reason = "No torrent has fewer than no seeders, completions or files, and a negative sum is an overflow in Prowlarr's addition, not a value; as Nebulance, TorrentDay and the others. Real counts this large do not occur. D-333."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seeders-neg`, attr:grabs of `times-neg`, attr:files of `files-neg`, attr:peers of `leechers-sum`, the rest equal); dredgr-native mteamtp::tests"
+
+[[difference]]
+what = "mteamtp-magnet: an M-Team - TP grab whose file link (the address the download token names) redirects to a magnet link"
+prowlarr = "fails the grab (500) and backs the indexer off: its file request follows redirects itself and cannot follow one to `magnet:` (verify/golden/.../native/mteamtp.json: `file-magnet`)"
+dredgr = "hands the magnet link to the app (301), as for every other tracker's grab that redirects to one (Prowlarr's too: PassThePopcorn `grab-magnet`); no back-off"
+reason = "The site gave the release; failing the grab and the indexer for it gives the user nothing and keeps every other search away for the back-off. D-333."
+compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 301; the rest of the group follows Prowlarr's back-off and is left uncompared); dredgr-native mteamtp::tests"
+
+[[difference]]
 what = "animebytes-out-of-range: an AnimeBytes torrent whose seeders are below 0, whose seeders and leechers add up beyond 2,147,483,647, or whose size makes a seed time beyond 2,147,483,647 seconds"
 prowlarr = "writes the negative count as it is (seeders -3 with peers 1), the sum cast to a signed 32-bit number (peers -2147483631 for 25 and 2147483640) and the seed time cast likewise (minimumseedtime 550657840 for a size of 9000000000000000 bytes; verify/golden/.../native/animebytes.json: `seeders-neg`, `leechers-sum`, `size-big`)"
 dredgr = "writes a count below 0 as 0, the sum as it is (peers 2147483665) and the seed time as the tracker's rule gives it (72 hours and 5 more per whole GiB: 150874257337200)"

@@ -238,39 +238,7 @@ fn read(t: &Nebulance, body: &[u8], requested: &[u32]) -> Result<Outcome, Search
 /// The answer read as System.Text.Json reads it with Prowlarr's settings: trailing commas allowed
 /// (observed `trailing-comma`), comments and a BOM not (`comment`, `bom`).
 fn parse(body: &[u8]) -> Result<Answer, serde_json::Error> {
-    serde_json::from_slice::<Answer>(body).or_else(|e| match without_trailing_commas(body) {
-        Some(fixed) => serde_json::from_slice::<Answer>(&fixed),
-        None => Err(e),
-    })
-}
-
-/// The text with each comma that closes a list or an object (`[1,]`, `{"a":1 , }`) dropped;
-/// none when it has none. A comma after an opening bracket or another comma is kept (still
-/// refused, as by System.Text.Json).
-fn without_trailing_commas(body: &[u8]) -> Option<Vec<u8>> {
-    let ws = |b: u8| matches!(b, b' ' | b'\t' | b'\n' | b'\r');
-    let mut out = Vec::with_capacity(body.len());
-    let (mut in_string, mut escaped, mut dropped) = (false, false, false);
-    for (i, &b) in body.iter().enumerate() {
-        if in_string {
-            match (escaped, b) {
-                (true, _) => escaped = false,
-                (false, b'\\') => escaped = true,
-                (false, b'"') => in_string = false,
-                _ => {}
-            }
-        } else if b == b'"' {
-            in_string = true;
-        } else if b == b','
-            && body[i + 1..].iter().find(|&&c| !ws(c)).is_some_and(|&c| c == b']' || c == b'}')
-            && out.iter().rev().find(|&&c| !ws(c)).is_some_and(|&c| !matches!(c, b'[' | b'{' | b','))
-        {
-            dropped = true;
-            continue;
-        }
-        out.push(b);
-    }
-    dropped.then_some(out)
+    crate::strict::from_slice_trailing(body)
 }
 
 /// A torrent's release and peers; none when the requested categories drop it. A torrent Prowlarr
@@ -835,8 +803,8 @@ mod tests {
         let Err(SearchError::Response(m)) = read_page(r#"{"error":{}}"#) else { panic!("refused") };
         assert_eq!(m, "Indexer API call returned an error []");
         // A comma inside a text is not a trailing one.
-        assert_eq!(without_trailing_commas(br#"{"a":"x,]","b":[1,]}"#).as_deref(), Some(&br#"{"a":"x,]","b":[1]}"#[..]));
-        assert_eq!(without_trailing_commas(br#"{"a":"\",}"}"#), None);
+        assert_eq!(crate::strict::without_trailing_commas(br#"{"a":"x,]","b":[1,]}"#).as_deref(), Some(&br#"{"a":"x,]","b":[1]}"#[..]));
+        assert_eq!(crate::strict::without_trailing_commas(br#"{"a":"\",}"}"#), None);
     }
 
     #[test]

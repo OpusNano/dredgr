@@ -116,3 +116,40 @@ pub(crate) fn key<'de, A: MapAccess<'de>>(a: &mut A) -> Result<Option<String>, A
     Ok(a.next_key::<std::borrow::Cow<'de, str>>()?.map(|k| k.to_ascii_lowercase()))
 }
 
+/// A value read as System.Text.Json reads it with Prowlarr's settings: trailing commas allowed
+/// (observed Nebulance and M-Team `trailing-comma`), comments and a BOM not (`comment`, `bom`).
+pub(crate) fn from_slice_trailing<T: serde::de::DeserializeOwned>(body: &[u8]) -> Result<T, serde_json::Error> {
+    serde_json::from_slice::<T>(body).or_else(|e| match without_trailing_commas(body) {
+        Some(fixed) => serde_json::from_slice::<T>(&fixed),
+        None => Err(e),
+    })
+}
+
+/// The text with each comma that closes a list or an object (`[1,]`, `{"a":1 , }`) dropped;
+/// none when it has none. A comma after an opening bracket or another comma is kept (still
+/// refused, as by System.Text.Json).
+pub(crate) fn without_trailing_commas(body: &[u8]) -> Option<Vec<u8>> {
+    let ws = |b: u8| matches!(b, b' ' | b'\t' | b'\n' | b'\r');
+    let mut out = Vec::with_capacity(body.len());
+    let (mut in_string, mut escaped, mut dropped) = (false, false, false);
+    for (i, &b) in body.iter().enumerate() {
+        if in_string {
+            match (escaped, b) {
+                (true, _) => escaped = false,
+                (false, b'\\') => escaped = true,
+                (false, b'"') => in_string = false,
+                _ => {}
+            }
+        } else if b == b'"' {
+            in_string = true;
+        } else if b == b','
+            && body[i + 1..].iter().find(|&&c| !ws(c)).is_some_and(|&c| c == b']' || c == b'}')
+            && out.iter().rev().find(|&&c| !ws(c)).is_some_and(|&c| !matches!(c, b'[' | b'{' | b','))
+        {
+            dropped = true;
+            continue;
+        }
+        out.push(b);
+    }
+    dropped.then_some(out)
+}

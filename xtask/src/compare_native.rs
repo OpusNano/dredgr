@@ -77,7 +77,8 @@ pub struct Tracker {
     /// its first dot>` (M-Team's, NT2-b1). Its groups' addresses are names
     /// (`https://kp.<group>.<tracker>.test/`, [`site_at`]), the mock site at the API's host,
     /// reached over HTTPS through Prowlarr's global proxy (the mock's HTTP proxy, as `compare
-    /// legacy` reaches its hosts); models write the API's address as `{API}`.
+    /// legacy` reaches its hosts); models write the API's address as `{API}`. The replay plays
+    /// them at the same names behind a `CONNECT` proxy of its own (NT2-b2, D-333).
     pub api_host: bool,
 }
 
@@ -115,12 +116,12 @@ impl Phase {
 
 /// Every tracker the harness records, in the v1 batch's order (D-158 (4)), then the second
 /// batch's (D-331).
-pub const TRACKERS: &[Tracker] = &[avistaz::TRACKER, family::CINEMAZ, family::PRIVATEHD, family::EXOTICAZ, animez::TRACKER, ptp::TRACKER, btn::TRACKER, hdbits::TRACKER, beyondhd::TRACKER, filelist::TRACKER, iptorrents::TRACKER, torrentday::TRACKER, animebytes::TRACKER, torrentrss::TRACKER, nebulance::TRACKER];
+pub const TRACKERS: &[Tracker] = &[avistaz::TRACKER, family::CINEMAZ, family::PRIVATEHD, family::EXOTICAZ, animez::TRACKER, ptp::TRACKER, btn::TRACKER, hdbits::TRACKER, beyondhd::TRACKER, filelist::TRACKER, iptorrents::TRACKER, torrentday::TRACKER, animebytes::TRACKER, torrentrss::TRACKER, nebulance::TRACKER, mteamtp::TRACKER];
 
 /// Trackers recorded whose dredgr side is not built yet: `compare native` records them with the
 /// others; they move to [`TRACKERS`] (replayed, their settings checked) once `dredgr-native`
 /// has them (Torrent RSS was one from TR-a to TR-b2, D-297, D-299).
-pub const RECORDED_ONLY: &[Tracker] = &[mteamtp::TRACKER];
+pub const RECORDED_ONLY: &[Tracker] = &[];
 
 /// Every tracker `compare native` records.
 fn recorded() -> impl Iterator<Item = &'static Tracker> {
