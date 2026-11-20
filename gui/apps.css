@@ -10,7 +10,7 @@ col.c-sync { width: 11rem; }
 @container ixlist (max-width: 46rem) { .apps-table .c-level, .apps-table .c-app { display: none; } }
 @container ixlist (max-width: 32rem) { .apps-table .c-sync { display: none; } }
 
-/* Sync now's box: a head line and two lines under it in every state (nothing below moves when a
+/* Sync now's box, once a sync runs: a head line and two lines under it (nothing below moves when the
    sync ends); the report's lists open from its summary. */
 .sync-box { display: grid; gap: var(--s1); padding: var(--s3); border: 1px solid var(--border); border-radius: var(--radius); }
 .sync-box > :last-child { min-height: calc(2em * var(--leading)); }
@@ -40,14 +40,16 @@ col.c-sync { width: 11rem; }
 .cat-group .multi-options { margin-top: var(--s1); }
 
 /* Sync profiles (G5c): a section under the apps; a profile's dialog. */
-.profiles { display: grid; gap: var(--s3); margin-top: var(--s6); }
-.profiles .toolbar h2 { flex: 1; }
+.profiles { margin-top: var(--s6); }
+.profiles .apps-lead h2 { margin-bottom: var(--s1); }
 .profiles .used { margin: 0 0 0 var(--s2); color: var(--fg-muted); }
 col.c-searches { width: 40%; }
 col.c-seeders { width: 11rem; }
 col.c-held { width: 7rem; }
 .profiles-table :is(.c-seeders, .c-held) { text-align: end; }
 @container ixlist (max-width: 46rem) { .profiles-table .c-seeders { display: none; } }
+/* On a phone the default's badge under its name: beside it, the name was cut and the badge lost. */
+@container ixlist (max-width: 32rem) { .profiles-table .c-name .used { display: table; margin: 0 0 var(--s1); } }
 .profile-dialog { width: min(32rem, calc(100vw - 2 * var(--s4))); }
 .profile-dialog .dialog-actions #profile-delete { margin-right: auto; }
 .profile-ask { align-items: center; }

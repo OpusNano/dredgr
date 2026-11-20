@@ -92,15 +92,16 @@ function build(el, signal, proxies, tags, ixs, p, fs) {
   const user = fs ? null : field("px-user", optional("User name"), input("px-user", {class: "input mono", value: p?.username ?? ""}), null);
   const s = fs ? null : secretInput("px-pass", "password", p?.passwordSet ? {placeholder: "Saved: type to replace it"} : {});
   const pass = fs ? null : field("px-pass", p?.passwordSet ? [optional("Password"), " ", h("span", {class: "tag secret-state"}, "Set")] : optional("Password"),
-    s.control, p?.passwordSet ? "Never shown. Empty keeps it while the user name stays the same; another user name needs its own." : "It goes with the user name; SOCKS5 takes both or neither.", s.row);
+    s.control, p?.passwordSet ? "Leave it empty to keep the saved one; a new user name needs its password typed again." : "It goes with the user name; SOCKS5 takes both or neither.", s.row);
   const url = fs ? field("px-url", "URL", input("px-url", {type: "url", inputmode: "url", class: "input mono", required: true,
     value: p ? p.url : "http://localhost:8191/"}), "Where dredgr reaches FlareSolverr's API.") : null;
   const timeout = fs ? field("px-timeout", optional("Timeout"), input("px-timeout", {class: "input px-port", inputmode: "numeric",
     value: p && p.timeoutSeconds !== 60 ? p.timeoutSeconds : "", placeholder: "60"}), "Seconds it may take to solve a challenge, 1 to 600. Empty: 60.") : null;
-  const tagPart = tags ? tagPicker("px", tags, p ? p.tags : [], `It carries the indexers that share one of these tags; without tags it carries nothing.`) : null;
+  const tagPart = tags ? tagPicker("px", tags, p ? p.tags : [], `It carries the indexers that share one of these tags.`) : null;
   const binds = tagPart && ixs ? h("p", {class: "muted px-binds", "aria-live": "polite"}) : null;
   const submit = h("button", {type: "submit", class: "btn primary", id: "px-save"}, "Save");
-  const status = h("p", {class: "add-status muted", role: "status"});
+  const idle = "Save tests it first."; // Save is the test: the API tests saved proxies only
+  const status = h("p", {class: "add-status muted", role: "status"}, idle);
   const problem = h("div", {class: "import-problem", role: "alert", id: "px-problem"});
   const away = p ? `#/proxies/${p.id}` : "#/proxies";
   const f = h("form", {class: "add-fields", novalidate: true, "aria-labelledby": "add-title"},
@@ -230,7 +231,7 @@ function build(el, signal, proxies, tags, ixs, p, fs) {
         h("p", {class: "problem-head"}, e.tag ? `Not saved: the tag “${e.tag}” was not made` : e.status === 404 && p ? "Not saved: the proxy is gone"
           : failed ? "Not saved: the test failed" : "Not saved"),
         h("p", {class: "problem-detail", dir: "auto"}, e.status === 404 && p ? "It was deleted after this page read it." : failed ? `${failed[1][0].toUpperCase()}${failed[1].slice(1)}.` : why),
-        anyway ? h("p", {class: "muted"}, "Saved without a test, the indexers it carries show whether it works.") : null,
+        anyway ? h("p", {class: "muted"}, "Without the test, its indexers will show whether it works.") : null,
         anyway ? h("p", {class: "problem-ways"}, anyway) : null));
       (anyway || submit).focus();
     } finally {
@@ -238,7 +239,7 @@ function build(el, signal, proxies, tags, ixs, p, fs) {
       if (submit.isConnected) {
         submit.removeAttribute("aria-disabled");
         fill(submit, "Save");
-        fill(status);
+        fill(status, idle);
       }
     }
   };

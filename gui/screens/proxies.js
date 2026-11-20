@@ -7,7 +7,7 @@
 // a test passed shows only on this page. Read again every 30 s while visible. Styles: proxies.css.
 
 import {api} from "../api.js";
-import {h, icon, fill, clock, count, plural, pending} from "../dom.js";
+import {h, icon, fill, clock, count, plural, pending, path} from "../dom.js";
 import {has} from "../openapi.js";
 import {read as readHealth} from "../health.js";
 import {toast, mount} from "../toast.js";
@@ -142,8 +142,8 @@ function build(el, signal) {
   const root = h("div", {class: "ix px"},
     h("div", {class: "ix-list"},
       h("div", {class: "toolbar"},
-        h("p", {class: "muted px-lead"}, "An indexer goes through the first one here that shares a tag with it: one proxy, and one FlareSolverr.",
-          has("GET /settings") ? [" Any other through the ", h("a", {href: "#/settings/proxy"}, "global proxy"), ", if one is set."] : null),
+        h("p", {class: "muted px-lead"}, "Each indexer goes through the first proxy and the first FlareSolverr here sharing a tag with it",
+          has("GET /settings") ? [", else the ", h("a", {href: "#/settings/proxy"}, "global proxy"), " if one is set."] : "."),
         addLinks()),
       tbl, none),
     detail);
@@ -193,7 +193,7 @@ function row(p) {
     h("td", {class: "c-kind"}, KIND[p.kind] || p.kind),
     h("td", {class: "c-addr mono", title: address(p)}, address(p)),
     h("td", {class: "c-status", "data-status": statusOf(p), title: data.failing.get(p.id) || null}, statusCell(p)),
-    h("td", {class: "c-carries num", title: ids.map(ixName).join(", ") || null}, ids.length ? count(ids.length) : none_("None")),
+    h("td", {class: "c-carries num", title: ids.map(ixName).join(", ") || null}, ids.length ? count(ids.length) : none_("0")),
     h("td", {class: "c-tags"}, p.tags.length ? tagChips(p) : none_("No tags")));
 }
 
@@ -287,7 +287,7 @@ function statusBox(p) {
     : k === "ok" ? solver(p) ? "The FlareSolverr answered." : t.sites.length ? "Each site it carries was reached through it." : "The proxy itself was reached; it carries no enabled indexer."
     : k === "idle" ? idle(p)
     : "dredgr has seen no failure through it since it started. Test checks it now.";
-  const times = doing ? "Testing…" : t ? ["Tested ", clock(t.at)] : k === "failing" ? "As dredgr's health check found it" : "Not tested on this page";
+  const times = doing ? "Testing…" : t ? ["Tested ", clock(t.at)] : k === "failing" ? "Found by dredgr's health check" : "Not tested here yet";
   return h("section", {class: `detail-status tone-${s.cls}`, "aria-label": "Status"},
     h("p", {class: `status ${s.cls}`}, icon(s.icon), h("strong", null, s.label)),
     h("p", {class: `reason${k === "failing" || k === "failed" ? "" : " quiet"}`, dir: "auto", title: reason}, reason),
@@ -304,14 +304,14 @@ function facts(p) {
     .map(i => [i, data.proxies.find(q => solver(q) === fs && q.indexerIds.includes(i.id))]).filter(([, q]) => q);
   return [
     fact("Kind", [KIND[p.kind] || p.kind, h("span", {class: "muted"}, `: ${KIND_MEANS[p.kind] || ""}`)]),
-    fact(fs ? "URL" : "Address", h("span", {class: "mono"}, address(p))),
+    fact(fs ? "URL" : "Address", fs ? path(address(p)) : h("span", {class: "mono"}, address(p))), // a URL wraps after a "/"
     fs ? fact("Timeout", `${count(p.timeoutSeconds)} s to solve a challenge`)
       : fact("Sign-in", p.username ? [h("span", {class: "mono"}, p.username), h("span", {class: "muted"}, p.passwordSet ? " · password set" : " · no password")]
         : p.passwordSet ? "A password, no user name" : none_("None")),
     fact("Tags", p.tags.length ? h("span", {class: "tags"}, tagChips(p, true)) : none_("None: it carries nothing")),
     fact("Carries", p.indexerIds.length ? ixLinks(p.indexerIds) : none_("No indexer")),
     p.namedIndexerIds.length ? fact("Named in file", ixLinks(p.namedIndexerIds)) : null,
-    other.length ? fact("Tagged, not carried", other.map(([i, q], n) => [n ? ", " : null, h("a", {href: `#/indexers/${i.id}`, dir: "auto"}, i.name),
+    other.length ? fact("Tagged, routed elsewhere", other.map(([i, q], n) => [n ? ", " : null, h("a", {href: `#/indexers/${i.id}`, dir: "auto"}, i.name),
       h("span", {class: "muted"}, " through "), h("a", {href: href(q.id), dir: "auto"}, q.name)])) : null,
   ];
 }

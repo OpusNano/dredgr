@@ -153,12 +153,9 @@ function openFrame() {
   const main = h("main", {id: "main", tabindex: "-1"}, conn, h("div", {class: "bar"}, title, health.slot), health.panel, content);
   const skip = h("a", {href: "#main", class: "skip"}, "Skip to the screen");
   skip.addEventListener("click", e => { e.preventDefault(); main.focus(); });
-  menu.addEventListener("click", () => {
-    const open = menu.getAttribute("aria-expanded") !== "true";
-    menu.setAttribute("aria-expanded", String(open));
-    menu.replaceChildren(icon(open ? "close" : "menu"));
-    body.classList.toggle("open", open);
-  });
+  menu.addEventListener("click", () => setMenu(menu.getAttribute("aria-expanded") !== "true"));
+  // The phone's menu: a press on the scrim under it (its ::after, so the menu's own target) closes it.
+  body.addEventListener("click", e => { if (e.target === body && e.clientY > body.getBoundingClientRect().bottom) setMenu(false); });
   root.replaceChildren(skip, h("div", {class: "app"},
     h("header", {class: "side"},
       h("div", {class: "side-top"},
@@ -172,6 +169,12 @@ function openFrame() {
   // answers back (GET /indexers waited 0.36 s behind it, release build; U-8).
   show().finally(() => frame?.health.poll(true));
   loadStatus();
+}
+
+function setMenu(open) {
+  frame.menu.setAttribute("aria-expanded", String(open));
+  frame.menu.replaceChildren(icon(open ? "close" : "menu"));
+  frame.body.classList.toggle("open", open);
 }
 
 function closeFrame() {
@@ -265,11 +268,7 @@ async function show() {
     return;
   }
   if (frame.health.panel.matches(":popover-open")) frame.health.panel.hidePopover();
-  if (frame.menu.getAttribute("aria-expanded") === "true") {
-    frame.menu.setAttribute("aria-expanded", "false");
-    frame.menu.replaceChildren(icon("menu"));
-    frame.body.classList.remove("open");
-  }
+  if (frame.menu.getAttribute("aria-expanded") === "true") setMenu(false);
   const el = frame.content;
   if (shown?.name === r.name && shown.mod?.update && el.dataset.state === "ready"
       && shown.mod.update({params: r.params, query: r.query})) return;
@@ -330,7 +329,7 @@ function countdown() {
   clearInterval(frame.tick);
   const say = () => {
     const s = Math.max(0, Math.ceil((until - Date.now()) / 1000));
-    for (const c of document.querySelectorAll(".countdown")) c.textContent = `Next try in ${s} s.`;
+    for (const c of document.querySelectorAll(".countdown")) c.textContent = `Trying again in ${s} s.`;
   };
   say();
   frame.tick = setInterval(say, 1000);

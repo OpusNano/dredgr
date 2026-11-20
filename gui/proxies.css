@@ -1,6 +1,8 @@
 /* Proxies and Tags (screens/proxies.js, proxy-form.js, tags.js; screen 9, U-38): loaded with either
    screen; the list, detail and form are Indexers' and Add indexer's (app.css). */
 .px-lead { flex: 1 1 16rem; min-width: 0; }
+/* Two lines held: beside an open detail it wraps to two, and the rows under it stay where they were. */
+.px .px-lead { min-height: calc(2em * var(--leading)); }
 .px .toolbar, .tg .toolbar { flex-wrap: nowrap; align-items: flex-start; }
 .px .toolbar .btn { flex: none; }
 .px-adds { display: flex; flex-wrap: wrap; gap: var(--s2); }
@@ -40,7 +42,8 @@ col.c-carries { width: 6.5rem; }
 .tg-names { display: grid; gap: var(--s1); } /* one a line: long names and short ones read alike */
 .tg-names li { min-width: 0; overflow-wrap: anywhere; }
 /* Each name a 24 px target (WCAG 2.5.8): a line of text alone is 19.5 px, 4 px apart. */
-.tg-names a { display: inline-block; min-height: 1.5rem; padding-block: 0.125rem; }
+.tg-names a { display: inline-block; min-height: 1.5rem; padding-block: 0.125rem; text-decoration: none; }
+.tg-names a:hover { text-decoration: underline; }
 .tg-delete { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
 .tg-delete .btn[aria-disabled="true"] { cursor: not-allowed; opacity: 0.6; }
 @media (max-width: 767.98px) {

@@ -19,7 +19,8 @@ h3 { font-size: var(--text); font-weight: var(--weight-head); }
 ul { padding: 0; list-style: none; }
 a { color: var(--accent); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
 code, .mono { font-family: var(--mono); font-size: 0.92em; }
-code { background: var(--bg-muted); border-radius: var(--radius-sm); padding: 0.1em 0.35em; overflow-wrap: anywhere; }
+code { background: var(--bg-muted); box-shadow: inset 0 0 0 1px var(--border); border-radius: var(--radius-sm); padding: 0.1em 0.3em; overflow-wrap: anywhere; }
+::selection { background: color-mix(in srgb, var(--accent-fill) 35%, transparent); }
 .muted { color: var(--fg-muted); }
 .path { overflow-wrap: break-word; }
 .visually-hidden {
@@ -66,6 +67,8 @@ code { background: var(--bg-muted); border-radius: var(--radius-sm); padding: 0.
 .btn.quiet { border-color: transparent; background: transparent; color: var(--fg-muted); justify-content: flex-start; padding: 0 var(--s2); font-weight: normal; }
 .btn.danger-btn { background: var(--danger); border-color: var(--danger); color: var(--on-danger); }
 .btn.quiet:hover { background: var(--bg-muted); color: var(--fg); }
+/* In the sidebar's foot like a screen's link: its text in line with theirs (the border's 1 px off). */
+#forget-key { padding: 0 calc(var(--s2) - 1px); font-weight: var(--weight-strong); }
 .icon-btn { width: var(--control); padding: 0; }
 
 .label { display: block; font-weight: var(--weight-strong); margin-bottom: var(--s1); }
@@ -76,6 +79,7 @@ code { background: var(--bg-muted); border-radius: var(--radius-sm); padding: 0.
 }
 .input.mono { font-family: var(--mono); }
 .input::placeholder { color: var(--fg-muted); }
+.input[type="password"]::placeholder { font-family: var(--font); } /* "Saved: …" is words, not a key */
 .input:focus-visible { outline-offset: -1px; border-color: var(--focus); }
 .input[aria-invalid="true"] { border-color: var(--danger); }
 .input[aria-invalid="true"]:focus-visible { outline-color: var(--danger); }
@@ -153,10 +157,14 @@ main { min-width: 0; padding: 0 var(--s6) var(--s6); }
   .go-button { display: none; }
   .side-body {
     display: none; position: absolute; top: 100%; left: 0; right: 0;
-    padding: var(--s2) var(--s3) var(--s4); background: var(--bg-subtle);
+    padding: var(--s2) var(--s2) var(--s4); background: var(--bg-subtle);
     border-bottom: 1px solid var(--border); box-shadow: var(--shadow);
   }
   .side-body.open { display: flex; }
+  /* The page under the open menu dimmed, as under a dialog, and held still; a press there closes
+     the menu (main.js). */
+  :root:has(.side-body.open) { overflow: hidden; }
+  .side-body.open::after { content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 100vh; background: var(--scrim); }
   main { padding: 0 var(--s4) var(--s5); }
   .bar { margin: 0 calc(-1 * var(--s4)) var(--s4); padding: 0 var(--s4); }
 }
@@ -202,7 +210,7 @@ main { min-width: 0; padding: 0 var(--s6) var(--s6); }
 .countdown { color: var(--fg-muted); }
 
 /* ---- a screen's own states: not found, could not load, not answering ---- */
-.state { display: grid; justify-items: start; gap: var(--s3); max-width: 36rem; padding: var(--s5) 0; }
+.state { display: grid; justify-items: start; gap: var(--s3); max-width: 36rem; padding-bottom: var(--s5); }
 .danger { color: var(--danger); }
 .retry-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
 
@@ -221,18 +229,6 @@ main { min-width: 0; padding: 0 var(--s6) var(--s6); }
   .skeleton-bar { animation: pulse 1.2s ease-in-out infinite alternate; }
   @keyframes pulse { to { opacity: 0.45; } }
 }
-
-/* ---- the key gate: its top fixed (an error grows it downwards; the phone's keyboard stays below) ---- */
-.gate { min-height: 100vh; display: grid; justify-items: center; align-content: start; padding: 12vh var(--s4) var(--s4); background: var(--bg-subtle); }
-.gate-card {
-  width: min(26rem, 100%); padding: var(--s5); display: grid; gap: var(--s3);
-  border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-raised);
-}
-.gate-card .brand { padding: 0; min-height: 0; }
-.gate-card .label { margin-bottom: calc(-1 * var(--s2)); }
-.gate-card .btn.primary { width: 100%; margin-top: var(--s2); }
-.gate-card .input { background: var(--bg-raised); }
-.hint { font-size: var(--text-sm); text-align: center; }
 
 /* ---- dialogs ---- */
 .dialog {
@@ -296,7 +292,7 @@ th:not([aria-sort]) .sort:is(:hover, :focus-visible) .sort-icon { opacity: 1; }
 .row-link { color: var(--fg); text-decoration: none; }
 .row-link:hover { text-decoration: underline; }
 .row-link:focus-visible { outline-offset: -2px; }
-.is-off .row-link { color: var(--fg-muted); }
+.is-off :is(td, .row-link) { color: var(--fg-muted); } /* the whole row dimmed, its status word says why */
 .num { text-align: right !important; font-variant-numeric: tabular-nums; }
 th.num .sort { flex-direction: row-reverse; }
 col.c-status { width: 11.5rem; }
@@ -336,9 +332,13 @@ td.c-kind, td.c-failure { color: var(--fg-muted); } /* second to the name and st
 /* ---- a detail panel beside a list ---- */
 .ix { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-items: start; }
 .ix[data-detail="true"] { grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem); }
+/* Taller than the window, it scrolls inside: a shade at its foot while more is below (the cover, at
+   the content's end, scrolls over the shade there). */
 .ix-detail {
   position: sticky; top: var(--s4); max-height: calc(100vh - 2 * var(--s4)); overflow-y: auto;
-  border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: linear-gradient(transparent, var(--bg) 60%) bottom / 100% 2rem no-repeat local,
+    linear-gradient(transparent, color-mix(in srgb, var(--fg) 14%, transparent)) bottom / 100% 0.75rem no-repeat scroll, var(--bg);
 }
 .back-link { display: none; color: var(--fg-muted); }
 .back-link:hover { color: var(--fg); }

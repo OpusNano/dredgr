@@ -1,8 +1,8 @@
 // The Apps list (apps.js routes here): an app per *arr instance, no filter, sort or pages; the detail
 // beside it. Status as Indexers', Sync off, or Not checked: neither synced nor seen failing since
 // dredgr started, and no test seen passing here (the API keeps none: an ask). Sync and Test count
-// for the status: the app is read again after. A sync's report stays in a box of fixed height (a
-// sync waits for the app's tests). Read again every 30 s while visible. Sync profiles under it.
+// for the status: the app is read again after. A sync's report shows in a box under the status once
+// one runs (a sync waits for the app's tests). Read again every 30 s while visible. Sync profiles under it.
 
 import {api} from "../api.js";
 import {h, icon, fill, when, clock, count, plural, pending, path} from "../dom.js";
@@ -204,9 +204,10 @@ const PCOLS = [["Name", "c-name"], ["Searches", "c-searches"], ["Minimum seeders
 
 function profileBox() {
   return h("section", {class: "profiles", id: "profiles", "aria-labelledby": "profiles-title"},
-    h("div", {class: "toolbar"}, h("h2", {id: "profiles-title"}, "Sync profiles"),
+    // As the apps' toolbar above: what it is on the left (here under its heading), the action on the right.
+    h("div", {class: "toolbar"}, h("div", {class: "apps-lead"}, h("h2", {id: "profiles-title"}, "Sync profiles"),
+      h("p", {class: "muted"}, "Each indexer has one: which of the apps' searches it serves, and its minimum seeders. New indexers get the default.")),
       has("POST /syncprofiles") ? h("a", {class: "btn", href: "#/apps/profiles/new"}, h("span", null, "Add profile")) : null),
-    h("p", {class: "muted"}, "Each indexer has one: which of the apps' searches it serves, and its minimum seeders. New indexers get the default."),
     h("table", {class: "table profiles-table"},
       h("colgroup", null, PCOLS.map(c => h("col", {class: c[1]}))),
       h("thead", null, h("tr", null, PCOLS.map(([label, cls]) => h("th", {scope: "col", class: cls}, label)))),
@@ -333,7 +334,8 @@ function refresh(a) {
     fill(p.sync, doing === "sync" ? h("span", {class: "spinner", "aria-hidden": "true"}) : null,
       h("span", null, doing === "sync" ? "Syncing…" : "Sync now"));
     p.sync.setAttribute("aria-disabled", String(!!doing || a.syncLevel === "disabled"));
-    p.sync.title = a.syncLevel === "disabled" ? "Its sync level is off: a sync writes nothing into it." : "";
+    p.sync.title = a.syncLevel === "disabled" ? "Sync is off for this app: dredgr writes nothing into it."
+      : `Writes dredgr's indexers into ${KIND[a.kind] || "the app"} now; dredgr also syncs every 6 h.`;
   }
   if (p.test) {
     fill(p.test, doing === "test" ? h("span", {class: "spinner", "aria-hidden": "true"}) : null,
@@ -343,8 +345,9 @@ function refresh(a) {
   p.del?.setAttribute("aria-disabled", String(!!doing));
   fill(p.result, testLine(a.id));
   fill(p.status, statusBox(a, p.result));
-  p.report.hidden = a.syncLevel === "disabled" && !syncs.has(a.id); // the status and the facts say it is off
-  fill(p.report, syncLine(a));
+  const line = syncLine(a);
+  p.report.hidden = !line;
+  fill(p.report, line);
   fill(p.facts, facts(a));
 }
 
@@ -353,16 +356,17 @@ function testLine(id) {
   const t = tests.get(id);
   if (!t) return null;
   const tip = `Tested ${absFmt.format(new Date(t.at))}`;
+  // Muted, no dot: the box holds one status (as Indexers', U-47).
   return t.ok
-    ? h("span", {class: "status ok", title: tip}, icon("ok"), h("span", null, t.version ? `Works: ${t.version}` : "Works"))
-    : h("span", {class: "status danger", title: [tip, t.reason].filter(Boolean).join(". ")}, icon("error"), h("span", null, "Test failed"),
+    ? h("span", {class: "test-line ok", title: tip}, t.version ? `Works: ${t.version}` : "Works")
+    : h("span", {class: "test-line danger", title: [tip, t.reason].filter(Boolean).join(". ")}, "Test failed",
       t.reason ? h("span", {class: "visually-hidden"}, `: ${t.reason}`) : null);
 }
 
 const none = text => h("span", {class: "muted"}, text);
 const fact = (label, value) => value === null ? null : h("div", {class: "fact"}, h("dt", null, label), h("dd", null, value));
 
-// A box of fixed height (word, two lines of reason, one of times), as Indexers'.
+// The status box (word, reason, times), as Indexers'; the reason whole, so no "Last failure" fact repeats it.
 function statusBox(a, result) {
   const st = a.status;
   const k = statusOf(a);
@@ -372,12 +376,12 @@ function statusBox(a, result) {
     : k === "failing" ? `for ${span(Date.now() - Date.parse(st.failingSince))}` : "";
   const why = k === "backoff" || k === "failing" ? h("p", {class: "reason", dir: "auto", title: reason}, reason)
     : k === "unchecked" ? h("p", {class: "reason quiet"}, "dredgr has not synced or tested it since it started. Test checks it now.")
-    : k === "off" && !st.lastFailure ? h("p", {class: "reason quiet"}, "Its sync level is off: dredgr writes nothing into it. A test still checks it.")
+    : k === "off" && !st.lastFailure ? h("p", {class: "reason quiet"}, `Sync is off: dredgr changes nothing in ${KIND[a.kind] || "the app"}. Test still checks it.`)
     : st.lastFailure ? h("p", {class: "reason quiet", title: reason}, "Last failed ", when(st.lastFailure), ": ", h("bdi", null, reason))
     : h("p", {class: "reason quiet"}, "No failure since dredgr started.");
-  const next = st.nextSync ? [" · next ", clock(st.nextSync)] : null;
+  const next = st.nextSync ? [" · next sync ", clock(st.nextSync)] : null;
   const times = k === "backoff" ? ["Automatic syncs wait until ", clock(st.disabledUntil), " · failing since ", clock(st.failingSince)]
-    : k === "failing" ? ["Since ", clock(st.failingSince), st.lastFailure !== st.failingSince ? [" · last failed ", when(st.lastFailure)] : null, next]
+    : k === "failing" ? ["First failed ", clock(st.failingSince), st.lastFailure !== st.failingSince ? [" · last failed ", when(st.lastFailure)] : null, next]
     : st.lastSync ? ["Last synced ", when(st.lastSync), next]
     : k === "off" ? null : ["Not synced since dredgr started", next];
   const line = h("p", {class: "status-times muted"}, times);
@@ -389,8 +393,8 @@ function statusBox(a, result) {
     why, line);
 }
 
-// Under the status: what Sync now does, then its outcome (a summary opening to the indexers by name,
-// the warnings, the problems). A head and two lines in every state.
+// Under the status, once Sync now ran or runs: its outcome (a summary opening to the indexers by name,
+// the warnings, the problems); null before (no box).
 function syncLine(a) {
   const s = syncs.get(a.id);
   const app = KIND[a.kind] || "the app";
@@ -398,10 +402,7 @@ function syncLine(a) {
     return [h("p", {class: "sync-head"}, h("span", {class: "spinner", "aria-hidden": "true"}), h("strong", null, "Syncing…")),
       h("p", {class: "muted sync-note"}, `${app} tests each indexer it is sent; this can take a while.`)];
   }
-  if (!s) {
-    return [h("p", {class: "sync-head"}, h("strong", null, "Sync")),
-      h("p", {class: "muted sync-note"}, `Sync now writes dredgr's indexers into ${app}; dredgr also syncs every 6 h.`)];
-  }
+  if (!s) return null; // nothing to report: Sync now's title says what it does, the status when the next one is
   const at = clock(s.at);
   if (s.error) {
     return [h("p", {class: "sync-head status danger"}, icon("error"), h("strong", null, "Sync failed "), at),
@@ -447,8 +448,6 @@ function facts(a) {
     fact("Categories", a.syncCategories.length ? cats(a.syncCategories) : none("None")),
     a.animeSyncCategories ? fact("Anime", [a.animeSyncCategories.length ? cats(a.animeSyncCategories) : none("No categories"),
       a.animeStandardFormatSearch ? h("span", {class: "muted"}, " · also searched by standard episode numbers") : null]) : null,
-    // The whole reason, which the status cuts to two lines (no tooltip on a touch screen).
-    a.status.lastFailure ? fact("Last failure", [h("bdi", null, a.status.lastFailureReason || "No reason given."), h("span", {class: "muted"}, " · ", when(a.status.lastFailure))]) : null,
   ];
 }
 
@@ -560,7 +559,8 @@ async function runAll() {
   const bad = found.filter(t => !t.ok);
   if (!bad.length) toast(found.length === 1 ? `${found[0].name} works.` : `All ${count(found.length)} apps work.`);
   else toast(`${count(bad.length)} of ${plural(found.length, "app")} failed ${bad.length === 1 ? "its" : "their"} test`, {tone: "danger",
-    detail: `${bad.map(t => t.name).join(", ")}: ${bad.length === 1 ? "its detail says" : "their details say"} why.`, back: () => ui?.testAll});
+    detail: [bad.flatMap((t, i) => [i ? ", " : null, h("a", {href: href(t.id), dir: "auto"}, t.name)]),
+      `: ${bad.length === 1 ? "its detail says" : "their details say"} why.`], back: () => ui?.testAll});
 }
 
 // Asks first; `back` is where the focus returns when the answer is no.

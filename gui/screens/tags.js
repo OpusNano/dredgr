@@ -14,7 +14,7 @@ import {poll, rows, ask, describe, styled, EVERY} from "./listing.js";
 export const title = "Tags";
 
 const LABEL = /^[a-z0-9-]+$/;
-const SHOWN = 30; // indexers named in a detail; the rest through Indexers' filter
+const SHOWN = 10; // indexers named in a detail; the rest through Indexers' filter
 let data = null; // {tags (by label), byId, names: {ix, app, proxy, hook} (id -> name), at}
 let ui = null;
 let want = null; // {id}
@@ -95,7 +95,7 @@ function build(el, signal) {
   const root = h("div", {class: "ix tg"},
     h("div", {class: "ix-list"},
       h("div", {class: "toolbar"},
-        h("p", {class: "muted px-lead"}, "A tag binds what holds it: an app with tags gets only the indexers sharing one; an indexer goes through the proxy sharing one."),
+        h("p", {class: "muted px-lead"}, "A tag links indexers to the apps and proxies with the same tag."),
         adder?.form),
       list, none),
     detail);
@@ -127,7 +127,7 @@ function addForm() {
       const there = !!had || data.byId.has(t.id);
       fld.control.value = "";
       if (!there) data = prepare([[...data.tags, t], data.names.ix, data.names.app, data.names.proxy, data.names.hook]);
-      toast(there ? `The tag ${t.label} is there already.` : `Added the tag ${t.label}.`);
+      toast(there ? `The tag “${t.label}” exists already.` : `Added the tag “${t.label}”.`, {tone: there ? "notice" : "ok"});
       location.hash = href(t.id);
       if (want.id === t.id) draw();
     } catch (e2) {
@@ -162,10 +162,11 @@ function draw(closed) {
   if (keep) list.querySelector(`tr[data-id="${keep}"] .row-link`)?.focus({preventScroll: true});
   const empty = data.tags.length === 0;
   list.hidden = empty;
+  ui.root.querySelector(".px-lead").hidden = empty; // the empty block says it
   none.hidden = !empty;
   if (empty) {
     fill(none, h("h2", null, "No tags yet"),
-      h("p", {class: "muted"}, "Tags bind indexers to the apps and proxies holding the same tag; add one above, or while adding an indexer, an app or a proxy."));
+      h("p", {class: "muted"}, "A tag links indexers to the apps and proxies with the same tag. Add one above, or while adding an indexer, an app or a proxy."));
   }
   drawDetail(closed);
 }
@@ -295,7 +296,7 @@ function refresh(t) {
     const name = id => data.names[key].get(id) ?? `${one[0].toUpperCase()}${one.slice(1)} ${id}`;
     const shown = ids.toSorted((a, b) => name(a).localeCompare(name(b))).slice(0, m === "indexerIds" ? SHOWN : ids.length);
     return h("section", {class: "tg-part", "aria-label": col},
-      h("h3", null, col, h("span", {class: "muted"}, ` ${count(ids.length)}`)),
+      h("h3", null, col, h("span", {class: "muted"}, ` · ${count(ids.length)}`)),
       ids.length ? [h("p", {class: "muted"}, MEANS[m]),
         h("ul", {class: "tg-names"}, shown.map(id => h("li", null, link ? h("a", {href: link(id), dir: "auto"}, name(id)) : h("bdi", null, name(id))))),
         ids.length > shown.length ? h("p", null, h("a", {href: `#/indexers?tag=${t.id}`}, `All ${plural(ids.length, "indexer")} in Indexers`)) : null]
@@ -305,15 +306,15 @@ function refresh(t) {
     const n = held(t);
     x.del.setAttribute("aria-disabled", String(n > 0 || busy === t.id));
     x.del.setAttribute("aria-describedby", "tag-delete-note");
-    fill(x.delNote, n ? `Held by ${HOLDERS.filter(([m]) => t[m].length).map(([m, , one, many]) => plural(t[m].length, one, many)).join(", ")}: take it off them first.`
-      : "Nothing holds it.");
+    fill(x.delNote, n ? `Used by ${HOLDERS.filter(([m]) => t[m].length).map(([m, , one, many]) => plural(t[m].length, one, many)).join(", ")}: take it off them first.`
+      : "Nothing uses it.");
   }
 }
 
 async function confirmDelete(id) {
   const t = data.byId.get(id);
   if (!t || busy !== null || held(t)) return;
-  if (!await ask("tag-delete", ["Delete the tag ", h("bdi", null, t.label), "?"], "Nothing holds it; it can be added again later under a new id.")) return ui?.panel?.del?.focus();
+  if (!await ask("tag-delete", ["Delete the tag ", h("bdi", null, t.label), "?"], "Nothing uses it; it can be added again later under a new id.")) return ui?.panel?.del?.focus();
   busy = id;
   redraw();
   try {

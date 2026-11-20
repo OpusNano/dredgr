@@ -35,9 +35,10 @@
   flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s1) var(--s3);
   padding: var(--s2) var(--s4); border-top: 1px solid var(--border); font-size: var(--text-sm);
 }
+.palette-foot:empty { display: none; }
 .palette-keys { margin-left: auto; }
 .palette-keys kbd { padding: 0 0.25rem; margin: 0 0.1rem; border: 1px solid var(--border); border-radius: var(--radius-sm); font: inherit; font-family: var(--mono); }
-@media (hover: none) { .palette-keys { display: none; } }
+@media (hover: none) { .palette-keys { display: none; } .palette-foot:not(:has(> :not(.palette-keys))) { display: none; } }
 @media (max-width: 767.98px) {
   .palette { margin-top: var(--s4); max-height: calc(100vh - 2 * var(--s4)); }
   .palette-close { display: inline-flex; } /* no Escape key on a phone; the backdrop left is thin */

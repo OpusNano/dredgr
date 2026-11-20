@@ -50,7 +50,7 @@ export function profileDialog({p, id, names, done}) {
   const save = h("button", {type: "submit", class: "btn primary", value: "save"}, "Save");
   const cancel = h("button", {type: "button", class: "btn"}, "Cancel");
   cancel.addEventListener("click", close);
-  const held = p?.indexerIds.length ? h("p", {class: "muted", id: "profile-held"}, "Held by ", names
+  const held = p?.indexerIds.length ? h("p", {class: "muted", id: "profile-held"}, "Used by ", names
     ? p.indexerIds.flatMap((i, n) => [n ? ", " : "", h("a", {href: `#/indexers/${i}`, dir: "auto"}, names.get(i) ?? `Indexer ${i}`)])
     : plural(p.indexerIds.length, "indexer"), p.id === 1 ? "." : ". To delete it, give them another sync profile first.") : null;
   const del = p && p.id !== 1 && !held && has("DELETE /syncprofiles/{id}") ? h("button", {type: "button", class: "btn danger-outline", id: "profile-delete"},

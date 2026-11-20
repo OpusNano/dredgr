@@ -39,7 +39,10 @@
  ],
  "areas": {
   "shell": {
-   "files": [],
+   "files": [
+    "gui/gate.js",
+    "gui/gate.css"
+   ],
    "screens": [
     "not-found",
     "gate",
@@ -584,7 +587,7 @@
    "storage": {
     "dredgr.apiKey": "a-key-dredgr-no-longer-takes"
    },
-   "ready": "#gate-error:not(:empty)",
+   "ready": ".gate-note",
    "allow_console": [
     "Failed to load resource: the server responded with a status of 401"
    ],

@@ -187,7 +187,7 @@ function secretField(id, what, label, hint, {set = false, removable = false, hid
   const c = s.control;
   let gone = false;
   const words = () => [hint && !/[.!?:]$/.test(hint) ? `${hint}.` : hint, gone ? "Removed when you save; type a value to set a new one instead."
-    : "Set, and never shown: leave it empty to keep it, or type a new one."].filter(Boolean).join(" ");
+    : "Leave it empty to keep the saved one."].filter(Boolean).join(" ");
   const row = s.row || (set && removable ? h("div", {class: "input-row"}, c) : null);
   // Beside the label, whether it is set (an empty field alone would look unset).
   const state = set ? h("span", {class: "tag secret-state"}, "Set") : null;

@@ -178,7 +178,7 @@ class Flows(unittest.TestCase):
             p = self.page()
             p.goto(self.base + "#/system")
             p.wait_for_selector("#content[data-state=unreachable]")
-            self.assertIn("Next try in", p.text_content("#content"))
+            self.assertIn("Trying again in", p.text_content("#content"))
         finally:
             fixture("up", "imported")
         p.click("#content button")  # "Try now"
@@ -234,6 +234,12 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.get_attribute(".menu-button", "aria-expanded"), "true")
         p.click(".nav-link")
         p.wait_for_selector(READY)
+        self.assertTrue(p.is_hidden(".nav-link"))
+        self.assertEqual(p.get_attribute(".menu-button", "aria-expanded"), "false")
+        # A press on the dimmed page under the open menu closes it (U-48).
+        p.click(".menu-button")
+        self.assertTrue(p.evaluate("document.elementFromPoint(195, 800).matches('.side-body')"))
+        p.mouse.click(195, 800)
         self.assertTrue(p.is_hidden(".nav-link"))
         self.assertEqual(p.get_attribute(".menu-button", "aria-expanded"), "false")
         self.assertEqual(self.errors, [])
@@ -1117,7 +1123,7 @@ class Flows(unittest.TestCase):
         _, tv = dredgr("GET", "indexers/5")
         self.assertEqual([p.input_value(s) for s in ("#add-name", "#add-url", "#add-path", "#add-key", "#add-params", "#opt-priority")],
                          ["TV feed", tv["baseUrl"], "/api", "", "&extended=1", "25"])
-        self.assertIn("Set, and never shown", p.text_content("#add-key-hint"))
+        self.assertIn("Leave it empty to keep the saved one.", p.text_content("#add-key-hint"))
         self.assertEqual(p.text_content("label[for=add-key] .secret-state"), "Set")
         self.assertTrue(p.is_checked(".tag-pick:has-text('tv') input"))
         p.click("#add-save")
@@ -1149,7 +1155,7 @@ class Flows(unittest.TestCase):
         self.assertIn("Removed when you save", p.text_content("#add-key-hint"))
         self.assertEqual(p.text_content("label[for=add-key] .secret-state"), "Removed")
         p.fill("#add-key", "x")
-        self.assertIn("Set, and never shown", p.text_content("#add-key-hint"))
+        self.assertIn("Leave it empty to keep the saved one.", p.text_content("#add-key-hint"))
         p.fill("#add-key", "")
         p.click("#add-key ~ button:has-text('Remove')")
         p.click("#add-save")
@@ -1437,11 +1443,12 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.evaluate("document.activeElement.id"), "app-detail-title")
         self.assertIn("Those tagged tv or anime with a category", p.text_content("#app-detail .facts"))
         p.click("#app-test")
-        p.wait_for_selector(".test-result .status.ok")
+        p.wait_for_selector(".test-result .test-line.ok")
         self.assertRegex(p.text_content(".test-result"), r"^Works: 4\.\d")
         self.assertEqual(p.locator(".toast").count(), 0)  # the detail said it
 
-        # Sync now: an entry deleted in Sonarr is put back; the box keeps its height meanwhile.
+        # Sync now: an entry deleted in Sonarr is put back; no box before (U-48), the box keeps its height
+        # from "Syncing…" to the report.
         _, entries = self.sonarr("GET", "indexer")
         tv = next(e for e in entries if e["name"].startswith("TV feed"))
         self.sonarr("DELETE", f"indexer/{tv['id']}")
@@ -1449,12 +1456,12 @@ class Flows(unittest.TestCase):
         p.route("**/dredgr/v1/apps/1/sync", lambda r: held.append(r))
         box = lambda: p.evaluate("(b => [b.top, b.height])(document.querySelector('.sync-box').getBoundingClientRect())")  # noqa: E731
         facts = lambda: p.evaluate("document.querySelector('#app-detail .facts').getBoundingClientRect().top")  # noqa: E731
-        before, below = box(), facts()
+        self.assertTrue(p.is_hidden(".sync-box"))
         p.click("#app-sync")
         p.wait_for_selector("#app-sync:has-text('Syncing…')")
         self.assertIn("Syncing…", p.text_content(".sync-box"))
         self.assertEqual(p.text_content("tr[data-id='1'] .c-status"), "Syncing…")
-        self.assertEqual((box(), facts()), (before, below))
+        before, below = box(), facts()
         while not held:
             p.wait_for_timeout(50)
         held[0].continue_()
@@ -1490,12 +1497,14 @@ class Flows(unittest.TestCase):
         note = p.text_content(".toast")
         self.assertIn("2 of 3 apps failed their test", note)
         self.assertIn("Radarr, Lidarr: their details say why.", note)
+        self.assertEqual(p.locator(".toast-detail a").evaluate_all("as => as.map(a => a.getAttribute('href'))"), ["#/apps/2", "#/apps/3"])
         self.assertEqual(status(1), "OK")
         self.assertIn("Failing", status(3))  # its sync is off, but it does not answer
         p.click("tr[data-id='3'] .row-link")
         p.wait_for_selector("#app-detail-title:text-is('Lidarr')")
         self.assertEqual(p.get_attribute("#app-sync", "aria-disabled"), "true")  # a sync would write nothing
-        self.assertIn("connection refused", p.text_content("#app-detail .facts").lower())  # the whole reason
+        self.assertIn("connection refused", p.text_content("#app-detail .detail-status").lower())  # the whole reason
+        self.assertNotIn("Last failure", p.text_content("#app-detail .facts"))  # said once, in the status (U-48)
 
         # The palette finds an app and offers its actions.
         self.palette(p)
@@ -1698,7 +1707,7 @@ class Flows(unittest.TestCase):
         p.wait_for_selector("dialog[open] #profile-held a")
         self.assertTrue(p.url.endswith("#/apps/profiles/2"))
         self.assertEqual(p.text_content("#profile-title"), "Edit sync profile")
-        self.assertEqual(p.text_content("#profile-held"), "Held by 0DayFiles. To delete it, give them another sync profile first.")
+        self.assertEqual(p.text_content("#profile-held"), "Used by 0DayFiles. To delete it, give them another sync profile first.")
         self.assertEqual(p.locator("#profile-delete").count(), 0)  # held: not offered
         self.assertEqual(p.locator("tr[data-profile]").all_text_contents()[0], "StandardDefaultAll19")
 
@@ -2521,8 +2530,8 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.locator("#px-detail .fact:has(dt:text-is('Tags')) a").evaluate_all("as => as.map(a => a.getAttribute('href'))"),
                          ["#/tags/3", "#/tags/5"])
         self.assertEqual(p.get_attribute("#px-detail .fact:has(dt:text-is('Carries')) a", "href"), "#/indexers/6")
-        self.assertEqual(fact("Tagged, not carried"), "13City through Http proxy")
-        self.assertEqual(p.get_attribute("#px-detail .fact:has(dt:text-is('Tagged, not carried')) a:last-child", "href"), "#/proxies/1")
+        self.assertEqual(fact("Tagged, routed elsewhere"), "13City through Http proxy")
+        self.assertEqual(p.get_attribute("#px-detail .fact:has(dt:text-is('Tagged, routed elsewhere')) a:last-child", "href"), "#/proxies/1")
         self.assertEqual(p.get_attribute("#px-edit", "href"), "#/proxies/edit/2")
         p.keyboard.press("Escape")
         p.wait_for_selector("#px-detail", state="hidden")
@@ -2778,7 +2787,7 @@ class Flows(unittest.TestCase):
                          [["Http proxy", "#/proxies/1"], ["Socks5 proxy", "#/proxies/2"]])
         self.assertIn("No apps.", part("Apps").text_content())
         self.assertEqual(p.get_attribute("#tag-delete", "aria-disabled"), "true")
-        self.assertEqual(p.text_content("#tag-delete-note"), "Held by 1 indexer, 2 proxies: take it off them first.")
+        self.assertEqual(p.text_content("#tag-delete-note"), "Used by 1 indexer, 2 proxies: take it off them first.")
         p.click("#tag-delete", force=True)  # aria-disabled: still focusable, does nothing
         self.assertEqual(p.locator("dialog[open]").count(), 0)
 
@@ -2809,7 +2818,7 @@ class Flows(unittest.TestCase):
         p.click("#tag-add")
         p.wait_for_selector("#tag-detail-title:text-is('tv')")
         self.assertTrue(p.url.endswith("#/tags/2"))
-        self.assertIn("The tag tv is there already.", p.locator(".toast").last.text_content())
+        self.assertIn("The tag “tv” exists already.", p.locator(".toast").last.text_content())
         self.assertEqual(sent, [])
         p.fill("#tag-new", "a b")
         p.click("#tag-add")
@@ -2821,7 +2830,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(sent, [("POST", "tags", '{"label":"spare"}')])
         self.assertIn("spare", labels())
         self.assertEqual(p.get_attribute("#tag-delete", "aria-disabled"), "false")
-        self.assertEqual(p.text_content("#tag-delete-note"), "Nothing holds it.")
+        self.assertEqual(p.text_content("#tag-delete-note"), "Nothing uses it.")
 
         # Delete asks first: Cancel keeps it; then the row goes and the focus lands on its neighbour.
         p.click("#tag-delete")

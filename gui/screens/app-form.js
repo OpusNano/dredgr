@@ -133,12 +133,12 @@ function form(el, signal, apps, tags, a, kind) {
     value: a ? a.baseUrl : `http://localhost:${k.port}`}), `Where dredgr reaches ${app}, its URL base included.`);
   const s = secretInput("app-key", "API key", a ? {placeholder: "Saved: type to replace it"} : {required: true});
   const key = field("app-key", a ? ["API key ", h("span", {class: "tag secret-state"}, "Set")] : "API key", s.control,
-    `In ${app}: Settings, General, Security.${a ? " Set, and never shown: leave it empty to keep it, or type a new one." : ""}`, s.row);
+    `In ${app}: Settings, General, Security.${a ? " Leave it empty to keep the saved one." : ""}`, s.row);
   // A new app reaches dredgr as the others do, when they agree.
   const theirs = [...new Set(apps.map(x => x.dredgrUrl))];
   const back = field("app-dredgr", optional("dredgr address"), input("app-dredgr", {type: "url", inputmode: "url", class: "input mono",
     value: a ? a.dredgrUrl : theirs.length === 1 ? theirs[0] : "", placeholder: "http://localhost:9696"}),
-  `How ${app} reaches dredgr: its indexers search there. In another container or on another machine, ${app} needs dredgr's address as it sees it, not localhost.${!a && theirs.length === 1 ? " Filled in as your other apps have it." : ""} Empty: http://localhost and dredgr's port.`);
+  `How ${app} reaches dredgr: its indexers search there. In another container or on another machine, ${app} needs dredgr's address as it sees it, not localhost.${!a && theirs.length === 1 ? " Filled in as your other apps have it." : ""} Leave it empty for http://localhost and dredgr's port.`);
   const level = a ? a.syncLevel : "fullSync";
   const levels = h("fieldset", {class: "field multi"}, h("legend", {class: "label"}, "Sync"),
     Object.entries(LEVEL).map(([v, label]) => h("div", {class: "check-field"},
@@ -168,8 +168,10 @@ function form(el, signal, apps, tags, a, kind) {
     animeBox.addEventListener("change", sum);
   }
   const reject = kind === "whisparr" ? null : check("app-reject", "Reject blocklisted torrents when grabbing", a ? a.rejectBlocklistedTorrentHashes : false,
-    `${app} checks a grabbed torrent's hash against its blocklist before sending it on; some sites' releases are only caught so.`);
+    `${app} checks a grabbed torrent's hash against its blocklist before sending it on; for some sites only this catches a release it blocklisted.`);
   const submit = h("button", {type: "submit", class: "btn primary", id: "app-save"}, "Save");
+  // Save is the test (the API tests saved apps only), unless its sync is off.
+  const idle = () => f.querySelector("#app-level-disabled:checked") ? "" : `Save tests ${app} first.`;
   const status = h("p", {class: "add-status muted", role: "status"});
   const problem = h("div", {class: "import-problem", role: "alert", id: "app-problem"});
   const away = a ? `#/apps/${a.id}` : "#/apps";
@@ -277,7 +279,7 @@ function form(el, signal, apps, tags, a, kind) {
         h("p", {class: "problem-head"}, e.tag ? `Not saved: the tag “${e.tag}” was not made` : e.status === 404 && a ? "Not saved: the app is gone"
           : failed ? `Not saved: ${app}'s test failed` : tested ? `Not saved: ${app}'s test or a value failed` : "Not saved"),
         h("p", {class: "problem-detail", dir: "auto"}, e.status === 404 && a ? "It was deleted after this page read it." : failed ? `${failed[1][0].toUpperCase()}${failed[1].slice(1)}.` : why),
-        anyway ? h("p", {class: "muted"}, "Saved without a test, its syncs show whether dredgr reaches it.") : null,
+        anyway ? h("p", {class: "muted"}, "Without the test, its syncs will show whether dredgr reaches it.") : null,
         anyway ? h("p", {class: "problem-ways"}, anyway) : null));
       (anyway || submit).focus();
     } finally {
@@ -285,10 +287,12 @@ function form(el, signal, apps, tags, a, kind) {
       if (submit.isConnected) {
         submit.removeAttribute("aria-disabled");
         fill(submit, "Save");
-        fill(status);
+        fill(status, idle());
       }
     }
   };
+  fill(status, idle());
+  levels.addEventListener("change", () => { if (!saving) fill(status, idle()); });
   f.addEventListener("submit", e => {
     e.preventDefault();
     save(false);
