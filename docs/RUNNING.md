@@ -463,7 +463,9 @@ cargo xtask pgo [all|bench|shapes|corpus, joined by +] [musl]  # the release bui
                              # an example's dev-dependency features rename every crate, so the profile
                              # would miss it; the build stops if dredgr's own crates miss it (D-312)
 DREDGR_BIN=$PWD/target/release/dredgr rig/in.sh target/debug/xtask pgo train corpus
-                             # every corpus definition (L3 page, login) through the real server, ~40 s (D-111)
+                             # every corpus definition (L3 page, login) through the real server, ~40 s (D-111);
+                             # prints the server's CPU a search (D-330: ~260 us, of it ~30 the engine;
+                             # runs spread 3%; alternate builds, three runs each)
 FLOOR_PAGES=none FLOOR_CORPUS=all|even|odd target/release/examples/floor   # the corpus definitions
                              # on their L3 pages, one pass a sample (with floor-ab: how a profile carries over)
 DREDGR_BIN=$PWD/target/pgo/use/release/dredgr cargo xtask bench   # bench that build (named in the note)

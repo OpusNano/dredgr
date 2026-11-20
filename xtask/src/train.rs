@@ -305,6 +305,9 @@ pub fn corpus() -> bool {
     let sut = rig::start_dredgr_at(&rig::dredgr_bin(), &path, "train-corpus.log");
 
     let start = Instant::now();
+    // The server's CPU over the searches alone (its start excluded): with `TRAIN_CORPUS=odd`
+    // against builds trained with and without the even half, a hold-out in the real server.
+    let cpu_before = rig::cpu_us(sut.proc.pid());
     let failures = std::sync::Mutex::new(Vec::new());
     let searches = std::sync::atomic::AtomicUsize::new(0);
     // Each indexer on its own thread, its searches one after another (the server spaces them on
@@ -340,9 +343,11 @@ pub fn corpus() -> bool {
             });
         }
     });
+    let cpu = rig::cpu_us(sut.proc.pid()) - cpu_before;
     let searches = searches.into_inner();
     let failures = failures.into_inner().unwrap();
     eprintln!("training corpus ({part}): {searches} searches on {} indexers in {:.0} s, {} failed", pages.len(), start.elapsed().as_secs_f64(), failures.len());
+    eprintln!("training corpus ({part}): server CPU {:.0} ms over the searches, {:.1} us a search", cpu as f64 / 1e3, cpu as f64 / searches.max(1) as f64);
     for f in &failures {
         eprintln!("  {f}");
     }
