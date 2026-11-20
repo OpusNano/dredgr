@@ -287,13 +287,14 @@ def main():
           and measured.get("--dim on --bg (light)", 0) >= 4.5, json.dumps(measured))
 
     # 2b. The smoke pass: the page checks only, desktop and light; no shot, axe, focus or timing.
-    sm = shots.run(registry({"clean", "axe", "focus", "console-error", "cls", "budget-ready"}), WEB, SCRATCH / "out-smoke",
-                   upstream, fixture=False, smoke={"clean", "axe", "focus", "console-error", "cls", "budget-ready"})
+    some = {"clean", "axe", "focus", "console-error", "cls", "budget-ready", "viewport"}
+    sm = shots.run(registry(some), WEB, SCRATCH / "out-smoke", upstream, fixture=False, smoke=some)
     got = page_checks(sm)
     want = {"clean.desktop.light": set(), "axe.desktop.light": set(), "focus.desktop.light": set(),
             "console-error.desktop.light": {"console"}, "cls.desktop.light": {"cls"},
-            "budget-ready.desktop.light": set()}
-    check("smoke: one page each, the page checks caught, axe, focus and budgets not judged", got == want, str(got))
+            "budget-ready.desktop.light": set(), "viewport.mobile.light": {"viewport"}}
+    check("smoke: one page each (a mobile-only screen on mobile), the page checks caught, axe, focus and "
+          "budgets not judged", got == want, str(got))
     check("smoke: no shot, no timing runs", not list((SCRATCH / "out-smoke/current").glob("*.png"))
           and all(p.get("smoke") and not p["metrics"].get("ready_runs") for p in sm["pages"]),
           str(sorted(f.name for f in (SCRATCH / "out-smoke/current").glob("*.png"))))

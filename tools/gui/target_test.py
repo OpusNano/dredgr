@@ -5,6 +5,8 @@ check by. Host-side, no browser; the stamp's cases in a throwaway git repository
     python3 -I tools/gui/target_test.py
 """
 
+import contextlib
+import io
 import json
 import pathlib
 import shutil
@@ -165,6 +167,10 @@ class Plan(unittest.TestCase):
 
 class Stamp(unittest.TestCase):
     def setUp(self):
+        # record() and stamped() print for check.sh: kept out of check.sh's log here.
+        quiet = contextlib.redirect_stdout(io.StringIO())
+        quiet.__enter__()
+        self.addCleanup(quiet.__exit__, None, None, None)
         shutil.rmtree(SCRATCH, ignore_errors=True)
         SCRATCH.mkdir(parents=True)
         self.saved = target.ROOT, target.STATE

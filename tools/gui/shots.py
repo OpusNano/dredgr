@@ -31,7 +31,8 @@ Pages of quiet screens (no steps, only waits, or `parallel`) are checked WORKERS
 worker its own Chromium; every timing budget (`ready_ms`, `render_ms`, the 4x CPU runs) is measured
 afterwards with nothing else running, so its numbers are not shared with other pages (U-26). The
 time to data on screen of a page checked beside others is reported as ready_busy_ms, never judged.
-`--smoke`: those screens get the smoke pass only (desktop, light; every page check above but the
+`--smoke`: those screens get the smoke pass only (one page: the screen's first viewport and theme,
+desktop and light unless it has only others; every page check above but the
 shot, ARIA, axe, focus and the timing budgets): tools/gui/check.sh's targeted mode (target.py).
 Once per run: gui-size (every file of the GUI gzipped -9, summed) <= 120 KB; contrast: each
 `@contrast --fg on --bg <ratio>` line in a comment of a GUI stylesheet holds in light and dark.
@@ -752,8 +753,8 @@ def quiet(screen):
 
 def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle=True, openapi=None, smoke=(),
         workers=WORKERS):
-    """Checks every screen of `reg` (or those in `only`), those in `smoke` by the smoke pass (desktop,
-    light, the page checks: no shot, ARIA, axe, focus or timing); returns the report. Up to `workers`
+    """Checks every screen of `reg` (or those in `only`), those in `smoke` by the smoke pass (its first
+    viewport and theme, the page checks: no shot, ARIA, axe, focus or timing); returns the report. Up to `workers`
     pages at once (quiet screens, `quiet`); a screen with steps that change data runs its pages one
     by one, and every timing budget is measured with nothing else running."""
     from playwright.sync_api import sync_playwright
@@ -810,8 +811,8 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
                     storage = {**reg.get("storage", {}), **s.get("storage", {})}
                     fresh = s.get("fresh") and fixture and scenario != "down"
                     light = s["name"] in smoke
-                    variants = [("desktop", "light")] if light else [
-                        (vp, theme) for vp in s.get("viewports", list(VIEWPORTS)) for theme in s.get("themes", list(THEMES))]
+                    variants = [(vp, theme) for vp in s.get("viewports", list(VIEWPORTS))
+                                for theme in s.get("themes", list(THEMES))][:1 if light else None]
                     b = s.get("budget", {})
                     slow = throttle and not light and (s.get("interact") or b.get("ready_ms_throttled"))
                     timed = not light and (b.get("ready_ms") or b.get("render_ms"))
