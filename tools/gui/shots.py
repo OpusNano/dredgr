@@ -39,7 +39,7 @@ shot, ARIA, axe, focus and the timing budgets): tools/gui/check.sh's targeted mo
 each viewport in one theme (light unless it has only dark), the page loads (ready), console,
 exception, csp, request-failed, status, external, openapi, and a shot with no baseline compared;
 no first-load, overflow, CLS, rows, ARIA, axe, focus, timing, whole-GUI size or contrast.
-Once per run: gui-size (every file of the GUI gzipped -9, summed) <= 150 KB (UQ-1); contrast: each
+Once per run: gui-size (every file of the GUI gzipped -9, summed) <= 190 KB (UQ-1, UQ-2); contrast: each
 `@contrast --fg on --bg <ratio>` line in a comment of a GUI stylesheet holds in light and dark.
 Flagged, not failed (the session looks): a pixel difference from the baseline screenshot, an ARIA
 snapshot differing from the baseline's. Shots, ARIA snapshots, diff images and report.json in
@@ -98,7 +98,7 @@ VIEWPORTS = {"desktop": {"viewport": {"width": 1440, "height": 900}},
              "mobile": {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True}}
 THEMES = ("light", "dark")
 FIRST_LOAD = 50 * 1024
-WHOLE_GUI = 150 * 1024
+WHOLE_GUI = 190 * 1024
 INP_MS = 100
 # The 4x CPU runs per screen, a budget held by their median: one run of the same page swings by a third
 # under the emulated throttle (64 to 152 ms for one click, U-11), so one run alone is no verdict.
