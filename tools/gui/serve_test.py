@@ -266,6 +266,45 @@ class ServeTest(unittest.TestCase):
         with self.assertRaises(http.client.IncompleteRead):
             self.req("/dredgr/v1/short")
 
+    def test_unix_socket_upstream(self):
+        """A warm scenario's dredgr (U-27): through a unix socket, tools/gui/bridge.py's namespace half in
+        front of it, relayed and streamed as over TCP; nothing behind the socket: closed, no answer."""
+        import asyncio
+        import bridge
+        sock = self.tmp / "up.sock"
+        loop = asyncio.new_event_loop()
+        server = loop.run_until_complete(bridge.serve_ns(str(sock), *self.upstream))
+        threading.Thread(target=loop.run_forever, daemon=True).start()
+        srv = start(serve.make_server(("127.0.0.1", 0), str(sock), "", self.root, quiet=True))
+        missing = start(serve.make_server(("127.0.0.1", 0), str(self.tmp / "none.sock"), "", self.root, quiet=True))
+        try:
+            r, data = self.req("/dredgr/v1/indexers?x=1", "POST", body=b'{"a":1}', srv=srv,
+                               headers={"X-Api-Key": "k", "Content-Type": "application/json"})
+            self.assertEqual(r.status, 200)
+            self.assertEqual(json.loads(data)["path"], "/dredgr/v1/indexers?x=1")
+            s = Upstream.seen[-1]
+            self.assertEqual((s["method"], s["body"]), ("POST", b'{"a":1}'))
+            self.assertEqual(s["headers"]["Host"], f"127.0.0.1:{srv.server_address[1]}")
+            Upstream.release.clear()
+            c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=10)
+            c.request("GET", "/dredgr/v1/stream", headers={"Accept": "text/event-stream"})
+            r = c.getresponse()
+            first = b""
+            while not first.endswith(b"\n\n"):
+                first += r.read1(65536)
+            self.assertEqual(first, b"event: indexer\ndata: {\"id\":1}\n\n")
+            Upstream.release.set()
+            self.assertEqual(r.read(), b"event: end\ndata: {}\n\n")
+            c.close()
+            with self.assertRaises((http.client.RemoteDisconnected, ConnectionError)):
+                self.req("/dredgr/v1/health", srv=missing)
+        finally:
+            for x in (srv, missing):
+                x.shutdown()
+                x.server_close()
+            server.close()
+            loop.call_soon_threadsafe(loop.stop)
+
     def test_url_base(self):
         self.assertEqual(self.req("/", srv=self.based)[0].status, 404)
         self.assertEqual(self.req("/drx/", srv=self.based)[0].status, 404)

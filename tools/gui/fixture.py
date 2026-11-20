@@ -257,19 +257,19 @@ def search(api, ids=None, query=None, agent=None):
 
 # ---- scenarios -------------------------------------------------------------------------------
 
-def fill_imported(api, mock):
+def fill_imported(api, mock, scenario="imported"):
     # The recording's Generic feeds sit at the mock's port on 127.0.14.x (compare_backup.rs): served
     # here as plain feeds, except syncmovies ("Failing feed"), unset there too.
     for name in ("synctv", "syncnzb", "syncall", "syncoff"):
         site(mock, name, latency_ms=80)
     report = api.ok("POST", f"{V1}/import", BACKUP.read_bytes(), ctype="application/zip")
-    (STATE / (PREFIX + "imported") / "import-report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n")
+    (STATE / (PREFIX + scenario) / "import-report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n")
     return {"indexers": len(api.ok("GET", f"{V1}/indexers")), "apps": len(api.ok("GET", f"{V1}/apps")),
             "notes": len(report.get("notes") or [])}
 
 
 def fill_apps(api, mock):
-    out = fill_imported(api, mock)
+    out = fill_imported(api, mock, "apps")  # the report in apps' own folder
     apps = {a["name"]: a for a in api.ok("GET", f"{V1}/apps")}
     # Sonarr pointed at the real one with its key: the save tests it first (refused if it fails).
     sonarr = apps["Sonarr"]

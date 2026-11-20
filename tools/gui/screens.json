@@ -32,6 +32,8 @@
   "tools/gui/fixture.py",
   "tools/gui/fixture.sh",
   "tools/gui/ns.sh",
+  "tools/gui/warm.py",
+  "tools/gui/bridge.py",
   "crates/dredgr-server/src/openapi.json"
  ],
  "areas": {

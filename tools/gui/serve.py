@@ -20,6 +20,10 @@ How it mirrors dredgr (crates/dredgr-server/src/api.rs, `handle`):
 - dredgr unreachable or failing mid-answer: the browser's connection is closed without an answer,
   which is what a browser sees when dredgr itself is down (the GUI must handle that, not a 502).
 
+dredgr may also be reached through a unix socket (`make_server`'s upstream a path, not a (host, port)):
+tools/gui/shots.py's warm scenarios (tools/gui/warm.py, U-27) run in namespaces of their own, each
+dredgr behind tools/gui/bridge.py's namespace half.
+
 Refuses to run outside a rig namespace (DREDGR_CONTAINED, set by rig/contain-check.sh); the tests
 (tools/gui/serve_test.py) build the server in-process with `make_server`.
 """
@@ -78,6 +82,24 @@ def hop_headers(headers):
     return HOP | named
 
 
+class UnixConnection(http.client.HTTPConnection):
+    """HTTP to dredgr through a unix socket (a warm scenario's bridge, U-27)."""
+
+    def __init__(self, path, timeout):
+        super().__init__("localhost", timeout=timeout)
+        self.unix_path = path
+
+    def connect(self):
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        s.settimeout(self.timeout)
+        try:
+            s.connect(self.unix_path)
+        except OSError:
+            s.close()
+            raise
+        self.sock = s
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_version = "dredgr-gui-dev"
@@ -85,7 +107,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     # Set by make_server.
     root: pathlib.Path
-    upstream: tuple
+    upstream: tuple  # (host, port), or a unix socket's path
     url_base: str
     quiet: bool
 
@@ -219,7 +241,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         headers = [(k, v) for k, v in self.headers.items() if k.lower() not in drop]
         if body is not None:
             headers.append(("Content-Length", str(len(body))))
-        up = http.client.HTTPConnection(*self.upstream, timeout=UPSTREAM_TIMEOUT)
+        if isinstance(self.upstream, (str, pathlib.Path)):
+            up = UnixConnection(str(self.upstream), UPSTREAM_TIMEOUT)
+        else:
+            up = http.client.HTTPConnection(*self.upstream, timeout=UPSTREAM_TIMEOUT)
         try:
             up.putrequest(self.command, self.path, skip_host=True, skip_accept_encoding=True)
             for k, v in headers:
@@ -299,7 +324,8 @@ class Server(http.server.ThreadingHTTPServer):
 
 
 def make_server(listen, upstream, url_base="", root=ROOT / "gui", quiet=False):
-    """The server, not yet serving: `listen` and `upstream` as (host, port)."""
+    """The server, not yet serving: `listen` as (host, port), `upstream` as (host, port) or a unix
+    socket's path."""
     url_base = "/" + url_base.strip("/") if url_base.strip("/") else ""
     handler = type("BoundHandler", (Handler,), {
         "root": pathlib.Path(root).resolve(), "upstream": upstream, "url_base": url_base, "quiet": quiet})

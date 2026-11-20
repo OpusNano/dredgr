@@ -10,6 +10,7 @@
 #   - the GUI's static rules (tools/gui/lint.py: no HTML from strings, no inline script or style,
 #     API calls documented, the two dark blocks in step) and their proof (tools/gui/lint_test.py);
 #   - the plan (tools/gui/target.py, U-26) and its own proof (tools/gui/target_test.py);
+#   - the warm scenarios' rules (tools/gui/warm_test.py, U-27);
 #   - the page checks' own proof (tools/gui/shots_test.py: each planted fault caught, in the `gui`
 #     namespace's Chromium), then the screens of tools/gui/screens.json through
 #     `tools/gui/shots.sh run` (console, requests, openapi.json paths, overflow, CLS, rows, axe-core,
@@ -127,6 +128,7 @@ started=$SECONDS
                 bg timeout 120 python3 -I tools/gui/bridge_test.py || bad "tools/gui/bridge_test.py"
                 python3 -I tools/gui/lint.py || bad "tools/gui/lint.py"
                 bg timeout 60 python3 -I tools/gui/lint_test.py || bad "tools/gui/lint_test.py"
+                bg timeout 60 python3 -I tools/gui/warm_test.py || bad "tools/gui/warm_test.py"
                 bg timeout 300 tools/gui/shots.sh test || bad "tools/gui/shots_test.py" ;;
             flows)
                 flows=$(jq -r 'if .flows == "all" then "all" else .flows | map("Flows." + .) | join(" ") end' "$plan")
@@ -139,8 +141,10 @@ started=$SECONDS
             screens-*)
                 only=$(jq -r ".parts[$i].only | join(\",\")" "$plan")
                 smoke=$(jq -r ".parts[$i].smoke | join(\",\")" "$plan")
+                # Every timing budget of the full matrix measured (--timed all): the plan's full screens
+                # are those the changes can affect; the scenarios come warm (U-27, tools/gui/warm.py).
                 bg timeout 1800 tools/gui/shots.sh run --keep --report "report-${part#screens-}.json" \
-                    --only "$only" ${smoke:+--smoke "$smoke"} ||
+                    --timed all --only "$only" ${smoke:+--smoke "$smoke"} ||
                     bad "tools/gui/shots.sh run: $part (.rig/gui/shots/current/report-${part#screens-}.json)" ;;
             *) bad "unknown part $part" ;;
         esac
