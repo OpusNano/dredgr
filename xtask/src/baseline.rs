@@ -2170,13 +2170,11 @@ pub fn train() {
     // and a native tracker (B6's PassThePopcorn), each on a start of its own, whose counts are
     // merged with the first's. Without them their code was laid out as cold: B6's engine stage
     // 133 us against 107 in a build without a profile for dredgr's crates.
-    // AvistaZ's family (D-316), its reader typed since D-315.
-    for (profile, id, kind) in [(B3, "B3", "torznab"), (B6, "B6", "ptp"), (B7, "B7", "avistaz")] {
+    // Not B7's AvistaZ searches (D-316): they took B7 p50 0.33 to 0.32 ms but HTML searches' (B2)
+    // engine stage +15 us (+3%) in two A/B runs.
+    for (profile, id, kind) in [(B3, "B3", "torznab"), (B6, "B6", "ptp")] {
         let mut cs = vec![Ctx::setup(System::Dredgr, profile, Some(&build), &chrono_free_date())];
         cs[0].run.load = None;
-        if kind == "avistaz" {
-            log_in_first(&mut cs);
-        }
         overhead(&mut cs, id, &format!("training: {kind} searches"), kind, 300);
         for r in &cs[0].run.rows {
             eprintln!("training {}: p50 {:.2} {}", r.id, r.p50, r.unit);
