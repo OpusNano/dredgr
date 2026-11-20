@@ -219,10 +219,15 @@ function form(el, signal, apps, tags, a, kind) {
   const later = [];
   el.querySelector(".add-form").addEventListener("pointerdown", e => {
     pressing = e.target.closest(".form-actions, .back-link") ? "leave" : "other";
-    addEventListener("pointerup", () => setTimeout(() => {
-      pressing = null;
-      for (const g of later.splice(0)) g();
-    }, 0), {once: true});
+    // A press to leave is over once released (a field left next is checked); another's checks wait
+    // until its click has landed.
+    addEventListener("pointerup", () => {
+      if (pressing === "leave") pressing = null;
+      setTimeout(() => {
+        pressing = null;
+        for (const g of later.splice(0)) g();
+      }, 0);
+    }, {once: true});
   });
   for (const [fld, why] of checks) {
     fld.control.addEventListener("blur", e => {
