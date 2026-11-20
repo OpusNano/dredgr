@@ -23,13 +23,17 @@
 # already passed, so tools/gui/loop.sh skips its own run (as tools/loop.sh, D-252).
 #
 #   tools/gui/check.sh [--full] [log-prefix]   # log in <prefix>.check (default .scratch/gui/check);
-#                                              # exit 0 passed, 1 failed
+#                                              # exit 0 passed, 1 failed, 3 partial: run it again
+#   GUI_CHECK_LIMIT=0 tools/gui/check.sh       # no time limit per call (the loop; default 480 s)
 #   tools/gui/check.sh --stamped               # exit 0 if a check passed on exactly this clean tree
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 [ "${1:-}" = "--stamped" ] && exec python3 -I tools/gui/target.py stamped
 full=
 [ "${1:-}" = "--full" ] && { full=--full; shift; }
+# Seconds after which no further part starts (0: no limit, the loop's run); a session's call stays
+# under the Bash tool's 10 min with the default.
+limit=${GUI_CHECK_LIMIT:-480}
 log=${1:-.scratch/gui/check}
 mkdir -p "$(dirname "$log")" .scratch/gui/tmp .rig/gui
 # One check at a time: two would bring fixtures up under each other in the one namespace. The lock
@@ -88,45 +92,78 @@ started=$SECONDS
     rm -f "$plan" # no plan read: a full run
     python3 -I tools/gui/target.py plan $full --out "$plan" || bad "tools/gui/target.py plan: $(jq -c .errors "$plan" 2>/dev/null)"
     mode=$(jq -r '.mode // "full"' "$plan" 2>/dev/null || echo full)
-    smoke=$(jq -r '.smoke // [] | join(",")' "$plan" 2>/dev/null)
-    flows=$(jq -r 'if .flows == "all" or .flows == null then "all" else .flows | map("Flows." + .) | join(" ") end' "$plan" 2>/dev/null || echo all)
     echo "check: $mode; full matrix: $(jq -r '.full | length' "$plan" 2>/dev/null) screens, smoke: $(jq -r '.smoke | length' "$plan" 2>/dev/null), flows: $(jq -r 'if .flows == "all" then "all" else (.flows | length) end' "$plan" 2>/dev/null); since $(jq -r '.base // "none" | .[0:10]' "$plan" 2>/dev/null)"
     jq -r '.reasons[] | "check:   " + .' "$plan" 2>/dev/null
     took "scripts and the plan"
 
-    # 5. Tests.
-    bg timeout 120 python3 -I tools/gui/serve_test.py || bad "tools/gui/serve_test.py"
-    bg timeout 120 python3 -I tools/gui/bridge_test.py || bad "tools/gui/bridge_test.py"
-    python3 -I tools/gui/lint.py || bad "tools/gui/lint.py"
-    bg timeout 60 python3 -I tools/gui/lint_test.py || bad "tools/gui/lint_test.py"
-    took "the dev server's, the relay's and the lint's tests"
-    bg timeout 300 tools/gui/shots.sh test || bad "tools/gui/shots_test.py"
-    took "shots_test"
-    if [ "$flows" = all ]; then
-        bg timeout 600 tools/gui/shots.sh flows || bad "tools/gui/flows_test.py"
-    elif [ -n "$flows" ]; then
-        # shellcheck disable=SC2086 # the names, one word each
-        bg timeout 600 tools/gui/shots.sh flows $flows || bad "tools/gui/flows_test.py ($flows)"
-    else
-        echo "check: no flow touched"
-    fi
-    took "flows"
+    # 5. The plan's parts (tests, flows, the screens by scenario), each recorded when it passes for
+    # this exact tree and plan; a call that has run past its time limit stops between parts (exit 3)
+    # and the next call goes on from there (U-26: a session's foreground call stays under 10 min).
+    state=$(python3 -I tools/gui/target.py state "$plan" 2>/dev/null)
+    progress=.rig/gui/check/progress
+    times=.rig/gui/check/times # each part's last time, the estimate whether one more fits
+    mkdir -p .rig/gui/check
+    [ -n "$state" ] && [ "$(head -n 1 "$progress" 2>/dev/null)" = "$state" ] || {
+        echo "${state:-none}" >"$progress"
+        rm -rf .rig/gui/shots/current
+    }
+    n=$(jq -r '.parts | length' "$plan" 2>/dev/null || echo 0)
+    [ "$n" -gt 0 ] || bad "the plan has no parts"
+    partial=
+    for ((i = 0; i < n && fail == 0; i++)); do
+        part=$(jq -r ".parts[$i].name" "$plan")
+        if grep -qxF -- "$part" <(tail -n +2 "$progress"); then
+            echo "check: $part passed on this tree already"
+            continue
+        fi
+        est=$(awk -v p="$part" '$1 == p { print $2 }' "$times" 2>/dev/null | tail -n 1)
+        if [ "$limit" -gt 0 ] && [ $((SECONDS - started)) -gt 60 ] && [ $((SECONDS - started + ${est:-300})) -gt "$limit" ]; then
+            partial=$part
+            break
+        fi
+        case $part in
+            tests)
+                bg timeout 120 python3 -I tools/gui/serve_test.py || bad "tools/gui/serve_test.py"
+                bg timeout 120 python3 -I tools/gui/bridge_test.py || bad "tools/gui/bridge_test.py"
+                python3 -I tools/gui/lint.py || bad "tools/gui/lint.py"
+                bg timeout 60 python3 -I tools/gui/lint_test.py || bad "tools/gui/lint_test.py"
+                bg timeout 300 tools/gui/shots.sh test || bad "tools/gui/shots_test.py" ;;
+            flows)
+                flows=$(jq -r 'if .flows == "all" then "all" else .flows | map("Flows." + .) | join(" ") end' "$plan")
+                if [ "$flows" = all ]; then
+                    bg timeout 900 tools/gui/shots.sh flows || bad "tools/gui/flows_test.py"
+                else
+                    # shellcheck disable=SC2086 # the names, one word each
+                    bg timeout 900 tools/gui/shots.sh flows $flows || bad "tools/gui/flows_test.py ($flows)"
+                fi ;;
+            screens-*)
+                only=$(jq -r ".parts[$i].only | join(\",\")" "$plan")
+                smoke=$(jq -r ".parts[$i].smoke | join(\",\")" "$plan")
+                bg timeout 1800 tools/gui/shots.sh run --keep --report "report-${part#screens-}.json" \
+                    --only "$only" ${smoke:+--smoke "$smoke"} ||
+                    bad "tools/gui/shots.sh run: $part (.rig/gui/shots/current/report-${part#screens-}.json)" ;;
+            *) bad "unknown part $part" ;;
+        esac
+        [ "$fail" -eq 0 ] && echo "$part" >>"$progress"
+        { tail -n 100 "$times" 2>/dev/null; echo "$part $((SECONDS - t0))"; } >"$times.new" && mv "$times.new" "$times"
+        took "$part"
+    done
 
-    # 6. The GUI's screens: the plan's full ones fully, the rest by the smoke pass.
-    bg timeout 1800 tools/gui/shots.sh run ${smoke:+--smoke "$smoke"} ||
-        bad "tools/gui/shots.sh run (.rig/gui/shots/current/report.json)"
-    took "screens"
-
-    if [ "$fail" -eq 0 ]; then
-        echo "check: passed ($mode) in $((SECONDS - started)) s"
-        python3 -I tools/gui/target.py record "${key:-}" "$mode" || true
-    else
+    if [ "$fail" -ne 0 ]; then
         echo "check: FAILED ($mode) in $((SECONDS - started)) s"
+    elif [ -n "$partial" ]; then
+        echo "check: partial ($mode): $(($(wc -l <"$progress") - 1)) of $n parts passed on this tree, $((SECONDS - started)) s; run tools/gui/check.sh again to go on (from $partial)"
+    else
+        echo "check: passed ($mode) in $((SECONDS - started)) s"
+        rm -f "$progress"
+        python3 -I tools/gui/target.py record "${key:-}" "$mode" || true
     fi
 } >"$log.check" 2>&1
-if [ "$fail" -eq 0 ]; then
-    grep '^check: passed' "$log.check"
-else
+if [ "$fail" -ne 0 ]; then
     grep '^check: ' "$log.check" | head -n 30
     exit 1
+elif grep -q '^check: partial' "$log.check"; then
+    grep '^check: partial' "$log.check"
+    exit 3
 fi
+grep '^check: passed' "$log.check"

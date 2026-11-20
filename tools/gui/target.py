@@ -5,6 +5,7 @@ step", U-26). Host-side, stdlib only, no browser.
     python3 -I tools/gui/target.py key                       # this tree's key, empty when not clean
     python3 -I tools/gui/target.py stamped                   # exit 0: check.sh passed on this tree
     python3 -I tools/gui/target.py record KEY MODE           # check.sh passed with KEY (MODE: targeted|full)
+    python3 -I tools/gui/target.py state PLAN                # a hash of the tree as it is (committed or not) and the plan
 
 The plan. Targeted (the default): the screens touched since the last passing check get the full
 matrix (each viewport and theme, axe, focus, shots, budgets) and the flows of their areas; every
@@ -24,6 +25,8 @@ between the last passing check's commit and the working tree (committed or not, 
   changed (helpers, setUp): every flow;
 - anything else (docs, the other tools, main's files but openapi.json): nothing. Their own tests
   run on every check.
+The plan's parts (`parts`): tests (scripts, unit tests, shots_test), flows (when any), then the
+screens one part per scenario: check.sh resumes a cut check by them (U-26).
 No passing check recorded (or its commit gone): full. A screen or flow in no area: always fully
 checked. An area pattern matching nothing is an error (the plan fails).
 
@@ -121,6 +124,20 @@ def test_methods(src):
     return tests, ast.dump(tree)
 
 
+def parts(reg, out):
+    """The plan's parts in check.sh's order: tests, flows (when any), the screens by scenario."""
+    ps = [{"name": "tests"}]
+    if out["flows"]:
+        ps.append({"name": "flows", "flows": out["flows"]})
+    smoke = set(out["smoke"])
+    by = {}
+    for s in reg["screens"]:
+        by.setdefault(s.get("scenario", ""), []).append(s["name"])
+    for sc, names in by.items():
+        ps.append({"name": f"screens-{sc}", "only": names, "smoke": [n for n in names if n in smoke]})
+    return ps
+
+
 def plan(reg, changed, *, base_reg=None, flows_src="", base_flows_src=None, gui_files=None, full=False,
          why_full=""):
     """The check's plan. `reg`: screens.json now; `changed`: repo paths changed since the base;
@@ -206,12 +223,15 @@ def plan(reg, changed, *, base_reg=None, flows_src="", base_flows_src=None, gui_
     if loose and not every:
         reasons.append(f"in no area (always full): {', '.join(loose)}")
     if every:
-        return {"mode": "full", "reasons": reasons, "full": screens, "smoke": [], "flows": "all", "errors": errors}
-    hit_screens |= set(loose)
-    hit_flows |= {t for t in tests if t not in mapped_flows}
-    return {"mode": "targeted", "reasons": reasons,
-            "full": [s for s in screens if s in hit_screens], "smoke": [s for s in screens if s not in hit_screens],
-            "flows": "all" if all_flows else sorted(t for t in tests if t in hit_flows), "errors": errors}
+        out = {"mode": "full", "reasons": reasons, "full": screens, "smoke": [], "flows": "all", "errors": errors}
+    else:
+        hit_screens |= set(loose)
+        hit_flows |= {t for t in tests if t not in mapped_flows}
+        out = {"mode": "targeted", "reasons": reasons,
+               "full": [s for s in screens if s in hit_screens], "smoke": [s for s in screens if s not in hit_screens],
+               "flows": "all" if all_flows else sorted(t for t in tests if t in hit_flows), "errors": errors}
+    out["parts"] = parts(reg, out)
+    return out
 
 
 # ---- the repository and the stamp ----------------------------------------------------------------
@@ -271,6 +291,21 @@ def key():
     return h.hexdigest()
 
 
+def state(plan_file):
+    """A hash of the working tree as it is (HEAD's tree, the diff to it, untracked files) and the
+    plan: the parts check.sh recorded as passed count only while it is the same."""
+    h = hashlib.sha256()
+    h.update(git("rev-parse", "HEAD^{tree}").stdout.encode())
+    h.update(subprocess.run(["git", "diff", "HEAD", "--binary"], cwd=ROOT, capture_output=True).stdout)
+    for f in sorted(git("ls-files", "--others", "--exclude-standard").stdout.split()):
+        h.update(f.encode() + b"\0" + (ROOT / f).read_bytes() + b"\0")
+    p = json.loads(pathlib.Path(plan_file).read_text())
+    p.pop("base", None)
+    h.update(json.dumps(p, sort_keys=True).encode())
+    h.update(key().encode())  # the toolchains (empty when the tree is not clean: then the diff above)
+    return h.hexdigest()
+
+
 def stamped():
     s = STATE / "stamp"
     if not s.is_file():
@@ -310,6 +345,8 @@ def main():
     p.add_argument("--full", action="store_true")
     p.add_argument("--out")
     sub.add_parser("key")
+    st = sub.add_parser("state")
+    st.add_argument("plan")
     sub.add_parser("stamped")
     r = sub.add_parser("record")
     r.add_argument("key")
@@ -325,6 +362,9 @@ def main():
         return 1 if out["errors"] else 0
     if a.cmd == "key":
         print(key())
+        return 0
+    if a.cmd == "state":
+        print(state(a.plan))
         return 0
     if a.cmd == "stamped":
         return 0 if stamped() else 1

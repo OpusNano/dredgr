@@ -1,6 +1,6 @@
 """The GUI's screenshots and page checks (docs/GUI.md, "Verification each step", G0e, U-6).
 
-    tools/gui/shots.sh run [--only a,b] [--smoke c,d] [--workers N] [--reuse] [--no-throttle]   # builds, namespace
+    tools/gui/shots.sh run [--only a,b] [--smoke c,d] [--workers N] [--keep] [--report R] [--reuse] [--no-throttle]
     RIG_NS=gui rig/in.sh ~/tools/pw/bin/python -I tools/gui/shots.py run [...]
     python3 -I tools/gui/shots.py accept [--only a,b]               # current shots become the baseline
 
@@ -752,7 +752,7 @@ def quiet(screen):
 
 
 def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle=True, openapi=None, smoke=(),
-        workers=WORKERS):
+        workers=WORKERS, keep=False, report_name="report.json"):
     """Checks every screen of `reg` (or those in `only`), those in `smoke` by the smoke pass (its first
     viewport and theme, the page checks: no shot, ARIA, axe, focus or timing); returns the report. Up to `workers`
     pages at once (quiet screens, `quiet`); a screen with steps that change data runs its pages one
@@ -766,8 +766,9 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
     if smoke - {s["name"] for s in screens}:
         sys.exit(f"shots: unknown smoke screens {sorted(smoke - {s['name'] for s in screens})}")
     cur = out / "current"
-    shutil.rmtree(cur, ignore_errors=True)
-    cur.mkdir(parents=True)
+    if not keep:  # `keep`: a part of a check (check.sh), the earlier parts' shots stay
+        shutil.rmtree(cur, ignore_errors=True)
+    cur.mkdir(parents=True, exist_ok=True)
     (out / "baseline").mkdir(parents=True, exist_ok=True)
     openapi = openapi or OpenApi()
     report = {"failures": [], "pages": [], "metrics": {"workers": workers, "smoke": len(smoke),
@@ -853,7 +854,7 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
             pool.close()
         srv.shutdown()
         srv.server_close()
-    (cur / "report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n")
+    (cur / report_name).write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n")
     return report
 
 
@@ -898,6 +899,8 @@ def main():
     r.add_argument("--no-throttle", action="store_true", help="skip the 4x CPU runs")
     r.add_argument("--smoke", help="screen names checked by the smoke pass only, comma separated")
     r.add_argument("--workers", type=int, default=WORKERS, help=f"pages at once (default {WORKERS})")
+    r.add_argument("--keep", action="store_true", help="keep current/ (a part of check.sh's run)")
+    r.add_argument("--report", default="report.json", help="the report's name in current/")
     a = sub.add_parser("accept")
     a.add_argument("--only")
     a.add_argument("--out", default=str(OUT))
@@ -915,7 +918,8 @@ def main():
     t = time.monotonic()
     smoke = set(args.smoke.split(",")) if args.smoke else set()
     report = run(load_screens(args.screens), pathlib.Path(args.root), pathlib.Path(args.out), DREDGR, only,
-                 reuse=args.reuse, throttle=not args.no_throttle, smoke=smoke, workers=max(1, args.workers))
+                 reuse=args.reuse, throttle=not args.no_throttle, smoke=smoke, workers=max(1, args.workers),
+                 keep=args.keep, report_name=pathlib.PurePath(args.report).name)
     for c, d in report["failures"]:
         print(f"FAIL {c}: {d}")
     pages = report["pages"]

@@ -146,6 +146,20 @@ class Plan(unittest.TestCase):
         # Moved or re-indented only: no test changed.
         self.assertEqual(plan(["tools/gui/flows_test.py"], flows_src="\n\n" + FLOWS)["flows"], ["test_loose"])
 
+    def test_parts_tests_flows_then_screens_by_scenario(self):
+        reg = registry()
+        for s, sc in zip(reg["screens"], ("empty", "imported", "imported", "apps", "apps", "imported")):
+            s["scenario"] = sc
+        p = plan(["gui/toast.js"], reg=reg)
+        self.assertEqual(p["parts"], [
+            {"name": "tests"}, {"name": "flows", "flows": ["test_ix_form", "test_ix_list", "test_loose"]},
+            {"name": "screens-empty", "only": ["gate"], "smoke": ["gate"]},
+            {"name": "screens-imported", "only": ["ix", "ix-detail", "loose"], "smoke": []},
+            {"name": "screens-apps", "only": ["apps", "apps-add"], "smoke": ["apps", "apps-add"]}])
+        reg["areas"]["shell"]["flows"] = ["test_*"]  # every flow in an area, none touched: no flows part
+        self.assertEqual([x["name"] for x in plan([], reg=reg)["parts"]],
+                         ["tests", "screens-empty", "screens-imported", "screens-apps"])
+
     def test_patterns_that_match_nothing_are_errors(self):
         reg = registry()
         reg["areas"]["ix"]["screens"].append("ixx")
@@ -234,6 +248,28 @@ class Stamp(unittest.TestCase):
         os.utime(v / "axe.js", (st.st_mtime + 5, st.st_mtime + 5))
         self.assertFalse(target.stamped())
 
+    def test_a_resumed_check_needs_the_same_tree_and_plan(self):
+        pf = SCRATCH / ".rig/plan.json"
+        pf.parent.mkdir(parents=True, exist_ok=True)
+        pf.write_text(json.dumps({"mode": "targeted", "full": ["a"], "base": "x"}))
+        s1 = target.state(pf)
+        self.assertEqual(target.state(pf), s1)
+        pf.write_text(json.dumps({"mode": "targeted", "full": ["a"], "base": "y"}))
+        self.assertEqual(target.state(pf), s1)  # the base alone: the same plan
+        (SCRATCH / "a.txt").write_text("changed")
+        s2 = target.state(pf)
+        self.assertNotEqual(s2, s1)
+        self.assertEqual(target.state(pf), s2)  # an unclean tree resumes while it stays as it is
+        (SCRATCH / "a.txt").write_text("changed again")
+        self.assertNotEqual(target.state(pf), s2)
+        (SCRATCH / "a.txt").write_text("one")
+        (SCRATCH / "u.txt").write_text("x")
+        self.assertNotEqual(target.state(pf), s1)
+        (SCRATCH / "u.txt").unlink()
+        self.assertEqual(target.state(pf), s1)
+        pf.write_text(json.dumps({"mode": "full", "full": ["a"]}))
+        self.assertNotEqual(target.state(pf), s1)
+
     def test_the_base_of_the_next_plan(self):
         target.record(target.key(), "targeted")
         base = target.last_pass()
@@ -250,6 +286,8 @@ class Shell(unittest.TestCase):
         self.assertIn("target.py stamped", check)
         self.assertIn("target.py record", check)
         self.assertIn("tools/gui/check.sh --stamped", loop)
+        self.assertIn("GUI_CHECK_LIMIT=0 tools/gui/check.sh", loop)  # the loop's run is never partial
+        self.assertIn("target.py state", check)
         r = subprocess.run(["bash", "-n", str(ROOT / "tools/gui/check.sh")], capture_output=True)
         self.assertEqual(r.returncode, 0, r.stderr)
 
