@@ -65,6 +65,9 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("animebytes", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED animebytes-out-of-range: dredgr writes a negative count as 0"),
     ("animebytes", "leechers-sum", "leechers-sum", &["attr:peers"], "EXPLAINED animebytes-out-of-range: dredgr writes the sum above 2^31"),
     ("animebytes", "size-big", "size-big", &["attr:minimumseedtime"], "EXPLAINED animebytes-out-of-range: dredgr writes the seed time unwrapped"),
+    ("nebulance", "seed-neg", "seed-neg", &["attr:seeders"], "EXPLAINED nebulance-out-of-range: dredgr writes a negative count as 0"),
+    ("nebulance", "snatch-neg", "snatch-neg", &["attr:grabs"], "EXPLAINED nebulance-out-of-range: dredgr writes a negative count as 0"),
+    ("nebulance", "leech-sum", "leech-sum", &["attr:peers"], "EXPLAINED nebulance-out-of-range: dredgr writes the sum above 2^31"),
     ("torrentrss", "dates", "rss", &["pubDate"], "EXPLAINED torrentrss-dates: dredgr reads EST as -0500, Prowlarr as UTC"),
     ("torrentrss", "no-guid", "rss", &["guid"], "EXPLAINED torrentrss-stable-guid: dredgr's guid is the item's file link, Prowlarr's a new random one each fetch"),
     ("torrentrss", "seeders-desc", "rss", &["attr:seeders", "attr:peers"], "EXPLAINED torrentrss-counts: dredgr reads `Label: N` before `N label`"),
@@ -141,6 +144,16 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("iptorrents", "files-big", "files-big", 2, false),
     ("iptorrents", "seeders-big", "seeders-big", 2, false),
     ("iptorrents", "sub-none", "sub-none", 2, false),
+    ("nebulance", "cat-missing", "cat-missing", 2, false),
+    ("nebulance", "cat-null", "cat-null", 2, false),
+    ("nebulance", "download-relative", "download-relative", 2, false),
+    ("nebulance", "files-null", "files-null", 2, false),
+    ("nebulance", "imdb-wide", "imdb-wide", 2, false),
+    ("nebulance", "rls-missing", "rls-missing", 2, false),
+    ("nebulance", "rls-null", "rls-null", 2, false),
+    ("nebulance", "utc-missing", "utc-missing", 2, false),
+    ("nebulance", "utc-null", "utc-null", 2, false),
+    ("nebulance", "utc-text", "utc-text", 2, false),
     ("ptp", "group-null", "group-null", 2, false),
     ("ptp", "imdb-tt", "imdb-tt", 2, false),
     ("ptp", "seeders-null", "seeders-null", 3, false),
@@ -561,9 +574,10 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                 let answer: Value = serde_json::from_slice(&answer).unwrap_or(Value::Null);
                 let theirs = s["status"].as_u64().expect("status");
                 let errors = s["errors"].as_array().cloned().unwrap_or_default();
-                // A forced add Prowlarr refused for what its test found (no field named), saved
-                // by dredgr untested (EXPLAINED `native-force-save`).
-                let forced_saved = force && theirs == 400 && status == 201 && errors.iter().all(|e| e["propertyName"].as_str().is_none_or(str::is_empty));
+                // A forced add Prowlarr tested first, refused for what its test found (no field
+                // named) or saved, saved by dredgr untested (EXPLAINED `native-force-save`;
+                // Nebulance's `add-none-force`: no setting required, Prowlarr's test asked).
+                let forced_saved = force && status == 201 && (theirs == 201 || theirs == 400 && errors.iter().all(|e| e["propertyName"].as_str().is_none_or(str::is_empty)));
                 if let Some((_, _, want_theirs, want_ours, why)) = DIFFERENT_ADDS.iter().find(|(tr, g, ..)| (*tr == "*" || *tr == t.name) && *g == table.name) {
                     declared_add = true;
                     if (theirs, status) != (*want_theirs, *want_ours) {
@@ -870,7 +884,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         let login_path = match t.name {
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
             // No login: a path no request has.
-            "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" => "-",
+            "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" => "-",
             other => panic!("{other}: its login path"),
         };
         let table = phase.groups(t);

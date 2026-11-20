@@ -135,7 +135,7 @@ curl -H "X-Api-Key: $KEY" -H 'Content-Type: application/json' $API/indexers -d '
 
 - `kind` is `definition` (a definition file), `native` (a tracker dredgr runs from its own code:
   AvistaZ and its family, PassThePopcorn, BroadcasTheNet, HDBits, BeyondHD, FileList,
-  IPTorrents, TorrentDay, AnimeBytes), `torznab` or `newznab` (a site or tool that answers the
+  IPTorrents, TorrentDay, AnimeBytes, Nebulance), `torznab` or `newznab` (a site or tool that answers the
   Torznab or Newznab API itself; give `baseUrl` and `generic`: `{"apiPath": "/api", "apiKey":
   "..."}`; `GET $API/presets` lists the Usenet sites known by name).
 - `baseUrl` picks a mirror; left out, the definition's first address.

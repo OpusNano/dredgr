@@ -36,6 +36,7 @@ pub mod hdbits;
 pub mod iptorrents;
 mod lenient;
 mod md5;
+pub mod nebulance;
 pub mod ptp;
 mod shape;
 mod strict;
@@ -118,8 +119,8 @@ pub struct Spec {
     pub lengths: &'static [(&'static str, &'static [usize])],
 }
 
-/// Every native tracker, in the v1 batch's order (D-158 (4)).
-pub const TRACKERS: &[&Spec] = &[&avistaz::AVISTAZ.spec, &avistaz::CINEMAZ.spec, &avistaz::PRIVATEHD.spec, &avistaz::EXOTICAZ.spec, &avistaz::ANIMEZ.spec, &ptp::SPEC, &btn::SPEC, &hdbits::SPEC, &beyondhd::SPEC, &filelist::SPEC, &iptorrents::SPEC, &torrentday::SPEC, &animebytes::SPEC, &torrentrss::SPEC];
+/// Every native tracker, in the v1 batch's order (D-158 (4)), then the second batch's (D-331).
+pub const TRACKERS: &[&Spec] = &[&avistaz::AVISTAZ.spec, &avistaz::CINEMAZ.spec, &avistaz::PRIVATEHD.spec, &avistaz::EXOTICAZ.spec, &avistaz::ANIMEZ.spec, &ptp::SPEC, &btn::SPEC, &hdbits::SPEC, &beyondhd::SPEC, &filelist::SPEC, &iptorrents::SPEC, &torrentday::SPEC, &animebytes::SPEC, &torrentrss::SPEC, &nebulance::SPEC];
 
 /// The tracker of that id.
 pub fn spec(id: &str) -> Option<&'static Spec> {
@@ -162,6 +163,8 @@ pub enum Native {
     AnimeBytes(animebytes::AnimeBytes),
     /// A Torrent RSS Feed.
     TorrentRss(torrentrss::TorrentRss),
+    /// Nebulance.
+    Nebulance(nebulance::Nebulance),
 }
 
 impl Native {
@@ -250,6 +253,9 @@ impl Native {
         if spec.id == animebytes::SPEC.id {
             return Ok(Native::AnimeBytes(animebytes::AnimeBytes::new(base, get)));
         }
+        if spec.id == nebulance::SPEC.id {
+            return Ok(Native::Nebulance(nebulance::Nebulance::new(base, get)));
+        }
         match avistaz::MEMBERS.iter().find(|m| m.spec.id == spec.id) {
             Some(member) => Ok(Native::AvistaZ(avistaz::AvistaZ::new(member, base, get))),
             None => unreachable!("every tracker of TRACKERS is built here"),
@@ -268,6 +274,7 @@ impl Native {
             Native::TorrentDay(_) => &torrentday::SPEC,
             Native::AnimeBytes(_) => &animebytes::SPEC,
             Native::TorrentRss(_) => &torrentrss::SPEC,
+            Native::Nebulance(_) => &nebulance::SPEC,
         }
     }
 
@@ -284,6 +291,7 @@ impl Native {
             Native::TorrentDay(t) => &t.caps,
             Native::AnimeBytes(t) => &t.caps,
             Native::TorrentRss(t) => &t.caps,
+            Native::Nebulance(t) => &t.caps,
         }
     }
 
@@ -301,6 +309,7 @@ impl Native {
             Native::TorrentDay(_) => torrentday::SPACING,
             Native::AnimeBytes(_) => animebytes::SPACING,
             Native::TorrentRss(_) => torrentrss::SPACING,
+            Native::Nebulance(_) => nebulance::SPACING,
         }
     }
 
@@ -317,6 +326,7 @@ impl Native {
             Native::TorrentDay(t) => &t.base,
             Native::AnimeBytes(t) => &t.base,
             Native::TorrentRss(t) => &t.base,
+            Native::Nebulance(t) => &t.base,
         }
     }
 
@@ -333,6 +343,7 @@ impl Native {
             Native::TorrentDay(t) => t.secrets(),
             Native::AnimeBytes(t) => t.secrets(),
             Native::TorrentRss(t) => t.secrets(),
+            Native::Nebulance(t) => t.secrets(),
         }
     }
 
@@ -349,6 +360,7 @@ impl Native {
             Native::TorrentDay(t) => NativeRun(Inner::TorrentDay(t.search(query), session)),
             Native::AnimeBytes(t) => NativeRun(Inner::AnimeBytes(t.search(query, clock), session)),
             Native::TorrentRss(t) => NativeRun(Inner::TorrentRss(t.search(query, clock), session)),
+            Native::Nebulance(t) => NativeRun(Inner::Nebulance(t.search(query), session)),
         }
     }
 
@@ -378,6 +390,9 @@ impl Native {
             // Files at the feed's links; with the cookie where it is set and the file is on the
             // feed's own host (observed `cookie`: Prowlarr sends it with the file; D-299).
             Native::TorrentRss(t) => t.grab(link).map(|run| NativeRun(Inner::TorrentRssGrab(run, session))),
+            // Files at the torrent's `download` link, the key in it (observed `rows`, `key-spaces`:
+            // no header, no cookie).
+            Native::Nebulance(_) => None,
         }
     }
 }
@@ -411,6 +426,8 @@ pub(crate) enum Inner<'a> {
     TorrentRss(torrentrss::SearchRun<'a>, &'a mut Session),
     /// A Torrent RSS Feed's file fetched with the user's cookie.
     TorrentRssGrab(iptorrents::GrabRun<'a>, &'a mut Session),
+    /// A Nebulance search (no login: the API key in the address).
+    Nebulance(nebulance::SearchRun<'a>, &'a mut Session),
 }
 
 impl NativeRun<'_> {
@@ -437,6 +454,7 @@ impl NativeRun<'_> {
             Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) => "TorrentDay",
             Inner::AnimeBytes(..) => "AnimeBytes",
             Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) => "Torrent RSS Feed",
+            Inner::Nebulance(..) => "Nebulance",
         }
     }
 }
@@ -474,6 +492,7 @@ macro_rules! each {
             Inner::AnimeBytes($r, _) => $call,
             Inner::TorrentRss($r, _) => $call,
             Inner::TorrentRssGrab($r, _) => $call,
+            Inner::Nebulance($r, _) => $call,
         }
     };
 }
@@ -489,28 +508,28 @@ impl Run for NativeRun<'_> {
         match &self.0 {
             Inner::AvistaZ(r) => r.login_due(),
             Inner::AvistaZGrab(r) => r.login_due(),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) => false,
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) => false,
         }
     }
     fn logging_in(&self) -> bool {
         match &self.0 {
             Inner::AvistaZ(r) => r.logging_in(),
             Inner::AvistaZGrab(r) => r.logging_in(),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) => false,
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) => false,
         }
     }
     fn adopt_session(&mut self, session: Session) {
         match &mut self.0 {
             Inner::AvistaZ(r) => r.adopt_session(session),
             Inner::AvistaZGrab(r) => r.adopt_session(session),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) => panic!("{}: no login to adopt", self.name()),
         }
     }
     fn session(&self) -> &Session {
         match &self.0 {
             Inner::AvistaZ(r) => r.session(),
             Inner::AvistaZGrab(r) => r.session(),
-            Inner::Ptp(_, s) | Inner::PtpGrab(_, s) | Inner::Btn(_, s) | Inner::HdBits(_, s) | Inner::BeyondHd(_, s) | Inner::FileList(_, s) | Inner::IpTorrents(_, s) | Inner::IpTorrentsGrab(_, s) | Inner::TorrentDay(_, s) | Inner::TorrentDayGrab(_, s) | Inner::AnimeBytes(_, s) | Inner::TorrentRss(_, s) | Inner::TorrentRssGrab(_, s) => s,
+            Inner::Ptp(_, s) | Inner::PtpGrab(_, s) | Inner::Btn(_, s) | Inner::HdBits(_, s) | Inner::BeyondHd(_, s) | Inner::FileList(_, s) | Inner::IpTorrents(_, s) | Inner::IpTorrentsGrab(_, s) | Inner::TorrentDay(_, s) | Inner::TorrentDayGrab(_, s) | Inner::AnimeBytes(_, s) | Inner::TorrentRss(_, s) | Inner::TorrentRssGrab(_, s) | Inner::Nebulance(_, s) => s,
         }
     }
     fn failed(&self) -> bool {
