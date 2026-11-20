@@ -189,6 +189,12 @@ export async function render({el, params, query, signal}) {
   anchor = null;
   mount();
   document.addEventListener("dredgr:captcha", learnt, {signal});
+  // Saved for a captcha (indexer-form.js): one waits, its image on the way (captcha.js's USED).
+  const cap = history.state?.captcha;
+  if (cap != null) {
+    captchas.set(cap, has("POST /indexers/{id}/captcha/answer") && {used: true});
+    history.replaceState({...history.state, captcha: null}, "");
+  }
   const [indexers, tags, profiles] = await pending(el, load(signal), () => skeleton());
   data = prepare(indexers, tags, profiles, data);
   build(el, signal);
@@ -576,8 +582,7 @@ function statusCell(r) {
   const doing = testing.has(r.ix.id) ? "test" : busy.get(r.ix.id);
   if (BUSY[doing]) return h("span", {class: "status busy"}, h("span", {class: "spinner", "aria-hidden": "true"}), h("span", null, BUSY[doing]));
   const st = r.ix.status;
-  // A captcha waiting: its word in the row too (what captcha.js learnt, else askCaptcha's test).
-  const cap = captchas.get(r.ix.id) ?? (r.ix.kind === "definition" && r.status === "failing" && /captcha/i.test(st.lastFailureReason));
+  const cap = captchaWaits(r);
   const s = cap ? {...CAPTCHA, label: "Captcha"} : STATUS[r.status];
   const more = (iso, text) => h("time", {class: "muted status-more", datetime: iso, title: abs(iso)}, ` · ${text}`);
   return h("span", {class: `status ${s.cls}`}, icon(s.icon), h("span", null, s.label),
@@ -880,12 +885,15 @@ function statusBox(r, result) {
   const ix = r.ix;
   const st = ix.status;
   // A captcha waiting is what the user acts on: its word over dredgr's status (OK until a login fails).
-  const s = captchas.get(ix.id) ? CAPTCHA : STATUS[r.status];
+  // Until captcha.js has asked, dredgr's reason decides (as the row's), so the box has its final
+  // shape from the first paint: the prompt arriving later moved what is below (CLS, U-52).
+  const cap = captchaWaits(r);
+  const s = cap ? CAPTCHA : STATUS[r.status];
   const failingNow = r.status === "backoff" || r.status === "failing";
   const reason = st.lastFailureReason || "No reason given.";
   const head = s === CAPTCHA ? "" : r.status === "backoff" ? `${span(Date.parse(st.disabledUntil) - Date.now())} left`
     : r.status === "failing" ? `for ${span(Date.now() - Date.parse(st.failingSince))}` : "";
-  const why = captchas.get(ix.id) ? h("div", {class: "reason captcha-prompt"},
+  const why = cap ? h("div", {class: "reason captcha-prompt"},
       h("button", {type: "button", class: "btn primary", id: "ix-captcha", onclick: () => answer(ix.id)}, "Answer the captcha"),
       h("span", {class: "muted"}, "Needed before dredgr can log in."))
     : failingNow ? h("p", {class: "reason", dir: "auto", title: reason}, reason)
@@ -996,6 +1004,13 @@ function askCaptcha(ix) {
   asked.set(ix.id, st.failingSince);
   requestAnimationFrame(() => setTimeout(() => captcha().then(m => m.ask(ix.id)))); // after the data's paint
 }
+
+// A captcha waiting, in the row and the detail alike: what captcha.js learnt (null: none waits),
+// until it has asked what dredgr's reason says (askCaptcha's test), so neither changes shape when
+// the answer comes (U-52: the detail's prompt moved what is below it).
+const captchaWaits = r => captchas.has(r.ix.id) ? captchas.get(r.ix.id)
+  : r.ix.kind === "definition" && r.status === "failing" && /captcha/i.test(r.ix.status.lastFailureReason)
+    && has("POST /indexers/{id}/captcha/answer");
 
 // What captcha.js learnt ("dredgr:captcha"): a captcha waiting is offered only when it can be answered.
 function learnt({detail: {id, waiting, test}}) {
@@ -1273,7 +1288,7 @@ export function commands() {
     const p = ui.panel;
     const free = ix.source !== "file" && !busy.has(ix.id);
     const on = (label, more) => ({label, target: ix.name, keywords: "indexer", ...more});
-    if (captchas.get(ix.id)) out.push(on("Answer the captcha of", {after: "…", keywords: "login image", run: () => answer(ix.id)}));
+    if (captchaWaits(r)) out.push(on("Answer the captcha of", {after: "…", keywords: "login image", run: () => answer(ix.id)}));
     if (has("POST /indexers/{id}/test") && !testing.has(ix.id)) out.push(on("Test", {run: () => runTest(ix.id)}));
     if (has("PUT /indexers/{id}")) {
       out.push(on(ix.source === "file" ? "Show the settings of" : "Edit", {keywords: "change settings",

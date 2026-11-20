@@ -47,15 +47,19 @@ const load = signal => Promise.all([api("webhooks", {signal}), has("GET /tags") 
 const prepare = (hooks, tags, failing) => ({hooks: hooks.toSorted((a, b) => a.id - b.id), byId: new Map(hooks.map(w => [w.id, w])),
   labels: new Map(tags.map(t => [t.id, t.label])), failing, at: Date.now()});
 
+// The health checks, read with the list (U-52: read after its first paint, a failing one's status
+// changed shape under nobody's press); a failure is the indicator's to say.
+const readIssues = signal => has("GET /health/checks") ? readHealth(signal).catch(() => null) : Promise.resolve(null);
+function failing(issues) {
+  if (issues) data.failing = new Map(issues.filter(i => i.check === "webhooksFailing")
+    .flatMap(i => (i.webhooks || []).map(id => [id, why(i.message, data.byId.get(id)?.name)])));
+}
+
 async function health(signal) {
-  if (!has("GET /health/checks")) return;
-  try {
-    const issues = await readHealth(signal);
-    if (!data) return;
-    data.failing = new Map(issues.filter(i => i.check === "webhooksFailing")
-      .flatMap(i => (i.webhooks || []).map(id => [id, why(i.message, data.byId.get(id)?.name)])));
-    if (ui) draw();
-  } catch (e) { /* the indicator says it */ }
+  const issues = await readIssues(signal);
+  if (!data) return;
+  failing(issues);
+  if (ui) draw();
 }
 
 function parse(params) {
@@ -67,17 +71,17 @@ function parse(params) {
 export async function render({el, params, signal}) {
   ui = null;
   want = parse(params);
-  const [[hooks, tags]] = await pending(el, Promise.all([load(signal), styled()]), skeleton);
+  const [[hooks, tags], issues] = await pending(el, Promise.all([load(signal), readIssues(signal), styled()]), skeleton);
   data = prepare(hooks, tags, data?.failing || new Map());
+  failing(issues);
   build(el, signal);
   draw();
-  health(signal);
   poll(signal, async () => {
-    const [w, t] = await load(signal);
+    const [[w, t], issues] = await Promise.all([load(signal), readIssues(signal)]);
     if (signal.aborted || !ui) return;
     data = prepare(w.map(x => busy.has(x.id) && data.byId.get(x.id) || x), t, data.failing);
+    failing(issues);
     draw();
-    health(signal);
   }, () => data.at);
 }
 
@@ -208,7 +212,7 @@ function refresh(w) {
   const k = statusOf(w), s = STATUS[k], t = tests.get(w.id);
   const reason = k === "failing" ? data.failing.get(w.id) : k === "failed" ? t.reason || "No reason given."
     : k === "ok" ? "The receiver took the test's event." : k === "idle" ? "It is sent no events: edit it to choose some."
-    : "dredgr has seen no failure sending to it since it started. Test sends it a test event now.";
+    : "No failure sending to it since dredgr started."; // one line, as most answers to a test (no shift)
   fill(x.status, h("section", {class: `detail-status tone-${s.cls}`, "aria-label": "Status", "aria-live": "polite"},
     h("p", {class: `status ${s.cls}`}, icon(s.icon), h("strong", null, s.label)),
     h("p", {class: `reason${k === "failing" || k === "failed" ? "" : " quiet"}`, dir: "auto", title: reason}, reason),

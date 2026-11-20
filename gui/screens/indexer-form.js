@@ -484,15 +484,18 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
   for (const type of ["input", "change", "submit"]) f.addEventListener(type, () => { ready(); problems(); }, {once: true});
   checkAsLeft(el.querySelector(".add-form"), checks, ready);
 
-  // Done: the indexer's detail, with a note (left meanwhile: the note leads there).
-  const finish = (saved, words, quiet = false) => {
+  // Done: the indexer's detail, with a note (left meanwhile: the note leads there). Saved for a
+  // captcha: no note (the dialog says it), and the detail told in the entry's state that one waits,
+  // so it shows the captcha from its first paint, not once the image comes (that moved it, U-52).
+  const finish = (saved, words, captcha = false) => {
     done = true;
     if (signal.aborted) {
       toast(words, {action: {label: "Show it", run: () => { location.hash = `#/indexers/${saved.id}`; }}});
       return;
     }
-    if (!quiet) toast(words);
+    if (!captcha) toast(words);
     location.hash = `#/indexers/${saved.id}`;
+    if (captcha) history.replaceState({...history.state, captcha: saved.id}, "");
   };
   const save = async (force, captcha = false) => {
     if (saving || file) return;
