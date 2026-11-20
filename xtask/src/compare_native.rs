@@ -43,6 +43,7 @@ mod beyondhd;
 mod btn;
 mod family;
 mod filelist;
+mod greatposterwall;
 mod hdbits;
 mod iptorrents;
 mod mteamtp;
@@ -121,7 +122,7 @@ pub const TRACKERS: &[Tracker] = &[avistaz::TRACKER, family::CINEMAZ, family::PR
 /// Trackers recorded whose dredgr side is not built yet: `compare native` records them with the
 /// others; they move to [`TRACKERS`] (replayed, their settings checked) once `dredgr-native`
 /// has them (Torrent RSS was one from TR-a to TR-b2, D-297, D-299).
-pub const RECORDED_ONLY: &[Tracker] = &[];
+pub const RECORDED_ONLY: &[Tracker] = &[greatposterwall::TRACKER];
 
 /// Every tracker `compare native` records.
 fn recorded() -> impl Iterator<Item = &'static Tracker> {
