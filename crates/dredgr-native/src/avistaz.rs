@@ -35,8 +35,10 @@ use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use serde::de::MapAccess;
 use serde_json::Value;
 
+use crate::shape::{self, Entries, Field, List, Obj, Object, next, skip};
 use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 /// The settings every member asks for (Prowlarr's `AvistazSettings`).
@@ -611,91 +613,264 @@ fn auth_token(body: &[u8]) -> Result<Option<String>, ()> {
     Ok(v.get("token").and_then(Value::as_str).map(str::to_string))
 }
 
-/// A row's field read as the API's type for it, as Prowlarr's reader holds it (a value of
+/// The answer as read (`crate::shape`, D-315): the rows of its last `data`, each field Prowlarr's
+/// `AvistazRelease` reads in its place, the rest skipped.
+#[derive(Default)]
+struct Page<'a> {
+    data: Option<List<Obj<Row<'a>>>>,
+    /// A `data` (any of them, a key given twice) whose rows ExoticaZ's ordered `category` keys
+    /// cannot be read from ([`keys`]): not a list, a row not an object, a `category` neither
+    /// null nor an object.
+    keys_fail: bool,
+}
+
+// A row's text and number fields, in the places of `Row::f`.
+const TYPE: usize = 0;
+const QUALITY: usize = 1;
+const FORMAT: usize = 2;
+const RELEASE_TITLE: usize = 3;
+const DATE: usize = 4;
+const SEED: usize = 5;
+const LEECH: usize = 6;
+const FILE_COUNT: usize = 7;
+const COMPLETED: usize = 8;
+const DOWN: usize = 9;
+const UP: usize = 10;
+const URL: usize = 11;
+const DOWNLOAD: usize = 12;
+const HASH: usize = 13;
+const SIZE: usize = 14;
+const FILE_NAME: usize = 15;
+const ROW_FIELDS: &[&str] = &[
+    "type", "video_quality", "format", "release_title", "created_at_iso", "seed", "leech", "file_count", "completed",
+    "download_multiply", "upload_multiply", "url", "download", "info_hash", "file_size", "file_name",
+];
+
+/// A row's field's place in [`ROW_FIELDS`].
+fn row_slot(key: &str) -> Option<usize> {
+    Some(match key {
+        "type" => TYPE,
+        "video_quality" => QUALITY,
+        "format" => FORMAT,
+        "release_title" => RELEASE_TITLE,
+        "created_at_iso" => DATE,
+        "seed" => SEED,
+        "leech" => LEECH,
+        "file_count" => FILE_COUNT,
+        "completed" => COMPLETED,
+        "download_multiply" => DOWN,
+        "upload_multiply" => UP,
+        "url" => URL,
+        "download" => DOWNLOAD,
+        "info_hash" => HASH,
+        "file_size" => SIZE,
+        "file_name" => FILE_NAME,
+        _ => return None,
+    })
+}
+
+#[derive(Default)]
+struct Row<'a> {
+    f: [Option<Field<'a>>; ROW_FIELDS.len()],
+    category: Option<Entries<'a, Field<'a>>>,
+    /// A `category` (any of them) neither null nor an object.
+    category_fail: bool,
+    audio: Option<List<Obj<Language<'a>>>>,
+    subtitle: Option<List<Obj<Language<'a>>>>,
+    movie_tv: Option<Obj<Ids<'a>>>,
+}
+
+/// An entry of `audio` or `subtitle`.
+#[derive(Default)]
+struct Language<'a> {
+    language: Option<Field<'a>>,
+}
+
+/// `movie_tv`'s ids.
+#[derive(Default)]
+struct Ids<'a> {
+    imdb: Option<Field<'a>>,
+    tmdb: Option<Field<'a>>,
+    tvdb: Option<Field<'a>>,
+}
+
+impl<'de> Object<'de> for Page<'de> {
+    fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
+        match key {
+            "data" => {
+                let data: List<Obj<Row>> = next(a)?;
+                self.keys_fail |= match &data {
+                    List::Items(rows) => rows.iter().any(|r| !matches!(r, Obj::Is(r) if !r.category_fail)),
+                    List::Null | List::Other(_) => true,
+                };
+                self.data = Some(data);
+            }
+            _ => skip(a)?,
+        }
+        Ok(())
+    }
+}
+
+impl<'de> Object<'de> for Row<'de> {
+    fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
+        match (key, row_slot(key)) {
+            (_, Some(i)) => self.f[i] = Some(next(a)?),
+            ("category", _) => {
+                let c: Entries<Field> = next(a)?;
+                self.category_fail |= matches!(&c, Entries::Other(v) if !v.is_null());
+                self.category = Some(c);
+            }
+            ("audio", _) => self.audio = Some(next(a)?),
+            ("subtitle", _) => self.subtitle = Some(next(a)?),
+            ("movie_tv", _) => self.movie_tv = Some(next(a)?),
+            _ => skip(a)?,
+        }
+        Ok(())
+    }
+}
+
+impl<'de> Object<'de> for Language<'de> {
+    fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
+        match key {
+            "language" => self.language = Some(next(a)?),
+            _ => skip(a)?,
+        }
+        Ok(())
+    }
+}
+
+impl<'de> Object<'de> for Ids<'de> {
+    fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
+        match key {
+            "imdb" => self.imdb = Some(next(a)?),
+            "tmdb" => self.tmdb = Some(next(a)?),
+            "tvdb" => self.tvdb = Some(next(a)?),
+            _ => skip(a)?,
+        }
+        Ok(())
+    }
+}
+
+/// A row's fields read as the API's type for each, as Prowlarr's reader holds it (a value of
 /// another type fails the torrent (Prowlarr: the search); absent or null is none).
-struct Fields<'r>(&'r serde_json::Map<String, Value>);
-
-impl Fields<'_> {
-    fn get(&self, name: &str) -> Option<&Value> {
-        self.0.get(name).filter(|v| !v.is_null())
+impl<'a> Row<'a> {
+    fn get(&self, i: usize) -> Option<&Field<'a>> {
+        self.f[i].as_ref().filter(|v| !matches!(v, Field::Null))
     }
 
-    fn text(&self, name: &str) -> Result<Option<String>, SearchError> {
-        match self.get(name) {
+    fn text(&self, i: usize) -> Result<Option<&str>, SearchError> {
+        match self.get(i) {
             None => Ok(None),
-            Some(Value::String(s)) => Ok(Some(s.clone())),
-            Some(v) => Err(SearchError::Row(format!("`{name}` is not text: {v}"))),
+            Some(Field::Text(s)) => Ok(Some(s)),
+            Some(v) => Err(SearchError::Row(format!("`{}` is not text: {}", ROW_FIELDS[i], v.to_value()))),
         }
     }
 
-    fn int(&self, name: &str) -> Result<Option<i64>, SearchError> {
-        match self.get(name) {
+    fn int(&self, i: usize) -> Result<Option<i64>, SearchError> {
+        match self.get(i) {
             None => Ok(None),
-            Some(v) => v.as_i64().map(Some).ok_or_else(|| SearchError::Row(format!("`{name}` is not a whole number: {v}"))),
+            Some(Field::Int(n)) => Ok(Some(*n)),
+            Some(v) => Err(SearchError::Row(format!("`{}` is not a whole number: {}", ROW_FIELDS[i], v.to_value()))),
         }
     }
 
-    fn double(&self, name: &str) -> Result<Option<f64>, SearchError> {
-        match self.get(name) {
+    fn double(&self, i: usize) -> Result<Option<f64>, SearchError> {
+        match self.get(i) {
             None => Ok(None),
-            Some(v) => v.as_f64().map(Some).ok_or_else(|| SearchError::Row(format!("`{name}` is not a number: {v}"))),
+            // `Value::as_f64` of a whole number.
+            Some(Field::Int(n)) => Ok(Some(*n as f64)),
+            Some(v) => v.to_value().as_f64().map(Some).ok_or_else(|| SearchError::Row(format!("`{}` is not a number: {}", ROW_FIELDS[i], v.to_value()))),
         }
     }
 
     /// Checks `category` is an object of texts (or null) when given.
     fn category_object(&self) -> Result<(), SearchError> {
-        match self.get("category") {
+        match &self.category {
             None => Ok(()),
-            Some(Value::Object(o)) if o.values().all(|v| v.is_string() || v.is_null()) => Ok(()),
-            Some(v) => Err(SearchError::Row(format!("`category` is not an object of texts: {v}"))),
+            Some(Entries::Other(v)) if v.is_null() => Ok(()),
+            Some(c @ Entries::Is(_)) if c.kept().all(|v| matches!(v, Field::Text(_) | Field::Null)) => Ok(()),
+            Some(c) => Err(SearchError::Row(format!("`category` is not an object of texts: {}", c.to_value()))),
         }
     }
 
-    /// The `language` of each entry of a list, one per line; none for no list or no entries.
-    fn languages(&self, name: &str) -> Result<Option<String>, SearchError> {
-        let Some(v) = self.get(name) else { return Ok(None) };
-        let list = v.as_array().ok_or_else(|| SearchError::Row(format!("`{name}` is not a list: {v}")))?;
-        let names: Vec<&str> = list.iter().filter_map(|x| x.get("language").and_then(Value::as_str)).collect();
-        Ok((!names.is_empty()).then(|| names.join("\n")))
+    /// The `category` keys in the answer's order; none where it is absent or null.
+    fn category_keys(&self) -> Option<impl Iterator<Item = &str>> {
+        match &self.category {
+            Some(Entries::Is(e)) => Some(e.iter().map(|(k, _)| &**k)),
+            _ => None,
+        }
     }
 }
 
+/// The `language` of each entry of a list, one per line; none for no list or no entries.
+fn languages(list: Option<&List<Obj<Language<'_>>>>, name: &str) -> Result<Option<String>, SearchError> {
+    let list = match list {
+        None | Some(List::Null) => return Ok(None),
+        Some(List::Items(l)) => l,
+        Some(List::Other(v)) => return Err(SearchError::Row(format!("`{name}` is not a list: {v}"))),
+    };
+    let mut out: Option<String> = None;
+    for l in list {
+        if let Obj::Is(Language { language: Some(Field::Text(t)) }) = l {
+            match &mut out {
+                Some(o) => {
+                    o.push('\n');
+                    o.push_str(t);
+                }
+                None => out = Some(t.to_string()),
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// An id's text: a string as it is, a number as its digits.
-fn id_text(ids: Option<&Value>, name: &str) -> Option<String> {
-    match ids?.get(name)? {
-        Value::String(s) => Some(s.clone()),
-        Value::Number(n) => Some(n.to_string()),
-        _ => None,
+fn id_text(id: Option<&Field<'_>>) -> Option<String> {
+    match id? {
+        Field::Text(s) => Some(s.to_string()),
+        Field::Int(n) => Some(n.to_string()),
+        Field::Other(v) => match &**v {
+            Value::Number(n) => Some(n.to_string()),
+            _ => None,
+        },
+        Field::Null | Field::Bool(_) => None,
     }
 }
 
 /// The page's releases, newest first; a row without a size, title or category dropped; only
 /// those in the categories asked for.
 fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
-    let page: Value = serde_json::from_slice(body).map_err(|e| SearchError::Response(format!("not the API's JSON: {e}")))?;
-    let rows = page.get("data").and_then(Value::as_array).ok_or_else(|| SearchError::Response("the answer has no `data` list".into()))?;
-    // The `category` keys in the answer's order (`Value` sorts an object's keys), read only by
-    // the members whose rows' categories are those keys.
-    let keys = match member.rows {
-        RowCategories::Keys(_) => serde_json::from_slice::<keys::Page>(body).map_err(|e| SearchError::Response(format!("not the API's JSON: {e}")))?.0,
-        RowCategories::Type(_) | RowCategories::Format(_) => Vec::new(),
+    let not_json = |e: serde_json::Error| SearchError::Response(format!("not the API's JSON: {e}"));
+    let page = shape::from_slice::<Obj<Page>>(body).map_err(not_json)?;
+    let (rows, keys_fail) = match &page {
+        Obj::Is(Page { data: Some(List::Items(rows)), keys_fail }) => (rows, *keys_fail),
+        _ => return Err(SearchError::Response("the answer has no `data` list".into())),
     };
+    // The members whose rows' categories are their `category` keys read them in the answer's
+    // order with serde's own object reader, which refuses what the rows cannot give keys from:
+    // its error, as before D-315.
+    if keys_fail && matches!(member.rows, RowCategories::Keys(_)) {
+        serde_json::from_slice::<keys::Page>(body).map_err(not_json)?;
+    }
     // A row's release and peers; none when it is dropped.
-    let torrent = |n: usize, row: &Value| -> Result<Option<(Release, Option<u64>)>, SearchError> {
-        let f = Fields(row.as_object().ok_or_else(|| SearchError::Row(format!("a row that is not an object: {row}")))?);
+    let torrent = |row: &Obj<Row>| -> Result<Option<(Release, Option<u64>)>, SearchError> {
+        let f = match row {
+            Obj::Is(f) => f,
+            Obj::Other(v) => return Err(SearchError::Row(format!("a row that is not an object: {v}"))),
+        };
         // Read for every member (Prowlarr's reader holds each as text, `category` as an object
         // of texts: a value of another kind fails the torrent, Prowlarr the search, observed
         // `cat-list`, `cat-number-key`), used by one kind of member each.
-        let (kind, quality, format) = (f.text("type")?, f.text("video_quality")?, f.text("format")?);
-        let release_title = f.text("release_title")?;
+        let (kind, quality, format) = (f.text(TYPE)?, f.text(QUALITY)?, f.text(FORMAT)?);
+        let release_title = f.text(RELEASE_TITLE)?;
         f.category_object()?;
         let categories = match member.rows {
-            RowCategories::Type(_) => vec![category(kind.as_deref(), quality.as_deref())?],
+            RowCategories::Type(_) => vec![category(kind, quality)?],
             RowCategories::Keys(_) => {
                 // A row without the object fails (Prowlarr: the search, `cat-null`); every key's
                 // categories in turn, a category twice when two keys give it (observed, `rows`:
                 // `{"2", "3"}` gave 6050, 100002, 6050, 100003); none mapped drops the row.
-                let ids = keys.get(n).and_then(Option::as_ref).ok_or_else(|| SearchError::Row("a row without its `category` object".into()))?;
+                let ids = f.category_keys().ok_or_else(|| SearchError::Row("a row without its `category` object".into()))?;
                 let mut out = Vec::new();
                 for id in ids {
                     let from = out.len();
@@ -707,24 +882,24 @@ fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>,
             // whose key is not mapped).
             RowCategories::Format(_) => {
                 let mut out = Vec::new();
-                if let Some(format) = &format {
+                if let Some(format) = format {
                     map.add_release_categories(format, &mut out, 0);
                 }
                 out
             }
         };
-        let date = f.text("created_at_iso")?;
-        let published = date.as_deref().and_then(|d| term::date(d, clock)).ok_or_else(|| SearchError::Row(format!("the date {date:?} cannot be read")))?;
-        let (seed, leech) = (f.int("seed")?, f.int("leech")?);
-        let (files, grabs) = (f.int("file_count")?, f.int("completed")?);
-        let (dvf, uvf) = (f.double("download_multiply")?, f.double("upload_multiply")?);
-        let (url, download, hash) = (f.text("url")?, f.text("download")?, f.text("info_hash")?);
-        let (languages, subs) = (f.languages("audio")?, f.languages("subtitle")?);
+        let date = f.text(DATE)?;
+        let published = date.and_then(|d| term::date(d, clock)).ok_or_else(|| SearchError::Row(format!("the date {date:?} cannot be read")))?;
+        let (seed, leech) = (f.int(SEED)?, f.int(LEECH)?);
+        let (files, grabs) = (f.int(FILE_COUNT)?, f.int(COMPLETED)?);
+        let (dvf, uvf) = (f.double(DOWN)?, f.double(UP)?);
+        let (url, download, hash) = (f.text(URL)?, f.text(DOWNLOAD)?, f.text(HASH)?);
+        let (languages, subs) = (languages(f.audio.as_ref(), "audio")?, languages(f.subtitle.as_ref(), "subtitle")?);
         // Dropped (observed): a row without a size, or without a title (a blank one assumed
         // the same).
-        let Some(size) = f.int("file_size")? else { return Ok(None) };
+        let Some(size) = f.int(SIZE)? else { return Ok(None) };
         // AnimeZ's title is its `release_title` unless that is blank.
-        let file_name = f.text("file_name")?;
+        let file_name = f.text(FILE_NAME)?;
         let title = match release_title.filter(|t| member.animez && !t.trim().is_empty()) {
             Some(t) => Some(t),
             None => file_name,
@@ -734,7 +909,10 @@ fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>,
             return Ok(None);
         }
         let count = |n: Option<i64>| n.and_then(|n| u64::try_from(n).ok());
-        let ids = f.get("movie_tv");
+        let (imdb, tmdb, tvdb) = match &f.movie_tv {
+            Some(Obj::Is(ids)) => (id_text(ids.imdb.as_ref()), id_text(ids.tmdb.as_ref()), id_text(ids.tvdb.as_ref())),
+            _ => (None, None, None),
+        };
         let gb = size as f64 / 1024f64.powi(3);
         let seed_time = if size > 0 {
             if gb > 50.0 { ((100.0 * gb.ln() - 219.2023) as i64 * 3600).max(0) as u64 } else { 259_200 + (gb * 7200.0) as u64 }
@@ -742,12 +920,12 @@ fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>,
             259_200
         };
         let release = Release {
-            title,
-            guid: url.clone(),
-            details: url,
-            download,
+            title: title.to_string(),
+            guid: url.map(str::to_string),
+            details: url.map(str::to_string),
+            download: download.map(str::to_string),
             categories,
-            infohash: hash,
+            infohash: hash.map(str::to_string),
             size: Some(size),
             files: count(files),
             grabs: count(grabs),
@@ -760,9 +938,9 @@ fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>,
             minimum_seed_time: Some(seed_time),
             languages,
             subs,
-            imdb: id_text(ids, "imdb").and_then(|t| term::imdb_number(&t)),
-            tmdb: id_text(ids, "tmdb").and_then(|t| term::number(Some(&t))),
-            tvdb: id_text(ids, "tvdb").and_then(|t| term::number(Some(&t))),
+            imdb: imdb.and_then(|t| term::imdb_number(&t)),
+            tmdb: tmdb.and_then(|t| term::number(Some(&t))),
+            tvdb: tvdb.and_then(|t| term::number(Some(&t))),
             ..Release::default()
         };
         let peers = match (seed, leech) {
@@ -773,8 +951,8 @@ fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>,
     };
     let mut out: Vec<(Release, Option<u64>)> = Vec::with_capacity(rows.len());
     let mut tally = Rows::default();
-    for (n, row) in rows.iter().enumerate() {
-        if let Some(Some(read)) = tally.count(torrent(n, row))? {
+    for row in rows {
+        if let Some(Some(read)) = tally.count(torrent(row))? {
             out.push(read);
         }
     }
@@ -806,20 +984,20 @@ fn category(kind: Option<&str>, quality: Option<&str>) -> Result<u32, SearchErro
     })
 }
 
-/// The `category` keys of each row in the order the answer gives them (Prowlarr reads the object
-/// into a .NET dictionary, which keeps it; `serde_json::Value` would sort them). Only the keys:
-/// the values' kinds are checked on the `Value` read.
+/// The check ExoticaZ's reader made before D-315, when it read each row's `category` keys with
+/// serde's object reader (a `Value`'s map sorts them; Prowlarr's .NET dictionary keeps the
+/// answer's order): run only where it fails ([`Page::keys_fail`]), for its error.
 mod keys {
     use std::fmt;
 
     use serde::de::{Deserialize, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
-    /// Per row of `data`, its keys; none where the row has no `category` or it is null.
-    pub(super) struct Page(pub(super) Vec<Option<Vec<String>>>);
+    /// The answer, every `data` a list of row objects, each `category` null or an object.
+    pub(super) struct Page;
 
-    struct Rows(Vec<Option<Vec<String>>>);
-    struct Row(Option<Vec<String>>);
-    struct Keys(Option<Vec<String>>);
+    struct Rows;
+    struct Row;
+    struct Keys;
 
     /// A visitor of one kind of value (`$what`) into `$out`, by the `visit_*` functions given.
     macro_rules! visitor {
@@ -837,47 +1015,38 @@ mod keys {
 
     visitor!(PageV, Page, "the API's answer object",
         fn visit_map<A: MapAccess<'de>>(self, mut m: A) -> Result<Page, A::Error> {
-            let mut rows = Vec::new();
             while let Some(k) = m.next_key::<String>()? {
                 if k == "data" {
-                    rows = m.next_value::<Rows>()?.0;
+                    m.next_value::<Rows>()?;
                 } else {
                     m.next_value::<IgnoredAny>()?;
                 }
             }
-            Ok(Page(rows))
+            Ok(Page)
         }
     );
     visitor!(RowsV, Rows, "a list of rows",
         fn visit_seq<A: SeqAccess<'de>>(self, mut s: A) -> Result<Rows, A::Error> {
-            let mut rows = Vec::new();
-            while let Some(r) = s.next_element::<Row>()? {
-                rows.push(r.0);
-            }
-            Ok(Rows(rows))
+            while s.next_element::<Row>()?.is_some() {}
+            Ok(Rows)
         }
     );
     visitor!(RowV, Row, "a row object",
         fn visit_map<A: MapAccess<'de>>(self, mut m: A) -> Result<Row, A::Error> {
-            let mut keys = None;
             while let Some(k) = m.next_key::<String>()? {
                 if k == "category" {
-                    keys = m.next_value::<Keys>()?.0;
+                    m.next_value::<Keys>()?;
                 } else {
                     m.next_value::<IgnoredAny>()?;
                 }
             }
-            Ok(Row(keys))
+            Ok(Row)
         }
     );
     visitor!(KeysV, Keys, "an object",
         fn visit_map<A: MapAccess<'de>>(self, mut m: A) -> Result<Keys, A::Error> {
-            let mut keys = Vec::new();
-            while let Some(k) = m.next_key::<String>()? {
-                m.next_value::<IgnoredAny>()?;
-                keys.push(k);
-            }
-            Ok(Keys(Some(keys)))
+            while m.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
+            Ok(Keys)
         }
     );
 
@@ -910,7 +1079,7 @@ mod keys {
             f.write_str("an object or null")
         }
         fn visit_none<E>(self) -> Result<Keys, E> {
-            Ok(Keys(None))
+            Ok(Keys)
         }
         fn visit_some<D: Deserializer<'de>>(self, d: D) -> Result<Keys, D::Error> {
             d.deserialize_map(KeysV)
@@ -1034,6 +1203,68 @@ mod tests {
         assert_eq!(episode_term(&q(Some("1"), Some("2")), false), "S01E02");
         for bare in [true, false] {
             assert_eq!(episode_term(&q(Some("0"), None), bare), "", "season 0 alone is no season");
+        }
+    }
+
+    /// The typed read (`crate::shape`, D-315) says what the `Value` reader before it said: a
+    /// field of another kind named with the value as a `Value` prints it (an object's keys
+    /// sorted, a key given twice its last), numbers sorted into kinds as `as_i64` and `as_f64`
+    /// do, odd language entries and ids passed over, and ExoticaZ's ordered keys (a key twice
+    /// counted twice) with serde's own error where a `data`, even an earlier one, has a row or a
+    /// `category` they cannot be read from.
+    #[test]
+    fn shape_errors_name_the_value() {
+        let good = r#"{"url":"u","category":{"1":"a"},"created_at_iso":"2026-11-10T12:00:00Z","file_name":"t","type":"Movie","file_size":1}"#;
+        let with = |extra: &str| format!(r#"{{"data":[{}{extra}}}]}}"#, &good[..good.len() - 1]);
+        let run = |member: &'static Member, body: &str| {
+            let t = AvistaZ::new(member, "http://x/".into(), |_| "v");
+            let clock = Clock { now: Timestamp(0), zone: &UTC };
+            read_rows(member, &t.caps.map, body.as_bytes(), &clock, &[])
+        };
+        let row_error = |member, body: &str| match run(member, body) {
+            Err(SearchError::Row(why)) => why,
+            r => panic!("{body}: {r:?}"),
+        };
+        for (extra, want) in [
+            (r#","type":{"b":1,"a":[2]}"#, r#"`type` is not text: {"a":[2],"b":1}"#),
+            (r#","type":{"a":1,"a":"x"}"#, r#"`type` is not text: {"a":"x"}"#),
+            (r#","category":{"1":"x","1":5}"#, r#"`category` is not an object of texts: {"1":5}"#),
+            (r#","category":["1"]"#, r#"`category` is not an object of texts: ["1"]"#),
+            (r#","seed":1.5"#, "`seed` is not a whole number: 1.5"),
+            (r#","seed":18446744073709551615"#, "`seed` is not a whole number: 18446744073709551615"),
+            (r#","leech":"3""#, r#"`leech` is not a whole number: "3""#),
+            (r#","download_multiply":"1""#, r#"`download_multiply` is not a number: "1""#),
+            (r#","audio":{"language":"x"}"#, r#"`audio` is not a list: {"language":"x"}"#),
+            (r#","subtitle":"x""#, r#"`subtitle` is not a list: "x""#),
+        ] {
+            assert_eq!(row_error(&AVISTAZ, &with(extra)), want, "{extra}");
+        }
+        assert_eq!(row_error(&AVISTAZ, r#"{"data":[[1]]}"#), "a row that is not an object: [1]");
+        // Accepted: a key's last value counts; numbers of every kind as factors; odd entries.
+        let read = run(&AVISTAZ, &with(r#","category":{"1":5,"1":"x"},"upload_multiply":18446744073709551615,"download_multiply":1,"audio":[{"language":"x"},{"language":5},3,null,{"language":"y","language":null},{"language":"z"}],"subtitle":[],"movie_tv":{"imdb":1234567,"tmdb":12.0,"tvdb":"81189"}"#)).expect("read");
+        let r = read.releases.get(0).expect("a release").to_owned();
+        assert_eq!((r.languages.as_deref(), r.subs), (Some("x\nz"), None));
+        assert_eq!((r.download_volume_factor, r.upload_volume_factor), (Some(1.0), Some(18_446_744_073_709_551_615.0)));
+        assert_eq!((r.imdb, r.tmdb, r.tvdb), (Some(1_234_567), Some(12), Some(81189)));
+        assert!(run(&AVISTAZ, &with(r#","movie_tv":[1]"#)).expect("read").releases.get(0).is_some_and(|r| r.to_owned().imdb.is_none()));
+        // ExoticaZ: the keys in order, twice when given twice; the rows' shapes, earlier `data` too.
+        let cats = |body: &str| run(&EXOTICAZ, body).map(|o| o.releases.iter().map(|r| r.categories().to_vec()).collect::<Vec<_>>());
+        assert_eq!(cats(&with(r#","category":{"6":"a","2":"b","6":null}"#)).expect("read"), [vec![6040, 100_006, 6050, 100_002, 6040, 100_006]]);
+        let ok = with("");
+        let not_json = |body: &str| format!("{:?}", SearchError::Response(format!("not the API's JSON: {}", serde_json::from_slice::<keys::Page>(body.as_bytes()).err().expect("refused"))));
+        for body in [format!(r#"{{"data":[1],{}"#, &ok[1..]), format!(r#"{{"data":null,{}"#, &ok[1..]), format!(r#"{{"data":[{{"category":[]}}],{}"#, &ok[1..]), with(r#","category":3,"category":{"1":"a"}"#)] {
+            let want = not_json(&body);
+            assert!(want.contains("expected"), "{want}");
+            assert_eq!(format!("{:?}", cats(&body).expect_err("refused")), want, "{body}");
+            assert!(run(&AVISTAZ, &body).is_ok(), "the base reads no keys: {body}");
+        }
+        // Not JSON: serde_json's own error for a `Value`.
+        for body in [r#"{"data":[]"#, r#"{"data":[]} x"#, "{\"data\":[\"\\ud800\"]}"] {
+            let want = format!("not the API's JSON: {}", serde_json::from_str::<Value>(body).expect_err("not JSON"));
+            assert!(matches!(run(&EXOTICAZ, body), Err(SearchError::Response(e)) if e == want), "{body}");
+        }
+        for body in ["[]", "{}", r#"{"data":{}}"#, r#"{"data":[],"data":null}"#] {
+            assert!(matches!(run(&AVISTAZ, body), Err(SearchError::Response(e)) if e == "the answer has no `data` list"), "{body}");
         }
     }
 }

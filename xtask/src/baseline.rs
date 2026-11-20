@@ -1920,7 +1920,7 @@ pub fn bench(which: &str) -> bool {
     true
 }
 
-/// `cargo xtask ab <binary A> <binary B> [b]`: both dredgr builds started side by side, every
+/// `cargo xtask ab <binary A> <binary B> [b|b3|b6|d1|quiet]`: both dredgr builds started side by side, every
 /// scenario alternating between them (`b`: G1 and the B rows only). Appends one section per
 /// build and prints them side by side. Measuring both in one pass gives them the same machine
 /// load, where two bench runs one after the other each meet their own.
@@ -1930,8 +1930,10 @@ pub fn ab(args: &[String]) -> bool {
         [a, b, m] if m == "b" => ([a, b], Part::B),
         [a, b, m] if m == "d1" => ([a, b], Part::D1),
         [a, b, m] if m == "quiet" => ([a, b], Part::Quiet),
+        [a, b, m] if m == "b3" => ([a, b], Part::B3),
+        [a, b, m] if m == "b6" => ([a, b], Part::B6),
         _ => {
-            eprintln!("usage: cargo xtask ab <dredgr binary A> <dredgr binary B> [b|d1|quiet]");
+            eprintln!("usage: cargo xtask ab <dredgr binary A> <dredgr binary B> [b|b3|b6|d1|quiet]");
             return false;
         }
     };
@@ -1942,12 +1944,23 @@ pub fn ab(args: &[String]) -> bool {
     let started = Instant::now();
     let date = chrono_free_date();
     let builds = [Build { bin: bins[0].clone(), tag: "" }, Build { bin: bins[1].clone(), tag: "b" }];
-    let cs: Vec<Ctx> = builds.iter().map(|b| Ctx::setup(System::Dredgr, BENCH, Some(b), &date)).collect();
-    let runs = run_systems(cs, part);
+    // B3 and B6 have starts of their own (30 Generic Torznab or native indexers); their rounds
+    // alternate between the builds.
+    let pair = [(System::Dredgr, Some(&builds[0])), (System::Dredgr, Some(&builds[1]))];
+    let runs = if part == Part::B3 {
+        passthrough_only(&pair, &date)
+    } else if part == Part::B6 {
+        native_only(&pair, &date)
+    } else {
+        let cs: Vec<Ctx> = builds.iter().map(|b| Ctx::setup(System::Dredgr, BENCH, Some(b), &date)).collect();
+        run_systems(cs, part)
+    };
     let runs = if b_only { runs } else { with_own_starts(runs, &[(System::Dredgr, Some(&builds[0])), (System::Dredgr, Some(&builds[1]))]) };
     let what = match part {
         Part::All => "the bench scenarios".to_string(),
         Part::B => "G1 and the B rows".to_string(),
+        Part::B3 => "B3, B3-first, B3-paged and B3-restart, on a start with 30 Generic Torznab indexers each (`ab A B b3`)".to_string(),
+        Part::B6 => "B6 alone, on a start with 30 native PassThePopcorn indexers each (`ab A B b6`)".to_string(),
         Part::D1 => format!("G1 and D1 alone, {} bursts each (`ab A B d1`, AB_BURSTS)", d1_bursts()),
         Part::Quiet => format!("G1 and the searches after a quiet spell, {} rounds (`ab A B quiet`, AB_ROUNDS)", quiet_rounds()),
     };
@@ -1959,6 +1972,13 @@ pub fn ab(args: &[String]) -> bool {
             other.display(),
             BENCH_NOTE.trim_start_matches("`cargo xtask bench`: the bench scenarios ")
         );
+        let note = if part == Part::B3 {
+            format!("{note} B3: 30 Generic Torznab indexers of the mock's Torznab site per build.")
+        } else if part == Part::B6 {
+            format!("{note} B6: 30 native PassThePopcorn indexers of the mock's PTP-style site (`style` `ptp`: 100 torrents in 40 films) per build, each at a host of its own; rounds every 4.5 s (the tracker's own limit is 4 s).")
+        } else {
+            note
+        };
         run.append(&rig::root().join("bench"), &note);
     }
     eprintln!("appended {} rows to bench/LOG.md and bench/log.jsonl ({:.0} s)", runs.iter().map(|r| r.rows.len()).sum::<usize>(), started.elapsed().as_secs_f64());
@@ -2077,6 +2097,19 @@ pub fn train() {
     }
     // Dropping the context stops dredgr with SIGTERM; it exits through `exit`, which writes the
     // profile.
+    drop(cs);
+    // The other kinds of indexer the apps search through (D-313): Generic Torznab (B3's site)
+    // and a native tracker (B6's PassThePopcorn), each on a start of its own, whose counts are
+    // merged with the first's. Without them their code was laid out as cold: B6's engine stage
+    // 133 us against 107 in a build without a profile for dredgr's crates.
+    for (profile, id, kind) in [(B3, "B3", "torznab"), (B6, "B6", "ptp")] {
+        let mut cs = vec![Ctx::setup(System::Dredgr, profile, Some(&build), &chrono_free_date())];
+        cs[0].run.load = None;
+        overhead(&mut cs, id, &format!("training: {kind} searches"), kind, 300);
+        for r in &cs[0].run.rows {
+            eprintln!("training {}: p50 {:.2} {}", r.id, r.p50, r.unit);
+        }
+    }
 }
 
 /// Wall time per scenario, printed as the run goes, to see where a bench's minutes go.
@@ -4397,6 +4430,12 @@ enum Part {
     /// [`QUIET_WAIT`] with nothing asked (`cargo xtask ab A B quiet`, I1e: the search after the
     /// idle sweep's trim, D-211).
     Quiet,
+    /// B3's rows, on their own start (`cargo xtask ab A B b3`, D-313): never passed to
+    /// [`run_systems`].
+    B3,
+    /// B6 alone, on its own start (`cargo xtask ab A B b6`, D-313): never passed to
+    /// [`run_systems`].
+    B6,
 }
 
 /// The quiet spell before each round of `Part::Quiet`: dredgr trims after 90 s without a request,

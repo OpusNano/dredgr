@@ -65,6 +65,34 @@ pub(crate) enum Obj<T> {
     Other(Box<Value>),
 }
 
+/// An object where one is read, as its entries in the answer's order, a key given twice kept
+/// twice (a `Value`'s map would sort them and keep the last).
+#[derive(Debug)]
+pub(crate) enum Entries<'a, T> {
+    Is(Vec<(Cow<'a, str>, T)>),
+    /// Not an object (null included).
+    Other(Box<Value>),
+}
+
+impl<'a> Entries<'a, Field<'a>> {
+    /// The `Value` a `Value` read would have made of it.
+    pub(crate) fn to_value(&self) -> Value {
+        match self {
+            Entries::Is(e) => Value::Object(e.iter().map(|(k, v)| (k.to_string(), v.to_value())).collect()),
+            Entries::Other(v) => (**v).clone(),
+        }
+    }
+
+    /// The values a `Value`'s map keeps: each key's last.
+    pub(crate) fn kept(&self) -> impl Iterator<Item = &Field<'a>> {
+        let e = match self {
+            Entries::Is(e) => &e[..],
+            Entries::Other(_) => &[],
+        };
+        e.iter().enumerate().filter(|(i, (k, _))| !e[i + 1..].iter().any(|(k2, _)| k2 == k)).map(|(_, (_, v))| v)
+    }
+}
+
 /// What a value at a place becomes, by its kind.
 pub(crate) trait Shape<'de>: Sized {
     fn scalar(f: Field<'de>) -> Self;
@@ -114,6 +142,19 @@ impl<'de, T: Object<'de>> Shape<'de> for Obj<T> {
             o.field(&key.0, &mut a)?;
         }
         Ok(Obj::Is(o))
+    }
+}
+
+impl<'de, T: Shape<'de>> Shape<'de> for Entries<'de, T> {
+    fn scalar(f: Field<'de>) -> Self {
+        Entries::Other(Box::new(f.to_value()))
+    }
+    fn map<A: MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut e = Vec::new();
+        while let Some(key) = a.next_key_seed(Seed::<Key<'de>>(PhantomData))? {
+            e.push((key.0, a.next_value_seed(Seed::<T>(PhantomData))?));
+        }
+        Ok(Entries::Is(e))
     }
 }
 
@@ -292,5 +333,13 @@ mod tests {
         let List::Items(k) = kinds else { panic!("a list") };
         assert!(matches!(k[..], [Field::Int(1), Field::Int(-1), Field::Other(_), Field::Other(_), Field::Text(Cow::Borrowed("t")), Field::Null, Field::Bool(true)]));
         assert!(matches!(from_slice::<Obj<Pick>>(b"[1]").expect("read"), Obj::Other(v) if v.is_array()));
+        // An object's entries in order, a key twice kept twice; as a `Value` sorted, its last.
+        let text = br#"{"b":1,"a":[2],"b":"x"}"#;
+        let e = from_slice::<Entries<Field>>(text).expect("read");
+        let Entries::Is(items) = &e else { panic!("an object") };
+        assert_eq!(items.iter().map(|(k, _)| &**k).collect::<Vec<_>>(), ["b", "a", "b"]);
+        assert_eq!(e.to_value(), serde_json::from_slice::<Value>(text).expect("JSON"));
+        assert_eq!(e.kept().map(Field::to_value).collect::<Vec<_>>(), [serde_json::json!([2]), serde_json::json!("x")]);
+        assert!(matches!(from_slice::<Entries<Field>>(b"null").expect("read"), Entries::Other(v) if v.is_null()));
     }
 }
