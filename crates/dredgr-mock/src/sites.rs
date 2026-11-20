@@ -611,6 +611,46 @@ pub fn json_page_avistaz(site: &str, base: &str, range: std::ops::Range<usize>) 
     out
 }
 
+/// A TorrentDay answer (`t.json`, row B8): a JSON list of torrents, the fields Prowlarr's reader
+/// converts (`t`, `name`, `c`, `size`, `files`, `completed`, `seeders`, `leechers`, `ctime`,
+/// `imdb-id`, `download-multiplier`) and two it does not (`tags`, `comments`), as the recorded
+/// rows (`compare_native::torrentday::torrent`); movies and TV shows of two of the site's
+/// categories each, every fourth freeleech and every fourth after it half, the IMDb id on movies
+/// only. No links: the tracker builds them from `t`. Roughly 0.25 kB per torrent.
+pub fn json_page_torrentday(site: &str, range: std::ops::Range<usize>) -> String {
+    let mut out = String::with_capacity(range.len() * 280 + 2);
+    out.push('[');
+    for (k, i) in range.enumerate() {
+        let r = release(site, i);
+        if k > 0 {
+            out.push(',');
+        }
+        let _ = write!(out, "{{\"t\":{},\"name\":", r.id);
+        json_str(&r.title.replace('.', " "), &mut out);
+        let c = match (r.cat, i % 2) {
+            (1, 0) => 11,
+            (1, _) => 96,
+            (_, 0) => 7,
+            _ => 34,
+        };
+        let imdb = if r.cat == 1 { format!("tt{:07}", 100_000 + r.id * 7) } else { String::new() };
+        let factor = ["0", "1", "0.5", "1"][i % 4];
+        let _ = write!(
+            out,
+            ",\"c\":{c},\"size\":{},\"files\":{},\"completed\":{},\"seeders\":{},\"leechers\":{},\"ctime\":{},\"imdb-id\":\"{imdb}\",\"download-multiplier\":{factor},\"tags\":\"\",\"comments\":{}}}",
+            r.size,
+            1 + i % 7,
+            r.grabs,
+            r.seeders,
+            r.leechers,
+            r.unix,
+            i % 5,
+        );
+    }
+    out.push(']');
+    out
+}
+
 /// The film of torrent `i` on a PassThePopcorn-style site: films hold 3, 2, 1 and 4 torrents in
 /// turn (10 torrents in 4 films), as a search groups a film's encodes together.
 pub fn ptp_film(i: usize) -> usize {
@@ -837,6 +877,25 @@ mod tests {
         }
         assert_eq!(rows.iter().filter(|r| r["download_multiply"] == 0).count(), 13);
         assert!(json_page_avistaz("s", "http://h:1/", 0..50).contains("http:\\/\\/h:1\\/"), "slashes escaped");
+    }
+
+    /// The TorrentDay page: a list of the range's torrents, each with the fields Prowlarr's reader
+    /// converts, of the kinds the site sends (numbers, texts), in the site's categories.
+    #[test]
+    fn torrentday_page_holds_the_fields_prowlarr_reads() {
+        let v: serde_json::Value = serde_json::from_str(&json_page_torrentday("s", 0..100)).unwrap();
+        let rows = v.as_array().unwrap();
+        assert_eq!(rows.len(), 100);
+        for (i, r) in rows.iter().enumerate() {
+            assert_eq!(r["t"], i as u64 + 1);
+            assert!(!r["name"].as_str().unwrap().is_empty());
+            assert!([11, 96, 7, 34].contains(&r["c"].as_u64().unwrap()));
+            assert!(r["size"].as_u64().unwrap() > 0 && r["files"].as_u64().unwrap() > 0);
+            assert!(r["completed"].is_u64() && r["seeders"].is_u64() && r["leechers"].is_u64() && r["ctime"].is_u64());
+            assert!(r["imdb-id"].is_string() && r["download-multiplier"].is_number());
+        }
+        assert_eq!(rows.iter().filter(|r| r["download-multiplier"] == 0).count(), 25);
+        assert_eq!(rows.iter().filter(|r| r["imdb-id"] != "").count(), 34, "movies, every third");
     }
 
     #[test]

@@ -150,6 +150,9 @@ cargo xtask bench b7         # only B7: 30 native AvistaZ indexers of the mock's
                              # (`style` `avistaz`, a token login, a host each), each logged in by
                              # one search first, rounds every 6.6 s (about 2 min; `b7-prowlarr`:
                              # Prowlarr, ~14 min, its adds log in and test at 6.1 s spacing; D-316)
+cargo xtask bench b8         # only B8: 30 native TorrentDay indexers of the mock's TorrentDay-style
+                             # site (`style` `torrentday`, the cookie required, a host each), rounds
+                             # every 2.1 s (about 40 s; `b8-prowlarr`: Prowlarr, 45 s; D-318)
 cargo xtask bench e          # only E1, E2, E1-hang: one search over 50 indexers through
                              # `/dredgr/v1/search` (E2 as server-sent events, each event timed;
                              # dredgr at its default 95 s deadline; D-256)
@@ -165,8 +168,8 @@ cargo xtask bench px         # only B1-px-direct, -http, -socks5: B1 straight an
                              # HTTP and SOCKS5 proxies, interleaved, 90 JSON indexers (about 105 s;
                              # `px-prowlarr`: Prowlarr, 125 s; D-228)
 cargo xtask bench b          # dredgr's G1 and B rows only (about 90 s), with stage medians and B0
-cargo xtask ab A B [b|b3|b6|b7|d1|quiet]  # two dredgr binaries at once, every scenario alternating (about 4 min;
-                             # `b3`: B3's rows, ~90 s; `b6`: B6 alone, ~80 s, D-313; `b7`: B7 alone, D-316;
+cargo xtask ab A B [b|b3|b6|b7|b8|d1|quiet]  # two dredgr binaries at once, every scenario alternating (about 4 min;
+                             # `b3`: B3's rows, ~90 s; `b6`: B6 alone, ~80 s, D-313; `b7`: B7 alone, D-316; `b8`: B8 alone, D-318;
                              # `b`: G1 and B rows, 90 s; `d1`: G1 and D1 alone, AB_BURSTS bursts each,
                              # default 40, ~2.5 min, D-198; `quiet`: B1-quiet and B2-quiet, the searches
                              # after 110 s quiet (the trim's cost), AB_ROUNDS rounds, default 10, ~19 min,
