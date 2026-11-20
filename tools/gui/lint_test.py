@@ -1,6 +1,7 @@
 """Proof of tools/gui/lint.py (U-7): a clean GUI passes, each planted fault is found once."""
 
 import pathlib
+import re
 import shutil
 import sys
 import tempfile
@@ -72,14 +73,16 @@ class Lint(unittest.TestCase):
             (self.gui / "theme.js").write_text(planted)
             self.assertEqual(len(self.found()), 1, planted)
         (self.gui / "theme.js").write_text(theme)
-        self.plant("main.js", '\nconst X = [{route: "logs", label: "Logs", load: () => import("./screens/logs.js")}];\n')
+        self.plant("main.js", '\nconst X = [{route: "nowhere", label: "Nowhere", load: () => import("./screens/nowhere.js")}];\n')
         self.assertEqual(len(self.found()), 1)
 
     def test_dark_blocks_in_step(self):
         p = self.gui / "tokens.css"
         css = p.read_text()
-        i = css.rindex("--danger: #f47067;")
-        p.write_text(css[:i] + "--danger: #f47068;" + css[i + len("--danger: #f47067;"):])
+        # The pinned dark block's value (the last one), whatever the theme holds now, changed by one.
+        m = list(re.finditer(r"--danger: #([0-9a-f]{6});", css))[-1]
+        other = "%06x" % (int(m.group(1), 16) ^ 1)
+        p.write_text(css[:m.start(1)] + other + css[m.end(1):])
         f = self.found()
         self.assertEqual(len(f), 1, f)
         self.assertIn("--danger", f[0])

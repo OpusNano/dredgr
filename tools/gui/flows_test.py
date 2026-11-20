@@ -43,7 +43,8 @@ G0f, U-7), in the `gui` namespace's Chromium against the `imported` scenario thr
 - The captcha (G4e, U-21): see test_captcha. Apps (G5a, U-22): test_apps; the app form (G5b,
   U-23): test_app_form; sync profiles (G5c, U-24): test_sync_profiles. Health (G6a, U-28):
   test_health. Search (G7a, U-29): test_search; its options, narrowing, More and a release's detail
-  (G7b, G7c, written and run in G7d, U-33): test_search_options, _narrow, _more, _release.
+  (G7b, G7c, written and run in G7d, U-33): test_search_options, _narrow, _more, _release. History
+  and Stats (G8a, G8b; written and run in P1): test_history, test_stats. Logs (U-40): test_logs.
 - Add from a definition (G4b, U-18): the picker leads to a definition's form; its text shows
   without markup, its links offered with "Another address…" (a bad one said, nothing sent); only
   the settings changed from the definition's defaults are sent, a refused test then forceSave
@@ -58,6 +59,7 @@ G0f, U-7), in the `gui` namespace's Chromium against the `imported` scenario thr
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import threading
@@ -133,7 +135,7 @@ class Flows(unittest.TestCase):
         c.set_default_timeout(10_000)
         self.addCleanup(c.close)
         p = c.new_page()
-        self.errors = []
+        self.errors = getattr(self, "errors", [])  # a test's every page (one instance a test)
         p.on("pageerror", lambda e: self.errors.append(str(e)))
         return p
 
@@ -2257,6 +2259,220 @@ class Flows(unittest.TestCase):
         self.assertTrue(m.is_visible(".rel-table"))
         self.assertEqual(hash_query(m.url), [("q", "mock")])
         self.until(lambda: m.evaluate("document.activeElement.closest('tr')?.dataset.rel") == "2.3", "the focus on its row")
+        self.assertEqual(self.errors, [])
+
+
+    def feed_entry(self, indexer, q):
+        """One more entry in the history: the indexer's feed asked as an app would."""
+        url = f"http://127.0.0.1:9696/{indexer}/api?apikey={KEY}&t=search&q={urllib.parse.quote(q)}"
+        req = urllib.request.Request(url, headers={"User-Agent": "Sonarr/4.0.15.2941"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            self.assertEqual(r.status, 200)
+
+    def test_history(self):
+        """G8a (U-35), on `failing`: the newest first; the filters go into the URL without a history
+        entry and are what dredgr is asked; none matching, "Clear filters" (the focus on the first
+        segment); a row's width opens its detail (the focus on its title), a nothing-found entry
+        shows the site's answer and its links; Escape closes it (the focus back on its row), Back
+        opens it again; an entry off the page is read alone, a missing one "Not found". Paged (the
+        API's `limit` lowered to 5 on the way): Older and Newer by the cursors seen, "Newest" after a
+        reload; page 1 read again every 30 s, a new entry on top with the focus kept."""
+        self.fresh()
+        fixture("up", "failing")
+        _, got = dredgr("GET", "history?limit=50")
+        entries = {e["id"]: e for e in got["entries"]}
+        self.assertEqual(len(entries), 14)
+        # The one search's nine entries come in any order; the server error site's failure is one.
+        err = next(i for i, e in entries.items() if e["indexerId"] == 4)
+        p = self.page()
+        asked = []
+        p.on("request", lambda r: asked.append(urllib.parse.urlsplit(r.url).query) if "/dredgr/v1/history" in r.url else None)
+        rows = lambda: p.locator(".hist-table tbody tr").evaluate_all("rs => rs.map(r => Number(r.dataset.id))")  # noqa: E731
+        p.goto(self.base + "#/history")
+        p.wait_for_selector(READY + " .hist-table tbody tr")
+        self.assertEqual(rows(), sorted(entries, reverse=True))
+        self.assertEqual(p.get_attribute("a.nav-link[aria-current=page]", "href"), "#/history")
+        self.assertEqual(p.text_content(".view-tabs a[aria-current=page]"), "Entries")
+        self.assertIn("“Nothing Here” · From 1000", p.text_content("tr[data-id='12'] .c-request"))
+        self.assertIn("S01E02", p.text_content("tr[data-id='11'] .c-request"))
+        self.assertIn("IMDb tt0111161", p.text_content("tr[data-id='13'] .c-request"))
+        self.assertIn("Failed", p.text_content(f"tr[data-id='{err}'] .c-outcome"))
+
+        # The filters: in the URL, replaced (no history entry), and what dredgr is asked.
+        depth = p.evaluate("history.length")
+        p.click(".segmented[aria-label=Outcome] .segment[data-value=no]")
+        failed = sorted((i for i, e in entries.items() if not e["successful"]), reverse=True)
+        self.until(lambda: rows() == failed, "the failures alone")
+        self.assertEqual(hash_query(p.url), [("ok", "no")])
+        self.assertIn("successful=false", asked[-1])
+        p.select_option("#hist-indexer", "4")
+        self.until(lambda: rows() == [err], "the server error site's failure")
+        self.assertEqual(hash_query(p.url), [("in", "4"), ("ok", "no")])
+        self.assertIn("indexerIds=4", asked[-1])
+        p.click(".segmented[aria-label=Event] .segment[data-value=grab]")
+        p.wait_for_selector(".hist .ix-none:has-text('No entry matches these filters')")
+        self.assertFalse(p.is_visible(".hist-table"))
+        self.assertEqual(p.get_attribute(".segmented[aria-label=Event] .segment[data-value=grab]", "aria-pressed"), "true")
+        p.click(".hist .ix-none button:has-text('Clear filters')")
+        self.until(lambda: rows() == sorted(entries, reverse=True), "every entry again")
+        self.assertTrue(p.url.endswith("#/history"))
+        self.assertEqual(p.evaluate("document.activeElement.dataset.value"), "")
+        self.assertEqual(p.evaluate("history.length"), depth)
+
+        # A row's width opens its detail; the site's answer for a nothing-found entry.
+        p.click("tr[data-id='12'] .c-time")
+        p.wait_for_selector("#hist-detail .hist-answer")
+        self.assertTrue(p.url.endswith("#/history/12"))
+        self.assertEqual(p.evaluate("document.activeElement.id"), "hist-detail-title")
+        self.assertEqual(p.text_content("#hist-detail-title"), "Search")
+        self.assertIn("selected", p.get_attribute("tr[data-id='12']", "class"))
+        fact = lambda dt: p.text_content(f"#hist-detail .fact:has(dt:text-is('{dt}')) dd")  # noqa: E731
+        self.assertEqual(fact("Asked by"), "Sonarr through the indexer's feed")
+        self.assertEqual(fact("Results"), "0")
+        self.assertEqual(fact("Narrowed by"), "From 1000")
+        self.assertEqual(p.get_attribute("#hist-detail a:has-text('Search again')", "href"), "#/search?q=Nothing+Here&in=1")
+        self.assertEqual(p.get_attribute("#hist-detail a:has-text(\"This indexer's entries\")", "href"), "#/history?in=1")
+        self.assertEqual(p.text_content(".hist-excerpt"), entries[12]["answer"]["excerpt"])
+        p.keyboard.press("Escape")
+        p.wait_for_selector("#hist-detail", state="hidden")
+        self.assertTrue(p.url.endswith("#/history"))
+        self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.id"), "12")
+        p.go_back()
+        p.wait_for_selector("#hist-detail .hist-answer")
+        # A grab has no "Search again"; a failure's reason on red.
+        p.click("tr[data-id='14'] .row-link")
+        p.wait_for_selector("#hist-detail-title:text-is('Grab')")
+        self.assertEqual(p.locator("#hist-detail a:has-text('Search again')").count(), 0)
+        p.click(f"tr[data-id='{err}'] .row-link")
+        p.wait_for_selector("#hist-detail .detail-status.tone-danger")
+
+        # An entry off the page (a grab filter, a search entry) is read alone; a missing one is not found.
+        p.goto(self.base + "#/history/13?event=grab")
+        p.wait_for_selector("#hist-detail-title:text-is('Search')")
+        self.assertIn("before=14&limit=1", asked[-1])
+        self.assertEqual(rows(), [14])
+        p.goto(self.base + "#/history/999")
+        p.wait_for_selector("#hist-detail-title:text-is('Not found')")
+        self.assertEqual(self.errors, [])
+
+        # Paged by 5: Older and Newer by the cursors seen; a reload knows only "Newest".
+        q = self.page()
+        q.route(re.compile(r"/dredgr/v1/history\?"), lambda r: r.continue_(url=r.request.url.replace("limit=50", "limit=5")))
+        q.clock.install()
+        rows = lambda: q.locator(".hist-table tbody tr").evaluate_all("rs => rs.map(r => Number(r.dataset.id))")  # noqa: E731
+        q.goto(self.base + "#/history")
+        q.wait_for_selector(READY + " .hist-table tbody tr")
+        self.assertEqual(rows(), [14, 13, 12, 11, 10])
+        self.assertEqual(q.get_attribute(".pager span.btn", "aria-disabled"), "true")
+        self.assertEqual(q.text_content(".pager span.btn"), "Newer")
+        q.click(".pager a[rel=next]")
+        self.until(lambda: rows() == [9, 8, 7, 6, 5], "page 2")
+        self.assertEqual(hash_query(q.url), [("before", "10")])
+        self.assertEqual(q.get_attribute(".pager a[rel=prev]", "href"), "#/history")
+        q.click(".pager a[rel=next]")
+        self.until(lambda: rows() == [4, 3, 2, 1], "page 3")
+        self.assertEqual(q.text_content(".pager span[aria-disabled]"), "Older")
+        q.click(".pager a[rel=prev]")
+        self.until(lambda: rows() == [9, 8, 7, 6, 5], "page 2 again")
+        q.reload()
+        q.wait_for_selector(READY + " .hist-table tbody tr")
+        self.assertEqual(q.text_content(".pager a.btn:first-child"), "Newest")
+        self.assertEqual(q.get_attribute(".pager a.btn:first-child", "href"), "#/history")
+
+        # Page 1 read again every 30 s: a new entry on top, the focused row keeps the focus.
+        q.click(".pager a.btn:first-child")
+        self.until(lambda: rows() == [14, 13, 12, 11, 10], "page 1")
+        q.focus("tr[data-id='12'] .row-link")
+        self.feed_entry(1, "poll")
+        q.clock.run_for(31_000)
+        self.until(lambda: rows() == [15, 14, 13, 12, 11], "the new entry on top")
+        self.assertEqual(q.evaluate("document.activeElement.closest('tr')?.dataset.id"), "12")
+        self.assertEqual(self.errors, [])
+
+    def test_stats(self):
+        """G8b (U-37), on `failing`: searches over the last week by default; the figures summed (the
+        failed share, the indexers with one); by app (unnamed as "Not named"), by indexer with the
+        counts and failures leading to History filtered; a sort by a column into the URL (twice: the
+        other way, aria-sort said); RSS and grabs; a window with none says so and offers everything
+        kept; the tabs to Entries; more than 50 indexers paged here."""
+        self.fresh()
+        fixture("up", "failing")
+        p = self.page()
+        asked = []
+        p.on("request", lambda r: asked.append(urllib.parse.urlsplit(r.url).query) if "/dredgr/v1/stats" in r.url else None)
+        names = lambda: p.locator(".stats-ix tbody .c-name").evaluate_all("cs => cs.map(c => c.textContent)")  # noqa: E731
+        fig = lambda dt: p.text_content(f".stats-figure:has(dt:text-is('{dt}')) dd")  # noqa: E731
+        p.goto(self.base + "#/stats")
+        p.wait_for_selector(READY + " .stats-ix tbody tr")
+        self.assertEqual(p.get_attribute("a.nav-link[aria-current=page]", "href"), "#/history")
+        self.assertEqual(p.text_content(".view-tabs a[aria-current=page]"), "Stats")
+        self.assertRegex(asked[0], r"^since=\d{4}-\d\d-\d\dT")
+        self.assertEqual(p.get_attribute(".segmented[aria-label=Period] [aria-pressed=true]", "data-value"), "week")
+        self.assertEqual(fig("Searches"), "12")
+        self.assertEqual(fig("Failed"), "50% · 6")
+        self.assertEqual(fig("Indexers"), "9")
+        self.assertEqual(p.locator(".stats-apps tbody .c-name").evaluate_all("cs => cs.map(c => c.textContent)"),
+                         ["Not named", "Sonarr", "Radarr"])
+        self.assertEqual(names()[0], "Quick feed")
+        self.assertEqual(p.get_attribute(".stats-ix tbody tr:first-child .c-count a", "href"), "#/history?in=1&event=query")
+        self.assertEqual(p.get_attribute(".stats-ix tbody tr:has-text('Server error site') .c-failed a", "href"),
+                         "#/history?in=4&event=query&ok=no")
+        self.assertIn("Sonarr 2", p.get_attribute(".stats-ix tbody tr:first-child .c-count a", "title"))
+        self.assertEqual(p.locator(".stats-apps a").count(), 0)  # History has no app filter (U-35's ask)
+
+        # Sorting: by name ascending, then descending; in the URL, replaced.
+        depth = p.evaluate("history.length")
+        p.click(".stats-ix th[data-key=name] button")
+        all_names = sorted(names(), key=str.casefold)
+        self.until(lambda: names() == all_names, "sorted by name")
+        self.assertEqual(hash_query(p.url), [("sort", "name")])
+        self.assertEqual(p.get_attribute(".stats-ix th[data-key=name]", "aria-sort"), "ascending")
+        p.click(".stats-ix th[data-key=name] button")
+        self.until(lambda: names() == all_names[::-1], "sorted by name, the other way")
+        self.assertEqual(p.get_attribute(".stats-ix th[data-key=name]", "aria-sort"), "descending")
+        self.assertIsNone(p.get_attribute(".stats-ix th[data-key=count]", "aria-sort"))
+        self.assertEqual(p.evaluate("history.length"), depth)
+
+        # Another event, another window: RSS and grabs, the day (a new read).
+        p.click(".segmented[aria-label=Event] .segment[data-value=rss]")
+        self.until(lambda: names() == ["Quick feed"], "RSS: the quick feed alone")
+        self.assertEqual(fig("RSS"), "1")
+        self.assertEqual(p.get_attribute(".stats-ix tbody .c-count a", "href"), "#/history?in=1&event=rss")
+        n = len(asked)
+        p.click(".segmented[aria-label=Period] .segment[data-value=day]")
+        self.until(lambda: len(asked) == n + 1, "the day read")
+        self.assertEqual(hash_query(p.url), [("period", "day"), ("event", "rss"), ("sort", "-name")])
+        p.click(".segmented[aria-label=Event] .segment[data-value=grab]")
+        self.until(lambda: fig("Grabs") == "1", "one grab")
+
+        # A window with none (dredgr's answer emptied on the way): said, and everything kept offered.
+        _, real = dredgr("GET", "stats")
+        later = self.page()
+        later.route(re.compile(r"/dredgr/v1/stats\?since="), lambda r: r.fulfill(json={**real, "indexers": [], "sources": []}))
+        later.goto(self.base + "#/stats?period=day")
+        later.wait_for_selector(READY + " .stats .ix-none:not([hidden])")
+        self.assertIn("the last 24 hours", later.text_content(".stats .ix-none"))
+        later.click(".stats .ix-none button:has-text('Show everything kept')")
+        later.wait_for_selector(".stats-ix tbody tr")
+        self.assertEqual(hash_query(later.url), [("period", "all")])
+        self.assertEqual(later.text_content(".stats-window"), "Everything kept")
+
+        # More than 50 indexers: paged here, 50 a page.
+        one = real["indexers"][0]
+        many = {**real, "indexers": real["indexers"] + [{**one, "indexerId": 100 + i, "name": f"Extra {i:02}"} for i in range(60)]}
+        wide = self.page()
+        wide.route("**/dredgr/v1/stats*", lambda r: r.fulfill(json=many))
+        wide.goto(self.base + "#/stats?sort=name")
+        wide.wait_for_selector(READY + " .stats-ix tbody tr")
+        self.assertEqual(wide.locator(".stats-ix tbody tr").count(), 50)
+        self.assertEqual(wide.text_content(".stats .pager .muted"), "1–50 of 69 indexers")
+        wide.click(".stats .pager a[rel=next]")
+        self.until(lambda: wide.locator(".stats-ix tbody tr").count() == 19, "page 2")
+        self.assertEqual(hash_query(wide.url), [("sort", "name"), ("page", "2")])
+
+        # The tabs: Entries.
+        p.click(".view-tabs a:text-is('Entries')")
+        p.wait_for_selector(READY + " .hist-table tbody tr")
         self.assertEqual(self.errors, [])
 
 

@@ -227,7 +227,10 @@ function draw(closed) {
   const keep = tbody.contains(f) ? f.closest("tr")?.dataset.id : null;
   fill(tbody, entries.map(row));
   if (keep) tbody.querySelector(`tr[data-id="${keep}"] a`)?.focus({preventScroll: true});
-  const empty = !entries.length && !page.error && !filtered(want) && !want.before;
+  // Only the page asked for says "none": while another comes, an empty old one (the filters just
+  // cleared) is not "nothing asked yet" (that hid the toolbar and lost the focus put there).
+  const current = page.key === keyOf(want);
+  const empty = current && !entries.length && !page.error && !filtered(want) && !want.before;
   ui.root.querySelector(".toolbar").hidden = empty;
   ui.table.hidden = !entries.length;
   none.hidden = !!entries.length;
@@ -239,7 +242,7 @@ function draw(closed) {
     fill(none, h("h2", null, "Nothing asked yet"),
       h("p", {class: "muted"}, "Each search, RSS sync and grab the apps or Search send to an indexer shows here."),
       has("GET /search") ? h("p", {class: "empty-actions"}, h("a", {class: "btn primary", href: "#/search"}, h("span", null, "Search"))) : null);
-  } else if (!entries.length) {
+  } else if (!entries.length && current) {
     const clear = h("button", {type: "button", class: "btn"}, "Clear filters");
     clear.addEventListener("click", () => { refine({in: "", event: "", ok: ""}); ui.events[0].focus(); });
     fill(none, want.before ? [h("p", null, "No older entries."), h("a", {class: "btn", href: href({...want, before: "", id: null})}, "Newest entries")]
