@@ -546,16 +546,17 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
           && has("POST /indexers/{id}/captcha") && has("POST /indexers/{id}/captcha/answer");
         const anyway = tested ? h("button", {type: "button", class: captcha ? "btn primary" : "btn", id: "add-anyway"}, captcha ? "Save, then answer the captcha" : "Save without testing") : null;
         anyway?.addEventListener("click", () => save(true, captcha));
+        const failed = tested && /not saved: ([^]*?)\. Correct it, or send/.exec(e.problem?.detail); // the reason, not the API's advice
         // A captcha is no fault: the way on, in the warning's colours.
         problem.classList.toggle("warn", captcha);
         fill(problem, icon(captcha ? "warning" : "error"), h("div", null,
           h("p", {class: "problem-head"}, e.kind === "unreachable" ? "dredgr is not answering"
             : e.status === 404 && ix ? "Not saved: the indexer is gone"
             : captcha ? "Not saved: the site's login shows a captcha"
-            : tested ? "Not saved: the site's test or a value failed" : "Not saved"),
+            : failed ? "Not saved: the site's test failed" : tested ? "Not saved: the site's test or a value failed" : "Not saved"),
           // dredgr's words for a captcha tell an API client what to call: the button says it here.
           captcha ? null : h("p", {class: "problem-detail", dir: "auto"}, e.kind === "unreachable" ? "Nothing was saved; try again once it is back."
-            : e.status === 404 && ix ? "It was deleted after this page read it." : e.problem?.detail || e.message),
+            : e.status === 404 && ix ? "It was deleted after this page read it." : failed ? `${failed[1][0].toUpperCase()}${failed[1].slice(1)}.` : e.problem?.detail || e.message),
           anyway ? h("p", {class: "muted"}, captcha ? "dredgr saves it untested, then shows the site's image: what you type logs it in and tests it."
             : "Saved without a test it goes to the apps as it is; its searches then show whether the site works.") : null,
           anyway ? h("p", {class: "problem-ways"}, anyway) : null));

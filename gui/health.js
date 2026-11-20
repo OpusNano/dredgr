@@ -76,9 +76,10 @@ export function healthIndicator() {
       return;
     }
     const n = ORDER.map(l => [l, issues.filter(i => i.level === l).length]).filter(([, c]) => c);
-    fill(button, icon(worst), h("span", null, plural(issues.length, "issue")));
-    button.setAttribute("aria-label", `Health: ${plural(issues.length, "issue")} (${n.map(([l, c]) => plural(c, l)).join(", ")})`);
-    fill(panel, title(`Health: ${plural(issues.length, "issue")}`), issueList(issues));
+    const said = plural(issues.length, worst === "notice" ? "notice" : "issue");
+    fill(button, icon(worst), h("span", null, said));
+    button.setAttribute("aria-label", `Health: ${said} (${n.map(([l, c]) => plural(c, l)).join(", ")})`);
+    fill(panel, title(`Health: ${said}`), issueList(issues));
   }
 
   // `auto` (timer, shell): none when a read began < 5 s ago (Health's: one read per 30 s, not two).

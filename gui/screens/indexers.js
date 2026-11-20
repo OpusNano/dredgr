@@ -1008,7 +1008,9 @@ const answer = id => captcha().then(m => m.answerCaptcha({id, name: nameOf(id), 
 // dredgr's own words for a failure: the detail (the note's title already says what failed; the
 // problem's title is mostly the status's phrase, "Bad Request").
 export const describe = e => e.kind === "unreachable" ? "dredgr is not answering."
-  : e.problem?.detail || e.problem?.title || String(e.message || e);
+  : reason(e.problem?.detail) || e.problem?.title || String(e.message || e);
+// A refused test's words end in what an API client sends next: the reason alone here (U-46).
+const reason = d => d?.replace(/^The indexer's test failed, so it was not saved: ([^]*?)\. Correct it, or send [^]*forceSave[^]*$/, (_, r) => r[0].toUpperCase() + r.slice(1) + ".");
 export const nameOf = id => data?.byId.get(id)?.ix.name ?? `Indexer ${id}`;
 const redraw = () => { if (ui) draw(); };
 

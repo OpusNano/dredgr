@@ -72,9 +72,14 @@ function picker(el, signal, own) {
   const zone = h("div", {class: "drop"},
     h("p", {class: "drop-words"}, "Drop Prowlarr's backup here, or"),
     choose,
-    h("p", {id: "import-hint", class: "muted"}, "The .zip from Prowlarr: System → Backup. At most 256 MiB."), input);
+    h("p", {id: "import-hint", class: "muted"}, "The .zip from Prowlarr: System → Backup. At most 256\u00a0MiB."), input);
   const status = h("p", {class: "import-status", role: "status"});
   const problem = h("div", {class: "import-problem", role: "alert"});
+  // Said before a file is chosen; a refusal under the zone then says it again with dredgr's words,
+  // so this one goes (U-46: two boxes saying one thing).
+  const notice = own ? h("p", {class: "import-notice"}, icon("warning"), h("span", null,
+    `dredgr already has ${plural(own, "indexer")}, so it would refuse the import. Import into a new dredgr (a new data directory), or `,
+    h("a", {href: "#/indexers"}, "see the indexers"), ".")) : null;
   const last = kept();
   fill(el, h("div", {class: "import"},
     h("p", {class: "lead"}, "Bring Prowlarr's indexers, apps, tags, sync profiles, proxies, webhooks and settings into dredgr in one go."),
@@ -82,13 +87,10 @@ function picker(el, signal, own) {
       h("li", null, "dredgr must have no indexers, apps, tags, sync profiles, proxies or webhooks yet."),
       h("li", null, "If dredgr refuses the backup, nothing changes."),
       h("li", null, "The apps are not changed until their next sync.")),
-    own ? h("p", {class: "import-notice"}, icon("warning"), h("span", null,
-      `dredgr already has ${plural(own, "indexer")}, so it would refuse the import. Import into a new dredgr (a new data directory), or `,
-      h("a", {href: "#/indexers"}, "see the indexers"), ".")) : null,
-    zone, status, problem,
+    notice, zone, status, problem,
     last ? h("p", {class: "muted import-last"}, "Last import in this browser: ", clock(last.at), " · ",
       h("a", {href: "#/import/report"}, "View its report")) : null));
-  ui = {input, choose, zone, status, problem};
+  ui = {input, choose, zone, status, problem, notice};
 
   choose.addEventListener("click", () => input.click());
   input.addEventListener("change", () => {
@@ -150,6 +152,7 @@ function idle() {
 function refuse(head, detail, ...ways) {
   if (!ui) return;
   idle();
+  if (ui.notice) ui.notice.hidden = true;
   fill(ui.problem, icon("error"), h("div", null,
     h("p", {class: "problem-head"}, head),
     detail ? h("p", {class: "problem-detail"}, detail) : null,
@@ -203,7 +206,7 @@ function failed(e, file) {
     case 0: return refuse("dredgr is not answering.",
       "The import happens completely or not at all: once dredgr answers, Indexers shows whether it did.", again(), " ", indexers());
     case 400: return refuse("dredgr cannot read this backup.", detail);
-    case 409: return refuse("dredgr is not empty.", detail, indexers());
+    case 409: return refuse("dredgr is not empty.", detail, indexers()); // its detail ends "Nothing was imported."
     case 413: return refuse("The file is larger than the import takes.", detail,
       ["Import it from the command line, with dredgr stopped: ", h("code", null, CLI)]);
     case 502: return refuse("The definitions the backup needs could not be downloaded, so nothing was imported.", detail, again());

@@ -6,7 +6,7 @@
   box-shadow: var(--shadow); overflow: hidden;
 }
 .palette[open] { display: flex; flex-direction: column; }
-.palette::backdrop { background: rgb(0 0 0 / 0.35); }
+.palette::backdrop { background: var(--scrim); }
 .palette-field { flex: none; position: relative; border-bottom: 1px solid var(--border); }
 .palette-input {
   display: block; width: 100%; height: var(--header); padding: 0 var(--s4); border: 0;
@@ -41,5 +41,5 @@
 @media (max-width: 767.98px) {
   .palette { margin-top: var(--s4); max-height: calc(100vh - 2 * var(--s4)); }
   .palette-close { display: inline-flex; } /* no Escape key on a phone; the backdrop left is thin */
-  .palette-input { padding-right: calc(var(--control) + var(--s3)); }
+  .palette-input { padding-right: 5rem; } /* clear of Cancel */
 }

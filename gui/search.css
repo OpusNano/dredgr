@@ -48,6 +48,7 @@
 .rel-table .c-actions .btn:hover { border-color: var(--border); background: var(--bg); }
 .rel-title { display: block; overflow: hidden; text-overflow: ellipsis; }
 .rel-meta { display: none; font-size: var(--text-sm); }
+.rel-meta time { white-space: nowrap; }
 .search-none { display: grid; justify-items: start; gap: var(--s2); padding: var(--s4) 0; }
 @container rels (max-width: 64rem) { .rel-table .c-grabs { display: none; } }
 @container rels (max-width: 52rem) { .rel-table .c-indexer { display: none; } }

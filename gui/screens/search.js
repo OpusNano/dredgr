@@ -49,6 +49,9 @@ const WORDS = {season: "Season", episode: "Episode", year: "Year", genre: "Genre
   imdbId: "IMDb", tmdbId: "TMDb", tvMazeId: "TVmaze", traktId: "Trakt", rId: "TVRage", doubanId: "Douban"};
 const fieldsOf = type => [...REFS[type] || [], ...FIELDS[type] || []];
 const top = n => n - n % 1000;
+// A release name with a break chance after each dot, dash and underscore; a value with no-break spaces.
+const breaks = t => t.split(/(?<=[.\-_])/).flatMap((w, i) => i ? [h("wbr"), w] : [w]);
+const nb = t => t.replace(/ /g, "\u00a0");
 const collate = new Intl.Collator("en", {sensitivity: "base", numeric: true}).compare;
 
 const kept = new Map(); // key -> a finished search, the newest last
@@ -778,14 +781,15 @@ function row(x) {
   const tr = shape.cloneNode(true);
   const [title, ix, size, age, peers, grabs, actions] = tr.children;
   tr.dataset.rel = x.ref;
-  title.firstChild.textContent = rel.title;
+  title.firstChild.append(...breaks(rel.title)); // a phone wraps it at its dots, not inside a word (U-46)
   title.firstChild.title = rel.title;
   const torrent = part.protocol === "torrent";
   const peerText = !torrent || rel.seeders == null ? "—" : count(rel.seeders);
   if (torrent && rel.leechers != null) peers.title = `${plural(rel.seeders ?? 0, "seeder")}, ${plural(rel.leechers, "leecher")}`;
   const ageCell = x.age == null ? "—" : when(rel.publishDate);
-  title.lastChild.append(h("bdi", null, part.name), ` · ${bytes(rel.size)} · `, x.age == null ? "—" : when(rel.publishDate),
-    torrent && rel.seeders != null ? ` · ${plural(rel.seeders, "seeder")}` : "");
+  // Each item kept whole: a line breaks between them, never inside "11 seeders".
+  title.lastChild.append(h("bdi", null, part.name), ` · ${nb(bytes(rel.size))} · `, x.age == null ? "—" : when(rel.publishDate),
+    torrent && rel.seeders != null ? ` · ${nb(plural(rel.seeders, "seeder"))}` : "");
   ix.firstChild.textContent = part.name;
   ix.title = part.name;
   size.textContent = bytes(rel.size);
@@ -840,7 +844,7 @@ function drawDetail(r) {
   const back = h("a", {class: "back-link", "data-part": "close", href: href({...want, rel: ""})}, h("span", null, "All releases"));
   const head = h("h2", {id: "rel-detail-title", tabindex: "-1", dir: "auto"},
     // A release name breaks after its dots and dashes, not inside a word.
-    x ? x.rel.title.split(/(?<=[.\-_])/).flatMap((w, i) => i ? [h("wbr"), w] : [w]) : state === "waiting" ? "Waiting for the release" : "Not found");
+    x ? breaks(x.rel.title) : state === "waiting" ? "Waiting for the release" : "Not found");
   fill(detail, back, h("div", {class: "detail-head"}, head, close), x ? releaseBody(x)
     : h("p", {class: "detail-body muted"}, state === "waiting" ? "It shows when its indexer answers."
       : "This search has no such release: its indexer may have answered differently this time."));

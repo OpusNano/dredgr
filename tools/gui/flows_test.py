@@ -336,7 +336,8 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.get_attribute("#ix-enable", "aria-checked"), "false")
         self.assertEqual(p.get_attribute(".toast.tone-danger", "role"), "alert")
         self.assertIn("Failing feed was not enabled", p.text_content(".toast"))
-        self.assertIn("test failed", p.text_content(".toast-detail"))
+        # The reason alone (U-46): dredgr's advice to API clients (?forceSave) is the button here.
+        self.assertEqual(p.text_content(".toast-detail"), "Site answered HTTP 404.")
         self.assertFalse(dredgr("GET", "indexers/9")[1]["enable"])
         self.assertIn("Not enabled", p.text_content(".test-result"))  # kept after the note goes
         p.click(".toast-action")  # Enable anyway
