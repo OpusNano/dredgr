@@ -835,7 +835,11 @@ pub fn push_magnet(hash: &str, title: &str, out: &mut String) {
 }
 
 /// A hash of a guid for [`Releases::dedup_by_guid`]: eight bytes at a time, multiplied and
-/// rotated (guids of one page share long prefixes, so every word counts).
+/// rotated (guids of one page share long prefixes, so every word counts). The last word goes
+/// through a folded multiply (the product's halves joined), so each of its bits reaches the low
+/// bits the table keeps: a plain product carries a byte's change only upward, so links whose id
+/// ends high in the last word (`https://tracker.example/torrent/100042`) shared a few slots and
+/// a 100-row page's dedup took 2.75 instead of 0.98 us (D-327).
 fn guid_hash(s: &str) -> u64 {
     const K: u64 = 0x9E37_79B9_7F4A_7C15;
     let b = s.as_bytes();
@@ -846,8 +850,8 @@ fn guid_hash(s: &str) -> u64 {
     }
     let mut last = [0u8; 8];
     last[..rest.len()].copy_from_slice(rest);
-    h = (h ^ u64::from_le_bytes(last)).wrapping_mul(K);
-    h ^ (h >> 32)
+    let m = u128::from(h ^ u64::from_le_bytes(last)) * u128::from(K);
+    m as u64 ^ (m >> 64) as u64
 }
 
 /// The info hash Prowlarr takes from a magnet link (observed 2026-11-14, `cargo xtask compare`,
@@ -1517,6 +1521,35 @@ mod tests {
             }
             assert_eq!(titles, want, "{n}");
         }
+    }
+
+    #[test]
+    fn every_byte_of_a_guid_reaches_its_hash() {
+        // A byte left out would keep dedup right but put a page's guids, which differ in a few
+        // bytes, in one chain of the table. Every length around the word size, every position
+        // changed.
+        for n in 1..=50 {
+            let base: Vec<u8> = (0..n).map(|i| b'a' + (i % 26) as u8).collect();
+            let h = guid_hash(std::str::from_utf8(&base).unwrap());
+            for i in 0..n {
+                let mut other = base.clone();
+                other[i] = b'0';
+                assert_ne!(guid_hash(std::str::from_utf8(&other).unwrap()), h, "length {n}, byte {i}");
+            }
+        }
+        assert_ne!(guid_hash("ab"), guid_hash("ab\0"));
+        // A page's guids differ in a few digits, anywhere in the link: their slots must spread
+        // over a 512-slot table as random ones would (~165 of 200 distinct). Short ones too: a
+        // Generic Torznab or Newznab site's own guid is often a bare id. Before D-327 the links
+        // ending in `torrent/{}` and `id={}`, `{}` and `tracker-{}` took 40 slots.
+        let mut few = Vec::new();
+        for form in ["https://tracker.example/torrent/{}", "https://tracker.example/torrents.php?action=download&id={}", "https://tracker.example/download.php?id={}&name=Some.Release.2026.1080p", "https://tracker.example/torrents/download/{}", "tracker-{}", "{}", "{}0"] {
+            let slots: std::collections::HashSet<u64> = (100_000..100_200).map(|id| guid_hash(&form.replace("{}", &id.to_string())) & 511).collect();
+            if slots.len() < 145 {
+                few.push(format!("{form}: {} distinct slots", slots.len()));
+            }
+        }
+        assert!(few.is_empty(), "{few:?}");
     }
 
     #[test]
