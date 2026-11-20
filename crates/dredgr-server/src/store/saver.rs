@@ -39,7 +39,7 @@ struct Pending {
     /// Uses counted since the last write, in the order counted.
     uses: Vec<(u32, Use, i64)>,
     /// History entries since the last write, in the order they ended.
-    history: Vec<crate::history::Entry>,
+    history: history::Packed,
     /// Entries not kept because [`MOST_HISTORY`] were waiting, since the last write said so.
     history_dropped: usize,
 }
@@ -48,11 +48,24 @@ impl Pending {
     fn is_empty(&self) -> bool {
         self.sessions.is_empty() && self.statuses.is_empty() && self.uses.is_empty() && self.history.is_empty()
     }
+
+    /// Empty, every buffer kept for the next changes.
+    fn clear(&mut self) {
+        self.sessions.clear();
+        self.statuses.clear();
+        self.uses.clear();
+        self.history.clear();
+        self.history_dropped = 0;
+    }
 }
 
 pub struct Saver {
     store: Store,
     pending: Mutex<Pending>,
+    /// The buffers of the last batch written, emptied: swapped in for `pending`'s at the next
+    /// write, so changes waiting reuse two sets of buffers and no new ones (D-319). Only the
+    /// writer thread takes it.
+    spare: Mutex<Pending>,
     /// A write job is queued and has not yet taken `pending`.
     queued: AtomicBool,
     /// The metrics endpoint's counters, fed by the history entries this saver writes (D-258).
@@ -61,12 +74,18 @@ pub struct Saver {
 
 impl Saver {
     pub fn new(store: Store) -> Arc<Saver> {
-        Arc::new(Saver { store, pending: Mutex::new(Pending::default()), queued: AtomicBool::new(false), metrics: Default::default() })
+        Arc::new(Saver { store, pending: Mutex::new(Pending::default()), spare: Mutex::new(Pending::default()), queued: AtomicBool::new(false), metrics: Default::default() })
     }
 
     /// The counters of the history entries handed to the store so far (`crate::metrics`).
     pub fn metrics(&self) -> &crate::metrics::Metrics {
         &self.metrics
+    }
+
+    /// The history buffers the entries waiting now are packed into (a test of their reuse).
+    #[cfg(test)]
+    pub(crate) fn history_buffers(&self) -> ((*const history::Row, usize), (*const u8, usize)) {
+        self.pending().history.buffers()
     }
 
     fn pending(&self) -> std::sync::MutexGuard<'_, Pending> {
@@ -102,7 +121,7 @@ impl Saver {
         let waiting = {
             let mut p = self.pending();
             if p.history.len() < MOST_HISTORY {
-                p.history.push(entry);
+                p.history.push(&entry);
             } else {
                 p.history_dropped += 1;
             }
@@ -142,18 +161,19 @@ impl Saver {
     /// take queues a job of its own.
     fn write_pending(&self, conn: &mut Connection) {
         self.queued.store(false, Ordering::Release);
-        let batch = std::mem::take(&mut *self.pending());
+        let mut batch = std::mem::take(&mut *self.spare.lock().unwrap_or_else(PoisonError::into_inner));
+        std::mem::swap(&mut batch, &mut *self.pending());
         let now = crate::indexer::unix_now();
         // Not retried: the next change saves it again; until then a restart starts from the
         // copy saved before.
         if !batch.sessions.is_empty() {
-            let sessions: Vec<(u32, [u8; 32], Cookies)> = batch.sessions.into_iter().map(|(id, (c, k))| (id, c, k)).collect();
+            let sessions: Vec<(u32, [u8; 32], Cookies)> = batch.sessions.drain().map(|(id, (c, k))| (id, c, k)).collect();
             if let Err(e) = sessions::write(conn, &sessions, now) {
                 crate::log!(Error, "saving {} session(s): {e}", sessions.len());
             }
         }
         if !batch.statuses.is_empty() {
-            let statuses: Vec<(u32, Backoff)> = batch.statuses.into_iter().collect();
+            let statuses: Vec<(u32, Backoff)> = batch.statuses.drain().collect();
             if let Err(e) = status::write(conn, &statuses) {
                 crate::log!(Error, "saving {} indexer status(es): {e}", statuses.len());
             }
@@ -174,5 +194,7 @@ impl Saver {
         {
             crate::log!(Error, "saving {} history entr(ies): {e}", batch.history.len());
         }
+        batch.clear();
+        *self.spare.lock().unwrap_or_else(PoisonError::into_inner) = batch;
     }
 }

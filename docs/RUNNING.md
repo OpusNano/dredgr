@@ -168,8 +168,9 @@ cargo xtask bench px         # only B1-px-direct, -http, -socks5: B1 straight an
                              # HTTP and SOCKS5 proxies, interleaved, 90 JSON indexers (about 105 s;
                              # `px-prowlarr`: Prowlarr, 125 s; D-228)
 cargo xtask bench b          # dredgr's G1 and B rows only (about 90 s), with stage medians and B0
-cargo xtask ab A B [b|b3|b6|b7|b8|d1|quiet]  # two dredgr binaries at once, every scenario alternating (about 4 min;
+cargo xtask ab A B [b|b3|b6|b7|b8|d1|h1|quiet]  # two dredgr binaries at once, every scenario alternating (about 4 min;
                              # `b3`: B3's rows, ~90 s; `b6`: B6 alone, ~80 s, D-313; `b7`: B7 alone, D-316; `b8`: B8 alone, D-318;
+                             # `h1`: H1 alone on 30 JSON indexers, ~25 s, D-320;
                              # `b`: G1 and B rows, 90 s; `d1`: G1 and D1 alone, AB_BURSTS bursts each,
                              # default 40, ~2.5 min, D-198; `quiet`: B1-quiet and B2-quiet, the searches
                              # after 110 s quiet (the trim's cost), AB_ROUNDS rounds, default 10, ~19 min,
@@ -179,6 +180,13 @@ cargo xtask ab A B [b|b3|b6|b7|b8|d1|quiet]  # two dredgr binaries at once, ever
                              # a build older than D7's worker line: D7 not checked, D-197)
 BENCH_PROBE=1 cargo xtask bench b   # also dredgr's exact CPU, minor faults and thread wake-ups
                              # per B search, first of round against the rest (D-093; marked in the note)
+python3 -I tools/memsample.py record|compare <file>  # RssAnon and RssFile of an `ab` run's two
+                             # dredgr processes every 100 ms, side by side per phase (D-319);
+                             # tools/malloccount.c: live heap against glibc's arenas, a preload
+                             # (build and wrapper in its head); both with BENCH_NO_LOG=1;
+                             # tools/bigalloc.c + tools/bigheld.py: the blocks of 16 KiB or more
+                             # still held, by allocating stack (D-321). Run the newer build as A
+                             # once and as B once: position and thread placement move RSS by MBs
 cargo xtask bench prowlarr   # Prowlarr again (only after a pin change, or for a new or changed
                              # scenario: AGENTS.md, D-158); `both` for both
 cargo xtask baseline startup # startup rows only, on the last run's data directory

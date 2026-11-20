@@ -2028,8 +2028,9 @@ pub fn ab(args: &[String]) -> bool {
         [a, b, m] if m == "b6" => ([a, b], Part::B6),
         [a, b, m] if m == "b7" => ([a, b], Part::B7),
         [a, b, m] if m == "b8" => ([a, b], Part::B8),
+        [a, b, m] if m == "h1" => ([a, b], Part::H1),
         _ => {
-            eprintln!("usage: cargo xtask ab <dredgr binary A> <dredgr binary B> [b|b3|b6|b7|b8|d1|quiet]");
+            eprintln!("usage: cargo xtask ab <dredgr binary A> <dredgr binary B> [b|b3|b6|b7|b8|d1|h1|quiet]");
             return false;
         }
     };
@@ -2051,6 +2052,8 @@ pub fn ab(args: &[String]) -> bool {
         avistaz_only(&pair, &date)
     } else if part == Part::B8 {
         torrentday_only(&pair, &date)
+    } else if part == Part::H1 {
+        grab_only(&pair, &date)
     } else {
         let cs: Vec<Ctx> = builds.iter().map(|b| Ctx::setup(System::Dredgr, BENCH, Some(b), &date)).collect();
         run_systems(cs, part)
@@ -2063,6 +2066,7 @@ pub fn ab(args: &[String]) -> bool {
         Part::B6 => "B6 alone, on a start with 30 native PassThePopcorn indexers each (`ab A B b6`)".to_string(),
         Part::B7 => "B7 alone, on a start with 30 native AvistaZ indexers each (`ab A B b7`)".to_string(),
         Part::B8 => "B8 alone, on a start with 30 native TorrentDay indexers each (`ab A B b8`)".to_string(),
+        Part::H1 => "H1 alone, on a start with 30 JSON indexers each (`ab A B h1`)".to_string(),
         Part::D1 => format!("G1 and D1 alone, {} bursts each (`ab A B d1`, AB_BURSTS)", d1_bursts()),
         Part::Quiet => format!("G1 and the searches after a quiet spell, {} rounds (`ab A B quiet`, AB_ROUNDS)", quiet_rounds()),
     };
@@ -2085,9 +2089,17 @@ pub fn ab(args: &[String]) -> bool {
         } else {
             note
         };
+        // BENCH_NO_LOG=1 as for `bench` (D-319: a run beside a sampler or a preload).
+        if std::env::var("BENCH_NO_LOG").is_ok_and(|v| v == "1") {
+            continue;
+        }
         run.append(&rig::root().join("bench"), &note);
     }
-    eprintln!("appended {} rows to bench/LOG.md and bench/log.jsonl ({:.0} s)", runs.iter().map(|r| r.rows.len()).sum::<usize>(), started.elapsed().as_secs_f64());
+    if std::env::var("BENCH_NO_LOG").is_ok_and(|v| v == "1") {
+        eprintln!("BENCH_NO_LOG=1: {} rows not appended", runs.iter().map(|r| r.rows.len()).sum::<usize>());
+    } else {
+        eprintln!("appended {} rows to bench/LOG.md and bench/log.jsonl ({:.0} s)", runs.iter().map(|r| r.rows.len()).sum::<usize>(), started.elapsed().as_secs_f64());
+    }
     crate::summary::print_ab(&runs[0], &runs[1], &bins[0], &bins[1]);
     true
 }
@@ -4643,6 +4655,9 @@ enum Part {
     /// B8 alone, on its own start (`cargo xtask ab A B b8`, D-318): never passed to
     /// [`run_systems`].
     B8,
+    /// H1 alone, on its own start with the 30 JSON indexers (`cargo xtask ab A B h1`, D-320):
+    /// never passed to [`run_systems`].
+    H1,
 }
 
 /// The quiet spell before each round of `Part::Quiet`: dredgr trims after 90 s without a request,

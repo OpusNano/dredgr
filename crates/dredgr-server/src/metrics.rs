@@ -14,7 +14,8 @@ use std::fmt::Write as _;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use crate::history::{Entry, Event};
+use crate::history::Event;
+use crate::store::history::Packed;
 
 /// The latency histogram's bucket bounds, in milliseconds: an answer from cache to a site at
 /// the hang limit.
@@ -74,12 +75,12 @@ pub struct Process {
 
 impl Metrics {
     /// Count `entries` (on the store's writer thread).
-    pub fn add(&self, entries: &[Entry]) {
+    pub fn add(&self, entries: &Packed) {
         if entries.is_empty() {
             return;
         }
         let mut by = self.by_indexer.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        for e in entries {
+        for (e, _) in entries.iter() {
             let series = by.entry(e.indexer).or_default();
             let s = &mut series[EVENTS.iter().position(|&v| v == e.event).unwrap_or(0)];
             if e.successful {
@@ -228,7 +229,13 @@ pub fn heap_bytes() -> Option<(u64, u64)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::history::{Route, Upstream, What};
+    use crate::history::{Entry, Route, Upstream, What};
+
+    fn packed(entries: &[Entry]) -> Packed {
+        let mut p = Packed::default();
+        entries.iter().for_each(|e| p.push(e));
+        p
+    }
 
     fn entry(indexer: u32, event: Event, successful: bool, elapsed_ms: u32) -> Entry {
         Entry { at_ms: 0, indexer, event, route: Route::Feed, source: String::new(), what: What::Title(String::new()), successful, results: None, elapsed_ms, upstream: Upstream::Asked, error: None, status: None, answer: None }
@@ -248,8 +255,8 @@ mod tests {
     #[test]
     fn a_scrape_counts_each_entry_once_in_the_text_format() {
         let m = Metrics::default();
-        m.add(&[entry(1, Event::Query, true, 40), entry(1, Event::Query, true, 300), entry(1, Event::Query, false, 95_000), entry(2, Event::Grab, true, 1_000)]);
-        m.add(&[entry(1, Event::Query, true, 200_000), entry(9, Event::Rss, true, 10)]);
+        m.add(&packed(&[entry(1, Event::Query, true, 40), entry(1, Event::Query, true, 300), entry(1, Event::Query, false, 95_000), entry(2, Event::Grab, true, 1_000)]));
+        m.add(&packed(&[entry(1, Event::Query, true, 200_000), entry(9, Event::Rss, true, 10)]));
         m.add_dropped(3);
         let mut quoted = gauges(2, "a \"b\" \\ c\nd");
         (quoted.enabled, quoted.backoff_s, quoted.failing) = (false, 300, true);

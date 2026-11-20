@@ -2350,6 +2350,12 @@ mod tests {
         assert_eq!(ask(s, "GET", &format!("/dredgr/v1/tags/{tag}"), Some("k/y+1")).await.body["webhookIds"], json!([]));
         let _ = grab(ids[1], "magnet:?xt=urn:btih:3333333333333333333333333333333333333333", "Again", "Radarr/5").await;
         assert_eq!(events(2).await.into_iter().map(|r| r.0).collect::<Vec<_>>(), ["/down", "/grabs"]);
+        // D-320: the list is kept between grabs; one written past the API (an import's way) is
+        // read again at the next grab.
+        let imported = crate::store::webhooks::Webhook { id: 9, name: "imported".into(), url: url("/imported"), put: false, username: String::new(), password: String::new(), on_health_issue: false, include_health_warnings: false, on_health_restored: false, on_grab: true, tags: Vec::new() };
+        s.system.store.clone().expect("store").call(move |c| crate::store::webhooks::import(c, &imported)).await.expect("import");
+        let _ = grab(ids[1], "magnet:?xt=urn:btih:3333333333333333333333333333333333333333", "Third", "Radarr/5").await;
+        assert_eq!(events(3).await.into_iter().map(|r| r.0).collect::<Vec<_>>(), ["/down", "/grabs", "/imported"]);
         fx.done().await;
     }
 

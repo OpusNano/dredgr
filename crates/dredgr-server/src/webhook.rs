@@ -30,14 +30,40 @@ pub const EVERY: Duration = Duration::from_secs(15);
 /// How long one sending may take, the connection included.
 pub const SEND_LIMIT: Duration = Duration::from_secs(30);
 
-/// The issue each check last found, once the watch has begun (after the grace); the webhooks as
-/// last read, used while the store cannot be read (its stop is an issue too); and the webhooks
-/// failing, each with why.
+/// The issue each check last found, once the watch has begun (after the grace); the webhooks
+/// wanting health events as last read, used while the store cannot be read (its stop is an issue
+/// too); the webhooks failing, each with why; and every webhook as read at a count of
+/// [`crate::store::webhooks::changes`] ([`all`]).
 #[derive(Default)]
 pub struct Seen {
     issues: Option<Vec<(HealthCheck, HealthLevel, String)>>,
     hooks: Vec<Webhook>,
     failing: Vec<(u32, String)>,
+    read: Option<(u64, std::sync::Arc<[Webhook]>)>,
+}
+
+/// Every webhook, by id: the list last read while no webhook was written since, else read from
+/// the store again (D-320: a grab used to ask the store for it, two statements prepared on the
+/// writer each time); None when it must be read and the store cannot be.
+pub async fn all(state: &State) -> Option<std::sync::Arc<[Webhook]>> {
+    // Taken before the read: a write between the two makes the next caller read again.
+    let at = crate::store::webhooks::changes();
+    if let Some(known) = known_at(state, at) {
+        return Some(known);
+    }
+    let store = state.system.store.as_ref().filter(|s| s.running())?;
+    let read: std::sync::Arc<[Webhook]> = store.call(|c| crate::store::webhooks::all(c)).await.ok()?.into();
+    let mut seen = state.system.health_seen.lock().expect("health seen lock");
+    if seen.read.as_ref().is_none_or(|r| r.0 <= at) {
+        seen.read = Some((at, std::sync::Arc::clone(&read)));
+    }
+    Some(read)
+}
+
+/// The list [`all`] keeps, if no webhook was written since it was read.
+fn known_at(state: &State, at: u64) -> Option<std::sync::Arc<[Webhook]>> {
+    let seen = state.system.health_seen.lock().expect("health seen lock");
+    seen.read.as_ref().filter(|r| r.0 == at).map(|r| std::sync::Arc::clone(&r.1))
 }
 
 /// Note what a sending or test to webhook `id` came to: it is failing, with why, from a failure
@@ -165,14 +191,11 @@ pub async fn tick(state: &State) {
     if state.now() - started < GRACE_S {
         return;
     }
-    let read = match state.system.store.as_ref().filter(|s| s.running()) {
-        Some(store) => store.call(|c| crate::store::webhooks::all(c)).await.ok(),
-        None => None,
-    };
+    let read = all(state).await;
     let hooks: Vec<Webhook> = {
         let mut seen = state.system.health_seen.lock().expect("health seen lock");
         if let Some(all) = read {
-            seen.hooks = all.into_iter().filter(|w| w.on_health_issue || w.on_health_restored).collect();
+            seen.hooks = all.iter().filter(|w| w.on_health_issue || w.on_health_restored).cloned().collect();
         }
         if seen.hooks.is_empty() {
             // Looked at again from scratch when one is added: what stands then is sent then.
@@ -259,12 +282,15 @@ impl Grab {
 
 /// Send `g`'s event to every webhook that wants it, in a task of its own: the grab's answer
 /// never waits for a webhook. Each is sent once, its outcome recorded for `webhooksFailing`.
+/// Nothing at all, not even the task, while the webhooks are known and none wants grabs.
 pub fn grabbed(state: &std::sync::Arc<State>, g: Grab) {
-    let Some(store) = state.system.store.as_ref().filter(|s| s.running()).cloned() else { return };
+    if known_at(state, crate::store::webhooks::changes()).is_some_and(|all| !all.iter().any(|w| w.on_grab)) {
+        return;
+    }
     let state = std::sync::Arc::clone(state);
     tokio::spawn(async move {
-        let Ok(all) = store.call(|c| crate::store::webhooks::all(c)).await else { return };
-        let hooks: Vec<Webhook> = all.into_iter().filter(|w| g.wanted_by(w)).collect();
+        let Some(all) = all(&state).await else { return };
+        let hooks: Vec<&Webhook> = all.iter().filter(|w| g.wanted_by(w)).collect();
         if hooks.is_empty() {
             return;
         }

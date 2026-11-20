@@ -8,38 +8,139 @@
 
 use rusqlite::{Connection, params, params_from_iter};
 
-use crate::history::{Entry, Event, Route, Upstream, What, query_text};
+use crate::history::{Entry, Event, Route, Upstream, What};
+
+/// History entries waiting for the store, packed (D-319): each one's fixed fields a [`Row`],
+/// its texts one after another in one buffer. The [`Saver`](super::Saver) keeps two and reuses
+/// them from write to write, so an entry waiting holds no allocation of its own: the request's
+/// query and strings are freed with the request, not up to 15 s later amid the heap the next
+/// searches reuse (as `Entry`s they kept ~0.7 MB more of it resident in the bench, D-319).
+#[derive(Debug, Default)]
+pub struct Packed {
+    rows: Vec<Row>,
+    text: String,
+}
+
+/// An entry's fixed fields; its texts are in [`Packed`]'s buffer.
+#[derive(Debug)]
+pub struct Row {
+    pub at_ms: i64,
+    pub indexer: u32,
+    pub event: Event,
+    pub route: Route,
+    pub successful: bool,
+    pub results: Option<u32>,
+    pub elapsed_ms: u32,
+    pub upstream: Upstream,
+    status: Option<u16>,
+    error: bool,
+    /// The glimpse's status and size (P9), when there is one.
+    answer: Option<(u16, u64)>,
+    /// Where its source, query, error, content type and excerpt end in the buffer, each
+    /// starting where the one before ended (the first where the row before ended).
+    ends: [usize; 5],
+}
+
+/// An entry's texts: source, query (or grab title), error, content type, excerpt; those it does
+/// not have are empty.
+pub type Texts<'a> = [&'a str; 5];
+
+impl Packed {
+    /// Add `e` at the end: its texts copied in, the query's put together.
+    pub fn push(&mut self, e: &Entry) {
+        let t = &mut self.text;
+        let mut ends = [0; 5];
+        t.push_str(&e.source);
+        ends[0] = t.len();
+        match &e.what {
+            What::Query(q) => crate::history::push_query_text(q, t),
+            What::Title(title) => t.push_str(title),
+        }
+        ends[1] = t.len();
+        t.push_str(e.error.as_deref().unwrap_or(""));
+        ends[2] = t.len();
+        let answer = e.answer.as_deref();
+        t.push_str(answer.map_or("", |a| a.content_type.as_str()));
+        ends[3] = t.len();
+        if let Some(a) = answer {
+            a.push_text(t);
+        }
+        ends[4] = t.len();
+        self.rows.push(Row {
+            at_ms: e.at_ms,
+            indexer: e.indexer,
+            event: e.event,
+            route: e.route,
+            successful: e.successful,
+            results: e.results,
+            elapsed_ms: e.elapsed_ms,
+            upstream: e.upstream,
+            status: e.status,
+            error: e.error.is_some(),
+            answer: answer.map(|a| (a.status, a.bytes)),
+            ends,
+        });
+    }
+
+    pub fn len(&self) -> usize {
+        self.rows.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.rows.is_empty()
+    }
+
+    /// Empty, its buffers kept for the next entries.
+    pub fn clear(&mut self) {
+        self.rows.clear();
+        self.text.clear();
+    }
+
+    /// The entries in the order added.
+    pub fn iter(&self) -> impl Iterator<Item = (&Row, Texts<'_>)> {
+        let mut from = 0;
+        self.rows.iter().map(move |r| {
+            let mut texts = [""; 5];
+            for (t, &end) in texts.iter_mut().zip(&r.ends) {
+                *t = &self.text[from..end];
+                from = end;
+            }
+            (r, texts)
+        })
+    }
+
+    /// Where the buffers are and what they hold room for (a test of their reuse).
+    #[cfg(test)]
+    pub(crate) fn buffers(&self) -> ((*const Row, usize), (*const u8, usize)) {
+        ((self.rows.as_ptr(), self.rows.capacity()), (self.text.as_ptr(), self.text.capacity()))
+    }
+}
 
 /// Write `entries` (in the order they ended) in one transaction.
-pub fn write(conn: &mut Connection, entries: &[Entry]) -> rusqlite::Result<()> {
+pub fn write(conn: &mut Connection, entries: &Packed) -> rusqlite::Result<()> {
     let tx = conn.transaction()?;
     {
         let mut insert = tx.prepare(
             "INSERT INTO history (at_ms, indexer, event, route, source, query, successful, results, elapsed_ms, upstream, error, status, content_type, bytes, excerpt)
              SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15 WHERE EXISTS (SELECT 1 FROM indexer WHERE id = ?2)",
         )?;
-        for e in entries {
-            let query = match &e.what {
-                What::Query(q) => query_text(q),
-                What::Title(t) => t.clone(),
-            };
-            let answer = e.answer.as_deref();
+        for (r, [source, query, error, content_type, excerpt]) in entries.iter() {
             insert.execute(params![
-                e.at_ms,
-                e.indexer,
-                e.event.word(),
-                e.route.word(),
-                e.source,
+                r.at_ms,
+                r.indexer,
+                r.event.word(),
+                r.route.word(),
+                source,
                 query,
-                e.successful,
-                e.results,
-                e.elapsed_ms,
-                e.upstream.word(),
-                e.error,
-                e.status.or(answer.map(|a| a.status)),
-                answer.map(|a| a.content_type.as_str()),
-                answer.map(|a| a.bytes as i64),
-                answer.map(crate::history::Glimpse::text),
+                r.successful,
+                r.results,
+                r.elapsed_ms,
+                r.upstream.word(),
+                r.error.then_some(error),
+                r.status.or(r.answer.map(|a| a.0)),
+                r.answer.map(|_| content_type),
+                r.answer.map(|a| a.1 as i64),
+                r.answer.map(|_| excerpt),
             ])?;
         }
     }
@@ -353,6 +454,42 @@ mod tests {
         rt.block_on(store.close());
     }
 
+    /// Entries waiting hold no allocation of their own (D-319): they are packed into two sets
+    /// of buffers the saver swaps at each write and reuses, so after the first two batches every
+    /// batch of the same entries lands in the same two buffers without growing them, and every
+    /// entry is written.
+    #[test]
+    fn waiting_entries_reuse_two_sets_of_buffers() {
+        let d = dir("reuse");
+        let rt = rt();
+        let store = Store::open(&d).expect("open");
+        rt.block_on(store.call(|c| {
+            sync_file(c, &[generic(1)]).expect("sync");
+            Ok(())
+        }))
+        .expect("indexers");
+        let saver = Saver::new(store.clone());
+        let mut seen = Vec::new();
+        for round in 0..6 {
+            for i in 0..100 {
+                let mut e = entry(1, round * 1_000 + i);
+                e.error = Some(format!("the site answered {i}"));
+                saver.save_history(e);
+            }
+            seen.push(saver.history_buffers());
+            rt.block_on(saver.flush());
+        }
+        assert!(seen[0].0.1 >= 100 && seen[0].1.1 > 0, "the first batch's buffers: {seen:?}");
+        assert_ne!(seen[0], seen[1], "the second batch fills the other set while the first is written");
+        for (i, b) in seen.iter().enumerate().skip(2) {
+            assert_eq!(*b, seen[i % 2], "batch {i} in the buffers of batch {}: {seen:?}", i % 2);
+        }
+        let n: i64 = rt.block_on(store.call(|c| c.query_row("SELECT count(*) FROM history WHERE error LIKE 'the site answered %'", [], |r| r.get(0)))).expect("count");
+        assert_eq!(n, 600);
+        rt.block_on(store.close());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
     /// The 95th percentile by nearest rank, the mean rounded; failures counted but not timed.
     #[test]
     fn a_tally_times_only_what_worked() {
@@ -394,7 +531,9 @@ mod tests {
             e(2, 6_000, "", Event::Query, true, 900),
             e(1, 9_000, "Sonarr", Event::Query, true, 1),
         ];
-        rt.block_on(store.call(move |c| write(c, &entries))).expect("write");
+        let mut packed = Packed::default();
+        entries.iter().for_each(|e| packed.push(e));
+        rt.block_on(store.call(move |c| write(c, &packed))).expect("write");
         let sum = |since: Option<i64>, until: i64, ids: Vec<u32>| rt.block_on(store.call(move |c| summary(c, since, until, &ids))).expect("summary");
         let mut s = sum(None, 9_000, Vec::new());
         assert_eq!(s.indexers.keys().copied().collect::<Vec<_>>(), [1, 2]);

@@ -136,6 +136,11 @@ pub async fn check(state: &crate::api::State) -> Result<Done, String> {
         let at = path.clone();
         tokio::task::spawn_blocking(move || write_file(archive, &at)).await.map_err(|e| format!("the backup panicked: {e}"))??;
         done.written = Some(path);
+        // The backup's buffers (the store's copy, the indexers read, the archive and its
+        // encoder: ~1 MB and ~5,000 blocks on the bench's store) were freed on the store's and a
+        // blocking thread's heaps, which searches do not reuse: given back now, not at the next
+        // quiet spell (the first one at start kept RSS 1 MB higher through the bench, D-319).
+        crate::alloc::trim();
     }
     let (backups, _) = list(&dir).map_err(io(&dir))?;
     for name in expired(&backups, now_s, retention) {
