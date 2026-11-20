@@ -546,6 +546,15 @@ impl Store {
         self.jobs.try_send(Msg::Job(Box::new(work))).is_ok()
     }
 
+    /// Give back what the writer thread's allocator holds free, without waiting: with mimalloc
+    /// (the static build) each thread's free pages are its own, so [`crate::alloc::trim`] on
+    /// another thread does not reach the store's (SQLite's page buffers and a backup's copy,
+    /// D-328). glibc's `malloc_trim` covers every arena already: nothing to do.
+    pub fn trim(&self) {
+        #[cfg(target_env = "musl")]
+        self.submit(|_| crate::alloc::trim());
+    }
+
     /// Whether the writer still takes work (false once it has stopped, by [`Store::close`] or a
     /// panic).
     pub fn running(&self) -> bool {
