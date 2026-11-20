@@ -493,6 +493,12 @@ flock .rig/quiet.lock rig/in.sh python3 -I tools/fan.py <dredgr> <bursts> [tag] 
                              # 2; a frame-pointer build, see the script) (D-199); REC_WINDOW=1:
                              # the timed bursts only (`perf record -p`); FAN_OLD_CONFIG=1 for
                              # builds before `definitions_url` (00c49bf); t0 and t1: the window (D-324)
+                             # REC periods 20000003 (instructions) / 5000011 (cycles): the kernel
+                             # throttles past 2,000 samples/s, and the old 100003 kept 4% of D1's
+                             # samples, unevenly (D-326); `throttle` in the output (absent: none);
+                             # REC_PERIOD=n to change; 200 bursts give ~4,000 samples
+python3 -I tools/fandiff.py <run dir A> <run dir B> [groups] [rows]   # two fan.py profiles by function
+                             # (or `groups`: by crate/module), scaled to the exact counts, B - A (D-326)
 tools/allocsites.c + tools/allocsites.py   # allocation calls (ALLOCSITES_COPIES=n: also memcpy and
                              # memmove of n bytes or more) per search by site, a preload wrapped as
                              # tools/malloccount.c says, over fan.py's window (D-324)
