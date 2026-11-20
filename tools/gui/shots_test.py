@@ -209,7 +209,8 @@ def main():
     clean = pages["clean.desktop.light"]["metrics"]
     check("clean page: its API call recorded, render time measured",
           clean.get("api") == ["GET /dredgr/v1/indexers"] and clean.get("render_ms") is not None, str(clean))
-    t1 = pages["budget-throttled.desktop.light"]["metrics"].get("ready_ms") or 0
+    bt = pages["budget-throttled.desktop.light"]["metrics"]
+    t1 = bt.get("ready_ms") or bt.get("ready_busy_ms") or 0
     t4 = pages["budget-throttled.desktop.light.cpu4"]["metrics"].get("ready_ms") or 0
     check("4x CPU throttling slows the page's work", t1 > 0 and t4 > 2 * t1, f"{t1} ms, at 4x {t4} ms")
     inp = pages["budget-inp.desktop.light.cpu4"]["metrics"]
@@ -234,6 +235,10 @@ def main():
     m, f = shots.throttled_verdict(most, {"ready_ms_throttled": 500})
     check("4x CPU: three slow runs of five fail both budgets", sorted(c for c, _ in f) == ["budget-inp", "budget-ready"]
           and m["inp_ms"] == 104, f"{m} {f}")
+    check("quiet pages checked by the workers, a page with steps alone, every timing alone",
+          "ready_busy_ms" in pages["cls.desktop.light"]["metrics"] and "ready_busy_ms" not in clean
+          and report["metrics"].get("workers", 0) > 1 and report["metrics"].get("timed_beside") == 0,
+          f"{pages['cls.desktop.light']['metrics']} {report['metrics'].get('timed_beside')}")
     flags = {p["page"]: p["flags"] for p in report["pages"]}
     check("a first run flags the missing baseline", any("no baseline" in d for c, d in flags["clean.desktop.light"]))
 
@@ -280,6 +285,18 @@ def main():
     check("contrast: --fg on --bg and an oklch token pass in both themes",
           all(measured.get(f"{k} ({t})", 0) >= 4.5 for k in ("--fg on --bg", "--lab on --bg") for t in shots.THEMES)
           and measured.get("--dim on --bg (light)", 0) >= 4.5, json.dumps(measured))
+
+    # 2b. The smoke pass: the page checks only, desktop and light; no shot, axe, focus or timing.
+    sm = shots.run(registry({"clean", "axe", "focus", "console-error", "cls", "budget-ready"}), WEB, SCRATCH / "out-smoke",
+                   upstream, fixture=False, smoke={"clean", "axe", "focus", "console-error", "cls", "budget-ready"})
+    got = page_checks(sm)
+    want = {"clean.desktop.light": set(), "axe.desktop.light": set(), "focus.desktop.light": set(),
+            "console-error.desktop.light": {"console"}, "cls.desktop.light": {"cls"},
+            "budget-ready.desktop.light": set()}
+    check("smoke: one page each, the page checks caught, axe, focus and budgets not judged", got == want, str(got))
+    check("smoke: no shot, no timing runs", not list((SCRATCH / "out-smoke/current").glob("*.png"))
+          and all(p.get("smoke") and not p["metrics"].get("ready_runs") for p in sm["pages"]),
+          str(sorted(f.name for f in (SCRATCH / "out-smoke/current").glob("*.png"))))
 
     # 3. The baseline: accepted, a rerun flags nothing; a changed page flags pixels and ARIA.
     shots.accept(OUT, {"clean"})

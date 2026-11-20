@@ -1,6 +1,6 @@
 """The GUI's screenshots and page checks (docs/GUI.md, "Verification each step", G0e, U-6).
 
-    tools/gui/shots.sh run [--only a,b] [--reuse] [--no-throttle]   # host wrapper: builds, namespace
+    tools/gui/shots.sh run [--only a,b] [--smoke c,d] [--workers N] [--reuse] [--no-throttle]   # builds, namespace
     RIG_NS=gui rig/in.sh ~/tools/pw/bin/python -I tools/gui/shots.py run [...]
     python3 -I tools/gui/shots.py accept [--only a,b]               # current shots become the baseline
 
@@ -26,7 +26,13 @@ failure fails the run):
   the end of the `render_after` API answer); `interact` steps under 4x CPU: the longest event of an
   interaction <= 100 ms (INP). The 4x CPU budgets hold for the median of THROTTLED_RUNS fresh loads
   (one run swings by a third under the emulated throttle, U-11); `ready_ms` for the median of
-  READY_RUNS fresh loads of each page, the checked one first (one run is no verdict either, U-15).
+  READY_RUNS fresh loads of each page (one run is no verdict either, U-15).
+Pages of quiet screens (no steps, only waits, or `parallel`) are checked WORKERS at once, each
+worker its own Chromium; every timing budget (`ready_ms`, `render_ms`, the 4x CPU runs) is measured
+afterwards with nothing else running, so its numbers are not shared with other pages (U-26). The
+time to data on screen of a page checked beside others is reported as ready_busy_ms, never judged.
+`--smoke`: those screens get the smoke pass only (desktop, light; every page check above but the
+shot, ARIA, axe, focus and the timing budgets): tools/gui/check.sh's targeted mode (target.py).
 Once per run: gui-size (every file of the GUI gzipped -9, summed) <= 120 KB; contrast: each
 `@contrast --fg on --bg <ratio>` line in a comment of a GUI stylesheet holds in light and dark.
 Flagged, not failed (the session looks): a pixel difference from the baseline screenshot, an ARIA
@@ -40,12 +46,15 @@ fault and a clean page passes.
 
 import argparse
 import base64
+import concurrent.futures
 import datetime
 import difflib
+import functools
 import gzip
 import json
 import os
 import pathlib
+import queue
 import re
 import shutil
 import statistics
@@ -78,6 +87,11 @@ INP_MS = 100
 THROTTLED_RUNS = 5
 # The unthrottled loads per page of a screen with a `ready_ms` budget, held by their median (U-15).
 READY_RUNS = 5
+# Pages checked at once (U-26): screenshots, axe, focus and the page checks run in this many
+# browsers; every timing (the ready and render budgets, the 4x CPU runs) runs alone afterwards.
+WORKERS = 3
+# Steps that change nothing: a screen with only these (or none) may run its pages at once.
+QUIET_STEPS = {"wait", "hover", "sleep"}
 MAX_ROWS = 200
 READY_TIMEOUT = 10_000
 SHOT_MAX_HEIGHT = 6000
@@ -129,6 +143,8 @@ CLOCK_JS = r"""
   window.Date = Shifted;
 })();
 """
+
+RESOURCES_JS = "() => performance.getEntriesByType('resource').map(r => ({name: r.name, end: r.responseEnd}))"
 
 COLLECT_JS = r"""
 ([maxRows, readyAt]) => {
@@ -343,9 +359,10 @@ def run_steps(page, steps):
 
 
 class Run:
-    def __init__(self, browser, base, url_base, out, openapi, clock=None):
+    def __init__(self, browser, base, url_base, out, openapi, clock=None, alone=True):
         self.browser, self.base, self.url_base, self.out = browser, base, url_base, out
         self.openapi, self.clock = openapi, clock
+        self.alone = alone  # False: pages of other screens load meanwhile (a worker of Pool)
         self.origin = "{0.scheme}://{0.netloc}".format(urllib.parse.urlsplit(base))
         self.axe = axe_source()
 
@@ -423,8 +440,10 @@ class Run:
             pass
         page.wait_for_timeout(400)  # a skeleton shown at 300 ms, then the data: any shift shows by now
 
-    def page(self, screen, viewport, theme, storage):
-        """Loads and checks one screen in one viewport and theme."""
+    def page(self, screen, viewport, theme, storage, smoke=False):
+        """Loads and checks one screen in one viewport and theme. `smoke`: the page checks only (no
+        shot, ARIA, axe or focus). Timing budgets are not judged here but by `timed`, alone; the time
+        to data on screen is reported as ready_ms when this page ran alone, else as ready_busy_ms."""
         name = f"{screen['name']}.{viewport}.{theme}"
         failures, flags, metrics = [], [], {}
         ctx = self.context(viewport, theme, storage)
@@ -440,7 +459,7 @@ class Run:
             ready = m["ready"] if (m["ready"] or 0) > 0 else None
             first = page.evaluate(COLLECT_JS, [MAX_ROWS, ready or -1])["first"]
             metrics["first_load"] = sum(s for _, s in first)
-            metrics["ready_ms"] = round(ready) if ready else None
+            metrics["ready_ms" if self.alone else "ready_busy_ms"] = round(ready) if ready else None
             metrics["cls"] = round(m["cls"], 4)
             metrics["api"] = sorted(set(api))
             if m["events"]:
@@ -461,47 +480,47 @@ class Run:
                 failures.append(("rows", f"{r} rows rendered (> {MAX_ROWS}: page them on the server)"))
             for c in m["csp"]:
                 failures.append(("csp", c))
-            b = screen.get("budget", {})
-            if b.get("render_ms") and viewport == "desktop" and theme == "light":
-                ends = [r["end"] for r in m["resources"] if b["render_after"] in urllib.parse.urlsplit(r["name"]).path
-                        and r["end"] <= (ready or 0)]
-                if not ready or not ends:
-                    failures.append(("budget-render", f"no answer of {b['render_after']} before the data showed"))
-                else:
-                    metrics["render_ms"] = round(ready - max(ends))
-                    if metrics["render_ms"] > b["render_ms"]:
-                        failures.append(("budget-render", f"{metrics['render_ms']} ms from the answer of "
-                                         f"{b['render_after']} to the data on screen > {b['render_ms']} ms"))
-            # The screenshot and ARIA snapshot before axe and Tab change anything.
-            self.shoot(page, name, m["height"], VIEWPORTS[viewport]["viewport"]["width"], flags)
-            if theme == "light":
-                self.aria(page, f"{screen['name']}.{viewport}", flags)
-            self.check_axe(page, failures)
-            self.check_focus(page, failures)
+            if not smoke:
+                # The screenshot and ARIA snapshot before axe and Tab change anything.
+                self.shoot(page, name, m["height"], VIEWPORTS[viewport]["viewport"]["width"], flags)
+                if theme == "light":
+                    self.aria(page, f"{screen['name']}.{viewport}", flags)
+                self.check_axe(page, failures)
+                self.check_focus(page, failures)
         except Exception as e:
             failures.append(("harness", f"{type(e).__name__}: {str(e).splitlines()[0][:300] if str(e) else ''}"))
         finally:
             ctx.close()
-        b = screen.get("budget", {})
-        if b.get("ready_ms") and metrics.get("ready_ms") and not any(c in ("harness", "ready") for c, _ in failures):
-            runs = [metrics["ready_ms"]] + self.ready_runs(screen, viewport, theme, storage, READY_RUNS - 1, failures)
-            m, verdict = ready_verdict(runs, b["ready_ms"], "")
-            metrics.update(m)
-            failures += verdict
-        return {"page": name, "failures": failures, "flags": flags, "metrics": metrics}
+        return {"page": name, "failures": failures, "flags": flags, "metrics": metrics, "smoke": smoke}
 
-    def ready_runs(self, screen, viewport, theme, storage, n, failures):
-        """Time to data on screen in `n` more fresh loads of one page (unthrottled); a load that
-        fails adds a harness or ready failure and ends the runs."""
-        out = []
-        for _ in range(n):
+    def timed(self, screen, viewport, theme, storage, res):
+        """The unthrottled budgets of one checked page `res`, measured alone (no other page loads):
+        `ready_ms` over READY_RUNS fresh loads (the median judged, U-15), `render_ms` (desktop, light)
+        on the first. Failures and metrics go into `res`; none when its load already failed."""
+        b = screen.get("budget", {})
+        render = b.get("render_ms") and viewport == "desktop" and theme == "light"
+        if not (b.get("ready_ms") or render) or any(c in ("harness", "ready") for c, _ in res["failures"]):
+            return
+        runs, failures = [], []
+        for i in range(READY_RUNS if b.get("ready_ms") else 1):
             ctx = self.context(viewport, theme, storage)
             seen = []
             try:
                 page, _ = self.open(ctx, screen, seen)
                 ready = page.evaluate("window.__gui.ready")
-                if ready and ready > 0:
-                    out.append(ready)
+                ready = ready if ready and ready > 0 else None
+                if ready:
+                    runs.append(ready)
+                if render and i == 0:
+                    ends = [r["end"] for r in page.evaluate(RESOURCES_JS)
+                            if b["render_after"] in urllib.parse.urlsplit(r["name"]).path and r["end"] <= (ready or 0)]
+                    if not ready or not ends:
+                        failures.append(("budget-render", f"no answer of {b['render_after']} before the data showed"))
+                    else:
+                        res["metrics"]["render_ms"] = round(ready - max(ends))
+                        if res["metrics"]["render_ms"] > b["render_ms"]:
+                            failures.append(("budget-render", f"{res['metrics']['render_ms']} ms from the answer of "
+                                             f"{b['render_after']} to the data on screen > {b['render_ms']} ms"))
             except Exception as e:
                 seen.append(("harness", f"{type(e).__name__}: {str(e).splitlines()[0][:300] if str(e) else ''}"))
             finally:
@@ -511,7 +530,11 @@ class Run:
             if bad:
                 failures += bad
                 break
-        return out
+        if b.get("ready_ms"):
+            m, verdict = ready_verdict(runs, b["ready_ms"], "")
+            res["metrics"].update(m)
+            failures += verdict
+        res["failures"] += failures
 
     def throttled(self, screen, storage):
         """Desktop, light, 4x CPU, THROTTLED_RUNS fresh loads: time to data on screen and the `interact`
@@ -591,6 +614,7 @@ class Run:
                 failures.append(("focus", f"{f['what']}: no visible change when focused"))
 
 
+@functools.cache
 def axe_source():
     m = re.search(r"^AXE_VERSION=(\S+)$", (ROOT / "tools/gui/fetch.sh").read_text(), re.M)
     p = ROOT / "vendor/gui/axe-core" / m.group(1) / "axe.min.js"
@@ -670,19 +694,83 @@ def scenario_up(scenario, reuse):
     return datetime.datetime.fromtimestamp(filled.stat().st_mtime + 600, datetime.timezone.utc)
 
 
-def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle=True, openapi=None):
-    """Checks every screen of `reg` (or those in `only`); returns the report."""
+class Pool:
+    """`n` threads checking pages at once, each with its own Playwright and Chromium (Playwright's
+    sync API belongs to the thread that started it). A job is a function of a browser."""
+
+    def __init__(self, n):
+        self.jobs = queue.Queue()
+        self.busy = 0  # jobs running now
+        self.lock = threading.Lock()
+        self.threads = [threading.Thread(target=self.work, daemon=True) for _ in range(n)]
+        for th in self.threads:
+            th.start()
+
+    def work(self):
+        from playwright.sync_api import sync_playwright
+        try:
+            p = sync_playwright().start()
+            browser = p.chromium.launch()
+        except Exception as e:  # every job of this thread fails with it
+            p = browser = None
+            broken = e
+        while (job := self.jobs.get()) is not None:
+            fn, fut = job
+            try:
+                if browser is None:
+                    raise broken
+                with self.lock:
+                    self.busy += 1
+                try:
+                    fut.set_result(fn(browser))
+                finally:
+                    with self.lock:
+                        self.busy -= 1
+            except BaseException as e:
+                fut.set_exception(e)
+        if browser is not None:
+            browser.close()
+            p.stop()
+
+    def submit(self, fn):
+        fut = concurrent.futures.Future()
+        self.jobs.put((fn, fut))
+        return fut
+
+    def close(self):
+        for _ in self.threads:
+            self.jobs.put(None)
+        for th in self.threads:
+            th.join()
+
+
+def quiet(screen):
+    """Whether a screen's pages may run at once: not `fresh`, and its steps change nothing."""
+    return not screen.get("fresh") and (screen.get("parallel") or
+                                        all(next(iter(st)) in QUIET_STEPS for st in screen.get("steps", [])))
+
+
+def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle=True, openapi=None, smoke=(),
+        workers=WORKERS):
+    """Checks every screen of `reg` (or those in `only`), those in `smoke` by the smoke pass (desktop,
+    light, the page checks: no shot, ARIA, axe, focus or timing); returns the report. Up to `workers`
+    pages at once (quiet screens, `quiet`); a screen with steps that change data runs its pages one
+    by one, and every timing budget is measured with nothing else running."""
     from playwright.sync_api import sync_playwright
 
     screens = [s for s in reg["screens"] if not only or s["name"] in only]
     if only and len(screens) != len(only):
         sys.exit(f"shots: unknown screens {sorted(set(only) - {s['name'] for s in screens})}")
+    smoke = set(smoke or ())
+    if smoke - {s["name"] for s in screens}:
+        sys.exit(f"shots: unknown smoke screens {sorted(smoke - {s['name'] for s in screens})}")
     cur = out / "current"
     shutil.rmtree(cur, ignore_errors=True)
     cur.mkdir(parents=True)
     (out / "baseline").mkdir(parents=True, exist_ok=True)
     openapi = openapi or OpenApi()
-    report = {"failures": [], "pages": [], "metrics": {}}
+    report = {"failures": [], "pages": [], "metrics": {"workers": workers, "smoke": len(smoke),
+                                                       "full": len(screens) - len(smoke)}}
     total, sizes = gui_size(root)
     report["metrics"]["gui_gz"] = total
     if total > WHOLE_GUI:
@@ -692,6 +780,19 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
     srv = serve.make_server(("127.0.0.1", 0), upstream, url_base, root, quiet=True)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{srv.server_address[1]}{url_base}/"
+    pool = Pool(workers) if workers > 1 else None
+    pending = []  # futures of pages running in the pool, in order
+
+    def done(res):
+        report["pages"].append(res)
+        print_page(res)
+
+    def flush():
+        """Waits for the pool's pages (in order): after it, nothing else runs."""
+        for f in pending:
+            done(f.result())
+        pending.clear()
+
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch()
@@ -701,29 +802,54 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
             report["metrics"]["contrast"] = measured
             order = sorted({s["scenario"] for s in screens}, key=SCENARIOS.index)
             for scenario in order:
+                flush()
                 clock = scenario_up(scenario, reuse) if fixture else None
                 r = Run(browser, base, url_base, out, openapi, clock)
                 dirty = False  # a `fresh` screen changed the data: the next screen brings it up again
                 for s in (s for s in screens if s["scenario"] == scenario):
                     storage = {**reg.get("storage", {}), **s.get("storage", {})}
                     fresh = s.get("fresh") and fixture and scenario != "down"
+                    light = s["name"] in smoke
+                    variants = [("desktop", "light")] if light else [
+                        (vp, theme) for vp in s.get("viewports", list(VIEWPORTS)) for theme in s.get("themes", list(THEMES))]
+                    b = s.get("budget", {})
+                    slow = throttle and not light and (s.get("interact") or b.get("ready_ms_throttled"))
+                    timed = not light and (b.get("ready_ms") or b.get("render_ms"))
                     if dirty and not fresh:
+                        flush()
                         r = Run(browser, base, url_base, out, openapi, scenario_up(scenario, False))
                         dirty = False
-                    for vp in s.get("viewports", list(VIEWPORTS)):
-                        for theme in s.get("themes", list(THEMES)):
+                    if pool and quiet(s):
+                        futs = [pool.submit(lambda br, s=s, vp=vp, th=th, st=storage, c=r.clock, sm=light:
+                                            Run(br, base, url_base, out, openapi, c, alone=False).page(s, vp, th, st, sm))
+                                for vp, th in variants]
+                        if not (timed or slow):
+                            pending.extend(futs)
+                            continue
+                        flush()
+                        results = [f.result() for f in futs]
+                    else:
+                        flush()
+                        results = []
+                        for vp, theme in variants:
                             if fresh:
                                 r = Run(browser, base, url_base, out, openapi, scenario_up(scenario, False))
                                 dirty = True
-                            res = r.page(s, vp, theme, storage)
-                            report["pages"].append(res)
-                            print_page(res)
-                    if throttle and (s.get("interact") or s.get("budget", {}).get("ready_ms_throttled")):
-                        res = r.throttled(s, storage)
-                        report["pages"].append(res)
-                        print_page(res)
+                            results.append(r.page(s, vp, theme, storage, light))
+                    # Alone from here: the pool is idle (counted, so the self-test can hold it).
+                    if (timed or slow) and pool:
+                        report["metrics"]["timed_beside"] = report["metrics"].get("timed_beside", 0) + pool.busy + len(pending)
+                    for (vp, theme), res in zip(variants, results):
+                        if timed:
+                            r.timed(s, vp, theme, storage, res)
+                        done(res)
+                    if slow:
+                        done(r.throttled(s, storage))
+            flush()
             browser.close()
     finally:
+        if pool:
+            pool.close()
         srv.shutdown()
         srv.server_close()
     (cur / "report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n")
@@ -732,9 +858,11 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
 
 def print_page(res):
     m = res["metrics"]
-    bits = [f"{k} {m[k]}" for k in ("ready_ms", "render_ms", "first_load", "cls", "inp_ms") if m.get(k) is not None]
+    bits = [f"{k} {m[k]}" for k in ("ready_ms", "ready_busy_ms", "render_ms", "first_load", "cls", "inp_ms")
+            if m.get(k) is not None]
     bits += [f"{k} {'/'.join(map(str, m[k]))}" for k in ("ready_runs", "inp_runs") if m.get(k)]
-    print(f"{'FAIL' if res['failures'] else 'ok  '} {res['page']}: {', '.join(bits)}", flush=True)
+    print(f"{'FAIL' if res['failures'] else 'ok  '} {res['page']}{' (smoke)' if res.get('smoke') else ''}: "
+          f"{', '.join(bits)}", flush=True)
     for c, d in res["failures"]:
         print(f"     {c}: {d}")
     for c, d in res["flags"]:
@@ -767,6 +895,8 @@ def main():
     r.add_argument("--out", default=str(OUT))
     r.add_argument("--reuse", action="store_true", help="keep a running fixture of the same scenario")
     r.add_argument("--no-throttle", action="store_true", help="skip the 4x CPU runs")
+    r.add_argument("--smoke", help="screen names checked by the smoke pass only, comma separated")
+    r.add_argument("--workers", type=int, default=WORKERS, help=f"pages at once (default {WORKERS})")
     a = sub.add_parser("accept")
     a.add_argument("--only")
     a.add_argument("--out", default=str(OUT))
@@ -782,15 +912,17 @@ def main():
     os.environ["TMPDIR"] = str(scratch)
     os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(pathlib.Path.home() / "tools/pw-browsers"))
     t = time.monotonic()
+    smoke = set(args.smoke.split(",")) if args.smoke else set()
     report = run(load_screens(args.screens), pathlib.Path(args.root), pathlib.Path(args.out), DREDGR, only,
-                 reuse=args.reuse, throttle=not args.no_throttle)
+                 reuse=args.reuse, throttle=not args.no_throttle, smoke=smoke, workers=max(1, args.workers))
     for c, d in report["failures"]:
         print(f"FAIL {c}: {d}")
     pages = report["pages"]
     failed = len(report["failures"]) + sum(1 for p in pages if p["failures"])
     flagged = sum(1 for p in pages if p["flags"])
-    print(f"shots: {len(pages)} pages, {failed} failed, {flagged} flagged, GUI {report['metrics']['gui_gz']} B "
-          f"gzipped, {time.monotonic() - t:.0f} s; {pathlib.Path(args.out) / 'current'}")
+    print(f"shots: {len(pages)} pages ({sum(1 for p in pages if p.get('smoke'))} smoke), {failed} failed, "
+          f"{flagged} flagged, GUI {report['metrics']['gui_gz']} B gzipped, {time.monotonic() - t:.0f} s, "
+          f"{args.workers} at once; {pathlib.Path(args.out) / 'current'}")
     return 1 if failed else 0
 
 

@@ -6,11 +6,145 @@
   "ready (CSS selector that matches once the screen's data is on screen), steps (setup after ready: {click|hover|wait: sel}, {wait: [sel, ms]} (a site's answer awaited longer than 5 s), {fill: [sel, text]}, {press: key}, {sleep: ms}, {upload: [file input sel, path from the repo root]}), fresh (true: the scenario brought up again for each viewport and theme, for a screen whose steps change the data; the next screen gets it fresh too),",
   "interact (steps measured under 4x CPU for INP), allow_console (regexes of console lines the flow provokes, e.g. Chromium's 'Failed to load resource' for a 401),",
   "allow_status (statuses), allow_failed (URL regexes), viewports ([desktop, mobile]), themes ([light, dark]),",
-  "budget: ready_ms, ready_ms_throttled, render_after (an API path) with render_ms, inp_ms (default 100)."
+  "budget: ready_ms, ready_ms_throttled, render_after (an API path) with render_ms, inp_ms (default 100).",
+  "parallel (true: the steps change nothing dredgr or a site keeps, so the screen's pages may run at once in tools/gui/shots.py's workers; a screen without steps or with only wait, hover and sleep needs no flag; a step that saves, tests, syncs, imports or toggles: leave it out).",
+  "shared (files whose change touches every screen and flow) and areas (name: files, the entry modules only, what they import or load follows; screens and flows, name patterns): what tools/gui/target.py maps a change to (U-26). A new screen's entries and flows go into its area; a new screen module into `files`."
  ],
  "url_base": "",
  "storage": {
   "dredgr.apiKey": "guifixture0000000000000000000000"
+ },
+ "shared": [
+  "gui/index.html",
+  "gui/tokens.css",
+  "gui/app.css",
+  "gui/theme.js",
+  "gui/main.js",
+  "gui/dom.js",
+  "gui/api.js",
+  "gui/auth.js",
+  "gui/health.js",
+  "gui/openapi.js",
+  "gui/icon.svg",
+  "tools/gui/shots.py",
+  "tools/gui/shots.sh",
+  "tools/gui/serve.py",
+  "tools/gui/fixture.py",
+  "tools/gui/fixture.sh",
+  "tools/gui/ns.sh",
+  "crates/dredgr-server/src/openapi.json"
+ ],
+ "areas": {
+  "shell": {
+   "files": [],
+   "screens": [
+    "not-found",
+    "gate",
+    "gate-*",
+    "down",
+    "forget-key",
+    "menu-open"
+   ],
+   "flows": [
+    "test_dredgr_stops_and_comes_back",
+    "test_down_at_load_then_back",
+    "test_theme_setting",
+    "test_forget_key_then_enter_it",
+    "test_mobile_menu"
+   ]
+  },
+  "system": {
+   "files": [
+    "gui/screens/system.js"
+   ],
+   "screens": [
+    "system",
+    "system-*"
+   ],
+   "flows": []
+  },
+  "indexers": {
+   "files": [
+    "gui/screens/indexers.js"
+   ],
+   "screens": [
+    "indexers",
+    "indexers-*",
+    "captcha-*",
+    "palette*"
+   ],
+   "flows": [
+    "test_indexers_*",
+    "test_indexer_input_*",
+    "test_enable_switch_and_rollback",
+    "test_test_from_menu_and_detail",
+    "test_menu_by_keyboard",
+    "test_priority",
+    "test_delete",
+    "test_list_follows_changes_elsewhere",
+    "test_bulk_*",
+    "test_verification_level",
+    "test_palette_*",
+    "test_captcha",
+    "test_sync_profiles"
+   ]
+  },
+  "palette": {
+   "files": [
+    "gui/palette.js"
+   ],
+   "screens": [
+    "palette*"
+   ],
+   "flows": [
+    "test_palette_*"
+   ]
+  },
+  "import": {
+   "files": [
+    "gui/screens/import.js"
+   ],
+   "screens": [
+    "import",
+    "import-*",
+    "indexers-empty"
+   ],
+   "flows": [
+    "test_import_from_prowlarr"
+   ]
+  },
+  "add": {
+   "files": [
+    "gui/screens/add.js",
+    "gui/screens/edit.js"
+   ],
+   "screens": [
+    "add",
+    "add-*",
+    "edit",
+    "edit-*"
+   ],
+   "flows": [
+    "test_add_*",
+    "test_edit_indexer",
+    "test_indexer_input_is_complete_and_round_trips",
+    "test_captcha"
+   ]
+  },
+  "apps": {
+   "files": [
+    "gui/screens/apps.js"
+   ],
+   "screens": [
+    "apps",
+    "apps-*"
+   ],
+   "flows": [
+    "test_apps",
+    "test_app_form",
+    "test_sync_profiles"
+   ]
+  }
  },
  "screens": [
   {
@@ -136,7 +270,8 @@
     {
      "wait": "#health-panel:popover-open"
     }
-   ]
+   ],
+   "parallel": true
   },
   {
    "name": "indexers-captcha",
@@ -320,7 +455,8 @@
     {
      "wait": "#content[data-state=ready]"
     }
-   ]
+   ],
+   "parallel": true
   },
   {
    "name": "gate-wrong",
@@ -349,7 +485,8 @@
    ],
    "allow_status": [
     401
-   ]
+   ],
+   "parallel": true
   },
   {
    "name": "gate-refused",
@@ -393,7 +530,8 @@
    ],
    "viewports": [
     "desktop"
-   ]
+   ],
+   "parallel": true
   },
   {
    "name": "menu-open",
@@ -410,7 +548,8 @@
    ],
    "viewports": [
     "mobile"
-   ]
+   ],
+   "parallel": true
   },
   {
    "name": "indexers-menu",
@@ -435,7 +574,8 @@
     {
      "press": "ArrowDown"
     }
-   ]
+   ],
+   "parallel": true
   },
   {
    "name": "indexers-delete",
@@ -449,7 +589,8 @@
     {
      "wait": "dialog[open]"
     }
-   ]
+   ],
+   "parallel": true
   },
   {
    "name": "indexers-picked",
@@ -480,7 +621,8 @@
     {
      "click": "#ix-pick-page"
     }
-   ]
+   ],
+   "parallel": true
   },
   {
    "name": "indexers-picked-detail",
@@ -500,7 +642,8 @@
    ],
    "viewports": [
     "desktop"
-   ]
+   ],
+   "parallel": true
   },
   {
    "name": "indexers-bulk-priority",
@@ -532,7 +675,8 @@
     {
      "wait": "#bulk-prio[aria-invalid=true]"
     }
-   ]
+   ],
+   "parallel": true
   },
   {
    "name": "indexers-bulk-tags",
@@ -581,7 +725,8 @@
     {
      "wait": "dialog[open] .name-list"
     }
-   ]
+   ],
+   "parallel": true
   },
   {
    "name": "indexers-stress-picked",
@@ -612,7 +757,8 @@
     {
      "press": "Escape"
     }
-   ]
+   ],
+   "parallel": true
   },
   {
    "name": "indexers-refused",
@@ -680,7 +826,8 @@
     {
      "wait": ".palette[open] [role=option]"
     }
-   ]
+   ],
+   "parallel": true
   },
   {
    "name": "palette-find",
@@ -720,7 +867,8 @@
     {
      "press": "Backspace"
     }
-   ]
+   ],
+   "parallel": true
   },
   {
    "name": "palette-none",
@@ -743,7 +891,8 @@
     {
      "wait": ".palette-empty:not([hidden])"
     }
-   ]
+   ],
+   "parallel": true
   },
   {
    "name": "import",
@@ -855,7 +1004,8 @@
     {
      "wait": "#add-name-error:not(:empty)"
     }
-   ]
+   ],
+   "parallel": true
   },
   {
    "name": "add-refused",
@@ -918,7 +1068,8 @@
     {
      "wait": "#add-set-0-error:not(:empty)"
     }
-   ]
+   ],
+   "parallel": true
   },
   {
    "name": "add-definition-cookie",
@@ -1023,7 +1174,8 @@
     {
      "wait": "dialog[open]"
     }
-   ]
+   ],
+   "parallel": true
   },
   {
    "name": "edit-missing",
@@ -1084,7 +1236,8 @@
     {
      "wait": "dialog[open]"
     }
-   ]
+   ],
+   "parallel": true
   },
   {
    "name": "apps-add",
@@ -1171,7 +1324,8 @@
     {
      "wait": "dialog[open]"
     }
-   ]
+   ],
+   "parallel": true
   },
   {
    "name": "apps-edit-missing",

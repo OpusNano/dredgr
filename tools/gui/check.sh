@@ -9,23 +9,36 @@
 #     preview relay's (tools/gui/bridge_test.py: in-process, loopback and a unix socket);
 #   - the GUI's static rules (tools/gui/lint.py: no HTML from strings, no inline script or style,
 #     API calls documented, the two dark blocks in step) and their proof (tools/gui/lint_test.py);
+#   - the plan (tools/gui/target.py, U-26) and its own proof (tools/gui/target_test.py);
 #   - the page checks' own proof (tools/gui/shots_test.py: each planted fault caught, in the `gui`
-#     namespace's Chromium), then every screen of tools/gui/screens.json through
+#     namespace's Chromium), then the screens of tools/gui/screens.json through
 #     `tools/gui/shots.sh run` (console, requests, openapi.json paths, overflow, CLS, rows, axe-core,
 #     focus, budgets, the whole GUI's size, token contrast; shots and diffs in .rig/gui/shots/current/,
 #     flags there are for the session to look at, not failures). U-6.
-#   - the shell's flows (tools/gui/flows_test.py: dredgr stopping and coming back, theme, forgetting
-#     the key, the mobile menu). U-7.
+#   - the flows (tools/gui/flows_test.py). U-7.
+# Targeted (the default, U-26): the screens touched since the last passing check get the full
+# matrix and their areas' flows, every other screen the smoke pass (target.py says what and why).
+# `--full` (the polish pass only): every screen and flow. A pass on a clean tree is stamped
+# (.rig/gui/check/) and becomes the next plan's base; `--stamped` says whether this exact tree
+# already passed, so tools/gui/loop.sh skips its own run (as tools/loop.sh, D-252).
 #
-#   tools/gui/check.sh [log-prefix]   # log in <prefix>.check (default .scratch/gui/check);
-#                                     # exit 0 passed, 1 failed
+#   tools/gui/check.sh [--full] [log-prefix]   # log in <prefix>.check (default .scratch/gui/check);
+#                                              # exit 0 passed, 1 failed
+#   tools/gui/check.sh --stamped               # exit 0 if a check passed on exactly this clean tree
 set -u
 cd "$(dirname "$0")/../.." || exit 1
+[ "${1:-}" = "--stamped" ] && exec python3 -I tools/gui/target.py stamped
+full=
+[ "${1:-}" = "--full" ] && { full=--full; shift; }
 log=${1:-.scratch/gui/check}
 mkdir -p "$(dirname "$log")" .scratch/gui/tmp
 export TMPDIR=$PWD/.scratch/gui/tmp
 fail=0
 bad() { echo "check: $1"; fail=1; }
+t0=$SECONDS
+took() { echo "check: $1 in $((SECONDS - t0)) s"; t0=$SECONDS; } # each part's time, for the U-entry
+key=$(python3 -I tools/gui/target.py key)
+started=$SECONDS
 
 {
     # 1. Only GUI paths differ from main.
@@ -59,22 +72,51 @@ bad() { echo "check: $1"; fail=1; }
         python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f" || bad "python syntax: $f"
     done
 
-    # 4. Tests.
+    # 4. The plan: what this check covers fully, what by the smoke pass.
+    timeout 60 python3 -I tools/gui/target_test.py || bad "tools/gui/target_test.py"
+    plan=.scratch/gui/plan.json
+    rm -f "$plan" # no plan read: a full run
+    python3 -I tools/gui/target.py plan $full --out "$plan" || bad "tools/gui/target.py plan: $(jq -c .errors "$plan" 2>/dev/null)"
+    mode=$(jq -r '.mode // "full"' "$plan" 2>/dev/null || echo full)
+    smoke=$(jq -r '.smoke // [] | join(",")' "$plan" 2>/dev/null)
+    flows=$(jq -r 'if .flows == "all" or .flows == null then "all" else .flows | map("Flows." + .) | join(" ") end' "$plan" 2>/dev/null || echo all)
+    echo "check: $mode; full matrix: $(jq -r '.full | length' "$plan" 2>/dev/null) screens, smoke: $(jq -r '.smoke | length' "$plan" 2>/dev/null), flows: $(jq -r 'if .flows == "all" then "all" else (.flows | length) end' "$plan" 2>/dev/null); since $(jq -r '.base // "none" | .[0:10]' "$plan" 2>/dev/null)"
+    jq -r '.reasons[] | "check:   " + .' "$plan" 2>/dev/null
+    took "scripts and the plan"
+
+    # 5. Tests.
     timeout 120 python3 -I tools/gui/serve_test.py || bad "tools/gui/serve_test.py"
     timeout 120 python3 -I tools/gui/bridge_test.py || bad "tools/gui/bridge_test.py"
     python3 -I tools/gui/lint.py || bad "tools/gui/lint.py"
     timeout 60 python3 -I tools/gui/lint_test.py || bad "tools/gui/lint_test.py"
+    took "the dev server's, the relay's and the lint's tests"
     timeout 300 tools/gui/shots.sh test || bad "tools/gui/shots_test.py"
-    timeout 300 tools/gui/shots.sh flows || bad "tools/gui/flows_test.py"
+    took "shots_test"
+    if [ "$flows" = all ]; then
+        timeout 600 tools/gui/shots.sh flows || bad "tools/gui/flows_test.py"
+    elif [ -n "$flows" ]; then
+        # shellcheck disable=SC2086 # the names, one word each
+        timeout 600 tools/gui/shots.sh flows $flows || bad "tools/gui/flows_test.py ($flows)"
+    else
+        echo "check: no flow touched"
+    fi
+    took "flows"
 
-    # 5. The GUI's screens.
-    timeout 1800 tools/gui/shots.sh run || bad "tools/gui/shots.sh run (.rig/gui/shots/current/report.json)"
+    # 6. The GUI's screens: the plan's full ones fully, the rest by the smoke pass.
+    timeout 1800 tools/gui/shots.sh run ${smoke:+--smoke "$smoke"} ||
+        bad "tools/gui/shots.sh run (.rig/gui/shots/current/report.json)"
+    took "screens"
 
-    if [ "$fail" -eq 0 ]; then echo "check: passed"; else echo "check: FAILED"; fi
+    if [ "$fail" -eq 0 ]; then
+        echo "check: passed ($mode) in $((SECONDS - started)) s"
+        python3 -I tools/gui/target.py record "${key:-}" "$mode" || true
+    else
+        echo "check: FAILED ($mode) in $((SECONDS - started)) s"
+    fi
 } >"$log.check" 2>&1
 if [ "$fail" -eq 0 ]; then
-    tail -n 1 "$log.check"
+    grep '^check: passed' "$log.check"
 else
-    grep '^check: ' "$log.check" | head -n 20
+    grep '^check: ' "$log.check" | head -n 30
     exit 1
 fi
