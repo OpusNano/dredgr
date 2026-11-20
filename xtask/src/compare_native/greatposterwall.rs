@@ -717,7 +717,10 @@ mod tests {
         group["steps"].as_array().expect("steps").iter().find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c)).unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
     }
 
-    fn upstream(s: &Value) -> Vec<(String, String)> {
+    /// A request: its method and URI.
+    type Ask = (String, String);
+
+    fn upstream(s: &Value) -> Vec<Ask> {
         s["upstream"].as_array().map(|u| u.iter().map(|x| (x["method"].as_str().unwrap_or("").to_string(), x["uri"].as_str().unwrap_or("").to_string())).collect()).unwrap_or_default()
     }
 
@@ -741,7 +744,7 @@ mod tests {
         let doc = golden(Phase::Cases);
         let base = format!("/{AJAX}?action=browse&order_by=time&order_way=desc");
         let one = |q: &str| vec![("GET".to_string(), format!("{base}{q}"))];
-        let want: Vec<(&str, &str, Vec<(String, String)>)> = vec![
+        let want: Vec<(&str, &str, Vec<Ask>)> = vec![
             ("modes-a", "q-dots", one("&searchstr=Some+Film+2024")),
             ("modes-a", "q-special", one("&searchstr=Caf%C3%A9++co+%2B1+quoted+a%27b-c+100%25+%E6%97%A5%E6%9C%AC")),
             ("modes-a", "spaces", one("&searchstr=lead++and+++trail")),
