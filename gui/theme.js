@@ -13,12 +13,12 @@ try {
 // import (levels.js, form.js and the rest: found by them only after they arrive, a round trip later).
 {
   const route = location.hash.replace(/^#\/?/, "").split(/[/?]/)[0];
-  const mod = {"": "indexers", indexers: "indexers", import: "import", add: "add", edit: "edit", apps: "apps", system: "system"}[route];
+  const mod = {"": "indexers", indexers: "indexers", import: "import", add: "add", edit: "edit", apps: "apps", system: "system", search: "search"}[route];
   const files = mod ? [`screens/${mod}.js`] : [];
   // Add's picker (#/add alone) and its forms (#/add/{kind}...) are modules of their own (U-20); the
   // edit screen is the forms' too. A form imports the shared form parts and the options (G4c, U-19).
   const form = mod === "edit" || mod === "add" && /^#\/?add\/./.test(location.hash);
-  if (mod === "add") files.push(form ? "screens/indexer-form.js" : "screens/picker.js");
+  if (mod === "add") files.push(...form ? ["screens/indexer-form.js"] : ["screens/picker.js", "picker.css"]);
   if (mod === "edit") files.push("screens/indexer-form.js", "screens/add.js");
   if (form) files.push("form.js", "screens/options.js", "input.js");
   if (mod === "indexers" || mod === "add" || mod === "edit") files.push("levels.js");
@@ -28,6 +28,7 @@ try {
   if (mod === "apps") files.push("categories.js", "apps.css");
   if (mod === "import") files.push("import.css");
   if (mod === "system") files.push("system.css");
+  if (mod === "search") files.push("search.css");
   // The app form (#/apps/add..., #/apps/edit/...; G5b) and the parts it imports.
   if (mod === "apps") files.push(/^#\/?apps\/(add|edit)/.test(location.hash) ? ["screens/app-form.js", "form.js", "input.js"] : "screens/apps-list.js");
   for (const f of files.flat()) {

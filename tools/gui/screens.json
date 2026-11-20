@@ -148,6 +148,18 @@
     "test_app_form",
     "test_sync_profiles"
    ]
+  },
+  "search": {
+   "files": [
+    "gui/screens/search.js"
+   ],
+   "screens": [
+    "search",
+    "search-*"
+   ],
+   "flows": [
+    "test_search*"
+   ]
   }
  },
  "screens": [
@@ -892,6 +904,37 @@
    "parallel": true
   },
   {
+   "name": "search-stress",
+   "path": "#/search?q=stress",
+   "scenario": "stress",
+   "viewports": [
+    "desktop"
+   ],
+   "themes": [
+    "light"
+   ],
+   "ready": "#content[data-state=ready] .search",
+   "steps": [
+    {
+     "wait": [
+      ".search[data-end=done]",
+      30000
+     ]
+    },
+    {
+     "click": "th[data-key=size] .sort"
+    }
+   ],
+   "interact": [
+    {
+     "click": "th[data-key=peers] .sort"
+    },
+    {
+     "click": "th[data-key=title] .sort"
+    }
+   ]
+  },
+  {
    "name": "palette-none",
    "path": "#/system",
    "scenario": "imported",
@@ -1444,16 +1487,49 @@
    "ready": "#content[data-state=ready] #app-detail-title"
   },
   {
+   "name": "search",
+   "path": "#/search?q=mock",
+   "scenario": "failing",
+   "fresh": true,
+   "ready": "#content[data-state=ready] .search",
+   "steps": [
+    {
+     "wait": [
+      ".search[data-end=done]",
+      15000
+     ]
+    },
+    {
+     "click": "#search-parts-btn"
+    },
+    {
+     "wait": "#search-parts:not([hidden]) .part"
+    }
+   ]
+  },
+  {
    "name": "apps-imported",
    "path": "#/apps",
    "scenario": "imported",
    "ready": "#content[data-state=ready] tr[data-id='1'] .c-status[data-status=unchecked]"
   },
   {
+   "name": "search-start",
+   "path": "#/search",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] .search[data-end=none]"
+  },
+  {
    "name": "apps-empty",
    "path": "#/apps",
    "scenario": "empty",
    "ready": "#content[data-state=ready] .ix-none:not([hidden])"
+  },
+  {
+   "name": "search-none",
+   "path": "#/search",
+   "scenario": "empty",
+   "ready": "#content[data-state=ready] .search-none"
   }
  ]
 }

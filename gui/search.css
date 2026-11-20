@@ -1,0 +1,79 @@
+/* Search (screens/search.js, G7a): the form, a status of fixed height, the indexers' outcomes when
+   opened, the releases. Under 40rem of width a release is its title over one line of facts. */
+.search { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+.search-form { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.search-box { flex: 1 1 18rem; max-width: 36rem; }
+.search-form .select { width: 14rem; }
+.search-form .btn { flex: none; }
+.scope-skeleton { width: 14rem; height: var(--control); }
+
+/* Two lines, always: a part arriving or a failure said moves nothing below. */
+.search-status {
+  display: flex; align-items: center; gap: var(--s3); min-width: 0;
+  padding: var(--s2) var(--s3); border-radius: var(--radius); background: var(--bg-subtle);
+}
+.ss-text { flex: 1; min-width: 0; }
+.ss-line, .ss-more { height: calc(1em * var(--leading)); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ss-line { display: flex; align-items: center; gap: var(--s2); }
+.ss-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: var(--weight-strong); }
+.ss-words.quiet { font-weight: normal; }
+.ss-when { flex: none; }
+.ss-icon { flex: none; width: 1.05em; height: 1.05em; }
+.ss-icon.ok { color: var(--ok); }
+.ss-icon.warn { color: var(--warn); }
+.ss-icon.danger { color: var(--danger); }
+.ss-icon.off { color: var(--fg-muted); }
+.ss-line .spinner { flex: none; }
+.ss-buttons { display: flex; flex: none; gap: var(--s2); }
+.ss-buttons .gone { visibility: hidden; }
+.chev { width: 1em; height: 1em; transition: transform 0.15s; }
+[aria-expanded="true"] > .chev { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+
+.parts { border: 1px solid var(--border); border-radius: var(--radius); }
+.part {
+  display: grid; grid-template-columns: 12rem minmax(8rem, 14rem) minmax(0, 1fr) 4rem; gap: var(--s3); align-items: baseline;
+  min-height: var(--row); padding: var(--s2) var(--s3);
+}
+.part + .part { border-top: 1px solid var(--border); }
+
+.part-name { overflow-wrap: anywhere; color: var(--fg); }
+.part-detail { overflow-wrap: anywhere; }
+.part-ms { text-align: right; font-variant-numeric: tabular-nums; }
+
+.rel-list { container: rels / inline-size; min-width: 0; }
+.rel-table tbody tr { cursor: default; }
+.rel-table col.c-indexer { width: 9rem; }
+.rel-table col.c-size { width: 6.5rem; }
+.rel-table col.c-age { width: 7.5rem; }
+.rel-table col.c-peers { width: 6rem; }
+.rel-table col.c-grabs { width: 5rem; }
+.rel-table col.c-actions { width: 5.5rem; }
+.rel-table td.c-actions { text-align: right; white-space: nowrap; }
+.rel-table .c-actions .btn { border-color: transparent; }
+.rel-table .c-actions .btn:hover { border-color: var(--border); }
+.rel-title { display: block; overflow: hidden; text-overflow: ellipsis; }
+.rel-meta { display: none; font-size: var(--text-sm); }
+.search-none { display: grid; justify-items: start; gap: var(--s2); padding: var(--s4) 0; }
+@container rels (max-width: 64rem) { .rel-table .c-grabs { display: none; } }
+@container rels (max-width: 52rem) { .rel-table .c-indexer { display: none; } }
+@container rels (max-width: 40rem) {
+  .rel-table .c-size, .rel-table .c-age, .rel-table .c-peers { display: none; }
+  .rel-table td.c-title { height: auto; padding-block: var(--s2); white-space: normal; }
+  .rel-title { overflow-wrap: anywhere; }
+  .rel-meta { display: block; }
+  .rel-table col.c-actions { width: 5rem; }
+}
+@media (max-width: 767.98px) {
+  .part { grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1) var(--s3); }
+  .part .status { grid-column: 1 / -1; }
+  .part-name { grid-row: 2; }
+  .part-ms { grid-row: 2; }
+  .part-detail { grid-column: 1 / -1; }
+  .part-detail:empty { display: none; }
+  .search-form .select { flex: 1 1 10rem; width: auto; }
+  /* The words take the whole width; the buttons a row of their own under them. */
+  .search-status { flex-wrap: wrap; row-gap: var(--s1); }
+  .ss-text { flex-basis: 100%; }
+  .ss-buttons { margin-left: auto; }
+}

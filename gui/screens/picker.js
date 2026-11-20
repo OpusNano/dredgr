@@ -12,6 +12,9 @@ const PAGE = 50;
 const PROTOCOLS = {all: "All", torrent: "Torrent", usenet: "Usenet"};
 let ui = null; // the picker's parts while it shows
 let want = null; // the picker's state the URL asks for
+let sheet = null; // picker.css, loaded with the picker (U-29: out of every first load)
+const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
+  href: new URL("../picker.css", import.meta.url).href, onload: done, onerror: done})));
 
 const hrefOf = it => `#/add/${it.kind}${it.id ? "/" + encodeURIComponent(it.id) : ""}`;
 
@@ -81,7 +84,7 @@ export async function picker(el, query, signal) {
     if (e.name === "AbortError" || e.kind === "unauthorized") throw e;
     return [];
   });
-  const [cat, indexers] = await pending(el, Promise.all([read(), made]), pickerSkeleton);
+  const [cat, indexers] = await pending(el, Promise.all([read(), made, styled()]), pickerSkeleton);
   const uses = new Map();
   for (const ix of indexers) {
     const key = ix.kind === "definition" || ix.kind === "native" ? `${ix.kind}/${ix.definition}`

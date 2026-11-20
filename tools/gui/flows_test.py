@@ -42,7 +42,7 @@ G0f, U-7), in the `gui` namespace's Chromium against the `imported` scenario thr
   the picker as it was; the palette offers "Add indexer…" from another screen.
 - The captcha (G4e, U-21): see test_captcha. Apps (G5a, U-22): test_apps; the app form (G5b,
   U-23): test_app_form; sync profiles (G5c, U-24): test_sync_profiles. Health (G6a, U-28):
-  test_health.
+  test_health. Search (G7a, U-29): test_search.
 - Add from a definition (G4b, U-18): the picker leads to a definition's form; its text shows
   without markup, its links offered with "Another address…" (a bad one said, nothing sent); only
   the settings changed from the definition's defaults are sent, a refused test then forceSave
@@ -1791,6 +1791,129 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(READY + "[data-screen=indexers]")
         self.assertTrue(p.url.endswith("#/indexers?status=failing"))
         self.assertIsNone(p.query_selector(".overview .issue:has-text('Proxies failing') .issue-link"))  # no screen yet
+        self.assertEqual(self.errors, [])
+
+    def test_search(self):
+        """G7a (U-29), on `failing`: the field has the focus; a search goes into the URL and streams:
+        the quick feed's releases show while the slow feed is still awaited (named), then every
+        indexer that failed or was not asked is named, each one's outcome in the list opened from the
+        status; releases in the order found, a column sorts them (natural order, reverse, found);
+        the title links to the site's page, the download link is copied; Back to a finished search
+        shows it without asking again, the button asks anew; Stop ends one under way (the awaited
+        named, nothing more added); a scope with no enabled indexer sends nothing; a refused
+        search shows dredgr's problem; leaving mid-search raises nothing."""
+        fixture("up", "failing")
+        self.addCleanup(fixture, "up", "imported")
+        p = self.page(permissions=["clipboard-read", "clipboard-write"])
+        searches = []
+        p.on("request", lambda r: searches.append(r.url) if "/dredgr/v1/search" in r.url else None)
+        p.goto(self.base + "#/search")
+        p.wait_for_selector(READY + " .search[data-end=none]")
+        p.wait_for_function("document.activeElement?.id === 'search-q'")
+        self.assertEqual(searches, [])
+
+        # Streaming: rows before the slow feed's part, which the status names as awaited.
+        p.fill("#search-q", "mock")
+        p.press("#search-q", "Enter")
+        p.wait_for_selector(".rel-table tbody tr")
+        self.assertTrue(p.url.endswith("#/search?q=mock"))
+        self.assertEqual(p.get_attribute(".search", "data-end"), "running")
+        self.assertIn("Slow feed", p.text_content(".ss-more"))
+        self.assertTrue(p.is_visible("#search-stop"))
+        p.wait_for_selector(".search[data-end=done]", timeout=20_000)
+        self.assertEqual(len(searches), 1)
+        self.assertIn("30 releases from 3 of 9 indexers", p.text_content(".ss-line"))
+        more = p.text_content(".ss-more")
+        for name in ("Server error site", "Rate limited site", "Hanging site", "Garbage answers", "Behind a dead proxy", "Captcha site"):
+            self.assertIn(name, more)
+        self.assertNotIn("Slow feed", more)
+        self.assertFalse(p.is_visible("#search-stop"))  # invisible, its place kept
+        indexer = lambda: p.locator(".rel-table tbody td.c-indexer").all_text_contents()  # noqa: E731
+        self.assertEqual(indexer()[0], "Quick feed")  # the order found: the quick feed first
+        self.assertEqual(indexer()[-1], "Slow feed")
+
+        # Each indexer's outcome, opened from the status.
+        p.click("#search-parts-btn")
+        self.assertEqual(p.locator(".part").count(), 9)
+        self.assertIn("10 releases", p.text_content(".part[data-id='3']"))
+        self.assertIn("asked again in", p.text_content(".part[data-id='5']"))  # the 429's back-off (3 h)
+        self.assertEqual(p.get_attribute(".part[data-id='5']", "data-status"), "backoff")
+        self.assertEqual(p.text_content(".part[data-id='5'] .part-ms"), "—")  # not asked: no time
+        self.assertEqual(p.get_attribute(".part[data-id='5'] a.part-name", "href"), "#/indexers/5")
+
+        # Sort: natural order (largest first), reverse, then the order found again.
+        size = lambda: [float(t.split()[0]) * {"GiB": 1024, "MiB": 1}[t.split()[1]]  # noqa: E731
+                        for t in p.locator(".rel-table tbody td.c-size").all_text_contents()]
+        p.click("th[data-key=size] .sort")
+        self.assertTrue(p.url.endswith("sort=-size"))
+        self.assertEqual(size(), sorted(size(), reverse=True))
+        self.assertEqual(p.get_attribute("th[data-key=size]", "aria-sort"), "descending")
+        p.click("th[data-key=size] .sort")
+        self.assertEqual(size(), sorted(size()))
+        p.click("th[data-key=size] .sort")
+        self.assertTrue(p.url.endswith("#/search?q=mock"))
+        self.assertEqual(indexer()[0], "Quick feed")
+        self.assertEqual(len(searches), 1)  # sorting asks nothing
+
+        # Links: the site's page in a new tab; the download link copied (no magnet on the mock).
+        first = p.locator(".rel-table tbody tr").first
+        self.assertEqual(first.locator("a.rel-title").get_attribute("href"), "http://127.1.0.1:18100/site/quick/details/1")
+        self.assertEqual(first.locator("a.rel-title").get_attribute("target"), "_blank")
+        get = first.locator("a[download]")
+        self.assertTrue(get.get_attribute("download").endswith("-MOCK.torrent"))
+        link = get.get_attribute("href")
+        self.assertTrue(link.startswith(self.base + "1/download?link="), link)
+        first.locator("[data-part=copy]").click()
+        self.assertEqual(p.evaluate("navigator.clipboard.readText()"), link)
+        self.assertEqual(first.locator("[data-part=copy]").get_attribute("aria-label"), "Copied")
+
+        # Back to a finished search shows it as it was; the button asks anew.
+        p.click("a.nav-link[href='#/apps']")
+        p.wait_for_selector(READY + "[data-screen=apps]")
+        p.go_back()
+        p.wait_for_selector(READY + " .search[data-end=done]")
+        self.assertEqual(p.locator(".rel-table tbody tr").count(), 30)
+        self.assertEqual(len(searches), 1)
+        p.click("#search-go")
+        p.wait_for_selector(".search[data-end=done]", timeout=20_000)
+        self.assertEqual(len(searches), 2)
+
+        # Stop: the awaited named, nothing more added after it.
+        p.fill("#search-q", "stop me")
+        p.press("#search-q", "Enter")
+        p.wait_for_selector(".search[data-end=running] .rel-table tbody tr")  # this search's own rows
+        p.click("#search-stop")
+        self.assertEqual(p.get_attribute(".search", "data-end"), "stopped")
+        self.assertIn("Not waited for", p.text_content(".ss-more"))
+        self.assertIn("Slow feed", p.text_content(".ss-more"))
+        rows = p.locator(".rel-table tbody tr").count()
+        self.assertIn(rows, (10, 20))  # the quick feed's, perhaps the steady one's
+        p.wait_for_timeout(3_000)  # the slow feed answers at 2.5 s: nothing of it shows
+        self.assertEqual(p.locator(".rel-table tbody tr").count(), rows)
+        self.assertNotIn("Slow feed", indexer())
+
+        # A scope with no enabled indexer: said, nothing sent.
+        p.select_option("#search-in", "usenet")
+        p.click("#search-go")
+        p.wait_for_selector(".search[data-end=nothing]")
+        self.assertIn("No usenet indexer is enabled", p.text_content(".ss-line"))
+        self.assertEqual(len(searches), 3)
+
+        # A search dredgr refuses: its problem in the status, the unknown id offered as it is.
+        p.goto(self.base + "#/search?q=x&in=999")
+        p.wait_for_selector(READY + " .search[data-end=refused]")
+        self.assertIn("999", p.text_content(".ss-more") + p.text_content(".ss-line"))
+        self.assertEqual(p.eval_on_selector("#search-in", "s => s.selectedOptions[0].textContent"), "Indexer 999")
+
+        # Leaving mid-search: nothing raised; coming back searches again (it had not finished).
+        p.goto(self.base + "#/search?q=leave")
+        p.wait_for_selector(".search[data-end=running]")
+        p.click("a.nav-link[href='#/indexers']")
+        p.wait_for_selector(READY + "[data-screen=indexers]")
+        n = len(searches)
+        p.go_back()
+        p.wait_for_selector(".search[data-end=done]", timeout=20_000)
+        self.assertEqual(len(searches), n + 1)
         self.assertEqual(self.errors, [])
 
 if __name__ == "__main__":

@@ -20,6 +20,8 @@ import * as openapi from "./openapi.js";
 // The screens, in navigation order; each hidden when dredgr lacks its operation (openapi.js).
 const SCREENS = [
   {route: "indexers", label: "Indexers", icon: "list", op: "GET /indexers", load: () => import("./screens/indexers.js")},
+  {route: "search", label: "Search", icon: "search", op: "GET /search", keywords: "find release query",
+    load: () => import("./screens/search.js")},
   {route: "apps", label: "Apps", icon: "apps", op: "GET /apps", load: () => import("./screens/apps.js")},
   {route: "system", label: "Health", icon: "pulse", op: "GET /system/status", keywords: "system status version",
     load: () => import("./screens/system.js")},
@@ -125,8 +127,8 @@ function openFrame() {
     "aria-controls": "side-body", "aria-label": "Menu"}, icon("menu"));
   // The palette's way in for the pointer, showing its key: in the sidebar, or an icon in the top bar.
   const go = h("button", {type: "button", class: "go-button", "aria-keyshortcuts": "Control+K Meta+K"},
-    icon("search"), h("span", null, "Go to…"), h("kbd", {class: "go-key", "aria-hidden": "true"}, PALETTE_KEY));
-  const goSmall = h("button", {type: "button", class: "btn icon-btn go-small", "aria-label": "Go to…"}, icon("search"));
+    icon("arrow"), h("span", null, "Go to…"), h("kbd", {class: "go-key", "aria-hidden": "true"}, PALETTE_KEY));
+  const goSmall = h("button", {type: "button", class: "btn icon-btn go-small", "aria-label": "Go to…"}, icon("arrow"));
   for (const b of [go, goSmall]) b.addEventListener("click", togglePalette);
   const body = h("div", {class: "side-body", id: "side-body"},
     go,
