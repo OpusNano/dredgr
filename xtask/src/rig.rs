@@ -555,6 +555,12 @@ pub fn watch_cpu<R>(procs: &[(&str, u32)], f: impl FnOnce() -> R) -> (R, CpuUse)
     (r, CpuUse::from_samples(&names, &samples))
 }
 
+/// A process's anonymous resident memory in kB (`RssAnon`), 0 when it cannot be read.
+pub fn rss_anon_kb(pid: u32) -> u64 {
+    let status = std::fs::read_to_string(format!("/proc/{pid}/status")).unwrap_or_default();
+    status.lines().find_map(|l| l.strip_prefix("RssAnon:")).and_then(|r| r.split_whitespace().next()).and_then(|v| v.parse().ok()).unwrap_or(0)
+}
+
 /// Minor page faults of a process so far (pages the kernel mapped on first touch).
 pub fn minor_faults(pid: u32) -> u64 {
     let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();

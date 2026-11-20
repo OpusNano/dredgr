@@ -60,7 +60,7 @@ impl Drop for Busy {
 pub const QUIET_BEFORE_TRIM: std::time::Duration = crate::transport::IDLE_TIMEOUT;
 
 /// Gives the memory kept for the next search (`tune`'s thresholds, D-077) back to the system once
-/// per quiet spell (I1e, D-211): after a burst, the heap stays at its peak (D-195 (3): RssAnon
+/// per quiet spell (I1e, D-211), with the HTML parser's spare buffers (D-322): after a burst, the heap stays at its peak (D-195 (3): RssAnon
 /// 13.6 MB with 9.0 MB of it free) until the process ends. The search after a trim faults its
 /// pages in again (measured in D-211); one that comes sooner finds them kept.
 pub struct Trim {
@@ -83,6 +83,7 @@ impl Trim {
         let begun = BEGUN.load(std::sync::atomic::Ordering::Relaxed);
         let due = self.due(begun, ended, now);
         if due {
+            release_spares();
             trim();
         }
         due
@@ -105,6 +106,30 @@ impl Trim {
         true
     }
 }
+
+/// Frees the buffers the HTML parser keeps on each thread for its next page (D-322), so that the
+/// trim after it can give them back. A thread's spares are often the top of its glibc arena,
+/// which `malloc_trim` never returns (only the main arena's top; measured with glibc 2.43,
+/// D-322): freed under glibc's default trim threshold instead of [`tune`]'s, a top freed whole
+/// is returned as it is freed. Only at a quiet spell: a search freeing meanwhile just gives
+/// back its top a little early.
+fn release_spares() {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    // SAFETY: `mallopt` only changes allocator parameters (under the allocator's lock).
+    unsafe {
+        libc::mallopt(libc::M_TRIM_THRESHOLD, QUIET_TRIM_THRESHOLD);
+    }
+    dredgr_engine::html::release_spares();
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    // SAFETY: as above.
+    unsafe {
+        libc::mallopt(libc::M_TRIM_THRESHOLD, TRIM_THRESHOLD);
+    }
+}
+
+/// glibc's default trim threshold, while the parser's spares are freed.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+const QUIET_TRIM_THRESHOLD: libc::c_int = 128 << 10;
 
 /// Return the allocator's free memory to the system: every arena's free pages, the heap's top
 /// (glibc); every thread's free pages (mimalloc, the static build's, D-310).

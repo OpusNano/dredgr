@@ -8,6 +8,7 @@
 //! tree, as in the DOM. XML documents are read into the same arena by [`xml`] (D-120).
 
 mod entities;
+mod spare;
 pub mod tokenizer;
 mod tree;
 pub mod xml;
@@ -151,12 +152,33 @@ fn link(x: u32) -> Option<NodeId> {
 /// Buffers of a dropped document, kept for the next parse on the same thread.
 type Spare = (Vec<Node>, String, Vec<[Span; 2]>);
 
-/// Spare buffers are kept only up to this many bytes in total, so one huge page does not pin
-/// its memory for the life of the thread.
+/// A set of spare buffers is kept only up to this many bytes in total, so one huge page does not
+/// pin its memory until the next [`release_spares`].
 const SPARE_LIMIT: usize = 8 << 20;
 
+/// Every thread's spare document buffers ([`spare`]).
+static SPARES: spare::Spares<Spare> = spare::Spares::new();
+
 thread_local! {
-    static SPARE: std::cell::Cell<Option<Spare>> = const { std::cell::Cell::new(None) };
+    static SPARE: spare::Slot<Spare> = SPARES.register();
+}
+
+/// Frees the buffers every thread keeps for its next parse (documents' and the tree builder's):
+/// a set per thread that parsed, each as large as the largest page that thread parsed. Call when
+/// nothing has been parsed for a while (dredgr's server does at its quiet-spell trim, D-211,
+/// D-322); the next parse on each thread then allocates afresh.
+pub fn release_spares() {
+    SPARES.release();
+    tree::release_spares();
+}
+
+/// Bytes the kept spare buffers hold (documents' and the tree builder's), over all threads.
+pub fn spare_bytes() -> usize {
+    SPARES.sum(|(n, s, a)| spare_size(n, s, a)) + tree::spare_bytes()
+}
+
+fn spare_size(nodes: &Vec<Node>, strings: &String, attrs: &Vec<[Span; 2]>) -> usize {
+    nodes.capacity() * std::mem::size_of::<Node>() + strings.capacity() + attrs.capacity() * std::mem::size_of::<[Span; 2]>()
 }
 
 /// A parsed HTML document.
@@ -210,7 +232,7 @@ impl Document {
     /// having the allocator hand fresh pages over and take them back on every page (measured:
     /// about a sixth of an HTML search went to that before).
     fn with_capacity(input_len: usize) -> Document {
-        let (mut nodes, mut strings, mut attrs) = SPARE.with(|s| s.take()).unwrap_or_default();
+        let (mut nodes, mut strings, mut attrs) = spare::take(&SPARE).unwrap_or_default();
         nodes.reserve(input_len / 24 + 16);
         strings.reserve(input_len / 4 * 3 + 64);
         attrs.reserve(input_len / 28 + 16);
@@ -652,7 +674,7 @@ impl Document {
 
 impl Drop for Document {
     fn drop(&mut self) {
-        let bytes = self.nodes.capacity() * std::mem::size_of::<Node>() + self.strings.capacity() + self.attrs.capacity() * std::mem::size_of::<[Span; 2]>();
+        let bytes = spare_size(&self.nodes, &self.strings, &self.attrs);
         if bytes == 0 || bytes > SPARE_LIMIT {
             return;
         }
@@ -660,8 +682,7 @@ impl Drop for Document {
         nodes.clear();
         strings.clear();
         attrs.clear();
-        // `try_with`: on a thread that is shutting down the slot may be gone; then just free.
-        let _ = SPARE.try_with(|s| s.set(Some((nodes, strings, attrs))));
+        spare::keep(&SPARE, (nodes, strings, attrs));
     }
 }
 
