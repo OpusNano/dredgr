@@ -73,8 +73,7 @@
     "gui/screens/logs.js"
    ],
    "screens": [
-    "logs",
-    "logs-*"
+    "logs"
    ],
    "flows": [
     "test_logs"
