@@ -1892,7 +1892,7 @@ pub fn bench(which: &str) -> bool {
             b_only = true;
             &[System::Dredgr]
         }
-        "a2" | "a3" | "b3" | "b6" | "b7" | "b8" | "c2" | "d5" | "d6" | "d7" | "d8" | "d8t" | "d8v" | "d9" | "e" | "f2" | "h1" | "h1dl" | "px" | "tls" | "z" => {
+        "a2" | "a3" | "b3" | "b6" | "b7" | "b8" | "c2" | "d5" | "d6" | "d7" | "d8" | "d8t" | "d8v" | "d9" | "e" | "f2" | "h1" | "h1dl" | "px" | "tls" | "z" | "s" => {
             alone = Some(which);
             &[System::Dredgr]
         }
@@ -1903,7 +1903,7 @@ pub fn bench(which: &str) -> bool {
         "prowlarr" => &[System::Prowlarr],
         "both" => &[System::Prowlarr, System::Dredgr],
         other => {
-            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), a2, a3, b3, b6, b7, b8, c2, d5, d6, d7, d8, d8t, d8v, d9, e, f2, h1, h1dl, px, tls, z, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, b6-prowlarr, b7-prowlarr, b8-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, d8t-prowlarr, d8v-prowlarr, d9-prowlarr, e-prowlarr, f2-prowlarr, h1-prowlarr, h1dl-prowlarr, px-prowlarr, tls-prowlarr, z or z-prowlarr");
+            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), a2, a3, b3, b6, b7, b8, c2, d5, d6, d7, d8, d8t, d8v, d9, e, f2, h1, h1dl, px, tls, z, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, b6-prowlarr, b7-prowlarr, b8-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, d8t-prowlarr, d8v-prowlarr, d9-prowlarr, e-prowlarr, f2-prowlarr, h1-prowlarr, h1dl-prowlarr, px-prowlarr, tls-prowlarr, s, z or z-prowlarr");
             return false;
         }
     };
@@ -1957,6 +1957,7 @@ pub fn bench(which: &str) -> bool {
         Some("z") => format!(
             "{note} The compression rows only (`cargo xtask bench {which}`: B1 and B2 with the sites' pages plain, gzip (level 6) and br (quality 5, window 22), the three interleaved in every round; D1-z, a fan-out over sites of the three codings; G2-z), on a start with the 30 JSON and 30 HTML indexers over plain HTTP; per-search probe on in the B rows."
         ),
+        Some("s") => format!("{note} B2's steady state only (`cargo xtask bench {which}`): B2 in windows of 500 searches one after another (S_WINDOWS), on a start with the 30 HTML indexers over plain HTTP; per-search probe on."),
         Some(_) => format!("{note} D7 only (`cargo xtask bench {which}`)."),
         None => note,
     };
@@ -1986,6 +1987,7 @@ pub fn bench(which: &str) -> bool {
                 "px" => proxy_speed(&sut, &chrono_free_date()),
                 "tls" => tls_speed(&sut, &chrono_free_date()),
                 "z" => compressed_speed(&sut, &chrono_free_date()),
+                "s" => steady_only(&sut, &chrono_free_date()),
                 _ => one_core(&sut, &chrono_free_date()),
             }
         } else {
@@ -2014,7 +2016,7 @@ pub fn bench(which: &str) -> bool {
     true
 }
 
-/// `cargo xtask ab <binary A> <binary B> [b|b3|b6|b7|b8|d1|quiet]`: both dredgr builds started side by side, every
+/// `cargo xtask ab <binary A> <binary B> [b|b3|b6|b7|b8|d1|h1|quiet|s]`: both dredgr builds started side by side, every
 /// scenario alternating between them (`b`: G1 and the B rows only). Appends one section per
 /// build and prints them side by side. Measuring both in one pass gives them the same machine
 /// load, where two bench runs one after the other each meet their own.
@@ -2029,8 +2031,9 @@ pub fn ab(args: &[String]) -> bool {
         [a, b, m] if m == "b7" => ([a, b], Part::B7),
         [a, b, m] if m == "b8" => ([a, b], Part::B8),
         [a, b, m] if m == "h1" => ([a, b], Part::H1),
+        [a, b, m] if m == "s" => ([a, b], Part::S),
         _ => {
-            eprintln!("usage: cargo xtask ab <dredgr binary A> <dredgr binary B> [b|b3|b6|b7|b8|d1|h1|quiet]");
+            eprintln!("usage: cargo xtask ab <dredgr binary A> <dredgr binary B> [b|b3|b6|b7|b8|d1|h1|quiet|s]");
             return false;
         }
     };
@@ -2054,6 +2057,8 @@ pub fn ab(args: &[String]) -> bool {
         torrentday_only(&pair, &date)
     } else if part == Part::H1 {
         grab_only(&pair, &date)
+    } else if part == Part::S {
+        steady_only(&pair, &date)
     } else {
         let cs: Vec<Ctx> = builds.iter().map(|b| Ctx::setup(System::Dredgr, BENCH, Some(b), &date)).collect();
         run_systems(cs, part)
@@ -2067,6 +2072,10 @@ pub fn ab(args: &[String]) -> bool {
         Part::B7 => "B7 alone, on a start with 30 native AvistaZ indexers each (`ab A B b7`)".to_string(),
         Part::B8 => "B8 alone, on a start with 30 native TorrentDay indexers each (`ab A B b8`)".to_string(),
         Part::H1 => "H1 alone, on a start with 30 JSON indexers each (`ab A B h1`)".to_string(),
+        Part::S => {
+            let env = |k: &str, d: usize| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
+            format!("B2 in windows of 500 searches on starts with 30 HTML indexers each, build {} aged first by {} unmeasured HTML searches (`ab A B s`, S_AGED, S_AGE)", if env("S_AGED", 0) == 0 { "A" } else { "B" }, env("S_AGE", 3000))
+        }
         Part::D1 => format!("G1 and D1 alone, {} bursts each (`ab A B d1`, AB_BURSTS)", d1_bursts()),
         Part::Quiet => format!("G1 and the searches after a quiet spell, {} rounds (`ab A B quiet`, AB_ROUNDS)", quiet_rounds()),
     };
@@ -4658,6 +4667,9 @@ enum Part {
     /// H1 alone, on its own start with the 30 JSON indexers (`cargo xtask ab A B h1`, D-320):
     /// never passed to [`run_systems`].
     H1,
+    /// B2 in windows, one start aged first (`cargo xtask ab A B s`, S-a): never passed to
+    /// [`run_systems`].
+    S,
 }
 
 /// The quiet spell before each round of `Part::Quiet`: dredgr trims after 90 s without a request,
@@ -4864,6 +4876,40 @@ fn du_mb(path: &std::path::Path) -> f64 {
 fn chrono_free_date() -> String {
     let out = std::process::Command::new("date").args(["-u", "+%Y-%m-%d %H:%M UTC"]).output().expect("date");
     String::from_utf8_lossy(&out.stdout).trim().to_string()
+}
+
+/// `s`: B2's steady state (S-a, D-155 (7)): a start with the 30 HTML indexers, B2 rows of 500
+/// searches one after another (`S_WINDOWS`, default 6), so each row's stage medians show where in
+/// the start's life the engine stage moves. With two systems (`ab A B s`): `S_AGED` (0 or 1, default
+/// 0) first runs `S_AGE` (default 3000) unmeasured HTML searches on that one alone, then the rows
+/// alternate between the aged start and the fresh one in the same rounds.
+fn steady_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
+    let env = |k: &str, d: usize| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
+    let html = Profile { json: 0, html: 30, ..Z };
+    let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, html, b, date)).collect();
+    for c in cs.iter_mut() {
+        warm_up(c, "html");
+    }
+    if cs.len() == 2 {
+        let (aged, n) = (env("S_AGED", 0), env("S_AGE", 3000));
+        let c = &mut cs[aged];
+        let t = Instant::now();
+        for i in 0..n {
+            let ix = c.html[i % c.html.len()].clone();
+            c.wait_turn(&ix);
+            let r = c.search(&ix, &token("a"), 30).expect("search");
+            assert_eq!(r.status, 200, "ageing: status {} body {:.200}", r.status, r.body);
+        }
+        eprintln!("  ({} aged by {n} HTML searches in {:.0} s)", if aged == 0 { "A" } else { "B" }, t.elapsed().as_secs_f64());
+    }
+    for w in 1..=env("S_WINDOWS", 6) {
+        let id = format!("B2-s{w}");
+        overhead_probed(&mut cs, &id, &format!("local overhead per search, HTML definition, 100 rows (168 kB), window {w} of 500 searches"), "html", 500, true);
+        for c in cs.iter_mut() {
+            note_memory(c, &id);
+        }
+    }
+    cs.into_iter().map(|c| c.run).collect()
 }
 
 #[cfg(test)]
