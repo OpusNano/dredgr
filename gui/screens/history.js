@@ -227,13 +227,13 @@ function draw(closed) {
   ui.table.hidden = !entries.length;
   none.hidden = !!entries.length;
   if (page.error) {
-    const retry = h("button", {type: "button", class: "btn"}, icon("refresh"), h("span", null, "Try again"));
+    const retry = h("button", {type: "button", class: "btn"}, h("span", null, "Try again"));
     retry.addEventListener("click", () => { page = {...page, key: ""}; load(); });
     fill(none, h("p", null, "The history could not be read: ", page.error.message), retry);
   } else if (empty) {
     fill(none, h("h2", null, "Nothing asked yet"),
       h("p", {class: "muted"}, "Each search, RSS sync and grab the apps or Search send to an indexer shows here."),
-      has("GET /search") ? h("p", {class: "empty-actions"}, h("a", {class: "btn primary", href: "#/search"}, icon("search"), h("span", null, "Search"))) : null);
+      has("GET /search") ? h("p", {class: "empty-actions"}, h("a", {class: "btn primary", href: "#/search"}, h("span", null, "Search"))) : null);
   } else if (!entries.length) {
     const clear = h("button", {type: "button", class: "btn"}, "Clear filters");
     clear.addEventListener("click", () => { refine({in: "", event: "", ok: ""}); ui.events[0].focus(); });
@@ -316,7 +316,7 @@ function drawDetail(closed) {
   if (state === "reading") readOne(want.id);
   const to = href({...want, id: null});
   const head = h("h2", {id: "hist-detail-title", tabindex: "-1"}, e ? EVENT[e.event] || e.event : state === "reading" ? "Reading…" : "Not found");
-  fill(detail, h("a", {class: "back-link", href: to}, icon("back"), h("span", null, "All entries")),
+  fill(detail, h("a", {class: "back-link", href: to}, h("span", null, "All entries")),
     h("div", {class: "detail-head"}, head, h("a", {class: "btn icon-btn detail-close", href: to, "aria-label": "Close the details"}, icon("close"))),
     e ? body(e) : state === "missing" ? h("p", {class: "detail-body"}, "No entry has this id: it may be older than the history keeps, or its indexer deleted.") : null);
   if (was.id === want.id) return; // the same entry, arrived: the focus stays where it is
@@ -343,14 +343,14 @@ function body(e) {
   const [terms, more] = request(e);
   const via = e.route === "search" ? "dredgr's Search" : "the indexer's feed";
   const again = has("GET /search") && e.event !== "grab" && p.get("q")
-    ? h("a", {class: "btn", href: `#/search?${new URLSearchParams({q: p.get("q"), in: String(e.indexerId)})}`}, icon("search"), h("span", null, "Search again")) : null;
+    ? h("a", {class: "btn", href: `#/search?${new URLSearchParams({q: p.get("q"), in: String(e.indexerId)})}`}, h("span", null, "Search again")) : null;
   const a = e.answer;
   return h("div", {class: "detail-body"},
     h("div", {class: `detail-status${cls === "danger" ? " tone-danger" : ""}`},
       h("span", {class: `status ${cls}`}, icon(ic), h("span", null, word)),
       why ? h("p", {class: "reason", dir: "auto"}, why) : null),
     h("div", {class: "detail-buttons hist-acts"}, again,
-      h("a", {class: "btn", href: href({in: String(e.indexerId), event: "", ok: "", before: "", id: null})}, icon("list"), h("span", null, "This indexer's entries"))),
+      h("a", {class: "btn", href: href({in: String(e.indexerId), event: "", ok: "", before: "", id: null})}, h("span", null, "This indexer's entries"))),
     h("dl", {class: "facts"},
       fact("When", [clock(e.at), " · ", when(e.at)]),
       fact("Indexer", has("GET /indexers") ? h("a", {href: `#/indexers/${e.indexerId}`}, h("bdi", null, nameOf(e.indexerId))) : nameOf(e.indexerId)),
@@ -381,9 +381,9 @@ function skeleton() {
 export function commands() {
   if (!ui) return [];
   const out = [];
-  if (want.ok !== "no") out.push({label: "Show failures only", icon: "filter", keywords: "failed errors history", group: "View", run: () => refine({ok: "no"})});
-  if (filtered(want)) out.push({label: "Clear the history filters", icon: "filter", keywords: "reset all entries", group: "View", run: () => refine({in: "", event: "", ok: ""})});
-  if (want.before) out.push({label: "Newest entries", icon: "up", keywords: "first page latest", group: "View", run: () => { location.hash = href({...want, before: "", id: null}); }});
-  if (want.id !== null) out.push({label: "Close the entry details", icon: "close", keywords: "back", group: "View", run: () => { location.hash = href({...want, id: null}); }});
+  if (want.ok !== "no") out.push({label: "Show failures only", keywords: "failed errors history", group: "View", run: () => refine({ok: "no"})});
+  if (filtered(want)) out.push({label: "Clear the history filters", keywords: "reset all entries", group: "View", run: () => refine({in: "", event: "", ok: ""})});
+  if (want.before) out.push({label: "Newest entries", keywords: "first page latest", group: "View", run: () => { location.hash = href({...want, before: "", id: null}); }});
+  if (want.id !== null) out.push({label: "Close the entry details", keywords: "back", group: "View", run: () => { location.hash = href({...want, id: null}); }});
   return out;
 }

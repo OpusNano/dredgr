@@ -19,22 +19,22 @@ import * as openapi from "./openapi.js";
 
 // The screens, in navigation order; each hidden when dredgr lacks its operation (openapi.js).
 const SCREENS = [
-  {route: "indexers", label: "Indexers", icon: "list", op: "GET /indexers", load: () => import("./screens/indexers.js")},
-  {route: "search", label: "Search", icon: "search", op: "GET /search", keywords: "find release query",
+  {route: "indexers", label: "Indexers", op: "GET /indexers", load: () => import("./screens/indexers.js")},
+  {route: "search", label: "Search", op: "GET /search", keywords: "find release query",
     load: () => import("./screens/search.js")},
-  {route: "apps", label: "Apps", icon: "apps", op: "GET /apps", load: () => import("./screens/apps.js")},
-  {route: "history", label: "History", icon: "clock", op: "GET /history", keywords: "queries grabs rss activity log",
+  {route: "apps", label: "Apps", op: "GET /apps", load: () => import("./screens/apps.js")},
+  {route: "history", label: "History", op: "GET /history", keywords: "queries grabs rss activity log",
     load: () => import("./screens/history.js")},
-  {route: "system", label: "Health", icon: "pulse", op: "GET /system/status", keywords: "system status version",
+  {route: "system", label: "Health", op: "GET /system/status", keywords: "system status version",
     load: () => import("./screens/system.js")},
   // Not in the navigation: reached from the Indexers empty state and the palette (G3a, U-13).
-  {route: "import", label: "Import from Prowlarr", icon: "upload", op: "POST /import", nav: false, parent: "indexers",
+  {route: "import", label: "Import from Prowlarr", op: "POST /import", nav: false, parent: "indexers",
     load: () => import("./screens/import.js")},
   // Not in the navigation: Indexers' toolbar, its empty state and the palette lead here (G4a).
-  {route: "add", label: "Add indexer", icon: "plus", op: "POST /indexers", nav: false, parent: "indexers",
+  {route: "add", label: "Add indexer", op: "POST /indexers", nav: false, parent: "indexers",
     load: () => import("./screens/add.js")},
   // Not in the navigation: an indexer's detail, its row menu and the palette lead here (G4d).
-  {route: "edit", label: "Edit indexer", icon: "edit", op: "PUT /indexers/{id}", nav: false, parent: "indexers",
+  {route: "edit", label: "Edit indexer", op: "PUT /indexers/{id}", nav: false, parent: "indexers",
     load: () => import("./screens/edit.js")},
 ];
 const listed = () => SCREENS.filter(s => s.nav !== false && openapi.has(s.op));
@@ -118,7 +118,7 @@ function forgetControl() {
     auth.forget();
     toGate();
   });
-  const button = h("button", {type: "button", class: "btn quiet", id: "forget-key"}, icon("logout"), h("span", null, "Forget key"));
+  const button = h("button", {type: "button", class: "btn quiet", id: "forget-key"}, h("span", null, "Forget key"));
   button.addEventListener("click", () => { dialog.returnValue = ""; dialog.showModal(); });
   return [button, dialog];
 }
@@ -129,8 +129,8 @@ function openFrame() {
     "aria-controls": "side-body", "aria-label": "Menu"}, icon("menu"));
   // The palette's way in for the pointer, showing its key: in the sidebar, or an icon in the top bar.
   const go = h("button", {type: "button", class: "go-button", "aria-keyshortcuts": "Control+K Meta+K"},
-    icon("arrow"), h("span", null, "Go to…"), h("kbd", {class: "go-key", "aria-hidden": "true"}, PALETTE_KEY));
-  const goSmall = h("button", {type: "button", class: "btn icon-btn go-small", "aria-label": "Go to…"}, icon("arrow"));
+    h("span", null, "Go to…"), h("kbd", {class: "go-key", "aria-hidden": "true"}, PALETTE_KEY));
+  const goSmall = h("button", {type: "button", class: "btn icon-btn go-small", "aria-label": "Go to…"}, icon("search"));
   for (const b of [go, goSmall]) b.addEventListener("click", togglePalette);
   const body = h("div", {class: "side-body", id: "side-body"},
     go,
@@ -190,7 +190,7 @@ function renderNav() {
   const current = SCREENS.find(s => s.route === name)?.parent || name;
   fill(frame.nav, listed().map(s => h("li", null,
     h("a", {href: `#/${s.route}`, class: "nav-link", "aria-current": s.route === current ? "page" : null},
-      icon(s.icon), h("span", null, s.label)))));
+      h("span", null, s.label)))));
 }
 
 // ---- the command palette (palette.js, loaded at its first opening; G2d, U-12) ---------------------
@@ -205,16 +205,16 @@ function offer() {
   const own = ready && shown?.mod?.commands ? shown.mod.commands() : [];
   const groups = [
     {name: "Actions", items: [...own.filter(c => c.group !== "View"), ...openapi.has("POST /indexers") && r.name !== "add"
-      ? [{label: "Add indexer…", icon: "plus", keywords: "new create site tracker definition torznab newznab",
+      ? [{label: "Add indexer…", keywords: "new create site tracker definition torznab newznab",
         run: () => { location.hash = "#/add"; }}] : []]},
-    {name: "Go to", items: screens.map(s => ({label: s.label, icon: s.icon, keywords: "screen go " + (s.keywords || ""),
+    {name: "Go to", items: screens.map(s => ({label: s.label, keywords: "screen go " + (s.keywords || ""),
       hint: s.route === r.name ? "Here" : null, run: () => { location.hash = `#/${s.route}`; }}))},
     {name: "View", items: own.filter(c => c.group === "View")},
     {name: "General", items: [
       ...["system", "light", "dark"].filter(t => t !== theme).map(t => ({label: `Theme: ${t[0].toUpperCase() + t.slice(1)}`,
-        icon: "theme", keywords: t === "system" ? "appearance auto" : "appearance mode",
+        keywords: t === "system" ? "appearance auto" : "appearance mode",
         run: () => document.querySelector(`[data-theme-value=${t}]`)?.click()})),
-      {label: "Forget key…", icon: "logout", keywords: "api key sign out log out", run: () => document.getElementById("forget-key")?.click()},
+      {label: "Forget key…", keywords: "api key sign out log out", run: () => document.getElementById("forget-key")?.click()},
     ]},
   ];
   const finds = [];
@@ -291,7 +291,7 @@ async function show() {
       if (shown !== mine || e.name === "AbortError") return;
       if (e instanceof ApiError && e.kind === "unauthorized") return; // the gate shows
       if (e instanceof ApiError && e.kind === "unreachable") unreachableState();
-      else state("error", icon("error", "state-icon danger"), h("h2", null, `${def.label} could not be loaded`),
+      else state("error", h("h2", null, `${def.label} could not be loaded`),
         h("p", null, describe(e)), retryButton("Try again", show));
     }
   }
@@ -300,7 +300,7 @@ async function show() {
 }
 
 function retryButton(text, f) {
-  const b = h("button", {type: "button", class: "btn"}, icon("refresh"), h("span", null, text));
+  const b = h("button", {type: "button", class: "btn"}, h("span", null, text));
   b.addEventListener("click", f);
   return b;
 }
@@ -312,7 +312,7 @@ function retryButton(text, f) {
 
 function unreachableState() {
   frame.health.offline(true);
-  state("unreachable", icon("error", "state-icon danger"), h("h2", null, "dredgr is not answering"),
+  state("unreachable", h("h2", null, "dredgr is not answering"),
     h("p", {class: "muted"}, "It may be stopped or restarting. This page tries again by itself."),
     h("p", {class: "retry-line"}, h("span", {class: "countdown"}), retryButton("Try now", probe)));
   countdown();

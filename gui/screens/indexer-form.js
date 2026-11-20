@@ -320,7 +320,7 @@ function definitionForm(el, names, shared, it, signal, ix = null) {
     if (s.type.startsWith("info")) {
       const [title, words] = INFO[s.type] && !s.default ? INFO[s.type] : [s.label, infoText(s.default)];
       if (!words) return;
-      shown.push(h("div", {class: "setting-info"}, icon("notice"), h("div", null,
+      shown.push(h("div", {class: "setting-info"}, h("div", null,
         title ? h("p", {class: "setting-info-title", dir: "auto"}, title) : null,
         h("p", {class: "info-text", dir: "auto"}, words))));
       return;
@@ -395,7 +395,7 @@ function definitionForm(el, names, shared, it, signal, ix = null) {
       shown));
   }
   if (it.missing) {
-    fields.push(h("div", {class: "setting-info"}, icon("notice"), h("div", null,
+    fields.push(h("div", {class: "setting-info"}, h("div", null,
       h("p", {class: "setting-info-title"}, "Settings"),
       h("p", null, `dredgr has no definition “${def.id}” now, so its settings cannot be shown here; saving keeps them as they are.`))));
   }
@@ -447,7 +447,7 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
   // Below the buttons: an answer arriving seconds after the click moves nothing above it.
   const problem = h("div", {class: "import-problem", role: "alert", id: "add-problem"});
   // An indexer the config file lists: every field as it is, nothing to save.
-  const note = file ? h("div", {class: "setting-info", id: "add-file"}, icon("notice"), h("div", null,
+  const note = file ? h("div", {class: "setting-info", id: "add-file"}, h("div", null,
     h("p", {class: "setting-info-title"}, "Listed in the config file"),
     h("p", null, "This indexer comes from dredgr's config file: change it there. dredgr reads the file at each start."))) : null;
   const f = h("form", {class: "add-fields", novalidate: true, "aria-labelledby": "add-title"},
@@ -461,8 +461,8 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
   // Read only: everything in view, "More options" too.
   if (file) for (const d of f.querySelectorAll("details")) d.open = true;
   fill(el, h("div", {class: "add-form"},
-    ix ? h("a", {class: "back-link always", href: away}, icon("back"), h("span", null, "Back to the indexer"))
-      : h("a", {class: "back-link always", href: nav.back}, icon("back"), h("span", null, "Choose another")),
+    ix ? h("a", {class: "back-link always", href: away}, h("span", null, "Back to the indexer"))
+      : h("a", {class: "back-link always", href: nav.back}, h("span", null, "Choose another")),
     top, note, f));
 
   // Changes not saved: the form's values against what it started with (leaving asks, main.js).

@@ -53,7 +53,7 @@ export function answerCaptcha({id, name, captcha = null, fetch = false, saved = 
   const fresh = has("POST /indexers/{id}/captcha");
   const img = h("img", {class: "captcha-img", alt: "The site's captcha image"});
   const holder = h("div", {class: "captcha-image", "aria-busy": "false"});
-  const again = fresh ? h("button", {type: "button", class: "btn", id: "captcha-new"}, icon("refresh"), h("span", null, "New image")) : null;
+  const again = fresh ? h("button", {type: "button", class: "btn", id: "captcha-new"}, h("span", null, "New image")) : null;
   const answer = field("captcha-answer", "Characters in the image",
     input("captcha-answer", {autocapitalize: "off", enterkeyhint: "go", maxlength: "64"}));
   // A fixed place for what happened (a refusal, the site's reason): its arrival moves nothing.
@@ -89,7 +89,7 @@ export function answerCaptcha({id, name, captcha = null, fetch = false, saved = 
       // The image used up, the main button asks for a new one: this one would say it twice.
       again.parentElement.classList.toggle("idle", mode === "fetch" && busy !== "fetch");
       again.setAttribute("aria-disabled", String(!!busy));
-      fill(again, busy === "fetch" ? h("span", {class: "spinner", "aria-hidden": "true"}) : icon("refresh"), h("span", null, "New image"));
+      fill(again, busy === "fetch" ? h("span", {class: "spinner", "aria-hidden": "true"}) : null, h("span", null, "New image"));
     }
     go.setAttribute("aria-disabled", String(!!busy));
     fill(go, busy === "answer" ? "Logging in…" : busy === "fetch" ? "Fetching…"

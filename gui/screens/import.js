@@ -58,14 +58,14 @@ export async function render({el, params, signal}) {
 /** The palette's actions here. */
 export function commands() {
   if (!ui?.choose.isConnected || job) return [];
-  return [{label: "Choose Prowlarr's backup…", icon: "upload", keywords: "import file zip", run: () => ui.input.click()}];
+  return [{label: "Choose Prowlarr's backup…", keywords: "import file zip", run: () => ui.input.click()}];
 }
 
 // ---- the picker -----------------------------------------------------------------------------------
 
 function picker(el, signal, own) {
   const input = h("input", {type: "file", accept: ".zip,application/zip", hidden: true, id: "import-file"});
-  const choose = h("button", {type: "button", class: "btn primary", "aria-describedby": "import-hint"}, icon("upload"),
+  const choose = h("button", {type: "button", class: "btn primary", "aria-describedby": "import-hint"},
     h("span", null, "Choose backup file…"));
   const zone = h("div", {class: "drop"},
     h("p", {class: "drop-words"}, "Drop Prowlarr's backup here, or"),
@@ -191,7 +191,7 @@ async function start(file) {
 function failed(e, file) {
   const detail = e instanceof ApiError ? e.problem?.detail || null : String(e?.message || e);
   const again = () => {
-    const b = h("button", {type: "button", class: "btn"}, icon("refresh"), h("span", null, "Try again"));
+    const b = h("button", {type: "button", class: "btn"}, h("span", null, "Try again"));
     b.addEventListener("click", () => start(file));
     return b;
   };
@@ -283,12 +283,12 @@ function report(el, entry = kept()) {
         h("dt", null, SETTINGS[s.name] || s.name),
         h("dd", {class: "setting"}, settingValue(s.name, s.value),
           s.inUse ? h("span", {class: "setting-use muted"}, "In use")
-            : h("span", {class: "setting-use"}, icon("notice"), overridden.has(s.name) ? "Config file's in use"
+            : h("span", {class: "setting-use"}, overridden.has(s.name) ? "Config file's in use"
               : NEXT_START.has(s.name) ? "From the next start" : "Not in use")))))));
   }
   fill(el, h("div", {class: "import-report"},
     h("div", {class: "report-head"},
-      h("p", {class: "report-done"}, icon("ok", "ok"), h("span", null, "Import complete")),
+      h("p", {class: "report-done"}, icon("ok"), h("span", null, "Import complete")),
       h("p", {class: "muted"}, "From ", h("bdi", null, entry.file), ", ", when(entry.at), ".")),
     h("dl", {class: "counts"}, counts.map(([label, n]) => h("div", {class: "count-box"}, h("dt", null, label), h("dd", null, count(n))))),
     h("ul", {class: "report-next"}, later.map(t => h("li", null, t))),

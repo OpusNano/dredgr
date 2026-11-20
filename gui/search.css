@@ -10,7 +10,7 @@
 /* Two lines, always: a part arriving or a failure said moves nothing below. */
 .search-status {
   display: flex; align-items: center; gap: var(--s3); min-width: 0;
-  padding: var(--s2) var(--s3); border-radius: var(--radius); background: var(--bg-subtle);
+  padding: var(--s2) var(--s3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-subtle);
 }
 .ss-text { flex: 1; min-width: 0; }
 .ss-line, .ss-more { height: calc(1em * var(--leading)); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -18,11 +18,6 @@
 .ss-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: var(--weight-strong); }
 .ss-words.quiet { font-weight: normal; }
 .ss-when { flex: none; }
-.ss-icon { flex: none; width: 1.05em; height: 1.05em; }
-.ss-icon.ok { color: var(--ok); }
-.ss-icon.warn { color: var(--warn); }
-.ss-icon.danger { color: var(--danger); }
-.ss-icon.off { color: var(--fg-muted); }
 .ss-line .spinner { flex: none; }
 .ss-buttons { display: flex; flex: none; gap: var(--s2); }
 .ss-buttons .gone { visibility: hidden; }

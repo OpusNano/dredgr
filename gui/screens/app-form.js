@@ -59,14 +59,14 @@ function skeleton() {
 async function choose(el, signal) {
   const apps = await pending(el, api("apps", {signal}), skeleton);
   fill(el, h("div", {class: "add-form"},
-    h("a", {class: "back-link always", href: "#/apps"}, icon("back"), h("span", null, "All apps")),
+    h("a", {class: "back-link always", href: "#/apps"}, h("span", null, "All apps")),
     h("div", {class: "add-head"}, h("h2", {id: "app-kinds"}, "Which app?"),
       h("p", {class: "muted"}, "dredgr writes its indexers into the app and keeps them in step.")),
     h("ul", {class: "kind-list", "aria-labelledby": "app-kinds"}, Object.entries(KINDS).map(([k, d]) => {
       const n = apps.filter(a => a.kind === k).length;
       return h("li", null, h("a", {class: "kind-choice", href: `#/apps/add/${k}`},
         h("span", null, h("strong", null, KIND[k]), h("span", {class: "muted"}, ` · ${d.what}`)),
-        n ? h("span", {class: "tag used"}, n === 1 ? "Added" : `${n} added`) : null, icon("arrow")));
+        n ? h("span", {class: "tag used"}, n === 1 ? "Added" : `${n} added`) : null));
     }))));
   if (matchMedia("(hover: hover) and (pointer: fine)").matches) el.querySelector(".kind-choice")?.focus();
 }
@@ -180,8 +180,8 @@ function form(el, signal, apps, tags, a, kind) {
       tagPart?.box, cats.box, animeBox, reject),
     h("div", {class: "form-actions"}, submit, h("a", {class: "btn", href: away}, "Cancel"), status), problem);
   fill(el, h("div", {class: "add-form"},
-    a ? h("a", {class: "back-link always", href: away}, icon("back"), h("span", null, "Back to the app"))
-      : h("a", {class: "back-link always", href: "#/apps/add"}, icon("back"), h("span", null, "Choose another")),
+    a ? h("a", {class: "back-link always", href: away}, h("span", null, "Back to the app"))
+      : h("a", {class: "back-link always", href: "#/apps/add"}, h("span", null, "Choose another")),
     h("div", {class: "add-head"}, h("h2", {id: "add-title", dir: "auto"}, a ? a.name : app),
       h("p", {class: "add-facts"}, `${a ? `${app} · ` : ""}${k.what}`)),
     f));

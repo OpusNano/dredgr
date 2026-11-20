@@ -54,7 +54,7 @@ export function profileDialog({p, id, names, done}) {
     ? p.indexerIds.flatMap((i, n) => [n ? ", " : "", h("a", {href: `#/indexers/${i}`, dir: "auto"}, names.get(i) ?? `Indexer ${i}`)])
     : plural(p.indexerIds.length, "indexer"), p.id === 1 ? "." : ". To delete it, give them another sync profile first.") : null;
   const del = p && p.id !== 1 && !held && has("DELETE /syncprofiles/{id}") ? h("button", {type: "button", class: "btn danger-outline", id: "profile-delete"},
-    icon("trash"), h("span", null, "Delete")) : null;
+    h("span", null, "Delete")) : null;
   const actions = h("div", {class: "dialog-actions"}, del, cancel, save);
   fill(form, title, name.box,
     h("fieldset", {class: "field multi"}, h("legend", {class: "label"}, "Searches it serves"), boxes.map(b => b[2])),

@@ -252,7 +252,7 @@ function build(el, signal) {
     .map(ix => h("option", {value: String(ix.id)}, ix.enable ? ix.name : `${ix.name} (disabled)`)));
   const scope = h("select", {id: "search-in", class: "input select", "aria-label": "Indexers to search"},
     Object.entries(SCOPES).map(([k, v]) => h("option", {value: k}, v)), indexers.length ? ones : null);
-  const go = h("button", {type: "submit", class: "btn primary", id: "search-go"}, icon("search"), h("span", null, "Search"));
+  const go = h("button", {type: "submit", class: "btn primary", id: "search-go"}, h("span", null, "Search"));
   const opts = optionsBox();
   const form = h("form", {class: "search-form", role: "search"},
     h("div", {class: "filter-box search-box"}, field, h("kbd", {class: "key-hint", "aria-hidden": "true"}, "/")), scope, go, opts.box);
@@ -321,7 +321,7 @@ function build(el, signal) {
     // Nothing to search: one sentence and the way to add one.
     fill(root, h("div", {class: "search-none"}, h("h2", null, "No indexers to search yet"),
       h("p", {class: "muted"}, "Searches go to your indexers; add one first."),
-      has("POST /indexers") ? h("p", {class: "empty-actions"}, h("a", {class: "btn primary", href: "#/add"}, icon("plus"), h("span", null, "Add indexer"))) : null));
+      has("POST /indexers") ? h("p", {class: "empty-actions"}, h("a", {class: "btn primary", href: "#/add"}, h("span", null, "Add indexer"))) : null));
   }
   el.replaceChildren(root);
   ui = {root, wrap, detail, field, scope, ones, opts, tools, moreBtn, moreRow, line, more, stopBtn, partsBtn, parts, said, heads, tbody, table, none, pager, drawn: null, empty: !indexers.length};
@@ -799,7 +799,7 @@ function grab(rel, torrent, words) {
   const magnet = web(rel.magnetUrl, ["magnet:"]);
   const file = web(rel.downloadUrl);
   const btn = (tag, p, ic, word, label, main) => h(tag, {class: `btn${words ? main ? " primary" : "" : " icon-btn"}`, title: words ? null : label,
-    "aria-label": words ? null : label, ...p}, icon(ic), words ? h("span", null, word) : null);
+    "aria-label": words ? null : label, ...p}, words ? null : icon(ic), words ? h("span", null, word) : null);
   return [
     magnet ? btn("a", {href: magnet}, "download", "Magnet link", "Open the magnet link", true)
       : file ? btn("a", {href: file, download: `${rel.title}.${torrent ? "torrent" : "nzb"}`}, "download", "Download", "Download", true) : null,
@@ -834,7 +834,7 @@ function drawDetail(r) {
     return;
   }
   const close = h("a", {class: "btn icon-btn detail-close", "data-part": "close", href: href({...want, rel: ""}), "aria-label": "Close the details"}, icon("close"));
-  const back = h("a", {class: "back-link", "data-part": "close", href: href({...want, rel: ""})}, icon("back"), h("span", null, "All releases"));
+  const back = h("a", {class: "back-link", "data-part": "close", href: href({...want, rel: ""})}, h("span", null, "All releases"));
   const head = h("h2", {id: "rel-detail-title", tabindex: "-1", dir: "auto"},
     // A release name breaks after its dots and dashes, not inside a word.
     x ? x.rel.title.split(/(?<=[.\-_])/).flatMap((w, i) => i ? [h("wbr"), w] : [w]) : state === "waiting" ? "Waiting for the release" : "Not found");
@@ -872,7 +872,7 @@ function releaseBody({rel, part}) {
     ["Poster", poster ? out(poster, "Open the image") : null],
   ];
   return h("div", {class: "detail-body"},
-    h("div", {class: "detail-buttons rel-acts"}, grab(rel, torrent, true), info ? h("a", {class: "btn", href: info, target: "_blank", rel: "noopener noreferrer"}, icon("arrow"), h("span", null, "Site page")) : null),
+    h("div", {class: "detail-buttons rel-acts"}, grab(rel, torrent, true), info ? h("a", {class: "btn", href: info, target: "_blank", rel: "noopener noreferrer"}, h("span", null, "Site page")) : null),
     h("dl", {class: "facts"}, facts.filter(f => f[1] != null).map(([k, v]) => h("div", {class: "fact"}, h("dt", null, k), h("dd", null, v)))),
     rel.description ? h("p", {class: "rel-desc", dir: "auto"}, rel.description) : null);
 }
@@ -886,11 +886,11 @@ function skeleton() {
 
 // The palette: stop a search under way, start a new one, ask for more, clear the narrowing.
 export function commands() {
-  const out = [{label: "New search", icon: "search", keywords: "find release query", run: () => { ui?.field.focus(); ui?.field.select(); }}];
-  if (run && !run.end) out.unshift({label: "Stop the search", icon: "close", keywords: "cancel abort", run: () => ui?.stopBtn.click()});
-  if (run?.end === "done" && further(run).length) out.push({label: "More results", icon: "search", keywords: "next offset", run: () => askMore(run)});
-  if (want?.rel) out.push({label: "Close the release details", icon: "close", keywords: "back", group: "View", run: () => { location.hash = href({...want, rel: ""}); }});
-  if (run?.rows.length && narrowing(want)) out.push({label: "Clear the release filters", icon: "filter", keywords: "reset narrow", group: "View", run: unnarrow});
+  const out = [{label: "New search", keywords: "find release query", run: () => { ui?.field.focus(); ui?.field.select(); }}];
+  if (run && !run.end) out.unshift({label: "Stop the search", keywords: "cancel abort", run: () => ui?.stopBtn.click()});
+  if (run?.end === "done" && further(run).length) out.push({label: "More results", keywords: "next offset", run: () => askMore(run)});
+  if (want?.rel) out.push({label: "Close the release details", keywords: "back", group: "View", run: () => { location.hash = href({...want, rel: ""}); }});
+  if (run?.rows.length && narrowing(want)) out.push({label: "Clear the release filters", keywords: "reset narrow", group: "View", run: unnarrow});
   return out;
 }
 

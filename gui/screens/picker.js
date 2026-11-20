@@ -64,11 +64,11 @@ export function commands() {
   if (!ui) return [];
   const out = [];
   if (want.q || want.protocol !== "all" || want.privacy || want.lang) {
-    out.push({label: "Clear the filters", icon: "filter", keywords: "reset", group: "View",
+    out.push({label: "Clear the filters", keywords: "reset", group: "View",
       run: () => { ui.filter.value = ""; refine({q: "", protocol: "all", privacy: "", lang: ""}); }});
   }
   for (const [k, label] of Object.entries(PROTOCOLS)) {
-    if (k !== want.protocol) out.push({label: k === "all" ? "Show every protocol" : `Show ${label} only`, icon: "filter",
+    if (k !== want.protocol) out.push({label: k === "all" ? "Show every protocol" : `Show ${label} only`,
       keywords: "filter protocol", group: "View", run: () => refine({protocol: k})});
   }
   return out;

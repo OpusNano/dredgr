@@ -90,7 +90,7 @@ function glance(id, name, all, rows, add) {
     all.length ? h("ul", {class: "tally"}, rows.map(([label, ic, cls, n, to, more]) => h("li", null,
       h(n ? "a" : "span", {class: `tally-row ${n ? cls : "zero"}`, href: n ? to : null},
         icon(ic), h("span", null, label, more && h("span", {class: "muted"}, ` · ${more}`)), h("span", {class: "n"}, count(n)),
-        n ? icon("arrow", "go") : h("span", {class: "go"})))))
+        n ? icon("chevron", "go") : h("span", {class: "go"})))))
       : h("p", {class: "glance-none"}, h("span", {class: "muted"}, `No ${id} yet.`), add && h("a", {href: add[0], class: add[2]}, add[1])));
 }
 

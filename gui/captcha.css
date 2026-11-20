@@ -19,6 +19,6 @@
   height: calc(2em * var(--leading)); overflow-wrap: anywhere; color: var(--fg-muted);
 }
 @media (max-width: 30rem) { .captcha-note { -webkit-line-clamp: 3; line-clamp: 3; height: calc(3em * var(--leading)); } }
-.captcha-note .icon { vertical-align: -0.2em; margin-right: var(--s1); }
+.captcha-note .icon { vertical-align: -0.05em; margin-right: var(--s1); }
 .captcha-note.tone-danger { color: var(--danger); }
 .captcha-note.tone-danger span { color: var(--fg); }

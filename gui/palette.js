@@ -69,7 +69,7 @@ function build() {
   const close = h("button", {type: "button", class: "btn quiet palette-close"}, "Cancel");
   close.addEventListener("click", () => ui.dialog.close());
   const dialog = h("dialog", {class: "palette", "aria-label": "Go to or do"},
-    h("div", {class: "palette-field"}, icon("search"), input, close), list, empty, foot);
+    h("div", {class: "palette-field"}, input, close), list, empty, foot);
   input.addEventListener("input", draw);
   input.addEventListener("keydown", e => {
     const step = {ArrowDown: 1, ArrowUp: -1, PageDown: 5, PageUp: -5}[e.key];
@@ -178,7 +178,7 @@ function draw() {
 function option(it) {
   const i = shown.push(it) - 1;
   return h("div", {class: `palette-item${it.danger ? " danger" : ""}`, role: "option", id: `palette-o${i}`, "data-i": i, "aria-selected": "false"},
-    icon(it.icon || "arrow", `palette-icon${it.tone ? " " + it.tone : ""}`),
+    it.icon ? icon(it.icon, `palette-icon${it.tone ? " " + it.tone : ""}`) : null,
     h("span", {class: "palette-label"}, it.label, it.target ? [it.label ? " " : null, h("bdi", null, it.target)] : null, it.after || null),
     it.hint ? h("span", {class: `palette-hint${(it.hintTone ?? it.tone) ? " " + (it.hintTone ?? it.tone) : ""}`}, it.hint) : null);
 }

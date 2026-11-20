@@ -32,12 +32,11 @@ col.c-sync { width: 11rem; }
 /* The app form (app-form.js, G5b): the kinds as one list of links; the forms are Add indexer's. */
 .kind-list { display: grid; border: 1px solid var(--border); border-radius: var(--radius); }
 .kind-list li + li { border-top: 1px solid var(--border); }
-.kind-choice { display: flex; align-items: center; gap: var(--s3); min-height: 3rem; padding: 0 var(--s4); color: inherit; text-decoration: none; }
+.kind-choice { display: flex; align-items: center; gap: var(--s3); min-height: 2.75rem; padding: 0 var(--s4); color: inherit; text-decoration: none; }
 .kind-choice > :first-child { flex: 1; min-width: 0; }
 .kind-choice:hover { background: var(--bg-muted); }
 .kind-choice:hover strong { text-decoration: underline; }
 .kind-choice .used { margin: 0; color: var(--fg-muted); }
-.kind-choice .icon { flex: none; color: var(--fg-muted); }
 .cat-group .multi-options { margin-top: var(--s1); }
 
 /* Sync profiles (G5c): a section under the apps; a profile's dialog. */

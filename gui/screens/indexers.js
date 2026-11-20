@@ -529,8 +529,8 @@ function draw(closed, soon = false) {
         h("p", {class: "muted"}, has("POST /import") ? "Bring them over from Prowlarr, or add them one by one."
           : "Indexers added through the API or the config file show here."),
         h("p", {class: "empty-actions"},
-          has("POST /import") ? h("a", {class: "btn primary", href: "#/import"}, icon("upload"), h("span", null, "Import from Prowlarr")) : null,
-          has("POST /indexers") ? h("a", {class: has("POST /import") ? "btn" : "btn primary", href: "#/add"}, icon("plus"), h("span", null, "Add indexer")) : null)]
+          has("POST /import") ? h("a", {class: "btn primary", href: "#/import"}, h("span", null, "Import from Prowlarr")) : null,
+          has("POST /indexers") ? h("a", {class: has("POST /import") ? "btn" : "btn primary", href: "#/add"}, h("span", null, "Add indexer")) : null)]
       : [h("p", null, want.q ? ["No indexer matches “", h("bdi", null, want.q), "”", want.status !== "all" || want.tag !== null ? " with these filters." : "."]
         : "No indexer matches these filters."), clearButton()]);
   }
@@ -739,7 +739,7 @@ function drawDetail(closed) {
   }
   const r = data.byId.get(want.id);
   const close = () => h("a", {class: "btn icon-btn detail-close", href: href({...want, id: null}), "aria-label": "Close the details"}, icon("close"));
-  const back = () => h("a", {class: "back-link", href: href({...want, id: null})}, icon("back"), h("span", null, "All indexers"));
+  const back = () => h("a", {class: "back-link", href: href({...want, id: null})}, h("span", null, "All indexers"));
   if (!r) {
     ui.panel = null;
     fill(detail, back(), h("div", {class: "detail-head"}, h("h2", {id: "ix-detail-title", tabindex: "-1"}, "Not found"), close()),
@@ -781,7 +781,7 @@ function panel(id) {
     if (e.key === "Enter") prio.dispatchEvent(new Event("change")); // saved without leaving the field
   });
   const facts = h("dl", {class: "facts"});
-  const del = h("button", {type: "button", class: "btn danger-outline", id: "ix-delete"}, icon("trash"), h("span", null, "Delete indexer"));
+  const del = h("button", {type: "button", class: "btn danger-outline", id: "ix-delete"}, h("span", null, "Delete indexer"));
   del.addEventListener("click", () => confirmDelete(id, del));
   const deleteZone = h("div", {class: "delete-zone"}, del);
 
@@ -825,9 +825,9 @@ function refreshPanel(r) {
   p.toggle.toggleAttribute("aria-busy", doing === "enable" || doing === "disable");
   p.toggle.title = file ? "Listed in the config file: change it there." : doing === "enable" ? "Enabling: dredgr tests it first." : "";
   const t = testing.has(ix.id);
-  fill(p.test, t ? h("span", {class: "spinner", "aria-hidden": "true"}) : icon("test"), h("span", null, t ? "Testing…" : "Test"));
+  fill(p.test, t ? h("span", {class: "spinner", "aria-hidden": "true"}) : null, h("span", null, t ? "Testing…" : "Test"));
   p.test.setAttribute("aria-disabled", String(t));
-  if (p.edit) fill(p.edit, icon("edit"), h("span", null, file ? "Settings" : "Edit"));
+  if (p.edit) fill(p.edit, h("span", null, file ? "Settings" : "Edit"));
   p.fileNote.hidden = !file;
   p.deleteZone.hidden = file;
   p.prio.readOnly = file;
@@ -1244,20 +1244,20 @@ export function commands() {
     const p = ui.panel;
     const free = ix.source !== "file" && !busy.has(ix.id);
     const on = (label, more) => ({label, target: ix.name, keywords: "indexer", ...more});
-    if (captchas.get(ix.id)) out.push(on("Answer the captcha of", {after: "…", icon: "warning", keywords: "login image", run: () => answer(ix.id)}));
-    if (has("POST /indexers/{id}/test") && !testing.has(ix.id)) out.push(on("Test", {icon: "test", run: () => runTest(ix.id)}));
+    if (captchas.get(ix.id)) out.push(on("Answer the captcha of", {after: "…", keywords: "login image", run: () => answer(ix.id)}));
+    if (has("POST /indexers/{id}/test") && !testing.has(ix.id)) out.push(on("Test", {run: () => runTest(ix.id)}));
     if (has("PUT /indexers/{id}")) {
-      out.push(on(ix.source === "file" ? "Show the settings of" : "Edit", {icon: "edit", keywords: "change settings",
+      out.push(on(ix.source === "file" ? "Show the settings of" : "Edit", {keywords: "change settings",
         run: () => { location.hash = `#/edit/${ix.id}`; }}));
     }
     if (has("PUT /indexers/{id}") && free) {
-      out.push(on(ix.enable ? "Disable" : "Enable", {icon: ix.enable ? "off" : "ok", run: () => setEnable(ix.id, !ix.enable)}));
-      out.push(on("Change the priority of", {icon: "sort", run: () => { if (p.prio.isConnected) { p.prio.focus(); p.prio.select(); } }}));
+      out.push(on(ix.enable ? "Disable" : "Enable", {run: () => setEnable(ix.id, !ix.enable)}));
+      out.push(on("Change the priority of", {run: () => { if (p.prio.isConnected) { p.prio.focus(); p.prio.select(); } }}));
     }
-    if (has("GET /search")) out.push(on("Search", {icon: "search", keywords: "find releases", run: () => { location.hash = `#/search?in=${ix.id}`; }}));
-    if (p.copy) out.push(on("Copy the feed URL of", {icon: "copy", keywords: "torznab newznab api link", run: () => p.copy.click()}));
-    if (has("DELETE /indexers/{id}") && free) out.push(on("Delete", {after: "…", icon: "trash", danger: true, run: () => confirmDelete(ix.id, p.del)}));
-    out.push({label: "Close the details", icon: "close", group: "View", run: () => { location.hash = href({...want, id: null}); }});
+    if (has("GET /search")) out.push(on("Search", {keywords: "find releases", run: () => { location.hash = `#/search?in=${ix.id}`; }}));
+    if (p.copy) out.push(on("Copy the feed URL of", {keywords: "torznab newznab api link", run: () => p.copy.click()}));
+    if (has("DELETE /indexers/{id}") && free) out.push(on("Delete", {after: "…", danger: true, run: () => confirmDelete(ix.id, p.del)}));
+    out.push({label: "Close the details", group: "View", run: () => { location.hash = href({...want, id: null}); }});
   }
   if (picked.size && !run) {
     const n = `${count(picked.size)} selected`;
@@ -1266,23 +1266,23 @@ export function commands() {
       out.push({label: `${verb} ${n}${after}`, icon: b.dataset.bulk === "delete" ? "trash" : "tick", keywords: "ticked bulk",
         danger: b.dataset.bulk === "delete", run: () => b.click()});
     }
-    out.push({label: "Clear the ticks", icon: "close", keywords: "unselect selection", run: () => clearPicks()});
+    out.push({label: "Clear the ticks", keywords: "unselect selection", run: () => clearPicks()});
   }
   if (!data.rows.length && has("POST /import")) {
-    out.push({label: "Import from Prowlarr…", icon: "upload", keywords: "backup first run migrate", run: () => { location.hash = "#/import"; }});
+    out.push({label: "Import from Prowlarr…", keywords: "backup first run migrate", run: () => { location.hash = "#/import"; }});
   }
   const shown = ui.shown || [];
   if (shown.length && picked.size < shown.length && !run) {
     out.push({label: shown.length === data.rows.length ? `Select all ${count(shown.length)} indexers` : `Select all ${count(shown.length)} shown`,
-      icon: "tick", keywords: "tick bulk", group: "View", run: () => { for (const x of shown) picked.add(x.ix.id); showPicks(); }});
+      keywords: "tick bulk", group: "View", run: () => { for (const x of shown) picked.add(x.ix.id); showPicks(); }});
   }
   for (const [k, label] of Object.entries(FILTERS)) {
     if (k === want.status) continue;
-    out.push({label: k === "all" ? "Show every status" : `Show ${k === "ok" ? "OK" : label.toLowerCase()} indexers only`, icon: "filter",
+    out.push({label: k === "all" ? "Show every status" : `Show ${k === "ok" ? "OK" : label.toLowerCase()} indexers only`,
       keywords: "filter status", group: "View", run: () => refine({status: k})});
   }
   if (want.q || want.tag !== null || want.status !== "all") {
-    out.push({label: "Clear the filters", icon: "filter", keywords: "reset", group: "View", run: () => refine({q: "", status: "all", tag: null})});
+    out.push({label: "Clear the filters", keywords: "reset", group: "View", run: () => refine({q: "", status: "all", tag: null})});
   }
   return out;
 }

@@ -132,7 +132,7 @@ function skeleton() {
 function build(el, signal) {
   const testAll = has("POST /apptests") ? h("button", {type: "button", class: "btn", id: "apps-test-all"}) : null;
   const add = words => has("POST /apps") ? h("a", {class: words ? "btn primary" : "btn primary add-btn", href: "#/apps/add", "aria-label": words ? null : "Add app"},
-    icon("plus"), h("span", {class: words ? null : "add-words"}, "Add app")) : null;
+    words ? null : icon("plus"), h("span", {class: words ? null : "add-words"}, "Add app")) : null;
   testAll?.addEventListener("click", () => { if (!all) runAll(); });
   const tbody = h("tbody");
   const tbl = table([]);
@@ -191,7 +191,7 @@ function draw(closed) {
       ui.add(true));
   }
   if (testAll) {
-    fill(testAll, all ? h("span", {class: "spinner", "aria-hidden": "true"}) : icon("test"), h("span", null, all ? "Testing…" : "Test all"));
+    fill(testAll, all ? h("span", {class: "spinner", "aria-hidden": "true"}) : null, h("span", null, all ? "Testing…" : "Test all"));
     testAll.setAttribute("aria-disabled", String(all));
   }
   drawDetail(closed);
@@ -205,7 +205,7 @@ const PCOLS = [["Name", "c-name"], ["Searches", "c-searches"], ["Minimum seeders
 function profileBox() {
   return h("section", {class: "profiles", id: "profiles", "aria-labelledby": "profiles-title"},
     h("div", {class: "toolbar"}, h("h2", {id: "profiles-title"}, "Sync profiles"),
-      has("POST /syncprofiles") ? h("a", {class: "btn", href: "#/apps/profiles/new"}, icon("plus"), h("span", null, "Add profile")) : null),
+      has("POST /syncprofiles") ? h("a", {class: "btn", href: "#/apps/profiles/new"}, h("span", null, "Add profile")) : null),
     h("p", {class: "muted"}, "Each indexer has one: which of the apps' searches it serves, and its minimum seeders. New indexers get the default."),
     h("table", {class: "table profiles-table"},
       h("colgroup", null, PCOLS.map(c => h("col", {class: c[1]}))),
@@ -290,7 +290,7 @@ function drawDetail(closed) {
   }
   const a = data.byId.get(want.id);
   const close = () => h("a", {class: "btn icon-btn detail-close", href: href(null), "aria-label": "Close the details"}, icon("close"));
-  const back = () => h("a", {class: "back-link", href: href(null)}, icon("back"), h("span", null, "All apps"));
+  const back = () => h("a", {class: "back-link", href: href(null)}, h("span", null, "All apps"));
   if (!a) {
     ui.panel = null;
     fill(detail, back(), h("div", {class: "detail-head"}, h("h2", {id: "app-detail-title", tabindex: "-1"}, "Not found"), close()),
@@ -309,7 +309,7 @@ function panel(id) {
   const title = h("h2", {id: "app-detail-title", tabindex: "-1", dir: "auto"});
   const sync = has("POST /apps/{id}/sync") ? h("button", {type: "button", class: "btn", id: "app-sync"}) : null;
   const test = has("POST /apps/{id}/test") ? h("button", {type: "button", class: "btn", id: "app-test"}) : null;
-  const edit = has("PUT /apps/{id}") ? h("a", {class: "btn", id: "app-edit", href: `#/apps/edit/${id}`}, icon("edit"), h("span", null, "Edit")) : null;
+  const edit = has("PUT /apps/{id}") ? h("a", {class: "btn", id: "app-edit", href: `#/apps/edit/${id}`}, h("span", null, "Edit")) : null;
   sync?.addEventListener("click", () => { if (!busy.has(id) && data.byId.get(id)?.syncLevel !== "disabled") runSync(id); });
   test?.addEventListener("click", () => { if (!busy.has(id)) runTest(id); });
   const result = h("p", {class: "test-result", "aria-live": "polite"});
@@ -317,7 +317,7 @@ function panel(id) {
   const report = h("section", {class: "sync-box", "aria-label": "Sync", "aria-live": "polite"});
   const facts = h("dl", {class: "facts"});
   const del = has("DELETE /apps/{id}") ? h("button", {type: "button", class: "btn danger-outline", id: "app-delete"},
-    icon("trash"), h("span", null, "Delete app")) : null;
+    h("span", null, "Delete app")) : null;
   del?.addEventListener("click", () => confirmDelete(id, del));
   const body = h("div", {class: "detail-body"},
     sync || test || edit ? h("div", {class: "detail-actions"}, h("div", {class: "detail-buttons"}, sync, test, edit)) : null,
@@ -330,13 +330,13 @@ function refresh(a) {
   const doing = busy.get(a.id);
   fill(p.title, a.name);
   if (p.sync) {
-    fill(p.sync, doing === "sync" ? h("span", {class: "spinner", "aria-hidden": "true"}) : icon("refresh"),
+    fill(p.sync, doing === "sync" ? h("span", {class: "spinner", "aria-hidden": "true"}) : null,
       h("span", null, doing === "sync" ? "Syncing…" : "Sync now"));
     p.sync.setAttribute("aria-disabled", String(!!doing || a.syncLevel === "disabled"));
     p.sync.title = a.syncLevel === "disabled" ? "Its sync level is off: a sync writes nothing into it." : "";
   }
   if (p.test) {
-    fill(p.test, doing === "test" ? h("span", {class: "spinner", "aria-hidden": "true"}) : icon("test"),
+    fill(p.test, doing === "test" ? h("span", {class: "spinner", "aria-hidden": "true"}) : null,
       h("span", null, doing === "test" ? "Testing…" : "Test"));
     p.test.setAttribute("aria-disabled", String(!!doing));
   }
@@ -625,15 +625,15 @@ export function commands() {
   const a = want.id !== null && ui.panel?.id === want.id ? data.byId.get(want.id) : null;
   if (a && !busy.has(a.id)) {
     const on = (label, more) => ({label, target: a.name, keywords: "app", ...more});
-    if (ui.panel.sync) out.push(on("Sync", {after: " now", icon: "refresh", keywords: "app write indexers", run: () => runSync(a.id)}));
-    if (ui.panel.test) out.push(on("Test", {icon: "test", run: () => runTest(a.id)}));
-    if (ui.panel.edit) out.push(on("Edit", {icon: "edit", keywords: "app change settings", run: () => { location.hash = `#/apps/edit/${a.id}`; }}));
-    if (ui.panel.del) out.push(on("Delete", {after: "…", icon: "trash", danger: true, run: () => confirmDelete(a.id, ui.panel.del)}));
+    if (ui.panel.sync) out.push(on("Sync", {after: " now", keywords: "app write indexers", run: () => runSync(a.id)}));
+    if (ui.panel.test) out.push(on("Test", {run: () => runTest(a.id)}));
+    if (ui.panel.edit) out.push(on("Edit", {keywords: "app change settings", run: () => { location.hash = `#/apps/edit/${a.id}`; }}));
+    if (ui.panel.del) out.push(on("Delete", {after: "…", danger: true, run: () => confirmDelete(a.id, ui.panel.del)}));
   }
-  if (a) out.push({label: "Close the details", icon: "close", group: "View", run: () => { location.hash = href(null); }});
-  if (ui.testAll && data.apps.length && !all) out.push({label: "Test every app", icon: "test", keywords: "apps check all", run: () => runAll()});
-  if (has("POST /apps")) out.push({label: "Add app…", icon: "plus", keywords: "new create sonarr radarr lidarr whisparr", run: () => { location.hash = "#/apps/add"; }});
-  if (data.profiles && has("POST /syncprofiles")) out.push({label: "Add sync profile…", icon: "plus", keywords: "new rss search seeders", run: () => { location.hash = "#/apps/profiles/new"; }});
+  if (a) out.push({label: "Close the details", group: "View", run: () => { location.hash = href(null); }});
+  if (ui.testAll && data.apps.length && !all) out.push({label: "Test every app", keywords: "apps check all", run: () => runAll()});
+  if (has("POST /apps")) out.push({label: "Add app…", keywords: "new create sonarr radarr lidarr whisparr", run: () => { location.hash = "#/apps/add"; }});
+  if (data.profiles && has("POST /syncprofiles")) out.push({label: "Add sync profile…", keywords: "new rss search seeders", run: () => { location.hash = "#/apps/profiles/new"; }});
   return out;
 }
 
