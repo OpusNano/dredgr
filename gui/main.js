@@ -23,6 +23,8 @@ const SCREENS = [
   {route: "search", label: "Search", icon: "search", op: "GET /search", keywords: "find release query",
     load: () => import("./screens/search.js")},
   {route: "apps", label: "Apps", icon: "apps", op: "GET /apps", load: () => import("./screens/apps.js")},
+  {route: "history", label: "History", icon: "clock", op: "GET /history", keywords: "queries grabs rss activity log",
+    load: () => import("./screens/history.js")},
   {route: "system", label: "Health", icon: "pulse", op: "GET /system/status", keywords: "system status version",
     load: () => import("./screens/system.js")},
   // Not in the navigation: reached from the Indexers empty state and the palette (G3a, U-13).

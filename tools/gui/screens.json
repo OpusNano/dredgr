@@ -161,6 +161,18 @@
    "flows": [
     "test_search*"
    ]
+  },
+  "history": {
+   "files": [
+    "gui/screens/history.js"
+   ],
+   "screens": [
+    "history",
+    "history-*"
+   ],
+   "flows": [
+    "test_history*"
+   ]
   }
  },
  "screens": [
@@ -905,6 +917,44 @@
    "parallel": true
   },
   {
+   "name": "history-stress",
+   "path": "#/history",
+   "scenario": "stress",
+   "ready": "#content[data-state=ready] .hist-table tbody tr"
+  },
+  {
+   "name": "history-stress-older",
+   "path": "#/history?before=5000",
+   "scenario": "stress",
+   "ready": "#content[data-state=ready] .hist-table tbody tr"
+  },
+  {
+   "name": "history-stress-pages",
+   "path": "#/history?ok=yes",
+   "scenario": "stress",
+   "ready": "#content[data-state=ready] .hist-table tbody tr",
+   "steps": [
+    {
+     "click": ".pager a[rel=next]"
+    },
+    {
+     "wait": ".pager a[rel=prev]"
+    },
+    {
+     "click": ".pager a[rel=next]"
+    },
+    {
+     "wait": ".pager a[rel=prev]"
+    },
+    {
+     "click": ".pager a[rel=prev]"
+    },
+    {
+     "wait": ".pager a[rel=prev]"
+    }
+   ]
+  },
+  {
    "name": "search-stress",
    "path": "#/search?q=stress",
    "scenario": "stress",
@@ -1606,6 +1656,42 @@
      ]
     }
    ]
+  },
+  {
+   "name": "history",
+   "path": "#/history",
+   "scenario": "failing",
+   "ready": "#content[data-state=ready] .hist-table tbody tr"
+  },
+  {
+   "name": "history-answer",
+   "path": "#/history/12",
+   "scenario": "failing",
+   "ready": "#content[data-state=ready] .hist-answer"
+  },
+  {
+   "name": "history-failed",
+   "path": "#/history/8?ok=no",
+   "scenario": "failing",
+   "ready": "#content[data-state=ready] .hist-table tr.selected"
+  },
+  {
+   "name": "history-grab",
+   "path": "#/history/14?event=grab",
+   "scenario": "failing",
+   "ready": "#content[data-state=ready] .hist-table tr.selected"
+  },
+  {
+   "name": "history-none",
+   "path": "#/history?event=grab&ok=no",
+   "scenario": "failing",
+   "ready": "#content[data-state=ready] .hist .ix-none:not([hidden])"
+  },
+  {
+   "name": "history-empty",
+   "path": "#/history",
+   "scenario": "empty",
+   "ready": "#content[data-state=ready] .hist .ix-none:not([hidden])"
   }
  ]
 }

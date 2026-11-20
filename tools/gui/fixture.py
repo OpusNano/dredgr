@@ -32,9 +32,11 @@ The API key is fixed and not a secret (the mock's sites have nothing): FIXTURE_K
 
 import argparse
 import http.client
+import html
 import json
 import os
 import pathlib
+import re
 import shutil
 import signal
 import subprocess
@@ -351,6 +353,25 @@ def fill_failing(api, mock):
     # One search over every indexer: the failing ones fail and go into back-off.
     parts = search(api, query="failing scenario")
     out["search"] = {p["name"]: p["status"] for p in parts}
+    # The apps' entries in the history (screen 8, G8a): through the quick feed, as Sonarr and Radarr
+    # ask it: an RSS sync, a TV search, a page past the feed's end (nothing found: the site's answer
+    # kept), a movie search, then a grab of the first release's download link.
+    def feed(query, agent):
+        status, body = api.call("GET", f"/{out['quick']}/api?apikey={FIXTURE_KEY}&{query}", headers={"User-Agent": agent})
+        if status != 200:
+            die(f"feed {query}: {status} {str(body)[:300]}")
+        return str(body)
+    rss = feed("t=search&cat=5000,5040", "Sonarr/4.0.15.2941")
+    feed("t=tvsearch&q=Show+Name&season=1&ep=2&cat=5000", "Sonarr/4.0.15.2941")
+    feed("t=search&q=Nothing+Here&offset=1000", "Sonarr/4.0.15.2941")
+    feed("t=movie&q=A+Film&imdbid=tt0111161&cat=2000", "Radarr/5.26.2.10099")
+    link = re.search(r'<enclosure url="([^"]+)"', rss) or re.search(r"<link>([^<]*/download[^<]*)</link>", rss)
+    if not link:
+        die(f"no download link in the quick feed: {rss[:300]}")
+    grab = urllib.parse.urlsplit(html.unescape(link.group(1)))
+    status, _ = api.call("GET", f"{grab.path}?{grab.query}", headers={"User-Agent": "Sonarr/4.0.15.2941"})
+    if status not in (200, 301, 302, 303, 307, 308):
+        die(f"grab: {status}")
     # The captcha: the login page fetched now, the image waiting for an answer.
     status, answer = api.call("POST", f"{V1}/indexers/{out['captcha']}/captcha")
     if status != 200 or not (answer or {}).get("captcha"):

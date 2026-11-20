@@ -1,0 +1,35 @@
+/* History (screens/history.js, G8a): the entries as a table, the detail beside it as Indexers'
+   (app.css); columns fall away as the list narrows, under 40rem an entry is its request over a
+   line of facts. */
+.hist-list { container: hist / inline-size; min-width: 0; }
+.hist-table col.c-when { width: 7.5rem; }
+.hist-table col.c-indexer { width: 11rem; }
+.hist-table col.c-event { width: 6rem; }
+.hist-table col.c-outcome { width: 13rem; }
+.hist-table col.c-time { width: 5rem; }
+.hist-table .c-time { text-align: right; }
+.hist-table .row-link { display: block; overflow: hidden; text-overflow: ellipsis; }
+.hist-table .status { width: 100%; }
+.status > .status-why { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.hist-meta { display: none; font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; }
+.hist-skel-select { width: 12rem; height: var(--control); }
+.hist-skel-seg { width: 16rem; }
+.hist-acts { flex-wrap: wrap; }
+.hist-acts .btn { white-space: nowrap; }
+.hist-answer { display: grid; gap: var(--s2); }
+.hist-answer h3 { font-size: var(--text); font-weight: var(--weight-strong); }
+.hist-excerpt {
+  max-height: 16rem; overflow: auto; margin: 0; padding: var(--s3); border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--bg-subtle); font-family: var(--mono); font-size: var(--text-sm); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+@container hist (max-width: 60rem) { .hist-table .c-time { display: none; } .hist-table col.c-outcome { width: 10rem; } .status-why { display: none; } }
+@container hist (max-width: 48rem) { .hist-table .c-event, .hist-table .c-indexer { display: none; } }
+@container hist (max-width: 34rem) {
+  .hist-table .c-when { display: none; }
+  .hist-table col.c-outcome { width: 8.5rem; }
+  .hist-table td.c-request { height: auto; padding-block: var(--s2); }
+  .hist-meta { display: block; }
+}
+@media (max-width: 767.98px) {
+  .hist[data-detail="true"] .hist-list { display: none; }
+}
