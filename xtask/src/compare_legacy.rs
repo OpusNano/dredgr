@@ -89,7 +89,7 @@ fn site_name(group: &str, host: &str) -> String {
 }
 
 /// The host settings with the global proxy at the mock's HTTP proxy.
-fn proxy_settings(key: &str) {
+pub(crate) fn proxy_settings(key: &str) {
     let mut h = api(key, "GET", "/api/v1/config/host", None).json();
     h["proxyEnabled"] = json!(true);
     h["proxyType"] = json!("http");
