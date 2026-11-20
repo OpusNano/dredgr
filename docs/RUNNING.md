@@ -167,10 +167,14 @@ cargo xtask bench h1dl       # only H1-dl, grabs through a download block (befor
 cargo xtask bench px         # only B1-px-direct, -http, -socks5: B1 straight and through the mock's
                              # HTTP and SOCKS5 proxies, interleaved, 90 JSON indexers (about 105 s;
                              # `px-prowlarr`: Prowlarr, 125 s; D-228)
+cargo xtask bench s          # only B2-s1..: B2 in windows of 500 one after another on 30 HTML
+                             # indexers (S_WINDOWS, 6: about 3.5 min; D-323)
 cargo xtask bench b          # dredgr's G1 and B rows only (about 90 s), with stage medians and B0
 cargo xtask ab A B [b|b3|b6|b7|b8|d1|h1|quiet]  # two dredgr binaries at once, every scenario alternating (about 4 min;
                              # `b3`: B3's rows, ~90 s; `b6`: B6 alone, ~80 s, D-313; `b7`: B7 alone, D-316; `b8`: B8 alone, D-318;
                              # `h1`: H1 alone on 30 JSON indexers, ~25 s, D-320;
+                             # `s`: B2 in windows of 500 on 30 HTML indexers, S_AGED (0|1) first
+                             # aged by S_AGE (3000) searches, S_WINDOWS (6), ~5 min at 2, D-323;
                              # `b`: G1 and B rows, 90 s; `d1`: G1 and D1 alone, AB_BURSTS bursts each,
                              # default 40, ~2.5 min, D-198; `quiet`: B1-quiet and B2-quiet, the searches
                              # after 110 s quiet (the trim's cost), AB_ROUNDS rounds, default 10, ~19 min,
