@@ -8,7 +8,7 @@
 // the form of settings rows settings-form.js.
 // Styles: settings.css; the webhooks' list is Proxies' (proxies.css).
 
-import {h, fill, icon} from "../dom.js";
+import {h, fill, icon, pending} from "../dom.js";
 import {has} from "../openapi.js";
 import {mount} from "../toast.js";
 
@@ -52,6 +52,11 @@ export function leave() {
 
 const tabOf = params => TABS.find(t => t.route === (params[0] ?? "") && tabOn(t));
 
+/** A tab's reads: after 300 ms the tabs and a skeleton of setting rows (dom.js pending's rule). */
+export const loading = (el, promise, route) => pending(el, promise, () => h("div", {class: "set-page", "aria-busy": "true"}, tabs(route),
+  h("div", {class: "set"}, h("div", {class: "set-rows"}, Array.from({length: 4}, () =>
+    h("div", {class: "set-row"}, h("span", {class: "skeleton-bar"}), h("div", {class: "input skeleton-box"})))))));
+
 /** The tabs over every view of Settings; the current one marked. */
 export const tabs = route => h("nav", {class: "set-tabs", "aria-label": "Settings"},
   TABS.filter(tabOn).map(t => h("a", {href: `#/settings${t.route ? `/${t.route}` : ""}`, "aria-current": t.route === route ? "page" : null}, t.label)));
@@ -63,7 +68,7 @@ export async function render(ctx) {
   mount();
   const tab = tabOf(params);
   if (!tab) {
-    fill(el, h("div", {class: "state"}, h("p", null, "There is no such page of the settings."),
+    fill(el, h("div", {class: "state"}, h("p", null, "There is no page at ", h("code", null, location.hash), "."),
       h("a", {class: "btn primary", href: "#/settings"}, "Go to Settings")));
     return;
   }

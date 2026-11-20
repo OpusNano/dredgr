@@ -1362,7 +1362,7 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(".toast.tone-ok")
         self.assertRegex(p.text_content(".toast"), r"Logged in to Captcha site: \d+ releases\.")
         p.wait_for_selector(".detail-status.tone-ok")
-        self.assertIn("Passed", p.text_content(".test-result"))
+        self.assertIn("Works: ", p.text_content(".test-result"))
         self.assertEqual(p.locator("#ix-captcha").count(), 0)
         p.wait_for_selector("#ix-test:focus")
         self.assertIsNone(dredgr("GET", "indexers/9")[1]["status"]["failingSince"])
@@ -1484,7 +1484,8 @@ class Flows(unittest.TestCase):
         p.click("#apps-test-all")
         p.wait_for_selector(".toast.tone-danger")
         note = p.text_content(".toast")
-        self.assertIn("2 of 3 apps failed the test: Radarr, Lidarr.", note)
+        self.assertIn("2 of 3 apps failed their test", note)
+        self.assertIn("Radarr, Lidarr: their details say why.", note)
         self.assertEqual(status(1), "OK")
         self.assertIn("Failing", status(3))  # its sync is off, but it does not answer
         p.click("tr[data-id='3'] .row-link")
@@ -1753,7 +1754,7 @@ class Flows(unittest.TestCase):
         p.click(f"tr[data-profile='{new}'] .row-link")
         p.click("#profile-delete")
         self.assertIn("Delete Spare?", p.text_content(".profile-ask"))
-        p.click(".profile-ask button:text-is('Keep it')")
+        p.click(".profile-ask button:text-is('Cancel')")
         self.assertEqual(p.evaluate("document.activeElement.id"), "profile-delete")
         self.assertEqual(dredgr("GET", f"syncprofiles/{new}")[0], 200)
         p.click("#profile-delete")
@@ -2088,7 +2089,7 @@ class Flows(unittest.TestCase):
         an indexer and a category narrow what came, in the URL without a history entry and without
         asking again; the lists offer only what came, with counts; "N of M releases"; a family takes
         its subcategories; Back to the search shows it narrowed as left; nothing matching says so and
-        "Clear the filters" brings every release back, the focus in the filter."""
+        "Clear filters" brings every release back, the focus in the filter."""
         fixture("up", "failing")
         self.addCleanup(fixture, "up", "imported")
         p = self.page()

@@ -731,7 +731,7 @@ function unnarrow() {
   draw();
   ui.tools.el.querySelector("input").focus();
 }
-const clearBtn = () => h("button", {type: "button", class: "btn", onclick: unnarrow}, "Clear the filters");
+const clearBtn = () => h("button", {type: "button", class: "btn", onclick: unnarrow}, "Clear filters");
 
 // Each indexer's outcome: problems first, then the awaited, then those that answered.
 function drawParts(r) {

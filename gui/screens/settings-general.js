@@ -7,25 +7,17 @@ import {has} from "../openapi.js";
 import {read as readHealth} from "../health.js";
 import {toast} from "../toast.js";
 import {why} from "./listing.js";
-import {tabs, watch, problemBox} from "./settings.js";
+import {tabs, watch, problemBox, loading} from "./settings.js";
 import {settingsForm, SOURCE, describe} from "./settings-form.js";
 
 export async function render({el, signal, route}) {
-  const s = await pending(el, api("settings", {signal}));
+  const s = await loading(el, api("settings", {signal}), route);
   if (route === "proxy") return proxyPage(el, s, signal);
   const page = h("div", {class: "set"});
   fill(el, h("div", {class: "set-page"}, tabs(""), page));
   const form = settingsForm(s, GENERAL, "set");
   page.append(form.el);
   watch(form, signal);
-}
-
-// A skeleton of rows the size of the form, after 300 ms (dom.js pending's rule, here with the tabs).
-function pending(el, promise) {
-  const t = setTimeout(() => fill(el, h("div", {class: "set-page", "aria-busy": "true"}, h("div", {class: "set-tabs"}),
-    h("div", {class: "set"}, h("div", {class: "set-rows"}, Array.from({length: 4}, () =>
-      h("div", {class: "set-row"}, h("span", {class: "skeleton-bar"}), h("div", {class: "input skeleton-box"}))))))), 300);
-  return promise.finally(() => clearTimeout(t));
 }
 
 // General: each a setting's name (GET /settings), its words and how it is entered.
@@ -187,7 +179,7 @@ function proxyPage(el, s, outer) {
       proxyPage(el, next, outer);
     } catch (err) {
       if (err.name === "AbortError" || err.kind === "unauthorized") return;
-      if (!submit.isConnected) return toast("The global proxy was not saved.", {tone: "danger", detail: describe(err)});
+      if (!submit.isConnected) return toast("The global proxy was not saved", {tone: "danger", detail: describe(err)});
       problemBox(problem, "Not saved", describe(err));
       submit.focus();
     } finally {

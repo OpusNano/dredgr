@@ -233,7 +233,7 @@ function panel(p) {
   const test = has("POST /proxies/{id}/test") ? h("button", {type: "button", class: "btn", id: "px-test"}) : null;
   const edit = mine && has("PUT /proxies/{id}") ? h("a", {class: "btn", id: "px-edit", href: `#/proxies/edit/${id}`}, h("span", null, "Edit")) : null;
   test?.addEventListener("click", () => { if (!busy.has(id)) runTest(id); });
-  const del = mine && has("DELETE /proxies/{id}") ? h("button", {type: "button", class: "btn danger-outline", id: "px-delete"}, h("span", null, "Delete")) : null;
+  const del = mine && has("DELETE /proxies/{id}") ? h("button", {type: "button", class: "btn danger-outline", id: "px-delete"}, h("span", null, solver(p) ? "Delete FlareSolverr" : "Delete proxy")) : null;
   del?.addEventListener("click", () => confirmDelete(id, del));
   const status = h("div");
   const sites = h("section", {class: "px-sites", "aria-label": "Sites tried", "aria-live": "polite"});
@@ -369,7 +369,7 @@ async function confirmDelete(id, back) {
   const what = !n ? "It carries no indexer now." : solver(p)
     ? `${they} ${one ? "is" : "are"} no longer helped past bot checks, unless another FlareSolverr shares a tag with ${one ? "it" : "them"}.`
     : `${they} ${one ? "reaches its site" : "reach their sites"} through the next proxy sharing a tag with ${one ? "it" : "them"}, or straight, from ${one ? "its" : "their"} next request.`;
-  if (await ask("px-delete", ["Delete ", h("bdi", null, p.name), "?"], what)) return remove(id);
+  if (await ask("px-delete", ["Delete ", h("bdi", null, p.name), "?"], `${what} This cannot be undone.`)) return remove(id);
   (back?.isConnected ? back : home(id, "del"))?.focus();
 }
 

@@ -183,7 +183,7 @@ function panel(w) {
   const test = has("POST /webhooks/{id}/test") ? h("button", {type: "button", class: "btn", id: "wh-test"}) : null;
   test?.addEventListener("click", () => { if (!busy.has(id)) runTest(id); });
   const edit = has("PUT /webhooks/{id}") ? h("a", {class: "btn", id: "wh-edit", href: `#/settings/webhooks/edit/${id}`}, h("span", null, "Edit")) : null;
-  const del = has("DELETE /webhooks/{id}") ? h("button", {type: "button", class: "btn danger-outline", id: "wh-delete"}, h("span", null, "Delete")) : null;
+  const del = has("DELETE /webhooks/{id}") ? h("button", {type: "button", class: "btn danger-outline", id: "wh-delete"}, h("span", null, "Delete webhook")) : null;
   del?.addEventListener("click", () => confirmDelete(id, del));
   const status = h("div");
   const facts = h("dl", {class: "facts"});
@@ -261,14 +261,14 @@ async function runTest(id) {
   if (failure) {
     if (failure.kind !== "unauthorized") toast(`${name} could not be tested`, {tone: "danger", detail: describe(failure), back: () => home(id, "test")});
   } else if (ui?.panel?.id !== id) {
-    toast(found.ok ? `${name} works.` : `${name} failed its test`, {tone: found.ok ? "ok" : "danger", detail: found.ok ? "" : found.reason || ""});
+    toast(found.ok ? `${name} works.` : `${name} failed its test`, {tone: found.ok ? "ok" : "danger", detail: found.ok ? "" : found.reason || "No reason given."});
   }
 }
 
 async function confirmDelete(id, back) {
   if (busy.has(id)) return;
   const w = data.byId.get(id);
-  if (await ask("wh-delete", ["Delete ", h("bdi", null, w.name), "?"], `dredgr stops sending it events (${events(w).toLowerCase()}).`)) return remove(id);
+  if (await ask("wh-delete", ["Delete ", h("bdi", null, w.name), "?"], `dredgr stops sending it events (${events(w).toLowerCase()}). This cannot be undone.`)) return remove(id);
   (back?.isConnected ? back : home(id, "del"))?.focus();
 }
 

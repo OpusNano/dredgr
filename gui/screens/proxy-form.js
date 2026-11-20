@@ -217,7 +217,7 @@ function build(el, signal, proxies, tags, ixs, p, fs) {
     } catch (e) {
       if (e.name === "AbortError" || e.kind === "unauthorized") return;
       const why = e.kind === "unreachable" ? "dredgr is not answering. Nothing was saved; try again once it is back." : e.problem?.detail || e.message;
-      if (signal.aborted) return toast(p ? `The changes to ${p.name} were not saved.` : `${v.name} was not added.`, {tone: "danger", detail: why});
+      if (signal.aborted) return toast(p ? `The changes to ${p.name} were not saved` : `${v.name} was not added`, {tone: "danger", detail: why});
       if (e.status === 409 && /^name: /.test(why)) {
         say(name, "Another proxy has this name.");
         return name.control.focus();
@@ -229,7 +229,7 @@ function build(el, signal, proxies, tags, ixs, p, fs) {
       fill(problem, icon("error"), h("div", null,
         h("p", {class: "problem-head"}, e.tag ? `Not saved: the tag “${e.tag}” was not made` : e.status === 404 && p ? "Not saved: the proxy is gone"
           : failed ? "Not saved: the test failed" : "Not saved"),
-        h("p", {class: "problem-detail", dir: "auto"}, e.status === 404 && p ? "It was deleted after this page read it." : failed ? `${failed[1]}.` : why),
+        h("p", {class: "problem-detail", dir: "auto"}, e.status === 404 && p ? "It was deleted after this page read it." : failed ? `${failed[1][0].toUpperCase()}${failed[1].slice(1)}.` : why),
         anyway ? h("p", {class: "muted"}, "Saved without a test, the indexers it carries show whether it works.") : null,
         anyway ? h("p", {class: "problem-ways"}, anyway) : null));
       (anyway || submit).focus();

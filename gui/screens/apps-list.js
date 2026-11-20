@@ -559,8 +559,8 @@ async function runAll() {
   }
   const bad = found.filter(t => !t.ok);
   if (!bad.length) toast(found.length === 1 ? `${found[0].name} works.` : `All ${count(found.length)} apps work.`);
-  else toast(`${count(bad.length)} of ${plural(found.length, "app")} failed the test: ${bad.map(t => t.name).join(", ")}.`, {tone: "danger",
-    detail: `${bad.length === 1 ? "Its detail says" : "Their details say"} why.`, back: () => ui?.testAll});
+  else toast(`${count(bad.length)} of ${plural(found.length, "app")} failed ${bad.length === 1 ? "its" : "their"} test`, {tone: "danger",
+    detail: `${bad.map(t => t.name).join(", ")}: ${bad.length === 1 ? "its detail says" : "their details say"} why.`, back: () => ui?.testAll});
 }
 
 // Asks first; `back` is where the focus returns when the answer is no.
@@ -571,7 +571,7 @@ function confirmDelete(id, back) {
   const dialog = h("dialog", {class: "dialog", "aria-labelledby": "app-delete-title", "aria-describedby": "app-delete-what"},
     h("form", {method: "dialog"},
       h("h2", {id: "app-delete-title"}, "Delete ", h("bdi", null, name), "?"),
-      h("p", {id: "app-delete-what", class: "muted"}, `dredgr stops syncing it. The indexers dredgr wrote into ${kind} stay there: delete them in ${kind} if they should go.`),
+      h("p", {id: "app-delete-what", class: "muted"}, `dredgr stops syncing it. The indexers dredgr wrote into ${kind} stay there: delete them in ${kind} if they should go. This cannot be undone.`),
       h("div", {class: "dialog-actions"},
         h("button", {type: "submit", value: "cancel", class: "btn", autofocus: true}, "Cancel"),
         h("button", {type: "submit", value: "delete", class: "btn danger-btn"}, "Delete"))));
@@ -631,7 +631,7 @@ export function commands() {
     if (ui.panel.del) out.push(on("Delete", {after: "…", danger: true, run: () => confirmDelete(a.id, ui.panel.del)}));
   }
   if (a) out.push({label: "Close the details", group: "View", run: () => { location.hash = href(null); }});
-  if (ui.testAll && data.apps.length && !all) out.push({label: "Test every app", keywords: "apps check all", run: () => runAll()});
+  if (ui.testAll && data.apps.length && !all) out.push({label: "Test all apps", keywords: "every check", run: () => runAll()});
   if (has("POST /apps")) out.push({label: "Add app…", keywords: "new create sonarr radarr lidarr whisparr", run: () => { location.hash = "#/apps/add"; }});
   if (data.profiles && has("POST /syncprofiles")) out.push({label: "Add sync profile…", keywords: "new rss search seeders", run: () => { location.hash = "#/apps/profiles/new"; }});
   return out;

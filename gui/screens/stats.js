@@ -261,7 +261,7 @@ function draw() {
   if (error) {
     const retry = h("button", {type: "button", class: "btn"}, h("span", null, "Try again"));
     retry.addEventListener("click", () => load());
-    fill(ui.none, h("p", null, "The stats could not be read: ", error.message), retry);
+    fill(ui.none, h("h2", null, "Stats could not be loaded"), h("p", {dir: "auto"}, error.kind === "unreachable" ? "dredgr is not answering." : error.message), retry);
   } else if (!rows.length) {
     const asked = stats.indexers.length > 0;
     const wider = data.period === "all" ? null : h("button", {type: "button", class: "btn"}, h("span", null, "Show everything kept"));
@@ -269,7 +269,8 @@ function draw() {
     fill(ui.none, asked ? h("p", null, `No ${many} in ${words}.`)
       : [h("h2", null, data.period === "all" ? "Nothing asked yet" : `Nothing asked in ${words}`),
         h("p", {class: "muted"}, "Each search, RSS sync and grab the apps or Search send to an indexer is counted here.")],
-      wider);
+      // As History's: nothing kept at all leads to Search, the one way to make an entry here.
+      wider || (asked || !has("GET /search") ? null : h("p", {class: "empty-actions"}, h("a", {class: "btn primary", href: "#/search"}, h("span", null, "Search")))));
   }
   if (!rows.length) return;
 

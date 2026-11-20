@@ -132,7 +132,7 @@ export function settingsForm(start, sections, id, onSaved) {
       onSaved?.(s);
     } catch (e) {
       if (e.name === "AbortError" || e.kind === "unauthorized") return;
-      if (!submit.isConnected) return toast("The settings were not saved.", {tone: "danger", detail: describe(e)});
+      if (!submit.isConnected) return toast("The settings were not saved", {tone: "danger", detail: describe(e)});
       const x = rows.find(y => (e.problem?.detail || "").includes(y.r.name));
       if (x && e.status === 400) say(x.f, describe(e).replace(new RegExp(`^${x.r.name}: `), ""));
       problemBox(problem, e.status === 409 ? "Not saved: set at start" : "Not saved", describe(e));

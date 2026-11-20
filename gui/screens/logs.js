@@ -25,6 +25,12 @@ export async function render({el, signal}) {
   fill(el, draw(s, set));
 }
 
+// The palette's: the page's one action (GUI.md, Keyboard).
+export const commands = () => {
+  const b = document.querySelector(".log-copy");
+  return b ? [{label: "Copy the log file's path", keywords: "clipboard dredgr.txt", run: () => b.click()}] : [];
+};
+
 // The page with data or, as the skeleton, without (the same size: nothing moves when it comes);
 // `set` null: dredgr has no settings to read (no Level row), undefined: not read yet.
 function draw(s, set) {

@@ -29,7 +29,7 @@ function kept() {
   } catch (e) { return null; }
 }
 
-const size = n => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n >= 1024 ? `${Math.round(n / 1024)} KB` : plural(n, "byte");
+const size = n => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MiB` : n >= 1024 ? `${Math.round(n / 1024)} KiB` : plural(n, "byte");
 
 // Its styles (import.css), before anything shows: no shift once they arrive.
 let sheet = null;
@@ -40,7 +40,7 @@ export async function render({el, params, signal}) {
   await styled();
   if (params[0] === "report") return report(el);
   if (params.length) {
-    fill(el, h("div", {class: "state"}, h("p", null, "There is no such page of the import."),
+    fill(el, h("div", {class: "state"}, h("p", null, "There is no page at ", h("code", null, location.hash), "."),
       h("a", {class: "btn primary", href: "#/import"}, "Import from Prowlarr")));
     return;
   }
@@ -75,9 +75,9 @@ function picker(el, signal, own) {
   const problem = h("div", {class: "import-problem", role: "alert"});
   const last = kept();
   fill(el, h("div", {class: "import"},
-    h("p", {class: "lead"}, "Bring Prowlarr's indexers, apps, tags, sync profiles, proxies and settings into dredgr in one go."),
+    h("p", {class: "lead"}, "Bring Prowlarr's indexers, apps, tags, sync profiles, proxies, webhooks and settings into dredgr in one go."),
     h("ul", {class: "import-facts"},
-      h("li", null, "dredgr must have no indexers, apps, tags or sync profiles yet."),
+      h("li", null, "dredgr must have no indexers, apps, tags, sync profiles, proxies or webhooks yet."),
       h("li", null, "If dredgr refuses the backup, nothing changes."),
       h("li", null, "The apps are not changed until their next sync.")),
     own ? h("p", {class: "import-notice"}, icon("warning"), h("span", null,
@@ -183,7 +183,7 @@ async function start(file) {
     if (e instanceof ApiError && e.kind === "unauthorized") return; // the gate shows
     if (ui) return failed(e, file);
     missed = [e, file];
-    toast("The import from Prowlarr failed.", {tone: "danger",
+    toast("The import from Prowlarr failed", {tone: "danger",
       action: {label: "See why", run: () => { location.hash = "#/import"; }}});
   }
 }
@@ -198,7 +198,7 @@ function failed(e, file) {
   const indexers = () => h("a", {class: "btn", href: "#/indexers"}, "Go to Indexers");
   if (!(e instanceof ApiError)) return refuse("The import failed.", detail, again());
   switch (e.kind === "unreachable" ? 0 : e.status) {
-    case 0: return refuse("dredgr did not answer.",
+    case 0: return refuse("dredgr is not answering.",
       "The import happens completely or not at all: once dredgr answers, Indexers shows whether it did.", again(), " ", indexers());
     case 400: return refuse("dredgr cannot read this backup.", detail);
     case 409: return refuse("dredgr is not empty.", detail, indexers());

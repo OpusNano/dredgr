@@ -54,7 +54,7 @@ export function profileDialog({p, id, names, done}) {
     ? p.indexerIds.flatMap((i, n) => [n ? ", " : "", h("a", {href: `#/indexers/${i}`, dir: "auto"}, names.get(i) ?? `Indexer ${i}`)])
     : plural(p.indexerIds.length, "indexer"), p.id === 1 ? "." : ". To delete it, give them another sync profile first.") : null;
   const del = p && p.id !== 1 && !held && has("DELETE /syncprofiles/{id}") ? h("button", {type: "button", class: "btn danger-outline", id: "profile-delete"},
-    h("span", null, "Delete")) : null;
+    h("span", null, "Delete profile")) : null;
   const actions = h("div", {class: "dialog-actions"}, del, cancel, save);
   fill(form, title, name.box,
     h("fieldset", {class: "field multi"}, h("legend", {class: "label"}, "Searches it serves"), boxes.map(b => b[2])),
@@ -81,6 +81,7 @@ export function profileDialog({p, id, names, done}) {
       ...Object.fromEntries(boxes.map(([k, box]) => [k, box.checked]))};
     if (p && Object.entries(body).every(([k, v]) => p[k] === v)) return close();
     save.setAttribute("aria-disabled", "true");
+    fill(save, "Saving…"); // as every form's save says it
     try {
       const out = await api(fresh ? "syncprofiles" : `syncprofiles/${p.id}`, {method: fresh ? "POST" : "PUT", body});
       changed = true;
@@ -95,14 +96,15 @@ export function profileDialog({p, id, names, done}) {
       } else fail("Not saved", why(err));
     } finally {
       save.removeAttribute("aria-disabled");
+      fill(save, "Save");
     }
   });
 
   // Delete: asked in place of the buttons; refused while indexers hold it (dredgr's 409 names them).
   del?.addEventListener("click", () => {
-    const no = h("button", {type: "button", class: "btn"}, "Keep it");
+    const no = h("button", {type: "button", class: "btn"}, "Cancel");
     const yes = h("button", {type: "button", class: "btn danger-btn", id: "profile-delete-yes"}, "Delete");
-    const ask = h("div", {class: "dialog-actions profile-ask"}, h("p", {class: "muted"}, "Delete ", h("bdi", null, p.name), "?"), no, yes);
+    const ask = h("div", {class: "dialog-actions profile-ask"}, h("p", {class: "muted"}, "Delete ", h("bdi", null, p.name), "? This cannot be undone."), no, yes);
     actions.replaceWith(ask);
     no.addEventListener("click", () => { ask.replaceWith(actions); del.focus(); });
     no.focus();

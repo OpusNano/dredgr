@@ -121,6 +121,7 @@ function addForm() {
     const had = data.tags.find(t => t.label === v);
     adding = true;
     button.setAttribute("aria-disabled", "true");
+    fill(button, "Adding…");
     try {
       const t = had || await api("tags", {method: "POST", body: {label: v}});
       const there = !!had || data.byId.has(t.id);
@@ -135,6 +136,7 @@ function addForm() {
     } finally {
       adding = false;
       button.removeAttribute("aria-disabled");
+      fill(button, "Add tag");
     }
   });
   fld.control.addEventListener("input", () => { if (fld.control.getAttribute("aria-invalid") === "true") say(fld, labelProblem(fld.control.value.trim().toLowerCase())); });
@@ -163,7 +165,7 @@ function draw(closed) {
   none.hidden = !empty;
   if (empty) {
     fill(none, h("h2", null, "No tags yet"),
-      h("p", {class: "muted"}, "Tags bind indexers to the apps and proxies holding the same tag. Add one above, or while adding an indexer, an app or a proxy."));
+      h("p", {class: "muted"}, "Tags bind indexers to the apps and proxies holding the same tag; add one above, or while adding an indexer, an app or a proxy."));
   }
   drawDetail(closed);
 }
@@ -208,7 +210,7 @@ function panel(t) {
   const title = h("h2", {id: "tag-detail-title", tabindex: "-1"});
   const rename = has("PUT /tags/{id}") ? renameForm(id) : null;
   const holders = h("div", {class: "tg-holders"});
-  const del = has("DELETE /tags/{id}") ? h("button", {type: "button", class: "btn danger-outline", id: "tag-delete"}, h("span", null, "Delete")) : null;
+  const del = has("DELETE /tags/{id}") ? h("button", {type: "button", class: "btn danger-outline", id: "tag-delete"}, h("span", null, "Delete tag")) : null;
   const delNote = h("p", {class: "muted", id: "tag-delete-note"});
   del?.addEventListener("click", () => confirmDelete(id));
   const body = h("div", {class: "detail-body"}, rename?.form, holders,

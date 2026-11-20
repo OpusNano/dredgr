@@ -54,7 +54,7 @@
 /* The definition files: a filter, then id with its file, state and why. */
 .set-toolbar { margin-bottom: 0; }
 .set-toolbar .segment { white-space: nowrap; }
-.set-toolbar .input { flex: 1 1 12rem; min-width: 0; max-width: 18rem; }
+.set-toolbar .filter-box { flex: 1 1 12rem; min-width: 0; max-width: 18rem; }
 .def-table { table-layout: fixed; }
 .def-table .c-def { width: 40%; }
 .def-table .c-state { width: 7.5rem; }

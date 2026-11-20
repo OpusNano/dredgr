@@ -282,7 +282,7 @@ async function show() {
   el.replaceChildren();
   if (!def || !openapi.has(def.op)) {
     setTitle("Not found");
-    state("missing", h("p", null, "There is no screen at ", h("code", null, location.hash), "."),
+    state("missing", h("p", null, "There is no page at ", h("code", null, location.hash), "."),
       h("a", {class: "btn primary", href: `#/${home().route}`}, `Go to ${home().label}`));
   } else {
     setTitle(def.label);

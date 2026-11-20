@@ -162,7 +162,7 @@ function ask({id, title, body, ok, danger = false, check = null}) {
     const yes = h("button", {type: "submit", value: "ok", class: `btn ${danger ? "danger-btn" : "primary"}`}, ok);
     const form = h("form", {method: "dialog", novalidate: true},
       h("h2", {id: `${id}-title`}, title), body,
-      h("div", {class: "dialog-actions"}, h("button", {type: "submit", value: "cancel", class: "btn"}, "Cancel"), yes));
+      h("div", {class: "dialog-actions"}, h("button", {type: "submit", value: "cancel", class: "btn", autofocus: danger}, "Cancel"), yes));
     const dialog = h("dialog", {class: "dialog", "aria-labelledby": `${id}-title`, id}, form);
     form.addEventListener("keydown", e => {
       if (e.key === "Enter" && e.target instanceof HTMLInputElement && e.target.type !== "checkbox") {
@@ -199,7 +199,7 @@ async function priorityAll(ids, back) {
   const check = () => {
     const text = input.value.trim();
     const n = Number(text);
-    const bad = !/^\d+$/.test(text) || n < 1 || n > 50 ? "A whole number from 1 to 50." : "";
+    const bad = !/^\d+$/.test(text) || n < 1 || n > 50 ? "Enter a whole number from 1 to 50." : "";
     if (bad) input.setAttribute("aria-invalid", "true");
     else input.removeAttribute("aria-invalid");
     return fieldError(error, bad);
@@ -277,7 +277,7 @@ async function tagsAll(ids, back) {
       if (!label) return input.focus();
       if (!LABEL.test(label)) {
         input.setAttribute("aria-invalid", "true");
-        fieldError(error, "Letters, digits and “-” only.");
+        fieldError(error, "A tag takes letters, digits and “-” only.");
         return input.focus();
       }
       input.removeAttribute("aria-invalid");

@@ -263,7 +263,7 @@ function form(el, signal, apps, tags, a, kind) {
     } catch (e) {
       if (e.name === "AbortError" || e.kind === "unauthorized") return;
       const why = e.kind === "unreachable" ? "dredgr is not answering. Nothing was saved; try again once it is back." : e.problem?.detail || e.message;
-      if (signal.aborted) return toast(a ? `The changes to ${a.name} were not saved.` : `${v.name} was not added.`, {tone: "danger", detail: why});
+      if (signal.aborted) return toast(a ? `The changes to ${a.name} were not saved` : `${v.name} was not added`, {tone: "danger", detail: why});
       if (e.status === 409 && (!a || v.name.toLowerCase() !== a.name.toLowerCase())) {
         say(name, e.problem?.detail || "Another app has this name.");
         return name.control.focus();
@@ -276,7 +276,7 @@ function form(el, signal, apps, tags, a, kind) {
       fill(problem, icon("error"), h("div", null,
         h("p", {class: "problem-head"}, e.tag ? `Not saved: the tag “${e.tag}” was not made` : e.status === 404 && a ? "Not saved: the app is gone"
           : failed ? `Not saved: ${app}'s test failed` : tested ? `Not saved: ${app}'s test or a value failed` : "Not saved"),
-        h("p", {class: "problem-detail", dir: "auto"}, e.status === 404 && a ? "It was deleted after this page read it." : failed ? `${failed[1]}.` : why),
+        h("p", {class: "problem-detail", dir: "auto"}, e.status === 404 && a ? "It was deleted after this page read it." : failed ? `${failed[1][0].toUpperCase()}${failed[1].slice(1)}.` : why),
         anyway ? h("p", {class: "muted"}, "Saved without a test, its syncs show whether dredgr reaches it.") : null,
         anyway ? h("p", {class: "problem-ways"}, anyway) : null));
       (anyway || submit).focus();

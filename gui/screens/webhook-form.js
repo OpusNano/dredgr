@@ -42,7 +42,7 @@ export async function render({el, params: [what, arg, more], signal}) {
     has("GET /tags") ? api("tags", {signal}).catch(e => { if (e.name === "AbortError" || e.kind === "unauthorized") throw e; return null; }) : null]), skeleton);
   const w = editing ? hooks.find(x => String(x.id) === arg) : null;
   if (more !== undefined || (editing ? !w : arg !== undefined)) {
-    fill(el, h("div", {class: "state"}, h("p", null, editing ? `No webhook has the id ${arg}; it may have been deleted.` : "There is no such page."),
+    fill(el, h("div", {class: "state"}, h("p", null, editing ? `No webhook has the id ${arg}; it may have been deleted.` : ["There is no page at ", h("code", null, location.hash), "."]),
       h("a", {class: "btn primary", href: "#/settings/webhooks"}, "Go to Webhooks")));
     return;
   }
@@ -158,7 +158,7 @@ function build(el, signal, hooks, tags, w) {
     } catch (e) {
       if (e.name === "AbortError" || e.kind === "unauthorized") return;
       const why = e.kind === "unreachable" ? "dredgr is not answering. Nothing was saved; try again once it is back." : e.problem?.detail || e.message;
-      if (signal.aborted) return toast(w ? `The changes to ${w.name} were not saved.` : `${v.name} was not added.`, {tone: "danger", detail: why});
+      if (signal.aborted) return toast(w ? `The changes to ${w.name} were not saved` : `${v.name} was not added`, {tone: "danger", detail: why});
       if (e.status === 409 && /^name: /.test(why)) {
         say(name, "Another webhook has this name.");
         return name.control.focus();

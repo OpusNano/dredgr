@@ -525,14 +525,14 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
     } catch (e) {
       if (e.name === "AbortError" || e.kind === "unauthorized") return;
       if (signal.aborted) { // left meanwhile: a note says it
-        toast(ix ? `The changes to ${ix.name} were not saved.` : `${body.name} was not added.`, {tone: "danger",
-          detail: e.kind === "unreachable" ? "dredgr did not answer." : e.problem?.detail || e.message});
+        toast(ix ? `The changes to ${ix.name} were not saved` : `${body.name} was not added`, {tone: "danger",
+          detail: e.kind === "unreachable" ? "dredgr is not answering. Nothing was saved; try again once it is back." : e.problem?.detail || e.message});
         return;
       }
       if (e.tag) {
         fill(problem, icon("error"), h("div", null,
           h("p", {class: "problem-head"}, `Not saved: the tag “${e.tag}” was not made`),
-          h("p", {class: "problem-detail", dir: "auto"}, e.kind === "unreachable" ? "dredgr is not answering. Try again once it is back."
+          h("p", {class: "problem-detail", dir: "auto"}, e.kind === "unreachable" ? "dredgr is not answering. Nothing was saved; try again once it is back."
             : e.problem?.detail || e.message)));
         submit.focus();
       } else if (e.status === 409 && (!ix || body.name.toLowerCase() !== ix.name.toLowerCase())) {
@@ -554,7 +554,7 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
             : captcha ? "Not saved: the site's login shows a captcha"
             : tested ? "Not saved: the site's test or a value failed" : "Not saved"),
           // dredgr's words for a captcha tell an API client what to call: the button says it here.
-          captcha ? null : h("p", {class: "problem-detail", dir: "auto"}, e.kind === "unreachable" ? "Nothing was saved. Try again once it is back."
+          captcha ? null : h("p", {class: "problem-detail", dir: "auto"}, e.kind === "unreachable" ? "Nothing was saved; try again once it is back."
             : e.status === 404 && ix ? "It was deleted after this page read it." : e.problem?.detail || e.message),
           anyway ? h("p", {class: "muted"}, captcha ? "dredgr saves it untested, then shows the site's image: what you type logs it in and tests it."
             : "Saved without a test it goes to the apps as it is; its searches then show whether the site works.") : null,

@@ -237,7 +237,7 @@ function draw(closed) {
   if (page.error) {
     const retry = h("button", {type: "button", class: "btn"}, h("span", null, "Try again"));
     retry.addEventListener("click", () => { page = {...page, key: ""}; load(); });
-    fill(none, h("p", null, "The history could not be read: ", page.error.message), retry);
+    fill(none, h("h2", null, "History could not be loaded"), h("p", {dir: "auto"}, page.error.kind === "unreachable" ? "dredgr is not answering." : page.error.message), retry);
   } else if (empty) {
     fill(none, h("h2", null, "Nothing asked yet"),
       h("p", {class: "muted"}, "Each search, RSS sync and grab the apps or Search send to an indexer shows here."),
@@ -393,6 +393,6 @@ export function commands() {
   if (want.ok !== "no") out.push({label: "Show failures only", keywords: "failed errors history", group: "View", run: () => refine({ok: "no"})});
   if (filtered(want)) out.push({label: "Clear the history filters", keywords: "reset all entries", group: "View", run: () => refine({in: "", event: "", ok: ""})});
   if (want.before) out.push({label: "Newest entries", keywords: "first page latest", group: "View", run: () => { location.hash = href({...want, before: "", id: null}); }});
-  if (want.id !== null) out.push({label: "Close the entry details", keywords: "back", group: "View", run: () => { location.hash = href({...want, id: null}); }});
+  if (want.id !== null) out.push({label: "Close the details", keywords: "back", group: "View", run: () => { location.hash = href({...want, id: null}); }});
   return out;
 }

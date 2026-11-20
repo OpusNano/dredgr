@@ -802,6 +802,7 @@ function panel(id) {
         await navigator.clipboard.writeText(feed);
         copy.setAttribute("aria-label", "Copied");
         copy.title = "Copied";
+        copy.replaceChildren(icon("ok")); // seen, as Search's and Logs' copies show it
       } catch (e) {
         feedInput.focus();
       }
@@ -853,7 +854,7 @@ function testLine(id) {
   const t = tests.get(id);
   if (!t) return null;
   const at = new Date(t.at);
-  const [cls, ic, text, more] = t.ok ? ["ok", "ok", `Passed: ${plural(t.releases, "release")}`, ""]
+  const [cls, ic, text, more] = t.ok ? ["ok", "ok", `Works: ${plural(t.releases, "release")}`, ""]
     : t.refused ? ["danger", "error", "Not enabled: test failed", t.reason]
     : t.captcha ? ["warn", "warning", "Captcha waiting", "The site's login asks for a captcha; dredgr cannot log in until it is answered."]
     : ["danger", "error", "Test failed", t.reason || ""];
@@ -1126,7 +1127,7 @@ async function savePriority(id, input, error) {
   if (!ix || input.readOnly) return;
   const text = input.value.trim();
   const n = Number(text);
-  const bad = !/^\d+$/.test(text) || n < 1 || n > 50 ? "A whole number from 1 to 50."
+  const bad = !/^\d+$/.test(text) || n < 1 || n > 50 ? "Enter a whole number from 1 to 50."
     : busy.has(id) && n !== ix.priority ? "Another change is being saved; try again in a moment." : "";
   if (bad) {
     input.setAttribute("aria-invalid", "true");

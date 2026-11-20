@@ -9,7 +9,7 @@ import {api} from "../api.js";
 import {h, fill, icon, when, count, plural, path} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast} from "../toast.js";
-import {tabs, watch, urlProblem} from "./settings.js";
+import {tabs, watch, urlProblem, loading} from "./settings.js";
 import {settingsForm} from "./settings-form.js";
 
 const ROWS = 100;
@@ -30,8 +30,8 @@ const parse = query => ({show: SHOW[query?.get("show")] ? query.get("show") : "p
 export async function render({el, query, signal}) {
   ui = null;
   want = parse(query);
-  const [refresh, s, list] = await Promise.all([has("GET /definition-refresh") ? api("definition-refresh", {signal}) : null,
-    has("GET /settings") ? api("settings", {signal}) : null, has("GET /definition-files") ? api("definition-files", {signal}) : null]);
+  const [refresh, s, list] = await loading(el, Promise.all([has("GET /definition-refresh") ? api("definition-refresh", {signal}) : null,
+    has("GET /settings") ? api("settings", {signal}) : null, has("GET /definition-files") ? api("definition-files", {signal}) : null]), "definitions");
   files = list;
   const status = h("div", {class: "set-section"});
   const source = s ? settingsForm(s, [{rows: [{name: "definitionsUrl", label: "Definitions source", kind: "text", mono: true,
@@ -137,16 +137,29 @@ function buildFiles() {
     return b;
   });
   const q = h("input", {type: "search", id: "def-q", class: "input", placeholder: "Filter by id", "aria-label": "Filter by id",
-    autocomplete: "off", spellcheck: "false", value: want.q});
+    "aria-keyshortcuts": "/", autocomplete: "off", spellcheck: "false", value: want.q});
   q.addEventListener("input", () => refine({q: q.value.trim()}));
   const tbody = h("tbody");
   const more = h("p", {class: "muted", "aria-live": "polite"});
   fill(ui.list, h("div", {class: "set-section-head"}, h("h2", {id: "def-files-title"}, "Files"),
     h("p", {class: "muted"}, `${plural(files.length, "file")} in the definition folders; ${by.refused ? `${count(by.refused)} refused, ` : ""}${count(by.offered)} offered.`)),
-  h("div", {class: "toolbar set-toolbar"}, h("div", {class: "segmented", role: "group", "aria-label": "Show"}, segs), q),
+  h("div", {class: "toolbar set-toolbar"}, h("div", {class: "segmented", role: "group", "aria-label": "Show"}, segs),
+    h("div", {class: "filter-box"}, q, h("kbd", {class: "key-hint", "aria-hidden": "true"}, "/"))),
   h("table", {class: "table def-table"}, h("thead", null, h("tr", null, h("th", {scope: "col", class: "c-def"}, "Definition"),
     h("th", {scope: "col", class: "c-state"}, "State"), h("th", {scope: "col", class: "c-why"}, "Why"))), tbody), more);
   ui.files = {segs, q, tbody, more};
+  // "/" focuses the filter, as on every list with one (Indexers, the picker, Search).
+  const onKey = e => {
+    const t = e.target;
+    if (e.key !== "/" || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !q.isConnected
+      || t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))
+      || document.querySelector("dialog[open], :popover-open")) return;
+    e.preventDefault();
+    q.focus();
+    q.select();
+  };
+  document.addEventListener("keydown", onKey);
+  ui.signal.addEventListener("abort", () => document.removeEventListener("keydown", onKey));
   drawFiles();
 }
 

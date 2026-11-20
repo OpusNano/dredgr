@@ -9,7 +9,7 @@ import {h, fill, icon, clock, count, plural} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast} from "../toast.js";
 import {ask} from "./listing.js";
-import {tabs, watch, problemBox} from "./settings.js";
+import {tabs, watch, problemBox, loading} from "./settings.js";
 import {settingsForm} from "./settings-form.js";
 
 const LIMIT = 268435456; // POST /restore's documented limit (256 MiB)
@@ -20,14 +20,14 @@ let ui = null;
 let drops = null; // the drop listeners' AbortController
 let job = null; // {file, phase: "sending" | "restarting" | "back" | "slow", report} of the restore under way or last done
 
-const size = n => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n >= 1024 ? `${Math.round(n / 1024)} KB` : plural(n, "byte");
+const size = n => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MiB` : n >= 1024 ? `${Math.round(n / 1024)} KiB` : plural(n, "byte");
 
 export async function render({el, signal}) {
   ui = null;
-  const s = has("GET /settings") ? await api("settings", {signal}) : null;
+  const s = has("GET /settings") ? await loading(el, api("settings", {signal}), "backup") : null;
   const now = has("GET /backup") ? h("section", {class: "set-section", "aria-labelledby": "bk-now-title"},
     h("div", {class: "set-section-head"}, h("h2", {id: "bk-now-title"}, "Back up now")),
-    h("p", null, "A zip of everything a restore needs: indexers with their credentials, apps, tags, sync profiles, proxies, settings, history, the config file and the definitions in use."),
+    h("p", null, "A zip of everything a restore needs: indexers with their credentials, apps, tags, sync profiles, proxies, webhooks, settings, history, the config file and the definitions in use."),
     h("p", {class: "set-source"}, icon("warning"), h("span", null, "It holds every password and key dredgr holds: keep it as safe as the data directory.")),
     h("div", {class: "form-actions"}, h("button", {type: "button", class: "btn primary", id: "bk-download"}, h("span", null, "Download backup")),
       h("p", {class: "add-status muted", role: "status", id: "bk-status"}))) : null;
@@ -159,7 +159,7 @@ async function start(file, problem) {
     return problemBox(problem, [...named, ` is ${size(file.size)}: a restore here takes at most 256 MiB.`], ["Restore it from the command line, with dredgr stopped: ", h("code", null, CLI)]);
   }
   const yes = await ask("bk-confirm", ["Restore ", h("bdi", null, file.name), "?"],
-    "dredgr's indexers, apps, tags, sync profiles, proxies, settings and history are replaced by the backup's, and dredgr starts again. The searches and syncs under way stop.", "Restore");
+    "dredgr's indexers, apps, tags, sync profiles, proxies, webhooks, settings and history are replaced by the backup's, and dredgr starts again. The searches and syncs under way stop.", "Restore");
   if (!yes) return document.getElementById("bk-choose")?.focus();
   let before = null;
   try { before = (await api("system/status")).startTime; } catch (e) { /* compared below only when known */ }
