@@ -2,8 +2,9 @@
 // it: GET /search as server-sent events through fetch (the key as a header, which EventSource cannot
 // send). GET /indexers names who is searched, so the status says who is still awaited.
 //
-// The URL holds the search (#/search?q=term&in=all|torrent|usenet|{id}&sort=-size&page=2); a URL
-// with `q` (empty: the latest releases) searches. The last 5 finished searches are kept for the
+// The URL holds the search (#/search?q=term&in=all|torrent|usenet|{id}&type=tv&season=1&cats=5000&limit=100,
+// then &find=text&from={id}&cat=5040&sort=-size&page=2 narrowing what came); a URL with `q` (empty:
+// the latest releases) searches. G7b (U-31): the options, the narrowing, More (the next releases). The last 5 finished searches are kept for the
 // visit: Back shows one without asking the sites again (each query counts against their limits); the
 // Search button always asks anew. Leaving, Stop or a new search stops reading one under way (dredgr
 // finishes it, as for an app). Nothing moves as parts arrive (CLS 0): the status has fixed lines,
@@ -13,6 +14,7 @@ import {api, BASE, events} from "../api.js";
 import {headers} from "../auth.js";
 import {h, icon, fill, when, count, plural, pending} from "../dom.js";
 import {has} from "../openapi.js";
+import {categories, categoryName} from "../categories.js";
 
 export const title = "Search";
 
@@ -37,6 +39,16 @@ const OUTCOME = {
   disabled: ["Not asked: switched off", "off", "off", true],
   stopped: ["Not waited for", "off", "off"],
 };
+// The search types (GUI name: words, the API's `type`), each type's fields and its ids (the API's names).
+const TYPES = {tv: ["TV", "tvsearch"], movie: ["Movies", "movie"], music: ["Music", "music"], book: ["Books", "book"]};
+const FIELDS = {tv: ["season", "episode", "year", "genre"], movie: ["year", "genre"],
+  music: ["artist", "album", "label", "track", "year", "genre"], book: ["author", "title", "publisher", "year", "genre"]};
+const REFS = {tv: ["tvdbId", "imdbId", "tmdbId", "tvMazeId", "traktId", "rId", "doubanId"], movie: ["imdbId", "tmdbId", "traktId", "doubanId"]};
+const WORDS = {season: "Season", episode: "Episode", year: "Year", genre: "Genre", artist: "Artist", album: "Album",
+  label: "Record label", track: "Track", author: "Author", title: "Book title", publisher: "Publisher", tvdbId: "TheTVDB",
+  imdbId: "IMDb", tmdbId: "TMDb", tvMazeId: "TVmaze", traktId: "Trakt", rId: "TVRage", doubanId: "Douban"};
+const fieldsOf = type => [...REFS[type] || [], ...FIELDS[type] || []];
+const top = n => n - n % 1000;
 const collate = new Intl.Collator("en", {sensitivity: "base", numeric: true}).compare;
 
 const kept = new Map(); // key -> a finished search, the newest last
@@ -53,9 +65,20 @@ function parse(query) {
   const sort = query.get("sort") || "";
   const scope = query.get("in") || "all";
   const page = Number.parseInt(query.get("page") || "1", 10);
+  const type = Object.hasOwn(TYPES, query.get("type")) ? query.get("type") : "";
+  const fields = {};
+  for (const k of fieldsOf(type)) {
+    const v = query.get(k)?.trim();
+    if (v) fields[k] = v;
+  }
+  const num = k => /^\d+$/.test(query.get(k)) ? query.get(k) : "";
   return {
     q: query.has("q") ? query.get("q") : null,
     in: Object.hasOwn(SCOPES, scope) || /^\d+$/.test(scope) ? scope : "all",
+    type, fields,
+    cats: [...new Set((query.get("cats") || "").split(",").filter(c => /^\d+$/.test(c)).map(Number))].sort((a, b) => a - b),
+    limit: Number(num("limit")) || null,
+    find: query.get("find") || "", from: num("from"), cat: num("cat"),
     sort: SORTS.has(sort.replace(/^-/, "")) ? sort : "",
     page: page >= 1 ? page : 1,
   };
@@ -65,13 +88,31 @@ function href(s) {
   const q = new URLSearchParams();
   if (s.q !== null) q.set("q", s.q);
   if (s.in !== "all") q.set("in", s.in);
+  if (s.type) q.set("type", s.type);
+  for (const [k, v] of Object.entries(s.fields)) q.set(k, v);
+  if (s.cats.length) q.set("cats", s.cats.join(","));
+  if (s.limit) q.set("limit", String(s.limit));
+  for (const k of ["find", "from", "cat"]) if (s[k]) q.set(k, s[k]);
   if (s.sort) q.set("sort", s.sort);
   if (s.page > 1) q.set("page", String(s.page));
   const qs = q.toString();
   return `#/search${qs ? `?${qs}` : ""}`;
 }
 
-const keyOf = s => JSON.stringify([s.q, s.in]);
+const keyOf = s => JSON.stringify([s.q, s.in, s.type, s.fields, s.cats, s.limit]);
+const narrowing = s => !!(s.find || s.from || s.cat);
+
+// What GET /search is sent for a search.
+function params(s) {
+  const p = new URLSearchParams();
+  if (s.q) p.set("query", s.q);
+  if (s.in !== "all") p.set("indexerIds", IDS[s.in] || s.in);
+  if (s.type) p.set("type", TYPES[s.type][1]);
+  for (const [k, v] of Object.entries(s.fields)) p.set(k, v);
+  if (s.cats.length) p.set("categories", s.cats.join(","));
+  if (s.limit) p.set("limit", String(s.limit));
+  return p;
+}
 
 // ---- the screen
 
@@ -102,6 +143,7 @@ export function update({query}) {
 function show() {
   ui.field.value = want.q ?? "";
   ui.scope.value = scopeOption(want.in);
+  ui.opts.set(want);
   if (run && !run.end) stop(run, false);
   run = want.q === null ? null : kept.get(keyOf(want)) || begin(want);
   draw(true);
@@ -114,6 +156,93 @@ function scopeOption(scope) {
   return scope;
 }
 
+// ---- the options: the type and its fields, categories, releases per indexer
+
+const ID_PATTERN = {imdbId: "(tt)?[0-9]+"};
+function optionsBox() {
+  const type = h("select", {id: "so-type", class: "input select"}, h("option", {value: ""}, "Any"),
+    Object.entries(TYPES).map(([k, [w]]) => h("option", {value: k}, w)));
+  const fields = h("div", {class: "so-fields"});
+  const limit = h("input", {type: "number", id: "so-limit", class: "input", min: "1", step: "1", inputmode: "numeric", placeholder: "The site's"});
+  const boxes = [];
+  const box = n => {
+    const b = h("input", {type: "checkbox", class: "pick", id: `so-c${n}`, value: n});
+    boxes.push(b);
+    return h("label", {class: "check", for: b.id, title: String(n)}, b, h("span", null, categoryName(n)));
+  };
+  const all = categories();
+  const tops = all.filter(n => n === top(n));
+  // Each family's subcategories folded on their own: open, the ones held (69 boxes at once fill a screen).
+  const fams = tops.map(t => h("details", {class: "opt-more so-subs", "data-top": t}, h("summary", null, `${categoryName(t)} subcategories`),
+    h("div", {class: "multi-options"}, all.filter(n => n !== t && top(n) === t).map(box))));
+  const cats = h("fieldset", {class: "field multi so-cats"}, h("legend", {class: "label"}, "Categories"),
+    h("p", {class: "field-hint muted"}, "None ticked: every category. Each indexer is sent them as the apps send theirs."),
+    h("div", {class: "multi-options"}, tops.map(box)), h("div", null, fams));
+  const said = h("span", {class: "muted so-said"});
+  const details = h("details", {class: "opt-more search-opts"}, h("summary", null, h("span", {class: "opt-more-title"}, "Options"), said),
+    h("div", {class: "so-body"},
+      h("div", {class: "so-row"},
+        h("div", {class: "field"}, h("label", {class: "label", for: "so-type"}, "Type"), type), fields,
+        h("div", {class: "field so-limit"}, h("label", {class: "label", for: "so-limit"}, "Releases per indexer"), limit)),
+      cats));
+  let vals = {};
+  const read = () => {
+    for (const el of fields.querySelectorAll("[data-k]")) vals[el.dataset.k] = el.value.trim();
+    const ref = fields.querySelector("#so-ref");
+    if (ref) for (const k of REFS[type.value]) if (k !== ref.value) delete vals[k];
+  };
+  // The type's fields; an id is one of the type's, chosen beside its value.
+  const draw = () => {
+    const t = type.value;
+    const one = k => h("div", {class: "field"}, h("label", {class: "label", for: `so-${k}`}, WORDS[k]),
+      h("input", {id: `so-${k}`, class: "input", "data-k": k, value: vals[k] || "", autocomplete: "off", spellcheck: "false"}));
+    const refs = REFS[t] || [];
+    let ref = null;
+    if (refs.length) {
+      const on = refs.find(k => vals[k]) || refs[0];
+      const kind = h("select", {id: "so-ref", class: "input select", "aria-label": "Which id"}, refs.map(k => h("option", {value: k}, WORDS[k])));
+      kind.value = on;
+      const v = h("input", {id: "so-ref-v", class: "input", "data-k": on, value: vals[on] || "", autocomplete: "off", spellcheck: "false",
+        pattern: ID_PATTERN[on] || "[0-9]+", inputmode: on === "imdbId" ? "text" : "numeric", "aria-labelledby": "so-ref-l so-ref"});
+      kind.addEventListener("change", () => {
+        delete vals[v.dataset.k];
+        v.dataset.k = kind.value;
+        v.pattern = ID_PATTERN[kind.value] || "[0-9]+";
+        v.inputMode = kind.value === "imdbId" ? "text" : "numeric";
+      });
+      ref = h("div", {class: "field so-ref"}, h("label", {class: "label", id: "so-ref-l", for: "so-ref-v"}, "Id"), h("div", {class: "input-row"}, kind, v));
+    }
+    fill(fields, ref, (FIELDS[t] || []).map(one));
+  };
+  type.addEventListener("change", () => { read(); draw(); });
+  const get = () => {
+    read();
+    const t = type.value;
+    const f = {};
+    for (const k of fieldsOf(t)) if (vals[k]) f[k] = vals[k];
+    return {type: t, fields: f, cats: boxes.filter(b => b.checked).map(b => Number(b.value)), limit: Number(limit.value) > 0 ? Math.floor(Number(limit.value)) : null};
+  };
+  // What is set, in the summary: nothing set hides unseen when it is closed.
+  const tell = () => {
+    const o = get();
+    const words = [o.type ? TYPES[o.type][0] : "", ...Object.entries(o.fields).map(([k, v]) => `${WORDS[k]} ${v}`),
+      o.cats.length ? o.cats.map(categoryName).join(", ") : "", o.limit ? `${count(o.limit)} per indexer` : ""].filter(Boolean);
+    said.textContent = words.length ? ` · ${words.join(" · ")}` : " · any type, every category";
+  };
+  details.addEventListener("input", tell);
+  details.addEventListener("change", tell);
+  return {box: details, get, set(s) {
+    vals = {...s.fields};
+    type.value = s.type;
+    draw();
+    for (const b of boxes) b.checked = s.cats.includes(Number(b.value));
+    for (const f of fams) f.open = s.cats.some(n => n !== top(n) && top(n) === Number(f.dataset.top));
+    limit.value = s.limit || "";
+    if (s.type || s.cats.length || s.limit) details.open = true;
+    tell();
+  }};
+}
+
 function build(el, signal) {
   const field = h("input", {type: "search", id: "search-q", class: "input", name: "q", placeholder: "Search term",
     "aria-label": "Search term", "aria-keyshortcuts": "/", autocomplete: "off", spellcheck: "false", enterkeyhint: "search"});
@@ -122,11 +251,12 @@ function build(el, signal) {
   const scope = h("select", {id: "search-in", class: "input select", "aria-label": "Indexers to search"},
     Object.entries(SCOPES).map(([k, v]) => h("option", {value: k}, v)), indexers.length ? ones : null);
   const go = h("button", {type: "submit", class: "btn primary", id: "search-go"}, icon("search"), h("span", null, "Search"));
+  const opts = optionsBox();
   const form = h("form", {class: "search-form", role: "search"},
-    h("div", {class: "filter-box search-box"}, field, h("kbd", {class: "key-hint", "aria-hidden": "true"}, "/")), scope, go);
+    h("div", {class: "filter-box search-box"}, field, h("kbd", {class: "key-hint", "aria-hidden": "true"}, "/")), scope, go, opts.box);
   form.addEventListener("submit", e => {
     e.preventDefault();
-    const next = {...want, q: field.value.trim(), in: scope.value, page: 1};
+    const next = {...want, q: field.value.trim(), in: scope.value, ...opts.get(), page: 1, find: "", from: "", cat: ""};
     kept.delete(keyOf(next)); // the button always asks anew
     if (href(next) === location.hash) {
       want = next;
@@ -178,7 +308,11 @@ function build(el, signal) {
     tbody);
   const none = h("div", {class: "search-none", hidden: true});
   const pager = h("nav", {class: "pager", "aria-label": "Pages", hidden: true});
-  const root = h("div", {class: "search"}, form, status, said, parts, h("div", {class: "rel-list"}, table, none, pager));
+  const moreBtn = h("button", {type: "button", class: "btn", id: "search-more"});
+  moreBtn.addEventListener("click", () => askMore(run));
+  const moreRow = h("p", {class: "rel-more", hidden: true}, moreBtn, h("span", {class: "muted"}, "Each indexer asked counts it against its query limit."));
+  const tools = narrowBox();
+  const root = h("div", {class: "search"}, form, status, said, parts, h("div", {class: "rel-list"}, tools.el, table, none, pager, moreRow));
   if (!indexers.length) {
     // Nothing to search: one sentence and the way to add one.
     fill(root, h("div", {class: "search-none"}, h("h2", null, "No indexers to search yet"),
@@ -186,7 +320,7 @@ function build(el, signal) {
       has("POST /indexers") ? h("p", {class: "empty-actions"}, h("a", {class: "btn primary", href: "#/add"}, icon("plus"), h("span", null, "Add indexer"))) : null));
   }
   el.replaceChildren(root);
-  ui = {root, field, scope, ones, line, more, stopBtn, partsBtn, parts, said, heads, tbody, table, none, pager, drawn: null, empty: !indexers.length};
+  ui = {root, field, scope, ones, opts, tools, moreBtn, moreRow, line, more, stopBtn, partsBtn, parts, said, heads, tbody, table, none, pager, drawn: null, empty: !indexers.length};
 
   // A row's copy button.
   tbody.addEventListener("click", async e => {
@@ -227,38 +361,69 @@ function awaited(scope) {
 }
 
 function begin(s) {
-  const r = {key: keyOf(s), q: s.q, in: s.in, started: performance.now(), at: Date.now(), ms: 0,
-    waiting: awaited(s.in), parts: [], rows: [], end: null, problem: null, abort: new AbortController(), seq: 0};
-  r.total = r.waiting.size;
+  const r = {key: keyOf(s), s, q: s.q, in: s.in, at: Date.now(), ms: 0, round: 1, waiting: awaited(s.in), parts: [], rows: [],
+    byId: new Map(), got: new Map(), last: new Map(), cats: new Map(), end: null, problem: null, abort: null};
+  r.total = r.asked = r.waiting.size;
   if (!r.total && !/^\d+$/.test(s.in)) {
     r.end = "nothing";
     return r;
   }
   say(`Searching ${plural(r.total, "indexer")}.`);
-  stream(r);
+  ask(r, [params(s)]);
   return r;
+}
+
+// A round: one request per set of parameters, read side by side; the round ends with the last.
+function ask(r, list) {
+  Object.assign(r, {abort: new AbortController(), open: list.length, started: performance.now(), end: null, problem: null, bad: null});
+  for (const p of list) stream(r, p);
+}
+
+// Each indexer that may have more: it answered the last round with releases (with a limit asked, as
+// many as that). Asked to skip what it gave so far; those that gave alike share one request.
+const further = r => r.parts.filter(p => p.status === "ok" && (r.last.get(p.id) || 0) >= (r.s.limit || 1));
+function askMore(r) {
+  const these = r?.end === "done" ? further(r) : [];
+  if (!these.length) return;
+  const groups = new Map();
+  for (const p of these) groups.set(r.got.get(p.id), [...groups.get(r.got.get(p.id)) || [], p.id]);
+  r.waiting = new Map(these.map(p => [p.id, p.name]));
+  r.asked = these.length;
+  r.round++;
+  // The page where the next releases start, when they come last.
+  if (!want.sort) {
+    want = {...want, page: Math.floor(narrowed(r).length / PAGE) + 1};
+    history.replaceState(history.state, "", href(want));
+  }
+  say(`Asking ${plural(r.asked, "indexer")} for more.`);
+  ask(r, [...groups].map(([at, ids]) => {
+    const p = params(r.s);
+    p.set("indexerIds", ids.join(","));
+    p.set("offset", String(at));
+    return p;
+  }));
+  draw();
 }
 
 const tell = name => events.dispatchEvent(new CustomEvent(name));
 
-async function stream(r) {
-  const url = new URL("search", BASE);
-  if (r.q) url.searchParams.set("query", r.q);
-  if (r.in !== "all") url.searchParams.set("indexerIds", IDS[r.in] || r.in);
+async function stream(r, p) {
+  const url = new URL(`search?${p}`, BASE);
+  const {signal} = r.abort;
   let res;
   try {
-    res = await fetch(url, {headers: {Accept: "text/event-stream", ...headers()}, signal: r.abort.signal, cache: "no-store", credentials: "omit"});
+    res = await fetch(url, {headers: {Accept: "text/event-stream", ...headers()}, signal, cache: "no-store", credentials: "omit"});
   } catch (e) {
-    if (r.abort.signal.aborted) return;
+    if (signal.aborted) return;
     tell("unreachable");
-    return finish(r, "cut", {title: "dredgr is not answering", detail: "The search could not be sent."});
+    return ended(r, "cut", {title: "dredgr is not answering", detail: "The search could not be sent."});
   }
   tell("reachable");
   if (!res.ok) {
     let p = null;
     try { p = await res.json(); } catch (e) { /* the status says it */ }
     if (res.status === 401) return tell("unauthorized");
-    return finish(r, "refused", {title: p?.title || `HTTP ${res.status}`, detail: p?.detail || ""});
+    return ended(r, "refused", {title: p?.title || `HTTP ${res.status}`, detail: p?.detail || ""});
   }
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buf = "";
@@ -277,29 +442,45 @@ async function stream(r) {
           else if (line.startsWith("data:")) data.push(line.slice(5).replace(/^ /, ""));
         }
         if (name === "indexer") take(r, JSON.parse(data.join("\n")));
-        else if (name === "end") return finish(r, "done");
+        else if (name === "end") return ended(r);
       }
     }
   } catch (e) {
-    if (r.abort.signal.aborted) return;
-    if (e.name === "SyntaxError") return finish(r, "cut", {title: "Unreadable answer", detail: "A part of dredgr's answer is not valid JSON."});
+    if (signal.aborted) return;
+    if (e.name === "SyntaxError") return ended(r, "cut", {title: "Unreadable answer", detail: "A part of dredgr's answer is not valid JSON."});
   }
-  if (r.abort.signal.aborted) return;
+  if (signal.aborted) return;
   tell("unreachable");
-  finish(r, "cut", {title: "The connection to dredgr was cut", detail: "Not every indexer's part came."});
+  ended(r, "cut", {title: "The connection to dredgr was cut", detail: "Not every indexer's part came."});
+}
+
+// One request of the round over: the round is when it was the last (its worst ending said).
+function ended(r, bad = null, problem = null) {
+  if (bad && !r.bad) [r.bad, r.problem] = [bad, problem];
+  if (--r.open === 0) finish(r, r.bad || "done", r.problem);
 }
 
 // One indexer's part: its releases appended in the indexer's order, with what sorting needs.
+// A later round's part joins the indexer's earlier one (its releases added, its outcome the latest).
 function take(r, part) {
   r.waiting.delete(part.id);
-  r.parts.push(part);
+  const old = r.byId.get(part.id);
+  const now = old ? {...part, releases: [...old.releases, ...part.releases]} : part;
+  if (old) r.parts[r.parts.indexOf(old)] = now;
+  else r.parts.push(now);
+  r.byId.set(part.id, now);
+  r.last.set(part.id, part.status === "ok" ? part.releases.length : 0);
+  r.got.set(part.id, (r.got.get(part.id) || 0) + part.releases.length);
   for (const rel of part.releases) {
+    // Standard categories and their families, for narrowing (a site's own, above 100000, are not named).
+    const cats = new Set(rel.categories.filter(c => c < 100000).flatMap(c => [c, top(c)]));
+    for (const c of cats) r.cats.set(c, (r.cats.get(c) || 0) + 1);
     const age = Date.parse(rel.publishDate);
     // Text keys lower-cased once and compared by code point: a collator over 6,000 titles took 88 ms
     // to the next paint at 4x CPU (budget 100, U-29), this a third of it.
     r.rows.push({rel, part, n: r.rows.length, title: rel.title.toLowerCase(), indexer: part.name.toLowerCase(), size: rel.size,
       age: Number.isNaN(age) ? null : -age,
-      peers: rel.seeders, grabs: rel.grabs});
+      peers: rel.seeders, grabs: rel.grabs, cats});
   }
   if (r === run) soon();
 }
@@ -307,6 +488,7 @@ function take(r, part) {
 function finish(r, end, problem = null) {
   r.end = end;
   r.problem = problem;
+  if (end === "done") r.waiting.clear(); // one expected that never came was not searched (dredgr's rules differ)
   r.ms = performance.now() - r.started;
   if (end === "done") {
     kept.delete(r.key);
@@ -355,7 +537,8 @@ const joined = parts => parts.filter(Boolean).flatMap((p, i) => i ? [" · ", p] 
 
 // The status's two lines: what happened, then who failed or was not asked (or is still awaited).
 function summary(r) {
-  const answered = r.parts.length;
+  const again = r.round > 1; // asking for more
+  const answered = again ? r.asked - r.waiting.size : r.parts.length;
   const found = plural(r.rows.length, "release");
   if (r.end === "nothing") return [`No ${r.in === "all" ? "" : r.in + " "}indexer is enabled.`, ["Enable one on the Indexers screen to search it."]];
   if (r.end === "refused" || r.end === "cut" && !answered) return [r.problem.title, [r.problem.detail]];
@@ -363,8 +546,8 @@ function summary(r) {
   const failed = names("Failed", [...by("failed"), ...by("timedOut")]);
   const skipped = names("Not asked", r.parts.filter(p => OUTCOME[p.status]?.[3]).map(p => p.name));
   const late = [...r.waiting.values()];
-  const of = `${count(answered)} of ${plural(r.total, "indexer")} answered · ${found}`;
-  if (!r.end) return [`Searching ${plural(r.total, "indexer")}… ${count(answered)} answered · ${found}`,
+  const of = `${count(answered)} of ${plural(again ? r.asked : r.total, "indexer")} answered · ${found}`;
+  if (!r.end) return [`${again ? "Asking" : "Searching"} ${plural(again ? r.asked : r.total, "indexer")}${again ? " for more" : ""}… ${count(answered)} answered · ${found}`,
     joined([names("Waiting for", late), failed, skipped])];
   if (r.end === "stopped") return [`Stopped after ${secs(r.ms)}: ${of}`, joined([names("Not waited for", late), failed, skipped])];
   if (r.end === "cut") return [`${r.problem.title}: ${of}`, failed || skipped ? joined([failed, skipped]) : [r.problem.detail]];
@@ -374,12 +557,13 @@ function summary(r) {
 }
 const text = parts => h("span", null, parts).textContent;
 
-function draw(top = false) {
+function draw(scroll = false) {
   const {line, more, stopBtn, partsBtn, parts, table, none, pager} = ui;
   if (ui.empty) return;
   const r = run;
   const running = r && !r.end;
   ui.root.dataset.end = r ? r.end || "running" : "none"; // for the checks: what the status shows
+  ui.root.dataset.round = r ? r.round : 0;
   // Stop goes invisible, keeping its place: the Indexers button beside it does not move (CLS 0).
   stopBtn.classList.toggle("gone", !running);
   stopBtn.disabled = !running;
@@ -402,7 +586,8 @@ function draw(top = false) {
   if (!parts.hidden) drawParts(r);
 
   // The releases: the page asked for, in the order found or sorted.
-  const rows = r ? sorted(r) : [];
+  const found = r ? narrowed(r) : [];
+  const rows = sorted(found);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   const page = Math.min(want.page, pages);
   const first = (page - 1) * PAGE;
@@ -425,8 +610,17 @@ function draw(top = false) {
     ui.drawn = slice;
   }
   table.hidden = !rows.length;
-  none.hidden = !(r && r.end && !rows.length && r.parts.length);
-  if (!none.hidden) fill(none, h("p", null, r.q ? ["No releases found for “", h("bdi", null, r.q), "”."] : "No releases found."));
+  ui.tools.el.hidden = !r?.rows.length;
+  if (r?.rows.length) ui.tools.refresh(r, found.length);
+  const all = r ? r.rows.length : 0;
+  none.hidden = !(r && !rows.length && (all || r.end && r.parts.length));
+  if (!none.hidden) {
+    fill(none, all ? [h("p", null, `None of the ${plural(all, "release")} match the filters.`), clearBtn()]
+      : h("p", null, r.q ? ["No releases found for “", h("bdi", null, r.q), "”."] : "No releases found."));
+  }
+  const next = r?.end === "done" ? further(r).length : 0;
+  ui.moreRow.hidden = !next;
+  if (next) fill(ui.moreBtn, `More from ${plural(next, "indexer")}`);
   pager.hidden = pages === 1;
   if (pages > 1) {
     const link = (p, text, rel) => p >= 1 && p <= pages
@@ -436,20 +630,79 @@ function draw(top = false) {
       h("span", {class: "muted"}, `${count(first + 1)}–${count(first + slice.length)} of ${count(rows.length)}`),
       link(page + 1, "Next", "next"));
   }
-  if (top && want.page > 1) ui.table.scrollIntoView({block: "start"});
+  if (scroll && want.page > 1) ui.table.scrollIntoView({block: "start"});
 }
 
-function sorted(r) {
-  if (!want.sort) return r.rows;
+// The releases the narrowing lets through: every word of the text in the title, the indexer, the category.
+function narrowed(r) {
+  if (!narrowing(want)) return r.rows;
+  const words = want.find.toLowerCase().split(/\s+/).filter(Boolean);
+  const from = Number(want.from) || null;
+  const cat = want.cat ? Number(want.cat) : null;
+  return r.rows.filter(x => (!from || x.part.id === from) && (cat === null || x.cats.has(cat)) && words.every(w => x.title.includes(w)));
+}
+
+function sorted(rows) {
+  if (!want.sort) return rows;
   const [key, dir] = want.sort.startsWith("-") ? [want.sort.slice(1), -1] : [want.sort, 1];
   const text = key === "title" || key === "indexer";
   // Unknown values (a usenet release's peers) last either way; ties in the order found.
-  return [...r.rows].sort((a, b) => {
+  return [...rows].sort((a, b) => {
     const x = a[key], y = b[key];
     if (x == null || y == null) return (x == null) - (y == null) || a.n - b.n;
     return dir * (text ? (x < y ? -1 : x > y ? 1 : 0) : x - y) || a.n - b.n;
   });
 }
+
+// ---- narrowing what came: words, an indexer, a category; the order as a list where the columns hide
+
+const ORDER = {title: ["A to Z", "Z to A"], indexer: ["A to Z", "Z to A"], size: ["smallest first", "largest first"],
+  age: ["newest first", "oldest first"], peers: ["fewest first", "most first"], grabs: ["fewest first", "most first"]};
+function narrowBox() {
+  const find = h("input", {type: "search", id: "search-find", class: "input", placeholder: "Filter releases",
+    "aria-label": "Filter the releases", autocomplete: "off", spellcheck: "false"});
+  const from = h("select", {id: "search-from", class: "input select", "aria-label": "Releases from"});
+  const cat = h("select", {id: "search-cat", class: "input select", "aria-label": "Releases in"});
+  const order = h("select", {id: "search-order", class: "input select rel-order", "aria-label": "Order"}, h("option", {value: ""}, "As found"),
+    COLUMNS.flatMap(([k, w]) => ORDER[k].map((o, i) => h("option", {value: i ? `-${k}` : k}, `${w}, ${o}`))));
+  const shown = h("span", {class: "muted rel-shown", role: "status"});
+  const el = h("div", {class: "rel-tools", hidden: true}, h("div", {class: "filter-box"}, find), from, cat, order, shown);
+  const set = change => {
+    want = {...want, ...change, page: 1};
+    history.replaceState(history.state, "", href(want));
+    draw();
+  };
+  find.addEventListener("input", () => set({find: find.value}));
+  from.addEventListener("change", () => set({from: from.value}));
+  cat.addEventListener("change", () => set({cat: cat.value}));
+  order.addEventListener("change", () => set({sort: order.value}));
+  // A list is filled again only when what it offers changed, and not while it is in use.
+  const offer = (sel, key, all, list, value) => {
+    if (sel.dataset.key === key || document.activeElement === sel) return;
+    sel.dataset.key = key;
+    fill(sel, h("option", {value: ""}, all), list.map(([v, w]) => h("option", {value: v}, w)));
+    sel.value = value;
+  };
+  return {el, refresh(r, n) {
+    if (document.activeElement !== find) find.value = want.find;
+    order.value = want.sort;
+    const ixs = r.parts.filter(p => p.releases.length).sort((a, b) => collate(a.name, b.name))
+      .map(p => [String(p.id), `${p.name} (${count(p.releases.length)})`]);
+    if (want.from && !ixs.some(x => x[0] === want.from)) ixs.push([want.from, `Indexer ${want.from} (0)`]);
+    offer(from, JSON.stringify([ixs, want.from]), "Every indexer", ixs, want.from);
+    const cs = [...r.cats].sort((a, b) => top(a[0]) - top(b[0]) || a[0] - b[0]).map(([c, k]) => [String(c), `${categoryName(c)} (${count(k)})`]);
+    if (want.cat && !r.cats.has(Number(want.cat))) cs.push([want.cat, `${categoryName(Number(want.cat))} (0)`]);
+    offer(cat, JSON.stringify([cs, want.cat]), "Every category", cs, want.cat);
+    shown.textContent = narrowing(want) ? `${count(n)} of ${plural(r.rows.length, "release")}` : "";
+  }};
+}
+function unnarrow() {
+  want = {...want, find: "", from: "", cat: "", page: 1};
+  history.replaceState(history.state, "", href(want));
+  draw();
+  ui.tools.el.querySelector("input").focus();
+}
+const clearBtn = () => h("button", {type: "button", class: "btn", onclick: unnarrow}, "Clear the filters");
 
 // Each indexer's outcome: problems first, then the awaited, then those that answered.
 function drawParts(r) {
@@ -528,14 +781,16 @@ function row(x) {
 function skeleton() {
   const bar = () => h("span", {class: "skeleton-bar"});
   return h("div", {class: "search", "aria-busy": "true"},
-    h("div", {class: "search-form"}, h("div", {class: "filter-box search-box skeleton-box"}), h("div", {class: "skeleton-box scope-skeleton"})),
+    h("div", {class: "search-form"}, h("div", {class: "filter-box search-box skeleton-box"}), h("div", {class: "skeleton-box scope-skeleton"}), h("div", {class: "so-skeleton"})),
     h("div", {class: "search-status"}, h("div", {class: "ss-text"}, h("p", {class: "ss-line"}, bar()), h("p", {class: "ss-more"}))));
 }
 
-// The palette: stop a search under way, or start a new one.
+// The palette: stop a search under way, start a new one, ask for more, clear the narrowing.
 export function commands() {
   const out = [{label: "New search", icon: "search", keywords: "find release query", run: () => { ui?.field.focus(); ui?.field.select(); }}];
   if (run && !run.end) out.unshift({label: "Stop the search", icon: "close", keywords: "cancel abort", run: () => ui?.stopBtn.click()});
+  if (run?.end === "done" && further(run).length) out.push({label: "More results", icon: "search", keywords: "next offset", run: () => askMore(run)});
+  if (run?.rows.length && narrowing(want)) out.push({label: "Clear the release filters", icon: "filter", keywords: "reset narrow", group: "View", run: unnarrow});
   return out;
 }
 

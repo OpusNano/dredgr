@@ -1531,6 +1531,51 @@
    "path": "#/search",
    "scenario": "empty",
    "ready": "#content[data-state=ready] .search-none"
+  },
+  {
+   "name": "search-options",
+   "path": "#/search?type=tv&tvdbId=81189&season=1&episode=2&cats=5000,5040&limit=50",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] .search-opts[open] #so-ref-v"
+  },
+  {
+   "name": "search-narrow",
+   "path": "#/search?q=mock&find=s01e0&cat=5000",
+   "scenario": "failing",
+   "fresh": true,
+   "ready": "#content[data-state=ready] .search",
+   "steps": [
+    {
+     "wait": [
+      ".search[data-end=done]",
+      15000
+     ]
+    }
+   ]
+  },
+  {
+   "name": "search-more",
+   "path": "#/search?q=mock&limit=5",
+   "scenario": "failing",
+   "fresh": true,
+   "ready": "#content[data-state=ready] .search",
+   "steps": [
+    {
+     "wait": [
+      ".search[data-end=done] #search-more",
+      15000
+     ]
+    },
+    {
+     "click": "#search-more"
+    },
+    {
+     "wait": [
+      ".search[data-end=done][data-round='2']",
+      15000
+     ]
+    }
+   ]
   }
  ]
 }

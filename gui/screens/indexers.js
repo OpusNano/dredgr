@@ -424,6 +424,7 @@ function rowMenu() {
         item(testing.has(which) ? "Testing…" : "Test", () => runTest(which), testing.has(which), "A test runs."),
         item(ix.enable ? "Disable" : "Enable", () => setEnable(which, !ix.enable), !!why, why),
         has("PUT /indexers/{id}") ? item(file ? "Settings" : "Edit", () => { location.hash = `#/edit/${which}`; }) : null,
+        has("GET /search") ? item("Search", () => { location.hash = `#/search?in=${which}`; }) : null,
         h("div", {role: "separator", class: "menu-sep"}),
         item("Delete…", back => confirmDelete(which, back), !!why, why, "danger"),
         file ? h("p", {class: "menu-note"}, "Listed in the config file: change it there.") : null);
@@ -764,6 +765,9 @@ function panel(id) {
   const test = h("button", {type: "button", class: "btn", id: "ix-test"});
   const edit = has("PUT /indexers/{id}") ? h("a", {class: "btn", id: "ix-edit", href: `#/edit/${id}`}) : null;
   test.addEventListener("click", () => { if (!testing.has(id)) runTest(id); });
+  // Search this indexer alone (screen 7, G7b).
+  const find = has("GET /search") ? h("a", {class: "btn icon-btn", id: "ix-search", href: `#/search?in=${id}`,
+    "aria-label": "Search this indexer", title: "Search this indexer"}, icon("search")) : null;
   const fileNote = h("p", {class: "muted"}, "Listed in the config file: change it there.");
   const result = h("p", {class: "test-result", "aria-live": "polite"});
   const status = h("div");
@@ -799,7 +803,7 @@ function panel(id) {
   }
   const feedLabel = h("label", {for: "ix-feed", class: "label"});
   const body = h("div", {class: "detail-body"},
-    h("div", {class: "detail-actions"}, toggle, h("div", {class: "detail-buttons"}, edit, test)),
+    h("div", {class: "detail-actions"}, toggle, h("div", {class: "detail-buttons"}, find, edit, test)),
     fileNote, status,
     h("div", {class: "prio-field"},
       h("label", {for: "ix-priority", class: "label"}, "Priority"),
@@ -1250,6 +1254,7 @@ export function commands() {
       out.push(on(ix.enable ? "Disable" : "Enable", {icon: ix.enable ? "off" : "ok", run: () => setEnable(ix.id, !ix.enable)}));
       out.push(on("Change the priority of", {icon: "sort", run: () => { if (p.prio.isConnected) { p.prio.focus(); p.prio.select(); } }}));
     }
+    if (has("GET /search")) out.push(on("Search", {icon: "search", keywords: "find releases", run: () => { location.hash = `#/search?in=${ix.id}`; }}));
     if (p.copy) out.push(on("Copy the feed URL of", {icon: "copy", keywords: "torznab newznab api link", run: () => p.copy.click()}));
     if (has("DELETE /indexers/{id}") && free) out.push(on("Delete", {after: "…", icon: "trash", danger: true, run: () => confirmDelete(ix.id, p.del)}));
     out.push({label: "Close the details", icon: "close", group: "View", run: () => { location.hash = href({...want, id: null}); }});
