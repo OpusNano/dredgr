@@ -171,6 +171,8 @@ cargo xtask bench s          # only B2-s1..: B2 in windows of 500 one after anot
                              # indexers (S_WINDOWS, 6: about 3.5 min; D-323)
 cargo xtask bench b          # dredgr's G1 and B rows only (about 90 s), with stage medians and B0
 cargo xtask ab A B [b|b3|b6|b7|b8|d1|h1|quiet]  # two dredgr binaries at once, every scenario alternating (about 4 min;
+                             # BENCH_OLD_CONFIG=<part of a binary's path>: that build gets no
+                             # `definitions_url` (00c49bf and other builds before it, D-324);
                              # `b3`: B3's rows, ~90 s; `b6`: B6 alone, ~80 s, D-313; `b7`: B7 alone, D-316; `b8`: B8 alone, D-318;
                              # `h1`: H1 alone on 30 JSON indexers, ~25 s, D-320;
                              # `s`: B2 in windows of 500 on 30 HTML indexers, S_AGED (0|1) first
@@ -488,7 +490,18 @@ flock .rig/quiet.lock rig/in.sh python3 -I tools/fan.py <dredgr> <bursts> [tag] 
                              # with counters per search in the server (instructions, cycles, CPU,
                              # schedstat); REC=cycles|instructions: `perf record` by function;
                              # FAN_CALLGRAPH=1 with callers (`--user-callchains`, works at paranoid
-                             # 2; a frame-pointer build, see the script) (D-199)
+                             # 2; a frame-pointer build, see the script) (D-199); REC_WINDOW=1:
+                             # the timed bursts only (`perf record -p`); FAN_OLD_CONFIG=1 for
+                             # builds before `definitions_url` (00c49bf); t0 and t1: the window (D-324)
+                             # REC periods 20000003 (instructions) / 5000011 (cycles): the kernel
+                             # throttles past 2,000 samples/s, and the old 100003 kept 4% of D1's
+                             # samples, unevenly (D-326); `throttle` in the output (absent: none);
+                             # REC_PERIOD=n to change; 200 bursts give ~4,000 samples
+python3 -I tools/fandiff.py <run dir A> <run dir B> [groups] [rows]   # two fan.py profiles by function
+                             # (or `groups`: by crate/module), scaled to the exact counts, B - A (D-326)
+tools/allocsites.c + tools/allocsites.py   # allocation calls (ALLOCSITES_COPIES=n: also memcpy and
+                             # memmove of n bytes or more) per search by site, a preload wrapped as
+                             # tools/malloccount.c says, over fan.py's window (D-324)
 cargo xt lines html|json rodata [top]      # every read of read-only data in one search, by the
                              # function that made it (seconds; D-096)
 FLOOR_PAGES=bench FLOOR_PROFILE=html-touch target/release/examples/floor 10   # which heap,

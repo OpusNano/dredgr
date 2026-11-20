@@ -591,7 +591,10 @@ impl Ctx {
             }
             System::Dredgr => {
                 let b = build.expect("a dredgr build");
-                let config = write_dredgr_config(&all, profile, b.tag);
+                // BENCH_OLD_CONFIG=<part of a binary's path>: that build predates `definitions_url`
+                // (00c49bf, MB-2f2b), so its configuration leaves it out.
+                let old = std::env::var("BENCH_OLD_CONFIG").is_ok_and(|v| !v.is_empty() && b.bin.to_string_lossy().contains(&v));
+                let config = write_dredgr_config(&all, profile, b.tag, old);
                 let log = if b.tag.is_empty() { "dredgr.log".to_string() } else { format!("dredgr-{}.log", b.tag) };
                 let sut = rig::start_dredgr_at(&b.bin, &config, &log);
                 eprintln!("dredgr {} ({}) answered /ping after {:.3} s", sut.version, b.bin.display(), sut.ready_after.as_secs_f64());
@@ -2113,7 +2116,7 @@ pub fn ab(args: &[String]) -> bool {
     true
 }
 
-fn write_dredgr_config(all: &[(&str, usize)], profile: Profile, tag: &str) -> PathBuf {
+fn write_dredgr_config(all: &[(&str, usize)], profile: Profile, tag: &str, old: bool) -> PathBuf {
     let dir = rig::run_dir().join(if tag.is_empty() { "dredgr-bench".to_string() } else { format!("dredgr-bench-{tag}") });
     std::fs::create_dir_all(&dir).expect("dredgr dir");
     // Only a profile with that many spares has the case (else the index would name another indexer).
@@ -2191,6 +2194,9 @@ fn write_dredgr_config(all: &[(&str, usize)], profile: Profile, tag: &str) -> Pa
     });
     if profile.default_deadline {
         config.as_object_mut().expect("config object").remove("deadline_s");
+    }
+    if old {
+        config.as_object_mut().expect("config object").remove("definitions_url");
     }
     if let Some(Value::Object(service)) = DREDGR_SERVICE.lock().expect("service settings lock").clone() {
         config.as_object_mut().expect("config object").extend(service);

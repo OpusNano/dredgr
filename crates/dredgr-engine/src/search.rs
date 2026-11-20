@@ -1952,21 +1952,40 @@ impl<'a> SearchRun<'a> {
     /// A selector template sees `.Result` of the row's fields read so far (`result`; observed
     /// 2026-11-14, `cargo xtask compare`, `dredgrprobeselres`: `{{ if .Result._staff }}td.b{{ else
     /// }}td.a{{ end }}` picked `td.b` in the row with the link, `td.a` in the other).
+    ///
+    /// The loader's form is taken inline and the rendering kept out of line: a row's fields read
+    /// a selector each, and a `Result<Cow<_>>` handed back through memory from a call made the
+    /// row path wait on the copy (about 40 cycles a field on the JSON bench page, D-325).
+    #[inline(always)]
     fn css_selector<'s>(&self, sel: &'s Sel, result: &[(&str, Option<String>)]) -> Result<Cow<'s, css::Selector>, SearchError> {
-        if let Some(c) = sel.css() {
-            return Ok(Cow::Borrowed(c));
+        match sel.css() {
+            Some(c) => Ok(Cow::Borrowed(c)),
+            None => self.css_selector_now(sel, result).map(Cow::Owned),
         }
-        let text = self.render(&sel.text, result)?;
-        css::Selector::new(&text).map(Cow::Owned).map_err(|e| SearchError::Definition(format!("selector `{text}` does not compile: {e}")))
     }
 
-    /// The compiled form of a selector: compiled by the loader, or rendered and compiled now.
-    fn json_selector<'s>(&self, sel: &'s Sel, result: &[(&str, Option<String>)]) -> Result<Cow<'s, json::Selector>, SearchError> {
-        if let Some(c) = sel.json() {
-            return Ok(Cow::Borrowed(c));
-        }
+    /// [`SearchRun::css_selector`]'s template case: rendered and compiled now.
+    #[inline(never)]
+    fn css_selector_now(&self, sel: &Sel, result: &[(&str, Option<String>)]) -> Result<css::Selector, SearchError> {
         let text = self.render(&sel.text, result)?;
-        json::Selector::new(&text).map(Cow::Owned).map_err(|e| SearchError::Definition(format!("selector `{text}` does not compile: {e}")))
+        css::Selector::new(&text).map_err(|e| SearchError::Definition(format!("selector `{text}` does not compile: {e}")))
+    }
+
+    /// The compiled form of a selector: compiled by the loader, or rendered and compiled now
+    /// (inline and out of line as [`SearchRun::css_selector`]).
+    #[inline(always)]
+    fn json_selector<'s>(&self, sel: &'s Sel, result: &[(&str, Option<String>)]) -> Result<Cow<'s, json::Selector>, SearchError> {
+        match sel.json() {
+            Some(c) => Ok(Cow::Borrowed(c)),
+            None => self.json_selector_now(sel, result).map(Cow::Owned),
+        }
+    }
+
+    /// [`SearchRun::json_selector`]'s template case: rendered and compiled now.
+    #[inline(never)]
+    fn json_selector_now(&self, sel: &Sel, result: &[(&str, Option<String>)]) -> Result<json::Selector, SearchError> {
+        let text = self.render(&sel.text, result)?;
+        json::Selector::new(&text).map_err(|e| SearchError::Definition(format!("selector `{text}` does not compile: {e}")))
     }
 
     /// Evaluate the fields of one row and add its release to `out`, unless a row filter drops
@@ -2069,7 +2088,16 @@ impl<'a> SearchRun<'a> {
             match src {
                 RowSrc::Json(row) => match &sel.selector {
                     Some(s) => {
-                        let compiled = self.json_selector(s, result).map_err(|e| field_error(&field.name, e))?;
+                        // A plain reference on the usual path (the loader's form), so nothing
+                        // passes through memory (D-325).
+                        let now;
+                        let compiled = match s.json() {
+                            Some(c) => c,
+                            None => {
+                                now = self.json_selector_now(s, result).map_err(|e| field_error(&field.name, e))?;
+                                &now
+                            }
+                        };
                         match compiled.select(*row) {
                             // Prowlarr fails the field (D-092). **Probe**: an optional field.
                             Some(n) if n.is_big_integer() => return Err(field_error(&field.name, "a JSON integer outside the 64-bit range")),
@@ -2285,6 +2313,7 @@ impl<'a> SearchRun<'a> {
     /// `.../api/probe/details.php?id=1`). Its text goes straight into the search's one buffer
     /// (D-077).
     #[allow(clippy::too_many_arguments)]
+    #[inline(never)]
     fn release(&self, out: &mut Releases, result: &[(&str, Option<String>)], result_slots: &[Option<usize>], (raw, genre_done): (&[(usize, String)], Option<usize>), categories: &TextList, descs: &TextList, date_header: Option<String>, page_url: &release::UrlBase<'_>) -> Result<(), String> {
         // A field that is present: its value, possibly empty. A null value (an optional field that
         // found nothing) counts as absent. The last field of a name wins. One pass files every
