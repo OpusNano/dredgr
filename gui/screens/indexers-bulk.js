@@ -16,6 +16,11 @@ import {toast} from "../toast.js";
 import {change, switchOne, testOne, deleteOne, indexerOf, nameOf, describe, allTags, learnTag, setRun, isRunning,
   unpick, reload, restFocus, allCount} from "./indexers.js";
 
+// Its styles (bulk.css: the bar and its dialogs), read here so no page reads them before a tick
+// (U-40); the module is ready once they are, and indexers.js shows the bar then.
+await new Promise(done => document.head.append(h("link", {rel: "stylesheet", href: new URL("../bulk.css", import.meta.url).href,
+  onload: done, onerror: done})));
+
 const AT_ONCE = 4; // indexers worked on at the same time: dredgr spaces a site's requests itself
 const NAMED = 3; // failures named in a note; the rest counted
 

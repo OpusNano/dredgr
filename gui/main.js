@@ -33,6 +33,8 @@ const SCREENS = [
   {route: "tags", label: "Tags", op: "GET /tags", find: 1, keywords: "labels", load: () => import("./screens/tags.js")},
   {route: "system", label: "Health", op: "GET /system/status", keywords: "system status version",
     load: () => import("./screens/system.js")},
+  // A notice of where the log is until the API can read it (U-40).
+  {route: "logs", label: "Logs", op: "GET /system/status", keywords: "log file level debug", load: () => import("./screens/logs.js")},
   {route: "settings", label: "Settings", op: "GET /settings", keywords: "configuration options backup restore webhooks definitions global proxy",
     load: () => import("./screens/settings.js")},
   // Not in the navigation: reached from the Indexers empty state and the palette (G3a, U-13).

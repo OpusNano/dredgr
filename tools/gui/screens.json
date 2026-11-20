@@ -68,6 +68,18 @@
     "test_health"
    ]
   },
+  "logs": {
+   "files": [
+    "gui/screens/logs.js"
+   ],
+   "screens": [
+    "logs",
+    "logs-*"
+   ],
+   "flows": [
+    "test_logs"
+   ]
+  },
   "indexers": {
    "files": [
     "gui/screens/indexers.js"
@@ -342,6 +354,12 @@
    "name": "system-empty",
    "path": "#/system",
    "scenario": "empty",
+   "ready": "#content[data-state=ready] .overview"
+  },
+  {
+   "name": "logs",
+   "path": "#/logs",
+   "scenario": "imported",
    "ready": "#content[data-state=ready] .overview"
   },
   {

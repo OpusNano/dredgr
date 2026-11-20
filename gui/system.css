@@ -18,3 +18,13 @@ a.tally-row:hover { background: var(--bg-subtle); }
 @media (max-width: 767.98px) {
   .tally-row, .glance-none { padding-inline: var(--s3); }
 }
+/* Logs (screens/logs.js, U-40): a note over the facts; the file with its Copy button; the ways
+   elsewhere as Health's rows without a count. */
+.log-note { padding: var(--s3) var(--s4); border-bottom: 1px solid var(--border); }
+.log-file { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); }
+.log-file .path { min-width: 0; }
+.log-change { margin-left: var(--s3); }
+.tally-row.log-link { grid-template-columns: minmax(0, 1fr) 1rem; }
+@media (max-width: 767.98px) {
+  .log-note { padding-inline: var(--s3); }
+}

@@ -67,6 +67,12 @@ const collate = new Intl.Collator("en", {sensitivity: "base", numeric: true}).co
 const picked = new Set(); // ids ticked for a bulk action
 let anchor = null; // the row ticked last: a shift-click ticks the range from it
 let bulk = null; // indexers-bulk.js once loaded (a promise of it)
+let bulkIn = false; // it and its styles are in: the bar may show (never unstyled)
+const loadBulk = () => bulk ||= import("./indexers-bulk.js").then(m => {
+  bulkIn = true;
+  ui?.bar.show();
+  return m;
+}, e => { bulk = null; throw e; }); // not read (dredgr down): the next tick asks again
 let run = null; // the bulk action under way: {label, done, total, stop}
 let levels = null; // definition id -> its verification (GET /definitions), once read
 let words = null; // levels.js, read with them (not on the first load: only a detail shows a level)
@@ -659,7 +665,7 @@ function showPicks() {
   ui.pickAll.indeterminate = some && !all;
   ui.pickAll.setAttribute("aria-label", rows > 0 && all ? "Clear the ticks on this page" : "Select the indexers on this page");
   ui.bar.show();
-  if (picked.size) bulk ||= import("./indexers-bulk.js");
+  if (picked.size) loadBulk().catch(() => {});
 }
 
 // At the window's bottom while rows are ticked (fixed: nothing in the list moves): how many, the
@@ -681,7 +687,7 @@ function bulkBar() {
     const b = h("button", {type: "button", class: `btn bulk-btn${key === "delete" ? " danger-outline" : ""}`, "data-bulk": key}, text);
     b.addEventListener("click", async () => {
       if (run || !picked.size) return;
-      const mod = await (bulk ||= import("./indexers-bulk.js"));
+      const mod = await loadBulk();
       mod.start(key, [...picked], b);
     });
     return b;
@@ -699,7 +705,7 @@ function bulkBar() {
   return {
     el,
     show() {
-      el.hidden = picked.size === 0 && !run;
+      el.hidden = picked.size === 0 && !run || !bulkIn;
       if (el.hidden) return;
       const n = ui.shown?.length ?? 0;
       if (run) {

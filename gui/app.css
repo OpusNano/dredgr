@@ -457,51 +457,12 @@ col.c-pick { width: 2.5rem; }
 .table tbody tr.picked td { background: var(--accent-bg); }
 .table tbody tr.picked:hover td { background: var(--accent-bg); }
 .table tbody tr.picked.selected td:first-child { box-shadow: inset 2px 0 0 var(--accent-fill); }
-/* The bar floats over the list's bottom, at its left edge (a count or a button that changes moves only
-   what is after it); the list makes room so its end stays reachable. */
-.bulk {
-  position: fixed; bottom: var(--s4); left: calc(var(--sidebar) + var(--s6)); right: var(--s6); z-index: 15;
-  width: fit-content; max-width: calc(100vw - var(--sidebar) - 2 * var(--s6)); margin: 0;
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); padding: var(--s2) var(--s3) var(--s2) var(--s2);
-  border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-raised); color: var(--fg);
-  box-shadow: var(--shadow);
-}
-.ix[data-detail="true"] .bulk { right: calc(var(--s6) + 26rem + var(--s4)); max-width: calc(100vw - var(--sidebar) - 2 * var(--s6) - 26rem - var(--s4)); }
-.ix:has(.bulk:not([hidden])) .ix-list { padding-bottom: 4.5rem; }
-body:has(.bulk:not([hidden])) .toasts { bottom: calc(var(--s4) + 4rem); }
-.bulk-what { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
-.bulk-count { display: inline-flex; align-items: center; gap: var(--s2); font-weight: var(--weight-strong); white-space: nowrap; }
-.bulk-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
-.bulk-btn { padding: 0 var(--s3); }
-.bulk-clear { width: var(--control); border-color: transparent; background: transparent; color: var(--fg); }
-.bulk-clear:not(.icon-btn) { width: auto; padding: 0 var(--s3); border-color: var(--border); color: var(--fg); }
+/* The bar itself and its dialogs: bulk.css, read with indexers-bulk.js at the first tick (U-40). */
 .link-btn { min-height: var(--control); padding: 0 var(--s1); border-color: transparent; background: transparent; color: var(--accent); font-weight: normal; }
 .link-btn:hover { background: transparent; text-decoration: underline; }
-/* Dialogs of the bar: a field and its hint; the tag boxes in a list that scrolls. */
 .field-hint { margin-top: var(--s1); font-size: var(--text-sm); }
 .field .field-error { margin-top: var(--s1); }
-.tag-options { display: grid; max-height: min(16rem, 40vh); overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); }
-.tag-option { display: flex; align-items: center; gap: var(--s3); min-height: var(--row); padding: 0 var(--s3); cursor: pointer; }
-.tag-option + .tag-option { border-top: 1px solid var(--border); }
-.tag-option:hover { background: var(--bg-muted); }
-.tag-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.tag-held { font-size: var(--text-sm); white-space: nowrap; }
-.tag-held.changes { color: var(--accent); font-weight: var(--weight-strong); }
-.name-list { display: grid; gap: var(--s1); padding-left: var(--s4); list-style: disc; }
-.name-list li { overflow-wrap: anywhere; }
 .clip { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-@media (max-width: 1099.98px) {
-  .ix[data-detail="true"] .bulk { right: calc(var(--s6) + 20rem + var(--s4)); max-width: calc(100vw - var(--sidebar) - 2 * var(--s6) - 20rem - var(--s4)); }
-}
-@media (max-width: 767.98px) {
-  .bulk, .ix[data-detail="true"] .bulk { left: var(--s3); right: var(--s3); bottom: var(--s3); width: auto; max-width: none; padding: var(--s2); }
-  .ix[data-detail="true"] .bulk { display: none; }
-  .bulk-what { flex: 1; }
-  .bulk-actions { order: 3; flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
-  .ix:has(.bulk:not([hidden])) .ix-list { padding-bottom: 8rem; }
-  body:has(.bulk:not([hidden])) .toasts { bottom: calc(var(--s3) + 7.5rem); }
-}
-.danger-note { color: var(--danger); font-weight: var(--weight-strong); }
 
 /* ---- a form's problem after Save or a refused upload (Import, the forms) ---- */
 .import-problem:empty { display: none; }

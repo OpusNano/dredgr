@@ -1761,6 +1761,37 @@ class Flows(unittest.TestCase):
 
     # ---- health (G6a) -------------------------------------------------------------------------
 
+    def test_logs(self):
+        """Screen 11 (U-40): the log's file from the status's data directory, Copy putting that path on
+        the clipboard; the level as Settings words it, the Debug hint only below Debug, Change to
+        Settings; the ways to History's failures and to Health."""
+        self.fresh()
+        p = self.page(permissions=["clipboard-read", "clipboard-write"])
+        _, st = dredgr("GET", "system/status")
+        file = st["dataDirectory"].rstrip("/") + "/logs/dredgr.txt"
+        p.goto(self.base + "#/logs")
+        p.wait_for_selector(READY + " .overview")
+        self.assertEqual(p.get_attribute("a.nav-link[aria-current=page]", "href"), "#/logs")
+        self.assertEqual(p.text_content(".log-file .path"), file)
+        p.click(".log-copy")
+        p.wait_for_selector(".log-copy:has-text('Copied')")
+        self.assertEqual(p.evaluate("navigator.clipboard.readText()"), file)
+        fact = lambda dt: p.locator(f".fact:has(dt:text-is('{dt}')) dd")  # noqa: E731
+        words = {"error": "Errors", "warn": "Warnings", "info": "Information", "debug": "Debug"}
+        _, set_ = dredgr("GET", "settings")
+        self.assertNotEqual(set_["logLevel"], "debug")
+        self.assertTrue(fact("Level").text_content().startswith(words[set_["logLevel"]]))
+        self.assertIn("Debug adds", fact("Level").text_content())
+        self.assertEqual(fact("Level").locator("a").get_attribute("href"), "#/settings")
+        self.assertEqual(p.get_attribute(".log-link:has-text('Failed searches')", "href"), "#/history?ok=no")
+        self.assertEqual(p.get_attribute(".log-link:has-text('failing now')", "href"), "#/system")
+        self.assertEqual(dredgr("PATCH", "settings", {"logLevel": "debug"})[0], 200)
+        p.reload()
+        p.wait_for_selector(READY + " .overview")
+        self.assertTrue(fact("Level").text_content().startswith("Debug"))
+        self.assertNotIn("Debug adds", fact("Level").text_content())
+        self.assertEqual(self.errors, [])
+
     def test_health(self):
         """G6a (U-28): one health read on load, shared with the header's indicator; the counts as the
         lists word them, each a link to its filtered list (none: no link); the list follows a change
