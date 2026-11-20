@@ -7,8 +7,9 @@
 //! - No login: every request carries the user's browser cookie (a setting).
 //! - Search: `GET <base>t.json?<cat>;<cat>..[;free];q=[<imdb>+]<term>`: the site's categories
 //!   (all of them when none is asked), the IMDb id before the term.
-//! - Answer: a JSON list of torrents, read as Newtonsoft's `dynamic` reads it ([`Value`]'s
-//!   conversions below); rows in the site's order, no term filter, no paging.
+//! - Answer: a JSON list of torrents, read as Newtonsoft's `dynamic` reads it (the conversions
+//!   below, on each field as [`shape`] reads it, D-317); rows in the site's order, no term
+//!   filter, no paging.
 //! - Files at `download.php/<t>/<t>.torrent`, fetched with the cookie (IPTorrents' grab).
 
 use std::borrow::Cow;
@@ -20,10 +21,12 @@ use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use serde::de::MapAccess;
 use serde_json::Value;
 
 use crate::iptorrents::{GrabRun, MAX_REDIRECTS, cookie_header};
 use crate::lenient::parse_int64;
+use crate::shape::{self, Field, List, Obj, Object, next, skip};
 use crate::{Rows, Setting, SettingKind, Spec, term};
 
 const SETTINGS: &[Setting] = &[
@@ -275,14 +278,17 @@ impl SearchRun<'_> {
 /// (`latin1`) and as JSON as Newtonsoft reads it ([`relaxed`]: comments and single quotes taken,
 /// a byte-order mark or anything after the value not, `bom`, `trailing`, `two-lists`); a list of
 /// objects, or an empty object (`object-empty`); anything else fails (`null`, `empty-body`,
-/// `string`, `object`, `list-numbers`).
+/// `string`, `object`, `list-numbers`). Read through [`shape`] into the fields Prowlarr converts
+/// (D-317): what is accepted and refused, and each error, is what a `Value` read gives.
 fn read(t: &TorrentDay, resp: &Response, requested: &[u32]) -> Result<Outcome, SearchError> {
     let body = String::from_utf8_lossy(&resp.body);
-    let doc: Value = serde_json::from_str(&relaxed(&body)).map_err(|e| SearchError::Response(format!("not the site's JSON: {e}")))?;
+    let text = relaxed(&body);
+    let doc = shape::from_slice::<List<Obj<Row>>>(text.as_bytes()).map_err(|e| SearchError::Response(format!("not the site's JSON: {e}")))?;
     let rows = match doc {
-        Value::Array(rows) => rows,
-        Value::Object(o) if o.is_empty() => Vec::new(),
-        other => return Err(SearchError::Response(format!("not a list of torrents: {}", kind(&other)))),
+        List::Items(rows) => rows,
+        List::Other(o) if o.as_object().is_some_and(|o| o.is_empty()) => Vec::new(),
+        List::Other(other) => return Err(SearchError::Response(format!("not a list of torrents: {}", kind(&other)))),
+        List::Null => return Err(SearchError::Response("not a list of torrents: null".into())),
     };
     let mut releases = Releases::default();
     releases.reserve(rows.len(), 256);
@@ -295,33 +301,72 @@ fn read(t: &TorrentDay, resp: &Response, requested: &[u32]) -> Result<Outcome, S
     tally.end(releases)
 }
 
+/// The fields of a torrent Prowlarr converts, each key's last value as a `Value`'s map keeps it.
+#[derive(Default)]
+struct Row<'a> {
+    name: Option<Field<'a>>,
+    t: Option<Field<'a>>,
+    seeders: Option<Field<'a>>,
+    imdb: Option<Field<'a>>,
+    factor: Option<Field<'a>>,
+    ctime: Option<Field<'a>>,
+    c: Option<Field<'a>>,
+    size: Option<Field<'a>>,
+    files: Option<Field<'a>>,
+    completed: Option<Field<'a>>,
+    leechers: Option<Field<'a>>,
+}
+
+impl<'de> Object<'de> for Row<'de> {
+    fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
+        let slot = match key {
+            "name" => &mut self.name,
+            "t" => &mut self.t,
+            "seeders" => &mut self.seeders,
+            "imdb-id" => &mut self.imdb,
+            "download-multiplier" => &mut self.factor,
+            "ctime" => &mut self.ctime,
+            "c" => &mut self.c,
+            "size" => &mut self.size,
+            "files" => &mut self.files,
+            "completed" => &mut self.completed,
+            "leechers" => &mut self.leechers,
+            _ => return skip(a),
+        };
+        *slot = Some(next(a)?);
+        Ok(())
+    }
+}
+
 /// A torrent's release and peers; none when a filter drops it.
-fn torrent(t: &TorrentDay, row: &Value, requested: &[u32]) -> Result<Option<(Release, Option<u64>)>, SearchError> {
-    let Value::Object(row) = row else { return Err(SearchError::Row(format!("a torrent that is {}", kind(row)))) };
-    let get = |k: &str| row.get(k);
+fn torrent(t: &TorrentDay, row: &Obj<Row>, requested: &[u32]) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+    let row = match row {
+        Obj::Is(row) => row,
+        Obj::Other(v) => return Err(SearchError::Row(format!("a torrent that is {}", kind(v)))),
+    };
     // In Prowlarr's order, each failing as its conversion does (there the search; here the torrent,
     // D-287).
-    let title = text(get("name"), "name")?;
-    let id = long(get("t"), "t")?;
-    let seeders = int(get("seeders"), "seeders")?;
-    let imdb = text(get("imdb-id"), "imdb-id")?;
-    let factor = factor(get("download-multiplier"))?;
-    let published = date(long(get("ctime"), "ctime")?)?;
-    let categories = match get("c") {
+    let title = text(row.name.as_ref(), "name")?;
+    let id = long(row.t.as_ref(), "t")?;
+    let seeders = int(row.seeders.as_ref(), "seeders")?;
+    let imdb = text(row.imdb.as_ref(), "imdb-id")?;
+    let factor = factor(row.factor.as_ref())?;
+    let published = date(long(row.ctime.as_ref(), "ctime")?)?;
+    let categories = match &row.c {
         None => return Err(SearchError::Row("a torrent without `c`".into())),
         Some(c) => t.caps.map.release_categories(&token_text(c)),
     };
-    let size = long(get("size"), "size")?;
-    let files = int(get("files"), "files")?;
-    let grabs = int(get("completed"), "completed")?;
-    let leechers = int(get("leechers"), "leechers")?;
+    let size = long(row.size.as_ref(), "size")?;
+    let files = int(row.files.as_ref(), "files")?;
+    let grabs = int(row.completed.as_ref(), "completed")?;
+    let leechers = int(row.leechers.as_ref(), "leechers")?;
     let Some(title) = title.filter(|n| !n.trim().is_empty()) else { return Ok(None) };
     if categories.is_empty() || !dredgr_engine::categories::wanted(&categories, requested) {
         return Ok(None);
     }
     let details = t.details(id);
     let release = Release {
-        title,
+        title: title.into_owned(),
         guid: Some(details.clone()),
         details: Some(details),
         download: Some(t.download(id)),
@@ -367,25 +412,31 @@ fn number_text(n: &serde_json::Number) -> String {
 
 /// `(string)row.x` (observed `name-*`, `imdb-number`): a text as it is, a number as .NET writes
 /// it, a boolean `True` or `False`; missing or null is none; a list or object fails.
-fn text(v: Option<&Value>, field: &str) -> Result<Option<String>, SearchError> {
+fn text<'a>(v: Option<&'a Field>, field: &str) -> Result<Option<Cow<'a, str>>, SearchError> {
     match v {
-        None | Some(Value::Null) => Ok(None),
-        Some(Value::String(s)) => Ok(Some(s.clone())),
-        Some(Value::Number(n)) => Ok(Some(number_text(n))),
-        Some(Value::Bool(b)) => Ok(Some(if *b { "True" } else { "False" }.into())),
-        Some(other) => Err(SearchError::Row(format!("`{field}` is {}, not a text", kind(other)))),
+        None | Some(Field::Null) => Ok(None),
+        Some(Field::Text(s)) => Ok(Some(Cow::Borrowed(s))),
+        Some(Field::Int(n)) => Ok(Some(Cow::Owned(n.to_string()))),
+        Some(Field::Bool(b)) => Ok(Some(Cow::Borrowed(if *b { "True" } else { "False" }))),
+        Some(Field::Other(v)) => match &**v {
+            Value::Number(n) => Ok(Some(Cow::Owned(number_text(n)))),
+            other => Err(SearchError::Row(format!("`{field}` is {}, not a text", kind(other)))),
+        },
     }
 }
 
 /// `row.c.ToString()` (observed `cat-*`): a text as it is, a number as .NET writes it (`11.0` is
 /// `11`), null empty; a list or an object its JSON, which names no category.
-fn token_text(v: &Value) -> String {
+fn token_text<'a>(v: &'a Field) -> Cow<'a, str> {
     match v {
-        Value::Null => String::new(),
-        Value::String(s) => s.clone(),
-        Value::Number(n) => number_text(n),
-        Value::Bool(b) => if *b { "True" } else { "False" }.into(),
-        other => other.to_string(),
+        Field::Null => Cow::Borrowed(""),
+        Field::Text(s) => Cow::Borrowed(s),
+        Field::Int(n) => Cow::Owned(n.to_string()),
+        Field::Bool(b) => Cow::Borrowed(if *b { "True" } else { "False" }),
+        Field::Other(v) => match &**v {
+            Value::Number(n) => Cow::Owned(number_text(n)),
+            other => Cow::Owned(other.to_string()),
+        },
     }
 }
 
@@ -393,45 +444,45 @@ fn token_text(v: &Value) -> String {
 /// `size-*`, `seeders-*`, `completed-bool`): a number (a fraction rounded half to even), a text
 /// as `long.Parse` reads it (spaces around, a sign), `true` 1 and `false` 0; missing, null, an
 /// empty text, any other text, a list or an object fail, as does a number out of range.
-fn whole(v: Option<&Value>, field: &str, range: fn(i64) -> bool) -> Result<i64, SearchError> {
+fn whole(v: Option<&Field>, field: &str, range: fn(i64) -> bool) -> Result<i64, SearchError> {
     let bad = |why: &str| SearchError::Row(format!("`{field}` {why}"));
     let n = match v {
         None => return Err(bad("is missing")),
-        Some(Value::Null) => return Err(bad("is null")),
-        Some(Value::Bool(b)) => Some(i64::from(*b)),
-        Some(Value::Number(n)) => match (n.as_i64(), n.as_f64()) {
-            (Some(i), _) => Some(i),
-            (None, Some(f)) if n.is_f64() => Some(f.round_ties_even()).filter(|r| r.abs() < 9.2e18).map(|r| r as i64),
-            _ => None,
+        Some(Field::Null) => return Err(bad("is null")),
+        Some(Field::Bool(b)) => Some(i64::from(*b)),
+        Some(Field::Int(n)) => Some(*n),
+        Some(Field::Text(s)) => parse_int64(s),
+        Some(Field::Other(v)) => match &**v {
+            // A float, or a whole number above `i64::MAX` (out of range).
+            Value::Number(n) => n.as_f64().filter(|_| n.is_f64()).map(f64::round_ties_even).filter(|r| r.abs() < 9.2e18).map(|r| r as i64),
+            other => return Err(bad(&format!("is {}", kind(other)))),
         },
-        Some(Value::String(s)) => parse_int64(s),
-        Some(other) => return Err(bad(&format!("is {}", kind(other)))),
     };
     n.filter(|&n| range(n)).ok_or_else(|| bad("is not a whole number in range"))
 }
 
-fn long(v: Option<&Value>, field: &str) -> Result<i64, SearchError> {
+fn long(v: Option<&Field>, field: &str) -> Result<i64, SearchError> {
     whole(v, field, |_| true)
 }
 
-fn int(v: Option<&Value>, field: &str) -> Result<i32, SearchError> {
+fn int(v: Option<&Field>, field: &str) -> Result<i32, SearchError> {
     whole(v, field, |n| i32::try_from(n).is_ok()).map(|n| n as i32)
 }
 
 /// `(double?)row["download-multiplier"] ?? 1` (observed `factor-*`): missing or null is 1; a
 /// number as it is, below 0 and above 1 too; a text as `double.Parse` reads it (`"0.5"`; empty or
 /// a word fails); `true` 1, `false` 0.
-fn factor(v: Option<&Value>) -> Result<f64, SearchError> {
+fn factor(v: Option<&Field>) -> Result<f64, SearchError> {
     let bad = || SearchError::Row("`download-multiplier` is not a number".into());
     match v {
-        None | Some(Value::Null) => Ok(1.0),
-        Some(Value::Number(n)) => n.as_f64().ok_or_else(bad),
-        Some(Value::Bool(b)) => Ok(if *b { 1.0 } else { 0.0 }),
-        Some(Value::String(s)) => {
+        None | Some(Field::Null) => Ok(1.0),
+        Some(Field::Int(n)) => Ok(*n as f64),
+        Some(Field::Bool(b)) => Ok(if *b { 1.0 } else { 0.0 }),
+        Some(Field::Text(s)) => {
             let t = s.trim_matches(|c: char| matches!(c, ' ' | '\t'..='\r'));
             t.parse::<f64>().ok().filter(|f| f.is_finite() && t.bytes().all(|b| b.is_ascii_digit() || matches!(b, b'.' | b'-' | b'+' | b'e' | b'E'))).ok_or_else(bad)
         }
-        Some(_) => Err(bad()),
+        Some(Field::Other(v)) => v.as_f64().ok_or_else(bad),
     }
 }
 
@@ -638,5 +689,28 @@ mod tests {
             assert!(rows(fails).is_err(), "{fails:?}");
         }
         assert_eq!(relaxed("[\"a/b\", \"it's\"]"), "[\"a/b\", \"it's\"]");
+    }
+
+    /// The typed reader (D-317) keeps what the `Value` reader did: a key given twice keeps its
+    /// last value (an earlier bad one fails nothing), an escaped key is its text, and each
+    /// failure names the value's kind as before.
+    #[test]
+    fn typed_reads_keep_the_value_readers_rules() {
+        let row = ROW.trim_end_matches('}');
+        let twice = rows(&format!("[{{\"name\": [1], \"t\": \"x\", {}, \"name\": \"Last\"}}]", &row[1..])).expect("read");
+        assert_eq!((twice[0].title.as_str(), twice[0].guid.as_deref()), ("Last", Some("https://td.example/details.php?id=3203")));
+        let escaped = rows(&format!("[{row}, \"n\\u0061me\": \"Escaped\"}}]")).expect("read");
+        assert_eq!(escaped[0].title, "Escaped");
+        let fails = |body: &str| rows(body).expect_err(body);
+        let response = |m: &str| SearchError::Response(m.into());
+        assert_eq!(fails("{\"a\": 1}"), response("not a list of torrents: an object"));
+        assert_eq!(fails("null"), response("not a list of torrents: null"));
+        assert_eq!(fails("[1]"), SearchError::Row("a torrent that is a number".into()));
+        assert_eq!(fails("[[], {}]"), SearchError::Row("a torrent that is a list".into()));
+        assert!(matches!(fails("[1,"), SearchError::Response(m) if m == "not the site's JSON: EOF while parsing a value at line 1 column 3"));
+        for (change, why) in [(r#"{"name": {"x": 1}}"#, "`name` is an object, not a text"), (r#"{"imdb-id": [1]}"#, "`imdb-id` is a list, not a text"), (r#"{"t": 1e30}"#, "`t` is not a whole number in range"), (r#"{"size": 18446744073709551615}"#, "`size` is not a whole number in range"), (r#"{"size": [1]}"#, "`size` is a list"), (r#"{"seeders": 2147483648}"#, "`seeders` is not a whole number in range"), (r#"{"ctime": null}"#, "`ctime` is null"), (r#"{"download-multiplier": {}}"#, "`download-multiplier` is not a number")] {
+            assert_eq!(fails(&with(change)), SearchError::Row(why.into()), "{change}");
+        }
+        assert_eq!(rows(&with(r#"{"seeders": -2147483648, "leechers": -1, "download-multiplier": 2, "size": -9223372036854775808}"#)).expect("read")[0].size, Some(i64::MIN));
     }
 }
