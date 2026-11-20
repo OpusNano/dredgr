@@ -562,7 +562,7 @@ what = "native-force-save: adding or changing a native tracker with `forceSave` 
 prowlarr = "tests it anyway and refuses it (400, the test's error), `forceSave` or not; a disabled one is saved untested (verify/golden/.../native/avistaz.json and ptp.json: `force-fails`)"
 dredgr = "saves it untested (`POST /dredgr/v1/indexers?forceSave=true`), as dredgr's `forceSave` does for apps and proxies; without it, tests and refuses as Prowlarr"
 reason = "The user asked for it by name: a tracker in maintenance can be set up now and serve when it is back, without the disable-then-enable detour Prowlarr needs; a failing search then backs off as any. NT-a2b."
-compared = "xtask compare_native::replay (DIFFERENT_ADDS: Prowlarr 400, dredgr 201 and the site not asked); native::tests::native_trackers_are_listed_made_and_tested"
+compared = "xtask compare_native::replay (DIFFERENT_ADDS: Prowlarr 400, dredgr 201 and the site not asked; a forced add Prowlarr tested and saved, Nebulance `add-none-force`: both 201, the site not asked by dredgr); native::tests::native_trackers_are_listed_made_and_tested"
 
 [[difference]]
 what = "force-save: adding or changing a definition or Generic Torznab or Newznab indexer with `forceSave` when its test would fail (D-282; native trackers: `native-force-save`)"
@@ -647,6 +647,13 @@ prowlarr = "writes the negative count as it is (seeders -3 with peers 1) and the
 dredgr = "writes a count below 0 as 0 and the sum as it is (peers 4000000000); peers is never below 0"
 reason = "No torrent has fewer than no seeders, and a negative sum is an overflow in Prowlarr's addition, not a value; as BTN, HDBits, BeyondHD and FileList. Real counts this large do not occur. D-248."
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seeders-neg`, attr:peers of `peers-sum`, the rest equal); dredgr-native torrentday::tests"
+
+[[difference]]
+what = "nebulance-out-of-range: a Nebulance torrent whose seeders or snatches are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
+prowlarr = "writes the negative count as it is (seeders -3 with peers 1, grabs -1) and the sum cast to a signed 32-bit number (peers -2147483631 for 25 and 2147483640; verify/golden/.../native/nebulance.json: `seed-neg`, `snatch-neg`, `leech-sum`)"
+dredgr = "writes a count below 0 as 0 and the sum as it is (peers 2147483665); peers is never below 0"
+reason = "No torrent has fewer than no seeders or snatches, and a negative sum is an overflow in Prowlarr's addition, not a value; as TorrentDay, AnimeBytes and the others. Real counts this large do not occur. D-331."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seed-neg`, attr:grabs of `snatch-neg`, attr:peers of `leech-sum`, the rest equal); dredgr-native nebulance::tests"
 
 [[difference]]
 what = "animebytes-out-of-range: an AnimeBytes torrent whose seeders are below 0, whose seeders and leechers add up beyond 2,147,483,647, or whose size makes a seed time beyond 2,147,483,647 seconds"
