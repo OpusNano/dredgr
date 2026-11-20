@@ -563,7 +563,7 @@ class Flows(unittest.TestCase):
         boxes["movies"].locator("input").click()  # all -> none
         p.fill("#bulk-tag-new", "Bad tag!")
         p.press("#bulk-tag-new", "Enter")
-        self.assertIn("Letters, digits", p.text_content("#bulk-tag-error"))
+        self.assertIn("A tag takes letters, digits", p.text_content("#bulk-tag-error"))
         p.fill("#bulk-tag-new", "Bulk-New")
         p.press("#bulk-tag-new", "Enter")  # added to the list, ticked; the dialog stays
         self.assertTrue(p.is_visible("dialog[open]"))
@@ -2575,7 +2575,7 @@ class Flows(unittest.TestCase):
         p.click("#px-delete")
         p.wait_for_selector("dialog[open]")
         self.assertIn("Delete Socks4 proxy?", p.text_content("dialog[open] h2"))
-        self.assertEqual(p.text_content("dialog[open] p"), "It carries no indexer now.")
+        self.assertEqual(p.text_content("dialog[open] p"), "It carries no indexer now. This cannot be undone.")
         p.click("dialog[open] button[value=cancel]")
         p.wait_for_selector("dialog[open]", state="detached")
         self.assertEqual(p.evaluate("document.activeElement.id"), "px-delete")
@@ -2591,7 +2591,7 @@ class Flows(unittest.TestCase):
         p.click(".px-table tr[data-id='4'] .row-link")
         p.click("#px-delete")
         self.assertEqual(p.text_content("dialog[open] p"),
-                         "The indexer it carries is no longer helped past bot checks, unless another FlareSolverr shares a tag with it.")
+                         "The indexer it carries is no longer helped past bot checks, unless another FlareSolverr shares a tag with it. This cannot be undone.")
         p.keyboard.press("Escape")
         p.wait_for_selector("dialog[open]", state="detached")
 
