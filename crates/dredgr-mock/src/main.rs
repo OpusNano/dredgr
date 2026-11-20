@@ -83,6 +83,11 @@ enum Style {
     /// their torrents (`sites::json_page_ptp`), its `page` counted from 1;
     /// `torrents.php?action=download&id=<id>` is a torrent's file.
     Ptp,
+    /// The AvistaZ family's JSON API (kind `json` only, row B7): every listing path answers
+    /// `sites::json_page_avistaz`, links absolute at the request's origin (a site at a `host` of
+    /// its own, as the tracker's paths start at its root); `download/<id>.torrent` is a file. The
+    /// login (`api/v1/jackett/auth`) is a route.
+    Avistaz,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -744,7 +749,7 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
 /// Downloads and Torznab feeds are built every time (small, or rare in the bench).
 fn page_key(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str) -> Option<String> {
     // The UNIT3D JSON page holds absolute links, so it depends on the scheme and host too.
-    let origin = if cfg.style == Style::Unit3d && cfg.kind == Kind::Json { origin } else { "" };
+    let origin = if matches!(cfg.style, Style::Unit3d | Style::Avistaz) && cfg.kind == Kind::Json { origin } else { "" };
     let listing = match cfg.kind {
         Kind::Json if cfg.style == Style::Ptp => query_param(query, "action") != Some("download"),
         Kind::Json => !rest.starts_with("download/") && rest != "details.php",
@@ -786,6 +791,7 @@ fn site_page(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str
             let range = sites::page_range(cfg.total, cfg.page_size, page);
             let body = match cfg.style {
                 Style::Classic | Style::Ptp => sites::json_page(name, cfg.total, range),
+                Style::Avistaz => sites::json_page_avistaz(name, &format!("{origin}/"), range),
                 Style::Unit3d => sites::json_page_unit3d(name, &format!("{origin}/site/{name}/"), cfg.total, range),
             };
             (StatusCode::OK, "application/json", Bytes::from(body))
@@ -796,7 +802,7 @@ fn site_page(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str
             }
             let range = sites::page_range(cfg.total, cfg.page_size, page);
             let body = match cfg.style {
-                Style::Classic | Style::Ptp => sites::html_page(name, cfg.total, range),
+                Style::Classic | Style::Ptp | Style::Avistaz => sites::html_page(name, cfg.total, range),
                 Style::Unit3d => sites::html_page_unit3d(name, cfg.total, range),
             };
             (StatusCode::OK, "text/html; charset=utf-8", Bytes::from(body))

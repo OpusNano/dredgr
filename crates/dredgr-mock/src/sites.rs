@@ -561,6 +561,56 @@ pub fn json_page_unit3d(site: &str, base: &str, total: usize, range: std::ops::R
     out
 }
 
+/// An AvistaZ-family API answer (`api/v1/jackett/torrents`, row B7): `data` with one object per
+/// torrent, the fields Prowlarr's `AvistazRelease` reads and the others the site sends (`id`,
+/// `release_title`, `format`), links absolute under `base` with slashes escaped as PHP's
+/// `json_encode` writes them; movies and TV shows of four qualities, every fourth freeleech,
+/// one or two audio languages. Roughly 0.75 kB per torrent.
+pub fn json_page_avistaz(site: &str, base: &str, range: std::ops::Range<usize>) -> String {
+    let mut out = String::with_capacity(range.len() * 800 + 64);
+    out.push_str("{\"data\":[");
+    for (k, i) in range.enumerate() {
+        let r = release(site, i);
+        if k > 0 {
+            out.push(',');
+        }
+        let _ = write!(out, "{{\"id\":{},\"url\":", r.id);
+        json_str(&format!("{base}torrent/{}-{}", r.id, r.title.to_lowercase().replace('.', "-")), &mut out);
+        out.push_str(",\"download\":");
+        json_str(&format!("{base}download/{}.torrent", r.id), &mut out);
+        let (kind, cat) = if r.cat == 2 { ("TV-Show", "2") } else { ("Movie", "1") };
+        let _ = write!(
+            out,
+            ",\"category\":{{\"{cat}\":\"{}\"}},\"movie_tv\":{{\"imdb\":\"tt{:07}\",\"tmdb\":\"{}\",\"tvdb\":{}}},\"created_at_iso\":\"{}+00:00\",\"file_name\":",
+            if cat == "2" { "TV" } else { "Movie" },
+            100_000 + r.id * 7,
+            600 + r.id,
+            // Texts, as Prowlarr's `AvistazIdInfo` reads them (a number fails its search).
+            if cat == "2" { format!("\"{}\"", 121_361 + r.id) } else { "null".into() },
+            fmt_datetime(r.unix).replace(' ', "T"),
+        );
+        json_str(&r.title, &mut out);
+        out.push_str(",\"release_title\":");
+        json_str(&r.title.replace('.', " "), &mut out);
+        let _ = write!(
+            out,
+            ",\"info_hash\":\"{}\",\"leech\":{},\"completed\":{},\"seed\":{},\"file_size\":{},\"file_count\":{},\"download_multiply\":{},\"upload_multiply\":1,\
+             \"video_quality\":\"{}\",\"type\":\"{kind}\",\"format\":\"MKV\",\"audio\":[{{\"id\":1,\"language\":\"English\"}}{}],\"subtitle\":[{{\"id\":1,\"language\":\"English\"}}]}}",
+            r.infohash,
+            r.leechers,
+            r.grabs,
+            r.seeders,
+            r.size,
+            1 + i % 7,
+            if i % 4 == 0 { "0" } else { "1" },
+            ["1080p", "720p", "2160p", "SD"][i % 4],
+            if i % 3 == 0 { ",{\"id\":9,\"language\":\"Korean\"}" } else { "" },
+        );
+    }
+    out.push_str("]}");
+    out
+}
+
 /// The film of torrent `i` on a PassThePopcorn-style site: films hold 3, 2, 1 and 4 torrents in
 /// turn (10 torrents in 4 films), as a search groups a film's encodes together.
 pub fn ptp_film(i: usize) -> usize {
@@ -766,6 +816,27 @@ mod tests {
         assert_eq!(page_range(150, 100, 0), 0..100);
         assert_eq!(page_range(150, 100, 1), 100..150);
         assert_eq!(page_range(150, 100, 2), 150..150);
+    }
+
+    /// The AvistaZ page: `data` of the range's torrents, links under the base, the fields of each
+    /// kind Prowlarr's reader takes (texts, whole numbers, an object of texts, language lists).
+    #[test]
+    fn avistaz_page_holds_the_fields_prowlarr_reads() {
+        let v: serde_json::Value = serde_json::from_str(&json_page_avistaz("s", "http://h:1/", 0..50)).unwrap();
+        let rows = v["data"].as_array().unwrap();
+        assert_eq!(rows.len(), 50);
+        for (i, r) in rows.iter().enumerate() {
+            assert_eq!(r["download"], format!("http://h:1/download/{}.torrent", i + 1));
+            assert!(r["url"].as_str().unwrap().starts_with("http://h:1/torrent/"));
+            assert!(r["file_size"].as_i64().unwrap() > 0 && r["seed"].is_i64() && r["leech"].is_i64() && r["completed"].is_i64());
+            assert!(["Movie", "TV-Show"].contains(&r["type"].as_str().unwrap()));
+            assert!(r["category"].as_object().unwrap().values().all(serde_json::Value::is_string));
+            assert!(r["created_at_iso"].as_str().unwrap().ends_with("+00:00"));
+            assert_eq!(r["audio"][0]["language"], "English");
+            assert!(["imdb", "tmdb", "tvdb"].iter().all(|k| r["movie_tv"][k].is_string() || r["movie_tv"][k].is_null()));
+        }
+        assert_eq!(rows.iter().filter(|r| r["download_multiply"] == 0).count(), 13);
+        assert!(json_page_avistaz("s", "http://h:1/", 0..50).contains("http:\\/\\/h:1\\/"), "slashes escaped");
     }
 
     #[test]
