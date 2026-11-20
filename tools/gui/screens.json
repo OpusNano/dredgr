@@ -3,7 +3,7 @@
   "The screens tools/gui/shots.py checks (docs/GUI.md, G0e, U-6). Each step that builds or changes a screen adds or updates it here.",
   "url_base: dredgr's URL base for the run (empty: none). storage: localStorage entries for every screen (a screen's own merge over them).",
   "A screen: name (a-z, 0-9, -), path (after the GUI root, e.g. \"#/indexers\"), scenario (empty, imported, stress, failing: tools/gui/fixture.py; down: dredgr stopped),",
-  "ready (CSS selector that matches once the screen's data is on screen), steps (setup after ready: {click|hover|wait: sel}, {fill: [sel, text]}, {press: key}, {sleep: ms}, {upload: [file input sel, path from the repo root]}), fresh (true: the scenario brought up again for each viewport and theme, for a screen whose steps change the data; the next screen gets it fresh too),",
+  "ready (CSS selector that matches once the screen's data is on screen), steps (setup after ready: {click|hover|wait: sel}, {wait: [sel, ms]} (a site's answer awaited longer than 5 s), {fill: [sel, text]}, {press: key}, {sleep: ms}, {upload: [file input sel, path from the repo root]}), fresh (true: the scenario brought up again for each viewport and theme, for a screen whose steps change the data; the next screen gets it fresh too),",
   "interact (steps measured under 4x CPU for INP), allow_console (regexes of console lines the flow provokes, e.g. Chromium's 'Failed to load resource' for a 401),",
   "allow_status (statuses), allow_failed (URL regexes), viewports ([desktop, mobile]), themes ([light, dark]),",
   "budget: ready_ms, ready_ms_throttled, render_after (an API path) with render_ms, inp_ms (default 100)."
@@ -136,6 +136,152 @@
     {
      "wait": "#health-panel:popover-open"
     }
+   ]
+  },
+  {
+   "name": "indexers-captcha",
+   "path": "#/indexers/9",
+   "scenario": "failing",
+   "ready": "#content[data-state=ready] #ix-detail-title",
+   "steps": [
+    {
+     "wait": "#ix-captcha"
+    }
+   ]
+  },
+  {
+   "name": "captcha-dialog",
+   "path": "#/indexers/9",
+   "scenario": "failing",
+   "ready": "#content[data-state=ready] #ix-detail-title",
+   "steps": [
+    {
+     "wait": "#ix-captcha"
+    },
+    {
+     "click": "#ix-captcha"
+    },
+    {
+     "wait": "#captcha-dialog[open] .captcha-img"
+    }
+   ],
+   "interact": [
+    {
+     "click": "#captcha-new"
+    },
+    {
+     "wait": "#captcha-dialog .captcha-img"
+    }
+   ]
+  },
+  {
+   "name": "add-captcha-refused",
+   "path": "#/add/definition/dredgrbenchcaptcha",
+   "scenario": "failing",
+   "ready": "#content[data-state=ready] #add-save",
+   "steps": [
+    {
+     "fill": [
+      "#add-set-0",
+      "gui"
+     ]
+    },
+    {
+     "fill": [
+      "#add-set-1",
+      "fixture"
+     ]
+    },
+    {
+     "click": "#add-save"
+    },
+    {
+     "wait": [
+      "#add-anyway",
+      20000
+     ]
+    }
+   ],
+   "allow_console": [
+    "Failed to load resource: the server responded with a status of 400"
+   ],
+   "allow_status": [
+    400
+   ]
+  },
+  {
+   "name": "captcha-refused",
+   "path": "#/indexers/9",
+   "scenario": "failing",
+   "ready": "#content[data-state=ready] #ix-detail-title",
+   "fresh": true,
+   "steps": [
+    {
+     "wait": "#ix-captcha"
+    },
+    {
+     "click": "#ix-captcha"
+    },
+    {
+     "wait": "#captcha-dialog[open] .captcha-img"
+    },
+    {
+     "fill": [
+      "#captcha-answer",
+      "WRONG"
+     ]
+    },
+    {
+     "press": "Enter"
+    },
+    {
+     "wait": "#captcha-note.tone-danger"
+    }
+   ]
+  },
+  {
+   "name": "add-captcha-dialog",
+   "path": "#/add/definition/dredgrbenchcaptcha",
+   "scenario": "failing",
+   "ready": "#content[data-state=ready] #add-save",
+   "fresh": true,
+   "steps": [
+    {
+     "fill": [
+      "#add-set-0",
+      "gui"
+     ]
+    },
+    {
+     "fill": [
+      "#add-set-1",
+      "fixture"
+     ]
+    },
+    {
+     "click": "#add-save"
+    },
+    {
+     "wait": [
+      "#add-anyway",
+      20000
+     ]
+    },
+    {
+     "click": "#add-anyway"
+    },
+    {
+     "wait": [
+      "#captcha-dialog[open] .captcha-img",
+      20000
+     ]
+    }
+   ],
+   "allow_console": [
+    "Failed to load resource: the server responded with a status of 400"
+   ],
+   "allow_status": [
+    400
    ]
   },
   {

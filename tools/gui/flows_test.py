@@ -40,6 +40,7 @@ G0f, U-7), in the `gui` namespace's Chromium against the `imported` scenario thr
   that is down is refused with dredgr's reason and "Save without testing" saves it with forceSave;
   a preset that needs a key refuses Save without one, nothing sent; "Choose another" goes back to
   the picker as it was; the palette offers "Add indexer…" from another screen.
+- The captcha (G4e, U-21): see test_captcha.
 - Add from a definition (G4b, U-18): the picker leads to a definition's form; its text shows
   without markup, its links offered with "Another address…" (a bad one said, nothing sent); only
   the settings changed from the definition's defaults are sent, a refused test then forceSave
@@ -1233,6 +1234,135 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(READY + " #ix-filter")
         self.assertEqual(p.locator("dialog[open]").count(), 0)
         self.assertEqual(len(sent), n)
+        self.assertEqual(self.errors, [])
+
+    def test_captcha(self):
+        """G4e (U-21), on `failing`: a definition failing for a captcha shows "Answer the captcha" in
+        its status (asked of dredgr only for it); the dialog shows the site's image, refuses an empty
+        answer unsent, says the site's refusal, gets a new image only when asked, logs in with the
+        right answer (the test's outcome in the detail, the focus back on Test); a replaced image
+        (409) shows the one waiting now; an Add refused for a captcha saves untested and shows the
+        image at once, and the detail keeps the captcha waiting after Cancel; a test that meets a
+        captcha offers it too."""
+        fixture("up", "failing")
+        self.addCleanup(fixture, "up", "imported")
+        p = self.page()
+        asked = []
+        p.on("request", lambda r: asked.append((r.method, r.url.split("/dredgr/v1/")[1].split("?")[0]))
+             if "/dredgr/v1/" in r.url and "captcha" in r.url else None)
+        answers = lambda: [a for a in asked if a[1].endswith("/answer")]  # noqa: E731
+        fetched = lambda: [a for a in asked if a == ("POST", "indexers/9/captcha")]  # noqa: E731
+
+        # A failing site that is no definition is not asked; the captcha site is, and offers it.
+        p.goto(self.base + "#/indexers/4")  # Server error site
+        p.wait_for_selector(READY + " #ix-detail-title")
+        p.click("tr[data-id='9'] .row-link")
+        p.wait_for_selector("#ix-captcha")
+        self.assertEqual(asked, [("GET", "indexers/9/captcha")])
+        self.assertIn("Captcha waiting", p.text_content(".detail-status"))
+        self.assertIn("Until", p.text_content(".detail-status"))  # its back-off still said
+        self.palette(p)
+        self.assertIn("Answer the captcha of", p.text_content(".palette [role=listbox]"))
+        p.keyboard.press("Escape")
+
+        # The dialog: the image, the focus in the field; empty refused unsent.
+        p.click("#ix-captcha")
+        p.wait_for_selector("#captcha-dialog[open] .captcha-img")
+        self.assertTrue(p.get_attribute(".captcha-img", "src").startswith("data:image/png;base64,iVBOR"))
+        self.assertTrue(p.evaluate("document.querySelector('.captcha-img').naturalWidth") > 100)
+        self.assertEqual(p.evaluate("document.activeElement.id"), "captcha-answer")
+        p.keyboard.press("Enter")
+        self.assertIn("Type the characters", p.text_content("#captcha-answer-error"))
+        self.assertEqual(answers(), [])
+
+        # A wrong answer: the site's reason; no new image until asked for.
+        p.fill("#captcha-answer", "WRONG")
+        p.keyboard.press("Enter")
+        p.wait_for_selector("#captcha-note.tone-danger")
+        self.assertIn("The code you typed is wrong.", p.text_content("#captcha-note"))
+        self.assertNotIn("..", p.text_content("#captcha-note"))
+        self.assertEqual(p.text_content("#captcha-go"), "New image")
+        self.assertTrue(p.is_disabled("#captcha-answer"))
+        self.assertEqual(fetched(), [])
+        self.assertEqual(p.evaluate("document.activeElement.id"), "captcha-go")
+        self.assertFalse(p.is_visible("#captcha-new"))  # the main button says it
+        # Closed now, the detail still offers it: a new image is asked for then.
+        p.keyboard.press("Escape")
+        p.wait_for_selector("#ix-captcha:focus")
+        self.assertIn("Captcha waiting", p.text_content(".detail-status"))
+        self.assertEqual(fetched(), [])
+        p.click("#ix-captcha")
+        p.wait_for_selector("#captcha-dialog[open] .captcha-img")
+        self.assertEqual(len(fetched()), 1)
+        self.assertEqual(p.evaluate("document.activeElement.id"), "captcha-answer")
+
+        # Replaced meanwhile (409, routed once): the one waiting now, to answer.
+        p.route("**/indexers/9/captcha/answer", lambda r: r.fulfill(status=409, content_type="application/problem+json",
+                body=json.dumps({"type": "about:blank", "title": "Conflict", "status": 409, "detail": "No captcha waits."})), times=1)
+        p.fill("#captcha-answer", "STALE")
+        p.click("#captcha-go")
+        p.wait_for_selector("#captcha-note:has-text('replaced')")
+        self.assertEqual(p.input_value("#captcha-answer"), "")
+        self.assertEqual(p.text_content("#captcha-go"), "Log in")
+
+        # Refused with a new image (routed once: the mock shows none): taken at once, the field cleared.
+        src = p.get_attribute(".captcha-img", "src")
+        p.route("**/indexers/9/captcha/answer", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(
+            {"ok": False, "releases": 0, "reason": "login failed: wrong code", "disabledUntil": None,
+             "captcha": {"id": "next", "contentType": "image/gif", "imageData": "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAICRAEAOw=="}})), times=1)
+        p.fill("#captcha-answer", "NOPE")
+        p.click("#captcha-go")
+        p.wait_for_selector("#captcha-note:has-text('new image')")
+        self.assertTrue(p.get_attribute(".captcha-img", "src").startswith("data:image/gif;base64,"))
+        self.assertEqual(p.input_value("#captcha-answer"), "")
+        self.assertEqual(p.evaluate("document.activeElement.id"), "captcha-answer")
+        p.route("**/indexers/9/captcha/answer", lambda r: r.fulfill(status=409, content_type="application/problem+json",
+                body=json.dumps({"type": "about:blank", "title": "Conflict", "status": 409, "detail": "No captcha waits."})), times=1)
+        p.fill("#captcha-answer", "STALE")
+        p.click("#captcha-go")
+        p.wait_for_selector("#captcha-note:has-text('replaced')")
+        self.assertEqual(p.get_attribute(".captcha-img", "src"), src)  # the one dredgr holds
+
+        # The right answer: logged in, the outcome in the detail, the focus back on Test.
+        p.fill("#captcha-answer", "ACC7Q")
+        p.click("#captcha-go")
+        p.wait_for_selector("#captcha-dialog", state="detached", timeout=20_000)
+        p.wait_for_selector(".toast.tone-ok")
+        self.assertRegex(p.text_content(".toast"), r"Logged in to Captcha site: \d+ releases\.")
+        p.wait_for_selector(".detail-status.tone-ok")
+        self.assertIn("Passed", p.text_content(".test-result"))
+        self.assertEqual(p.locator("#ix-captcha").count(), 0)
+        p.wait_for_selector("#ix-test:focus")
+        self.assertIsNone(dredgr("GET", "indexers/9")[1]["status"]["failingSince"])
+
+        # Added: refused for its captcha, saved untested, the image at once; Cancel keeps it waiting.
+        p.goto(self.base + "#/add/definition/dredgrbenchcaptcha")
+        p.reload()  # Indexers' module loads after the save: it still learns of the image
+        p.wait_for_selector(READY + " #add-save")
+        p.fill("#add-set-0", "gui")
+        p.fill("#add-set-1", "fixture")
+        p.click("#add-save")
+        p.wait_for_selector("#add-anyway")
+        self.assertIn("captcha", p.text_content("#add-problem .problem-head"))
+        self.assertNotIn("forceSave", p.text_content("#add-problem"))  # dredgr's API words not shown
+        self.assertEqual(p.text_content("#add-anyway"), "Save, then answer the captcha")
+        p.click("#add-anyway")
+        p.wait_for_selector("#captcha-dialog[open] .captcha-img")
+        self.assertIn("Added without a test.", p.text_content("#captcha-note"))
+        self.assertEqual(p.locator(".toast").count(), 0)  # said in the dialog, not under it
+        new = int(p.evaluate("location.hash").rsplit("/", 1)[1])
+        _, ix = dredgr("GET", f"indexers/{new}")
+        self.assertTrue(ix["enable"])
+        self.assertIn(("POST", f"indexers/{new}/captcha"), asked)
+        p.click("#captcha-cancel")
+        p.wait_for_selector("#ix-captcha:focus")  # the close event comes after the click
+        self.assertIn("Captcha waiting", p.text_content(".detail-status"))  # not OK: never logged in
+
+        # A test that meets the captcha says so and keeps offering it.
+        p.click("#ix-test")
+        p.wait_for_selector(".test-result .status.warn")
+        self.assertIn("Captcha waiting", p.text_content(".test-result"))
+        self.assertEqual(p.locator("#ix-captcha").count(), 1)
         self.assertEqual(self.errors, [])
 
 if __name__ == "__main__":

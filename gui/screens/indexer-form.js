@@ -200,7 +200,7 @@ function secretField(id, what, label, hint, {set = false, removable = false, hid
   const s = hidden ? secretInput(id, what, attrs) : {control: input(id, {dir: "auto", ...attrs}), row: null};
   const c = s.control;
   let gone = false;
-  const words = () => [hint, gone ? "Removed when you save; type a value to set a new one instead."
+  const words = () => [hint && !/[.!?:]$/.test(hint) ? `${hint}.` : hint, gone ? "Removed when you save; type a value to set a new one instead."
     : "Set, and never shown: leave it empty to keep it, or type a new one."].filter(Boolean).join(" ");
   const row = s.row || (set && removable ? h("div", {class: "input-row"}, c) : null);
   // Beside the label, whether it is set (an empty field alone would look unset).
@@ -523,16 +523,16 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
   }
 
   // Done: the indexer's detail, with a note (left meanwhile: the note leads there).
-  const finish = (saved, words) => {
+  const finish = (saved, words, quiet = false) => {
     done = true;
     if (signal.aborted) {
       toast(words, {action: {label: "Show it", run: () => { location.hash = `#/indexers/${saved.id}`; }}});
       return;
     }
-    toast(words);
+    if (!quiet) toast(words);
     location.hash = `#/indexers/${saved.id}`;
   };
-  const save = async force => {
+  const save = async (force, captcha = false) => {
     if (saving || file) return;
     let bad = null;
     for (const [fld, check] of checks) {
@@ -541,6 +541,7 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
       if (why && !bad) bad = fld;
     }
     fill(problem);
+    problem.classList.remove("warn");
     if (bad) {
       const closed = bad.control.closest("details:not([open])");
       if (closed) closed.open = true;
@@ -560,7 +561,12 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
       if (ix && !force && same(body, inputOf(ix))) return finish(ix, `Nothing changed in ${ix.name}.`);
       const saved = await api(ix ? `indexers/${ix.id}` : "indexers", {method: ix ? "PUT" : "POST", body, query: force ? {forceSave: "true"} : null});
       const verb = ix ? "Saved" : "Added";
-      finish(saved, on && force ? `${verb} ${saved.name} without testing it.` : `${verb} ${saved.name}.`);
+      // Refused for a captcha: saved untested, now the site's image (captcha.js) over the detail, the
+      // dialog saying what was saved (a note would wait under it).
+      const now = captcha && !signal.aborted;
+      finish(saved, on && force ? `${verb} ${saved.name} without testing it.` : `${verb} ${saved.name}.`, now);
+      if (now) import("../captcha.js").then(m => m.answerCaptcha({id: saved.id, name: saved.name, fetch: true, saved: verb,
+        back: () => document.getElementById("ix-captcha") || document.getElementById("ix-test")}));
     } catch (e) {
       if (e.name === "AbortError" || e.kind === "unauthorized") return;
       if (signal.aborted) { // left meanwhile: a note says it
@@ -579,15 +585,24 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
         name.control.focus();
       } else {
         const tested = on && !force && e.status === 400;
-        const anyway = tested ? h("button", {type: "button", class: "btn"}, "Save without testing") : null;
-        anyway?.addEventListener("click", () => save(true));
-        fill(problem, icon("error"), h("div", null,
+        // Which 400 met a captcha only its text tells (GUI.md, API asks): then saved untested and
+        // the captcha answered at once. Any other: "Save without testing".
+        const captcha = tested && body.kind === "definition" && /captcha/i.test(e.problem?.detail || "")
+          && has("POST /indexers/{id}/captcha") && has("POST /indexers/{id}/captcha/answer");
+        const anyway = tested ? h("button", {type: "button", class: captcha ? "btn primary" : "btn", id: "add-anyway"}, captcha ? "Save, then answer the captcha" : "Save without testing") : null;
+        anyway?.addEventListener("click", () => save(true, captcha));
+        // A captcha is no fault: the way on, in the warning's colours.
+        problem.classList.toggle("warn", captcha);
+        fill(problem, icon(captcha ? "warning" : "error"), h("div", null,
           h("p", {class: "problem-head"}, e.kind === "unreachable" ? "dredgr is not answering"
             : e.status === 404 && ix ? "Not saved: the indexer is gone"
+            : captcha ? "Not saved: the site's login shows a captcha"
             : tested ? "Not saved: the site's test or a value failed" : "Not saved"),
-          h("p", {class: "problem-detail", dir: "auto"}, e.kind === "unreachable" ? "Nothing was saved. Try again once it is back."
+          // dredgr's words for a captcha tell an API client what to call: the button says it here.
+          captcha ? null : h("p", {class: "problem-detail", dir: "auto"}, e.kind === "unreachable" ? "Nothing was saved. Try again once it is back."
             : e.status === 404 && ix ? "It was deleted after this page read it." : e.problem?.detail || e.message),
-          anyway ? h("p", {class: "muted"}, "Saved without a test it goes to the apps as it is; its searches then show whether the site works.") : null,
+          anyway ? h("p", {class: "muted"}, captcha ? "dredgr saves it untested, then shows the site's image: what you type logs it in and tests it."
+            : "Saved without a test it goes to the apps as it is; its searches then show whether the site works.") : null,
           anyway ? h("p", {class: "problem-ways"}, anyway) : null));
         (anyway || submit).focus();
       }

@@ -311,7 +311,43 @@ def fill_failing(api, mock):
     return out
 
 
-CAPTCHA_GIF = "GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff\x21\xf9\x04\x01\x00\x00\x00\x00\x2c\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02\x44\x01\x00\x3b"
+# The captcha's image: "ACC7Q" in a 5x7 dot font, 4x, on a light ground with a few grey specks and
+# lines, as a site's would look (152x50 PNG, greyscale; xtask's 1x1 GIF shows nothing to read).
+GLYPHS = {"A": [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+          "C": [".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."],
+          "7": ["#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#..."],
+          "Q": [".###.", "#...#", "#...#", "#...#", "#.#.#", "#..#.", ".##.#"]}
+
+
+def captcha_png(text="ACC7Q", scale=4, w=152, h=50):
+    import random
+    import struct
+    import zlib
+    rnd = random.Random(7)
+    px = [[235] * w for _ in range(h)]
+    for _ in range(260):  # specks
+        px[rnd.randrange(h)][rnd.randrange(w)] = rnd.choice((150, 180, 205))
+    for _ in range(3):  # lines across
+        y0, y1 = rnd.randrange(h), rnd.randrange(h)
+        for x in range(w):
+            px[min(h - 1, max(0, y0 + (y1 - y0) * x // w))][x] = 165
+    x0 = 14
+    for i, ch in enumerate(text):
+        dy = 8 + (i % 3) * 2
+        for gy, line in enumerate(GLYPHS[ch]):
+            for gx, dot in enumerate(line):
+                if dot == "#":
+                    for yy in range(scale):
+                        for xx in range(scale):
+                            px[dy + gy * scale + yy][x0 + gx * scale + xx] = 40
+        x0 += 5 * scale + 6
+    raw = b"".join(b"\0" + bytes(row) for row in px)
+    chunk = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 0, 0, 0, 0))
+           + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+    return png.decode("latin-1")
+
+
 LOGGED_IN = "<html><body><a href=\"logout.php\">Log out</a></body></html>"
 
 
@@ -331,7 +367,7 @@ def captcha_site():
             {"method": "GET", "path": "welcome.php", "needs_session": True, "body": LOGGED_IN},
             {"method": "GET", "path": "index.php", "needs_session": True, "body": LOGGED_IN},
             {"method": "GET", "path": "login.php", "body": login_page},
-            {"method": "GET", "path": "captcha.php", "content_type": "image/gif", "body": CAPTCHA_GIF, "body_latin1": True},
+            {"method": "GET", "path": "captcha.php", "content_type": "image/png", "body": captcha_png(), "body_latin1": True},
             {"method": "POST", "path": "takelogin.php", "body_has": "code=ACC7Q", "login": True, "status": 302,
              "headers": [["Location", "welcome.php"]]},
             {"method": "POST", "path": "takelogin.php", "body": refused},

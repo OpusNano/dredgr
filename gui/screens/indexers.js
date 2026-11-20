@@ -22,6 +22,7 @@
 // at the window's bottom is here; what its actions do (dialogs, the runs, their reports) is in
 // indexers-bulk.js, loaded with the first tick. The detail also names how far the indexer's
 // definition is verified (GET /definitions, read when a detail first needs it: about 0.9 MB).
+// A captcha waiting (G4e, U-21): "Answer the captcha" in the status, the dialog in captcha.js.
 
 import {api} from "../api.js";
 import {h, icon, fill, when, clock, count, plural, pending, path} from "../dom.js";
@@ -39,6 +40,7 @@ const STATUS = {
   ok: {label: "OK", icon: "ok", cls: "ok"},
   disabled: {label: "Disabled", icon: "off", cls: "off"},
 };
+const CAPTCHA = {cls: "warn", icon: "warning", label: "Captcha waiting"};
 const RANK = {backoff: 0, failing: 1, ok: 2, disabled: 3};
 // "Failing" holds back-off too: every enabled indexer whose site has not answered since it failed.
 const FILTERS = {all: "All", failing: "Failing", ok: "OK", disabled: "Disabled"};
@@ -58,6 +60,8 @@ const EVERY = 30_000; // the list read again while the tab shows (no event strea
 const busy = new Map(); // id -> "enable" | "disable" | "priority" | "delete"
 const testing = new Set();
 const tests = new Map(); // id -> the last test this page ran, with `at`
+const captchas = new Map(); // id -> the captcha waiting (null: none)
+const asked = new Map(); // id -> the failure its captcha was asked for
 const BUSY = {enable: "Enabling…", delete: "Deleting…", test: "Testing…"};
 const collate = new Intl.Collator("en", {sensitivity: "base", numeric: true}).compare;
 
@@ -178,6 +182,7 @@ export async function render({el, params, query, signal}) {
   picked.clear(); // ticks belong to the visit: none waits for the next one
   anchor = null;
   mount();
+  document.addEventListener("dredgr:captcha", learnt, {signal});
   const [indexers, tags, profiles] = await pending(el, load(signal), () => skeleton());
   data = prepare(indexers, tags, profiles, data);
   build(el, signal);
@@ -794,7 +799,7 @@ function panel(id) {
   }
   const feedLabel = h("label", {for: "ix-feed", class: "label"});
   const body = h("div", {class: "detail-body"},
-    h("div", {class: "detail-actions"}, toggle, result, h("div", {class: "detail-buttons"}, edit, test)),
+    h("div", {class: "detail-actions"}, toggle, h("div", {class: "detail-buttons"}, edit, test)),
     fileNote, status,
     h("div", {class: "prio-field"},
       h("label", {for: "ix-priority", class: "label"}, "Priority"),
@@ -826,13 +831,14 @@ function refreshPanel(r) {
   if (doing === "priority") fill(p.saved, h("span", {class: "spinner", "aria-hidden": "true"}), h("span", {class: "visually-hidden"}, "Saving"));
   if (document.activeElement !== p.prio && !p.prio.hasAttribute("aria-invalid")) p.prio.value = String(ix.priority);
   fill(p.result, testLine(ix.id));
-  fill(p.status, statusBox(r));
+  fill(p.status, statusBox(r, p.result));
+  askCaptcha(ix);
   fill(p.feedLabel, `${ix.kind === "newznab" ? "Newznab" : "Torznab"} feed for the apps`);
   fill(p.facts, facts(r));
 }
 
-// What the last test this page ran found, on one line beside the button (it moves nothing); why it
-// failed is the status's reason below, which the test also set.
+// What the last test this page ran found, at the end of the status's first line (moving nothing);
+// why it failed is the status's reason, which the test also set.
 function testLine(id) {
   const t = tests.get(id);
   if (!t) return null;
@@ -851,15 +857,19 @@ const fact = (label, value) => value === null ? null : h("div", {class: "fact"},
 // The status in a box of fixed height, so a test, an enable or a poll that changes it moves nothing
 // below (CLS 0): its word and how long; why (the cause first: what the user acts on; two lines, the
 // whole text as tooltip and for screen readers); since and until when, on one line.
-function statusBox(r) {
+function statusBox(r, result) {
   const ix = r.ix;
   const st = ix.status;
-  const s = STATUS[r.status];
+  // A captcha waiting is what the user acts on: its word over dredgr's status (OK until a login fails).
+  const s = captchas.get(ix.id) ? CAPTCHA : STATUS[r.status];
   const failingNow = r.status === "backoff" || r.status === "failing";
   const reason = st.lastFailureReason || "No reason given.";
-  const head = r.status === "backoff" ? `${span(Date.parse(st.disabledUntil) - Date.now())} left`
+  const head = s === CAPTCHA ? "" : r.status === "backoff" ? `${span(Date.parse(st.disabledUntil) - Date.now())} left`
     : r.status === "failing" ? `for ${span(Date.now() - Date.parse(st.failingSince))}` : "";
-  const why = failingNow ? h("p", {class: "reason", dir: "auto", title: reason}, reason)
+  const why = captchas.get(ix.id) ? h("div", {class: "reason captcha-prompt"},
+      h("button", {type: "button", class: "btn primary", id: "ix-captcha", onclick: () => answer(ix.id)}, "Answer the captcha"),
+      h("span", {class: "muted"}, "Needed before dredgr can log in."))
+    : failingNow ? h("p", {class: "reason", dir: "auto", title: reason}, reason)
     : !ix.enable ? h("p", {class: "reason quiet"}, "The apps keep it but do not search it.")
     : st.lastFailure ? h("p", {class: "reason quiet", title: reason}, "Last failed ", when(st.lastFailure), ": ", h("bdi", null, reason))
     : h("p", {class: "reason quiet"}, "No failure since dredgr started.");
@@ -869,7 +879,9 @@ function statusBox(r) {
   const when_ = h("p", {class: "status-times muted"}, times);
   when_.title = when_.textContent; // cut short beside a list
   return h("section", {class: `detail-status tone-${s.cls}`, "aria-label": "Status"},
-    h("p", {class: `status ${s.cls}`}, icon(s.icon), h("strong", null, s.label), head ? h("span", {class: "muted status-more"}, ` · ${head}`) : null),
+    h("div", {class: "status-head"},
+      h("p", {class: `status ${s.cls}`}, icon(s.icon), h("strong", null, s.label), head ? h("span", {class: "muted status-more"}, ` · ${head}`) : null),
+      result),
     why, when_);
 }
 
@@ -924,6 +936,31 @@ function facts(r) {
     fact("Managed in", ix.source === "file" ? "The config file: change it there" : "dredgr (the API or this page)"),
   ];
 }
+
+// ---- the captcha (G4e) ------------------------------------------------------------------------
+
+// A definition failing for a captcha (only dredgr's reason says so: GUI.md, API asks), asked once
+// per failure (another indexer's GET is a 400).
+const captcha = () => import("../captcha.js");
+function askCaptcha(ix) {
+  const st = ix.status;
+  if (ix.kind !== "definition" || !st.failingSince || asked.get(ix.id) === st.failingSince || !/captcha/i.test(st.lastFailureReason)) return;
+  asked.set(ix.id, st.failingSince);
+  requestAnimationFrame(() => setTimeout(() => captcha().then(m => m.ask(ix.id)))); // after the data's paint
+}
+
+// What captcha.js learnt ("dredgr:captcha"): a captcha waiting is offered only when it can be answered.
+function learnt({detail: {id, waiting, test}}) {
+  if (waiting !== undefined) captchas.set(id, has("POST /indexers/{id}/captcha/answer") && waiting);
+  if (test) {
+    tests.set(id, {...test, at: new Date().toISOString()});
+    api(`indexers/${id}`).then(put, () => {}); // its status after the test
+  }
+  redraw();
+}
+
+const answer = id => captcha().then(m => m.answerCaptcha({id, name: nameOf(id), captcha: captchas.get(id)?.id ? captchas.get(id) : null, fetch: !captchas.get(id)?.id,
+  back: () => ui?.panel?.id === id ? document.getElementById("ix-captcha") || ui.panel.test : null}));
 
 // ---- the actions ------------------------------------------------------------------------------
 
@@ -1083,6 +1120,7 @@ export async function testOne(id, {reread = true, quiet = false} = {}) {
   try {
     found = await api(`indexers/${id}/test`, {method: "POST"});
     tests.set(id, {...found, at: new Date().toISOString()});
+    if (found.captcha || found.ok) learnt({detail: {id, waiting: found.captcha}});
   } catch (e) {
     failure = e;
   }
@@ -1111,7 +1149,8 @@ async function runTest(id) {
   }
   if (ui?.panel?.id === id) return; // its detail shows the result
   if (found.ok) toast(`${name} works: ${plural(found.releases, "release")}.`);
-  else if (found.captcha) toast(`${name}: the site's login asks for a captcha`, {tone: "warn", detail: "dredgr cannot log in until it is answered."});
+  else if (found.captcha) toast(`${name}: the site's login asks for a captcha`, {tone: "warn", detail: "dredgr cannot log in until it is answered.",
+    action: captchas.get(id) ? {label: "Answer it", run: () => answer(id)} : null});
   else toast(`${name} failed its test`, {tone: "danger", detail: found.reason || "No reason given."});
 }
 
@@ -1200,6 +1239,7 @@ export function commands() {
     const p = ui.panel;
     const free = ix.source !== "file" && !busy.has(ix.id);
     const on = (label, more) => ({label, target: ix.name, keywords: "indexer", ...more});
+    if (captchas.get(ix.id)) out.push(on("Answer the captcha of", {after: "…", icon: "warning", keywords: "login image", run: () => answer(ix.id)}));
     if (has("POST /indexers/{id}/test") && !testing.has(ix.id)) out.push(on("Test", {icon: "test", run: () => runTest(ix.id)}));
     if (has("PUT /indexers/{id}")) {
       out.push(on(ix.source === "file" ? "Show the settings of" : "Edit", {icon: "edit", keywords: "change settings",

@@ -332,8 +332,8 @@ def run_steps(page, steps):
             page.keyboard.press(v)
         elif k == "hover":
             page.hover(v)
-        elif k == "wait":
-            page.wait_for_selector(v)
+        elif k == "wait":  # a selector, or [selector, ms] for what waits on a site (5 s otherwise)
+            page.wait_for_selector(v[0], timeout=v[1]) if isinstance(v, list) else page.wait_for_selector(v)
         elif k == "sleep":
             page.wait_for_timeout(v)
         elif k == "upload":  # [file input selector, a file's path from the repo root]

@@ -229,6 +229,7 @@ main { min-width: 0; padding: var(--s4) var(--s6) var(--s6); }
 .dialog form { display: grid; gap: var(--s3); }
 .dialog-actions { display: flex; justify-content: flex-end; gap: var(--s2); margin-top: var(--s2); }
 
+
 .noscript { padding: var(--s4); }
 
 /* ---- the command palette (G2d): one field and its results, high on the page ---- */
@@ -387,6 +388,9 @@ col.c-failure { width: 25%; }
   height: calc(2em * var(--leading));
 }
 .detail-status .reason.quiet { font-weight: normal; color: var(--fg-muted); }
+.detail-status .captcha-prompt { display: flex; align-items: center; gap: var(--s3); font-weight: normal; }
+.captcha-prompt .btn { flex: none; }
+.captcha-prompt .muted { min-width: 0; overflow: hidden; max-height: 100%; }
 .status-times { height: calc(1em * var(--leading)); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .detail-status.tone-danger { background: var(--danger-bg); }
 .detail-status.tone-warn { background: var(--warn-bg); }
@@ -461,6 +465,8 @@ col.c-actions { width: 2.75rem; }
 .switch[aria-disabled="true"] .switch-track { opacity: 0.6; }
 .switch[aria-busy] { cursor: progress; }
 .btn[aria-disabled="true"] { cursor: progress; opacity: 0.7; }
+.status-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-width: 0; }
+.status-head > .status { flex: none; max-width: 60%; }
 .test-result { flex: 1 1 auto; min-width: 0; display: flex; justify-content: flex-end; }
 .test-result .status { min-width: 0; }
 .test-result .status > span:not(.visually-hidden) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -582,6 +588,8 @@ body:has(.bulk:not([hidden])) .toasts { bottom: calc(var(--s4) + 4rem); }
   border: 1px solid var(--danger); border-radius: var(--radius); background: var(--danger-bg);
 }
 .import-problem > .icon { flex: none; margin-top: 0.15em; color: var(--danger); }
+.import-problem.warn { border-color: var(--warn); background: var(--warn-bg); }
+.import-problem.warn > .icon { color: var(--warn); }
 .import-problem > div { display: grid; gap: var(--s1); min-width: 0; }
 .problem-head { font-weight: var(--weight-strong); }
 .problem-detail { color: var(--fg-muted); overflow-wrap: anywhere; }

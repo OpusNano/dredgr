@@ -72,6 +72,8 @@
   --on-accent: #ffffff;
   --accent-bg: #e8f1fd;
   --focus: #0b5fc7;
+  /* Under a site's image (a captcha): drawn for a white page, transparent parts included. */
+  --image-ground: #ffffff;
   /* Status: always with an icon and a word as well. */
   --ok: #1a7535;
   --ok-bg: #eaf7ee;
