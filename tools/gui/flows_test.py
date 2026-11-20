@@ -45,6 +45,9 @@ G0f, U-7), in the `gui` namespace's Chromium against the `imported` scenario thr
   test_health. Search (G7a, U-29): test_search; its options, narrowing, More and a release's detail
   (G7b, G7c, written and run in G7d, U-33): test_search_options, _narrow, _more, _release. History
   and Stats (G8a, G8b; written and run in P1): test_history, test_stats. Logs (U-40): test_logs.
+  Proxies and Tags (U-38; written and run in P2): test_proxies, test_proxy_form, test_tags.
+  Settings (U-39; P2): test_settings_general, _global_proxy, _definitions, _backup (two real
+  restores), test_webhooks.
 - Add from a definition (G4b, U-18): the picker leads to a definition's form; its text shows
   without markup, its links offered with "Another address…" (a bad one said, nothing sent); only
   the settings changed from the definition's defaults are sent, a refused test then forceSave
@@ -60,6 +63,7 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -106,7 +110,8 @@ def dredgr(method, path, body=None):
             raw = r.read()
             return r.status, json.loads(raw) if raw else None
     except urllib.error.HTTPError as e:
-        return e.code, json.loads(e.read() or b"null")
+        with e:
+            return e.code, json.loads(e.read() or b"null")
 
 
 class Flows(unittest.TestCase):
@@ -2475,6 +2480,779 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(READY + " .hist-table tbody tr")
         self.assertEqual(self.errors, [])
 
+    def test_proxies(self):
+        """Screen 9 (U-38): the proxies in the order dredgr picks them (by id), kind and address; a row's
+        width opens its detail (the focus on its title): sign-in, tags linked, what it carries and the
+        tagged indexers an earlier proxy carries; Escape closes it (the focus back on its row), Back
+        opens it again; a test that fails names the site tried and why, the health check then calls it
+        failing; one that works (dredgr's answer on the way) says so; a proxy of the config file has no
+        Edit or Delete; a delete asks first (Cancel keeps it), then the row goes, the focus on its
+        neighbour; a missing id is not found."""
+        self.fresh()
+        p = self.page()
+        ids = lambda: p.locator(".px-table tbody tr").evaluate_all("rs => rs.map(r => Number(r.dataset.id))")  # noqa: E731
+        cell = lambda i, c: p.text_content(f".px-table tr[data-id='{i}'] .{c}")  # noqa: E731
+        p.goto(self.base + "#/proxies")
+        p.wait_for_selector(READY + " .px-table tbody tr")
+        self.assertEqual(p.get_attribute("a.nav-link[aria-current=page]", "href"), "#/proxies")
+        self.assertEqual(ids(), [1, 2, 3, 4])
+        self.assertEqual([cell(i, "c-kind") for i in (1, 2, 3, 4)], ["HTTP", "SOCKS5", "SOCKS4", "FlareSolverr"])
+        self.assertEqual(cell(2, "c-addr"), "127.0.0.1:18182")
+        self.assertEqual(cell(4, "c-addr"), "http://127.0.0.1:18100/site/flaresolverr/")
+        self.assertEqual(cell(1, "c-status"), "No failure seen")
+        self.assertEqual(cell(3, "c-status"), "Carries nothing")
+        self.assertEqual(cell(3, "c-tags"), "No tags")
+        self.assertEqual(p.get_attribute(".px-table tr[data-id='2'] .c-carries", "title"), "Usenet")
+        self.assertEqual(p.get_attribute(".toolbar a[href='#/settings/proxy']", "href"), "#/settings/proxy")
+
+        # The detail: a row's width opens it; what it carries, and the tagged indexer another carries.
+        p.click(".px-table tr[data-id='2'] .c-kind")
+        p.wait_for_selector("#px-detail-title:text-is('Socks5 proxy')")
+        self.assertTrue(p.url.endswith("#/proxies/2"))
+        self.assertEqual(p.evaluate("document.activeElement.id"), "px-detail-title")
+        self.assertIn("selected", p.get_attribute(".px-table tr[data-id='2']", "class"))
+        fact = lambda dt: p.text_content(f"#px-detail .fact:has(dt:text-is('{dt}')) dd")  # noqa: E731
+        self.assertEqual(fact("Sign-in"), "proxyuser · password set")
+        self.assertEqual(p.locator("#px-detail .fact:has(dt:text-is('Tags')) a").evaluate_all("as => as.map(a => a.getAttribute('href'))"),
+                         ["#/tags/3", "#/tags/5"])
+        self.assertEqual(p.get_attribute("#px-detail .fact:has(dt:text-is('Carries')) a", "href"), "#/indexers/6")
+        self.assertEqual(fact("Tagged, not carried"), "13City through Http proxy")
+        self.assertEqual(p.get_attribute("#px-detail .fact:has(dt:text-is('Tagged, not carried')) a:last-child", "href"), "#/proxies/1")
+        self.assertEqual(p.get_attribute("#px-edit", "href"), "#/proxies/edit/2")
+        p.keyboard.press("Escape")
+        p.wait_for_selector("#px-detail", state="hidden")
+        self.assertTrue(p.url.endswith("#/proxies"))
+        self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.id"), "2")
+        p.go_back()
+        p.wait_for_selector("#px-detail-title:text-is('Socks5 proxy')")
+
+        # A test that works (dredgr's answer on the way): each site reached; the row says so too.
+        p.route("**/dredgr/v1/proxies/2/test", lambda r: r.fulfill(json={"ok": True, "reason": None, "sites": [
+            {"site": "http://127.0.14.4:18100", "indexerIds": [6], "ok": True, "detail": "Reached through it."}]}))
+        p.click("#px-test")
+        p.wait_for_selector("#px-detail .detail-status:has-text('Works')")
+        self.assertIn("Each site it carries was reached through it.", p.text_content("#px-detail .detail-status"))
+        self.assertIn("Tested", p.text_content("#px-detail .status-times"))
+        self.assertIn("http://127.0.14.4:18100", p.text_content("#px-detail .px-sites"))
+        self.assertIn("Usenet", p.text_content("#px-detail .px-sites"))
+        self.assertEqual(cell(2, "c-status"), "Works")
+        self.assertEqual(p.locator(".toast").count(), 0)  # said in the detail, not in a note
+
+        # A test that fails: the site and why; the health check then names it failing.
+        p.click(".px-table tr[data-id='1'] .row-link")
+        p.wait_for_selector("#px-detail-title:text-is('Http proxy')")
+        p.click("#px-test")
+        p.wait_for_selector("#px-detail .px-sites .status.danger")
+        self.assertIn("http://127.0.16.3:18100", p.text_content("#px-detail .px-sites"))
+        self.assertIn("Connection refused", p.text_content("#px-detail .px-site-detail"))
+        self.assertIn("Failing", p.text_content("#px-detail .detail-status"))
+        self.assertIn("Connection refused", p.text_content("#px-detail .detail-status .reason"))
+        self.assertEqual(cell(1, "c-status"), "Failing")
+        self.assertIn("127.0.0.1:18181", p.get_attribute(".px-table tr[data-id='1'] .c-status", "title"))
+        _, checks = dredgr("GET", "health/checks")
+        self.assertIn(1, next(c for c in checks if c["check"] == "proxiesFailing")["proxies"])
+
+        # A proxy of the config file: no Edit or Delete, said where to change it; its form refuses.
+        q = self.page()
+        def from_file(route):
+            res = route.fetch()
+            route.fulfill(response=res, json=[{**x, "source": "file"} if x["id"] == 3 else x for x in res.json()])
+        q.route(re.compile(r"/dredgr/v1/proxies$"), from_file)
+        q.goto(self.base + "#/proxies/3")
+        q.wait_for_selector(READY + " #px-detail-title:text-is('Socks4 proxy')")
+        self.assertIn("Listed in dredgr's config file", q.text_content("#px-detail"))
+        self.assertEqual(q.locator("#px-edit, #px-delete").count(), 0)
+        q.goto(self.base + "#/proxies/edit/3")
+        q.wait_for_selector(READY + " .state")
+        self.assertIn("listed in dredgr's config file", q.text_content(".state"))
+        self.assertEqual(q.get_attribute(".state a", "href"), "#/proxies/3")
+
+        # Delete asks first: Cancel keeps it (the focus back on Delete); then the row goes.
+        p.click(".px-table tr[data-id='3'] .row-link")
+        p.wait_for_selector("#px-detail-title:text-is('Socks4 proxy')")
+        self.assertIn("It has no tags", p.text_content("#px-detail .detail-status"))
+        p.click("#px-delete")
+        p.wait_for_selector("dialog[open]")
+        self.assertIn("Delete Socks4 proxy?", p.text_content("dialog[open] h2"))
+        self.assertEqual(p.text_content("dialog[open] p"), "It carries no indexer now.")
+        p.click("dialog[open] button[value=cancel]")
+        p.wait_for_selector("dialog[open]", state="detached")
+        self.assertEqual(p.evaluate("document.activeElement.id"), "px-delete")
+        self.assertEqual(ids(), [1, 2, 3, 4])
+        p.click("#px-delete")
+        p.click("dialog[open] button[value=yes]")
+        self.until(lambda: ids() == [1, 2, 4], "the row gone")
+        self.assertTrue(p.url.endswith("#/proxies"))
+        self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.id"), "4")
+        self.assertIn("Deleted Socks4 proxy.", p.locator(".toast").last.text_content())
+        self.assertEqual(dredgr("GET", "proxies/3")[0], 404)
+        # Deleting one that carries says what happens to its indexers.
+        p.click(".px-table tr[data-id='4'] .row-link")
+        p.click("#px-delete")
+        self.assertEqual(p.text_content("dialog[open] p"),
+                         "The indexer it carries is no longer helped past bot checks, unless another FlareSolverr shares a tag with it.")
+        p.keyboard.press("Escape")
+        p.wait_for_selector("dialog[open]", state="detached")
+
+        p.goto(self.base + "#/proxies/99")
+        p.wait_for_selector("#px-detail-title:text-is('Not found')")
+        self.assertEqual(self.errors, [])
+
+    def test_proxy_form(self):
+        """Screen 9 (U-38): Add proxy (a free name, HTTP); refused in place with nothing sent: a scheme
+        or a port in the host, a port out of range, a user name with ":" for HTTP, SOCKS5's user name
+        without its password, a taken name; SOCKS4 has no password; the indexers the ticked tags bind
+        (one an earlier proxy carries said so); dredgr's failed test, then "Save without testing" (the
+        exact body, forceSave), its detail then. Editing sends nothing unchanged, then the exact PUT
+        without the password (kept); leaving with changes asks. A FlareSolverr: its URL and timeout
+        checked, 60 s by default."""
+        self.fresh()
+        p = self.page()
+        sent = []
+        p.on("request", lambda r: sent.append((r.method, r.url.split("/dredgr/v1/")[1], r.post_data))
+             if "/dredgr/v1/proxies" in r.url and r.method in ("POST", "PUT") else None)
+        p.goto(self.base + "#/proxies")
+        p.wait_for_selector(READY + " .px-table tbody tr")
+        p.click("#px-add")
+        p.wait_for_selector(READY + " #px-save")
+        self.assertTrue(p.url.endswith("#/proxies/add"))
+        self.assertEqual(p.text_content("#title"), "Add proxy")
+        self.assertEqual(p.get_attribute("a.nav-link[aria-current=page]", "href"), "#/proxies")
+        self.assertEqual(p.input_value("#px-name"), "Proxy")
+        self.assertTrue(p.is_checked("#px-kind-http"))
+        self.assertEqual(p.evaluate("document.activeElement.id"), "px-host")
+
+        # Refused in place, nothing sent.
+        p.click("#px-save")
+        self.assertIn("Enter the proxy's host", p.text_content("#px-host-error"))
+        self.assertEqual(p.evaluate("document.activeElement.id"), "px-host")
+        p.fill("#px-host", "http://proxy.lan")
+        p.focus("#px-port")
+        self.assertIn("Leave the scheme", p.text_content("#px-host-error"))
+        p.fill("#px-host", "proxy.lan:3128")
+        p.click("#px-save")
+        self.assertIn("Put the port in Port", p.text_content("#px-host-error"))
+        p.fill("#px-host", "127.0.0.1")
+        p.fill("#px-port", "70000")
+        p.click("#px-save")
+        self.assertNotEqual(p.text_content("#px-port-error"), "")
+        self.assertEqual(p.evaluate("document.activeElement.id"), "px-port")
+        p.fill("#px-port", "9")
+        p.fill("#px-user", "a:b")
+        p.click("#px-save")
+        self.assertIn("cannot hold “:”", p.text_content("#px-user-error"))
+        p.check("#px-kind-socks5")
+        p.click("#px-save")
+        self.assertEqual(p.text_content("#px-user-error"), "")
+        self.assertIn("SOCKS5 needs the password", p.text_content("#px-pass-error"))
+        p.check("#px-kind-socks4")
+        self.assertFalse(p.is_visible("#px-pass"))
+        p.check("#px-kind-socks5")
+        p.fill("#px-pass", "secret")
+        p.fill("#px-name", "http proxy")
+        p.click("#px-save")
+        self.assertIn("Another proxy is called", p.text_content("#px-name-error"))
+        self.assertEqual(p.evaluate("document.activeElement.id"), "px-name")
+        self.assertEqual(sent, [])
+
+        # The tags' indexers: one an earlier proxy carries, then one it would carry itself.
+        binds = lambda: p.text_content(".px-binds")  # noqa: E731
+        self.assertEqual(binds(), "With no tag ticked it carries no indexer.")
+        p.check(".tag-pick:has-text('proxied') input")
+        self.assertEqual(binds(), "It would carry none of the indexers with these tags. 13City goes through one listed before it.")
+        p.check(".tag-pick:has-text('public') input")
+        self.assertTrue(binds().startswith("It would carry 1 indexer: 1337x."))
+
+        # dredgr's test fails (nothing listens on port 9): its reason, then saved untested.
+        p.fill("#px-name", "Spare")
+        p.click("#px-save")
+        p.wait_for_selector("#px-problem:not(:empty)")
+        self.assertIn("Not saved: the test failed", p.text_content("#px-problem"))
+        self.assertIn("127.0.0.1:9", p.text_content("#px-problem .problem-detail"))
+        self.assertNotIn("forceSave", p.text_content("#px-problem"))
+        self.assertEqual(p.evaluate("document.activeElement.id"), "px-anyway")
+        p.click("#px-anyway")
+        p.wait_for_selector("#px-detail-title:text-is('Spare')")
+        self.assertIn("Added Spare without testing it.", p.locator(".toast").last.text_content())
+        self.assertEqual([(m, u) for m, u, _ in sent], [("POST", "proxies"), ("POST", "proxies?forceSave=true")])
+        self.assertEqual(json.loads(sent[1][2]), {"name": "Spare", "kind": "socks5", "host": "127.0.0.1", "port": 9,
+                                                  "username": "a:b", "tags": [3, 6], "password": "secret"})
+        new = int(p.url.rsplit("/", 1)[1])
+        got = dredgr("GET", f"proxies/{new}")[1]
+        self.assertEqual((got["kind"], got["indexerIds"], got["passwordSet"]), ("socks5", [1], True))
+
+        # Editing: unchanged sends nothing; a changed port is a PUT without the password (kept).
+        sent.clear()
+        p.goto(self.base + "#/proxies/edit/2")
+        p.wait_for_selector(READY + " #px-save")
+        self.assertEqual(p.text_content("#title"), "Edit proxy")
+        self.assertTrue(p.is_checked("#px-kind-socks5"))
+        self.assertEqual(p.input_value("#px-user"), "proxyuser")
+        self.assertEqual(p.input_value("#px-pass"), "")
+        self.assertIn("Set", p.text_content("label[for=px-pass]"))
+        p.click("#px-save")
+        p.wait_for_selector("#px-detail-title:text-is('Socks5 proxy')")
+        self.assertIn("Nothing changed in Socks5 proxy.", p.locator(".toast").last.text_content())
+        self.assertEqual(sent, [])
+        p.goto(self.base + "#/proxies/edit/2")
+        p.wait_for_selector(READY + " #px-save")
+        p.fill("#px-port", "18185")
+        p.click("a.nav-link[href='#/tags']")
+        p.wait_for_selector("dialog[open]")
+        self.assertIn("Discard changes?", p.text_content("dialog[open] h2"))
+        p.click("dialog[open] button[value=stay]")
+        p.wait_for_selector("dialog[open]", state="detached")
+        self.assertTrue(p.url.endswith("#/proxies/edit/2"))
+        self.assertEqual(p.input_value("#px-port"), "18185")
+        p.click("#px-save")
+        p.wait_for_selector("#px-anyway")
+        p.click("#px-anyway")
+        p.wait_for_selector("#px-detail-title:text-is('Socks5 proxy')")
+        self.assertEqual(sent[-1][:2], ("PUT", "proxies/2?forceSave=true"))
+        self.assertEqual(json.loads(sent[-1][2]), {"name": "Socks5 proxy", "kind": "socks5", "host": "127.0.0.1", "port": 18185,
+                                                   "username": "proxyuser", "tags": [3, 5]})
+        got = dredgr("GET", "proxies/2")[1]
+        self.assertEqual((got["port"], got["passwordSet"]), (18185, True))
+
+        # A FlareSolverr: its URL and timeout checked; the timeout empty is 60 s.
+        sent.clear()
+        p.goto(self.base + "#/proxies")
+        p.wait_for_selector(READY + " #px-add-fs")
+        p.click("#px-add-fs")
+        p.wait_for_selector(READY + " #px-save")
+        self.assertEqual(p.text_content("#title"), "Add FlareSolverr")
+        self.assertEqual(p.input_value("#px-name"), "FlareSolverr (2)")
+        self.assertEqual(p.locator("#px-host, [name=px-kind]").count(), 0)
+        p.fill("#px-url", "ftp://127.0.0.1:8191/")
+        p.fill("#px-timeout", "700")
+        p.click("#px-save")
+        self.assertIn("must start with http://", p.text_content("#px-url-error"))
+        self.assertNotEqual(p.text_content("#px-timeout-error"), "")
+        self.assertEqual(sent, [])
+        p.fill("#px-url", "http://127.0.0.1:9/")
+        p.fill("#px-timeout", "")
+        p.click("#px-save")
+        p.wait_for_selector("#px-anyway")
+        p.click("#px-anyway")
+        p.wait_for_selector("#px-detail-title:text-is('FlareSolverr (2)')")
+        self.assertEqual(json.loads(sent[-1][2]), {"name": "FlareSolverr (2)", "kind": "flaresolverr", "url": "http://127.0.0.1:9/",
+                                                   "timeoutSeconds": 60, "tags": []})
+        self.assertIn("60 s to solve a challenge", p.text_content("#px-detail .fact:has(dt:text-is('Timeout')) dd"))
+        self.assertEqual(self.errors, [])
+
+    def test_tags(self):
+        """Screen 9 (U-38): the tags by label with what holds them (no Webhooks column while none
+        does); the detail names the holders, linked; a held tag's Delete is off and says why; a label
+        refused in place (spaces, other characters), another tag's label refused by dredgr; a rename
+        re-sorts the list, the focus kept in the field; Add makes a tag and opens it, an existing
+        label opens that one with nothing sent; a delete asks first (Cancel keeps it), then the row
+        goes, the focus on its neighbour; Escape closes the detail; a missing id is not found."""
+        self.fresh()
+        p = self.page()
+        sent = []
+        p.on("request", lambda r: sent.append((r.method, r.url.split("/dredgr/v1/")[1], r.post_data))
+             if "/dredgr/v1/tags" in r.url and r.method != "GET" else None)
+        labels = lambda: p.locator(".tags-table tbody .row-link").evaluate_all("as => as.map(a => a.textContent)")  # noqa: E731
+        p.goto(self.base + "#/tags")
+        p.wait_for_selector(READY + " .tags-table tbody tr")
+        self.assertEqual(p.get_attribute("a.nav-link[aria-current=page]", "href"), "#/tags")
+        self.assertEqual(labels(), ["anime", "flare", "movies", "proxied", "public", "tv"])
+        self.assertEqual(p.locator(".tags-table thead th").evaluate_all("ts => ts.map(t => t.textContent)"),
+                         ["Tag", "Indexers", "Apps", "Proxies"])
+        self.assertEqual(p.locator(".tags-table tr[data-id='3'] td").evaluate_all("ts => ts.map(t => t.textContent)"),
+                         ["proxied", "1", "0", "2"])
+
+        # A held tag: its holders linked, Delete off with the reason.
+        p.click(".tags-table tr[data-id='3'] .c-held >> nth=0")
+        p.wait_for_selector("#tag-detail-title:text-is('proxied')")
+        self.assertTrue(p.url.endswith("#/tags/3"))
+        self.assertEqual(p.evaluate("document.activeElement.id"), "tag-detail-title")
+        part = lambda name: p.locator(f"#tag-detail .tg-part[aria-label={name}]")  # noqa: E731
+        self.assertEqual(part("Indexers").locator("a").get_attribute("href"), "#/indexers/3")
+        self.assertEqual(part("Proxies").locator("a").evaluate_all("as => as.map(a => [a.textContent, a.getAttribute('href')])"),
+                         [["Http proxy", "#/proxies/1"], ["Socks5 proxy", "#/proxies/2"]])
+        self.assertIn("No apps.", part("Apps").text_content())
+        self.assertEqual(p.get_attribute("#tag-delete", "aria-disabled"), "true")
+        self.assertEqual(p.text_content("#tag-delete-note"), "Held by 1 indexer, 2 proxies: take it off them first.")
+        p.click("#tag-delete", force=True)  # aria-disabled: still focusable, does nothing
+        self.assertEqual(p.locator("dialog[open]").count(), 0)
+
+        # Renaming: refused in place, refused by dredgr, then saved and the list sorted again.
+        self.assertEqual(p.input_value("#tag-label"), "proxied")
+        p.fill("#tag-label", "via proxy")
+        p.click("#tag-rename")
+        self.assertIn("A tag has no spaces: via-proxy, for one.", p.text_content("#tag-label-error"))
+        p.fill("#tag-label", "via_proxy")
+        p.click("#tag-rename")
+        self.assertIn("letters, digits and “-” only", p.text_content("#tag-label-error"))
+        self.assertEqual(sent, [])
+        p.fill("#tag-label", "tv")
+        p.click("#tag-rename")
+        p.wait_for_selector("#tag-label-error:has-text('Another tag is called tv.')")
+        p.fill("#tag-label", "Behind-Proxy")
+        p.click("#tag-rename")
+        self.until(lambda: labels() == ["anime", "behind-proxy", "flare", "movies", "public", "tv"], "renamed and sorted")
+        self.assertEqual(p.text_content("#tag-detail-title"), "behind-proxy")
+        self.assertEqual(p.evaluate("document.activeElement.id"), "tag-label")
+        self.assertIn("Renamed proxied to behind-proxy.", p.locator(".toast").last.text_content())
+        self.assertEqual(dredgr("GET", "tags/3")[1]["label"], "behind-proxy")
+        self.assertEqual(sent[-1], ("PUT", "tags/3", '{"label":"behind-proxy"}'))
+
+        # Adding: an existing label opens it, nothing sent; a new one is made and opened.
+        sent.clear()
+        p.fill("#tag-new", "TV")
+        p.click("#tag-add")
+        p.wait_for_selector("#tag-detail-title:text-is('tv')")
+        self.assertTrue(p.url.endswith("#/tags/2"))
+        self.assertIn("The tag tv is there already.", p.locator(".toast").last.text_content())
+        self.assertEqual(sent, [])
+        p.fill("#tag-new", "a b")
+        p.click("#tag-add")
+        self.assertIn("A tag has no spaces: a-b", p.text_content("#tag-new-error"))
+        p.fill("#tag-new", "spare")
+        p.click("#tag-add")
+        p.wait_for_selector("#tag-detail-title:text-is('spare')")
+        new = int(p.url.rsplit("/", 1)[1])
+        self.assertEqual(sent, [("POST", "tags", '{"label":"spare"}')])
+        self.assertIn("spare", labels())
+        self.assertEqual(p.get_attribute("#tag-delete", "aria-disabled"), "false")
+        self.assertEqual(p.text_content("#tag-delete-note"), "Nothing holds it.")
+
+        # Delete asks first: Cancel keeps it; then the row goes and the focus lands on its neighbour.
+        p.click("#tag-delete")
+        p.wait_for_selector("dialog[open]")
+        self.assertIn("Delete the tag spare?", p.text_content("dialog[open] h2"))
+        p.click("dialog[open] button[value=cancel]")
+        p.wait_for_selector("dialog[open]", state="detached")
+        self.assertEqual(p.evaluate("document.activeElement.id"), "tag-delete")
+        p.click("#tag-delete")
+        p.click("dialog[open] button[value=yes]")
+        self.until(lambda: "spare" not in labels(), "the row gone")
+        self.assertTrue(p.url.endswith("#/tags"))
+        self.assertEqual(p.evaluate("document.activeElement.textContent"), "tv")
+        self.assertEqual(dredgr("GET", f"tags/{new}")[0], 404)
+
+        # Escape closes a detail, the focus back on its row; a missing id.
+        p.click(".tags-table tr[data-id='5'] .row-link")
+        p.wait_for_selector("#tag-detail-title:text-is('anime')")
+        p.keyboard.press("Escape")
+        p.wait_for_selector("#tag-detail", state="hidden")
+        self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.id"), "5")
+        p.goto(self.base + "#/tags/99")
+        p.wait_for_selector("#tag-detail-title:text-is('Not found')")
+        self.assertEqual(self.errors, [])
+    def test_settings_general(self):
+        """Screen 10 (U-39), General: each setting's source said (the config file's disabled, one set
+        here with "Reset to default", an address in use until the next start); Save with nothing
+        changed sends nothing; a value out of range or malformed is refused in place, nothing sent;
+        only the changed settings are PATCHed, then shown as set here; a reset DELETEs that one and
+        keeps what was typed in another row; leaving with changes asks."""
+        self.fresh()
+        p = self.page()
+        sent = []
+        p.on("request", lambda r: sent.append((r.method, r.url.split("/dredgr/v1/")[1], r.post_data))
+             if "/dredgr/v1/settings" in r.url and r.method != "GET" else None)
+        p.goto(self.base + "#/settings")
+        p.wait_for_selector(READY + " #set-save")
+        self.assertEqual(p.get_attribute("a.nav-link[aria-current=page]", "href"), "#/settings")
+        self.assertEqual(p.text_content(".set-tabs [aria-current=page]"), "General")
+        self.assertEqual(p.input_value("#set-deadlineSeconds"), "95")
+        self.assertEqual(p.locator("#set-deadlineSeconds-reset, #set-logLevel-reset").count(), 0)  # defaults
+        self.assertTrue(p.is_checked("#set-certificateValidation-disabledForLocalAddresses"))
+        self.assertEqual(p.locator("#set-certificateValidation-reset").count(), 1)
+        self.assertTrue(p.is_disabled("#set-listen"))
+        self.assertIn("Set by the config file", p.text_content("#set-listen-source"))
+        self.assertIn("set-listen-source", p.get_attribute("#set-listen", "aria-describedby"))
+        self.assertEqual(p.input_value("#set-urlBase"), "/prowlarr")
+        self.assertEqual(p.text_content("#set-urlBase-now"), "In use until the next start: none")
+        self.assertEqual(p.locator("#set-listen-now").count(), 0)  # what is set is what is in use
+
+        # Nothing changed: nothing sent. Refused in place: nothing sent, the focus on the first.
+        p.click("#set-save")
+        self.assertIn("Nothing changed.", p.locator(".toast").last.text_content())
+        p.fill("#set-deadlineSeconds", "0")
+        p.fill("#set-urlBase", "a b")
+        p.click("#set-save")
+        self.assertNotEqual(p.text_content("#set-deadlineSeconds-error"), "")
+        self.assertIn("between the slashes", p.text_content("#set-urlBase-error"))
+        self.assertEqual(p.evaluate("document.activeElement.id"), "set-deadlineSeconds")
+        self.assertEqual(sent, [])
+
+        # Only what changed is sent; the rows built again from dredgr's answer.
+        p.fill("#set-deadlineSeconds", "95")
+        p.fill("#set-urlBase", "/prowlarr")
+        p.fill("#set-historyDays", "60")
+        p.select_option("#set-logLevel", "debug")
+        self.assertIn("every request served", p.text_content(".set-row:has(#set-logLevel) .set-control"))
+        p.click("#set-save")
+        p.wait_for_selector("#set-logLevel-reset")
+        self.assertEqual(sent, [("PATCH", "settings", '{"logLevel":"debug","historyDays":60}')])
+        self.assertIn("Settings saved.", p.locator(".toast").last.text_content())
+        self.assertEqual(p.evaluate("document.activeElement.id"), "set-save")
+        _, s = dredgr("GET", "settings")
+        self.assertEqual((s["logLevel"], s["historyDays"], s["sources"]["logLevel"]), ("debug", 60, "api"))
+        # One at the next start says so.
+        p.fill("#set-urlBase", "/dredgr")
+        p.click("#set-save")
+        p.wait_for_selector(".toast:has-text('URL base: saved.')")
+        self.assertEqual(p.text_content("#set-urlBase-now"), "In use until the next start: none")
+        self.assertIn("URL base: from the next start of dredgr.", p.locator(".toast").last.text_content())
+
+        # A reset: that setting alone, a value typed in another row kept.
+        sent.clear()
+        p.fill("#set-deadlineSeconds", "90")
+        p.click("#set-historyDays-reset")
+        p.wait_for_selector("#set-historyDays-reset", state="detached")
+        self.assertEqual(sent, [("DELETE", "settings/historyDays", None)])
+        self.assertEqual(p.input_value("#set-deadlineSeconds"), "90")
+        self.assertEqual(p.evaluate("document.activeElement.id"), "set-historyDays")
+        self.assertIn("History kept: back to its default.", p.locator(".toast").last.text_content())
+        _, s = dredgr("GET", "settings")
+        self.assertEqual(s["sources"]["historyDays"], "default")
+        self.assertEqual(p.input_value("#set-historyDays"), str(s["historyDays"]))
+
+        # Leaving with the typed deadline asks.
+        p.click("a.nav-link[href='#/tags']")
+        p.wait_for_selector("dialog[open]")
+        self.assertIn("Discard changes?", p.text_content("dialog[open] h2"))
+        p.click("dialog[open] button[value=stay]")
+        p.wait_for_selector("dialog[open]", state="detached")
+        self.assertTrue(p.url.endswith("#/settings"))
+        self.assertEqual(p.input_value("#set-deadlineSeconds"), "90")
+        self.assertEqual(self.errors, [])
+
+    def test_settings_global_proxy(self):
+        """Screen 10 (U-39), Global proxy: shown as set (the password only as "Set"); a failing one
+        named from the health check; refused in place with nothing sent; the exact PATCH (no password
+        typed: none sent); off is a DELETE, then the parts hidden; Save unchanged sends nothing."""
+        self.fresh()
+        p = self.page()
+        sent = []
+        p.on("request", lambda r: sent.append((r.method, r.url.split("/dredgr/v1/")[1], r.post_data))
+             if "/dredgr/v1/settings" in r.url and r.method != "GET" else None)
+        p.goto(self.base + "#/settings/proxy")
+        p.wait_for_selector(READY + " #gp-save")
+        self.assertEqual(p.text_content(".set-tabs [aria-current=page]"), "Global proxy")
+        self.assertTrue(p.is_checked("#gp-on"))
+        self.assertTrue(p.is_checked("#gp-kind-socks5"))
+        self.assertEqual([p.input_value(f"#gp-{k}") for k in ("host", "port", "user", "pass", "bypass")],
+                         ["127.0.0.1", "18184", "globaluser", "", "127.0.14.*, localhost"])
+        self.assertIn("Set", p.text_content("label[for=gp-pass]"))
+        self.assertTrue(p.is_checked("#gp-local"))
+        self.assertEqual(p.text_content(".set-failing"), "")
+        p.click("#gp-save")
+        self.assertIn("Nothing changed.", p.locator(".toast").last.text_content())
+
+        # Failing, as the health check words it (its answer on the way).
+        q = self.page()
+        q.route("**/dredgr/v1/health/checks", lambda r: r.fulfill(json=[{"check": "proxiesFailing", "level": "warning",
+            "message": "Proxies failing: Http proxy (refused), the global proxy (connection refused (os error 111)).",
+            "indexers": [], "definitions": [], "apps": [], "proxies": [1], "webhooks": []}]))
+        q.goto(self.base + "#/settings/proxy")
+        q.wait_for_selector(READY + " .set-failing .detail-status")
+        self.assertEqual(q.text_content(".set-failing .reason"), "Connection refused (os error 111).")
+
+        # Refused in place, nothing sent; then the exact PATCH.
+        p.check("#gp-kind-http")
+        p.fill("#gp-host", "http://proxy.lan")
+        p.fill("#gp-user", "a:b")
+        p.click("#gp-save")
+        self.assertIn("Leave the scheme", p.text_content("#gp-host-error"))
+        self.assertIn("cannot hold “:”", p.text_content("#gp-user-error"))
+        self.assertEqual(p.evaluate("document.activeElement.id"), "gp-host")
+        p.check("#gp-kind-socks4")
+        self.assertFalse(p.is_visible("#gp-pass"))
+        p.check("#gp-kind-http")
+        self.assertEqual(sent, [])
+        p.fill("#gp-host", "127.0.0.1")
+        p.fill("#gp-port", "3128")
+        p.fill("#gp-user", "globaluser")
+        p.fill("#gp-bypass", " *.lan,, 10.0.0.* ")
+        p.uncheck("#gp-local")
+        p.click("#gp-save")
+        p.wait_for_selector("#gp-port[value='3128']")
+        self.assertEqual(sent, [("PATCH", "settings", json.dumps({"globalProxy": {"kind": "http", "host": "127.0.0.1", "port": 3128,
+                         "username": "globaluser", "bypass": ["*.lan", "10.0.0.*"], "bypassLocal": False}}, separators=(",", ":")))])
+        self.assertIn("Global proxy saved.", p.locator(".toast").last.text_content())
+        g = dredgr("GET", "settings")[1]["globalProxy"]
+        self.assertEqual((g["kind"], g["port"], g["bypass"], g["bypassLocal"]), ("http", 3128, ["*.lan", "10.0.0.*"], False))
+
+        # Off: a DELETE, the parts hidden.
+        sent.clear()
+        p.uncheck("#gp-on")
+        self.assertFalse(p.is_visible("#gp-host"))
+        p.click("#gp-save")
+        self.until(lambda: p.locator(".toast:has-text('The global proxy is off.')").count() == 1, "off")
+        self.assertEqual(sent, [("DELETE", "settings/globalProxy", None)])
+        self.assertFalse(p.is_checked("#gp-on"))
+        self.assertFalse(p.is_visible("#gp-host"))
+        self.assertIsNone(dredgr("GET", "settings")[1]["globalProxy"])
+        self.assertEqual(self.errors, [])
+
+    def test_settings_definitions(self):
+        """Screen 10 (U-39), Definitions: no source (the config file's, its row disabled, no Refresh);
+        the files not offered first, the counts per view; a filter by id and the view in the URL
+        without a history entry, kept over a reload; at most 100 rows; none matching said. With a
+        source (dredgr's answers on the way): Refresh now, its outcome in a note and the status, the
+        files read again after an install."""
+        self.fresh()
+        _, files = dredgr("GET", "definition-files")
+        order = ["refused", "dropped", "hidden"]
+        refused = [f["id"] for f in sorted((f for f in files if f["state"] != "offered"), key=lambda f: (order.index(f["state"]), f["id"]))]
+        p = self.page()
+        ids = lambda: p.locator(".def-table tbody .c-def > .mono:first-child").evaluate_all("cs => cs.map(c => c.textContent)")  # noqa: E731
+        p.goto(self.base + "#/settings/definitions")
+        p.wait_for_selector(READY + " .def-table")
+        self.assertEqual(p.text_content(".set-tabs [aria-current=page]"), "Definitions")
+        self.assertIn("No source", p.text_content(".set-refresh"))
+        self.assertEqual(p.locator("#def-refresh").count(), 0)
+        self.assertTrue(p.is_disabled("#def-definitionsUrl"))
+        self.assertIn("Set by the config file", p.text_content("#def-definitionsUrl-source"))
+        self.assertFalse(p.is_visible("#def-save"))
+        self.assertEqual(ids(), refused)
+        self.assertEqual(p.get_attribute(".segment[data-value=problems]", "aria-pressed"), "true")
+        seg = lambda k: p.text_content(f".segment[data-value={k}] .seg-count")  # noqa: E731
+        self.assertEqual([seg("problems"), seg("offered"), seg("all")],
+                         [str(len(refused)), f"{len(files) - len(refused):,}", f"{len(files):,}"])
+        self.assertIn("Refused", p.text_content(".def-table tbody tr:first-child .c-state"))
+
+        # The view and the filter: in the URL, replaced; a reload keeps them.
+        depth = p.evaluate("history.length")
+        p.click(".segment[data-value=all]")
+        self.assertEqual(p.locator(".def-table tbody tr").count(), 100)
+        self.assertEqual(p.text_content(".set-section p[aria-live]"), f"Showing 100 of {len(files):,}: filter by id to find one.")
+        p.fill("#def-q", "1337")
+        self.until(lambda: ids() == sorted(f["id"] for f in files if "1337" in f["id"]), "filtered")
+        self.assertEqual(hash_query(p.url), [("show", "all"), ("q", "1337")])
+        self.assertEqual(p.evaluate("history.length"), depth)
+        p.reload()
+        p.wait_for_selector(READY + " .def-table tbody tr")
+        self.assertEqual(p.input_value("#def-q"), "1337")
+        self.assertEqual(p.get_attribute(".segment[data-value=all]", "aria-pressed"), "true")
+        p.fill("#def-q", "no-such-site")
+        self.assertEqual(p.text_content(".set-section p[aria-live]"), "No file's id holds that.")
+
+        # With a source: Refresh now, then the files read again.
+        now = "2026-11-20T12:00:00Z"
+        state = {"source": "https://defs.example/package.zip", "checked": now, "lastModified": None, "definitions": 580, "next": "2026-11-21T12:00:00Z",
+                 "lastTry": now, "outcome": "unchanged", "written": 0, "removed": 0, "kept": 0, "failures": 0, "error": None}
+        q = self.page()
+        reads = []
+        q.on("request", lambda r: reads.append(r.method) if r.url.endswith("/definition-files") else None)
+        q.route("**/dredgr/v1/definition-refresh", lambda r: r.fulfill(json=state if r.request.method == "GET" else
+                {**state, "outcome": "installed", "written": 3, "removed": 1, "kept": 2}))
+        q.goto(self.base + "#/settings/definitions")
+        q.wait_for_selector(READY + " #def-refresh")
+        self.assertIn("Up to date", q.text_content(".set-refresh"))
+        self.assertIn("580 definitions", q.text_content(".set-facts"))
+        q.click("#def-refresh")
+        q.wait_for_selector(".set-refresh:has-text('Updated')")
+        self.assertIn("3 definitions written, 1 removed, 2 kept for the indexers that use them.", q.text_content(".set-refresh"))
+        self.assertIn("Definitions updated: 3 files written.", q.locator(".toast").last.text_content())
+        self.until(lambda: len(reads) == 2, "the files read again")
+        self.until(lambda: q.evaluate("document.activeElement.id") == "def-refresh", "the focus back on Refresh now")
+        self.assertEqual(self.errors, [])
+
+    def test_settings_backup(self):
+        """Screen 10 (U-39), Backups: a backup downloaded under dredgr's name, said with its size; the
+        schedule saved alone, its folder as in use; a restore refuses a file that is no .zip with
+        nothing sent, asks first (Cancel keeps all), a Prowlarr backup's 400 leads to Import; the
+        downloaded backup restored for real: its report while dredgr starts again, then "Restored"
+        once the new process answers; "Restore another" goes back to the chooser."""
+        self.fresh()
+        scratch = ROOT / ".scratch/gui/flows-backup"
+        shutil.rmtree(scratch, ignore_errors=True)
+        scratch.mkdir(parents=True)
+        self.addCleanup(shutil.rmtree, scratch, True)
+        p = self.page()
+        sent = []
+        p.on("request", lambda r: sent.append((r.method, r.url.split("/dredgr/v1/")[1]))
+             if r.method in ("POST", "PATCH", "DELETE") and "/dredgr/v1/" in r.url else None)
+        p.goto(self.base + "#/settings/backup")
+        p.wait_for_selector(READY + " #bk-download")
+        self.assertEqual(p.text_content(".set-tabs [aria-current=page]"), "Backups")
+
+        # Download: dredgr's name for it, its size said.
+        with p.expect_download() as got:
+            p.click("#bk-download")
+        name = got.value.suggested_filename
+        self.assertRegex(name, r"^[\w.-]+\.zip$")
+        backup = scratch / name
+        got.value.save_as(backup)
+        p.wait_for_selector("#bk-status:not(:empty)")
+        self.assertTrue(p.text_content("#bk-status").startswith(f"Made {name} ("))
+        self.assertEqual(backup.read_bytes()[:2], b"PK")
+
+        # The schedule: saved alone; the folder in use.
+        _, s = dredgr("GET", "settings")
+        self.assertEqual(p.text_content("#bk-backupFolder-now"), f"Written to: {s['backupFolderInUse']}")
+        p.fill("#bk-backupIntervalDays", "7")
+        p.click("#bk-save")
+        self.until(lambda: dredgr("GET", "settings")[1]["backupIntervalDays"] == 7, "the schedule saved")
+        self.assertEqual(sent, [("PATCH", "settings")])
+
+        # The restore: no .zip refused in place; asked first; a Prowlarr backup refused, Import offered.
+        sent.clear()
+        notes = scratch / "notes.txt"
+        notes.write_text("not a backup\n")
+        p.set_input_files("#bk-file", str(notes))
+        p.wait_for_selector("#bk-problem:has-text('is not a .zip file')")
+        self.assertEqual(p.locator("dialog[open]").count(), 0)
+        p.set_input_files("#bk-file", str(ROOT / "verify/golden/prowlarr-2.7.0.5723/import/backup.zip"))
+        p.wait_for_selector("dialog[open]")
+        self.assertIn("Restore backup.zip?", p.text_content("dialog[open] h2"))
+        p.click("dialog[open] button[value=cancel]")
+        p.wait_for_selector("dialog[open]", state="detached")
+        self.until(lambda: p.evaluate("document.activeElement.id") == "bk-choose", "the focus back on the chooser")
+        self.assertEqual(sent, [])
+        p.set_input_files("#bk-file", str(ROOT / "verify/golden/prowlarr-2.7.0.5723/import/backup.zip"))
+        p.click("dialog[open] button[value=yes]")
+        p.wait_for_selector("#bk-problem:has-text('is not a backup this dredgr can take')")
+        self.assertEqual(p.get_attribute("#bk-problem a", "href"), "#/import")
+        self.assertEqual(sent, [("POST", "restore")])
+
+        # A backup restored for real: dredgr starts again with it. Made with the URL base the import
+        # set (pending: not in use) taken off; the first one still holds it. The schedule changed
+        # after it was made shows the backup's once dredgr is back.
+        self.assertEqual(dredgr("DELETE", "settings/urlBase")[0], 200)
+        with p.expect_download() as got:
+            p.click("#bk-download")
+        plain = scratch / ("plain-" + got.value.suggested_filename)
+        got.value.save_as(plain)
+        self.assertEqual(dredgr("PATCH", "settings", {"backupIntervalDays": 9})[0], 200)
+        p.reload()
+        p.wait_for_selector(READY + " #bk-backupIntervalDays[value='9']")
+        _, before = dredgr("GET", "system/status")
+        p.set_input_files("#bk-file", str(plain))
+        p.click("dialog[open] button[value=yes]")
+        p.wait_for_selector("#bk-report:has-text('Restored')", timeout=30_000)
+        fact = lambda dt: p.text_content(f".set-facts .fact:has(dt:text-is('{dt}')) dd")  # noqa: E731
+        self.assertEqual(fact("Brings"), "11 indexers, 3 apps, 6 tags, 4 proxies")
+        self.assertEqual(fact("Download links"), "The links the apps hold keep working.")
+        self.assertIn("dredgr runs with the restored backup.", p.locator(".toast").last.text_content())
+        self.assertEqual(p.get_attribute("#bk-report ~ .problem-ways a", "href"), "#/indexers")
+        _, after = dredgr("GET", "system/status")
+        self.assertNotEqual(after["startTime"], before["startTime"])
+        self.assertEqual(dredgr("GET", "settings")[1]["backupIntervalDays"], 7)  # as the backup held it
+        p.wait_for_selector("#bk-backupIntervalDays[value='7']")
+        p.click("#bk-again")
+        p.wait_for_selector("#bk-choose")
+        self.assertEqual(p.evaluate("document.activeElement.id"), "bk-choose")
+
+        # The first backup holds the URL base /prowlarr: dredgr comes back under it, not at this
+        # address; said at once, not after two minutes of waiting.
+        p.set_input_files("#bk-file", str(backup))
+        p.click("dialog[open] button[value=yes]")
+        p.wait_for_selector("#bk-report:has-text('Restored, at another address')", timeout=30_000)
+        self.assertIn("URL base", p.text_content("#bk-report"))
+        self.assertEqual(p.locator("#bk-again").count(), 0)
+        self.assertEqual(self.errors, [])
+
+    def test_webhooks(self):
+        """Screen 10 (U-39), Webhooks: the list (events in words) and a row's detail (its facts; Escape
+        closes it, the focus back on its row); a test refused by the receiver, then taken; the form:
+        a free name, health events by default, warnings off without them, a URL refused in place
+        (none, another scheme, a user name in it) with nothing sent, dredgr's failed test then "Save
+        without testing" (the exact body, forceSave); editing sends nothing unchanged, then the exact
+        PUT without the password; a delete asks first, then the row goes, the focus on its neighbour."""
+        self.fresh()
+        p = self.page()
+        sent = []
+        p.on("request", lambda r: sent.append((r.method, r.url.split("/dredgr/v1/")[1], r.post_data))
+             if "/dredgr/v1/webhooks" in r.url and r.method in ("POST", "PUT", "DELETE") and not r.url.endswith("/test") else None)
+        ids = lambda: p.locator(".wh-table tbody tr").evaluate_all("rs => rs.map(r => Number(r.dataset.id))")  # noqa: E731
+        p.goto(self.base + "#/settings/webhooks")
+        p.wait_for_selector(READY + " .wh-table tbody tr")
+        self.assertEqual(p.text_content(".set-tabs [aria-current=page]"), "Webhooks")
+        self.assertEqual(p.text_content(".wh-table tr[data-id='1'] .c-events"), "Grabs")
+        self.assertEqual(p.text_content(".wh-table tr[data-id='1'] .c-status"), "No failure seen")
+        p.click(".wh-table tr[data-id='1'] .c-events")
+        p.wait_for_selector("#wh-detail-title:text-is('Webhook')")
+        self.assertTrue(p.url.endswith("#/settings/webhooks/1"))
+        self.assertEqual(p.evaluate("document.activeElement.id"), "wh-detail-title")
+        fact = lambda dt: p.text_content(f"#wh-detail .fact:has(dt:text-is('{dt}')) dd")  # noqa: E731
+        self.assertEqual([fact(k) for k in ("Method", "Events", "Sign-in", "Tags")], ["POST", "Grabs", "None", "None: every grab"])
+
+        # A test the receiver refuses (no such site on the mock), then one it takes.
+        p.click("#wh-test")
+        p.wait_for_selector("#wh-detail .detail-status .status.danger")
+        self.assertIn("answered 404", p.text_content("#wh-detail .detail-status .reason"))
+        mock_site("webhook", {})
+        p.click("#wh-test")
+        p.wait_for_selector("#wh-detail .detail-status:has-text('Works')")
+        self.assertEqual(p.text_content(".wh-table tr[data-id='1'] .c-status"), "Works")
+        p.keyboard.press("Escape")
+        p.wait_for_selector("#wh-detail", state="hidden")
+        self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.id"), "1")
+
+        # The form: refused in place, nothing sent; dredgr's failed test; saved untested.
+        p.click("#wh-add")
+        p.wait_for_selector(READY + " #wh-save")
+        self.assertTrue(p.url.endswith("#/settings/webhooks/add"))
+        self.assertEqual(p.input_value("#wh-name"), "Webhook (2)")
+        self.assertEqual([p.is_checked(f"#wh-{k}") for k in ("onHealthIssue", "onHealthRestored", "includeHealthWarnings", "onGrab")],
+                         [True, True, False, False])
+        self.assertTrue(p.is_checked("#wh-method-POST"))
+        p.click("#wh-save")
+        self.assertIn("Enter where to send the events.", p.text_content("#wh-url-error"))
+        self.assertEqual(p.evaluate("document.activeElement.id"), "wh-url")
+        p.fill("#wh-url", "ftp://127.0.0.1/hook")
+        p.click("#wh-save")
+        self.assertIn("http:// or https://", p.text_content("#wh-url-error"))
+        p.fill("#wh-url", "http://me:pw@127.0.0.1:9/hook")
+        p.click("#wh-save")
+        self.assertIn("Give the user name and password below", p.text_content("#wh-url-error"))
+        p.uncheck("#wh-onHealthIssue")
+        p.uncheck("#wh-onHealthRestored")
+        self.assertTrue(p.is_disabled("#wh-includeHealthWarnings"))
+        p.check("#wh-onGrab")
+        p.check("#wh-method-PUT")
+        self.assertEqual(sent, [])
+        p.fill("#wh-url", "http://127.0.0.1:9/hook")
+        p.fill("#wh-user", "me")
+        p.fill("#wh-pass", "pw")
+        p.click("#wh-save")
+        p.wait_for_selector("#wh-anyway")
+        self.assertIn("Not saved: the test failed", p.text_content("#wh-problem"))
+        self.assertNotIn("forceSave", p.text_content("#wh-problem"))
+        p.click("#wh-anyway")
+        p.wait_for_selector("#wh-detail-title:text-is('Webhook (2)')")
+        self.assertEqual([x[:2] for x in sent], [("POST", "webhooks"), ("POST", "webhooks?forceSave=true")])
+        self.assertEqual(json.loads(sent[1][2]), {"name": "Webhook (2)", "url": "http://127.0.0.1:9/hook", "method": "PUT", "username": "me",
+                         "tags": [], "onHealthIssue": False, "onHealthRestored": False, "includeHealthWarnings": False, "onGrab": True, "password": "pw"})
+        new = int(p.url.rsplit("/", 1)[1])
+        self.assertEqual(fact("Sign-in"), "me · Basic")
+
+        # Editing: unchanged sends nothing; a change is the exact PUT, the password kept (not sent).
+        sent.clear()
+        p.goto(self.base + "#/settings/webhooks/edit/1")
+        p.wait_for_selector(READY + " #wh-save")
+        p.click("#wh-save")
+        p.wait_for_selector("#wh-detail-title:text-is('Webhook')")
+        self.assertIn("Nothing changed in Webhook.", p.locator(".toast").last.text_content())
+        self.assertEqual(sent, [])
+        p.click("#wh-edit")
+        p.wait_for_selector(READY + " #wh-save")
+        p.check("#wh-onHealthIssue")
+        p.check(".tag-pick:has-text('tv') input")
+        p.click("#wh-save")
+        p.wait_for_selector("#wh-detail-title:text-is('Webhook')")
+        self.assertEqual(sent[-1][:2], ("PUT", "webhooks/1"))
+        self.assertEqual(json.loads(sent[-1][2]), {"name": "Webhook", "url": "http://127.0.0.1:18100/site/webhook/", "method": "POST", "username": "",
+                         "tags": [2], "onHealthIssue": True, "onHealthRestored": False, "includeHealthWarnings": False, "onGrab": True})
+        self.assertEqual(fact("Events"), "Issues, Grabs")
+
+        # Delete asks first, then the row goes; the focus on its neighbour.
+        p.goto(self.base + f"#/settings/webhooks/{new}")
+        p.wait_for_selector(f"#wh-detail-title:text-is('Webhook (2)')")
+        p.click("#wh-delete")
+        p.wait_for_selector("dialog[open]")
+        self.assertIn("(grabs)", p.text_content("dialog[open] p"))
+        p.click("dialog[open] button[value=yes]")
+        self.until(lambda: ids() == [1], "the row gone")
+        self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.id"), "1")
+        self.assertEqual(dredgr("GET", f"webhooks/{new}")[0], 404)
+        self.assertEqual(self.errors, [])
 
 if __name__ == "__main__":
     os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(pathlib.Path.home() / "tools/pw-browsers"))

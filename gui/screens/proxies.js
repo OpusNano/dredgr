@@ -364,9 +364,11 @@ async function confirmDelete(id, back) {
   if (busy.has(id)) return;
   const p = data.byId.get(id);
   const n = carried(p).length;
-  const what = solver(p)
-    ? n ? `The ${plural(n, "indexer")} it carries are no longer helped past bot checks, unless another FlareSolverr shares a tag with them.` : "It carries no indexer now."
-    : n ? `The ${plural(n, "indexer")} it carries reach their sites through the next proxy sharing a tag with them, or straight, from their next request.` : "It carries no indexer now.";
+  const one = n === 1;
+  const they = one ? "The indexer it carries" : `The ${plural(n, "indexer")} it carries`;
+  const what = !n ? "It carries no indexer now." : solver(p)
+    ? `${they} ${one ? "is" : "are"} no longer helped past bot checks, unless another FlareSolverr shares a tag with ${one ? "it" : "them"}.`
+    : `${they} ${one ? "reaches its site" : "reach their sites"} through the next proxy sharing a tag with ${one ? "it" : "them"}, or straight, from ${one ? "its" : "their"} next request.`;
   if (await ask("px-delete", ["Delete ", h("bdi", null, p.name), "?"], what)) return remove(id);
   (back?.isConnected ? back : home(id, "del"))?.focus();
 }

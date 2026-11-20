@@ -31,20 +31,35 @@ export async function render({el, signal}) {
     h("p", {class: "set-source"}, icon("warning"), h("span", null, "It holds every password and key dredgr holds: keep it as safe as the data directory.")),
     h("div", {class: "form-actions"}, h("button", {type: "button", class: "btn primary", id: "bk-download"}, h("span", null, "Download backup")),
       h("p", {class: "add-status muted", role: "status", id: "bk-status"}))) : null;
-  const schedule = s ? settingsForm(s, [{title: "Scheduled backups", note: "dredgr checks once an hour whether one is due.", rows: [
-    {name: "backupIntervalDays", label: "Every", kind: "whole", min: 0, max: 365, unit: "days", hint: "Days between backups; 0 makes none."},
-    {name: "backupRetentionDays", label: "Kept for", kind: "whole", min: 1, max: 3650, unit: "days",
-      hint: "Older ones are removed within the hour; the newest is always kept. With backups off, none is removed."},
-    {name: "backupFolder", label: "Folder", kind: "text", mono: true, placeholder: "backups", inUse: "backupFolderInUse", always: "Written to",
-      hint: "Empty: backups in the data directory; a relative path is relative to it."},
-  ]}], "bk") : null;
+  const schedule = s ? scheduleForm(s) : null;
   const restore = has("POST /restore") ? h("section", {class: "set-section", "aria-labelledby": "bk-restore-title"}) : null;
   fill(el, h("div", {class: "set-page"}, tabs("backup"), h("div", {class: "set"}, now, schedule?.el, restore)));
-  ui = {el, restore, signal};
+  ui = {el, restore, signal, schedule: schedule?.el};
   if (schedule) watch(schedule, signal);
   now?.querySelector("#bk-download").addEventListener("click", e => download(e.currentTarget));
   if (restore) drawRestore();
   signal.addEventListener("abort", () => { if (ui?.el === el) ui = null; });
+}
+
+const scheduleForm = s => settingsForm(s, [{title: "Scheduled backups", note: "dredgr checks once an hour whether one is due.", rows: [
+  {name: "backupIntervalDays", label: "Every", kind: "whole", min: 0, max: 365, unit: "days", hint: "Days between backups; 0 makes none."},
+  {name: "backupRetentionDays", label: "Kept for", kind: "whole", min: 1, max: 3650, unit: "days",
+    hint: "Older ones are removed within the hour; the newest is always kept. With backups off, none is removed."},
+  {name: "backupFolder", label: "Folder", kind: "text", mono: true, placeholder: "backups", inUse: "backupFolderInUse", always: "Written to",
+    hint: "Empty: backups in the data directory; a relative path is relative to it."},
+]}], "bk");
+
+// After a restore the schedule is the backup's: the form built again from the new process's settings.
+async function reread() {
+  const {signal} = ui || {};
+  if (!ui?.schedule) return;
+  try {
+    const form = scheduleForm(await api("settings", {signal}));
+    if (!ui?.schedule?.isConnected) return;
+    ui.schedule.replaceWith(form.el);
+    ui.schedule = form.el;
+    watch(form, signal);
+  } catch (e) { /* kept as it was */ }
 }
 
 export function commands() {
@@ -162,7 +177,8 @@ async function start(file, problem) {
   back(job, before);
 }
 
-// The new process answers with another start time; the old one may answer a moment more.
+// The new process answers with another start time; the old one may answer a moment more. A 404 is
+// the new one under another URL base (the backup's settings): no longer at this page's address.
 async function back(mine, before) {
   const until = Date.now() + WAIT;
   while (job === mine && Date.now() < until) {
@@ -173,10 +189,15 @@ async function back(mine, before) {
         mine.phase = "back";
         mine.at = st.startTime;
         toast("dredgr runs with the restored backup.");
-        return redraw();
+        redraw();
+        return reread();
       }
     } catch (e) {
       if (e.kind === "unauthorized") return; // the backup's API key: the gate asks for it
+      if (e.status === 404 && job === mine) {
+        mine.phase = "moved";
+        return redraw();
+      }
     }
   }
   if (job === mine) {
@@ -199,13 +220,15 @@ function report() {
   const status = phase === "sending" ? ["Restoring…", "notice", ["Checking and staging ", h("bdi", null, file.name), ` (${size(file.size)})…`]]
     : phase === "restarting" ? ["Starting again…", "notice", "dredgr is starting again with the backup. This page goes on once it answers."]
     : phase === "back" ? ["Restored", "ok", ["dredgr started again with the backup ", job.at ? clock(job.at) : null, "."]]
-    : ["Not back yet", "warning", "dredgr has not answered for two minutes since the restore. Its log says why; this page goes on once it answers."];
+    : phase === "moved" ? ["Restored, at another address", "warning", "dredgr started again with the backup, whose URL base differs from this page's: open dredgr under the backup's URL base."]
+    : ["Not back yet", "warning", "dredgr has not answered for two minutes since the restore: the backup may give it another address (Listen on), or its log says why. This page goes on once it answers."];
   const done = phase === "back";
+  const warn = phase === "slow" || phase === "moved";
   const again = h("button", {type: "button", class: "btn", id: "bk-again"}, "Restore another");
   again.addEventListener("click", () => { job = null; redraw(); document.getElementById("bk-choose")?.focus(); });
   return [
-    h("section", {class: `detail-status tone-${phase === "slow" ? "warn" : done ? "ok" : "off"}`, "aria-label": "Restore", "aria-live": "polite", id: "bk-report"},
-      h("p", {class: `status ${phase === "slow" ? "warn" : done ? "ok" : "off"}`}, phase === "sending" || phase === "restarting" ? h("span", {class: "spinner", "aria-hidden": "true"}) : icon(status[1]),
+    h("section", {class: `detail-status tone-${warn ? "warn" : done ? "ok" : "off"}`, "aria-label": "Restore", "aria-live": "polite", id: "bk-report"},
+      h("p", {class: `status ${warn ? "warn" : done ? "ok" : "off"}`}, phase === "sending" || phase === "restarting" ? h("span", {class: "spinner", "aria-hidden": "true"}) : icon(status[1]),
         h("strong", null, status[0])),
       h("p", {class: "reason quiet", dir: "auto"}, status[2])),
     r ? h("dl", {class: "facts set-facts"},
