@@ -57,9 +57,22 @@ export const loading = (el, promise, route) => pending(el, promise, () => h("div
   h("div", {class: "set"}, h("div", {class: "set-rows"}, Array.from({length: 4}, () =>
     h("div", {class: "set-row"}, h("span", {class: "skeleton-bar"}), h("div", {class: "input skeleton-box"})))))));
 
-/** The tabs over every view of Settings; the current one marked. */
-export const tabs = route => h("nav", {class: "set-tabs", "aria-label": "Settings"},
-  TABS.filter(tabOn).map(t => h("a", {href: `#/settings${t.route ? `/${t.route}` : ""}`, "aria-current": t.route === route ? "page" : null}, t.label)));
+/** The tabs over every view of Settings; the current one marked. Too wide (a phone), they scroll,
+ *  an edge that has more fading out (U-51). */
+export function tabs(route) {
+  const nav = h("nav", {class: "set-tabs", "aria-label": "Settings"},
+    TABS.filter(tabOn).map(t => h("a", {href: `#/settings${t.route ? `/${t.route}` : ""}`, "aria-current": t.route === route ? "page" : null}, t.label)));
+  const edges = () => {
+    nav.classList.toggle("more-start", nav.scrollLeft > 1);
+    nav.classList.toggle("more-end", nav.scrollLeft < nav.scrollWidth - nav.clientWidth - 1);
+  };
+  nav.addEventListener("scroll", edges, {passive: true});
+  new ResizeObserver(edges).observe(nav);
+  return nav;
+}
+
+/** A form's answer beside its Save: done (a dot and the words) or not (the words in red). */
+export const said = (status, ok, ...words) => fill(status, icon(ok ? "ok" : "error"), h("span", {class: ok ? null : "said-bad"}, words));
 
 export async function render(ctx) {
   const {el, params, signal} = ctx;
@@ -100,9 +113,11 @@ export function urlProblem(v) {
   } catch (e) { return "Enter a whole address, starting with http:// or https://."; }
 }
 
-/** A problem box (`.import-problem`) saying `head` and `detail`; `ways` (buttons) under it. */
+/** A problem box (`.import-problem`) saying `head` and `detail`; `ways` (buttons) under it. Scrolled
+ *  into view: it may sit under the window's edge (a restore's, under the drop zone). */
 export function problemBox(box, head, detail, ...ways) {
   ways = ways.filter(Boolean);
+  requestAnimationFrame(() => box.scrollIntoView({block: "nearest"}));
   return fill(box, icon("error"), h("div", null, h("p", {class: "problem-head"}, head),
     detail ? h("p", {class: "problem-detail", dir: "auto"}, detail) : null, ways.length ? h("p", {class: "problem-ways"}, ways) : null));
 }

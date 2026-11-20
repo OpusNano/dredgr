@@ -10,7 +10,11 @@
 .set-tabs a:hover { color: var(--fg); }
 .set-tabs a[aria-current="page"] { border-bottom-color: var(--accent-fill); color: var(--fg); font-weight: var(--weight-strong); }
 .set-tabs a:focus-visible { outline-offset: -2px; }
-@media (max-width: 767.98px) { .set-tabs { gap: var(--s3); } .set-tabs a { padding: 0; } } /* the last one cut: there is more */
+@media (max-width: 767.98px) { .set-tabs { gap: var(--s3); } .set-tabs a { padding: 0; } }
+/* Scrolled tabs: the edge with more fades out (settings.js). */
+.set-tabs.more-end { mask-image: linear-gradient(to left, transparent, #000 3rem); }
+.set-tabs.more-start { mask-image: linear-gradient(to right, transparent, #000 3rem); }
+.set-tabs.more-start.more-end { mask-image: linear-gradient(to right, transparent, #000 3rem calc(100% - 3rem), transparent); }
 
 .set { container: set / inline-size; display: grid; gap: var(--s6); max-width: 48rem; min-width: 0; }
 .set-form, .set-fields { display: grid; gap: var(--s6); min-width: 0; }
@@ -21,13 +25,16 @@
 .set-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 15rem); gap: var(--s2) var(--s5); align-items: start; margin: 0; padding: var(--s3) var(--s4); border: 0; min-width: 0; }
 .set-row + .set-row { border-top: 1px solid var(--border); }
 .set-row.wide { grid-template-columns: minmax(0, 1fr); }
-.set-row > legend { float: left; padding: 0; } /* a fieldset's legend in the grid like a label */
+.set-what > legend { padding: 0; } /* a legend not first in its fieldset: a block, without the browser's 2 px */
 .set-what { display: grid; gap: 2px; min-width: 0; }
 .set-what .field-hint { margin-top: 0; }
 .set-control { display: grid; gap: var(--s1); min-width: 0; }
 .set-control .input { width: 100%; }
 .set-control .input:disabled, .set-control .pick:disabled { cursor: not-allowed; }
-.set-control .input:disabled { background: var(--bg-subtle); color: var(--fg-muted); }
+/* Disabled and read-only: filled, a dim edge, dim words; in both themes (U-51). */
+.set-control .input:disabled, .add-all:disabled .input { background: var(--bg-muted); border-color: var(--border); color: var(--fg-muted); }
+.set .pick:disabled, .add-form .pick:disabled { opacity: 0.5; cursor: not-allowed; }
+.set .check:has(.pick:disabled), .add-form .check:has(.pick:disabled) { color: var(--fg-muted); cursor: not-allowed; }
 .set-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0 var(--s4); }
 .set-unit { display: flex; align-items: center; gap: var(--s2); }
 .input.set-num { width: 6rem; flex: none; }
@@ -35,6 +42,10 @@
 .set-source > span { min-width: 0; overflow-wrap: anywhere; }
 .set-source > .icon { flex: none; }
 .set-failing:empty { display: none; }
+.set .detail-status { padding: var(--s3) var(--s4); } /* in line with the rows' text */
+.set-fields > .form-actions { position: sticky; bottom: 0; z-index: 1; padding: var(--s3) 0; border-top: 1px solid var(--border); background: var(--bg); }
+.set-said:has(.icon) { display: flex; align-items: center; gap: var(--s2); color: var(--fg); }
+.said-bad { color: var(--danger); }
 .set.add-form { gap: var(--s4); }
 .set-where { display: grid; grid-template-columns: minmax(0, 1fr) 7rem; gap: var(--s3); align-items: start; }
 .set-reset { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
@@ -56,12 +67,14 @@
 .set-toolbar .segment { white-space: nowrap; }
 .set-toolbar .filter-box { flex: 1 1 12rem; min-width: 0; max-width: 18rem; }
 .def-table { table-layout: fixed; }
-.def-table .c-def { width: 40%; }
+.def-table .c-def { width: 32%; }
 .def-table .c-state { width: 7.5rem; }
-.def-table td { vertical-align: top; padding-top: var(--s2); padding-bottom: var(--s2); }
+.def-table td { white-space: normal; vertical-align: top; padding-top: var(--s2); padding-bottom: var(--s2); }
 .def-file { display: block; font-size: var(--text-sm); overflow-wrap: anywhere; }
-.def-why { overflow-wrap: anywhere; white-space: pre-line; }
-.def-why-under { display: none; margin-top: var(--s1); }
+.def-why { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s1); overflow-wrap: anywhere; }
+.def-where { display: block; font-size: var(--text-sm); }
+.def-code { display: block; margin-top: 2px; padding: 2px var(--s2); overflow-x: auto; white-space: pre; scrollbar-width: thin; }
+.def-why-under { display: none; margin-top: var(--s1); font-size: var(--text-sm); }
 @container set (max-width: 36rem) { .def-table .c-def { width: 62%; } .def-table .c-why { display: none; } .def-why-under { display: block; } }
 
 /* The restore's drop zone, as the import's. */

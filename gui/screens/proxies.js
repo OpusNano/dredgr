@@ -292,7 +292,7 @@ function statusBox(p) {
     : k === "ok" ? solver(p) ? "The FlareSolverr answered." : t.sites.length ? "Each site it carries was reached through it." : "The proxy itself was reached; it carries no enabled indexer."
     : k === "idle" ? idle(p)
     : "dredgr has seen no failure through it since it started. Test checks it now.";
-  const times = doing ? "Testing…" : t ? ["Tested ", clock(t.at)] : k === "failing" ? "Found by dredgr's health check" : "Not tested here yet";
+  const times = doing ? "Testing…" : t ? ["Tested ", clock(t.at)] : k === "failing" ? "Found by dredgr's health check" : "No test since this page opened";
   return h("section", {class: `detail-status tone-${s.cls}`, "aria-label": "Status"},
     h("p", {class: `status ${s.cls}`}, icon(s.icon), h("strong", null, s.label)),
     h("p", {class: `reason${k === "failing" || k === "failed" ? "" : " quiet"}`, dir: "auto", title: reason}, reason),

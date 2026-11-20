@@ -111,7 +111,7 @@ function build(el, signal) {
   const detail = h("aside", {class: "ix-detail", id: "wh-detail", "aria-labelledby": "wh-detail-title", hidden: true});
   const root = h("div", {class: "ix px"},
     h("div", {class: "ix-list"},
-      h("div", {class: "toolbar"}, h("p", {class: "muted px-lead"}, "dredgr sends each its health issues and grabs as JSON, in the shape of Prowlarr's webhook."), addLink()),
+      h("div", {class: "toolbar"}, h("p", {class: "muted px-lead"}, "dredgr sends health issues and grabs to each webhook as JSON, in the shape of Prowlarr's webhook."), addLink()),
       tbl, none),
     detail);
   fill(el, h("div", {class: "set-page"}, tabs("webhooks"), root));
@@ -212,7 +212,7 @@ function refresh(w) {
   fill(x.status, h("section", {class: `detail-status tone-${s.cls}`, "aria-label": "Status", "aria-live": "polite"},
     h("p", {class: `status ${s.cls}`}, icon(s.icon), h("strong", null, s.label)),
     h("p", {class: `reason${k === "failing" || k === "failed" ? "" : " quiet"}`, dir: "auto", title: reason}, reason),
-    h("p", {class: "status-times muted"}, doing === "test" ? "Testing…" : t ? ["Tested ", clock(t.at)] : k === "failing" ? "Found by dredgr's health check" : "Not tested here yet")));
+    h("p", {class: "status-times muted"}, doing === "test" ? "Testing…" : t ? ["Tested ", clock(t.at)] : k === "failing" ? "Found by dredgr's health check" : "No test since this page opened")));
   const tags = w.tags.map(id => {
     const label = data.labels.get(id) ?? `#${id}`;
     return has("GET /tags") ? h("a", {class: "tag tag-link", href: `#/tags/${id}`}, label) : h("span", {class: "tag"}, label);

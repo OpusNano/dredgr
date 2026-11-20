@@ -4,6 +4,9 @@
 // /definition-files): those not offered first, with why. The files are not paged by the API (a few
 // hundred): at most 100 rows show, a filter by id narrows them. The URL holds the filter
 // (?show=all|offered&q=...).
+// The folders' common part is said once over the list; a row shows its path under it (the whole in
+// its title), and a refusal's reason without the path it starts with: line and field, then the
+// loader's words, a quoted selector or filter in a one-line block that scrolls (U-51).
 
 import {api} from "../api.js";
 import {h, fill, icon, when, count, plural, path} from "../dom.js";
@@ -16,13 +19,14 @@ const ROWS = 100;
 const STATE = {
   refused: ["Refused", "error", "dredgr's loader refuses it: its id is not offered."],
   dropped: ["Dropped", "warning", "Its source holds it no more: kept while an indexer uses it."],
-  hidden: ["Hidden", "off", "A file of the same id in an earlier folder is used instead."],
+  hidden: ["Hidden", "off", "A file of the same id in an earlier folder is used instead."], // its reason: that file
   offered: ["Offered", "ok", ""],
 };
 const SHOW = {problems: "Not offered", offered: "Offered", all: "All"};
 
 let ui = null;
 let files = null; // DefinitionFile[] or null (not read)
+let base = ""; // the folders' common part, up to its last "/" ("" when they share none)
 let want = {show: "problems", q: ""};
 
 const parse = query => ({show: SHOW[query?.get("show")] ? query.get("show") : "problems", q: query?.get("q") || ""});
@@ -130,9 +134,11 @@ async function run(button) {
 function buildFiles() {
   const by = Object.fromEntries(Object.keys(STATE).map(k => [k, 0]));
   for (const f of files) by[f.state] = (by[f.state] || 0) + 1;
+  base = files.reduce((b, f) => { while (b && !f.file.startsWith(b)) b = b.length > 1 ? b.slice(0, b.lastIndexOf("/", b.length - 2) + 1) : ""; return b; },
+    files[0]?.file.slice(0, files[0].file.lastIndexOf("/") + 1) || "");
+  if (base.length < 2) base = "";
   const segs = Object.entries(SHOW).map(([k, label]) => {
-    const n = k === "all" ? files.length : k === "offered" ? by.offered : files.length - by.offered;
-    const b = h("button", {type: "button", class: "segment", "data-value": k}, label, " ", h("span", {class: "seg-count"}, count(n)));
+    const b = h("button", {type: "button", class: "segment", "data-value": k}, label, " ", h("span", {class: "seg-count"}));
     b.addEventListener("click", () => refine({show: k}));
     return b;
   });
@@ -142,7 +148,8 @@ function buildFiles() {
   const tbody = h("tbody");
   const more = h("p", {class: "muted", "aria-live": "polite"});
   fill(ui.list, h("div", {class: "set-section-head"}, h("h2", {id: "def-files-title"}, "Files"),
-    h("p", {class: "muted"}, `${plural(files.length, "file")} in the definition folders; ${by.refused ? `${count(by.refused)} refused, ` : ""}${count(by.offered)} offered.`)),
+    h("p", {class: "muted set-wrap"}, plural(files.length, "file"), " in ", base ? path(base) : "the definition folders", ": ",
+      Object.keys(STATE).filter(k => by[k]).map(k => `${count(by[k])} ${STATE[k][0].toLowerCase()}`).join(", "), ".")),
   h("div", {class: "toolbar set-toolbar"}, h("div", {class: "segmented", role: "group", "aria-label": "Show"}, segs),
     h("div", {class: "filter-box"}, q, h("kbd", {class: "key-hint", "aria-hidden": "true"}, "/"))),
   h("table", {class: "table def-table"}, h("thead", null, h("tr", null, h("th", {scope: "col", class: "c-def"}, "Definition"),
@@ -178,19 +185,39 @@ function drawFiles() {
   if (q.value.trim() !== want.q) q.value = want.q;
   const needle = want.q.toLowerCase();
   const order = Object.keys(STATE);
-  const hit = files.filter(f => (want.show === "all" || (want.show === "offered") === (f.state === "offered")) && (!needle || f.id.toLowerCase().includes(needle)))
+  const found = files.filter(f => !needle || f.id.toLowerCase().includes(needle));
+  // The counts are of what the filter finds.
+  for (const b of segs) fill(b.lastChild, count(found.filter(f => b.dataset.value === "all" || (b.dataset.value === "offered") === (f.state === "offered")).length));
+  const hit = found.filter(f => want.show === "all" || (want.show === "offered") === (f.state === "offered"))
     .sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || a.id.localeCompare(b.id));
   fill(tbody, hit.slice(0, ROWS).map(f => {
-    const [word, dot, means] = STATE[f.state] || [f.state, "off", ""];
-    const reason = f.reason || means;
+    const [word, dot] = STATE[f.state] || [f.state, "off"];
     // Narrow, the Why column goes: the reason under the file instead.
     return h("tr", null,
-      h("td", {class: "c-def"}, h("span", {class: "mono"}, f.id), h("span", {class: "def-file muted"}, path(f.file)),
-        reason ? h("span", {class: "def-why def-why-under", dir: "auto"}, reason) : null),
+      h("td", {class: "c-def"}, h("span", {class: "mono"}, f.id), h("span", {class: "def-file muted", title: f.file}, path(short(f.file))),
+        h("div", {class: "def-why def-why-under", dir: "auto"}, why(f))),
       h("td", {class: "c-state"}, h("span", {class: "status"}, icon(dot), h("span", null, word))),
-      h("td", {class: "c-why"}, h("span", {class: "def-why", dir: "auto"}, reason || h("span", {class: "muted"}, "—"))));
+      h("td", {class: "c-why"}, h("div", {class: "def-why", dir: "auto"}, why(f))));
   }));
   fill(more, !hit.length ? (needle ? "No file's id holds that." : want.show === "problems" ? "Every file is offered." : "No files.")
     : hit.length > ROWS ? `Showing ${count(ROWS)} of ${count(hit.length)}: filter by id to find one.` : "");
 }
 
+const short = file => base && file.startsWith(base) ? file.slice(base.length) : file;
+
+// A file's reason as a reader wants it: a hidden one names the file used instead; a refusal's
+// errors (one a line, each "<file>: line N (field): words") lose the path, keep line and field in
+// mono, and a quoted selector or filter longer than a few words goes in a block that scrolls.
+function why(f) {
+  if (f.state === "hidden" && f.reason) return h("p", null, path(short(f.reason)), " is used instead.");
+  const text = f.reason || STATE[f.state]?.[2];
+  if (!text) return h("span", {class: "muted"}, "—");
+  return text.split("\n").map(line => {
+    line = line.startsWith(`${f.file}: `) ? line.slice(f.file.length + 2) : line;
+    const m = /^line (\d+) \(([^)]*)\): /.exec(line);
+    if (m) line = line.slice(m[0].length);
+    const words = line.replace(/^\p{Ll}/u, c => c.toUpperCase()).split(/`([^`]*)`/).map((t, i) => !(i % 2) ? t
+      : t.length > 40 ? h("code", {class: "def-code", tabindex: "0", title: t}, t) : h("code", null, t));
+    return h("p", null, m ? h("span", {class: "def-where mono muted"}, `Line ${m[1]} · ${m[2]}`) : null, words);
+  });
+}

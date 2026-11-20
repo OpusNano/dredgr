@@ -1857,6 +1857,11 @@ class Flows(unittest.TestCase):
         fixture("up", "failing")
         p.goto(self.base + "#/system")
         p.wait_for_selector(READY + " .overview .issue")
+        # The header's count leads to the page's own list, not a popover over it; an error's count red.
+        p.click("#health-button")
+        self.assertEqual(p.evaluate("document.activeElement.id"), "sys-issues")
+        self.assertEqual(p.locator("#health-panel:popover-open").count(), 0)
+        self.assertEqual(row("apps", "Failing").locator(".icon.dot").get_attribute("class"), p.locator(".issue.error .icon").first.get_attribute("class"))
         p.click(".overview .issue:has-text('Apps failing') .issue-link")
         p.wait_for_selector("#app-detail-title:text-is('Sonarr')")
         self.assertTrue(p.url.endswith("#/apps/1"))
@@ -2891,12 +2896,15 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.text_content("#set-urlBase-now"), "In use until the next start: none")
         self.assertEqual(p.locator("#set-listen-now").count(), 0)  # what is set is what is in use
 
-        # Nothing changed: nothing sent. Refused in place: nothing sent, the focus on the first.
+        # Nothing changed: nothing sent, said beside Save. Refused in place: nothing sent, the focus on
+        # the first, how many beside Save; a change clears it.
         p.click("#set-save")
-        self.assertIn("Nothing changed.", p.locator(".toast").last.text_content())
+        self.assertEqual(p.text_content("#set-said"), "Nothing changed.")
         p.fill("#set-deadlineSeconds", "0")
         p.fill("#set-urlBase", "a b")
+        self.assertEqual(p.text_content("#set-said"), "")
         p.click("#set-save")
+        self.assertEqual(p.text_content("#set-said"), "2 settings need fixing.")
         self.assertNotEqual(p.text_content("#set-deadlineSeconds-error"), "")
         self.assertIn("between the slashes", p.text_content("#set-urlBase-error"))
         self.assertEqual(p.evaluate("document.activeElement.id"), "set-deadlineSeconds")
@@ -2911,16 +2919,17 @@ class Flows(unittest.TestCase):
         p.click("#set-save")
         p.wait_for_selector("#set-logLevel-reset")
         self.assertEqual(sent, [("PATCH", "settings", '{"logLevel":"debug","historyDays":60}')])
-        self.assertIn("Settings saved.", p.locator(".toast").last.text_content())
+        self.assertEqual(p.text_content("#set-said"), "Settings saved.")
         self.assertEqual(p.evaluate("document.activeElement.id"), "set-save")
         _, s = dredgr("GET", "settings")
         self.assertEqual((s["logLevel"], s["historyDays"], s["sources"]["logLevel"]), ("debug", 60, "api"))
         # One at the next start says so.
         p.fill("#set-urlBase", "/dredgr")
         p.click("#set-save")
-        p.wait_for_selector(".toast:has-text('URL base: saved.')")
+        p.wait_for_selector("#set-said:has-text('URL base: saved.')")
         self.assertEqual(p.text_content("#set-urlBase-now"), "In use until the next start: none")
-        self.assertIn("URL base: from the next start of dredgr.", p.locator(".toast").last.text_content())
+        self.assertEqual(p.text_content("#set-said"), "URL base: saved. URL base: from the next start of dredgr.")
+        self.assertEqual(p.text_content("#set-urlBase-source"), "Changed from its default.Reset")
 
         # A reset: that setting alone, a value typed in another row kept.
         sent.clear()
@@ -2965,7 +2974,7 @@ class Flows(unittest.TestCase):
         self.assertTrue(p.is_checked("#gp-local"))
         self.assertEqual(p.text_content(".set-failing"), "")
         p.click("#gp-save")
-        self.assertIn("Nothing changed.", p.locator(".toast").last.text_content())
+        self.assertEqual(p.text_content("#gp-said"), "Nothing changed.")
 
         # Failing, as the health check words it (its answer on the way).
         q = self.page()
@@ -2983,6 +2992,7 @@ class Flows(unittest.TestCase):
         p.click("#gp-save")
         self.assertIn("Leave the scheme", p.text_content("#gp-host-error"))
         self.assertIn("cannot hold “:”", p.text_content("#gp-user-error"))
+        self.assertEqual(p.text_content("#gp-said"), "2 fields need fixing.")
         self.assertEqual(p.evaluate("document.activeElement.id"), "gp-host")
         p.check("#gp-kind-socks4")
         self.assertFalse(p.is_visible("#gp-pass"))
@@ -2997,7 +3007,7 @@ class Flows(unittest.TestCase):
         p.wait_for_selector("#gp-port[value='3128']")
         self.assertEqual(sent, [("PATCH", "settings", json.dumps({"globalProxy": {"kind": "http", "host": "127.0.0.1", "port": 3128,
                          "username": "globaluser", "bypass": ["*.lan", "10.0.0.*"], "bypassLocal": False}}, separators=(",", ":")))])
-        self.assertIn("Global proxy saved.", p.locator(".toast").last.text_content())
+        self.assertEqual(p.text_content("#gp-said"), "Saved: requests go through it from now on.")
         g = dredgr("GET", "settings")[1]["globalProxy"]
         self.assertEqual((g["kind"], g["port"], g["bypass"], g["bypassLocal"]), ("http", 3128, ["*.lan", "10.0.0.*"], False))
 
@@ -3006,7 +3016,7 @@ class Flows(unittest.TestCase):
         p.uncheck("#gp-on")
         self.assertFalse(p.is_visible("#gp-host"))
         p.click("#gp-save")
-        self.until(lambda: p.locator(".toast:has-text('The global proxy is off.')").count() == 1, "off")
+        self.until(lambda: p.locator("#gp-said:has-text('The global proxy is off')").count() == 1, "off")
         self.assertEqual(sent, [("DELETE", "settings/globalProxy", None)])
         self.assertFalse(p.is_checked("#gp-on"))
         self.assertFalse(p.is_visible("#gp-host"))
@@ -3039,6 +3049,20 @@ class Flows(unittest.TestCase):
         self.assertEqual([seg("problems"), seg("offered"), seg("all")],
                          [str(len(refused)), f"{len(files) - len(refused):,}", f"{len(files):,}"])
         self.assertIn("Refused", p.text_content(".def-table tbody tr:first-child .c-state"))
+        # The folders said once, each row's path under them (whole in its title), every state counted;
+        # a refusal's reason without the path, a hidden file's the one used instead (U-51).
+        base = os.path.commonpath([f["file"] for f in files]) + "/"
+        by = {k: sum(f["state"] == k for f in files) for k in ("refused", "dropped", "hidden", "offered")}
+        self.assertEqual(p.text_content(".set-section-head p"), f"{len(files):,} files in {base}: "
+                         + ", ".join(f"{n:,} {k}" for k, n in by.items() if n) + ".")
+        first = next(f for f in files if f["id"] == refused[0])
+        self.assertEqual(p.text_content(".def-table tbody tr:first-child .def-file"), first["file"][len(base):])
+        self.assertEqual(p.get_attribute(".def-table tbody tr:first-child .def-file", "title"), first["file"])
+        self.assertNotIn(first["file"], p.text_content(".def-table tbody tr:first-child .c-why"))
+        hidden = [f for f in files if f["state"] == "hidden"]
+        if hidden:
+            row = p.locator(".def-table tbody tr", has=p.locator(f".c-def > .mono:text-is('{hidden[0]['id']}')"))
+            self.assertEqual(row.locator(".c-why").text_content(), hidden[0]["reason"][len(base):] + " is used instead.")
 
         # The view and the filter: in the URL, replaced; a reload keeps them.
         depth = p.evaluate("history.length")
@@ -3047,6 +3071,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.text_content(".set-section p[aria-live]"), f"Showing 100 of {len(files):,}: filter by id to find one.")
         p.fill("#def-q", "1337")
         self.until(lambda: ids() == sorted(f["id"] for f in files if "1337" in f["id"]), "filtered")
+        self.assertEqual(seg("all"), str(len(ids())))  # the counts are the filter's
         self.assertEqual(hash_query(p.url), [("show", "all"), ("q", "1337")])
         self.assertEqual(p.evaluate("history.length"), depth)
         p.reload()
@@ -3111,8 +3136,10 @@ class Flows(unittest.TestCase):
         _, s = dredgr("GET", "settings")
         self.assertEqual(p.text_content("#bk-backupFolder-now"), f"Written to: {s['backupFolderInUse']}")
         p.fill("#bk-backupIntervalDays", "7")
+        self.assertEqual(p.text_content("#bk-save"), "Save schedule")
         p.click("#bk-save")
         self.until(lambda: dredgr("GET", "settings")[1]["backupIntervalDays"] == 7, "the schedule saved")
+        p.wait_for_selector("#bk-said:has-text('Every: saved.')")
         self.assertEqual(sent, [("PATCH", "settings")])
 
         # The restore: no .zip refused in place; asked first; a Prowlarr backup refused, Import offered.
@@ -3133,6 +3160,11 @@ class Flows(unittest.TestCase):
         p.click("dialog[open] button[value=yes]")
         p.wait_for_selector("#bk-problem:has-text('is not a backup this dredgr can take')")
         self.assertEqual(p.get_attribute("#bk-problem a", "href"), "#/import")
+        # dredgr's reason without what the heading says or the API route (the button is the way).
+        detail = p.text_content("#bk-problem .problem-detail")
+        self.assertTrue(detail[0].isupper() and "Nothing was changed" not in detail and "POST" not in detail, detail)
+        self.until(lambda: p.evaluate("(r => r.top >= 0 && r.bottom <= innerHeight)(document.getElementById('bk-problem').getBoundingClientRect())"),
+                   "the refusal scrolled into view")
         self.assertEqual(sent, [("POST", "restore")])
 
         # A backup restored for real: dredgr starts again with it. Made with the URL base the import

@@ -8,7 +8,7 @@ import {field, say, input, optional, secretInput, tagPicker, ask, checkAsLeft, f
 import {same} from "../input.js";
 import {toast} from "../toast.js";
 import {has} from "../openapi.js";
-import {urlProblem, problemBox} from "./settings.js";
+import {urlProblem, problemBox, said} from "./settings.js";
 
 let shown = null;
 
@@ -67,11 +67,12 @@ function build(el, signal, hooks, tags, w) {
       h("p", {class: "field-hint muted", id: `wh-${k}-hint`}, hint))));
   const ev = k => events.querySelector(`#wh-${k}`);
   const user = field("wh-user", optional("User name"), input("wh-user", {class: "input mono", value: w?.username ?? ""}), "Sent as Basic authentication, with the password.");
-  const s = secretInput("wh-pass", "password", w ? {placeholder: "Kept: type to replace it"} : {});
-  const pass = field("wh-pass", optional("Password"), s.control, w ? "Never shown; empty keeps the one it has." : null, s.row);
+  // The API does not say whether one is saved (an ask): no "Set" badge as a proxy's or an app's.
+  const s = secretInput("wh-pass", "password", {});
+  const pass = field("wh-pass", optional("Password"), s.control, w ? "Never shown. Leave it empty to keep the saved one, if it has one." : null, s.row);
   const tagPart = tags ? tagPicker("wh", tags, w ? w.tags : [], "With tags, only the grabs of indexers sharing one are sent; health events always are.") : null;
   const submit = h("button", {type: "submit", class: "btn primary", id: "wh-save"}, "Save");
-  const status = h("p", {class: "add-status muted", role: "status"});
+  const status = h("p", {class: "add-status muted set-said", role: "status"});
   const problem = h("div", {class: "import-problem", role: "alert", id: "wh-problem"});
   const away = w ? `#/settings/webhooks/${w.id}` : "#/settings/webhooks";
   const f = h("form", {class: "add-fields", novalidate: true, "aria-labelledby": "add-title"},
@@ -114,6 +115,7 @@ function build(el, signal, hooks, tags, w) {
     if (shown === mine) shown = null;
   });
   checkAsLeft(el.querySelector(".add-form"), checks);
+  f.addEventListener("input", () => { if (!saving) fill(status); });
 
   const body = () => {
     const v = {name: name.control.value.trim(), url: url.control.value.trim(), method: f.querySelector("[name=wh-method]:checked").value,
@@ -125,14 +127,18 @@ function build(el, signal, hooks, tags, w) {
 
   const save = async force => {
     if (saving) return;
-    let bad = null;
+    let bad = null, n = 0;
     for (const [fld, why] of checks) {
       const t = why();
       say(fld, t);
+      if (t) n++;
       if (t && !bad) bad = fld;
     }
     fill(problem);
-    if (bad) return focusBad(bad.control);
+    if (bad) {
+      said(status, false, n === 1 ? "1 field needs fixing." : `${n} fields need fixing.`);
+      return focusBad(bad.control);
+    }
     saving = true;
     submit.setAttribute("aria-disabled", "true");
     fill(submit, force ? "Saving…" : "Testing…");

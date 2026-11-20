@@ -7,7 +7,7 @@ import {h, fill, icon} from "../dom.js";
 import {say, input, wholeProblem, whole, checkAsLeft, focusBad} from "../form.js";
 import {has} from "../openapi.js";
 import {toast} from "../toast.js";
-import {problemBox} from "./settings.js";
+import {problemBox, said} from "./settings.js";
 
 export const SOURCE = {file: "the config file", environment: "a DREDGR_* environment variable", flag: "a command-line flag"};
 const LATER = new Set(["listen", "urlBase"]); // at the next start
@@ -40,9 +40,10 @@ function control(r, id, value, locked) {
 
 /**
  * The form of `sections` (each {title, note, rows}; no title: rows under the caller's heading) over the settings `start`: built again from the
- * settings each save or reset answers, keeping what was typed in the other rows. `onSaved(s)` after.
+ * settings each save or reset answers, keeping what was typed in the other rows. `onSaved(s)` after. `save`: the button's
+ * words, then a secondary button (a page whose primary is another, Backups). A save's answer is said beside it (U-51).
  */
-export function settingsForm(start, sections, id, onSaved) {
+export function settingsForm(start, sections, id, onSaved, save_) {
   let s = start;
   const el = h("div", {class: "set-form"});
   let rows = []; // {r, c, f, was}
@@ -53,8 +54,8 @@ export function settingsForm(start, sections, id, onSaved) {
 
   function build(typed) {
     rows = [];
-    const submit = h("button", {type: "submit", class: "btn primary", id: `${id}-save`}, "Save");
-    const status = h("p", {class: "add-status muted", role: "status"});
+    const submit = h("button", {type: "submit", class: save_ ? "btn" : "btn primary", id: `${id}-save`}, save_ || "Save");
+    const status = h("p", {class: "add-status muted set-said", role: "status", id: `${id}-said`});
     const problem = h("div", {class: "import-problem", role: "alert", id: `${id}-problem`});
     const f = h("form", {class: "set-fields", novalidate: true, "aria-label": "Settings"},
       sections.map(sec => h("section", {class: "set-section", "aria-labelledby": sec.title ? `${id}-${sec.title.replace(/\W+/g, "-")}` : null},
@@ -69,6 +70,7 @@ export function settingsForm(start, sections, id, onSaved) {
       e.preventDefault();
       save(submit, status, problem);
     });
+    f.addEventListener("input", () => fill(status)); // what it said is of the form before
   }
 
   function row(r, typed) {
@@ -79,10 +81,10 @@ export function settingsForm(start, sections, id, onSaved) {
     if (typed?.has(r.name) && c.input) c.input.value = typed.get(r.name);
     const err = h("p", {class: "field-error", id: `${rid}-error`});
     const hint = h("p", {class: "field-hint muted", id: `${rid}-hint`}, r.hint);
-    const reset = src === "api" && has("DELETE /settings/{name}") ? h("button", {type: "button", class: "set-reset", id: `${rid}-reset`}, "Reset to default") : null;
+    const reset = src === "api" && has("DELETE /settings/{name}") ? h("button", {type: "button", class: "set-reset", id: `${rid}-reset`}, "Reset") : null;
     reset?.addEventListener("click", () => resetOne(r, reset));
     const source = SOURCE[src] ? h("p", {class: "set-source", id: `${rid}-source`}, icon("off"), h("span", null, `Set by ${SOURCE[src]}: change it there, then restart dredgr.`))
-      : reset ? h("p", {class: "set-source", id: `${rid}-source`}, h("span", null, "Set here."), reset) : null;
+      : reset ? h("p", {class: "set-source", id: `${rid}-source`}, h("span", null, "Changed from its default."), reset) : null;
     // What is in use: until the next start when it differs, or (`always`) where the value leads.
     const now = r.inUse && (r.always || s[r.inUse] !== value(r)) ? h("p", {class: "set-source", id: `${rid}-now`}, r.always ? null : icon("notice"),
       h("span", null, r.always || "In use until the next start", ": ", h("bdi", {class: "mono"}, s[r.inUse] || "none"))) : null;
@@ -108,17 +110,21 @@ export function settingsForm(start, sections, id, onSaved) {
 
   async function save(submit, status, problem) {
     if (saving) return;
-    let bad = null;
+    let bad = null, n = 0;
     for (const x of rows) {
       if (x.locked || !x.c.check) continue;
       const w = x.c.check();
       say(x.f, w);
+      if (w) n++;
       if (w && !bad) bad = x;
     }
     fill(problem);
-    if (bad) return focusBad(bad.c.focus);
+    if (bad) {
+      said(status, false, n === 1 ? "1 setting needs fixing." : `${n} settings need fixing.`);
+      return focusBad(bad.c.focus);
+    }
     const todo = changed();
-    if (!todo.length) return toast("Nothing changed.");
+    if (!todo.length) return fill(status, "Nothing changed.");
     saving = true;
     submit.setAttribute("aria-disabled", "true");
     fill(submit, "Saving…");
@@ -127,8 +133,8 @@ export function settingsForm(start, sections, id, onSaved) {
       const later = todo.filter(x => LATER.has(x.r.name));
       build();
       el.querySelector(`#${id}-save`)?.focus(); // where it was: the form is new
-      toast(todo.length === 1 ? `${todo[0].r.label}: saved.` : "Settings saved.",
-        {detail: later.length ? `${later.map(x => x.r.label).join(" and ")}: from the next start of dredgr.` : ""});
+      said(el.querySelector(`#${id}-said`), true, todo.length === 1 ? `${todo[0].r.label}: saved.` : "Settings saved.",
+        later.length ? ` ${later.map(x => x.r.label).join(" and ")}: from the next start of dredgr.` : "");
       onSaved?.(s);
     } catch (e) {
       if (e.name === "AbortError" || e.kind === "unauthorized") return;

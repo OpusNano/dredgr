@@ -49,7 +49,8 @@
     "gate-*",
     "down",
     "forget-key",
-    "menu-open"
+    "menu-open",
+    "health-popover"
    ],
    "flows": [
     "test_dredgr_stops_and_comes_back",
@@ -332,6 +333,24 @@
   {
    "name": "system-issues",
    "path": "#/system",
+   "scenario": "failing",
+   "ready": "#content[data-state=ready]",
+   "steps": [
+    {
+     "wait": "#health-button:not([hidden])"
+    },
+    {
+     "click": "#health-button"
+    },
+    {
+     "wait": "#sys-issues:focus"
+    }
+   ],
+   "parallel": true
+  },
+  {
+   "name": "health-popover",
+   "path": "#/apps",
    "scenario": "failing",
    "ready": "#content[data-state=ready]",
    "steps": [
@@ -885,7 +904,7 @@
      "click": "tr[data-id='5'] [data-part=menu]"
     },
     {
-     "click": "#ix-menu [role=menuitem]"
+     "click": "#ix-menu [role=menuitem]:has-text('Test')"
     },
     {
      "wait": ".toast.tone-ok"
@@ -1957,6 +1976,7 @@
    "name": "settings-saved",
    "path": "#/settings",
    "scenario": "imported",
+   "fresh": true,
    "ready": "#content[data-state=ready] #set-save",
    "steps": [
     {

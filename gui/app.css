@@ -156,7 +156,6 @@ main { min-width: 0; padding: 0 var(--s6) var(--s6); }
   .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; background: none; }
   .side { position: sticky; z-index: 5; height: auto; overflow: visible; border-right: 0; border-bottom: 1px solid var(--border); }
   .side-top { padding: 0 var(--s3); }
-  .panel-title { padding: var(--s3); }
   .menu-button, .go-small { display: inline-flex; }
   .go-button { display: none; }
   .side-body {
@@ -227,6 +226,7 @@ main { min-width: 0; padding: 0 var(--s6) var(--s6); }
 .fact dt { color: var(--fg-muted); }
 @media (max-width: 767.98px) {
   .fact { grid-template-columns: minmax(0, 1fr); gap: 0; padding: var(--s2) var(--s3); }
+  .panel-title { padding: var(--s2) var(--s3); } /* in line with the rows (after .panel-title's own) */
 }
 .skeleton-bar { display: inline-block; width: 12rem; max-width: 100%; height: 0.8em; vertical-align: middle; border-radius: var(--radius-sm); background: var(--bg-muted); }
 @media (prefers-reduced-motion: no-preference) {

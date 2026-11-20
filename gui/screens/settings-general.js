@@ -7,7 +7,7 @@ import {has} from "../openapi.js";
 import {read as readHealth} from "../health.js";
 import {toast} from "../toast.js";
 import {why} from "./listing.js";
-import {tabs, watch, problemBox, loading} from "./settings.js";
+import {tabs, watch, problemBox, loading, said} from "./settings.js";
 import {settingsForm, SOURCE, describe} from "./settings-form.js";
 
 export async function render({el, signal, route}) {
@@ -74,8 +74,8 @@ function hostProblem(v) {
 
 // The global proxy: carries every indexer no proxy of Proxies carries, the apps' calls and the
 // definitions' download, except to the hosts it bypasses. Not tested before it is saved (the API's
-// rule); the health check names it when it fails.
-function proxyPage(el, s, outer) {
+// rule); the health check names it when it fails. `done`: what the save before said, beside Save.
+function proxyPage(el, s, outer, done) {
   const life = new AbortController(); // this page's form; a save builds the next
   const signal = life.signal;
   outer.addEventListener("abort", () => life.abort(), {signal});
@@ -89,30 +89,31 @@ function proxyPage(el, s, outer) {
         checked: k === (g?.kind || "http"), "aria-describedby": `gp-kind-${k}-hint`}), h("span", null, label)),
       h("p", {class: "field-hint muted", id: `gp-kind-${k}-hint`}, means))));
   const kind = () => kinds.querySelector("input:checked").value;
-  const host = field("gp-host", "Host", input("gp-host", {class: "input mono", value: g?.host ?? "", placeholder: "proxy.example.org"}),
+  const host = field("gp-host", "Host", input("gp-host", {class: "input mono", value: g?.host ?? "", placeholder: "e.g. proxy.example.org"}),
     "A name or an IP address, without a scheme or port.");
-  const port = field("gp-port", "Port", input("gp-port", {class: "input mono", inputmode: "numeric", value: g?.port ?? "", placeholder: "8080"}), null);
+  const port = field("gp-port", "Port", input("gp-port", {class: "input mono", inputmode: "numeric", value: g?.port ?? ""}), null);
   const user = field("gp-user", optional("User name"), input("gp-user", {class: "input mono", value: g?.username ?? ""}), null);
   const sec = secretInput("gp-pass", "password", g?.passwordSet ? {placeholder: "Saved: type to replace it"} : {});
   const pass = field("gp-pass", g?.passwordSet ? [optional("Password"), " ", h("span", {class: "tag secret-state"}, "Set")] : optional("Password"),
-    sec.control, g?.passwordSet ? "Never shown. Empty keeps it while the user name stays the same." : "It goes with the user name; SOCKS5 takes both or neither.", sec.row);
+    sec.control, g?.passwordSet ? "Leave it empty to keep the saved one; a new user name needs its password typed again." : "It goes with the user name; SOCKS5 takes both or neither.", sec.row);
   const bypass = field("gp-bypass", optional("Bypass"), input("gp-bypass", {class: "input mono", value: (g?.bypass || []).join(", "),
-    placeholder: "*.example.org, 192.168.1.*"}), "Hosts reached straight, not through it, separated by commas; * stands for any run of characters.");
+    placeholder: "e.g. *.example.org, 192.168.1.*"}), "Hosts reached straight, not through it, separated by commas; * stands for any run of characters.");
   const local = h("div", {class: "check-field"}, h("label", {class: "check", for: "gp-local"},
     h("input", {type: "checkbox", class: "pick", id: "gp-local", checked: g ? g.bypassLocal : true, "aria-describedby": "gp-local-hint"}),
     h("span", null, "Reach local addresses straight")), h("p", {class: "field-hint muted", id: "gp-local-hint"}, "This machine and names without a dot (localhost, tracker)."));
   const parts = h("fieldset", {class: "add-all", disabled: locked}, kinds, h("div", {class: "set-where"}, host.box, port.box), user.box, pass.box, bypass.box, local);
   const submit = h("button", {type: "submit", class: "btn primary", id: "gp-save", hidden: locked}, "Save");
-  const status = h("p", {class: "add-status muted", role: "status"});
+  const status = h("p", {class: "add-status muted set-said", role: "status", id: "gp-said"});
   const problem = h("div", {class: "import-problem", role: "alert", id: "gp-problem"});
+  if (done) said(status, true, done);
   const failing = h("div", {class: "set-failing", "aria-live": "polite"});
   const f = h("form", {class: "add-fields", novalidate: true, "aria-label": "Global proxy"},
     h("div", {class: "check-field"}, h("label", {class: "check", for: "gp-on"}, on, h("span", null, "Use a global proxy")),
       h("p", {class: "field-hint muted", id: "gp-on-hint"}, "Off: those requests go straight to the sites.")),
     parts, h("div", {class: "form-actions"}, submit, status), problem);
   fill(el, h("div", {class: "set-page"}, tabs("proxy"), h("div", {class: "set add-form"},
-    h("p", {class: "muted"}, "Carries the requests of every indexer that no proxy of ", has("GET /proxies") ? h("a", {href: "#/proxies"}, "Proxies") : "Proxies",
-      " carries, the calls to the apps and the definitions' download. dredgr does not test it before saving; the health check names it when it fails."),
+    h("p", {class: "muted"}, "Used by every indexer without a proxy of its own (", has("GET /proxies") ? h("a", {href: "#/proxies"}, "Proxies") : "Proxies",
+      "), by the calls to the apps and by the definitions' download. It is not tested before saving: the health check says when it fails."),
     SOURCE[src] ? h("p", {class: "set-source"}, icon("off"), h("span", null, `Set by ${SOURCE[src]}: change it there, then restart dredgr.`)) : null,
     failing, f)));
 
@@ -133,6 +134,7 @@ function proxyPage(el, s, outer) {
       return w && !u ? "Enter the user name this password goes with." : !w ? "SOCKS5 needs the password with the user name." : null;
     }]];
   checkAsLeft(f, checks);
+  f.addEventListener("input", () => fill(status)); // what it said is of the form before
   const snap = () => JSON.stringify([...f.elements].map(c => c.type === "checkbox" || c.type === "radio" ? c.checked : c.value ?? ""));
   const start = snap();
   let saving = false;
@@ -150,16 +152,20 @@ function proxyPage(el, s, outer) {
     if (saving || locked) return;
     fill(problem);
     if (on.checked) {
-      let bad = null;
+      let bad = null, n = 0;
       for (const [fld, w] of checks) {
         if (fld.box.hidden) continue;
         const t = w();
         say(fld, t);
+        if (t) n++;
         if (t && !bad) bad = fld;
       }
-      if (bad) return focusBad(bad.control);
+      if (bad) {
+        said(status, false, n === 1 ? "1 field needs fixing." : `${n} fields need fixing.`);
+        return focusBad(bad.control);
+      }
     }
-    if (snap() === start) return toast("Nothing changed.");
+    if (snap() === start) return fill(status, "Nothing changed.");
     const k = kind();
     const v = {kind: k, host: host.control.value.trim().replace(/^\[(.*)\]$/, "$1"), port: whole(port.control.value),
       username: user.control.value.trim(), bypass: bypass.control.value.split(",").map(x => x.trim()).filter(Boolean),
@@ -173,10 +179,10 @@ function proxyPage(el, s, outer) {
       const off = !on.checked;
       if (off && g) await api("settings/globalProxy", {method: "DELETE"});
       else if (!off) await api("settings", {method: "PATCH", body: {globalProxy: v}});
-      toast(off ? "The global proxy is off." : "Global proxy saved.", {detail: off ? "Requests go straight to the sites." : "Requests go through it from now on."});
       const next = await api("settings", {signal});
       life.abort();
-      proxyPage(el, next, outer);
+      proxyPage(el, next, outer, off ? "The global proxy is off: requests go straight to the sites." : "Saved: requests go through it from now on.");
+      document.getElementById("gp-save")?.focus();
     } catch (err) {
       if (err.name === "AbortError" || err.kind === "unauthorized") return;
       if (!submit.isConnected) return toast("The global proxy was not saved", {tone: "danger", detail: describe(err)});

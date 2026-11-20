@@ -63,7 +63,7 @@ function draw(el, [s, issues, indexers, apps]) {
   const focused = el.contains(document.activeElement) ? document.activeElement.getAttribute("href") : null;
   const now = Date.now();
   fill(el, h("div", {class: "overview"},
-    issues && h("section", {class: "panel", "aria-labelledby": "health-issues"},
+    issues && h("section", {class: "panel", id: "sys-issues", tabindex: "-1", "aria-labelledby": "health-issues"},
       h("h2", {id: "health-issues", class: "panel-title"}, "Issues", issues.length ? h("span", {class: "count muted"},
         ` · ${["error", "warning", "notice"].map(l => [l, issues.filter(i => i.level === l).length]).filter(x => x[1])
           .map(([l, n]) => plural(n, l)).join(", ")}`) : null),
@@ -72,15 +72,20 @@ function draw(el, [s, issues, indexers, apps]) {
       indexers && glance("indexers", "Indexers", indexers, IX.map(([k, ...rest]) => {
         const these = indexers.filter(ix => ixStatus(ix, now) === k);
         const off = k === "failing" ? these.filter(ix => backoff(ix.status, now)).length : 0;
-        return [...rest, these.length, `#/indexers?status=${k}`, off ? `${count(off)} in back-off` : null];
+        return [...worst(rest, k, issues, "indexers"), these.length, `#/indexers?status=${k}`, off ? `${count(off)} in back-off` : null];
       }), has("POST /indexers") && ["#/add", "Add indexer", "btn primary"]),
       apps && glance("apps", "Apps", apps, APPS.map(([k, ...rest]) => {
         const these = apps.filter(a => appStatus(a, now) === k);
-        return [...rest, these.length, these.length === 1 ? `#/apps/${these[0].id}` : "#/apps", null];
+        return [...worst(rest, k, issues, "apps"), these.length, these.length === 1 ? `#/apps/${these[0].id}` : "#/apps", null];
       }), has("POST /apps") && ["#/apps/add", "Add app", "btn"])),
     facts(s)));
   if (focused) [...el.querySelectorAll("a")].find(a => a.getAttribute("href") === focused)?.focus();
 }
+
+// A Failing count's dot says what the health checks make of it: red when an issue naming those
+// indexers (apps) is an error, as the Issues list above says it (U-51); amber otherwise.
+const worst = (rest, k, issues, of) => k === "failing" && issues?.some(i => i.level === "error" && i[of]?.length)
+  ? [rest[0], "error", "danger"] : rest;
 
 // A count per status, each a link to what it counts (none: quiet, no link); with nothing at all,
 // one sentence and the way to add one (the indexers' primary: nothing works without one).

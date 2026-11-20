@@ -48,7 +48,7 @@ function draw(s, set) {
   const from = SOURCE[set?.sources?.logLevel];
   const facts = [
     ["File", s ? h("span", {class: "log-file"}, path(dir + "dredgr.txt"), copy) : bar()],
-    ["Older files", s ? "Up to 1 MiB a file; the 4 before it are kept beside it, dredgr.1.txt to dredgr.4.txt." : bar()],
+    ["Older files", s ? "At 1 MiB the file starts anew; the 4 before it are kept as dredgr.1.txt (newest) to dredgr.4.txt." : bar()],
     ["Console", s ? "The same lines on standard output: the terminal, or the service's log (journalctl, docker logs)." : bar()],
     set !== null && ["Level", set ? h("span", null, LEVELS[level] || level, h("span", {class: "muted"},
       from ? ` · set by ${from}` : level === "debug" ? "" : " · Debug adds every request served, query and grab, with times."),

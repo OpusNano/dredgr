@@ -9,7 +9,7 @@ import {h, fill, icon, clock, count, plural} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast} from "../toast.js";
 import {ask} from "./listing.js";
-import {tabs, watch, problemBox, loading} from "./settings.js";
+import {tabs, watch, problemBox, loading, said} from "./settings.js";
 import {settingsForm} from "./settings-form.js";
 
 const LIMIT = 268435456; // POST /restore's documented limit (256 MiB)
@@ -29,10 +29,10 @@ export async function render({el, signal}) {
   const s = has("GET /settings") ? await loading(el, api("settings", {signal}), "backup") : null;
   const now = has("GET /backup") ? h("section", {class: "set-section", "aria-labelledby": "bk-now-title"},
     h("div", {class: "set-section-head"}, h("h2", {id: "bk-now-title"}, "Back up now")),
-    h("p", null, "A zip of everything a restore needs: indexers with their credentials, apps, tags, sync profiles, proxies, webhooks, settings, history, the config file and the definitions in use."),
+    h("p", {class: "muted"}, "A zip of everything a restore needs: indexers with their credentials, apps, tags, sync profiles, proxies, webhooks, settings, history, the config file and the definitions in use."),
     h("p", {class: "set-source"}, icon("warning"), h("span", null, "It holds every password and key dredgr holds: keep it as safe as the data directory.")),
     h("div", {class: "form-actions"}, h("button", {type: "button", class: "btn primary", id: "bk-download"}, h("span", null, "Download backup")),
-      h("p", {class: "add-status muted", role: "status", id: "bk-status"}))) : null;
+      h("p", {class: "add-status muted set-said", role: "status", id: "bk-status"}))) : null;
   const schedule = s ? scheduleForm(s) : null;
   const restore = has("POST /restore") ? h("section", {class: "set-section", "aria-labelledby": "bk-restore-title"}) : null;
   fill(el, h("div", {class: "set-page"}, tabs("backup"), h("div", {class: "set"}, now, schedule?.el, restore)));
@@ -49,7 +49,7 @@ const scheduleForm = s => settingsForm(s, [{title: "Scheduled backups", note: "d
     hint: "Older ones are removed within the hour; the newest is always kept. With backups off, none is removed."},
   {name: "backupFolder", label: "Folder", kind: "text", mono: true, placeholder: "backups", inUse: "backupFolderInUse", always: "Written to",
     hint: "Empty: backups in the data directory; a relative path is relative to it."},
-]}], "bk");
+]}], "bk", null, "Save schedule"); // secondary: Download backup is the page's primary
 
 // After a restore the schedule is the backup's: the form built again from the new process's settings.
 async function reread() {
@@ -97,7 +97,7 @@ async function download(button) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    if (status?.isConnected) fill(status, `Made ${name} (${size(blob.size)}).`);
+    if (status?.isConnected) said(status, true, "Made ", h("span", {class: "mono"}, name), ` (${size(blob.size)}).`);
     else toast("Backup made.", {detail: `${name}, ${size(blob.size)}.`});
   } catch (e) {
     if (e.name === "AbortError" || e.kind === "unauthorized") return;
@@ -123,7 +123,7 @@ function drawRestore() {
     h("p", {id: "bk-restore-hint", class: "muted"}, "A .zip dredgr made: here, scheduled, or by another dredgr. At most 256 MiB."), input);
   const problem = h("div", {class: "import-problem", role: "alert", id: "bk-problem"});
   fill(box, head,
-    h("p", null, "dredgr becomes what the backup holds, then starts again. Everything it holds now is replaced; the files replaced are kept beside, until the next restore. The config file is never changed: its settings and indexers stay over the backup's."),
+    h("p", {class: "muted"}, "dredgr becomes what the backup holds, then starts again. Everything it holds now is replaced; the files replaced are kept beside, until the next restore. The config file is never changed: its settings and indexers stay over the backup's."),
     zone, problem);
   if (job?.phase === "failed") failed(problem, job.error, job.file);
   choose.addEventListener("click", () => input.click());
@@ -245,10 +245,16 @@ function report() {
   ];
 }
 
+// dredgr's reason under a heading that says it was refused and nothing changed: without its own
+// "not a backup dredgr can restore: ", "Nothing was changed." and the API route it names (the way out
+// is a button here), its first letter capital.
+const tidy = d => d && d.replace(/^not a backup dredgr can restore: /, "").replace(/\s*Nothing was changed\.$/, "")
+  .replace(/:? (GET|POST|PUT|PATCH|DELETE) \/[\w/{}-]+/g, "").replace(/^\p{Ll}/u, c => c.toUpperCase());
+
 function failed(problem, e, file) {
   const again = h("button", {type: "button", class: "btn"}, "Try again");
   again.addEventListener("click", () => { job = null; start(file, problem); });
-  const detail = e instanceof ApiError ? e.problem?.detail || null : String(e?.message || e);
+  const detail = tidy(e instanceof ApiError ? e.problem?.detail || null : String(e?.message || e));
   const named = ["“", h("bdi", null, file.name), "”"];
   switch (e instanceof ApiError ? e.kind === "unreachable" ? 0 : e.status : -1) {
     case 0: return problemBox(problem, "dredgr is not answering: nothing was restored.", "Try again once it is back.", again);

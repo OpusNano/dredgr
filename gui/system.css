@@ -13,6 +13,7 @@ a.tally-row:hover { background: var(--bg-subtle); }
 .tally-row .n { font-variant-numeric: tabular-nums; font-weight: var(--weight-strong); }
 .tally-row .go { width: 1rem; height: 1rem; color: var(--fg-muted); transform: rotate(-90deg); }
 .tally-row.off, .tally-row.zero { color: var(--fg-muted); }
+#sys-issues:focus { outline: 2px solid var(--focus); outline-offset: 2px; } /* led here by the header's count */
 .tally-row.zero .n { font-weight: normal; }
 .glance-none { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s3) var(--s4); }
 @media (max-width: 767.98px) {

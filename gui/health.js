@@ -1,7 +1,7 @@
 // The health indicator in every screen's header (docs/GUI.md screen 1, "global health banner";
 // U-7): what GET /health/checks finds, as a count coloured, iconed and worded by its worst level;
 // pressed, the issues themselves in a popover under it (over the screen, which does not move; Esc
-// or a click elsewhere closes it). It sits in a box of fixed size at the header's end, so its
+// or a click elsewhere closes it); on Health, the page's own list instead. It sits in a box of fixed size at the header's end, so its
 // answer moves nothing (CLS 0). While dredgr does not answer it says "Offline" on every screen.
 // Read again every 30 s while the tab is visible, and at once when it becomes visible again (no
 // event stream yet: Known gaps). The Health screen uses read() and issueList() too.
@@ -45,6 +45,14 @@ export function healthIndicator() {
     hidden: true});
   const panel = h("section", {id: "health-panel", class: "health-panel", popover: "auto", "aria-labelledby": "health-title"});
   const slot = h("div", {class: "health-slot"}, button);
+  // On Health the issues are on the page: pressed, it leads there instead of covering them (U-51).
+  button.addEventListener("click", e => {
+    const card = document.getElementById("sys-issues");
+    if (!card || offline) return;
+    e.preventDefault();
+    card.scrollIntoView({block: "nearest"});
+    card.focus({preventScroll: true});
+  });
   let issues = null;
   let offline = false;
   let timer = 0;

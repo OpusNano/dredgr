@@ -86,9 +86,9 @@ function build(el, signal, proxies, tags, ixs, p, fs) {
   const kind = () => fs ? "flaresolverr" : kinds.querySelector("[name=px-kind]:checked").value;
   // A proxy's: host, port, user name, password. A FlareSolverr's: URL and timeout.
   const host = fs ? null : field("px-host", "Host", input("px-host", {class: "input mono", required: true, value: p?.host ?? "",
-    placeholder: "proxy.example.org"}), "A name or an IP address, without a scheme or port.");
+    placeholder: "e.g. proxy.example.org"}), "A name or an IP address, without a scheme or port.");
   const port = fs ? null : field("px-port", "Port", input("px-port", {class: "input mono px-port", inputmode: "numeric", required: true,
-    value: p?.port ?? "", placeholder: "8080"}), null);
+    value: p?.port ?? ""}), null);
   const user = fs ? null : field("px-user", optional("User name"), input("px-user", {class: "input mono", value: p?.username ?? ""}), null);
   const s = fs ? null : secretInput("px-pass", "password", p?.passwordSet ? {placeholder: "Saved: type to replace it"} : {});
   const pass = fs ? null : field("px-pass", p?.passwordSet ? [optional("Password"), " ", h("span", {class: "tag secret-state"}, "Set")] : optional("Password"),
