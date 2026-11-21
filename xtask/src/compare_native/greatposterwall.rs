@@ -137,12 +137,12 @@ pub(super) fn search_route(status: u16, content_type: &str, body: &str) -> Value
 }
 
 /// The login route: `302` to `index.php` with the session cookie, as Gazelle answers it.
-fn login_ok() -> Value {
+pub(super) fn login_ok() -> Value {
     json!({"method": "POST", "path": LOGIN, "status": 302, "content_type": "text/html; charset=UTF-8", "headers": [["Location", "index.php"]], "body": "", "login": true})
 }
 
 /// The login page again: Gazelle's answer to wrong credentials (no cookie).
-fn login_wrong() -> Value {
+pub(super) fn login_wrong() -> Value {
     json!({"method": "POST", "path": LOGIN, "status": 200, "content_type": "text/html; charset=UTF-8", "body": "<html><body><form action=\"login.php\" method=\"post\"><span class=\"warning\">Your username or password was incorrect.</span></form></body></html>"})
 }
 
