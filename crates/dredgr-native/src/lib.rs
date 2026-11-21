@@ -32,6 +32,7 @@ pub mod avistaz;
 pub mod beyondhd;
 pub mod btn;
 pub mod filelist;
+pub mod greatposterwall;
 pub mod hdbits;
 pub mod iptorrents;
 mod lenient;
@@ -121,7 +122,7 @@ pub struct Spec {
 }
 
 /// Every native tracker, in the v1 batch's order (D-158 (4)), then the second batch's (D-331).
-pub const TRACKERS: &[&Spec] = &[&avistaz::AVISTAZ.spec, &avistaz::CINEMAZ.spec, &avistaz::PRIVATEHD.spec, &avistaz::EXOTICAZ.spec, &avistaz::ANIMEZ.spec, &ptp::SPEC, &btn::SPEC, &hdbits::SPEC, &beyondhd::SPEC, &filelist::SPEC, &iptorrents::SPEC, &torrentday::SPEC, &animebytes::SPEC, &torrentrss::SPEC, &nebulance::SPEC, &mteamtp::SPEC];
+pub const TRACKERS: &[&Spec] = &[&avistaz::AVISTAZ.spec, &avistaz::CINEMAZ.spec, &avistaz::PRIVATEHD.spec, &avistaz::EXOTICAZ.spec, &avistaz::ANIMEZ.spec, &ptp::SPEC, &btn::SPEC, &hdbits::SPEC, &beyondhd::SPEC, &filelist::SPEC, &iptorrents::SPEC, &torrentday::SPEC, &animebytes::SPEC, &torrentrss::SPEC, &nebulance::SPEC, &mteamtp::SPEC, &greatposterwall::SPEC];
 
 /// The tracker of that id.
 pub fn spec(id: &str) -> Option<&'static Spec> {
@@ -139,6 +140,13 @@ pub type SessionValues = Vec<(String, String)>;
 pub fn stored_session(implementation: &str, stored: &serde_json::Value) -> Option<(&'static str, Option<SessionValues>)> {
     let family = avistaz::MEMBERS.iter().any(|m| m.spec.implementation == implementation);
     family.then(|| (avistaz::STORED_TOKEN, avistaz::session_of(stored.get(avistaz::STORED_TOKEN).and_then(serde_json::Value::as_str).unwrap_or(""))))
+}
+
+/// Whether a native tracker's login session is its cookies, which Prowlarr keeps in the
+/// indexer's status row as it keeps a definition's (observed GreatPosterWall `login`, `stored`:
+/// `status_cookies`): an import takes them as it takes a definition's (D-270).
+pub fn session_is_cookies(id: &str) -> bool {
+    id == greatposterwall::SPEC.id
 }
 
 /// A configured native tracker: its settings read and checked, its caps built.
@@ -168,6 +176,8 @@ pub enum Native {
     Nebulance(nebulance::Nebulance),
     /// M-Team - TP.
     MTeamTp(mteamtp::MTeamTp),
+    /// GreatPosterWall.
+    GreatPosterWall(greatposterwall::GreatPosterWall),
 }
 
 impl Native {
@@ -262,6 +272,9 @@ impl Native {
         if spec.id == mteamtp::SPEC.id {
             return mteamtp::MTeamTp::new(base, get).map(Native::MTeamTp);
         }
+        if spec.id == greatposterwall::SPEC.id {
+            return greatposterwall::GreatPosterWall::new(base, get).map(Native::GreatPosterWall);
+        }
         match avistaz::MEMBERS.iter().find(|m| m.spec.id == spec.id) {
             Some(member) => Ok(Native::AvistaZ(avistaz::AvistaZ::new(member, base, get))),
             None => unreachable!("every tracker of TRACKERS is built here"),
@@ -282,6 +295,7 @@ impl Native {
             Native::TorrentRss(_) => &torrentrss::SPEC,
             Native::Nebulance(_) => &nebulance::SPEC,
             Native::MTeamTp(_) => &mteamtp::SPEC,
+            Native::GreatPosterWall(_) => &greatposterwall::SPEC,
         }
     }
 
@@ -300,6 +314,7 @@ impl Native {
             Native::TorrentRss(t) => &t.caps,
             Native::Nebulance(t) => &t.caps,
             Native::MTeamTp(t) => &t.caps,
+            Native::GreatPosterWall(t) => &t.caps,
         }
     }
 
@@ -319,6 +334,7 @@ impl Native {
             Native::TorrentRss(_) => torrentrss::SPACING,
             Native::Nebulance(_) => nebulance::SPACING,
             Native::MTeamTp(_) => mteamtp::SPACING,
+            Native::GreatPosterWall(_) => greatposterwall::SPACING,
         }
     }
 
@@ -337,6 +353,7 @@ impl Native {
             Native::TorrentRss(t) => &t.base,
             Native::Nebulance(t) => &t.base,
             Native::MTeamTp(t) => &t.base,
+            Native::GreatPosterWall(t) => &t.base,
         }
     }
 
@@ -355,6 +372,7 @@ impl Native {
             Native::TorrentRss(t) => t.secrets(),
             Native::Nebulance(t) => t.secrets(),
             Native::MTeamTp(t) => t.secrets(),
+            Native::GreatPosterWall(t) => t.secrets(),
         }
     }
 
@@ -373,6 +391,7 @@ impl Native {
             Native::TorrentRss(t) => NativeRun(Inner::TorrentRss(t.search(query, clock), session)),
             Native::Nebulance(t) => NativeRun(Inner::Nebulance(t.search(query), session)),
             Native::MTeamTp(t) => NativeRun(Inner::MTeamTp(t.search(query, clock), session)),
+            Native::GreatPosterWall(t) => NativeRun(Inner::GreatPosterWall(t.search(session, query))),
         }
     }
 
@@ -407,6 +426,8 @@ impl Native {
             Native::Nebulance(_) => None,
             // The token first, then the file it names (observed `rows`).
             Native::MTeamTp(t) => Some(NativeRun(Inner::MTeamTpGrab(t.grab(link), session))),
+            // Files with the session's cookies (observed `rows`, `cookie`).
+            Native::GreatPosterWall(t) => Some(NativeRun(Inner::GreatPosterWallGrab(t.grab(session, link)))),
         }
     }
 }
@@ -445,6 +466,9 @@ pub(crate) enum Inner<'a> {
     /// An M-Team - TP search or grab (no login: the API key in a header).
     MTeamTp(mteamtp::SearchRun<'a>, &'a mut Session),
     MTeamTpGrab(mteamtp::GrabRun<'a>, &'a mut Session),
+    /// A GreatPosterWall search (logs in with a form, or the user's cookie) or grab.
+    GreatPosterWall(greatposterwall::SearchRun<'a>),
+    GreatPosterWallGrab(greatposterwall::GrabRun<'a>),
 }
 
 impl NativeRun<'_> {
@@ -473,6 +497,7 @@ impl NativeRun<'_> {
             Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) => "Torrent RSS Feed",
             Inner::Nebulance(..) => "Nebulance",
             Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) => "M-Team - TP",
+            Inner::GreatPosterWall(..) | Inner::GreatPosterWallGrab(..) => "GreatPosterWall",
         }
     }
 }
@@ -513,6 +538,8 @@ macro_rules! each {
             Inner::Nebulance($r, _) => $call,
             Inner::MTeamTp($r, _) => $call,
             Inner::MTeamTpGrab($r, _) => $call,
+            Inner::GreatPosterWall($r) => $call,
+            Inner::GreatPosterWallGrab($r) => $call,
         }
     };
 }
@@ -528,27 +555,32 @@ impl Run for NativeRun<'_> {
         match &self.0 {
             Inner::AvistaZ(r) => r.login_due(),
             Inner::AvistaZGrab(r) => r.login_due(),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) => false,
+            Inner::GreatPosterWall(r) => r.login_due(),
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) | Inner::GreatPosterWallGrab(..) => false,
         }
     }
     fn logging_in(&self) -> bool {
         match &self.0 {
             Inner::AvistaZ(r) => r.logging_in(),
             Inner::AvistaZGrab(r) => r.logging_in(),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) => false,
+            Inner::GreatPosterWall(r) => r.logging_in(),
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) | Inner::GreatPosterWallGrab(..) => false,
         }
     }
     fn adopt_session(&mut self, session: Session) {
         match &mut self.0 {
             Inner::AvistaZ(r) => r.adopt_session(session),
             Inner::AvistaZGrab(r) => r.adopt_session(session),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::GreatPosterWall(r) => r.adopt_session(session),
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) | Inner::GreatPosterWallGrab(..) => panic!("{}: no login to adopt", self.name()),
         }
     }
     fn session(&self) -> &Session {
         match &self.0 {
             Inner::AvistaZ(r) => r.session(),
             Inner::AvistaZGrab(r) => r.session(),
+            Inner::GreatPosterWall(r) => r.session(),
+            Inner::GreatPosterWallGrab(r) => r.session(),
             Inner::Ptp(_, s) | Inner::PtpGrab(_, s) | Inner::Btn(_, s) | Inner::HdBits(_, s) | Inner::BeyondHd(_, s) | Inner::FileList(_, s) | Inner::IpTorrents(_, s) | Inner::IpTorrentsGrab(_, s) | Inner::TorrentDay(_, s) | Inner::TorrentDayGrab(_, s) | Inner::AnimeBytes(_, s) | Inner::TorrentRss(_, s) | Inner::TorrentRssGrab(_, s) | Inner::Nebulance(_, s) | Inner::MTeamTp(_, s) | Inner::MTeamTpGrab(_, s) => s,
         }
     }

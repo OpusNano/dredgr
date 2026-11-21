@@ -504,10 +504,11 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
     }
     out.uses.sort_by_key(|u| u.2);
 
-    // The sessions of imported definition indexers that Prowlarr did not count expired (D-270);
-    // one without a date is taken (the site turns it away if it ended, then dredgr logs in).
+    // The sessions of imported definition indexers that Prowlarr did not count expired (D-270),
+    // and of native trackers whose session is cookies too (GreatPosterWall's, D-335); one without
+    // a date is taken (the site turns it away if it ended, then dredgr logs in).
     for s in &backup.sessions {
-        if s.expires.is_none_or(|e| e > now) && indexers.iter().any(|i| i.id == s.indexer_id && i.definition.is_some()) {
+        if s.expires.is_none_or(|e| e > now) && indexers.iter().any(|i| i.id == s.indexer_id && (i.definition.is_some() || i.native.as_deref().is_some_and(dredgr_native::session_is_cookies))) {
             out.sessions.push((s.indexer_id, s.cookies.clone()));
         }
     }
@@ -1116,6 +1117,7 @@ mod tests {
         let mut b = backup();
         // A native tracker that imports.
         b.indexers.push(indexer(12, "FL", "FileList", json!({"username": "me", "passkey": "pk"})));
+        b.indexers.push(indexer(13, "GPW", "GreatPosterWall", json!({"username": "me", "password": "pw"})));
         let with = |sessions| plan(&Backup { sessions, ..b.clone() }, |id| (id == "site").then(|| Arc::clone(&def)), 100_000);
         for (expires, taken) in [(Some(100_001), true), (None, true), (Some(100_000), false), (Some(5), false)] {
             let p = with(vec![session(1, expires)]);
@@ -1128,6 +1130,9 @@ mod tests {
         let p = with(vec![session(2, None), session(4, None), session(6, None), session(9, None), session(12, None)]);
         assert!(p.indexers.iter().any(|i| i.id == 12 && i.native.is_some()), "the native imports");
         assert!(p.sessions.is_empty(), "{:?}", p.sessions);
+        // A native tracker whose session is its login's cookies: taken (GreatPosterWall, D-335).
+        let p = with(vec![session(13, None)]);
+        assert_eq!(p.sessions, [(13, vec![("uid".to_string(), "7".to_string()), ("pass".into(), "p13".into())])]);
         assert!(p.notes.iter().all(|n| !n.subject.contains("IndexerStatus")), "{:?}", p.notes);
     }
 
@@ -1246,13 +1251,15 @@ mod tests {
                 indexer(22, "NBL", "Nebulance", json!({"baseUrl": "https://nebulance.io/", "apiKey": "nblk3y", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
                 // As Prowlarr stores it (golden `native/mteamtp.json`, `stored_settings`).
                 indexer(23, "MT", "MTeamTp", json!({"baseUrl": "https://tp.m-team.cc/", "apiKey": "mtk3y", "freeleechOnly": true, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
+                // As Prowlarr stores it (golden `native/greatposterwall.json`, `stored_settings`).
+                indexer(24, "GPW", "GreatPosterWall", json!({"baseUrl": "https://greatposterwall.com/", "username": "me", "password": "pw", "cookie": null, "useFreeleechToken": 1, "freeleechOnly": false, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
             ],
             apps: vec![PApp { id: 1, name: "Sonarr".into(), implementation: "Sonarr".into(), config_contract: String::new(), settings: json!({"baseUrl": "http://sonarr:8989", "apiKey": "sk", "syncCategories": [5000]}), sync_level: 2, tags: vec![] }],
             mappings: vec![Mapping { indexer_id: 1, app_id: 1, remote_indexer_id: 40, remote_indexer_name: None }],
             ..backup()
         };
         let p = plan(&backup, |_| None, 100_000);
-        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 19, 20, 22, 23]);
+        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 19, 20, 22, 23, 24]);
         let az = &p.indexers[0];
         assert_eq!((az.native.as_deref(), az.base_url.as_str(), az.definition.as_deref()), (Some("avistaz"), "https://avistaz.to/", None));
         assert_eq!(az.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("pid".into(), "p1d".into()), ("freeleechOnly".into(), "true".into())]);
@@ -1288,6 +1295,9 @@ mod tests {
         let mt = p.indexers.iter().find(|i| i.id == 23).expect("M-Team - TP taken");
         assert_eq!((mt.native.as_deref(), mt.base_url.as_str()), (Some("mteamtp"), "https://tp.m-team.cc/"));
         assert_eq!(mt.settings, [("apiKey".to_string(), "mtk3y".to_string()), ("freeleechOnly".into(), "true".into())]);
+        let gpw = p.indexers.iter().find(|i| i.id == 24).expect("GreatPosterWall taken");
+        assert_eq!((gpw.native.as_deref(), gpw.base_url.as_str()), (Some("greatposterwall"), "https://greatposterwall.com/"));
+        assert_eq!(gpw.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("useFreeleechToken".into(), "1".into()), ("freeleechOnly".into(), "false".into())]);
         assert!(notes_of(&p, "indexer 22 (NBL)").is_empty(), "{:?}", p.notes);
         let ipt = p.indexers.iter().find(|i| i.id == 13).expect("IPTorrents taken");
         assert_eq!((ipt.native.as_deref(), ipt.base_url.as_str()), (Some("iptorrents"), "https://iptorrents.com/"));

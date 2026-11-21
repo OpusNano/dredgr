@@ -153,3 +153,48 @@ pub(crate) fn without_trailing_commas(body: &[u8]) -> Option<Vec<u8>> {
     }
     dropped.then_some(out)
 }
+
+/// A value read as Newtonsoft reads it with Prowlarr's settings: trailing commas and comments
+/// (`/* .. */`, `// ..` to the line's end) allowed (observed GreatPosterWall `trailing-comma`,
+/// `comment`), a BOM not (`bom`).
+pub(crate) fn from_slice_newtonsoft<T: serde::de::DeserializeOwned>(body: &[u8]) -> Result<T, serde_json::Error> {
+    serde_json::from_slice::<T>(body).or_else(|e| {
+        let uncommented = without_comments(body);
+        let text = uncommented.as_deref().unwrap_or(body);
+        match without_trailing_commas(text) {
+            Some(fixed) => serde_json::from_slice::<T>(&fixed),
+            None if uncommented.is_some() => serde_json::from_slice::<T>(text),
+            None => Err(e),
+        }
+    })
+}
+
+/// The text with its comments outside strings dropped (a space in each one's place); none when
+/// it has none. A comment left open runs to the end.
+pub(crate) fn without_comments(body: &[u8]) -> Option<Vec<u8>> {
+    let mut out = Vec::with_capacity(body.len());
+    let (mut in_string, mut escaped, mut dropped) = (false, false, false);
+    let mut i = 0;
+    while i < body.len() {
+        let b = body[i];
+        if in_string {
+            match (escaped, b) {
+                (true, _) => escaped = false,
+                (false, b'\\') => escaped = true,
+                (false, b'"') => in_string = false,
+                _ => {}
+            }
+        } else if b == b'"' {
+            in_string = true;
+        } else if b == b'/' && matches!(body.get(i + 1), Some(b'*' | b'/')) {
+            let end = if body[i + 1] == b'*' { body[i + 2..].windows(2).position(|w| w == b"*/").map_or(body.len(), |p| i + 2 + p + 2) } else { body[i..].iter().position(|&c| c == b'\n').map_or(body.len(), |p| i + p) };
+            out.push(b' ');
+            dropped = true;
+            i = end;
+            continue;
+        }
+        out.push(b);
+        i += 1;
+    }
+    dropped.then_some(out)
+}

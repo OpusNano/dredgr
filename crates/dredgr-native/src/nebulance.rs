@@ -309,7 +309,7 @@ fn utc_date(text: &str) -> Option<Timestamp> {
 /// An IMDb id as Prowlarr's `ParseUtil.GetImdbId` reads it: `^(?:tt)?(\d{1,8})$`; no match is
 /// none, as is 0 (observed `rows`, `imdb-*`); digits of another script fail the torrent
 /// (`imdb-wide`: `int.Parse` refuses them). `Err` as `None` from the caller: the outer `None`.
-fn imdb_id(text: &str) -> Option<Option<u64>> {
+pub(crate) fn imdb_id(text: &str) -> Option<Option<u64>> {
     static IMDB: OnceLock<Regex> = OnceLock::new();
     let re = IMDB.get_or_init(|| Regex::new(r"^(?:tt)?(\d{1,8})$").expect("the IMDb pattern compiles"));
     let Ok(Some(caps)) = re.captures(text) else { return Some(None) };

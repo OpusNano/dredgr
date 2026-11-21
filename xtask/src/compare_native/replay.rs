@@ -72,6 +72,10 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("mteamtp", "times-neg", "times-neg", &["attr:grabs"], "EXPLAINED mteamtp-out-of-range: dredgr writes a negative count as 0"),
     ("mteamtp", "files-neg", "files-neg", &["attr:files"], "EXPLAINED mteamtp-out-of-range: dredgr writes a negative count as 0"),
     ("mteamtp", "leechers-sum", "leechers-sum", &["attr:peers"], "EXPLAINED mteamtp-out-of-range: dredgr writes the sum above 2^31"),
+    ("greatposterwall", "seed-neg", "seed-neg", &["attr:seeders"], "EXPLAINED greatposterwall-out-of-range: dredgr writes a negative count as 0"),
+    ("greatposterwall", "leech-sum", "leech-sum", &["attr:peers"], "EXPLAINED greatposterwall-out-of-range: dredgr writes the sum above 2^31"),
+    ("greatposterwall", "time-z", "time-z", &["pubDate"], "EXPLAINED greatposterwall-time-zone: dredgr reads a time marked `Z` as UTC, Prowlarr as China's"),
+    ("greatposterwall", "time-offset", "time-offset", &["pubDate"], "EXPLAINED greatposterwall-time-zone: dredgr reads a time with its offset at it, Prowlarr converts it and reads the result as China's"),
     ("torrentrss", "dates", "rss", &["pubDate"], "EXPLAINED torrentrss-dates: dredgr reads EST as -0500, Prowlarr as UTC"),
     ("torrentrss", "no-guid", "rss", &["guid"], "EXPLAINED torrentrss-stable-guid: dredgr's guid is the item's file link, Prowlarr's a new random one each fetch"),
     ("torrentrss", "seeders-desc", "rss", &["attr:seeders", "attr:peers"], "EXPLAINED torrentrss-counts: dredgr reads `Label: N` before `N label`"),
@@ -79,6 +83,11 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("torrentrss", "shape-change", "after-test", &["size", "enclosure"], "EXPLAINED torrentrss-shape-per-answer: dredgr reads the feed's sizes as it is now, Prowlarr by the shape it guessed at the add"),
     ("torrentrss", "size-formats", "rss", &["size", "enclosure"], "EXPLAINED torrentrss-sizes: dredgr reads `2.5 TB` and four decimals, Prowlarr gives 0"),
 ];
+
+/// Searches whose items come in another order than Prowlarr's on purpose, a declared field
+/// difference moving them: (tracker, group, case, why). The items are compared matched by
+/// guid, and the order must differ.
+const REORDERED: &[(&str, &str, &str, &str)] = &[("greatposterwall", "time-offset", "time-offset", "EXPLAINED greatposterwall-time-zone: dredgr's 11:34:56 UTC sorts the torrent before one of 04:34:56; Prowlarr's 03:34:56 after it")];
 
 /// Searches where dredgr answers Prowlarr's items and more after them, on purpose: (tracker,
 /// group, case, dredgr's count, why). Prowlarr's items are compared with dredgr's first ones.
@@ -137,6 +146,18 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("filelist", "upload-offset", "upload-offset", 2, false),
     ("filelist", "upload-text", "upload-text", 2, false),
     ("filelist", "upload-z", "upload-z", 2, false),
+    ("greatposterwall", "edition-text", "edition-text", 3, false),
+    ("greatposterwall", "file-missing", "file-missing", 3, false),
+    ("greatposterwall", "file-null", "file-null", 3, false),
+    ("greatposterwall", "flag-text", "flag-text", 3, false),
+    ("greatposterwall", "id-big", "id-big", 3, false),
+    ("greatposterwall", "leech-big", "leech-big", 3, false),
+    ("greatposterwall", "seed-float", "seed-float", 3, false),
+    ("greatposterwall", "time-missing", "time-missing", 3, false),
+    ("greatposterwall", "time-null", "time-null", 3, false),
+    ("greatposterwall", "time-number", "time-number", 3, false),
+    ("greatposterwall", "time-text", "time-text", 3, false),
+    ("greatposterwall", "time-zero", "time-zero", 3, false),
     ("hdbits", "added-text", "added-text", 2, false),
     ("hdbits", "id-missing", "id-missing", 2, false),
     ("iptorrents", "ago-date", "ago-date", 2, false),
@@ -213,9 +234,12 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
 ];
 
 /// Grabs answered with another status than Prowlarr's on purpose: (tracker, group, Prowlarr's
-/// status, dredgr's, why). Prowlarr backed the indexer off for its failure and dredgr does not,
-/// so the rest of the group is left uncompared.
-const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[("mteamtp", "file-magnet", 500, 301, "EXPLAINED mteamtp-magnet: the file's link redirects to a magnet link; dredgr hands it out, Prowlarr fails the grab and backs off")];
+/// status, dredgr's, why); the group's first grab Prowlarr answered so. Prowlarr backed the
+/// indexer off for its failure and dredgr does not, so the rest of the group is left uncompared.
+const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
+    ("mteamtp", "file-magnet", 500, 301, "EXPLAINED mteamtp-magnet: the file's link redirects to a magnet link; dredgr hands it out, Prowlarr fails the grab and backs off"),
+    ("greatposterwall", "token-preferred", 500, 200, "EXPLAINED greatposterwall-token-retry: no token left; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
+];
 
 /// Adds answered with another status than Prowlarr's on purpose: (tracker, `*` for any, group,
 /// Prowlarr's status, dredgr's, why). The site is not asked for them by dredgr where `forceSave`
@@ -225,6 +249,7 @@ const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
     ("*", "add-empty", 400, 201, "EXPLAINED native-add-empty: Prowlarr refuses an add whose test finds no releases; dredgr saves it (P9)"),
     ("*", "add-sort-bad", 201, 400, "EXPLAINED native-select-options: Prowlarr saves a select's value that is none of its options; dredgr refuses it"),
     ("torrentrss", "bom", 400, 201, "EXPLAINED torrentrss-text: Prowlarr refuses a feed that starts with a byte order mark as not XML; dredgr reads it"),
+    ("greatposterwall", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("mteamtp", "add-adult-only", 400, 201, "EXPLAINED native-add-empty: the test, a basic search without categories, asks only for the normal torrents, of which there are none; Prowlarr refuses the add, dredgr saves it (P9)"),
 ];
 
@@ -266,7 +291,13 @@ impl Site {
         let cookie_held = session["cookie"].as_str().is_some_and(|want| headers.iter().any(|(k, v)| k == "cookie" && v.split(';').any(|c| c.trim() == want)));
         let holds = header_held || cookie_held;
         let pick = |r: &Value| {
-            let extra = r["headers"].as_array().into_iter().flatten().map(|kv| (kv[0].as_str().unwrap_or("").to_string(), kv[1].as_str().unwrap_or("").to_string())).collect();
+            let mut extra: Vec<(String, String)> = r["headers"].as_array().into_iter().flatten().map(|kv| (kv[0].as_str().unwrap_or("").to_string(), kv[1].as_str().unwrap_or("").to_string())).collect();
+            // A login route hands out the session's cookie, as the mock's (GreatPosterWall's form).
+            if r["login"] == true
+                && let Some(cookie) = session["cookie"].as_str()
+            {
+                extra.push(("set-cookie".into(), format!("{cookie}; path=/")));
+            }
             // A body in a legacy encoding is one byte a character, as the mock sends it.
             let text = r["body"].as_str().unwrap_or("");
             let body = if r["body_latin1"] == true { text.chars().map(|c| c as u32 as u8).collect() } else { text.as_bytes().to_vec() };
@@ -433,22 +464,25 @@ fn their_retry_after(s: &Value) -> Option<i64> {
 }
 
 /// The site's search requests of a step that count: not logins, not those the site turned
-/// away (401, 412) with a bare `Bearer` or right before a login (EXPLAINED `native-login-first`:
-/// Prowlarr sends a token it lacks, or one a failed login left stale, to be turned away first).
+/// away (401, 412) with a bare `Bearer`, nor those it turned away right before a login (401,
+/// 412, a redirect, an answer naming `"bad credentials"`: GreatPosterWall's) (EXPLAINED
+/// `native-login-first`: Prowlarr sends a token it lacks, or one a failed login left stale, or
+/// a search without a session, to be turned away first).
 /// With `prowlarr`, a GET right after a login answered 5xx counts as many times as dredgr asks it
 /// (EXPLAINED `native-5xx-asked-again`).
 ///
 /// A search's body is part of it (BroadcasTheNet's JSON-RPC calls all go to `POST /`), the
 /// call's `id`, new for every call on both sides, left out; Basic credentials (FileList's) kept with it.
-fn searches<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, Option<&'a str>, u16, &'a str)>, login: &str, prowlarr: bool) -> Vec<String> {
+fn searches<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, Option<&'a str>, u16, &'a str, bool)>, login: &str, prowlarr: bool) -> Vec<String> {
     let is_login = |method: &str, uri: &str| method == "POST" && uri.trim_start_matches('/') == login;
     let all: Vec<_> = upstream.collect();
     let mut out = Vec::new();
     let mut after_login = false;
-    for (n, &(method, uri, auth, status, body)) in all.iter().enumerate() {
+    for (n, &(method, uri, auth, status, body, bad_credentials)) in all.iter().enumerate() {
         let was_after = std::mem::replace(&mut after_login, is_login(method, uri));
-        let before_login = all.get(n + 1).is_some_and(|&(m, u, _, _, _)| is_login(m, u));
-        if is_login(method, uri) || (matches!(status, 401 | 412) && (before_login || auth.is_some_and(|a| a.trim() == "Bearer"))) {
+        let before_login = all.get(n + 1).is_some_and(|&(m, u, ..)| is_login(m, u));
+        let turned_away = matches!(status, 401 | 412 | 301 | 302 | 303 | 307 | 308) || bad_credentials;
+        if is_login(method, uri) || (turned_away && before_login) || (matches!(status, 401 | 412) && auth.is_some_and(|a| a.trim() == "Bearer")) {
             continue;
         }
         let times = if prowlarr && was_after && status >= 500 && method == "GET" { 1 + dredgr_server::transport::RETRIES_5XX } else { 1 };
@@ -797,8 +831,17 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                     diffs.push(format!("{label}: Retry-After: prowlarr {theirs_retry:?} | dredgr {retry_after:?}"));
                 }
                 if status == 200 {
-                    let theirs: Vec<Item> = s["items"].as_array().expect("items").iter().map(|i| i.as_object().expect("item").iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string())).collect()).collect();
-                    let ours = feed_items(&body);
+                    let mut theirs: Vec<Item> = s["items"].as_array().expect("items").iter().map(|i| i.as_object().expect("item").iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string())).collect()).collect();
+                    let mut ours = feed_items(&body);
+                    if let Some((.., why)) = REORDERED.iter().find(|(tr, g, c, _)| *tr == t.name && *g == table.name && c == case) {
+                        let guids = |items: &[Item]| items.iter().map(|i| i.get("guid").cloned().unwrap_or_default()).collect::<Vec<_>>();
+                        if guids(&theirs) == guids(&ours) {
+                            diffs.push(format!("{label}: declared ({why}) but in the same order"));
+                        }
+                        let by_guid = |a: &Item, b: &Item| a.get("guid").cmp(&b.get("guid"));
+                        theirs.sort_by(by_guid);
+                        ours.sort_by(by_guid);
+                    }
                     let more = MORE_ITEMS.iter().find(|(tr, g, c, ..)| *tr == t.name && *g == table.name && c == case);
                     if let Some((.., n, why)) = more {
                         if ours.len() != *n || theirs.len() >= *n {
@@ -853,7 +896,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                 let link = links.get(*item).unwrap_or_else(|| panic!("{label}: no item {item} in dredgr's last feed"));
                 let path = link.split_once("://").and_then(|(_, rest)| rest.split_once('/')).map(|(_, p)| format!("/{p}")).expect("a link with a path");
                 let (status, retry_after, body) = ask(path).await;
-                if let Some((.., theirs, ours, why)) = DIFFERENT_GRABS.iter().find(|(tr, g, ..)| *tr == t.name && *g == table.name) {
+                if let Some((.., theirs, ours, why)) = DIFFERENT_GRABS.iter().find(|(tr, g, theirs, ..)| *tr == t.name && *g == table.name && s["status"].as_u64() == Some(*theirs)) {
                     if (s["status"].as_u64(), status) != (Some(*theirs), *ours) {
                         diffs.push(format!("{label}: declared ({why}) but prowlarr {} | dredgr {status}", s["status"]));
                     }
@@ -905,8 +948,11 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         }
         let asked = site.asked.lock().unwrap().clone();
         our_logins += asked.iter().filter(|a| a.method == "POST" && a.uri.trim_start_matches('/') == login_path).count();
-        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""))), login_path, true);
-        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str())), login_path, false);
+        // Whether the site's answer names `"bad credentials"` (Prowlarr's from its recorded body).
+        let bad_credentials = |answer: &str| answer.contains("\"bad credentials\"");
+        let their_answer = |u: &Value| u["body_file"].as_str().and_then(|f| std::fs::read(golden_dir().join(f)).ok()).is_some_and(|b| bad_credentials(&String::from_utf8_lossy(&b)));
+        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true);
+        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false);
         if theirs != ours && !declared_add {
             diffs.push(format!("{label}: the site's requests:\n    prowlarr {theirs:?}\n    dredgr   {ours:?}"));
         }
@@ -1003,6 +1049,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         }
         let login_path = match t.name {
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
+            "greatposterwall" => "login.php",
             // No login: a path no request has.
             "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" => "-",
             other => panic!("{other}: its login path"),
