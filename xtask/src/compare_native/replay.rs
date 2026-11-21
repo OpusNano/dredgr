@@ -76,6 +76,8 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("greatposterwall", "leech-sum", "leech-sum", &["attr:peers"], "EXPLAINED greatposterwall-out-of-range: dredgr writes the sum above 2^31"),
     ("greatposterwall", "time-z", "time-z", &["pubDate"], "EXPLAINED greatposterwall-time-zone: dredgr reads a time marked `Z` as UTC, Prowlarr as China's"),
     ("greatposterwall", "time-offset", "time-offset", &["pubDate"], "EXPLAINED greatposterwall-time-zone: dredgr reads a time with its offset at it, Prowlarr converts it and reads the result as China's"),
+    ("redacted", "seed-neg", "seed-neg", &["attr:seeders"], "EXPLAINED redacted-out-of-range: dredgr writes a negative count as 0"),
+    ("redacted", "leech-sum", "leech-sum", &["attr:peers"], "EXPLAINED redacted-out-of-range: dredgr writes the sum above 2^31"),
     ("torrentrss", "dates", "rss", &["pubDate"], "EXPLAINED torrentrss-dates: dredgr reads EST as -0500, Prowlarr as UTC"),
     ("torrentrss", "no-guid", "rss", &["guid"], "EXPLAINED torrentrss-stable-guid: dredgr's guid is the item's file link, Prowlarr's a new random one each fetch"),
     ("torrentrss", "seeders-desc", "rss", &["attr:seeders", "attr:peers"], "EXPLAINED torrentrss-counts: dredgr reads `Label: N` before `N label`"),
@@ -212,6 +214,26 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("ptp", "upload-zone", "upload-zone", 3, false),
     ("ptp", "year-empty", "year-empty", 2, false),
     ("ptp", "year-null", "year-null", 2, false),
+    ("redacted", "artists-text", "artists-text", 3, false),
+    ("redacted", "flag-text", "flag-text", 3, false),
+    ("redacted", "id-big", "id-big", 3, false),
+    ("redacted", "leech-big", "leech-big", 3, false),
+    ("redacted", "leech-null", "leech-null", 3, false),
+    ("redacted", "missing", "missing", 3, false),
+    ("redacted", "nm-gid-null", "nm-gid-null", 4, false),
+    ("redacted", "nm-leech-null", "nm-leech-null", 4, false),
+    ("redacted", "nm-seed-null", "nm-seed-null", 4, false),
+    ("redacted", "nm-size-null", "nm-size-null", 4, false),
+    ("redacted", "nm-time-date", "nm-time-date", 4, false),
+    ("redacted", "nm-time-ms", "nm-time-ms", 4, false),
+    ("redacted", "nm-time-null", "nm-time-null", 4, false),
+    ("redacted", "seed-float", "seed-float", 3, false),
+    ("redacted", "seed-null", "seed-null", 3, false),
+    ("redacted", "size-float", "size-float", 3, false),
+    ("redacted", "size-null", "size-null", 3, false),
+    ("redacted", "time-number", "time-number", 3, false),
+    ("redacted", "time-text", "time-text", 3, false),
+    ("redacted", "time-zero", "time-zero", 3, false),
     ("torrentday", "c-row-bad", "limited", 2, true),
     ("torrentday", "cat-missing", "cat-missing", 2, false),
     ("torrentday", "completed-null", "completed-null", 2, false),
@@ -238,6 +260,8 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
 /// indexer off for its failure and dredgr does not, so the rest of the group is left uncompared.
 const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
     ("mteamtp", "file-magnet", 500, 301, "EXPLAINED mteamtp-magnet: the file's link redirects to a magnet link; dredgr hands it out, Prowlarr fails the grab and backs off"),
+    ("redacted", "token-none-left", 500, 200, "EXPLAINED redacted-token-retry: no token left; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
+    ("redacted", "token-cannot", 500, 200, "EXPLAINED redacted-token-retry: tokens cannot be used here; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
     ("greatposterwall", "token-preferred", 500, 200, "EXPLAINED greatposterwall-token-retry: no token left; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
 ];
 
@@ -250,6 +274,7 @@ const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
     ("*", "add-sort-bad", 201, 400, "EXPLAINED native-select-options: Prowlarr saves a select's value that is none of its options; dredgr refuses it"),
     ("torrentrss", "bom", 400, 201, "EXPLAINED torrentrss-text: Prowlarr refuses a feed that starts with a byte order mark as not XML; dredgr reads it"),
     ("greatposterwall", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
+    ("redacted", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("mteamtp", "add-adult-only", 400, 201, "EXPLAINED native-add-empty: the test, a basic search without categories, asks only for the normal torrents, of which there are none; Prowlarr refuses the add, dredgr saves it (P9)"),
 ];
 
@@ -1051,7 +1076,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
             "greatposterwall" => "login.php",
             // No login: a path no request has.
-            "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" => "-",
+            "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" | "redacted" => "-",
             other => panic!("{other}: its login path"),
         };
         let table = phase.groups(t);
