@@ -506,8 +506,8 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
 
     // The sessions of imported definition indexers that Prowlarr did not count expired (D-270),
     // and of native trackers whose session is cookies too (GreatPosterWall's, D-335; Secret
-    // Cinema's, D-341); one without a date is taken (the site turns it away if it ended, then
-    // dredgr logs in).
+    // Cinema's, D-341; DICMusic's, D-343); one without a date is taken (the site turns it away
+    // if it ended, then dredgr logs in).
     for s in &backup.sessions {
         if s.expires.is_none_or(|e| e > now) && indexers.iter().any(|i| i.id == s.indexer_id && (i.definition.is_some() || i.native.as_deref().is_some_and(dredgr_native::session_is_cookies))) {
             out.sessions.push((s.indexer_id, s.cookies.clone()));
@@ -1261,13 +1261,16 @@ mod tests {
                 indexer(26, "OPS", "Orpheus", json!({"baseUrl": "https://orpheus.network/", "apikey": "opsk3y", "useFreeleechToken": 1, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
                 // As Prowlarr stores it (golden `native/secretcinema.json`, `stored_settings`).
                 indexer(27, "SC", "SecretCinema", json!({"baseUrl": "https://secret-cinema.pw/", "username": "me", "password": "pw", "useFreeleechToken": 2, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
+                // As Prowlarr stores it (golden `native/dicmusic.json`, `stored_settings`), a
+                // two-factor account's cookie, at the old address.
+                indexer(28, "DIC", "DICMusic", json!({"baseUrl": "https://dicmusic.club/", "username": null, "password": null, "cookie": "session=c1; other=x", "useFreeleechToken": 1, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
             ],
             apps: vec![PApp { id: 1, name: "Sonarr".into(), implementation: "Sonarr".into(), config_contract: String::new(), settings: json!({"baseUrl": "http://sonarr:8989", "apiKey": "sk", "syncCategories": [5000]}), sync_level: 2, tags: vec![] }],
             mappings: vec![Mapping { indexer_id: 1, app_id: 1, remote_indexer_id: 40, remote_indexer_name: None }],
             ..backup()
         };
         let p = plan(&backup, |_| None, 100_000);
-        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 19, 20, 22, 23, 24, 25, 26, 27]);
+        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 19, 20, 22, 23, 24, 25, 26, 27, 28]);
         let az = &p.indexers[0];
         assert_eq!((az.native.as_deref(), az.base_url.as_str(), az.definition.as_deref()), (Some("avistaz"), "https://avistaz.to/", None));
         assert_eq!(az.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("pid".into(), "p1d".into()), ("freeleechOnly".into(), "true".into())]);
@@ -1315,6 +1318,9 @@ mod tests {
         let sc = p.indexers.iter().find(|i| i.id == 27).expect("Secret Cinema taken");
         assert_eq!((sc.native.as_deref(), sc.base_url.as_str()), (Some("secretcinema"), "https://secret-cinema.pw/"));
         assert_eq!(sc.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("useFreeleechToken".into(), "2".into())]);
+        let dic = p.indexers.iter().find(|i| i.id == 28).expect("DICMusic taken");
+        assert_eq!((dic.native.as_deref(), dic.base_url.as_str()), (Some("dicmusic"), "https://dicmusic.club/"));
+        assert_eq!(dic.settings, [("cookie".to_string(), "session=c1; other=x".to_string()), ("useFreeleechToken".into(), "1".into())]);
         assert!(notes_of(&p, "indexer 22 (NBL)").is_empty(), "{:?}", p.notes);
         let ipt = p.indexers.iter().find(|i| i.id == 13).expect("IPTorrents taken");
         assert_eq!((ipt.native.as_deref(), ipt.base_url.as_str()), (Some("iptorrents"), "https://iptorrents.com/"));

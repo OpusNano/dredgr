@@ -427,6 +427,8 @@ pub(crate) struct GroupInfo {
     pub(crate) year: Option<String>,
     release_type: Option<String>,
     pub(crate) time: Option<String>,
+    /// The group's `cover` (the Gazelle base's poster).
+    pub(crate) cover: Option<String>,
     pub(crate) flags: Flags,
 }
 
@@ -437,7 +439,7 @@ pub(crate) struct Flags {
     pub(crate) neutral: bool,
     freeload: bool,
     pub(crate) personal: bool,
-    token: bool,
+    pub(crate) token: bool,
 }
 
 impl Flags {
@@ -448,7 +450,7 @@ impl Flags {
         Ok(Flags { free: free.boolean("isFreeleech")?, neutral: neutral.boolean("isNeutralLeech")?, freeload: freeload && freeload_site, personal: personal.boolean("isPersonalFreeleech")?, token: token.boolean("canUseToken")? })
     }
 
-    fn is_free(self) -> bool {
+    pub(crate) fn is_free(self) -> bool {
         self.free || self.neutral || self.freeload || self.personal
     }
 
@@ -487,6 +489,7 @@ pub(crate) fn group_info(freeload: bool, g: &Group, torrents: &ListOf<Torrent>) 
         year,
         release_type: text(&g.release_type, "releaseType")?,
         time: text(&g.time, "groupTime")?,
+        cover: text(&g.cover, "cover")?,
         flags: Flags::read(freeload, g.free.clone(), g.neutral.clone(), g.freeload.clone(), g.personal.clone(), g.token.clone())?,
     })
 }
@@ -694,7 +697,7 @@ pub(crate) fn in_years(seconds: i64) -> Option<Timestamp> {
 /// 12:00`, `Yesterday 12:00`, `yesterday`, `2 hours ago`, `now`). EXPLAINED `orpheus-group-time`:
 /// Prowlarr ignores a named zone, drops the seconds of a `T..Z` time, reads `Yesterday 12:00` as
 /// today and fails the search on the other relative times. Null, empty or a fraction fails.
-fn dated_group_time(time: Option<&str>, clock: &Clock<'_>) -> Result<Timestamp, String> {
+pub(crate) fn dated_group_time(time: Option<&str>, clock: &Clock<'_>) -> Result<Timestamp, String> {
     let text = time.ok_or_else(|| "a group without its time".to_string())?;
     let bad = || format!("a group's time {text:?} is not a time");
     let digits = text.trim_matches(|c: char| c == ' ' || ('\t'..='\r').contains(&c));
@@ -848,6 +851,7 @@ pub(crate) struct Group {
     year: Newton,
     release_type: Newton,
     time: Newton,
+    cover: Newton,
     free: Newton,
     neutral: Newton,
     freeload: Newton,
@@ -858,7 +862,6 @@ pub(crate) struct Group {
 }
 
 const GROUP_UNUSED: &[(&str, &str, Unused)] = &[
-    ("cover", "cover", Unused::Text),
     ("tags", "tags", Unused::Texts),
     ("totalleechers", "totalLeechers", Unused::Int32),
     ("totalseeders", "totalSeeders", Unused::Int32),
@@ -882,6 +885,7 @@ impl Fields for Group {
             "groupyear" => &mut self.year,
             "releasetype" => &mut self.release_type,
             "grouptime" => &mut self.time,
+            "cover" => &mut self.cover,
             "isfreeleech" => &mut self.free,
             "isneutralleech" => &mut self.neutral,
             "isfreeload" => &mut self.freeload,

@@ -544,21 +544,21 @@ reason = "A changed definition upstream is usually a fix for a site that changed
 compared = "dredgr-server upstream::tests::an_indexer_takes_its_changed_definition; xtask compare_upstream::replay::the_recorded_timeline_through_dredgr (version 2 searched right after the refresh), tests::running_indexers_keep_the_old_definition_while_used (Prowlarr's rule)"
 
 [[difference]]
-what = "native-login-first: a native tracker's search when dredgr holds no token or session for it (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; GreatPosterWall's login by form, D-335: Prowlarr searches without a session, is redirected to the login page, logs in and searches again; Secret Cinema's, D-341, whose add's session Prowlarr does not keep, so its first search after the add does the same where dredgr's uses the add's)"
+what = "native-login-first: a native tracker's search when dredgr holds no token or session for it (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; GreatPosterWall's login by form, D-335: Prowlarr searches without a session, is redirected to the login page, logs in and searches again; Secret Cinema's, D-341, and DICMusic's, D-343, whose add's session Prowlarr does not keep, so its first search after the add does the same where dredgr's uses the add's)"
 prowlarr = "searches with a bare `Authorization: Bearer`, is turned away (401), logs in and searches again: four requests for an add (whose token it does not keep), two more for a search after a restart without a stored token (verify/golden/.../native/avistaz.json: every add, `auth-notoken`); after a login that failed (429, 401) it sends the token the site already turned away once more, to be turned away again before it logs in (native/avistaz-clock.json: `c-login-429`, `c-login-401`)"
 dredgr = "logs in first and searches with the token: two requests; a token the site turned away is dropped, so after a failed login the next search logs in first too; a login answered without a token fails at once instead of searching with a bare `Bearer`"
 reason = "The site is asked less (C4) and the user's account sends no request the site is sure to refuse; every search dredgr sends carries the token of the indexer's last login, as Prowlarr's do once logged in. D-236."
 compared = "xtask compare_native::replay::every_group_answers_as_prowlarr and clocked_groups_answer_as_prowlarr (the site's searches without those the site turned away token-less or right before a login; never more logins than Prowlarr in a group)"
 
 [[difference]]
-what = "native-5xx-asked-again: a native tracker's search answered 5xx right after a login (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; GreatPosterWall, D-335: `e500`, `e503`; Secret Cinema, D-341: `e500`, `e503`)"
+what = "native-5xx-asked-again: a native tracker's search answered 5xx right after a login (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; GreatPosterWall, D-335: `e500`, `e503`; Secret Cinema, D-341: `e500`, `e503`; DICMusic, D-343: `e500`, `e503`)"
 prowlarr = "asks the search that follows a login once, also when it fails with a 5xx; any other search answered 5xx it asks three times (verify/golden/.../native/avistaz.json: `test-fails` and `force-fails` adds against `e500`, `e503-html`)"
 dredgr = "asks every search answered 5xx three times, the one after a login too (a login, a POST, is asked once in both)"
 reason = "One rule for every search: a passing 5xx is as likely after a login as before it, and dredgr's first search on a new or restarted indexer always follows a login (native-login-first). Two more requests only while the site fails. NT-a2b."
 compared = "xtask compare_native::replay::every_group_answers_as_prowlarr (Prowlarr's GET right after a login answered 5xx counts three times)"
 
 [[difference]]
-what = "native-force-save: adding or changing a native tracker with `forceSave` when its test would fail (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; PassThePopcorn, D-241; a Torrent RSS Feed Prowlarr refuses, D-299; GreatPosterWall, D-335: `cookie-and-creds`, `login-*`; Redacted, D-337: `key-wrong-force`; Orpheus, D-339: `key-wrong-force`; Secret Cinema, D-341: `login-wrong-force`, `login-*`)"
+what = "native-force-save: adding or changing a native tracker with `forceSave` when its test would fail (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; PassThePopcorn, D-241; a Torrent RSS Feed Prowlarr refuses, D-299; GreatPosterWall, D-335: `cookie-and-creds`, `login-*`; Redacted, D-337: `key-wrong-force`; Orpheus, D-339: `key-wrong-force`; Secret Cinema, D-341: `login-wrong-force`, `login-*`; DICMusic, D-343: `cookie-and-creds`, `login-wrong-force`, `login-*`)"
 prowlarr = "tests it anyway and refuses it (400, the test's error), `forceSave` or not; a disabled one is saved untested (verify/golden/.../native/avistaz.json and ptp.json: `force-fails`)"
 dredgr = "saves it untested (`POST /dredgr/v1/indexers?forceSave=true`), as dredgr's `forceSave` does for apps and proxies; without it, tests and refuses as Prowlarr"
 reason = "The user asked for it by name: a tracker in maintenance can be set up now and serve when it is back, without the disable-then-enable detour Prowlarr needs; a failing search then backs off as any. NT-a2b."
@@ -579,7 +579,7 @@ reason = "P9: an empty answer is a right answer; refusing it would keep a workin
 compared = "dredgr-server native::tests::every_enabled_indexer_is_tested_before_it_is_saved (a change on an empty site and a Generic add on one, saved)"
 
 [[difference]]
-what = "native-add-empty: adding or changing a native tracker whose test the site answers with no releases (the AvistaZ family, D-239; AvistaZ freeleech only; PassThePopcorn, D-241; GreatPosterWall, D-335: `add-empty`, `bad-creds`; Redacted, D-337: `add-empty`, `bad-creds`; Orpheus, D-339: `add-empty`, `bad-creds`; Secret Cinema, D-341: `add-empty`, `bad-creds`)"
+what = "native-add-empty: adding or changing a native tracker whose test the site answers with no releases (the AvistaZ family, D-239; AvistaZ freeleech only; PassThePopcorn, D-241; GreatPosterWall, D-335: `add-empty`, `bad-creds`; Redacted, D-337: `add-empty`, `bad-creds`; Orpheus, D-339: `add-empty`, `bad-creds`; Secret Cinema, D-341: `add-empty`, `bad-creds`; DICMusic, D-343: `add-empty`, `bad-creds`)"
 prowlarr = "refuses it (400 \"Query successful, but no results were returned from your indexer...\"; verify/golden/.../native/avistaz.json and ptp.json: `add-empty`)"
 dredgr = "saves it; the test action (`POST /dredgr/v1/indexers/{id}/test`) still says `ok` false with the reason"
 reason = "P9: an empty answer is a right answer (no freeleech release now is a fact about the site, not a failure); refusing it would keep a working tracker out until something is free. As dredgr's test does not back off on it (D-166 (4)). NT-a2b."
@@ -752,6 +752,34 @@ prowlarr = "fails the grab (500) and backs the indexer off: its retry without th
 dredgr = "asks for the file once more without `useToken` (the pair named in any case) and hands it out; with tokens \"required\", or a page with none of the four messages, the grab fails as Prowlarr's"
 reason = "\"Preferred\" is the user asking for a token if possible and the file anyway; failing the grab and the indexer gives them nothing. As greatposterwall-token-retry. D-341."
 compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 200; the rest of the group follows Prowlarr's back-off and is left uncompared); dredgr-native secretcinema::tests::grabs_retry_without_a_token"
+
+[[difference]]
+what = "dicmusic-out-of-range: a DICMusic torrent whose seeders, snatches or file count are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
+prowlarr = "writes the negative count as it is (seeders -3 with peers 1) and the sum cast to a signed 32-bit number (peers -2147483631 for 25 and 2147483640; verify/golden/.../native/dicmusic.json: `seed-neg`, `leech-sum`)"
+dredgr = "writes a count below 0 as 0 and the sum as it is (peers 2147483665); peers is never below 0"
+reason = "No torrent has fewer than no seeders, snatches or files, and a negative sum is an overflow in Prowlarr's addition, not a value; as Secret Cinema, Redacted and the others. D-343."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seed-neg`, attr:peers of `leech-sum`, the rest equal); dredgr-native gazelle::tests::rows_are_read_as_observed"
+
+[[difference]]
+what = "dicmusic-group-time: a DICMusic group of one torrent whose `groupTime` is not whole seconds (the site's own form) nor a date, but `yesterday`, `2 hours ago` or another relative time"
+prowlarr = "fails the search and backs the indexer off (`DateTimeUtil.FromFuzzyTime` cannot read it; verify/golden/.../native/dicmusic.json: `s-gt-text`, `s-gt-ago`); whole seconds (spaces and a sign allowed) and a date on its own wall clock are read as dredgr reads them"
+dredgr = "reads the relative time from the search's clock, as Orpheus' (one reader); empty, a fraction or too many digits fail the row as Prowlarr's fail the search"
+reason = "`2 hours ago` is a time the site gave: a failed search costs the user every other release and the indexer's back-off. As orpheus-group-time. D-343."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `s-gt-text`, `s-gt-ago` answered with the row); dredgr-native gazelle::tests::rows_are_read_as_observed"
+
+[[difference]]
+what = "dicmusic-cover: a DICMusic group whose `cover` starts `http` in another case (`HTTPS://img.test/..`) or with spaces before it (` https://img.test/..`)"
+prowlarr = "takes it for a path on the site and joins it to the site's address (`https://dicmusic.com/HTTPS://img.test/..`; verify/golden/.../native/dicmusic.json: `cover-upper`, `cover-spaced`), a poster link that leads nowhere"
+dredgr = "drops the spaces around it and matches `http` in any case, so the cover is the absolute link it is; a path (`static/covers/..`, `/static/..`) is joined to the address as Prowlarr's"
+reason = "A scheme is the same in any case (RFC 3986 3.1) and spaces around a link are no part of it; the apps show the poster the site gave. D-343."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:coverurl of `cover-upper`, `cover-spaced`); dredgr-native gazelle::tests::rows_are_read_as_observed"
+
+[[difference]]
+what = "dicmusic-token-retry: a DICMusic grab with freeleech tokens \"preferred\" whose file the site refuses with a page saying no token can be spent (\"You do not have any freeleech tokens left.\" and Prowlarr's three other messages)"
+prowlarr = "fails the grab (500) and backs the indexer off: its file request rejects the page as no torrent before its own check, meant to ask again without `usetoken`, runs (`GazelleBase.Download`; verify/golden/.../native/dicmusic.json: `token-preferred`, `token-enough`, `token-large`, `token-here`)"
+dredgr = "asks for the file once more without `usetoken` and hands it out, as Prowlarr's code means to; with tokens \"required\", or a page with none of the four messages (`token-broken`), the grab fails as Prowlarr's"
+reason = "\"Preferred\" is the user asking for a token if possible and the file anyway; failing the grab and the indexer gives them nothing. As greatposterwall-token-retry (GreatPosterWall's runs). D-343."
+compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 200; the rest of the group follows Prowlarr's back-off and is left uncompared); dredgr-native gazelle::tests::grabs_retry_without_a_token"
 
 [[difference]]
 what = "mteamtp-magnet: an M-Team - TP grab whose file link (the address the download token names) redirects to a magnet link"

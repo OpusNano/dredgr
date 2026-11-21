@@ -51,6 +51,8 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     ("orpheus", "nm-time-ago", "nm-time-ago", 429, 200, 5, "EXPLAINED orpheus-group-time: `2 hours ago` read; Prowlarr fails the search"),
     ("orpheus", "nm-time-hour", "nm-time-hour", 429, 200, 5, "EXPLAINED orpheus-group-time: `1 hour ago` read; Prowlarr fails the search"),
     ("orpheus", "nm-time-now", "nm-time-now", 429, 200, 5, "EXPLAINED orpheus-group-time: `now` read; Prowlarr fails the search"),
+    ("dicmusic", "s-gt-text", "s-gt-text", 429, 200, 1, "EXPLAINED dicmusic-group-time: `yesterday` read as yesterday; Prowlarr fails the search"),
+    ("dicmusic", "s-gt-ago", "s-gt-ago", 429, 200, 1, "EXPLAINED dicmusic-group-time: `2 hours ago` read; Prowlarr fails the search"),
 ];
 
 /// Searches whose items differ from Prowlarr's in these attributes only, on purpose: (tracker,
@@ -105,6 +107,10 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("secretcinema", "filter", "music", &["title"], "EXPLAINED secretcinema-title-name: dredgr keeps `SD` and `bdmv` in the film's name, Prowlarr replaces them there too"),
     ("secretcinema", "token-preferred", "rss", &["title"], "EXPLAINED secretcinema-title-name: dredgr keeps `SD` and `bdmv` in the film's name, Prowlarr replaces them there too"),
     ("secretcinema", "token-required", "rss", &["title"], "EXPLAINED secretcinema-title-name: dredgr keeps `SD` and `bdmv` in the film's name, Prowlarr replaces them there too"),
+    ("dicmusic", "seed-neg", "seed-neg", &["attr:seeders"], "EXPLAINED dicmusic-out-of-range: dredgr writes a negative count as 0"),
+    ("dicmusic", "leech-sum", "leech-sum", &["attr:peers"], "EXPLAINED dicmusic-out-of-range: dredgr writes the sum above 2^31"),
+    ("dicmusic", "cover-upper", "cover-upper", &["attr:coverurl"], "EXPLAINED dicmusic-cover: dredgr takes `HTTPS://..` as the link it is, Prowlarr joins it to the site's address"),
+    ("dicmusic", "cover-spaced", "cover-spaced", &["attr:coverurl"], "EXPLAINED dicmusic-cover: dredgr drops the spaces before ` https://..`, Prowlarr joins it to the site's address"),
     ("torrentrss", "dates", "rss", &["pubDate"], "EXPLAINED torrentrss-dates: dredgr reads EST as -0500, Prowlarr as UTC"),
     ("torrentrss", "no-guid", "rss", &["guid"], "EXPLAINED torrentrss-stable-guid: dredgr's guid is the item's file link, Prowlarr's a new random one each fetch"),
     ("torrentrss", "seeders-desc", "rss", &["attr:seeders", "attr:peers"], "EXPLAINED torrentrss-counts: dredgr reads `Label: N` before `N label`"),
@@ -174,6 +180,17 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("btn", "missing", "missing", 2, false),
     ("btn", "origin-null", "origin-null", 2, false),
     ("btn", "release-null", "release-null", 2, false),
+    ("dicmusic", "flag-text", "flag-text", 5, false),
+    ("dicmusic", "id-big", "id-big", 5, false),
+    ("dicmusic", "leech-big", "leech-big", 5, false),
+    ("dicmusic", "missing", "missing", 5, false),
+    ("dicmusic", "seed-float", "seed-float", 5, false),
+    ("dicmusic", "seed-null", "seed-null", 5, false),
+    ("dicmusic", "size-float", "size-float", 5, false),
+    ("dicmusic", "size-null", "size-null", 5, false),
+    ("dicmusic", "time-number", "time-number", 5, false),
+    ("dicmusic", "time-text", "time-text", 5, false),
+    ("dicmusic", "time-zero", "time-zero", 5, false),
     ("exoticaz", "cat-null", "cat-null", 1, false),
     ("exoticaz", "cat-number-key", "cat-number-key", 1, false),
     ("filelist", "small-missing", "small-missing", 2, false),
@@ -337,6 +354,10 @@ const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
     ("orpheus", "token-cannot", 500, 200, "EXPLAINED orpheus-token-retry: tokens cannot be used here; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
     ("greatposterwall", "token-preferred", 500, 200, "EXPLAINED greatposterwall-token-retry: no token left; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
     ("secretcinema", "token-preferred", 500, 200, "EXPLAINED secretcinema-token-retry: no token left; dredgr asks for the file again without `useToken`, Prowlarr looks for `usetoken`, fails the grab on the site's page and backs off"),
+    ("dicmusic", "token-preferred", 500, 200, "EXPLAINED dicmusic-token-retry: no token left; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
+    ("dicmusic", "token-enough", 500, 200, "EXPLAINED dicmusic-token-retry: not enough tokens; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
+    ("dicmusic", "token-large", 500, 200, "EXPLAINED dicmusic-token-retry: too large for a token; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
+    ("dicmusic", "token-here", 500, 200, "EXPLAINED dicmusic-token-retry: tokens cannot be used here; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
 ];
 
 /// Adds answered with another status than Prowlarr's on purpose: (tracker, `*` for any, group,
@@ -351,6 +372,7 @@ const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
     ("redacted", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("orpheus", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("secretcinema", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
+    ("dicmusic", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("mteamtp", "add-adult-only", 400, 201, "EXPLAINED native-add-empty: the test, a basic search without categories, asks only for the normal torrents, of which there are none; Prowlarr refuses the add, dredgr saves it (P9)"),
 ];
 
@@ -1153,7 +1175,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         }
         let login_path = match t.name {
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
-            "greatposterwall" | "secretcinema" => "login.php",
+            "greatposterwall" | "secretcinema" | "dicmusic" => "login.php",
             // No login: a path no request has.
             "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" | "redacted" | "orpheus" => "-",
             other => panic!("{other}: its login path"),

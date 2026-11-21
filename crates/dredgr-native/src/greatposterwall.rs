@@ -24,8 +24,9 @@
 //!   page saying no token can be spent asks again without `usetoken` (EXPLAINED
 //!   `greatposterwall-token-retry`).
 //!
-//! Secret Cinema logs in and asks the same way and runs on these runs too ([`Kind`]): its
-//! address, answer and session rules are `secretcinema.rs`'s (D-341).
+//! Secret Cinema and DICMusic log in and ask the same way and run on these runs too ([`Kind`]):
+//! the address and session rules are the Gazelle base's (`gazelle.rs`), the answer Secret
+//! Cinema's own (`secretcinema.rs`, D-341) or the base's (DICMusic, D-343).
 
 use std::time::Duration;
 
@@ -96,6 +97,17 @@ const NO_TOKEN: [&str; 4] = ["You do not have any freeleech tokens left.", "You 
 pub(crate) enum Kind {
     GreatPosterWall,
     SecretCinema,
+    DicMusic,
+}
+
+impl Kind {
+    fn spec(self) -> &'static Spec {
+        match self {
+            Kind::GreatPosterWall => &SPEC,
+            Kind::SecretCinema => &crate::secretcinema::SPEC,
+            Kind::DicMusic => &crate::dicmusic::SPEC,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -125,7 +137,7 @@ impl GreatPosterWall {
     /// Refused as Prowlarr's validator refuses: without a cookie, a username and a password
     /// (each named when blank); with neither, the cookie too (observed `add-*`).
     /// Secret Cinema has no cookie setting and requires both credentials (its [`Spec`]), so
-    /// passes these checks once its settings are checked.
+    /// passes these checks once its settings are checked; DICMusic's are GreatPosterWall's.
     pub(crate) fn new<'s>(kind: Kind, base: String, get: impl Fn(&str) -> &'s str) -> Result<GreatPosterWall, String> {
         let blank = |n: &str| get(n).trim().is_empty();
         let mut missing = Vec::new();
@@ -141,7 +153,7 @@ impl GreatPosterWall {
             }
         }
         if !missing.is_empty() {
-            return Err(format!("{}: {} required: a username and a password, or the cookie of an account with two-factor login", SPEC.name, match missing[..] {
+            return Err(format!("{}: {} required: a username and a password, or the cookie of an account with two-factor login", kind.spec().name, match missing[..] {
                 [one] => format!("setting {one} is"),
                 _ => format!("settings {} are", missing.join(", ")),
             }));
@@ -159,6 +171,7 @@ impl GreatPosterWall {
                 Caps { limits: Some((PAGE, PAGE)), search: Mode { params: vec!["q"] }, movie: Mode { params: vec!["q", "imdbid"] }, map: CategoryMap { mappings }, ..Caps::default() }
             }
             Kind::SecretCinema => crate::secretcinema::caps(),
+            Kind::DicMusic => crate::dicmusic::caps(),
         };
         let tokens = match get("useFreeleechToken").trim() {
             "1" => TokenUse::Preferred,
@@ -169,10 +182,7 @@ impl GreatPosterWall {
     }
 
     pub(crate) fn spec(&self) -> &'static Spec {
-        match self.kind {
-            Kind::GreatPosterWall => &SPEC,
-            Kind::SecretCinema => &crate::secretcinema::SPEC,
-        }
+        self.kind.spec()
     }
 
     pub(crate) fn secrets(&self) -> Vec<&str> {
@@ -186,8 +196,8 @@ impl GreatPosterWall {
     /// The search's address; none when the site is not asked (an id, a category or a parameter
     /// the caps lack: observed `modes-b`, `modes-c`, `cats-*`).
     pub fn search_url(&self, q: &Query) -> Option<String> {
-        if self.kind == Kind::SecretCinema {
-            return crate::secretcinema::search_url(self, q);
+        if self.kind != Kind::GreatPosterWall {
+            return crate::gazelle::search_url(self, q);
         }
         if self.caps.answers_empty(q) {
             return None;
@@ -233,14 +243,14 @@ impl GreatPosterWall {
         self.cookie.clone().or_else(|| session.header())
     }
 
-    pub(crate) fn search<'a>(&'a self, session: &'a mut Session, query: &Query) -> SearchRun<'a> {
+    pub(crate) fn search<'a>(&'a self, session: &'a mut Session, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
         let url = self.search_url(query);
         let state = match &url {
             None => State::Finished,
             Some(_) if self.cookie.is_none() && session.is_empty() => State::LoginDue,
             Some(_) => State::Search,
         };
-        SearchRun { t: self, session, url, state, logged_in: false, result: None, categories: query.categories.clone(), rss: is_rss(query) }
+        SearchRun { t: self, session, url, state, logged_in: false, result: None, categories: query.categories.clone(), rss: is_rss(query), clock }
     }
 
     pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
@@ -291,6 +301,8 @@ pub struct SearchRun<'a> {
     result: Option<Result<Outcome, SearchError>>,
     categories: Vec<u32>,
     rss: bool,
+    /// Now and the local zone (DICMusic's rows without a time, its group dates).
+    clock: Clock<'a>,
 }
 
 impl SearchRun<'_> {
@@ -339,7 +351,8 @@ impl SearchRun<'_> {
                         let ends = matches!(&read, Err(SearchError::Response(m)) if m == LOGIN_PAGE);
                         (read, ends)
                     }
-                    Kind::SecretCinema => (crate::secretcinema::read(self.t, url, &resp, &self.categories), crate::secretcinema::ends_session(&resp)),
+                    Kind::SecretCinema => (crate::secretcinema::read(self.t, url, &resp, &self.categories), crate::gazelle::ends_session(&resp)),
+                    Kind::DicMusic => (crate::gazelle::read(self.t, url, &resp, &self.categories, &self.clock), crate::gazelle::ends_session(&resp)),
                 };
                 if ends {
                     self.session.clear();
@@ -1153,7 +1166,7 @@ mod tests {
         let mut sent = Vec::new();
         let mut left = answers.into_iter();
         let query = q(SearchType::Search, "x");
-        let out = run_blocking(NativeRun(Inner::GreatPosterWall(t.search(&mut session, &query))), |req| {
+        let out = run_blocking(NativeRun(Inner::GreatPosterWall(t.search(&mut session, &query, Clock { now: Timestamp(0), zone: &dredgr_engine::date::UTC }))), |req| {
             sent.push((req.method, req.headers.iter().find(|(k, _)| k == "Cookie").map(|(_, v)| v.clone())));
             left.next().expect("an answer for every request")
         });

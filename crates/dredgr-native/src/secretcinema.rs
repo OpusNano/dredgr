@@ -9,14 +9,12 @@
 //! (a redirect, `"bad credentials"`, a group named `wrong-creds`) logging in and asking once
 //! more, files with the session's cookies. What is its own is here:
 //!
-//! - Search: `GET ajax.php?action=browse&order_by=time&order_way=desc[&searchstr=..]
-//!   [&filter_cat[n]=1..]`, then a movie's `cataloguenumber` (its IMDb id beside the term) or a
-//!   music search's `artistname` (not `VA`), `groupname` and `recordlabel` (no year). The term
-//!   sanitized, dots as spaces. No pages.
+//! - Search: the Gazelle base's address ([`crate::gazelle`]: `searchstr`, `filter_cat[n]`, a
+//!   movie's `cataloguenumber`, a music search's `artistname`, `groupname`, `recordlabel`), as is
+//!   what ends the session.
 //! - Answer: Gazelle's (`GazelleApi.cs`, Redacted's readers, [`crate::redacted`]). A status other
-//!   than 200 or a type other than JSON fails, and ends the session but for a 429 or 5xx
-//!   (Prowlarr's parser drops its cookies); a `status` other than `success` or no `response` is
-//!   no releases; no `results` fails. Each torrent of a group is a row, a group without
+//!   than 200 or a type other than JSON fails; a `status` other than `success` or no `response`
+//!   is no releases; no `results` fails. Each torrent of a group is a row, a group without
 //!   `torrents` is one; every row, newest first, no RSS cut (`limit` not applied, as Prowlarr).
 //! - Rows: a torrent's time read in UTC+2 (EXPLAINED `secretcinema-time-zone`: a zone it names
 //!   honoured); a one-row group's `groupTime` as seconds (`CoerceLong`'s digits, EXPLAINED
@@ -35,12 +33,12 @@ use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::{Regex, Replacement};
 use dredgr_engine::release::{Release, Releases, tags};
-use dredgr_engine::search::{Outcome, Query, Response, SearchError, SearchType};
+use dredgr_engine::search::{Outcome, Response, SearchError};
 
 use crate::greatposterwall::{GreatPosterWall, TOKENS, TokenUse, refused};
 use crate::newton::{Item, ListOf, Newton};
 use crate::redacted::{Answer, GroupInfo, Torrent, counts, details_at, group_info, in_years};
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, SettingKind, Spec, term};
 
 const SETTINGS: &[Setting] = &[
     Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username", required: true, default: "" },
@@ -82,64 +80,6 @@ pub(crate) fn caps() -> Caps {
         music: Mode { params: vec!["q", "artist", "album", "label", "year"] },
         map: CategoryMap { mappings },
         ..Caps::default()
-    }
-}
-
-/// The search's address; none when the site is not asked (a parameter or category the caps lack:
-/// observed `modes-b`, `modes-d`, `cats-*`). TV and book searches ask as a basic one with the
-/// term (observed `tv-q`, `book`).
-pub(crate) fn search_url(t: &GreatPosterWall, q: &Query) -> Option<String> {
-    if t.caps.answers_empty(q) {
-        return None;
-    }
-    let words = term::sanitized(q.q.as_deref().unwrap_or(""));
-    let term = match q.kind {
-        SearchType::Tv => format!("{} {}", words.trim(), crate::avistaz::episode_term(q, false)),
-        _ => words,
-    };
-    let mut url = format!("{}ajax.php?action=browse&order_by=time&order_way=desc", t.base);
-    let term = term.trim();
-    if !term.is_empty() {
-        push_pair(&mut url, "searchstr", &term.replace('.', " "));
-    }
-    for c in t.caps.map.tracker_categories(&q.categories) {
-        push_pair(&mut url, &format!("filter_cat[{c}]"), "1");
-    }
-    fn given(v: &Option<String>) -> Option<&str> {
-        v.as_deref().filter(|v| !v.trim().is_empty())
-    }
-    match q.kind {
-        SearchType::Movie => {
-            if let Some(id) = term::imdb(q) {
-                push_pair(&mut url, "cataloguenumber", &id);
-            }
-        }
-        SearchType::Music => {
-            // As given, dots kept; `VA` (exactly) asks for no artist (observed `music-all`,
-            // `music-va`).
-            if let Some(artist) = given(&q.artist).filter(|a| *a != "VA") {
-                push_pair(&mut url, "artistname", artist);
-            }
-            if let Some(album) = given(&q.album) {
-                push_pair(&mut url, "groupname", album);
-            }
-            if let Some(label) = given(&q.label) {
-                push_pair(&mut url, "recordlabel", label);
-            }
-        }
-        _ => {}
-    }
-    Some(url)
-}
-
-/// Whether a failed answer ends the session (Prowlarr's parser drops its cookies on any status
-/// but 200 and on a type other than JSON; a 429 or 5xx never reaches it, observed `c-401`,
-/// `c-403` against `c-429`, `c-503`).
-pub(crate) fn ends_session(resp: &Response) -> bool {
-    match resp.status {
-        200 => !resp.header("content-type").unwrap_or("").contains("application/json"),
-        429 | 500..=599 => false,
-        _ => true,
     }
 }
 
@@ -423,9 +363,10 @@ fn group_time(time: Option<&str>) -> Result<Timestamp, String> {
 #[cfg(test)]
 mod tests {
     use dredgr_engine::login::Session;
-    use dredgr_engine::search::{Grabbed, Method, Unread};
+    use dredgr_engine::search::{Grabbed, Method, Query, SearchType, Unread};
 
     use super::*;
+    use crate::gazelle::ends_session;
     use crate::greatposterwall::Kind;
     use crate::{Inner, Native, NativeRun, run_blocking};
 
@@ -681,7 +622,7 @@ mod tests {
             let mut sent = Vec::new();
             let mut left = answers.into_iter();
             let query = q(SearchType::Search, "x");
-            let out = run_blocking(NativeRun(Inner::GreatPosterWall(t.search(&mut session, &query))), |req| {
+            let out = run_blocking(NativeRun(Inner::GreatPosterWall(t.search(&mut session, &query, Clock { now: Timestamp(0), zone: &dredgr_engine::date::UTC }))), |req| {
                 sent.push(req.method);
                 left.next().expect("an answer for every request")
             });
