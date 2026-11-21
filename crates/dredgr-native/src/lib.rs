@@ -124,7 +124,7 @@ pub struct Spec {
 }
 
 /// Every native tracker, in the v1 batch's order (D-158 (4)), then the second batch's (D-331).
-pub const TRACKERS: &[&Spec] = &[&avistaz::AVISTAZ.spec, &avistaz::CINEMAZ.spec, &avistaz::PRIVATEHD.spec, &avistaz::EXOTICAZ.spec, &avistaz::ANIMEZ.spec, &ptp::SPEC, &btn::SPEC, &hdbits::SPEC, &beyondhd::SPEC, &filelist::SPEC, &iptorrents::SPEC, &torrentday::SPEC, &animebytes::SPEC, &torrentrss::SPEC, &nebulance::SPEC, &mteamtp::SPEC, &greatposterwall::SPEC, &redacted::SPEC];
+pub const TRACKERS: &[&Spec] = &[&avistaz::AVISTAZ.spec, &avistaz::CINEMAZ.spec, &avistaz::PRIVATEHD.spec, &avistaz::EXOTICAZ.spec, &avistaz::ANIMEZ.spec, &ptp::SPEC, &btn::SPEC, &hdbits::SPEC, &beyondhd::SPEC, &filelist::SPEC, &iptorrents::SPEC, &torrentday::SPEC, &animebytes::SPEC, &torrentrss::SPEC, &nebulance::SPEC, &mteamtp::SPEC, &greatposterwall::SPEC, &redacted::REDACTED.spec, &redacted::ORPHEUS.spec];
 
 /// The tracker of that id.
 pub fn spec(id: &str) -> Option<&'static Spec> {
@@ -180,7 +180,7 @@ pub enum Native {
     MTeamTp(mteamtp::MTeamTp),
     /// GreatPosterWall.
     GreatPosterWall(greatposterwall::GreatPosterWall),
-    /// Redacted.
+    /// Redacted and Orpheus.
     Redacted(redacted::Redacted),
 }
 
@@ -279,8 +279,8 @@ impl Native {
         if spec.id == greatposterwall::SPEC.id {
             return greatposterwall::GreatPosterWall::new(base, get).map(Native::GreatPosterWall);
         }
-        if spec.id == redacted::SPEC.id {
-            return redacted::Redacted::new(base, get).map(Native::Redacted);
+        if let Some(site) = redacted::SITES.iter().find(|s| s.spec.id == spec.id) {
+            return redacted::Redacted::new(site, base, get).map(Native::Redacted);
         }
         match avistaz::MEMBERS.iter().find(|m| m.spec.id == spec.id) {
             Some(member) => Ok(Native::AvistaZ(avistaz::AvistaZ::new(member, base, get))),
@@ -303,7 +303,7 @@ impl Native {
             Native::Nebulance(_) => &nebulance::SPEC,
             Native::MTeamTp(_) => &mteamtp::SPEC,
             Native::GreatPosterWall(_) => &greatposterwall::SPEC,
-            Native::Redacted(_) => &redacted::SPEC,
+            Native::Redacted(t) => &t.site.spec,
         }
     }
 
@@ -484,7 +484,7 @@ pub(crate) enum Inner<'a> {
     /// A GreatPosterWall search (logs in with a form, or the user's cookie) or grab.
     GreatPosterWall(greatposterwall::SearchRun<'a>),
     GreatPosterWallGrab(greatposterwall::GrabRun<'a>),
-    /// A Redacted search or grab (no login: the API key in a header).
+    /// A Redacted or Orpheus search or grab (no login: the API key in a header).
     Redacted(redacted::SearchRun<'a>, &'a mut Session),
     RedactedGrab(redacted::GrabRun<'a>, &'a mut Session),
 }
@@ -516,7 +516,8 @@ impl NativeRun<'_> {
             Inner::Nebulance(..) => "Nebulance",
             Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) => "M-Team - TP",
             Inner::GreatPosterWall(..) | Inner::GreatPosterWallGrab(..) => "GreatPosterWall",
-            Inner::Redacted(..) | Inner::RedactedGrab(..) => "Redacted",
+            Inner::Redacted(ref r, _) => r.name(),
+            Inner::RedactedGrab(ref r, _) => r.name(),
         }
     }
 }

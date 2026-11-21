@@ -193,7 +193,14 @@ pub fn pub_date(t: Timestamp, zone: &dyn Zone) -> String {
 fn push_pub_date(out: &mut String, t: Timestamp, zone: &dyn Zone) {
     const DAYS: [&str; 7] = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"];
     const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    let offset = zone.offset_at(t.0);
+    // Years 1 to 9999, .NET's dates: an instant within them whose local time is not (the last
+    // hour of 9999 east of UTC) is written in UTC, as Prowlarr writes it (observed `nm-time-max`,
+    // D-339); "year 10000" is a date no app reads.
+    const YEARS: std::ops::RangeInclusive<i64> = -62_135_596_800..=253_402_300_799;
+    let offset = match zone.offset_at(t.0) {
+        o if YEARS.contains(&t.0) && !YEARS.contains(&(t.0 + i64::from(o))) => 0,
+        o => o,
+    };
     let local = t.0 + i64::from(offset);
     let days = local.div_euclid(86_400);
     let (y, m, d) = date::civil_from_days(days);
@@ -809,6 +816,11 @@ mod tests {
         assert_eq!(pub_date(Timestamp(253_402_300_800), &FixedZone(0)), "Sat, 01 Jan 10000 00:00:00 +0000");
         assert_eq!(pub_date(Timestamp(-62_167_219_201), &FixedZone(0)), "Fri, 31 Dec -001 23:59:59 +0000");
         assert_eq!(pub_date(Timestamp(-62_167_219_200), &cet), "Sat, 01 Jan 0000 01:00:00 +0100");
+        // An instant in years 1 to 9999 whose local time is not: in UTC.
+        assert_eq!(pub_date(Timestamp(253_402_300_799), &cet), "Fri, 31 Dec 9999 23:59:59 +0000");
+        assert_eq!(pub_date(Timestamp(253_402_293_600), &cet), "Fri, 31 Dec 9999 23:00:00 +0100");
+        assert_eq!(pub_date(Timestamp(253_402_297_200), &cet), "Fri, 31 Dec 9999 23:00:00 +0000");
+        assert_eq!(pub_date(Timestamp(-62_135_596_800), &FixedZone(-3600)), "Mon, 01 Jan 0001 00:00:00 +0000");
         // Every field against `format!` over a stretch of instants and zones.
         for (i, t) in (-2_000_000_000i64..4_000_000_000).step_by(7_777_777).enumerate() {
             let zone = FixedZone([0, 3600, -16_200, 50_400, -43_200][i % 5]);

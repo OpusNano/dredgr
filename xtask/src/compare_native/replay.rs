@@ -43,10 +43,15 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
 ];
 
 /// Searches answered with another status than Prowlarr's on purpose: (tracker, group, case,
-/// Prowlarr's status, dredgr's, why).
-/// None since D-287: BroadcasTheNet's `download-relative` (Prowlarr 500) is now a torrent left
-/// out ([`LEFT_OUT_WHERE_PROWLARR_FAILS`]).
-const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, &str)] = &[];
+/// Prowlarr's status, dredgr's, the items dredgr answers, why). (BroadcasTheNet's
+/// `download-relative`, Prowlarr 500, is a torrent left out since D-287:
+/// [`LEFT_OUT_WHERE_PROWLARR_FAILS`].)
+const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
+    ("orpheus", "nm-time-text", "nm-time-text", 429, 200, 5, "EXPLAINED orpheus-group-time: `yesterday` read as yesterday; Prowlarr fails the search"),
+    ("orpheus", "nm-time-ago", "nm-time-ago", 429, 200, 5, "EXPLAINED orpheus-group-time: `2 hours ago` read; Prowlarr fails the search"),
+    ("orpheus", "nm-time-hour", "nm-time-hour", 429, 200, 5, "EXPLAINED orpheus-group-time: `1 hour ago` read; Prowlarr fails the search"),
+    ("orpheus", "nm-time-now", "nm-time-now", 429, 200, 5, "EXPLAINED orpheus-group-time: `now` read; Prowlarr fails the search"),
+];
 
 /// Searches whose items differ from Prowlarr's in these attributes only, on purpose: (tracker,
 /// group, case, attributes, why). The attributes must differ; the rest is compared.
@@ -78,6 +83,11 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("greatposterwall", "time-offset", "time-offset", &["pubDate"], "EXPLAINED greatposterwall-time-zone: dredgr reads a time with its offset at it, Prowlarr converts it and reads the result as China's"),
     ("redacted", "seed-neg", "seed-neg", &["attr:seeders"], "EXPLAINED redacted-out-of-range: dredgr writes a negative count as 0"),
     ("redacted", "leech-sum", "leech-sum", &["attr:peers"], "EXPLAINED redacted-out-of-range: dredgr writes the sum above 2^31"),
+    ("orpheus", "seed-neg", "seed-neg", &["attr:seeders"], "EXPLAINED orpheus-out-of-range: dredgr writes a negative count as 0"),
+    ("orpheus", "leech-sum", "leech-sum", &["attr:peers"], "EXPLAINED orpheus-out-of-range: dredgr writes the sum above 2^31"),
+    ("orpheus", "nm-time-iso", "nm-time-iso", &["pubDate"], "EXPLAINED orpheus-group-time: dredgr reads `T12:34:56Z` as 12:34:56 UTC, Prowlarr as 12:34:00 local"),
+    ("orpheus", "nm-time-zone", "nm-time-zone", &["pubDate"], "EXPLAINED orpheus-group-time: dredgr reads `12:34:56 +05:00` at +05:00, Prowlarr as 12:34:56 local"),
+    ("orpheus", "nm-time-yesterday", "nm-time-yesterday", &["pubDate"], "EXPLAINED orpheus-group-time: dredgr reads `Yesterday 12:00` as yesterday's, Prowlarr as today's"),
     ("torrentrss", "dates", "rss", &["pubDate"], "EXPLAINED torrentrss-dates: dredgr reads EST as -0500, Prowlarr as UTC"),
     ("torrentrss", "no-guid", "rss", &["guid"], "EXPLAINED torrentrss-stable-guid: dredgr's guid is the item's file link, Prowlarr's a new random one each fetch"),
     ("torrentrss", "seeders-desc", "rss", &["attr:seeders", "attr:peers"], "EXPLAINED torrentrss-counts: dredgr reads `Label: N` before `N label`"),
@@ -89,7 +99,14 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
 /// Searches whose items come in another order than Prowlarr's on purpose, a declared field
 /// difference moving them: (tracker, group, case, why). The items are compared matched by
 /// guid, and the order must differ.
-const REORDERED: &[(&str, &str, &str, &str)] = &[("greatposterwall", "time-offset", "time-offset", "EXPLAINED greatposterwall-time-zone: dredgr's 11:34:56 UTC sorts the torrent before one of 04:34:56; Prowlarr's 03:34:56 after it")];
+const REORDERED: &[(&str, &str, &str, &str)] = &[
+    ("greatposterwall", "time-offset", "time-offset", "EXPLAINED greatposterwall-time-zone: dredgr's 11:34:56 UTC sorts the torrent before one of 04:34:56; Prowlarr's 03:34:56 after it"),
+    ("orpheus", "nm-time-date", "nm-time-date", "EXPLAINED orpheus-group-time: dredgr sorts by the instant, 12:34:56 local after 12:34:56 UTC; Prowlarr by wall-clock time, a tie"),
+    ("orpheus", "nm-time-t", "nm-time-t", "EXPLAINED orpheus-group-time: dredgr sorts by the instant, 12:34:56 local after 12:34:56 UTC; Prowlarr by wall-clock time, a tie"),
+    ("orpheus", "nm-time-offset", "nm-time-offset", "EXPLAINED orpheus-group-time: dredgr sorts by the instant, 12:34:56 +01:00 after 12:34:56 UTC; Prowlarr by wall-clock time, a tie"),
+    ("orpheus", "nm-time-zone", "nm-time-zone", "EXPLAINED orpheus-group-time: dredgr's 07:34:56 UTC sorts after 12:34:56 UTC; Prowlarr's 12:34:56 local ties it"),
+    ("orpheus", "nm-time-iso", "nm-time-iso", "EXPLAINED orpheus-group-time: dredgr's 12:34:56 UTC ties 12:34:56 UTC (the site's order); Prowlarr's 12:34:00 local sorts after it"),
+];
 
 /// Searches where dredgr answers Prowlarr's items and more after them, on purpose: (tracker,
 /// group, case, dredgr's count, why). Prowlarr's items are compared with dredgr's first ones.
@@ -211,6 +228,28 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("ptp", "torrents-null", "torrents-null", 2, false),
     ("ptp", "upload-garbage", "upload-garbage", 3, false),
     ("ptp", "upload-null", "upload-null", 3, false),
+    ("orpheus", "artists-text", "artists-text", 3, false),
+    ("orpheus", "flag-text", "flag-text", 3, false),
+    ("orpheus", "id-big", "id-big", 3, false),
+    ("orpheus", "leech-big", "leech-big", 3, false),
+    ("orpheus", "leech-null", "leech-null", 3, false),
+    ("orpheus", "missing", "missing", 3, false),
+    ("orpheus", "nm-gid-null", "nm-gid-null", 4, false),
+    ("orpheus", "nm-leech-null", "nm-leech-null", 4, false),
+    ("orpheus", "nm-seed-null", "nm-seed-null", 4, false),
+    ("orpheus", "nm-size-null", "nm-size-null", 4, false),
+    ("orpheus", "nm-time-empty", "nm-time-empty", 4, false),
+    ("orpheus", "nm-time-fraction", "nm-time-fraction", 4, false),
+    ("orpheus", "nm-time-ms", "nm-time-ms", 4, false),
+    ("orpheus", "nm-time-null", "nm-time-null", 4, false),
+    ("orpheus", "nm-time-over", "nm-time-over", 4, false),
+    ("orpheus", "seed-float", "seed-float", 3, false),
+    ("orpheus", "seed-null", "seed-null", 3, false),
+    ("orpheus", "size-float", "size-float", 3, false),
+    ("orpheus", "size-null", "size-null", 3, false),
+    ("orpheus", "time-number", "time-number", 3, false),
+    ("orpheus", "time-text", "time-text", 3, false),
+    ("orpheus", "time-zero", "time-zero", 3, false),
     ("ptp", "upload-zone", "upload-zone", 3, false),
     ("ptp", "year-empty", "year-empty", 2, false),
     ("ptp", "year-null", "year-null", 2, false),
@@ -262,6 +301,8 @@ const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
     ("mteamtp", "file-magnet", 500, 301, "EXPLAINED mteamtp-magnet: the file's link redirects to a magnet link; dredgr hands it out, Prowlarr fails the grab and backs off"),
     ("redacted", "token-none-left", 500, 200, "EXPLAINED redacted-token-retry: no token left; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
     ("redacted", "token-cannot", 500, 200, "EXPLAINED redacted-token-retry: tokens cannot be used here; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
+    ("orpheus", "token-none-left", 500, 200, "EXPLAINED orpheus-token-retry: no token left; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
+    ("orpheus", "token-cannot", 500, 200, "EXPLAINED orpheus-token-retry: tokens cannot be used here; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
     ("greatposterwall", "token-preferred", 500, 200, "EXPLAINED greatposterwall-token-retry: no token left; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
 ];
 
@@ -275,6 +316,7 @@ const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
     ("torrentrss", "bom", 400, 201, "EXPLAINED torrentrss-text: Prowlarr refuses a feed that starts with a byte order mark as not XML; dredgr reads it"),
     ("greatposterwall", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("redacted", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
+    ("orpheus", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("mteamtp", "add-adult-only", 400, 201, "EXPLAINED native-add-empty: the test, a basic search without categories, asks only for the normal torrents, of which there are none; Prowlarr refuses the add, dredgr saves it (P9)"),
 ];
 
@@ -828,9 +870,10 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                     }
                     continue;
                 }
-                if let Some((_, _, _, theirs, ours, why)) = DIFFERENT_STATUS.iter().find(|(tr, g, c, ..)| *tr == t.name && *g == table.name && c == case) {
-                    if (s["status"].as_u64(), status) != (Some(u64::from(*theirs)), *ours) {
-                        diffs.push(format!("{label}: declared ({why}) but prowlarr {} | dredgr {status}", s["status"]));
+                if let Some((_, _, _, theirs, ours, items, why)) = DIFFERENT_STATUS.iter().find(|(tr, g, c, ..)| *tr == t.name && *g == table.name && c == case) {
+                    let got = if status == 200 { feed_items(&body).len() } else { 0 };
+                    if (s["status"].as_u64(), status, got) != (Some(u64::from(*theirs)), *ours, *items) {
+                        diffs.push(format!("{label}: declared ({why}) but prowlarr {} | dredgr {status}, {got} items", s["status"]));
                     }
                     continue;
                 }
@@ -1076,7 +1119,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
             "greatposterwall" => "login.php",
             // No login: a path no request has.
-            "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" | "redacted" => "-",
+            "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" | "redacted" | "orpheus" => "-",
             other => panic!("{other}: its login path"),
         };
         let table = phase.groups(t);

@@ -1,21 +1,24 @@
-//! Redacted (NT2-c4), the second tracker of the Gazelle base, whose protocol Prowlarr
-//! 2.7.0.5723's `Indexers/Definitions/Redacted.cs` and `Gazelle/GazelleApi.cs` speak (read as
-//! data, the custom-code rule); no API documentation could be read without an account. Checked
-//! against Prowlarr in the mock: goldens `native/redacted.json` and `redacted-clock.json`
-//! (`cargo xt compare native redacted`, D-336), replayed by `compare_native::replay`.
+//! Redacted (NT2-c4) and Orpheus (NT2-c6), the Gazelle base's music trackers, whose protocol
+//! Prowlarr 2.7.0.5723's `Indexers/Definitions/Redacted.cs`, `Orpheus.cs` and
+//! `Gazelle/GazelleApi.cs` speak (read as data, the custom-code rule); no API documentation could
+//! be read without an account. Checked against Prowlarr in the mock: goldens
+//! `native/redacted.json`, `orpheus.json` and their `-clock.json` (`cargo xt compare native
+//! redacted|orpheus`, D-336, D-338), replayed by `compare_native::replay`. One reader for both:
+//! Orpheus is Redacted's protocol but for what its [`Site`] sets (D-339).
 //!
 //! - No login: every request to the site carries the API key, trimmed, as `Authorization`
-//!   (files and their redirects too; never to another host).
+//!   (Orpheus: `token <key>`; files and their redirects too; never to another host).
 //! - Search: `GET ajax.php?[artistname=..&][groupname=..&][year=..&]action=browse&order_by=time
 //!   &order_way=desc[&searchstr=..][&filter_cat[n]=1..][&freetorrent=4]`: a music search's
 //!   artist (not `VA`), album and year first, the term sanitized (dots kept), each mapped
 //!   category (a parent asks its children). Movie and TV searches, a book's author and
 //!   categories the site lacks ask nothing (the caps); no pages. Redirects followed (the fifth
-//!   fails); a 401 asked once more; a 5xx three times (the transport's).
+//!   fails; Orpheus: none, a redirect fails the search); a 401 asked once more; a 5xx three
+//!   times (the transport's). Orpheus has no freeload filter, and `isFreeload` means nothing.
 //! - Answer: read as Newtonsoft reads it into Prowlarr's classes ([`Newton`]). A status other
 //!   than 200 or a type other than JSON fails; a `status` other than `success` or no `response`
 //!   is no releases; no `results` fails. Music groups give a row per torrent, any other group
-//!   is one row. Newest first (a torrent without a time last, dated by the search), an RSS
+//!   is one row (its `groupTime` seconds; Orpheus also reads a date there). Newest first (a torrent without a time last, dated by the search), an RSS
 //!   fetch cut to 50, others whole (`limit` not applied, as Prowlarr; the site has no pages to
 //!   ask for the rest). A row that cannot be read is left out (`rows-left-out`; a group's
 //!   failure: all of its rows).
@@ -38,29 +41,74 @@ use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 /// When a freeleech token is spent (Prowlarr's `RedactedFreeleechTokenAction`).
 const TOKENS: &[(&str, &str)] = &[("0", "Never"), ("1", "Preferred"), ("2", "Required")];
 
-const SETTINGS: &[Setting] = &[
-    Setting { name: "apikey", label: "API Key", kind: SettingKind::Password, help: "API Key from the Site (Found in Settings => Access Settings)", required: true, default: "" },
-    Setting { name: "useFreeleechToken", label: "Use Freeleech Tokens", kind: SettingKind::Select(TOKENS), help: "When to use freeleech tokens", required: false, default: "0" },
-    Setting { name: "freeloadOnly", label: "Freeload Only", kind: SettingKind::Checkbox, help: "Search freeload torrents only. End date: 31 January 2024, 23:59 UTC.", required: false, default: "false" },
-];
+const KEY: Setting = Setting { name: "apikey", label: "API Key", kind: SettingKind::Password, help: "API Key from the Site (Found in Settings => Access Settings)", required: true, default: "" };
+const USE_TOKENS: Setting = Setting { name: "useFreeleechToken", label: "Use Freeleech Tokens", kind: SettingKind::Select(TOKENS), help: "When to use freeleech tokens", required: false, default: "0" };
 
-pub const SPEC: Spec = Spec {
-    id: "redacted",
-    name: "Redacted",
-    implementation: "Redacted",
-    description: "REDActed (Aka.PassTheHeadPhones) is one of the most well-known music trackers.",
-    language: "en-US",
-    links: &["https://redacted.sh/"],
-    legacy: &["https://redacted.ch/"],
-    privacy: Privacy::Private,
-    settings: SETTINGS,
-    compared_with: "2.7.0.5723",
-    declared: &["native-force-save", "native-add-empty", "rows-left-out", "redacted-out-of-range", "redacted-token-retry"],
-    pages: false,
-    lengths: &[],
+/// What sets one of these sites apart (the rest is the one protocol).
+#[derive(Debug)]
+pub struct Site {
+    pub spec: Spec,
+    /// What the `Authorization` header puts before the key.
+    scheme: &'static str,
+    /// The site has freeload torrents: a `freeloadOnly` setting, `isFreeload` free and uploading
+    /// nothing (Redacted's; Orpheus has no such setting and ignores the flag, observed `rows`).
+    freeload: bool,
+    /// A search's redirect is followed (Redacted's); otherwise it fails the search, one request
+    /// (Orpheus', observed `redirect-other`, `redirect-login`).
+    follows: bool,
+    /// A non-music group's `groupTime` that is not seconds is read as a date (Orpheus'; Redacted
+    /// reads its digits, observed `nm-time-*`).
+    dated_groups: bool,
+}
+
+pub const REDACTED: Site = Site {
+    spec: Spec {
+        id: "redacted",
+        name: "Redacted",
+        implementation: "Redacted",
+        description: "REDActed (Aka.PassTheHeadPhones) is one of the most well-known music trackers.",
+        language: "en-US",
+        links: &["https://redacted.sh/"],
+        legacy: &["https://redacted.ch/"],
+        privacy: Privacy::Private,
+        settings: &[KEY, USE_TOKENS, Setting { name: "freeloadOnly", label: "Freeload Only", kind: SettingKind::Checkbox, help: "Search freeload torrents only. End date: 31 January 2024, 23:59 UTC.", required: false, default: "false" }],
+        compared_with: "2.7.0.5723",
+        declared: &["native-force-save", "native-add-empty", "rows-left-out", "redacted-out-of-range", "redacted-token-retry"],
+        pages: false,
+        lengths: &[],
+    },
+    scheme: "",
+    freeload: true,
+    follows: true,
+    dated_groups: false,
 };
 
-/// Least time between two requests (Prowlarr's `RateLimit` for Redacted).
+pub const ORPHEUS: Site = Site {
+    spec: Spec {
+        id: "orpheus",
+        name: "Orpheus",
+        implementation: "Orpheus",
+        description: "Orpheus (APOLLO) is a Private Torrent Tracker for MUSIC",
+        language: "en-US",
+        links: &["https://orpheus.network/"],
+        legacy: &[],
+        privacy: Privacy::Private,
+        settings: &[KEY, USE_TOKENS],
+        compared_with: "2.7.0.5723",
+        declared: &["native-force-save", "native-add-empty", "rows-left-out", "orpheus-out-of-range", "orpheus-token-retry", "orpheus-group-time"],
+        pages: false,
+        lengths: &[],
+    },
+    scheme: "token ",
+    freeload: false,
+    follows: false,
+    dated_groups: true,
+};
+
+/// Every site built here.
+pub const SITES: &[&Site] = &[&REDACTED, &ORPHEUS];
+
+/// Least time between two requests (Prowlarr's `RateLimit` for both).
 pub const SPACING: Duration = Duration::from_secs(3);
 
 /// What the caps offer (Prowlarr's; the site takes no page size).
@@ -90,9 +138,12 @@ enum TokenUse {
 
 #[derive(Debug)]
 pub struct Redacted {
+    pub(crate) site: &'static Site,
     pub(crate) base: String,
-    /// The key as the header sends it: trimmed (observed `key-spaces`).
+    /// The key, trimmed (observed `key-spaces`).
     key: String,
+    /// The `Authorization` header's value: the key after the site's scheme.
+    auth: String,
     tokens: TokenUse,
     freeload: bool,
     pub(crate) caps: Caps,
@@ -101,10 +152,10 @@ pub struct Redacted {
 impl Redacted {
     /// Refused: a key with characters outside ASCII, which a request header cannot carry (a
     /// blank key is refused as required, observed `add-none`, `add-blank`).
-    pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> Result<Redacted, String> {
+    pub(crate) fn new<'s>(site: &'static Site, base: String, get: impl Fn(&str) -> &'s str) -> Result<Redacted, String> {
         let key = get("apikey").trim().to_string();
         if !key.is_ascii() {
-            return Err(format!("{}: setting apikey has characters outside ASCII, which a request header cannot carry", SPEC.name));
+            return Err(format!("{}: setting apikey has characters outside ASCII, which a request header cannot carry", site.spec.name));
         }
         let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.into(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.into()), default: false }).collect();
         let caps = Caps {
@@ -120,7 +171,8 @@ impl Redacted {
             "2" => TokenUse::Required,
             _ => TokenUse::Never,
         };
-        Ok(Redacted { base, key, tokens, freeload: get("freeloadOnly") == "true", caps })
+        let auth = format!("{}{key}", site.scheme);
+        Ok(Redacted { site, base, key, auth, tokens, freeload: site.freeload && get("freeloadOnly") == "true", caps })
     }
 
     pub(crate) fn secrets(&self) -> Vec<&str> {
@@ -167,9 +219,9 @@ impl Redacted {
         Some(url)
     }
 
-    pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'_>) -> SearchRun<'a> {
+    pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
         let url = self.search_url(query);
-        SearchRun { t: self, url, hops: 0, asked_401: false, waiting: false, result: None, categories: query.categories.clone(), rss: is_rss(query), now: clock.now }
+        SearchRun { t: self, url, hops: 0, asked_401: false, waiting: false, result: None, categories: query.categories.clone(), rss: is_rss(query), clock }
     }
 
     pub(crate) fn grab(&self, link: &str) -> GrabRun<'_> {
@@ -183,7 +235,7 @@ impl Redacted {
             headers.push(("Accept".to_string(), "application/json".to_string()));
         }
         if self.on_site(url) && !self.key.is_empty() {
-            headers.push(("Authorization".into(), self.key.clone()));
+            headers.push(("Authorization".into(), self.auth.clone()));
         }
         Request { method: Method::Get, url: url.to_string(), headers, body: None }
     }
@@ -211,7 +263,7 @@ fn location(from: &str, resp: &Response) -> Option<String> {
     resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(|l| dredgr_engine::release::resolve_url(from, l))
 }
 
-/// A Redacted search in progress: one request, redirects followed.
+/// A search in progress: one request, Redacted's redirects followed.
 pub struct SearchRun<'a> {
     t: &'a Redacted,
     /// The address to ask next; none when the site is not asked.
@@ -223,12 +275,12 @@ pub struct SearchRun<'a> {
     result: Option<Result<Outcome, SearchError>>,
     categories: Vec<u32>,
     rss: bool,
-    now: Timestamp,
+    clock: Clock<'a>,
 }
 
 impl SearchRun<'_> {
     pub fn step(&mut self) -> Step {
-        assert!(!self.waiting, "Redacted: stepped while an answer is owed");
+        assert!(!self.waiting, "{}: stepped while an answer is owed", self.t.site.spec.name);
         if let Some(r) = self.result.take() {
             return Step::Done(r);
         }
@@ -242,11 +294,11 @@ impl SearchRun<'_> {
     }
 
     pub fn feed(&mut self, resp: Response) {
-        assert!(self.waiting, "Redacted: an answer nobody asked for");
+        assert!(self.waiting, "{}: an answer nobody asked for", self.t.site.spec.name);
         self.waiting = false;
         let url = self.url.clone().unwrap_or_default();
         self.result = Some(match resp.status {
-            s if is_redirect(s) => match location(&url, &resp) {
+            s if is_redirect(s) && self.t.site.follows => match location(&url, &resp) {
                 Some(_) if self.hops >= MAX_REDIRECTS => Err(SearchError::Redirects(format!("the site redirected the search more than {MAX_REDIRECTS} times"))),
                 Some(to) => {
                     self.hops += 1;
@@ -260,7 +312,7 @@ impl SearchRun<'_> {
                 self.asked_401 = true;
                 return;
             }
-            200 => read(self.t, &resp, &self.categories, self.rss, self.now),
+            200 => read(self.t, &resp, &self.categories, self.rss, &self.clock),
             s => Err(SearchError::Status(s)),
         });
     }
@@ -268,16 +320,21 @@ impl SearchRun<'_> {
     pub fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
+
+    pub(crate) fn name(&self) -> &'static str {
+        self.t.site.spec.name
+    }
 }
 
 /// A search's answer read: Prowlarr's checks, then its rows newest first.
-fn read(t: &Redacted, resp: &Response, requested: &[u32], rss: bool, now: Timestamp) -> Result<Outcome, SearchError> {
+fn read(t: &Redacted, resp: &Response, requested: &[u32], rss: bool, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
     let content_type = resp.header("content-type").unwrap_or("");
     if !content_type.contains("application/json") {
         return Err(SearchError::Response(format!("Unexpected response header {content_type} from indexer request, expected application/json")));
     }
-    let answer: Item<Answer> = crate::strict::from_slice_newtonsoft(&resp.body).map_err(|e| SearchError::Response(format!("Redacted's answer is not JSON as expected: {e}")))?;
-    let not_read = |why: &str| SearchError::Response(format!("Redacted's answer cannot be read: {why}"));
+    let name = t.site.spec.name;
+    let answer: Item<Answer> = crate::strict::from_slice_newtonsoft(&resp.body).map_err(|e| SearchError::Response(format!("{name}'s answer is not JSON as expected: {e}")))?;
+    let not_read = |why: &str| SearchError::Response(format!("{name}'s answer cannot be read: {why}"));
     let Item::Is(answer) = answer else { return Err(not_read("it is not an object")) };
     let status = answer.status.text("status").map_err(|e| not_read(&e))?;
     let body = match answer.response {
@@ -311,7 +368,7 @@ fn read(t: &Redacted, resp: &Response, requested: &[u32], rss: bool, now: Timest
             }
         };
         let torrents = std::mem::take(&mut g.torrents);
-        let info = match group_info(&g, &torrents) {
+        let info = match group_info(t.site, &g, &torrents) {
             Ok(info) => info,
             Err(why) => {
                 // Every row of a group that cannot be read is left out with it.
@@ -328,14 +385,14 @@ fn read(t: &Redacted, resp: &Response, requested: &[u32], rss: bool, now: Timest
         match torrents {
             ListOf::Items(ts) => {
                 for r in ts {
-                    if let Some(Some(x)) = rows.count(music(t, &info, r, requested, now))? {
+                    if let Some(Some(x)) = rows.count(music(t, &info, r, requested, clock.now))? {
                         page.push(x);
                     }
                 }
             }
             // Any other category: the group is the one row (observed `rows`).
             _ => {
-                if let Some(Some(x)) = rows.count(single(t, &info, requested))? {
+                if let Some(Some(x)) = rows.count(single(t, &info, requested, clock))? {
                     page.push(x);
                 }
             }
@@ -384,8 +441,11 @@ struct Flags {
 }
 
 impl Flags {
-    fn read(free: Newton, neutral: Newton, freeload: Newton, personal: Newton, token: Newton) -> Result<Flags, String> {
-        Ok(Flags { free: free.boolean("isFreeleech")?, neutral: neutral.boolean("isNeutralLeech")?, freeload: freeload.boolean("isFreeload")?, personal: personal.boolean("isPersonalFreeleech")?, token: token.boolean("canUseToken")? })
+    /// The flags as read; `isFreeload` read (a value it cannot be fails) but kept only where the
+    /// site has freeload torrents.
+    fn read(site: &Site, free: Newton, neutral: Newton, freeload: Newton, personal: Newton, token: Newton) -> Result<Flags, String> {
+        let freeload = freeload.boolean("isFreeload")?;
+        Ok(Flags { free: free.boolean("isFreeleech")?, neutral: neutral.boolean("isNeutralLeech")?, freeload: freeload && site.freeload, personal: personal.boolean("isPersonalFreeleech")?, token: token.boolean("canUseToken")? })
     }
 
     fn is_free(self) -> bool {
@@ -399,7 +459,7 @@ impl Flags {
     }
 }
 
-fn group_info(g: &Group, torrents: &ListOf<Torrent>) -> Result<GroupInfo, String> {
+fn group_info(site: &Site, g: &Group, torrents: &ListOf<Torrent>) -> Result<GroupInfo, String> {
     if let Some(e) = &g.unused {
         return Err(e.clone());
     }
@@ -426,7 +486,7 @@ fn group_info(g: &Group, torrents: &ListOf<Torrent>) -> Result<GroupInfo, String
         year,
         release_type: text(&g.release_type, "releaseType")?,
         time: text(&g.time, "groupTime")?,
-        flags: Flags::read(g.free.clone(), g.neutral.clone(), g.freeload.clone(), g.personal.clone(), g.token.clone())?,
+        flags: Flags::read(site, g.free.clone(), g.neutral.clone(), g.freeload.clone(), g.personal.clone(), g.token.clone())?,
     })
 }
 
@@ -463,7 +523,7 @@ fn categories(t: &Redacted, category: Option<&str>) -> Vec<u32> {
 }
 
 /// The counts every row gives: seeders, peers (the sum unwrapped, EXPLAINED
-/// `redacted-out-of-range`), files, grabs.
+/// `redacted-out-of-range`, `orpheus-out-of-range`), files, grabs.
 struct Counts {
     seeders: i32,
     peers: u64,
@@ -477,7 +537,7 @@ fn counts(seeders: Newton, leechers: Newton) -> Result<Counts, SearchError> {
 }
 
 /// A row's release with what both kinds share; counts below 0 as 0 (EXPLAINED
-/// `redacted-out-of-range`: Prowlarr writes them as given).
+/// `redacted-out-of-range`, `orpheus-out-of-range`: Prowlarr writes them as given).
 #[allow(clippy::too_many_arguments)]
 fn release(t: &Redacted, title: String, details: String, id: i32, flags: Flags, categories: Vec<u32>, size: i64, c: &Counts, files: i32, snatches: Option<i32>, published: Timestamp) -> Release {
     Release {
@@ -528,7 +588,7 @@ fn music(t: &Redacted, g: &GroupInfo, r: Item<Torrent>, requested: &[u32], now: 
     let seeders = r.seeders.text("seeders").map_err(row)?;
     let leechers = r.leechers.text("leechers").map_err(row)?;
     let category = r.category.text("category").map_err(row)?;
-    let flags = Flags::read(r.free, r.neutral, r.freeload, r.personal, r.token).map_err(row)?;
+    let flags = Flags::read(t.site, r.free, r.neutral, r.freeload, r.personal, r.token).map_err(row)?;
     if flags.skipped(t) {
         return Ok(None);
     }
@@ -570,7 +630,7 @@ fn music(t: &Redacted, g: &GroupInfo, r: Item<Torrent>, requested: &[u32], now: 
 }
 
 /// The one row of a group of another category (its torrent's fields on the group).
-fn single(t: &Redacted, g: &GroupInfo, requested: &[u32]) -> Result<Option<(i64, Release, u64)>, SearchError> {
+fn single(t: &Redacted, g: &GroupInfo, requested: &[u32], clock: &Clock<'_>) -> Result<Option<(i64, Release, u64)>, SearchError> {
     let row = SearchError::Row;
     if g.flags.skipped(t) {
         return Ok(None);
@@ -578,7 +638,7 @@ fn single(t: &Redacted, g: &GroupInfo, requested: &[u32]) -> Result<Option<(i64,
     let details = details(t, g.id.as_deref(), g.torrent_id)?;
     let size = Newton::from(g.size.clone()).parsed_int64("size").map_err(row)?;
     let c = counts(Newton::from(g.seeders.clone()), Newton::from(g.leechers.clone()))?;
-    let published = group_time(g.time.as_deref()).map_err(row)?;
+    let published = if t.site.dated_groups { dated_group_time(g.time.as_deref(), clock) } else { group_time(g.time.as_deref()) }.map_err(row)?;
     let title = g.name.as_deref().map(dredgr_engine::filter::html_decode).unwrap_or_default();
     let categories = categories(t, g.category.as_deref());
     if title.trim().is_empty() || !dredgr_engine::categories::wanted(&categories, requested) {
@@ -611,14 +671,36 @@ fn group_time(time: Option<&str>) -> Result<Timestamp, String> {
         Some(v) if v.fract() == 0.0 && v.abs() < 9.2e18 => v as i64,
         Some(_) => return Err(bad()),
     };
-    // `DateTimeOffset.FromUnixTimeSeconds`' range: years 1 to 9999.
-    if !(-62_135_596_800..=253_402_300_799).contains(&seconds) {
-        return Err(bad());
-    }
-    Ok(Timestamp(seconds))
+    in_years(seconds).ok_or_else(bad)
 }
 
-/// A Redacted grab in progress: the file with the key, redirects followed (observed
+/// Seconds since 1970 within `DateTimeOffset.FromUnixTimeSeconds`' range, years 1 to 9999.
+fn in_years(seconds: i64) -> Option<Timestamp> {
+    (-62_135_596_800..=253_402_300_799).contains(&seconds).then_some(Timestamp(seconds))
+}
+
+/// Orpheus' `groupTime`: seconds as .NET's `long.TryParse` reads them (white space around, a
+/// sign; observed `nm-time-spaced`, `-plus`, `-neg`), within years 1 to 9999 (`nm-time-over`,
+/// `-ms` fail). Any other text is a date: one naming its zone read in it, one without on the
+/// local wall clock (`nm-time-date`, `-t`, `-day`, `-us`); else a time relative to now (`Today
+/// 12:00`, `Yesterday 12:00`, `yesterday`, `2 hours ago`, `now`). EXPLAINED `orpheus-group-time`:
+/// Prowlarr ignores a named zone, drops the seconds of a `T..Z` time, reads `Yesterday 12:00` as
+/// today and fails the search on the other relative times. Null, empty or a fraction fails.
+fn dated_group_time(time: Option<&str>, clock: &Clock<'_>) -> Result<Timestamp, String> {
+    let text = time.ok_or_else(|| "a group without its time".to_string())?;
+    let bad = || format!("a group's time {text:?} is not a time");
+    let digits = text.trim_matches(|c: char| c == ' ' || ('\t'..='\r').contains(&c));
+    let signed = digits.strip_prefix(['+', '-']).unwrap_or(digits);
+    if !signed.is_empty() && signed.bytes().all(|b| b.is_ascii_digit()) {
+        // Too many digits for a `long`: read as a date, which they are not either.
+        if let Ok(seconds) = digits.parse::<i64>() {
+            return in_years(seconds).ok_or_else(bad);
+        }
+    }
+    dredgr_engine::date::parse_loose(text, clock).or_else(|_| dredgr_engine::date::fuzzytime(text, clock)).map_err(|_| bad())
+}
+
+/// A grab in progress: the file with the key, redirects followed (observed
 /// `grab-redirect`), a magnet one the answer (`grab-magnet`).
 pub struct GrabRun<'a> {
     t: &'a Redacted,
@@ -632,7 +714,7 @@ pub struct GrabRun<'a> {
 
 impl GrabRun<'_> {
     pub fn step(&mut self) -> Step {
-        assert!(!self.waiting, "Redacted: stepped while an answer is owed");
+        assert!(!self.waiting, "{}: stepped while an answer is owed", self.t.site.spec.name);
         match self.result.take() {
             None => {
                 self.waiting = true;
@@ -644,7 +726,7 @@ impl GrabRun<'_> {
     }
 
     pub fn feed(&mut self, resp: Response) {
-        assert!(self.waiting, "Redacted: an answer nobody asked for");
+        assert!(self.waiting, "{}: an answer nobody asked for", self.t.site.spec.name);
         self.waiting = false;
         self.result = Some(match resp.status {
             300..=399 => {
@@ -663,8 +745,8 @@ impl GrabRun<'_> {
                 }
             }
             200..=299 if self.no_token_left(&resp) => {
-                // Asked again without the token (EXPLAINED `redacted-token-retry`: Prowlarr means
-                // to, but fails the grab on the page first).
+                // Asked again without the token (EXPLAINED `redacted-token-retry`,
+                // `orpheus-token-retry`: Prowlarr means to, but fails the grab on the page first).
                 self.asked_again = true;
                 self.url = crate::greatposterwall::without_token(&self.url);
                 return;
@@ -686,6 +768,10 @@ impl GrabRun<'_> {
 
     pub fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
+    }
+
+    pub(crate) fn name(&self) -> &'static str {
+        self.t.site.spec.name
     }
 }
 
@@ -909,7 +995,7 @@ mod tests {
 
     fn red(extra: &[(&'static str, &'static str)]) -> Redacted {
         let settings: Vec<(&str, &str)> = [("apikey", KEY)].into_iter().chain(extra.iter().copied()).collect();
-        Redacted::new(BASE.into(), |n| settings.iter().rev().find(|(k, _)| *k == n).map_or("", |(_, v)| v)).expect("valid")
+        Redacted::new(&REDACTED, BASE.into(), |n| settings.iter().rev().find(|(k, _)| *k == n).map_or("", |(_, v)| v)).expect("valid")
     }
 
     fn q(kind: SearchType, text: &str) -> Query {
@@ -956,7 +1042,7 @@ mod tests {
         }
         assert_eq!(red(&[("freeloadOnly", "true")]).search_url(&q(SearchType::Search, "x")), at(&format!("{base}&searchstr=x&freetorrent=4")));
         // The key trimmed, to the site only; JSON asked of a search.
-        let spaced = Redacted::new(BASE.into(), |n| if n == "apikey" { "  red-key-fake " } else { "" }).expect("valid");
+        let spaced = Redacted::new(&REDACTED, BASE.into(), |n| if n == "apikey" { "  red-key-fake " } else { "" }).expect("valid");
         let search = spaced.request(&format!("{BASE}ajax.php?{base}"), true);
         assert_eq!(search.headers, [("Accept".to_string(), "application/json".to_string()), ("Authorization".into(), KEY.into())]);
         assert_eq!(spaced.request(&format!("{BASE}files/moved.torrent"), false).headers, [("Authorization".to_string(), KEY.to_string())]);
@@ -1003,7 +1089,7 @@ mod tests {
     const NOW: Timestamp = Timestamp(1_800_000_000);
 
     fn read_with(t: &Redacted, resp: &Response, requested: &[u32], rss: bool) -> Result<Outcome, SearchError> {
-        read(t, resp, requested, rss, NOW)
+        read(t, resp, requested, rss, &Clock { now: NOW, zone: &UTC })
     }
 
     fn page(body: &str) -> Result<Vec<Release>, SearchError> {
@@ -1214,6 +1300,79 @@ mod tests {
         assert_eq!((sent[1].1.as_deref(), got.is_ok()), (None, true));
         assert!(matches!(grab(&red(&[]), link, vec![redirect("magnet:?xt=urn:btih:77")]).1, Ok(Some(Grabbed::Magnet(m))) if m == "magnet:?xt=urn:btih:77"));
         assert_eq!(grab(&red(&[]), link, vec![status(404)]).1.err(), Some(SearchError::Status(404)));
+    }
+
+    fn ops(extra: &[(&'static str, &'static str)]) -> Redacted {
+        let settings: Vec<(&str, &str)> = [("apikey", " ops-key-fake ")].into_iter().chain(extra.iter().copied()).collect();
+        Redacted::new(&ORPHEUS, "https://orpheus.network/".into(), |n| settings.iter().rev().find(|(k, _)| *k == n).map_or("", |(_, v)| v)).expect("valid")
+    }
+
+    /// Orpheus (golden `native/orpheus.json`): `token <key>`, no freeload filter or meaning, a
+    /// search's redirect fails it (a file's is followed), its settings and validator.
+    #[test]
+    fn orpheus_is_redacted_but_for_its_site() {
+        let t = ops(&[("freeloadOnly", "true"), ("useFreeleechToken", "1")]);
+        assert_eq!(t.search_url(&q(SearchType::Search, "x")).as_deref(), Some("https://orpheus.network/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=x"));
+        assert_eq!(t.request("https://orpheus.network/ajax.php?action=browse", true).headers, [("Accept".to_string(), "application/json".to_string()), ("Authorization".into(), "token ops-key-fake".into())]);
+        assert_eq!(t.secrets(), ["ops-key-fake"]);
+        // `isFreeload` is no free torrent here (observed `rows`: 9303), so the token is asked.
+        let body = answer(&[group(1, &[torrent(1, "WEB", "MP3", "320", "2026-11-10 12:34:56", r#","isFreeload":true"#)], "")]);
+        let r = read(&t, &json(&body), &[], false, &Clock { now: NOW, zone: &UTC }).expect("read").releases.iter().next().expect("a row").to_owned();
+        assert_eq!((r.download_volume_factor, r.upload_volume_factor, r.download.as_deref()), (Some(1.0), Some(1.0), Some("https://orpheus.network/ajax.php?action=download&id=1&usetoken=1")));
+        assert!(matches!(read(&t, &json(&body.replace("\"isFreeload\":true", "\"isFreeload\":\"x\"")), &[], false, &Clock { now: NOW, zone: &UTC }), Err(SearchError::Row(_))), "still read");
+        // Observed `redirect-other`, `redirect-login`: one request, the search fails.
+        let mut session = dredgr_engine::login::Session::new();
+        let mut sent = 0;
+        let query = q(SearchType::Search, "x");
+        let out = run_blocking(NativeRun(Inner::Redacted(t.search(&query, Clock { now: NOW, zone: &UTC }), &mut session)), |_| {
+            sent += 1;
+            redirect("login.php")
+        });
+        assert_eq!((sent, out.map(|o| o.releases.len())), (1, Err(SearchError::Status(302))));
+        let made = |s: &[(&str, &str)]| crate::Native::new("orpheus", "https://orpheus.network/", &s.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Vec<_>>());
+        assert!(made(&[]).is_err() && made(&[("apikey", " ")]).is_err());
+        assert!(matches!(made(&[("apikey", "k")]), Ok(crate::Native::Redacted(t)) if t.site.spec.id == "orpheus" && !t.freeload));
+        assert_eq!(ORPHEUS.spec.settings.iter().map(|s| s.name).collect::<Vec<_>>(), ["apikey", "useFreeleechToken"]);
+    }
+
+    /// Orpheus' `groupTime` (golden `native/orpheus.json`, `nm-time-*`, on its recorded clock,
+    /// 2026-11-21 in the rig's zone; EXPLAINED `orpheus-group-time` where it differs).
+    #[test]
+    fn orpheus_reads_group_times() {
+        struct Cet;
+        impl dredgr_engine::date::Zone for Cet {
+            fn offset_at(&self, _: i64) -> i32 {
+                3600
+            }
+        }
+        let clock = Clock { now: Timestamp(1_795_266_000), zone: &Cet };
+        let at = |text: &str| dated_group_time(Some(text), &clock).map(|t| t.0);
+        for (text, want) in [
+            ("1762900000", 1_762_900_000),
+            (" 1762900000 ", 1_762_900_000),
+            ("+1762900000", 1_762_900_000),
+            ("-86400", -86_400),
+            ("253402300799", 253_402_300_799),
+            ("2026-11-10 12:34:56", 1_794_310_496),
+            ("2026-11-10T12:34:56", 1_794_310_496),
+            ("2026-11-10 12:34:56 +01:00", 1_794_310_496),
+            ("11/10/2026 12:34", 1_794_310_440),
+            ("10 Nov 2026", 1_794_265_200),
+            ("Today 12:00", 1_795_258_800),
+            // Prowlarr's differ: 12:34:00 local, 12:34:56 local, today, failures.
+            ("2026-11-10T12:34:56Z", 1_794_314_096),
+            ("2026-11-10 12:34:56 +05:00", 1_794_296_096),
+            ("Yesterday 12:00", 1_795_172_400),
+            ("yesterday", 1_795_129_200),
+            ("2 hours ago", 1_795_258_800),
+            ("now", 1_795_266_000),
+        ] {
+            assert_eq!(at(text), Ok(want), "{text}");
+        }
+        for bad in ["", "1762900000.5", "253402300800", "1762900000000", "99999999999999999999", "sometime"] {
+            assert!(at(bad).is_err(), "{bad}");
+        }
+        assert!(dated_group_time(None, &clock).is_err());
     }
 
     #[test]
