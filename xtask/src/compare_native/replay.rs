@@ -88,6 +88,23 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("orpheus", "nm-time-iso", "nm-time-iso", &["pubDate"], "EXPLAINED orpheus-group-time: dredgr reads `T12:34:56Z` as 12:34:56 UTC, Prowlarr as 12:34:00 local"),
     ("orpheus", "nm-time-zone", "nm-time-zone", &["pubDate"], "EXPLAINED orpheus-group-time: dredgr reads `12:34:56 +05:00` at +05:00, Prowlarr as 12:34:56 local"),
     ("orpheus", "nm-time-yesterday", "nm-time-yesterday", &["pubDate"], "EXPLAINED orpheus-group-time: dredgr reads `Yesterday 12:00` as yesterday's, Prowlarr as today's"),
+    ("secretcinema", "seed-neg", "seed-neg", &["attr:seeders"], "EXPLAINED secretcinema-out-of-range: dredgr writes a negative count as 0"),
+    ("secretcinema", "leech-sum", "leech-sum", &["attr:peers"], "EXPLAINED secretcinema-out-of-range: dredgr writes the sum above 2^31"),
+    ("secretcinema", "time-z", "time-z", &["pubDate"], "EXPLAINED secretcinema-time-zone: dredgr reads a time marked `Z` as UTC, Prowlarr as UTC+2"),
+    ("secretcinema", "time-offset", "time-offset", &["pubDate"], "EXPLAINED secretcinema-time-zone: dredgr reads a time with its offset at it, Prowlarr converts it and reads the result as UTC+2"),
+    ("secretcinema", "s-gt-fraction", "s-gt-fraction", &["pubDate"], "EXPLAINED secretcinema-group-time: dredgr drops the fraction of `1762900000.5` (2025), Prowlarr joins its digits (2528)"),
+    ("secretcinema", "rows", "rss", &["title"], "EXPLAINED secretcinema-title-name: dredgr keeps `SD` and `bdmv` in the film's name, Prowlarr replaces them there too"),
+    ("secretcinema", "rows", "movie", &["title"], "EXPLAINED secretcinema-title-name: dredgr keeps `SD` and `bdmv` in the film's name, Prowlarr replaces them there too"),
+    ("secretcinema", "rows", "music", &["title"], "EXPLAINED secretcinema-title-name: dredgr keeps `SD` and `bdmv` in the film's name, Prowlarr replaces them there too"),
+    ("secretcinema", "cats-a", "movies", &["title"], "EXPLAINED secretcinema-title-name: dredgr keeps `SD` and `bdmv` in the film's name, Prowlarr replaces them there too"),
+    ("secretcinema", "cats-a", "both", &["title"], "EXPLAINED secretcinema-title-name: dredgr keeps `SD` and `bdmv` in the film's name, Prowlarr replaces them there too"),
+    ("secretcinema", "cats-b", "custom", &["title"], "EXPLAINED secretcinema-title-name: dredgr keeps `SD` and `bdmv` in the film's name, Prowlarr replaces them there too"),
+    ("secretcinema", "filter", "none", &["title"], "EXPLAINED secretcinema-title-name: dredgr keeps `SD` and `bdmv` in the film's name, Prowlarr replaces them there too"),
+    ("secretcinema", "filter", "movie", &["title"], "EXPLAINED secretcinema-title-name: dredgr keeps `SD` and `bdmv` in the film's name, Prowlarr replaces them there too"),
+    ("secretcinema", "filter", "movie-imdb", &["title"], "EXPLAINED secretcinema-title-name: dredgr keeps `SD` and `bdmv` in the film's name, Prowlarr replaces them there too"),
+    ("secretcinema", "filter", "music", &["title"], "EXPLAINED secretcinema-title-name: dredgr keeps `SD` and `bdmv` in the film's name, Prowlarr replaces them there too"),
+    ("secretcinema", "token-preferred", "rss", &["title"], "EXPLAINED secretcinema-title-name: dredgr keeps `SD` and `bdmv` in the film's name, Prowlarr replaces them there too"),
+    ("secretcinema", "token-required", "rss", &["title"], "EXPLAINED secretcinema-title-name: dredgr keeps `SD` and `bdmv` in the film's name, Prowlarr replaces them there too"),
     ("torrentrss", "dates", "rss", &["pubDate"], "EXPLAINED torrentrss-dates: dredgr reads EST as -0500, Prowlarr as UTC"),
     ("torrentrss", "no-guid", "rss", &["guid"], "EXPLAINED torrentrss-stable-guid: dredgr's guid is the item's file link, Prowlarr's a new random one each fetch"),
     ("torrentrss", "seeders-desc", "rss", &["attr:seeders", "attr:peers"], "EXPLAINED torrentrss-counts: dredgr reads `Label: N` before `N label`"),
@@ -106,6 +123,7 @@ const REORDERED: &[(&str, &str, &str, &str)] = &[
     ("orpheus", "nm-time-offset", "nm-time-offset", "EXPLAINED orpheus-group-time: dredgr sorts by the instant, 12:34:56 +01:00 after 12:34:56 UTC; Prowlarr by wall-clock time, a tie"),
     ("orpheus", "nm-time-zone", "nm-time-zone", "EXPLAINED orpheus-group-time: dredgr's 07:34:56 UTC sorts after 12:34:56 UTC; Prowlarr's 12:34:56 local ties it"),
     ("orpheus", "nm-time-iso", "nm-time-iso", "EXPLAINED orpheus-group-time: dredgr's 12:34:56 UTC ties 12:34:56 UTC (the site's order); Prowlarr's 12:34:00 local sorts after it"),
+    ("secretcinema", "time-offset", "time-offset", "EXPLAINED secretcinema-time-zone: dredgr's 11:34:56 UTC sorts the torrent before one of 10:34:56; Prowlarr's 09:34:56 after it"),
 ];
 
 /// Searches where dredgr answers Prowlarr's items and more after them, on purpose: (tracker,
@@ -273,6 +291,20 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("redacted", "time-number", "time-number", 3, false),
     ("redacted", "time-text", "time-text", 3, false),
     ("redacted", "time-zero", "time-zero", 3, false),
+    ("secretcinema", "flag-text", "flag-text", 7, false),
+    ("secretcinema", "id-big", "id-big", 7, false),
+    ("secretcinema", "leech-big", "leech-big", 7, false),
+    ("secretcinema", "missing", "missing", 7, false),
+    ("secretcinema", "seed-float", "seed-float", 7, false),
+    ("secretcinema", "seed-null", "seed-null", 7, false),
+    ("secretcinema", "size-float", "size-float", 7, false),
+    ("secretcinema", "size-null", "size-null", 7, false),
+    ("secretcinema", "time-empty", "time-empty", 7, false),
+    ("secretcinema", "time-missing", "time-missing", 7, false),
+    ("secretcinema", "time-null", "time-null", 7, false),
+    ("secretcinema", "time-number", "time-number", 7, false),
+    ("secretcinema", "time-text", "time-text", 7, false),
+    ("secretcinema", "time-zero", "time-zero", 7, false),
     ("torrentday", "c-row-bad", "limited", 2, true),
     ("torrentday", "cat-missing", "cat-missing", 2, false),
     ("torrentday", "completed-null", "completed-null", 2, false),
@@ -304,6 +336,7 @@ const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
     ("orpheus", "token-none-left", 500, 200, "EXPLAINED orpheus-token-retry: no token left; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
     ("orpheus", "token-cannot", 500, 200, "EXPLAINED orpheus-token-retry: tokens cannot be used here; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
     ("greatposterwall", "token-preferred", 500, 200, "EXPLAINED greatposterwall-token-retry: no token left; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
+    ("secretcinema", "token-preferred", 500, 200, "EXPLAINED secretcinema-token-retry: no token left; dredgr asks for the file again without `useToken`, Prowlarr looks for `usetoken`, fails the grab on the site's page and backs off"),
 ];
 
 /// Adds answered with another status than Prowlarr's on purpose: (tracker, `*` for any, group,
@@ -317,6 +350,7 @@ const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
     ("greatposterwall", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("redacted", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("orpheus", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
+    ("secretcinema", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("mteamtp", "add-adult-only", 400, 201, "EXPLAINED native-add-empty: the test, a basic search without categories, asks only for the normal torrents, of which there are none; Prowlarr refuses the add, dredgr saves it (P9)"),
 ];
 
@@ -532,7 +566,8 @@ fn their_retry_after(s: &Value) -> Option<i64> {
 
 /// The site's search requests of a step that count: not logins, not those the site turned
 /// away (401, 412) with a bare `Bearer`, nor those it turned away right before a login (401,
-/// 412, a redirect, an answer naming `"bad credentials"`: GreatPosterWall's) (EXPLAINED
+/// 412, a redirect, an answer naming `"bad credentials"` or a group `wrong-creds`: the Gazelle
+/// sites logging in by form) (EXPLAINED
 /// `native-login-first`: Prowlarr sends a token it lacks, or one a failed login left stale, or
 /// a search without a session, to be turned away first).
 /// With `prowlarr`, a GET right after a login answered 5xx counts as many times as dredgr asks it
@@ -1016,8 +1051,9 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         }
         let asked = site.asked.lock().unwrap().clone();
         our_logins += asked.iter().filter(|a| a.method == "POST" && a.uri.trim_start_matches('/') == login_path).count();
-        // Whether the site's answer names `"bad credentials"` (Prowlarr's from its recorded body).
-        let bad_credentials = |answer: &str| answer.contains("\"bad credentials\"");
+        // Whether the site's answer says the session is not its own: `"bad credentials"`, or a
+        // group named `wrong-creds` (Gazelle's two signs; Prowlarr's from its recorded body).
+        let bad_credentials = |answer: &str| answer.contains("\"bad credentials\"") || answer.contains("\"groupName\":\"wrong-creds\"");
         let their_answer = |u: &Value| u["body_file"].as_str().and_then(|f| std::fs::read(golden_dir().join(f)).ok()).is_some_and(|b| bad_credentials(&String::from_utf8_lossy(&b)));
         let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true);
         let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false);
@@ -1117,7 +1153,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         }
         let login_path = match t.name {
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
-            "greatposterwall" => "login.php",
+            "greatposterwall" | "secretcinema" => "login.php",
             // No login: a path no request has.
             "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" | "redacted" | "orpheus" => "-",
             other => panic!("{other}: its login path"),

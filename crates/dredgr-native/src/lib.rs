@@ -42,6 +42,7 @@ pub mod mteamtp;
 pub mod nebulance;
 pub mod ptp;
 pub mod redacted;
+pub mod secretcinema;
 mod shape;
 mod strict;
 pub mod term;
@@ -124,7 +125,7 @@ pub struct Spec {
 }
 
 /// Every native tracker, in the v1 batch's order (D-158 (4)), then the second batch's (D-331).
-pub const TRACKERS: &[&Spec] = &[&avistaz::AVISTAZ.spec, &avistaz::CINEMAZ.spec, &avistaz::PRIVATEHD.spec, &avistaz::EXOTICAZ.spec, &avistaz::ANIMEZ.spec, &ptp::SPEC, &btn::SPEC, &hdbits::SPEC, &beyondhd::SPEC, &filelist::SPEC, &iptorrents::SPEC, &torrentday::SPEC, &animebytes::SPEC, &torrentrss::SPEC, &nebulance::SPEC, &mteamtp::SPEC, &greatposterwall::SPEC, &redacted::REDACTED.spec, &redacted::ORPHEUS.spec];
+pub const TRACKERS: &[&Spec] = &[&avistaz::AVISTAZ.spec, &avistaz::CINEMAZ.spec, &avistaz::PRIVATEHD.spec, &avistaz::EXOTICAZ.spec, &avistaz::ANIMEZ.spec, &ptp::SPEC, &btn::SPEC, &hdbits::SPEC, &beyondhd::SPEC, &filelist::SPEC, &iptorrents::SPEC, &torrentday::SPEC, &animebytes::SPEC, &torrentrss::SPEC, &nebulance::SPEC, &mteamtp::SPEC, &greatposterwall::SPEC, &redacted::REDACTED.spec, &redacted::ORPHEUS.spec, &secretcinema::SPEC];
 
 /// The tracker of that id.
 pub fn spec(id: &str) -> Option<&'static Spec> {
@@ -146,9 +147,10 @@ pub fn stored_session(implementation: &str, stored: &serde_json::Value) -> Optio
 
 /// Whether a native tracker's login session is its cookies, which Prowlarr keeps in the
 /// indexer's status row as it keeps a definition's (observed GreatPosterWall `login`, `stored`:
-/// `status_cookies`): an import takes them as it takes a definition's (D-270).
+/// `status_cookies`; Secret Cinema's the same, D-341): an import takes them as it takes a
+/// definition's (D-270).
 pub fn session_is_cookies(id: &str) -> bool {
-    id == greatposterwall::SPEC.id
+    id == greatposterwall::SPEC.id || id == secretcinema::SPEC.id
 }
 
 /// A configured native tracker: its settings read and checked, its caps built.
@@ -178,7 +180,7 @@ pub enum Native {
     Nebulance(nebulance::Nebulance),
     /// M-Team - TP.
     MTeamTp(mteamtp::MTeamTp),
-    /// GreatPosterWall.
+    /// GreatPosterWall and Secret Cinema (one login by form, D-341).
     GreatPosterWall(greatposterwall::GreatPosterWall),
     /// Redacted and Orpheus.
     Redacted(redacted::Redacted),
@@ -277,7 +279,10 @@ impl Native {
             return mteamtp::MTeamTp::new(base, get).map(Native::MTeamTp);
         }
         if spec.id == greatposterwall::SPEC.id {
-            return greatposterwall::GreatPosterWall::new(base, get).map(Native::GreatPosterWall);
+            return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::GreatPosterWall, base, get).map(Native::GreatPosterWall);
+        }
+        if spec.id == secretcinema::SPEC.id {
+            return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::SecretCinema, base, get).map(Native::GreatPosterWall);
         }
         if let Some(site) = redacted::SITES.iter().find(|s| s.spec.id == spec.id) {
             return redacted::Redacted::new(site, base, get).map(Native::Redacted);
@@ -302,7 +307,7 @@ impl Native {
             Native::TorrentRss(_) => &torrentrss::SPEC,
             Native::Nebulance(_) => &nebulance::SPEC,
             Native::MTeamTp(_) => &mteamtp::SPEC,
-            Native::GreatPosterWall(_) => &greatposterwall::SPEC,
+            Native::GreatPosterWall(t) => t.spec(),
             Native::Redacted(t) => &t.site.spec,
         }
     }
@@ -515,7 +520,8 @@ impl NativeRun<'_> {
             Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) => "Torrent RSS Feed",
             Inner::Nebulance(..) => "Nebulance",
             Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) => "M-Team - TP",
-            Inner::GreatPosterWall(..) | Inner::GreatPosterWallGrab(..) => "GreatPosterWall",
+            Inner::GreatPosterWall(ref r) => r.name(),
+            Inner::GreatPosterWallGrab(ref r) => r.name(),
             Inner::Redacted(ref r, _) => r.name(),
             Inner::RedactedGrab(ref r, _) => r.name(),
         }

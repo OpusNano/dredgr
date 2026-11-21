@@ -368,7 +368,7 @@ fn read(t: &Redacted, resp: &Response, requested: &[u32], rss: bool, clock: &Clo
             }
         };
         let torrents = std::mem::take(&mut g.torrents);
-        let info = match group_info(t.site, &g, &torrents) {
+        let info = match group_info(t.site.freeload, &g, &torrents) {
             Ok(info) => info,
             Err(why) => {
                 // Every row of a group that cannot be read is left out with it.
@@ -413,39 +413,39 @@ fn read(t: &Redacted, resp: &Response, requested: &[u32], rss: bool, clock: &Clo
 
 /// A group's properties as Prowlarr's `GazelleRelease` converts them (each the first failure
 /// fails the group).
-struct GroupInfo {
-    id: Option<String>,
-    name: Option<String>,
-    torrent_id: i32,
-    size: Option<String>,
-    files: i32,
-    snatches: Option<i32>,
-    seeders: Option<String>,
-    leechers: Option<String>,
-    category: Option<String>,
-    artist: Option<String>,
-    year: Option<String>,
+pub(crate) struct GroupInfo {
+    pub(crate) id: Option<String>,
+    pub(crate) name: Option<String>,
+    pub(crate) torrent_id: i32,
+    pub(crate) size: Option<String>,
+    pub(crate) files: i32,
+    pub(crate) snatches: Option<i32>,
+    pub(crate) seeders: Option<String>,
+    pub(crate) leechers: Option<String>,
+    pub(crate) category: Option<String>,
+    pub(crate) artist: Option<String>,
+    pub(crate) year: Option<String>,
     release_type: Option<String>,
-    time: Option<String>,
-    flags: Flags,
+    pub(crate) time: Option<String>,
+    pub(crate) flags: Flags,
 }
 
 /// A row's free flags and whether a token can be spent on it.
 #[derive(Clone, Copy)]
-struct Flags {
-    free: bool,
-    neutral: bool,
+pub(crate) struct Flags {
+    pub(crate) free: bool,
+    pub(crate) neutral: bool,
     freeload: bool,
-    personal: bool,
+    pub(crate) personal: bool,
     token: bool,
 }
 
 impl Flags {
     /// The flags as read; `isFreeload` read (a value it cannot be fails) but kept only where the
-    /// site has freeload torrents.
-    fn read(site: &Site, free: Newton, neutral: Newton, freeload: Newton, personal: Newton, token: Newton) -> Result<Flags, String> {
+    /// site has freeload torrents (`freeload`).
+    pub(crate) fn read(freeload_site: bool, free: Newton, neutral: Newton, freeload: Newton, personal: Newton, token: Newton) -> Result<Flags, String> {
         let freeload = freeload.boolean("isFreeload")?;
-        Ok(Flags { free: free.boolean("isFreeleech")?, neutral: neutral.boolean("isNeutralLeech")?, freeload: freeload && site.freeload, personal: personal.boolean("isPersonalFreeleech")?, token: token.boolean("canUseToken")? })
+        Ok(Flags { free: free.boolean("isFreeleech")?, neutral: neutral.boolean("isNeutralLeech")?, freeload: freeload && freeload_site, personal: personal.boolean("isPersonalFreeleech")?, token: token.boolean("canUseToken")? })
     }
 
     fn is_free(self) -> bool {
@@ -459,7 +459,8 @@ impl Flags {
     }
 }
 
-fn group_info(site: &Site, g: &Group, torrents: &ListOf<Torrent>) -> Result<GroupInfo, String> {
+/// `freeload`: whether the site has freeload torrents ([`Flags::read`]).
+pub(crate) fn group_info(freeload: bool, g: &Group, torrents: &ListOf<Torrent>) -> Result<GroupInfo, String> {
     if let Some(e) = &g.unused {
         return Err(e.clone());
     }
@@ -486,15 +487,20 @@ fn group_info(site: &Site, g: &Group, torrents: &ListOf<Torrent>) -> Result<Grou
         year,
         release_type: text(&g.release_type, "releaseType")?,
         time: text(&g.time, "groupTime")?,
-        flags: Flags::read(site, g.free.clone(), g.neutral.clone(), g.freeload.clone(), g.personal.clone(), g.token.clone())?,
+        flags: Flags::read(freeload, g.free.clone(), g.neutral.clone(), g.freeload.clone(), g.personal.clone(), g.token.clone())?,
     })
 }
 
 /// The details page of torrent `id` of group `group` (none: the group has no id, which fails
 /// Prowlarr's link, observed `gid-null`, `nm-gid-null`).
 fn details(t: &Redacted, group: Option<&str>, id: i32) -> Result<String, SearchError> {
+    details_at(&t.base, group, id)
+}
+
+/// [`details`] on the site at `base` (the Gazelle base's link, every site's).
+pub(crate) fn details_at(base: &str, group: Option<&str>, id: i32) -> Result<String, SearchError> {
     let group = group.ok_or_else(|| SearchError::Row("a group without its id".into()))?;
-    let mut url = format!("{}torrents.php?", t.base);
+    let mut url = format!("{base}torrents.php?");
     push_pair(&mut url, "id", group);
     push_pair(&mut url, "torrentid", &id.to_string());
     Ok(url)
@@ -524,12 +530,12 @@ fn categories(t: &Redacted, category: Option<&str>) -> Vec<u32> {
 
 /// The counts every row gives: seeders, peers (the sum unwrapped, EXPLAINED
 /// `redacted-out-of-range`, `orpheus-out-of-range`), files, grabs.
-struct Counts {
-    seeders: i32,
-    peers: u64,
+pub(crate) struct Counts {
+    pub(crate) seeders: i32,
+    pub(crate) peers: u64,
 }
 
-fn counts(seeders: Newton, leechers: Newton) -> Result<Counts, SearchError> {
+pub(crate) fn counts(seeders: Newton, leechers: Newton) -> Result<Counts, SearchError> {
     let row = SearchError::Row;
     let seeders = seeders.parsed_int32("seeders").map_err(row)?;
     let leechers = leechers.parsed_int32("leechers").map_err(row)?;
@@ -574,6 +580,8 @@ fn music(t: &Redacted, g: &GroupInfo, r: Item<Torrent>, requested: &[u32], now: 
     let id = r.id.int32("torrentId").map_err(row)?;
     let remaster_year = r.remaster_year.text("remasterYear").map_err(row)?;
     let remaster_title = r.remaster_title.text("remasterTitle").map_err(row)?;
+    // Not used, but converted (Prowlarr's class has it).
+    r.release_name.text("releaseName").map_err(row)?;
     let media = r.media.text("media").map_err(row)?;
     let encoding = r.encoding.text("encoding").map_err(row)?;
     let format = r.format.text("format").map_err(row)?;
@@ -588,7 +596,7 @@ fn music(t: &Redacted, g: &GroupInfo, r: Item<Torrent>, requested: &[u32], now: 
     let seeders = r.seeders.text("seeders").map_err(row)?;
     let leechers = r.leechers.text("leechers").map_err(row)?;
     let category = r.category.text("category").map_err(row)?;
-    let flags = Flags::read(t.site, r.free, r.neutral, r.freeload, r.personal, r.token).map_err(row)?;
+    let flags = Flags::read(t.site.freeload, r.free, r.neutral, r.freeload, r.personal, r.token).map_err(row)?;
     if flags.skipped(t) {
         return Ok(None);
     }
@@ -675,7 +683,7 @@ fn group_time(time: Option<&str>) -> Result<Timestamp, String> {
 }
 
 /// Seconds since 1970 within `DateTimeOffset.FromUnixTimeSeconds`' range, years 1 to 9999.
-fn in_years(seconds: i64) -> Option<Timestamp> {
+pub(crate) fn in_years(seconds: i64) -> Option<Timestamp> {
     (-62_135_596_800..=253_402_300_799).contains(&seconds).then_some(Timestamp(seconds))
 }
 
@@ -783,9 +791,9 @@ impl From<Option<String>> for Newton {
 
 /// The answer as Prowlarr's `GazelleResponse` holds it.
 #[derive(Default)]
-struct Answer {
-    status: Newton,
-    response: Item<Body>,
+pub(crate) struct Answer {
+    pub(crate) status: Newton,
+    pub(crate) response: Item<Body>,
 }
 
 impl Fields for Answer {
@@ -803,10 +811,10 @@ impl Fields for Answer {
 
 /// Its `response` (`GazelleBrowseResponse`: the page numbers are texts, observed `pages-text`).
 #[derive(Default)]
-struct Body {
-    current_page: Newton,
-    pages: Newton,
-    results: ListOf<Group>,
+pub(crate) struct Body {
+    pub(crate) current_page: Newton,
+    pub(crate) pages: Newton,
+    pub(crate) results: ListOf<Group>,
 }
 
 impl Fields for Body {
@@ -826,7 +834,7 @@ impl Fields for Body {
 /// A group as Prowlarr's `GazelleRelease` holds it: the properties used, and the first failure
 /// of those it only converts.
 #[derive(Default)]
-struct Group {
+pub(crate) struct Group {
     id: Newton,
     name: Newton,
     torrent_id: Newton,
@@ -845,8 +853,8 @@ struct Group {
     freeload: Newton,
     personal: Newton,
     token: Newton,
-    torrents: ListOf<Torrent>,
-    unused: Option<String>,
+    pub(crate) torrents: ListOf<Torrent>,
+    pub(crate) unused: Option<String>,
 }
 
 const GROUP_UNUSED: &[(&str, &str, Unused)] = &[
@@ -905,37 +913,37 @@ impl Fields for Group {
 /// A torrent as Prowlarr's `GazelleTorrent` holds it: the properties used, and the first failure
 /// of those it only converts.
 #[derive(Default)]
-struct Torrent {
-    id: Newton,
-    remaster_year: Newton,
-    remaster_title: Newton,
-    media: Newton,
-    encoding: Newton,
-    format: Newton,
-    has_log: Newton,
-    log_score: Newton,
-    has_cue: Newton,
-    scene: Newton,
-    files: Newton,
-    time: Newton,
-    size: Newton,
-    snatches: Newton,
-    seeders: Newton,
-    leechers: Newton,
-    category: Newton,
-    free: Newton,
-    neutral: Newton,
-    freeload: Newton,
-    personal: Newton,
-    token: Newton,
-    unused: Option<String>,
+pub(crate) struct Torrent {
+    pub(crate) id: Newton,
+    pub(crate) remaster_year: Newton,
+    pub(crate) remaster_title: Newton,
+    pub(crate) release_name: Newton,
+    pub(crate) media: Newton,
+    pub(crate) encoding: Newton,
+    pub(crate) format: Newton,
+    pub(crate) has_log: Newton,
+    pub(crate) log_score: Newton,
+    pub(crate) has_cue: Newton,
+    pub(crate) scene: Newton,
+    pub(crate) files: Newton,
+    pub(crate) time: Newton,
+    pub(crate) size: Newton,
+    pub(crate) snatches: Newton,
+    pub(crate) seeders: Newton,
+    pub(crate) leechers: Newton,
+    pub(crate) category: Newton,
+    pub(crate) free: Newton,
+    pub(crate) neutral: Newton,
+    pub(crate) freeload: Newton,
+    pub(crate) personal: Newton,
+    pub(crate) token: Newton,
+    pub(crate) unused: Option<String>,
 }
 
 const TORRENT_UNUSED: &[(&str, &str, Unused)] = &[
     ("editionid", "editionId", Unused::Int32),
     ("artists", "artists", Unused::Artists),
     ("remastered", "remastered", Unused::Bool),
-    ("releasename", "releaseName", Unused::Text),
     ("vanityhouse", "vanityHouse", Unused::Bool),
 ];
 
@@ -945,6 +953,7 @@ impl Fields for Torrent {
             "torrentid" => &mut self.id,
             "remasteryear" => &mut self.remaster_year,
             "remastertitle" => &mut self.remaster_title,
+            "releasename" => &mut self.release_name,
             "media" => &mut self.media,
             "encoding" => &mut self.encoding,
             "format" => &mut self.format,

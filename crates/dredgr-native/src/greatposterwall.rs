@@ -23,6 +23,9 @@
 //! - Grab: the link with the session's cookies, redirects followed; with tokens "preferred" a
 //!   page saying no token can be spent asks again without `usetoken` (EXPLAINED
 //!   `greatposterwall-token-retry`).
+//!
+//! Secret Cinema logs in and asks the same way and runs on these runs too ([`Kind`]): its
+//! address, answer and session rules are `secretcinema.rs`'s (D-341).
 
 use std::time::Duration;
 
@@ -39,7 +42,7 @@ use crate::newton::{Fields, Item, ListOf, Newton, Unused, read_unused};
 use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 /// When a freeleech token is spent (Prowlarr's `GazelleFreeleechTokenAction`).
-const TOKENS: &[(&str, &str)] = &[("0", "Never"), ("1", "Preferred"), ("2", "Required")];
+pub(crate) const TOKENS: &[(&str, &str)] = &[("0", "Never"), ("1", "Preferred"), ("2", "Required")];
 
 const SETTINGS: &[Setting] = &[
     Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username", required: false, default: "" },
@@ -88,8 +91,15 @@ const LOGIN_PAGE: &str = "We are being redirected to the login page. Most likely
 /// What a file asked with a token says when the token cannot be spent (Prowlarr's four).
 const NO_TOKEN: [&str; 4] = ["You do not have any freeleech tokens left.", "You do not have enough freeleech tokens", "This torrent is too large.", "You cannot use tokens here"];
 
+/// Which site an instance is: the runs are one, the addresses and answers each site's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum TokenUse {
+pub(crate) enum Kind {
+    GreatPosterWall,
+    SecretCinema,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum TokenUse {
     Never,
     Preferred,
     Required,
@@ -97,6 +107,7 @@ enum TokenUse {
 
 #[derive(Debug)]
 pub struct GreatPosterWall {
+    pub(crate) kind: Kind,
     pub(crate) base: String,
     username: String,
     password: String,
@@ -105,7 +116,7 @@ pub struct GreatPosterWall {
     cookie: Option<String>,
     /// The cookie setting's values, kept out of logs.
     cookie_values: Vec<String>,
-    tokens: TokenUse,
+    pub(crate) tokens: TokenUse,
     freeleech: bool,
     pub(crate) caps: Caps,
 }
@@ -113,7 +124,9 @@ pub struct GreatPosterWall {
 impl GreatPosterWall {
     /// Refused as Prowlarr's validator refuses: without a cookie, a username and a password
     /// (each named when blank); with neither, the cookie too (observed `add-*`).
-    pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> Result<GreatPosterWall, String> {
+    /// Secret Cinema has no cookie setting and requires both credentials (its [`Spec`]), so
+    /// passes these checks once its settings are checked.
+    pub(crate) fn new<'s>(kind: Kind, base: String, get: impl Fn(&str) -> &'s str) -> Result<GreatPosterWall, String> {
         let blank = |n: &str| get(n).trim().is_empty();
         let mut missing = Vec::new();
         if blank("cookie") {
@@ -140,14 +153,26 @@ impl GreatPosterWall {
             s.set_header_text(get("cookie"));
             (s.header(), s.cookies().iter().map(|(_, v)| v.clone()).filter(|v| !v.is_empty()).collect())
         };
-        let mappings = vec![Mapping { tracker: "1".into(), standard: 2000, custom: Some(custom_id("1")), desc: Some("Movies 电影".into()), default: false }];
-        let caps = Caps { limits: Some((PAGE, PAGE)), search: Mode { params: vec!["q"] }, movie: Mode { params: vec!["q", "imdbid"] }, map: CategoryMap { mappings }, ..Caps::default() };
+        let caps = match kind {
+            Kind::GreatPosterWall => {
+                let mappings = vec![Mapping { tracker: "1".into(), standard: 2000, custom: Some(custom_id("1")), desc: Some("Movies 电影".into()), default: false }];
+                Caps { limits: Some((PAGE, PAGE)), search: Mode { params: vec!["q"] }, movie: Mode { params: vec!["q", "imdbid"] }, map: CategoryMap { mappings }, ..Caps::default() }
+            }
+            Kind::SecretCinema => crate::secretcinema::caps(),
+        };
         let tokens = match get("useFreeleechToken").trim() {
             "1" => TokenUse::Preferred,
             "2" => TokenUse::Required,
             _ => TokenUse::Never,
         };
-        Ok(GreatPosterWall { base, username: get("username").to_string(), password: get("password").to_string(), cookie, cookie_values, tokens, freeleech: get("freeleechOnly") == "true", caps })
+        Ok(GreatPosterWall { kind, base, username: get("username").to_string(), password: get("password").to_string(), cookie, cookie_values, tokens, freeleech: get("freeleechOnly") == "true", caps })
+    }
+
+    pub(crate) fn spec(&self) -> &'static Spec {
+        match self.kind {
+            Kind::GreatPosterWall => &SPEC,
+            Kind::SecretCinema => &crate::secretcinema::SPEC,
+        }
     }
 
     pub(crate) fn secrets(&self) -> Vec<&str> {
@@ -161,6 +186,9 @@ impl GreatPosterWall {
     /// The search's address; none when the site is not asked (an id, a category or a parameter
     /// the caps lack: observed `modes-b`, `modes-c`, `cats-*`).
     pub fn search_url(&self, q: &Query) -> Option<String> {
+        if self.kind == Kind::SecretCinema {
+            return crate::secretcinema::search_url(self, q);
+        }
         if self.caps.answers_empty(q) {
             return None;
         }
@@ -282,7 +310,7 @@ impl SearchRun<'_> {
                 Step::Request(Request { method: Method::Get, url: self.url.clone().expect("a search with an address"), headers, body: None })
             }
             State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::LoginWait | State::SearchWait => panic!("GreatPosterWall: stepped while an answer is owed"),
+            State::LoginWait | State::SearchWait => panic!("{}: stepped while an answer is owed", self.t.spec().name),
         }
     }
 
@@ -303,14 +331,22 @@ impl SearchRun<'_> {
                     return;
                 }
                 let url = self.url.as_deref().unwrap_or("");
-                let read = read(self.t, url, &resp, &self.categories, self.rss);
-                // Redirected to the login page even so: the session is dropped (Prowlarr's).
-                if matches!(&read, Err(SearchError::Response(m)) if m == LOGIN_PAGE) {
+                let (read, ends) = match self.t.kind {
+                    Kind::GreatPosterWall => {
+                        let read = read(self.t, url, &resp, &self.categories, self.rss);
+                        // Redirected to the login page even so: the session is dropped
+                        // (Prowlarr's).
+                        let ends = matches!(&read, Err(SearchError::Response(m)) if m == LOGIN_PAGE);
+                        (read, ends)
+                    }
+                    Kind::SecretCinema => (crate::secretcinema::read(self.t, url, &resp, &self.categories), crate::secretcinema::ends_session(&resp)),
+                };
+                if ends {
                     self.session.clear();
                 }
                 self.finish(read);
             }
-            _ => panic!("GreatPosterWall: an answer nobody asked for"),
+            _ => panic!("{}: an answer nobody asked for", self.t.spec().name),
         }
     }
 
@@ -341,6 +377,10 @@ impl SearchRun<'_> {
     pub fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
+
+    pub(crate) fn name(&self) -> &'static str {
+        self.t.spec().name
+    }
 }
 
 /// A login's answer: any 2xx or 3xx is taken, its cookies the new session (none set: the next
@@ -357,16 +397,22 @@ fn read_login(session: &mut Session, resp: &Response) -> Result<(), SearchError>
     }
 }
 
+/// A search's answer that is not 200 as Prowlarr fails it: a redirect named (to the login page,
+/// [`LOGIN_PAGE`]), any other status as it is.
+pub(crate) fn refused(url: &str, resp: &Response) -> SearchError {
+    if is_redirect(resp.status)
+        && let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty())
+    {
+        let to = dredgr_engine::release::resolve_url(url, location);
+        return SearchError::Response(if to.to_ascii_lowercase().contains("/login.php") { LOGIN_PAGE.to_string() } else { format!("Redirected to {to} from indexer request") });
+    }
+    SearchError::Status(resp.status)
+}
+
 /// A search's answer read: Prowlarr's checks, then its rows newest first.
 fn read(t: &GreatPosterWall, url: &str, resp: &Response, requested: &[u32], rss: bool) -> Result<Outcome, SearchError> {
     if resp.status != 200 {
-        if is_redirect(resp.status)
-            && let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty())
-        {
-            let to = dredgr_engine::release::resolve_url(url, location);
-            return Err(SearchError::Response(if to.to_ascii_lowercase().contains("/login.php") { LOGIN_PAGE.to_string() } else { format!("Redirected to {to} from indexer request") }));
-        }
-        return Err(SearchError::Status(resp.status));
+        return Err(refused(url, resp));
     }
     let content_type = resp.header("content-type").unwrap_or("");
     if !content_type.contains("application/json") {
@@ -585,7 +631,7 @@ pub struct GrabRun<'a> {
 
 impl GrabRun<'_> {
     pub fn step(&mut self) -> Step {
-        assert!(!self.waiting, "GreatPosterWall: stepped while an answer is owed");
+        assert!(!self.waiting, "{}: stepped while an answer is owed", self.t.spec().name);
         match self.result.take() {
             None => {
                 self.waiting = true;
@@ -603,7 +649,7 @@ impl GrabRun<'_> {
     }
 
     pub fn feed(&mut self, resp: Response) {
-        assert!(self.waiting, "GreatPosterWall: an answer nobody asked for");
+        assert!(self.waiting, "{}: an answer nobody asked for", self.t.spec().name);
         self.waiting = false;
         self.result = Some(match resp.status {
             300..=399 => {
@@ -635,8 +681,10 @@ impl GrabRun<'_> {
 
     /// The site's page saying a token cannot be spent, for a link asking to spend one with tokens
     /// "preferred" (Prowlarr's test: not starting as a torrent does, one of its four messages).
+    /// The pair's name read without case: Secret Cinema's links say `useToken` (EXPLAINED
+    /// `secretcinema-token-retry`).
     fn no_token_left(&self, resp: &Response) -> bool {
-        if self.asked_again || self.t.tokens != TokenUse::Preferred || resp.body.first().is_none_or(|&b| b == b'd') || !self.url.split_once('?').is_some_and(|(_, q)| q.contains("usetoken=1")) {
+        if self.asked_again || self.t.tokens != TokenUse::Preferred || resp.body.first().is_none_or(|&b| b == b'd') || !self.url.split_once('?').is_some_and(|(_, q)| q.split('&').any(|p| p.eq_ignore_ascii_case("usetoken=1"))) {
             return false;
         }
         let page = String::from_utf8_lossy(&resp.body);
@@ -650,12 +698,16 @@ impl GrabRun<'_> {
     pub fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
+
+    pub(crate) fn name(&self) -> &'static str {
+        self.t.spec().name
+    }
 }
 
-/// The link without its `usetoken` pair.
+/// The link without its `usetoken` pair (named in any case).
 pub(crate) fn without_token(url: &str) -> String {
     let Some((path, query)) = url.split_once('?') else { return url.to_string() };
-    let kept: Vec<&str> = query.split('&').filter(|p| p.split('=').next() != Some("usetoken")).collect();
+    let kept: Vec<&str> = query.split('&').filter(|p| !p.split('=').next().is_some_and(|k| k.eq_ignore_ascii_case("usetoken"))).collect();
     if kept.is_empty() { path.to_string() } else { format!("{path}?{}", kept.join("&")) }
 }
 
@@ -842,7 +894,7 @@ mod tests {
 
     fn gpw(extra: &[(&'static str, &'static str)]) -> GreatPosterWall {
         let settings: Vec<(&str, &str)> = [("username", "u"), ("password", "p-fake")].into_iter().chain(extra.iter().copied()).collect();
-        GreatPosterWall::new(BASE.into(), |n| settings.iter().rev().find(|(k, _)| *k == n).map_or("", |(_, v)| v)).expect("valid")
+        GreatPosterWall::new(Kind::GreatPosterWall, BASE.into(), |n| settings.iter().rev().find(|(k, _)| *k == n).map_or("", |(_, v)| v)).expect("valid")
     }
 
     fn q(kind: SearchType, text: &str) -> Query {
@@ -882,7 +934,7 @@ mod tests {
         assert_eq!(free.search_url(&Query { imdbid: Some("tt0111161".into()), ..q(SearchType::Movie, "") }), at("&freetorrent=1&searchstr=tt0111161"));
         assert_eq!(free.search_url(&Query { categories: vec![2000], ..q(SearchType::Search, "x") }), at("&searchstr=x&filter_cat[1]=1&freetorrent=1"));
         // The login: the form as given, spaces kept.
-        let odd = GreatPosterWall::new(BASE.into(), |n| match n {
+        let odd = GreatPosterWall::new(Kind::GreatPosterWall, BASE.into(), |n| match n {
             "username" => " dredgr user&=+é ",
             "password" => "p@ss w&rd=+%;é",
             _ => "",
@@ -899,7 +951,7 @@ mod tests {
     /// (`cookie-spaces`); what is kept out of logs.
     #[test]
     fn settings_are_checked_and_the_cookie_is_sent_as_given() {
-        let made = |s: &[(&str, &str)]| GreatPosterWall::new(BASE.into(), |n| s.iter().find(|(k, _)| *k == n).map_or("", |(_, v)| v));
+        let made = |s: &[(&str, &str)]| GreatPosterWall::new(Kind::GreatPosterWall, BASE.into(), |n| s.iter().find(|(k, _)| *k == n).map_or("", |(_, v)| v));
         let refused = |s: &[(&str, &str)]| made(s).err().unwrap_or_default();
         assert!(refused(&[]).contains("settings username, password, cookie are required"));
         assert!(refused(&[("username", "  "), ("password", " ")]).contains("username, password, cookie"));
