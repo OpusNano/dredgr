@@ -1140,3 +1140,10 @@ prowlarr = "reads the answer with Newtonsoft's date handling, which turns such a
 dredgr = "keeps the name as the site sent it"
 reason = "Names intact: the name is the uploader's text, and a rewritten one no longer matches the release. A date of `added` in that shape fails in both (`added-iso`: not the site's format). D-358."
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS: title of `name-date`); dredgr-native scenehd::tests"
+
+[[difference]]
+what = "scenehd-passkey-secret: SceneHD's `passkey` setting"
+prowlarr = "a plain text box (`privacy` `normal` in its schema: verify/golden/prowlarr-2.7.0.5723/native/scenehd.json, `schema`), shown back by its API and form; FileList's and AnimeBytes' passkey are secrets there"
+dredgr = "a secret (`/definitions` type `password`): its value is never shown by the API, the import report or the log, as every native tracker's passkey"
+reason = "The passkey is the user's key to the account's files: whoever reads it can download as the user and spend the ratio. As the Torrent RSS Feed's cookie (D-301). D-358."
+compared = "xtask compare_native::tests::native_settings_are_prowlarrs_fields"

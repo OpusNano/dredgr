@@ -15,8 +15,9 @@
 //! - Differences: the site's refusal text inside a list of torrents is read as the list
 //!   (EXPLAINED `scenehd-refused`); counts below 0 and sums beyond 32 bits
 //!   (`scenehd-out-of-range`); a name that looks like an ISO date kept as sent
-//!   (`scenehd-texts-as-sent`: Newtonsoft's date handling rewrites it); rows Prowlarr fails on
-//!   are left out (`rows-left-out`).
+//!   (`scenehd-texts-as-sent`: Newtonsoft's date handling rewrites it); the passkey a secret
+//!   (`scenehd-passkey-secret`: Prowlarr's schema shows it); rows Prowlarr fails on are left out
+//!   (`rows-left-out`).
 
 use std::borrow::Cow;
 use std::fmt::Write as _;
@@ -49,7 +50,7 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "2.7.0.5723",
-    declared: &["native-force-save", "native-add-empty", "rows-left-out", "scenehd-refused", "scenehd-out-of-range", "scenehd-texts-as-sent"],
+    declared: &["native-force-save", "native-add-empty", "rows-left-out", "scenehd-refused", "scenehd-out-of-range", "scenehd-texts-as-sent", "scenehd-passkey-secret"],
     pages: false,
     lengths: &[("passkey", &[32])],
 };

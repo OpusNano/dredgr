@@ -715,6 +715,8 @@ mod tests {
                     // A cookie is a login: a secret in dredgr where Prowlarr's schema shows it too
                     // (Torrent RSS Feed's; EXPLAINED `torrentrss-cookie-secret`).
                     dredgr_native::SettingKind::Password if s.name == "cookie" => &[("textbox", "password"), ("textbox", "normal")],
+                    // So is a passkey (SceneHD's; EXPLAINED `scenehd-passkey-secret`).
+                    dredgr_native::SettingKind::Password if s.name == "passkey" => &[("password", "password"), ("textbox", "apiKey"), ("textbox", "password"), ("textbox", "normal")],
                     dredgr_native::SettingKind::Password => &[("password", "password"), ("textbox", "apiKey"), ("textbox", "password")],
                     dredgr_native::SettingKind::Checkbox => &[("checkbox", "normal")],
                     dredgr_native::SettingKind::MultiSelect(_) | dredgr_native::SettingKind::Select(_) => &[("select", "normal")],
