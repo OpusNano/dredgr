@@ -58,6 +58,9 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
 /// Searches whose items differ from Prowlarr's in these attributes only, on purpose: (tracker,
 /// group, case, attributes, why). The attributes must differ; the rest is compared.
 const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
+    // ship-b (D-344): half B's trackers.
+    ("bakabt", "grabs-neg", "grabs-neg", &["attr:grabs"], "EXPLAINED bakabt-out-of-range: dredgr writes a negative count as 0"),
+    ("bakabt", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED bakabt-out-of-range: dredgr writes a negative count as 0"),
     ("btn", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED btn-negative-count: dredgr writes a negative count as 0"),
     ("hdbits", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED hdbits-negative-count: dredgr writes a negative count as 0"),
     ("beyondhd", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED beyondhd-negative-count: dredgr writes a negative count as 0"),
@@ -151,6 +154,32 @@ const DIFFERENT_GROUPS: &[(&str, &str, &str)] = &[("ptp", "charset", "EXPLAINED 
 /// not take (a page none of whose torrents can be read still backs off as any failure: the
 /// other clocked groups).
 const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
+    // ship-b (D-344): half B's trackers.
+    ("bakabt", "added-none", "added-none", 2, false),
+    ("bakabt", "added-empty", "added-empty", 2, false),
+    ("bakabt", "added-spaces", "added-spaces", 2, false),
+    ("bakabt", "added-two-spaces", "added-two-spaces", 2, false),
+    ("bakabt", "added-year4", "added-year4", 2, false),
+    ("bakabt", "added-long-month", "added-long-month", 2, false),
+    ("bakabt", "added-iso", "added-iso", 2, false),
+    ("bakabt", "added-today-space", "added-today-space", 2, false),
+    ("bakabt", "added-ago", "added-ago", 2, false),
+    ("bakabt", "added-bad-day", "added-bad-day", 2, false),
+    ("bakabt", "size-none", "size-none", 2, false),
+    ("bakabt", "grabs-comma", "grabs-comma", 2, false),
+    ("bakabt", "grabs-k-decimal", "grabs-k-decimal", 2, false),
+    ("bakabt", "grabs-empty", "grabs-empty", 2, false),
+    ("bakabt", "grabs-text", "grabs-text", 2, false),
+    ("bakabt", "grabs-big", "grabs-big", 2, false),
+    ("bakabt", "grabs-spaces", "grabs-spaces", 2, false),
+    ("bakabt", "grabs-upper-k", "grabs-upper-k", 2, false),
+    ("bakabt", "seeders-comma", "seeders-comma", 2, false),
+    ("bakabt", "seeders-empty", "seeders-empty", 2, false),
+    ("bakabt", "leechers-text", "leechers-text", 2, false),
+    ("bakabt", "peers-element-first", "peers-element-first", 2, false),
+    ("bakabt", "peers-one-link", "peers-one-link", 2, false),
+    ("bakabt", "peers-no-link", "peers-no-link", 2, false),
+    ("bakabt", "c-bad-row", "limited", 2, true),
     ("animebytes", "edition-season-big", "edition-season-big", 19, false),
     ("animebytes", "files-name-null", "files-name-null", 19, false),
     ("animebytes", "files-null", "files-null", 19, false),
@@ -364,6 +393,8 @@ const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
 /// Prowlarr's status, dredgr's, why). The site is not asked for them by dredgr where `forceSave`
 /// was given.
 const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
+    // ship-b (D-344): half B's trackers.
+    ("bakabt", "freeleech-none", 400, 201, "EXPLAINED native-add-empty: freeleech only on a site without a free torrent; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("*", "force-fails", 400, 201, "EXPLAINED native-force-save: Prowlarr refuses an add whose test fails even with forceSave; dredgr saves it untested"),
     ("*", "add-empty", 400, 201, "EXPLAINED native-add-empty: Prowlarr refuses an add whose test finds no releases; dredgr saves it (P9)"),
     ("*", "add-sort-bad", 201, 400, "EXPLAINED native-select-options: Prowlarr saves a select's value that is none of its options; dredgr refuses it"),
@@ -614,6 +645,35 @@ fn searches<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, Option<&'a str
         // Basic credentials are the tracker's protocol and the same on both sides (FileList's).
         let basic = auth.filter(|a| a.starts_with("Basic ")).map_or(String::new(), |a| format!(" [{a}]"));
         out.extend((0..times).map(|_| format!("{method} {uri}{basic}{body}")));
+    }
+    out
+}
+
+/// The site's requests of a step of BakaBT's that count (D-B1, EXPLAINED `native-login-first`):
+/// its login is a page (`GET login.php`) and a form (`POST login.php`), redirects followed, so
+/// neither counts, nor the page a login's redirect lands on, nor a request right before the
+/// login page (a search turned away: a redirect to `login.php?returnto=..` or a page holding
+/// the login form). Prowlarr searches with the session of no login after an add, dredgr with
+/// the add's. With `prowlarr`, a GET answered 5xx right after a login counts as many times as
+/// dredgr asks it (EXPLAINED `native-5xx-asked-again`).
+fn login_dance<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, u16)>, login: &str, prowlarr: bool) -> Vec<String> {
+    let all: Vec<_> = upstream.collect();
+    let path = |uri: &str| uri.trim_start_matches('/').split('?').next().unwrap_or("").to_string();
+    let is_page = |m: &str, uri: &str| m == "GET" && path(uri) == login;
+    let is_form = |m: &str, uri: &str| m == "POST" && path(uri) == login;
+    let mut out = Vec::new();
+    let mut landing = false;
+    let mut after_login = false;
+    for (n, &(method, uri, status)) in all.iter().enumerate() {
+        let lands = std::mem::replace(&mut landing, is_form(method, uri) && (300..=399).contains(&status));
+        after_login |= is_form(method, uri);
+        let before_page = all.get(n + 1).is_some_and(|&(m, u, ..)| is_page(m, u));
+        if is_page(method, uri) || is_form(method, uri) || lands || before_page {
+            continue;
+        }
+        let was_after = std::mem::replace(&mut after_login, false);
+        let times = if prowlarr && was_after && status >= 500 && method == "GET" { 1 + dredgr_server::transport::RETRIES_5XX } else { 1 };
+        out.extend((0..times).map(|_| format!("{method} {uri}")));
     }
     out
 }
@@ -1079,6 +1139,15 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         let their_answer = |u: &Value| u["body_file"].as_str().and_then(|f| std::fs::read(golden_dir().join(f)).ok()).is_some_and(|b| bad_credentials(&String::from_utf8_lossy(&b)));
         let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true);
         let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false);
+        // BakaBT's login is a page and a form, its redirects followed (D-B1).
+        let (theirs, ours) = if t.name == "bakabt" {
+            (
+                login_dance(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"].as_u64().unwrap_or(0) as u16)), login_path, true),
+                login_dance(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.status)), login_path, false),
+            )
+        } else {
+            (theirs, ours)
+        };
         if theirs != ours && !declared_add {
             diffs.push(format!("{label}: the site's requests:\n    prowlarr {theirs:?}\n    dredgr   {ours:?}"));
         }
@@ -1104,13 +1173,18 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         let to_login = |method: &str, uri: &str| method == "POST" && uri.trim_start_matches('/') == login_path;
         for a in asked.iter().filter(|a| to_login(&a.method, &a.uri)) {
             let want = upstream.iter().chain(steps.iter().flat_map(|s| s["upstream"].as_array().into_iter().flatten())).find(|u| to_login(u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""))).map(|u| (u["body"].as_str().unwrap_or(""), u["headers"].clone()));
-            if let Some((body, _)) = want
-                && body != a.body
+            if let Some((body, _)) = &want
+                && *body != a.body
             {
                 diffs.push(format!("{label}: the login's form: prowlarr {body:?} | dredgr {:?}", a.body));
             }
-            if a.headers.iter().find(|(k, _)| k == "accept").map(|(_, v)| v.as_str()) != Some("application/json") {
-                diffs.push(format!("{label}: the login does not ask for JSON"));
+            // The login asks for what Prowlarr's asks for (JSON for the Gazelle sites, nothing
+            // named for BakaBT's form).
+            let their_accept = want.as_ref().and_then(|(_, h)| h.as_array().and_then(|h| h.iter().find(|kv| kv[0] == "accept")).and_then(|kv| kv[1].as_str()).map(str::to_string));
+            if let Some(theirs) = &their_accept
+                && a.headers.iter().find(|(k, _)| k == "accept").map(|(_, v)| v.as_str()) != Some(theirs.as_str())
+            {
+                diffs.push(format!("{label}: the login does not ask for {theirs}"));
             }
         }
         // A download carries the token and asks for JSON where Prowlarr's did (AnimeZ), and
@@ -1174,6 +1248,8 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
             assert!(spec.declared.contains(&"rows-left-out"), "{}: leaves torrents out but does not declare `rows-left-out`", t.name);
         }
         let login_path = match t.name {
+            // ship-b (D-344): half B's trackers.
+            "bakabt" => "login.php",
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
             "greatposterwall" | "secretcinema" | "dicmusic" => "login.php",
             // No login: a path no request has.

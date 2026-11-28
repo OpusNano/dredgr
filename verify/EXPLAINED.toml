@@ -8,6 +8,13 @@
 # else is appended at the end of the file, as before. The two then merge without a conflict.
 
 [[difference]]
+what = "bakabt-out-of-range: a BakaBT torrent whose grabs or seeders are below 0"
+prowlarr = "writes the negative count as it is (grabs -3; seeders -1 with peers 3; verify/golden/.../native/bakabt.json: `grabs-neg`, `seeders-neg`)"
+dredgr = "writes a count below 0 as 0; peers is seeders and leechers as the site gives them (3)"
+reason = "No torrent has fewer than no grabs or seeders; as GreatPosterWall's (greatposterwall-out-of-range). D-B1."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:grabs of `grabs-neg`, attr:seeders of `seeders-neg`, the rest equal); dredgr-native bakabt::tests"
+
+[[difference]]
 what = "server title in caps (`<server title>`) and the feed's channel `<title>`"
 prowlarr = "Prowlarr"
 dredgr = "dredgr"

@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>BakaBT</title></head><body>
+<div id="userbar"><a href="user/1234/dredgr-user">dredgr-user</a> <a href="logout.php">Logout</a></div>
+<table class="torrents">
+<tr><th>Category</th><th>Name</th><th>Added</th><th>Size</th><th>Peers</th></tr>
+<tr class="torrent"><td class="category"><span class="icon cat" title="Anime Series"></span></td><td class="name"><a class="title" href="torrent/5101/release-5101">Shingeki no Kyojin | Attack on Titan [BD 1080p] (2013)</a> <span class="tags">BD, 1080p, Dual Audio</span></td><td class="added">22 Jul '15</td><td class="size"></td><td class="peers">140 / <a href="torrent/5101/release-5101">25</a> / <a href="torrent/5101/release-5101">4</a></td></tr>
+<tr class="torrent_alt"><td class="category"></td><td class="name"><a class="alt_title" href="torrent/5102/release-5102">Shingeki no Kyojin | Attack on Titan (2013) [DVD 480p]</a> <span class="tags">BD, 1080p, Dual Audio</span></td><td class="added">21 Jul '15</td><td class="size">8.00 GB</td><td class="peers">140 / <a href="torrent/5102/release-5102">25</a> / <a href="torrent/5102/release-5102">4</a></td></tr>
+<tr class="torrent"><td class="category"><span class="icon cat" title="Anime Movie"></span></td><td class="name"><a class="title" href="torrent/5103/release-5103">Kimi no Na wa. | Your Name. (2016) [BD 1080p]</a> <span class="freeleech">Freeleech</span> <span class="tags">BD, 1080p, Dual Audio</span></td><td class="added">3 Nov '16</td><td class="size">8.00 GB</td><td class="peers">140 / <a href="torrent/5103/release-5103">25</a> / <a href="torrent/5103/release-5103">4</a></td></tr>
+</table>
+</body></html>

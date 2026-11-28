@@ -27,6 +27,8 @@ use dredgr_engine::newznab::Caps;
 use dredgr_engine::release::Releases;
 use dredgr_engine::search::{Outcome, Query, Response, Run, SearchError, Step, Unread};
 
+// Half B (ship-b, D-344) adds its trackers' modules here, at the start.
+pub mod bakabt;
 pub mod animebytes;
 pub mod avistaz;
 pub mod beyondhd;
@@ -129,6 +131,7 @@ pub struct Spec {
 /// Every native tracker, in the v1 batch's order (D-158 (4)), then the second batch's (D-331).
 pub const TRACKERS: &[&Spec] = &[
     // Half B (ship-b, D-344) adds its trackers here, at the start; half A at the end.
+    &bakabt::SPEC,
     &avistaz::AVISTAZ.spec,
     &avistaz::CINEMAZ.spec,
     &avistaz::PRIVATEHD.spec,
@@ -175,12 +178,15 @@ pub fn stored_session(implementation: &str, stored: &serde_json::Value) -> Optio
 /// `status_cookies`; Secret Cinema's and DICMusic's the same, D-341, D-343): an import takes
 /// them as it takes a definition's (D-270).
 pub fn session_is_cookies(id: &str) -> bool {
+    id == bakabt::SPEC.id ||
     id == greatposterwall::SPEC.id || id == secretcinema::SPEC.id || id == dicmusic::SPEC.id
 }
 
 /// A configured native tracker: its settings read and checked, its caps built.
 #[derive(Debug)]
 pub enum Native {
+    /// BakaBT.
+    BakaBt(bakabt::BakaBt),
     /// A member of the AvistaZ family (AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ).
     AvistaZ(avistaz::AvistaZ),
     /// PassThePopcorn.
@@ -273,6 +279,9 @@ impl Native {
         if !scheme_ok {
             return Err(format!("base URL {base} is not an absolute http or https URL"));
         }
+        if spec.id == bakabt::SPEC.id {
+            return Ok(Native::BakaBt(bakabt::BakaBt::new(base, get)));
+        }
         if spec.id == ptp::SPEC.id {
             return Ok(Native::Ptp(ptp::Ptp::new(base, get)));
         }
@@ -323,6 +332,7 @@ impl Native {
 
     pub fn spec(&self) -> &'static Spec {
         match self {
+            Native::BakaBt(_) => &bakabt::SPEC,
             Native::AvistaZ(t) => &t.member.spec,
             Native::Ptp(_) => &ptp::SPEC,
             Native::Btn(_) => &btn::SPEC,
@@ -343,6 +353,7 @@ impl Native {
     /// The caps the tracker answers with (Prowlarr's for it).
     pub fn caps(&self) -> &Caps {
         match self {
+            Native::BakaBt(t) => &t.caps,
             Native::AvistaZ(t) => &t.caps,
             Native::Ptp(t) => &t.caps,
             Native::Btn(t) => &t.caps,
@@ -364,6 +375,7 @@ impl Native {
     /// implementation keeps it.
     pub fn spacing(&self) -> Duration {
         match self {
+            Native::BakaBt(_) => bakabt::SPACING,
             Native::AvistaZ(_) => avistaz::SPACING,
             Native::Ptp(_) => ptp::SPACING,
             Native::Btn(_) => btn::SPACING,
@@ -384,6 +396,7 @@ impl Native {
     /// The base URL, with a trailing slash.
     pub fn base_url(&self) -> &str {
         match self {
+            Native::BakaBt(t) => &t.base,
             Native::AvistaZ(t) => &t.base,
             Native::Ptp(t) => &t.base,
             Native::Btn(t) => &t.base,
@@ -404,6 +417,7 @@ impl Native {
     /// The setting values never written to a log or an error answer (credentials, keys).
     pub fn secrets(&self) -> Vec<&str> {
         match self {
+            Native::BakaBt(t) => t.secrets(),
             Native::AvistaZ(t) => t.secrets(),
             Native::Ptp(t) => t.secrets(),
             Native::Btn(t) => t.secrets(),
@@ -424,6 +438,7 @@ impl Native {
     /// Start a search on `session` (the indexer's, which a login changes).
     pub fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> NativeRun<'a> {
         match self {
+            Native::BakaBt(t) => NativeRun(Inner::BakaBt(t.search(session, query, clock))),
             Native::AvistaZ(t) => NativeRun(Inner::AvistaZ(t.search(session, query, clock))),
             Native::Ptp(t) => NativeRun(Inner::Ptp(t.search(query, clock), session)),
             Native::Btn(t) => NativeRun(Inner::Btn(t.search(query), session)),
@@ -446,6 +461,8 @@ impl Native {
     /// token); none for one whose files are fetched as linked (the caller does that).
     pub fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<NativeRun<'a>> {
         match self {
+            // The release's page with the session, then its file (observed `rows`).
+            Native::BakaBt(t) => Some(NativeRun(Inner::BakaBtGrab(t.grab(session, link)))),
             Native::AvistaZ(t) if t.files_need_token() => Some(NativeRun(Inner::AvistaZGrab(t.grab(session, link)))),
             Native::AvistaZ(_) => None,
             Native::Ptp(t) => Some(NativeRun(Inner::PtpGrab(t.grab(link), session))),
@@ -484,6 +501,9 @@ impl Native {
 pub struct NativeRun<'a>(pub(crate) Inner<'a>);
 
 pub(crate) enum Inner<'a> {
+    /// A BakaBT search (logs in with a form) or grab.
+    BakaBt(bakabt::SearchRun<'a>),
+    BakaBtGrab(bakabt::GrabRun<'a>),
     AvistaZ(avistaz::SearchRun<'a>),
     AvistaZGrab(avistaz::GrabRun<'a>),
     /// A PassThePopcorn search or grab, with the indexer's session left as it is (no login).
@@ -536,6 +556,7 @@ impl NativeRun<'_> {
     /// The tracker's name, for messages.
     fn name(&self) -> &'static str {
         match self.0 {
+            Inner::BakaBt(_) | Inner::BakaBtGrab(_) => "BakaBT",
             Inner::AvistaZ(_) | Inner::AvistaZGrab(_) => "AvistaZ",
             Inner::Ptp(..) | Inner::PtpGrab(..) => "PassThePopcorn",
             Inner::Btn(..) => "BroadcasTheNet",
@@ -574,6 +595,8 @@ pub fn multi_values(text: &str) -> impl Iterator<Item = &str> {
 macro_rules! each {
     ($inner:expr, $r:ident => $call:expr) => {
         match $inner {
+            Inner::BakaBt($r) => $call,
+            Inner::BakaBtGrab($r) => $call,
             Inner::AvistaZ($r) => $call,
             Inner::AvistaZGrab($r) => $call,
             Inner::Ptp($r, _) => $call,
@@ -609,6 +632,8 @@ impl Run for NativeRun<'_> {
     }
     fn login_due(&self) -> bool {
         match &self.0 {
+            Inner::BakaBt(r) => r.login_due(),
+            Inner::BakaBtGrab(..) => false,
             Inner::AvistaZ(r) => r.login_due(),
             Inner::AvistaZGrab(r) => r.login_due(),
             Inner::GreatPosterWall(r) => r.login_due(),
@@ -617,6 +642,8 @@ impl Run for NativeRun<'_> {
     }
     fn logging_in(&self) -> bool {
         match &self.0 {
+            Inner::BakaBt(r) => r.logging_in(),
+            Inner::BakaBtGrab(..) => false,
             Inner::AvistaZ(r) => r.logging_in(),
             Inner::AvistaZGrab(r) => r.logging_in(),
             Inner::GreatPosterWall(r) => r.logging_in(),
@@ -625,6 +652,8 @@ impl Run for NativeRun<'_> {
     }
     fn adopt_session(&mut self, session: Session) {
         match &mut self.0 {
+            Inner::BakaBt(r) => r.adopt_session(session),
+            Inner::BakaBtGrab(..) => panic!("{}: no login to adopt", self.name()),
             Inner::AvistaZ(r) => r.adopt_session(session),
             Inner::AvistaZGrab(r) => r.adopt_session(session),
             Inner::GreatPosterWall(r) => r.adopt_session(session),
@@ -633,6 +662,8 @@ impl Run for NativeRun<'_> {
     }
     fn session(&self) -> &Session {
         match &self.0 {
+            Inner::BakaBt(r) => r.session(),
+            Inner::BakaBtGrab(r) => r.session(),
             Inner::AvistaZ(r) => r.session(),
             Inner::AvistaZGrab(r) => r.session(),
             Inner::GreatPosterWall(r) => r.session(),

@@ -144,6 +144,11 @@ fn spawn(name: &'static str, cmd: &mut Command, log: &Path) -> Proc {
         // SAFETY: the closure makes one system call (async-signal-safe) and allocates nothing.
         unsafe { cmd.pre_exec(move || set_cores(0, &[core])) };
     }
+    // The rig's zone, whatever the host's (the second machine's is UTC): every golden's local dates are
+    // Europe/Amsterdam's (`compare::CentralEurope`, D-B1).
+    if std::env::var_os("TZ").is_none() {
+        cmd.env("TZ", "Europe/Amsterdam");
+    }
     if matches!(name, "dredgr" | "prowlarr") {
         // Both read OpenSSL's variable: dredgr through rustls-native-certs, .NET on Linux through
         // OpenSSL itself (D-147 (1), measured in D-148). Only HTTPS connections read it.

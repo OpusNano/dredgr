@@ -36,6 +36,8 @@ use crate::corpus::hex;
 use crate::http;
 use crate::rig;
 
+// Half B (ship-b, D-344) adds its trackers' modules here, at the start.
+mod bakabt;
 mod animebytes;
 mod animez;
 mod avistaz;
@@ -123,6 +125,7 @@ impl Phase {
 /// batch's (D-331).
 pub const TRACKERS: &[Tracker] = &[
     // Half B (ship-b, D-344) adds its trackers here, at the start; half A at the end.
+    bakabt::TRACKER,
     avistaz::TRACKER,
     family::CINEMAZ,
     family::PRIVATEHD,
