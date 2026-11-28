@@ -48,6 +48,10 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
 /// [`LEFT_OUT_WHERE_PROWLARR_FAILS`].)
 const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("knaben", "date-z", "date-z", 429, 200, 3, "EXPLAINED knaben-dates: a date in a zone of its own (`Z`, `+0200`) read in it; Prowlarr adds `+01:00` after it and fails the search"),
+    ("knaben", "date-short-offset", "date-short-offset", 429, 200, 3, "EXPLAINED knaben-dates: a date in a zone of its own (`Z`, `+0200`) read in it; Prowlarr adds `+01:00` after it and fails the search"),
+    ("knaben", "link-relative", "link-relative", 500, 200, 3, "EXPLAINED knaben-relative-link: a link not absolute read against the API's address; Prowlarr's API fails the whole search (500)"),
+    ("knaben", "magnet-relative", "magnet-relative", 500, 200, 3, "EXPLAINED knaben-relative-link: a link not absolute read against the API's address; Prowlarr's API fails the whole search (500)"),
     ("toloka", "date-yesterday", "date-yesterday", 429, 200, 2, "EXPLAINED toloka-fuzzy-dates: `yesterday` read; Prowlarr fails the search"),
     ("toloka", "date-ago", "date-ago", 429, 200, 2, "EXPLAINED toloka-fuzzy-dates: `3 days ago` read; Prowlarr fails the search"),
     ("toloka", "date-unix", "date-unix", 429, 200, 2, "EXPLAINED toloka-fuzzy-dates: Unix seconds read; Prowlarr fails the search"),
@@ -66,6 +70,7 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
 /// group, case, attributes, why). The attributes must differ; the rest is compared.
 const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("knaben", "shapes", "shapes", &["attr:peers"], "EXPLAINED knaben-peers: seeders and leechers that sum past 32 bits written as their sum; Prowlarr's wraps around (negative)"),
     ("rutracker", "utf8-page", "keyword", &["title", "description"], "EXPLAINED rutracker-utf8-page: a page that says it is UTF-8 and is read as UTF-8; Prowlarr reads it as windows-1251"),
     ("subsplease", "date-null", "date-null", &["pubDate"], "EXPLAINED subsplease-no-date: .NET's least date, written at the zone's offset then (+0053) by dredgr, at +0100 and 00:20 by Prowlarr"),
     ("subsplease", "date-missing", "date-missing", &["pubDate"], "EXPLAINED subsplease-no-date: .NET's least date, written at the zone's offset then (+0053) by dredgr, at +0100 and 00:20 by Prowlarr"),
@@ -167,6 +172,29 @@ const DIFFERENT_GROUPS: &[(&str, &str, &str)] = &[("ptp", "charset", "EXPLAINED 
 /// other clocked groups).
 const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     // ship-b (D-344): half B's trackers.
+    ("knaben", "hit-null", "keyword", 1, true),
+    ("knaben", "seeders-null", "seeders-null", 2, false),
+    ("knaben", "seeders-text", "seeders-text", 2, false),
+    ("knaben", "seeders-float", "seeders-float", 2, false),
+    ("knaben", "seeders-big", "seeders-big", 2, false),
+    ("knaben", "peers-null", "peers-null", 2, false),
+    ("knaben", "bytes-null", "bytes-null", 2, false),
+    ("knaben", "bytes-text", "bytes-text", 2, false),
+    ("knaben", "bytes-float", "bytes-float", 2, false),
+    ("knaben", "title-number", "title-number", 2, false),
+    ("knaben", "hash-number", "hash-number", 2, false),
+    ("knaben", "link-number", "link-number", 2, false),
+    ("knaben", "cats-null", "cats-null", 2, false),
+    ("knaben", "cats-number", "cats-number", 2, false),
+    ("knaben", "cats-text", "cats-text", 2, false),
+    ("knaben", "cats-null-item", "cats-null-item", 2, false),
+    ("knaben", "date-null", "date-null", 2, false),
+    ("knaben", "date-missing", "date-missing", 2, false),
+    ("knaben", "date-empty", "date-empty", 2, false),
+    ("knaben", "date-text", "date-text", 2, false),
+    ("knaben", "date-number", "date-number", 2, false),
+    ("knaben", "date-bad-day", "date-bad-day", 2, false),
+    ("knaben", "c-bad-row", "limited", 2, true),
     ("toloka", "seeders-no-b", "seeders-no-b", 1, false),
     ("toloka", "leechers-no-b", "leechers-no-b", 1, false),
     ("toloka", "grabs-big", "grabs-big", 1, false),
@@ -486,6 +514,7 @@ const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
 /// was given.
 const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("knaben", "add-dead", 400, 201, "EXPLAINED native-add-empty: the site's only hit has no seeders, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("toloka", "login-marker-elsewhere", 400, 201, "EXPLAINED native-add-empty: a login answered with `logout=true` only in a comment and no cookie, the search after it the guest page without releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("rutracker", "login-marker-elsewhere", 400, 201, "EXPLAINED native-add-empty: a login answered with the user's name only in a comment and no cookie, the search after it the guest page without releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("anidub", "login-no-cookie", 400, 201, "EXPLAINED native-add-empty: a login that sets no cookie, the list after it the guest page without releases; Prowlarr refuses the add, dredgr saves it (P9)"),
@@ -1482,6 +1511,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         }
         let login_path = match t.name {
             // ship-b (D-344): half B's trackers.
+            "knaben" => "-",
             "toloka" => "login.php",
             "rutracker" => "forum/login.php",
             "anidub" => "index.php",

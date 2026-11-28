@@ -8,6 +8,27 @@
 # else is appended at the end of the file, as before. The two then merge without a conflict.
 
 [[difference]]
+what = "knaben-peers: a Knaben hit whose seeders and peers sum past a 32-bit number (2,000,000,000 each)"
+prowlarr = "adds them in a 32-bit number, which wraps around: `peers` -294967296 (verify/golden/.../native/knaben.json: `shapes`, `Peers Big`)"
+dredgr = "writes their sum, 4000000000"
+reason = "The right number: a negative peer count is no count, and an app reading it may drop or misrank the release. D-B8."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `shapes` `attr:peers`)"
+
+[[difference]]
+what = "knaben-dates: a Knaben hit whose date ends in a zone of its own other than `+hh:mm`: `Z` (`2024-03-22T17:01:23Z`) or `+hhmm` (`...+0200`)"
+prowlarr = "adds `+01:00` after it (its rule for a date without an offset), cannot read `...Z+01:00` and fails the whole search (verify/golden/.../native/knaben.json: `date-z`, `date-short-offset`; `+00:00`, `-05:00` and dates without a zone read by both, the latter at +01:00)"
+dredgr = "reads the date in its own zone (UTC for `Z`); a date without one at +01:00 as Prowlarr"
+reason = "The right answer: `Z` and `+0200` are the release's time as exactly as `+00:00` and `+02:00`, and one hit must not empty the search. D-B8."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `date-z`, `date-short-offset` answered 200 with the three hits)"
+
+[[difference]]
+what = "knaben-relative-link: a Knaben hit whose `link` or `magnetUrl` is not an absolute address (`dl/1.torrent`)"
+prowlarr = "cannot make a link of it in its API (`UriFormatException`) and answers the whole search 500 (verify/golden/.../native/knaben.json: `link-relative`, `magnet-relative`)"
+dredgr = "reads it against the API's address (`https://api.knaben.org/dl/1.torrent`), as Anidub's links (`anidub-relative-link`)"
+reason = "One hit must not empty the search, nor fail it in a way the apps read as the indexer's error; the API's own address is the only base the answer has. D-B8."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `link-relative`, `magnet-relative` answered 200 with the three hits)"
+
+[[difference]]
 what = "toloka-failing-list-no-login: a Toloka search answered 429 or 5xx, a page without the `logout=true` link the site's pages have"
 prowlarr = "logs in again (the form, its redirect) and asks the search once more, then fails (verify/golden/.../native/toloka-clock.json: `c-503` `limited`; `c-429`; native/toloka.json `e500`)"
 dredgr = "fails the search on that answer without a login (asked three times on a 5xx, as Prowlarr's retries ask it)"
