@@ -77,11 +77,12 @@ fn site(torrents: &[Value]) -> Value {
 /// (the details link is made of them), hashes, counts, dates.
 fn shapes() -> Vec<Value> {
     let base = |id: u32, name: &str| torrent(id, name, 1_000_000, 1_711_000_000 + i64::from(id), 5, 2, 1);
-    let mut v = Vec::new();
-    v.push(base(1, "  Padded   Title  "));
-    v.push(base(2, "Tom & Jerry #1 100% a+b=c ?x=y <3> \"q\" \\ / [z]"));
-    v.push(base(3, "Caf\u{e9} \u{9032}\u{6483} \u{1f600} \u{202e}rtl"));
-    v.push(base(4, "Tab\tAnd\nNewline"));
+    let mut v = vec![
+        base(1, "  Padded   Title  "),
+        base(2, "Tom & Jerry #1 100% a+b=c ?x=y <3> \"q\" \\ / [z]"),
+        base(3, "Caf\u{e9} \u{9032}\u{6483} \u{1f600} \u{202e}rtl"),
+        base(4, "Tab\tAnd\nNewline"),
+    ];
     let mut h = base(5, "Hash Upper");
     h["infohash"] = json!("ABCDEF0123456789ABCDEF0123456789ABCDEF01");
     v.push(h);
