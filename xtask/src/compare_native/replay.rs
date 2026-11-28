@@ -41,6 +41,7 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
     ("terms-b", "tv-season-text", "Prowlarr's API refuses a season that is not a number (400, every indexer); dredgr's takes it (After v1)"),
     ("modes-b", "movie-imdb-0", "Prowlarr's API refuses the IMDb id tt0000000 (400, every indexer); dredgr's searches the term (After v1)"),
     ("modes-d", "music-year-text", "Prowlarr's API refuses a year that is not a number (400, every indexer); dredgr's searches without it (Libble, D-348)"),
+    ("modes-d", "movie-imdb-bad", "Prowlarr's API refuses an IMDb id that is not a number (400, every indexer); dredgr's searches without it (HD-Torrents, D-349)"),
 ];
 
 /// Searches answered with another status than Prowlarr's on purpose: (tracker, group, case,
@@ -57,6 +58,8 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     ("brokenstones", "s-gt-text", "s-gt-text", 429, 200, 1, "EXPLAINED dicmusic-group-time: `yesterday` read as yesterday; Prowlarr fails the search"),
     ("brokenstones", "s-gt-ago", "s-gt-ago", 429, 200, 1, "EXPLAINED dicmusic-group-time: `2 hours ago` read; Prowlarr fails the search"),
     ("libble", "cat-missing", "cat-missing", 429, 200, 5, "EXPLAINED libble-no-category-icon: the group read as Other; Prowlarr fails the search"),
+    ("hdtorrents", "hover-none", "hover-none", 429, 200, 8, "EXPLAINED hdtorrents-missing-parts: the row read without a poster; Prowlarr fails the search"),
+    ("hdtorrents", "navus-one-cell", "navus-one-cell", 429, 200, 8, "EXPLAINED hdtorrents-missing-parts: the page read without the rank; Prowlarr fails the search"),
 ];
 
 /// Searches whose items differ from Prowlarr's in these attributes only, on purpose: (tracker,
@@ -144,6 +147,14 @@ const REORDERED: &[(&str, &str, &str, &str)] = &[
 /// Searches where dredgr answers Prowlarr's items and more after them, on purpose: (tracker,
 /// group, case, dredgr's count, why). Prowlarr's items are compared with dredgr's first ones.
 const MORE_ITEMS: &[(&str, &str, &str, usize, &str)] = &[("torrentrss", "dates", "rss", 9, "EXPLAINED torrentrss-dates: dredgr reads a date whose weekday is wrong (`Sun, 10 Nov 2025`), Prowlarr leaves the item out")];
+
+/// Searches where dredgr leaves out a release Prowlarr answers, on purpose: (tracker, group,
+/// case, the place of Prowlarr's item left out, why). dredgr's items are compared with
+/// Prowlarr's others.
+const FEWER_ITEMS: &[(&str, &str, &str, usize, &str)] = &[
+    ("hdtorrents", "download-text", "download-text", 0, "EXPLAINED hdtorrents-no-download-link: a download cell of text; Prowlarr links the site's root"),
+    ("hdtorrents", "download-nolink", "download-nolink", 0, "EXPLAINED hdtorrents-no-download-link: an icon without its link; Prowlarr links the site's root"),
+];
 
 /// Adds both refuse, in other words on purpose: (tracker, group, why).
 const DIFFERENT_REFUSALS: &[(&str, &str, &str)] = &[("torrentrss", "html", "EXPLAINED torrentrss-html-first: an HTML page is refused as HTML (Prowlarr: \"Empty feed\" when the page is well-formed XML)")];
@@ -363,6 +374,22 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("brokenstones", "time-zero", "time-zero", 5, false),
     ("libble", "download-none", "download-none", 4, false),
     ("libble", "leech-big", "leech-big", 4, false),
+    ("hdtorrents", "cat-none", "cat-none", 7, false),
+    ("hdtorrents", "cat-no-query", "cat-no-query", 7, false),
+    ("hdtorrents", "download-none", "download-none", 7, false),
+    ("hdtorrents", "date-one-digit", "date-one-digit", 7, false),
+    ("hdtorrents", "date-no-seconds", "date-no-seconds", 7, false),
+    ("hdtorrents", "date-long-month", "date-long-month", 7, false),
+    ("hdtorrents", "date-sept", "date-sept", 7, false),
+    ("hdtorrents", "date-text", "date-text", 7, false),
+    ("hdtorrents", "date-attr-first", "date-attr-first", 7, false),
+    ("hdtorrents", "date-quoted", "date-quoted", 7, false),
+    ("hdtorrents", "date-feb-30", "date-feb-30", 7, false),
+    ("hdtorrents", "date-none", "date-none", 7, false),
+    ("hdtorrents", "row-short", "row-short", 8, false),
+    ("hdtorrents", "row-note", "row-note", 8, false),
+    ("hdtorrents", "two-tables", "two-tables", 8, false),
+    ("hdtorrents", "nested-table", "nested-table", 8, false),
 ];
 
 /// Searches dredgr fails where Prowlarr answers no releases, on purpose: (tracker, group, case,
@@ -376,6 +403,15 @@ const FAILED_WHERE_PROWLARR_EMPTY: &[(&str, &str, &str, &str)] = &[
     ("libble", "empty-body", "keyword", "EXPLAINED libble-not-a-results-page: an empty page after a fresh login"),
     ("libble", "json", "keyword", "EXPLAINED libble-not-a-results-page: JSON after a fresh login"),
     ("libble", "c-403", "limited", "EXPLAINED libble-not-a-results-page: a 403 page, logged out after a fresh login"),
+    ("hdtorrents", "e403", "keyword", "EXPLAINED hdtorrents-not-a-results-page: a 403 page without the table or the user bar"),
+    ("hdtorrents", "maintenance", "keyword", "EXPLAINED hdtorrents-not-a-results-page: a maintenance page"),
+    ("hdtorrents", "empty-body", "keyword", "EXPLAINED hdtorrents-not-a-results-page: an empty page"),
+    ("hdtorrents", "json", "keyword", "EXPLAINED hdtorrents-not-a-results-page: JSON"),
+    ("hdtorrents", "not-authorized", "keyword", "EXPLAINED hdtorrents-not-a-results-page: \"not authorized\" right after a fresh login"),
+    ("hdtorrents", "redirect-login", "keyword", "EXPLAINED hdtorrents-not-a-results-page: sent to the login page"),
+    ("hdtorrents", "redirect-other", "keyword", "EXPLAINED hdtorrents-not-a-results-page: redirected to another page"),
+    ("hdtorrents", "c-403", "limited", "EXPLAINED hdtorrents-not-a-results-page: a 403 page without the table or the user bar"),
+    ("hdtorrents", "c-not-authorized", "limited", "EXPLAINED hdtorrents-not-a-results-page: \"not authorized\" right after a fresh login"),
 ];
 
 /// Grabs answered with another status than Prowlarr's on purpose: (tracker, group, Prowlarr's
@@ -638,7 +674,7 @@ fn their_retry_after(s: &Value) -> Option<i64> {
 /// A search's body is part of it (BroadcasTheNet's JSON-RPC calls all go to `POST /`), the
 /// call's `id`, new for every call on both sides, left out; Basic credentials (FileList's) kept with it.
 ///
-/// With `any_turns_away` (Libble's, whose logins follow any page without `logout.php`), the
+/// With `any_turns_away` (Libble's, whose logins follow any page without `logout.php`; HD-Torrents', after a 200 page "not authorized"), the
 /// requests right before a login, however answered, are the turned-away ones: a 200 page
 /// logged out, and Prowlarr's failed answers (429, 5xx) it logs in again after (EXPLAINED
 /// `libble-no-login-on-failure`).
@@ -1048,6 +1084,12 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                         if ours.len() != *n || theirs.len() >= *n {
                             diffs.push(format!("{label}: declared ({why}) but prowlarr {} | dredgr {} items", theirs.len(), ours.len()));
                         }
+                    } else if let Some(&(.., at, why)) = FEWER_ITEMS.iter().find(|(tr, g, c, ..)| *tr == t.name && *g == table.name && c == case) {
+                        if theirs.len() != ours.len() + 1 {
+                            diffs.push(format!("{label}: declared ({why}) but prowlarr {} | dredgr {} items", theirs.len(), ours.len()));
+                        } else {
+                            theirs.remove(at);
+                        }
                     } else if theirs.len() != ours.len() {
                         diffs.push(format!("{label}: items: prowlarr {} | dredgr {}", theirs.len(), ours.len()));
                     }
@@ -1153,8 +1195,8 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         // group named `wrong-creds` (Gazelle's two signs; Prowlarr's from its recorded body).
         let bad_credentials = |answer: &str| answer.contains("\"bad credentials\"") || answer.contains("\"groupName\":\"wrong-creds\"");
         let their_answer = |u: &Value| u["body_file"].as_str().and_then(|f| std::fs::read(golden_dir().join(f)).ok()).is_some_and(|b| bad_credentials(&String::from_utf8_lossy(&b)));
-        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true, t.name == "libble");
-        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false, t.name == "libble");
+        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true, matches!(t.name, "libble" | "hdtorrents"));
+        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false, matches!(t.name, "libble" | "hdtorrents"));
         if theirs != ours && !declared_add {
             diffs.push(format!("{label}: the site's requests:\n    prowlarr {theirs:?}\n    dredgr   {ours:?}"));
         }
@@ -1255,7 +1297,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         }
         let login_path = match t.name {
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
-            "greatposterwall" | "secretcinema" | "dicmusic" | "brokenstones" | "libble" => "login.php",
+            "greatposterwall" | "secretcinema" | "dicmusic" | "brokenstones" | "libble" | "hdtorrents" => "login.php",
             // No login: a path no request has.
             "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" | "redacted" | "orpheus" => "-",
             other => panic!("{other}: its login path"),

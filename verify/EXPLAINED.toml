@@ -972,3 +972,24 @@ prowlarr = "fails the search (the class read as null; verify/golden/.../native/l
 dredgr = "reads the group's torrents as Other (8000), as Prowlarr reads an icon of a class it does not know"
 reason = "One row's missing icon costs the user every other release and the indexer's back-off; Other is what Prowlarr gives an unknown icon. D-348."
 compared = "xtask compare_native::replay (DIFFERENT_STATUS: `cat-missing` answered with all five torrents)"
+
+[[difference]]
+what = "hdtorrents-not-a-results-page: an HD-Torrents search answered with a page that neither holds the results table (`mainblockcontenttt`) nor links `logout.php` (a 403 or maintenance page, an empty body, JSON), with \"Error:You're not authorized\" right after a fresh login, or with a redirect"
+prowlarr = "reads whatever page it gets as no releases, following a redirect first, and logs in again on every search while the site refuses the new session: 200 without items, no back-off (verify/golden/.../native/hdtorrents.json: `e403`, `maintenance`, `empty-body`, `json`, `not-authorized`, `redirect-login`, `redirect-other`, `login-no-cookie`; hdtorrents-clock.json: `c-403`, `c-not-authorized`)"
+dredgr = "fails the search (the page or the refusal is named) and the indexer backs off; a logged-in page without the table (`no-table`), the table with only its header (`header-only`) and rows without the user bar (`rows-no-navus`) are read as Prowlarr reads them; 4xx pages with rows are read"
+reason = "A page that is not the search's answer, or a session refused right after the login that gave it, is a failure: answering no releases tells the apps the tracker has nothing, and they keep asking a site that is down or refusing the account. Failures are reported honestly so the apps back off. As libble-not-a-results-page (D-348). D-349."
+compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); dredgr-native hdtorrents::tests::pages_that_are_not_answers_fail"
+
+[[difference]]
+what = "hdtorrents-missing-parts: an HD-Torrents page whose user bar (`table.navus tr`) has one cell, or a row whose details link has no `onmouseover` (the poster)"
+prowlarr = "fails the whole search (an index out of range, a null passed to its poster pattern) and the indexer backs off (verify/golden/.../native/hdtorrents.json: `navus-one-cell`, `hover-none`)"
+dredgr = "reads the page without the rank (no rank: the factors the icons give) and the row without a poster"
+reason = "Neither part is the release: a missing poster or rank costs the user every release of the page and the indexer's back-off. Without a rank the factors are the row's own icons, never freer than the site says. D-349."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `navus-one-cell`, `hover-none` answered with every row); dredgr-native hdtorrents::tests::rows_are_read_as_observed"
+
+[[difference]]
+what = "hdtorrents-no-download-link: an HD-Torrents row whose download cell's first element has no `href` (text or an icon without its link)"
+prowlarr = "gives the release with the site's root address as its download link, which fetches the home page, not a torrent (verify/golden/.../native/hdtorrents.json: `download-text`, `download-nolink`: 8 releases)"
+dredgr = "leaves the row out and answers the others, as a row it cannot read (`rows-left-out`: logged, the health check names the indexer)"
+reason = "A release whose link cannot give its torrent fails the app's grab and counts against the indexer there; the row is unreadable, not a release. D-349."
+compared = "xtask compare_native::replay (FEWER_ITEMS: 7 of 8 releases, the row's left out); dredgr-native hdtorrents::tests::rows_are_read_as_observed"

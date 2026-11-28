@@ -32,7 +32,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 | Generic Newznab, including the Usenet presets | V1 | All Usenet support in Prowlarr is this |
 | Generic Torznab | V1 | |
 | Torrent RSS feed | V1.x | |
-| Native (non-YAML) trackers, about 55 in Prowlarr | V1: a first batch; rest V1.x (the second batch's order: `docs/AFTER-V1.md`, D-331; Nebulance, M-Team - TP, GreatPosterWall, Redacted, Orpheus, Secret Cinema, DICMusic, BrokenStones and Libble built; the rest in v1.1, D-344) | P2 decided (D-158): the AvistaZ family (AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ), PassThePopcorn, BroadcastheNet, HDBits, BeyondHD, FileList, IPTorrents, TorrentDay, AnimeBytes. Written from Prowlarr's implementation and public API docs; verified against Prowlarr in the mock only, never live |
+| Native (non-YAML) trackers, about 55 in Prowlarr | V1: a first batch; rest V1.x (the second batch's order: `docs/AFTER-V1.md`, D-331; Nebulance, M-Team - TP, GreatPosterWall, Redacted, Orpheus, Secret Cinema, DICMusic, BrokenStones, Libble and HD-Torrents built; the rest in v1.1, D-344) | P2 decided (D-158): the AvistaZ family (AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ), PassThePopcorn, BroadcastheNet, HDBits, BeyondHD, FileList, IPTorrents, TorrentDay, AnimeBytes. Written from Prowlarr's implementation and public API docs; verified against Prowlarr in the mock only, never live |
 
 ## B. Serving the *arr apps
 

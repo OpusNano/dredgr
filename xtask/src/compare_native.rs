@@ -47,6 +47,7 @@ mod family;
 mod filelist;
 mod greatposterwall;
 mod hdbits;
+mod hdtorrents;
 mod iptorrents;
 mod libble;
 mod mteamtp;
@@ -148,6 +149,7 @@ pub const TRACKERS: &[Tracker] = &[
     dicmusic::TRACKER,
     brokenstones::TRACKER,
     libble::TRACKER,
+    hdtorrents::TRACKER,
 ];
 
 /// Trackers recorded whose dredgr side is not built yet: `compare native` records them with the
