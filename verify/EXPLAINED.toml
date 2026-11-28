@@ -547,7 +547,7 @@ reason = "A changed definition upstream is usually a fix for a site that changed
 compared = "dredgr-server upstream::tests::an_indexer_takes_its_changed_definition; xtask compare_upstream::replay::the_recorded_timeline_through_dredgr (version 2 searched right after the refresh), tests::running_indexers_keep_the_old_definition_while_used (Prowlarr's rule)"
 
 [[difference]]
-what = "native-login-first: a native tracker's search when dredgr holds no token or session for it (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; GreatPosterWall's login by form, D-335: Prowlarr searches without a session, is redirected to the login page, logs in and searches again; Secret Cinema's, D-341, DICMusic's, D-343, and BrokenStones', D-347, whose add's session Prowlarr does not keep, so its first search after the add does the same where dredgr's uses the add's)"
+what = "native-login-first: a native tracker's search when dredgr holds no token or session for it (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; GreatPosterWall's login by form, D-335: Prowlarr searches without a session, is redirected to the login page, logs in and searches again; Secret Cinema's, D-341, DICMusic's, D-343, BrokenStones', D-347, and Libble's, D-348, whose add's session Prowlarr does not keep, so its first search after the add does the same where dredgr's uses the add's)"
 prowlarr = "searches with a bare `Authorization: Bearer`, is turned away (401), logs in and searches again: four requests for an add (whose token it does not keep), two more for a search after a restart without a stored token (verify/golden/.../native/avistaz.json: every add, `auth-notoken`); after a login that failed (429, 401) it sends the token the site already turned away once more, to be turned away again before it logs in (native/avistaz-clock.json: `c-login-429`, `c-login-401`)"
 dredgr = "logs in first and searches with the token: two requests; a token the site turned away is dropped, so after a failed login the next search logs in first too; a login answered without a token fails at once instead of searching with a bare `Bearer`"
 reason = "The site is asked less (C4) and the user's account sends no request the site is sure to refuse; every search dredgr sends carries the token of the indexer's last login, as Prowlarr's do once logged in. D-236."
@@ -561,7 +561,7 @@ reason = "One rule for every search: a passing 5xx is as likely after a login as
 compared = "xtask compare_native::replay::every_group_answers_as_prowlarr (Prowlarr's GET right after a login answered 5xx counts three times)"
 
 [[difference]]
-what = "native-force-save: adding or changing a native tracker with `forceSave` when its test would fail (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; PassThePopcorn, D-241; a Torrent RSS Feed Prowlarr refuses, D-299; GreatPosterWall, D-335: `cookie-and-creds`, `login-*`; Redacted, D-337: `key-wrong-force`; Orpheus, D-339: `key-wrong-force`; Secret Cinema, D-341: `login-wrong-force`, `login-*`; DICMusic, D-343: `cookie-and-creds`, `login-wrong-force`, `login-*`; BrokenStones, D-347: `login-wrong-force`, `login-*`)"
+what = "native-force-save: adding or changing a native tracker with `forceSave` when its test would fail (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; PassThePopcorn, D-241; a Torrent RSS Feed Prowlarr refuses, D-299; GreatPosterWall, D-335: `cookie-and-creds`, `login-*`; Redacted, D-337: `key-wrong-force`; Orpheus, D-339: `key-wrong-force`; Secret Cinema, D-341: `login-wrong-force`, `login-*`; DICMusic, D-343: `cookie-and-creds`, `login-wrong-force`, `login-*`; BrokenStones, D-347: `login-wrong-force`, `login-*`; Libble, D-348: `login-wrong-force`, `login-*`)"
 prowlarr = "tests it anyway and refuses it (400, the test's error), `forceSave` or not; a disabled one is saved untested (verify/golden/.../native/avistaz.json and ptp.json: `force-fails`)"
 dredgr = "saves it untested (`POST /dredgr/v1/indexers?forceSave=true`), as dredgr's `forceSave` does for apps and proxies; without it, tests and refuses as Prowlarr"
 reason = "The user asked for it by name: a tracker in maintenance can be set up now and serve when it is back, without the disable-then-enable detour Prowlarr needs; a failing search then backs off as any. NT-a2b."
@@ -757,7 +757,7 @@ reason = "\"Preferred\" is the user asking for a token if possible and the file 
 compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 200; the rest of the group follows Prowlarr's back-off and is left uncompared); dredgr-native secretcinema::tests::grabs_retry_without_a_token"
 
 [[difference]]
-what = "dicmusic-out-of-range: a DICMusic or BrokenStones torrent whose seeders, snatches or file count are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
+what = "dicmusic-out-of-range: a DICMusic, BrokenStones or Libble torrent whose seeders, snatches or file count are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
 prowlarr = "writes the negative count as it is (seeders -3 with peers 1) and the sum cast to a signed 32-bit number (peers -2147483631 for 25 and 2147483640; verify/golden/.../native/dicmusic.json, brokenstones.json: `seed-neg`, `leech-sum`)"
 dredgr = "writes a count below 0 as 0 and the sum as it is (peers 2147483665); peers is never below 0"
 reason = "No torrent has fewer than no seeders, snatches or files, and a negative sum is an overflow in Prowlarr's addition, not a value; as Secret Cinema, Redacted and the others. D-343; BrokenStones the same, D-347."
@@ -951,3 +951,24 @@ prowlarr = "N days and one hour before now in the rig's zone (Central European, 
 dredgr = "exactly N days of 86,400 s before now, whatever the server's zone, for every indexer; `maxage=0` drops nothing in both"
 reason = "The client asked for releases at most N days old (Torznab spec); a cut that moves with the server's zone is not what it asked for, and behind UTC it would hide releases it wants. No *arr app sends `maxage` (D-302). D-302."
 compared = "xtask compare (OLDER_WHERE_PROWLARR_KEEPS: Prowlarr must keep each declared row, dated within the hour past the cut) and its replay golden_answers_replay_without_differences"
+
+[[difference]]
+what = "libble-not-a-results-page: a Libble search answered, right after a fresh login, with a page that neither links `logout.php` nor holds `torrent_table` (a 403 or maintenance page, an empty body, JSON, the login page again), or with a redirect"
+prowlarr = "follows the redirect and reads whatever page it lands on as no releases: 200 without items, no back-off (verify/golden/.../native/libble.json: `e403`, `maintenance`, `empty-body`, `json`, `redirect-login`, `redirect-other`; libble-clock.json: `c-403`)"
+dredgr = "fails the search (the page is named) and the indexer backs off; a logged-in page without the table (`no-table`) and a table without the logout link (`rows-no-logout`) are read as Prowlarr reads them"
+reason = "A page that is not the search's answer even with a new session is a failure: answering no releases tells the apps the tracker has nothing, and they keep asking a site that is down or refusing the account. Failures are reported honestly so the apps back off. D-348."
+compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); dredgr-native libble::tests::pages_that_are_not_answers_fail"
+
+[[difference]]
+what = "libble-no-login-on-failure: a Libble search answered 429 or 5xx"
+prowlarr = "logs in again (the page has no `logout.php`) and asks once more, then fails (verify/golden/.../native/libble-clock.json: `c-429`, `c-429-after`, `c-503`: the failed request, the login, `index.php`, the request again)"
+dredgr = "fails the search without logging in"
+reason = "A rate limit or an outage is not a session ended: logging in again doubles the requests to a site that asked for fewer, and the second answer is the same failure. D-348."
+compared = "xtask compare_native::replay (`searches` with `any_turns_away`: the failed run before Prowlarr's login is its turn-away; statuses and back-off equal)"
+
+[[difference]]
+what = "libble-no-category-icon: a Libble group row without its category icon (`td.cats_col div.cat_icon`)"
+prowlarr = "fails the search (the class read as null; verify/golden/.../native/libble.json: `cat-missing`)"
+dredgr = "reads the group's torrents as Other (8000), as Prowlarr reads an icon of a class it does not know"
+reason = "One row's missing icon costs the user every other release and the indexer's back-off; Other is what Prowlarr gives an unknown icon. D-348."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `cat-missing` answered with all five torrents)"

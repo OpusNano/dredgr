@@ -1,0 +1,4991 @@
+{
+  "clock_offset_s": 4949,
+  "digest": "cdefeffbb9e2c24ce869822a40b1f8b58282566b",
+  "groups": [
+    {
+      "base": "http://127.12.66.231:18100/",
+      "host": "127.12.66.231",
+      "name": "c-403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 1,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 8525,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": [
+                    {
+                      "id": 3020,
+                      "name": "Audio/Video",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100001,
+                  "name": "Music",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "Libble Mixtapes",
+                  "subCategories": []
+                },
+                {
+                  "id": 100007,
+                  "name": "Music Videos",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [],
+              "musicSearchParams": [
+                "q",
+                "artist",
+                "album",
+                "label",
+                "year",
+                "genre"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.66.231:18100/"
+              ],
+              [
+                "username",
+                "dredgr-user"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "twoFactorAuthCode",
+                ""
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/fd3ea7af8a253aa18beb7eacce4fe0e5ae5d5a3e",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0005&code=&keeplogged=1&login=Login",
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.66.231:18100/login.php"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/de7c441adad18be8894cc64ef9a48aa2832f165a",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "referer",
+                  "http://127.12.66.231:18100/login.php"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/7b753cc1e1188bfc775fcf8f8748d4bd44003035",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc"
+            }
+          ]
+        },
+        {
+          "at": 1795876689,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:coverurl": "https://ptpimg.me/cover-10.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "rock, indie.pop",
+              "attr:grabs": "7",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "12",
+              "attr:seeders": "10",
+              "attr:uploadvolumefactor": "1",
+              "category": "3000",
+              "comments": "http://127.12.66.231:18100/torrents.php?id=10&torrentid=100",
+              "description": "rock, indie.pop",
+              "enclosure": "length=129446707 type=application/x-bittorrent",
+              "guid": "http://127.12.66.231:18100/torrents.php?id=10&torrentid=100",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:files attr:grabs attr:peers attr:artist attr:album attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private libble-c-403",
+              "pubDate": "Sat, 21 Nov 2026 19:45:00 +0100",
+              "size": "129446707",
+              "title": "Some Artist - Some Album [2020] MP3 / 320 / CD"
+            }
+          ],
+          "ms": 8386,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/fd3ea7af8a253aa18beb7eacce4fe0e5ae5d5a3e",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0005&code=&keeplogged=1&login=Login",
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.66.231:18100/login.php"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/de7c441adad18be8894cc64ef9a48aa2832f165a",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "referer",
+                  "http://127.12.66.231:18100/login.php"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/7b753cc1e1188bfc775fcf8f8748d4bd44003035",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795876699,
+          "body": null,
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [],
+          "ms": 6457,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/ed3f8ac849db4af7d62282503f29109701b3ecd7",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 403,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0005&code=&keeplogged=1&login=Login",
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.66.231:18100/login.php"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/de7c441adad18be8894cc64ef9a48aa2832f165a",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "referer",
+                  "http://127.12.66.231:18100/login.php"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/ed3f8ac849db4af7d62282503f29109701b3ecd7",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 403,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "at": 1795876707,
+          "body": null,
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [],
+          "ms": 6502,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/ed3f8ac849db4af7d62282503f29109701b3ecd7",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 403,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0005&code=&keeplogged=1&login=Login",
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.66.231:18100/login.php"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/de7c441adad18be8894cc64ef9a48aa2832f165a",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "referer",
+                  "http://127.12.66.231:18100/login.php"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/ed3f8ac849db4af7d62282503f29109701b3ecd7",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 403,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre\" />\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n    </category>\n    <category id=\"100002\" name=\"Libble Mixtapes\" />\n    <category id=\"100001\" name=\"Music\" />\n    <category id=\"100007\" name=\"Music Videos\" />\n  </categories>\n  <tags />\n</caps>",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 306,
+          "status": 200,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "item": 0,
+          "missing": true,
+          "step": "grab"
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": false,
+          "ms": 301,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795876718,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:coverurl": "https://ptpimg.me/cover-10.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "rock, indie.pop",
+              "attr:grabs": "7",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "12",
+              "attr:seeders": "10",
+              "attr:uploadvolumefactor": "1",
+              "category": "3000",
+              "comments": "http://127.12.66.231:18100/torrents.php?id=10&torrentid=100",
+              "description": "rock, indie.pop",
+              "enclosure": "length=129446707 type=application/x-bittorrent",
+              "guid": "http://127.12.66.231:18100/torrents.php?id=10&torrentid=100",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:files attr:grabs attr:peers attr:artist attr:album attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private libble-c-403",
+              "pubDate": "Sat, 21 Nov 2026 19:45:00 +0100",
+              "size": "129446707",
+              "title": "Some Artist - Some Album [2020] MP3 / 320 / CD"
+            }
+          ],
+          "ms": 325,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/7b753cc1e1188bfc775fcf8f8748d4bd44003035",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.55.21:18100/",
+      "host": "127.12.55.21",
+      "name": "c-429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 2,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 8320,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": [
+                    {
+                      "id": 3020,
+                      "name": "Audio/Video",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100001,
+                  "name": "Music",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "Libble Mixtapes",
+                  "subCategories": []
+                },
+                {
+                  "id": 100007,
+                  "name": "Music Videos",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [],
+              "musicSearchParams": [
+                "q",
+                "artist",
+                "album",
+                "label",
+                "year",
+                "genre"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.55.21:18100/"
+              ],
+              [
+                "username",
+                "dredgr-user"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "twoFactorAuthCode",
+                ""
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/fd3ea7af8a253aa18beb7eacce4fe0e5ae5d5a3e",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0005&code=&keeplogged=1&login=Login",
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.55.21:18100/login.php"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/de7c441adad18be8894cc64ef9a48aa2832f165a",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "referer",
+                  "http://127.12.55.21:18100/login.php"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/7b753cc1e1188bfc775fcf8f8748d4bd44003035",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc"
+            }
+          ]
+        },
+        {
+          "at": 1795876730,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:coverurl": "https://ptpimg.me/cover-10.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "rock, indie.pop",
+              "attr:grabs": "7",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "12",
+              "attr:seeders": "10",
+              "attr:uploadvolumefactor": "1",
+              "category": "3000",
+              "comments": "http://127.12.55.21:18100/torrents.php?id=10&torrentid=100",
+              "description": "rock, indie.pop",
+              "enclosure": "length=129446707 type=application/x-bittorrent",
+              "guid": "http://127.12.55.21:18100/torrents.php?id=10&torrentid=100",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:files attr:grabs attr:peers attr:artist attr:album attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private libble-c-429",
+              "pubDate": "Sat, 21 Nov 2026 19:45:00 +0100",
+              "size": "129446707",
+              "title": "Some Artist - Some Album [2020] MP3 / 320 / CD"
+            }
+          ],
+          "ms": 8500,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/fd3ea7af8a253aa18beb7eacce4fe0e5ae5d5a3e",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0005&code=&keeplogged=1&login=Login",
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.55.21:18100/login.php"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/de7c441adad18be8894cc64ef9a48aa2832f165a",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "referer",
+                  "http://127.12.55.21:18100/login.php"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/7b753cc1e1188bfc775fcf8f8748d4bd44003035",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795876740,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 16:39:06 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "3600"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:39:06Z",
+            "initialFailure": "2026-11-28T14:39:06Z",
+            "mostRecentFailure": "2026-11-28T14:39:06Z"
+          },
+          "items": null,
+          "ms": 6493,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/86f6d0a204340a98b381413a0a2959b3c73b1819",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 429,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0005&code=&keeplogged=1&login=Login",
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.55.21:18100/login.php"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/de7c441adad18be8894cc64ef9a48aa2832f165a",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "referer",
+                  "http://127.12.55.21:18100/login.php"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/86f6d0a204340a98b381413a0a2959b3c73b1819",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 429,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "at": 1795876748,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 16:39:06 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "3598"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:39:06Z",
+            "initialFailure": "2026-11-28T14:39:06Z",
+            "mostRecentFailure": "2026-11-28T14:39:06Z"
+          },
+          "items": null,
+          "ms": 302,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 16:39:06 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "3596"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:39:06Z",
+            "initialFailure": "2026-11-28T14:39:06Z",
+            "mostRecentFailure": "2026-11-28T14:39:06Z"
+          },
+          "ms": 305,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "libble-clock/0e7477495ab9034f06c7a25366f4b9935ce2a744",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "3595"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:39:06Z",
+            "initialFailure": "2026-11-28T14:39:06Z",
+            "mostRecentFailure": "2026-11-28T14:39:06Z"
+          },
+          "item": 0,
+          "ms": 310,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795880351,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:22:49 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:coverurl": "https://ptpimg.me/cover-10.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "rock, indie.pop",
+              "attr:grabs": "7",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "12",
+              "attr:seeders": "10",
+              "attr:uploadvolumefactor": "1",
+              "category": "3000",
+              "comments": "http://127.12.55.21:18100/torrents.php?id=10&torrentid=100",
+              "description": "rock, indie.pop",
+              "enclosure": "length=129446707 type=application/x-bittorrent",
+              "guid": "http://127.12.55.21:18100/torrents.php?id=10&torrentid=100",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:files attr:grabs attr:peers attr:artist attr:album attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private libble-c-429",
+              "pubDate": "Sat, 21 Nov 2026 19:45:00 +0100",
+              "size": "129446707",
+              "title": "Some Artist - Some Album [2020] MP3 / 320 / CD"
+            }
+          ],
+          "ms": 328,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/7b753cc1e1188bfc775fcf8f8748d4bd44003035",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.202.139:18100/",
+      "host": "127.12.202.139",
+      "name": "c-429-after",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 3,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 8321,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": [
+                    {
+                      "id": 3020,
+                      "name": "Audio/Video",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100001,
+                  "name": "Music",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "Libble Mixtapes",
+                  "subCategories": []
+                },
+                {
+                  "id": 100007,
+                  "name": "Music Videos",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [],
+              "musicSearchParams": [
+                "q",
+                "artist",
+                "album",
+                "label",
+                "year",
+                "genre"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.202.139:18100/"
+              ],
+              [
+                "username",
+                "dredgr-user"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "twoFactorAuthCode",
+                ""
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/fd3ea7af8a253aa18beb7eacce4fe0e5ae5d5a3e",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0005&code=&keeplogged=1&login=Login",
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.202.139:18100/login.php"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/de7c441adad18be8894cc64ef9a48aa2832f165a",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "referer",
+                  "http://127.12.202.139:18100/login.php"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/7b753cc1e1188bfc775fcf8f8748d4bd44003035",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc"
+            }
+          ]
+        },
+        {
+          "at": 1795880363,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:22:49 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:coverurl": "https://ptpimg.me/cover-10.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "rock, indie.pop",
+              "attr:grabs": "7",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "12",
+              "attr:seeders": "10",
+              "attr:uploadvolumefactor": "1",
+              "category": "3000",
+              "comments": "http://127.12.202.139:18100/torrents.php?id=10&torrentid=100",
+              "description": "rock, indie.pop",
+              "enclosure": "length=129446707 type=application/x-bittorrent",
+              "guid": "http://127.12.202.139:18100/torrents.php?id=10&torrentid=100",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:files attr:grabs attr:peers attr:artist attr:album attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private libble-c-429-after",
+              "pubDate": "Sat, 21 Nov 2026 19:45:00 +0100",
+              "size": "129446707",
+              "title": "Some Artist - Some Album [2020] MP3 / 320 / CD"
+            }
+          ],
+          "ms": 8496,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/fd3ea7af8a253aa18beb7eacce4fe0e5ae5d5a3e",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0005&code=&keeplogged=1&login=Login",
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.202.139:18100/login.php"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/de7c441adad18be8894cc64ef9a48aa2832f165a",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "referer",
+                  "http://127.12.202.139:18100/login.php"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/7b753cc1e1188bfc775fcf8f8748d4bd44003035",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795880373,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 16:44:39 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:22:49 GMT"
+            ],
+            [
+              "retry-after",
+              "300"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:44:39Z",
+            "initialFailure": "2026-11-28T15:39:39Z",
+            "mostRecentFailure": "2026-11-28T15:39:39Z"
+          },
+          "items": null,
+          "ms": 6491,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/86f6d0a204340a98b381413a0a2959b3c73b1819",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "120"
+                ]
+              ],
+              "status": 429,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0005&code=&keeplogged=1&login=Login",
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.202.139:18100/login.php"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/de7c441adad18be8894cc64ef9a48aa2832f165a",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "referer",
+                  "http://127.12.202.139:18100/login.php"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/86f6d0a204340a98b381413a0a2959b3c73b1819",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "120"
+                ]
+              ],
+              "status": 429,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "at": 1795880381,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 16:44:39 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:22:49 GMT"
+            ],
+            [
+              "retry-after",
+              "298"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:44:39Z",
+            "initialFailure": "2026-11-28T15:39:39Z",
+            "mostRecentFailure": "2026-11-28T15:39:39Z"
+          },
+          "items": null,
+          "ms": 302,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 16:44:39 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:22:49 GMT"
+            ],
+            [
+              "retry-after",
+              "296"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:44:39Z",
+            "initialFailure": "2026-11-28T15:39:39Z",
+            "mostRecentFailure": "2026-11-28T15:39:39Z"
+          },
+          "ms": 302,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "libble-clock/91fb5a96d37e552d5cf610cf6a2d4791c5172cd2",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:22:49 GMT"
+            ],
+            [
+              "retry-after",
+              "295"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:44:39Z",
+            "initialFailure": "2026-11-28T15:39:39Z",
+            "mostRecentFailure": "2026-11-28T15:39:39Z"
+          },
+          "item": 0,
+          "ms": 306,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 2502,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795880683,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:27:42 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:coverurl": "https://ptpimg.me/cover-10.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "rock, indie.pop",
+              "attr:grabs": "7",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "12",
+              "attr:seeders": "10",
+              "attr:uploadvolumefactor": "1",
+              "category": "3000",
+              "comments": "http://127.12.202.139:18100/torrents.php?id=10&torrentid=100",
+              "description": "rock, indie.pop",
+              "enclosure": "length=129446707 type=application/x-bittorrent",
+              "guid": "http://127.12.202.139:18100/torrents.php?id=10&torrentid=100",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:files attr:grabs attr:peers attr:artist attr:album attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private libble-c-429-after",
+              "pubDate": "Sat, 21 Nov 2026 19:45:00 +0100",
+              "size": "129446707",
+              "title": "Some Artist - Some Album [2020] MP3 / 320 / CD"
+            }
+          ],
+          "ms": 328,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/7b753cc1e1188bfc775fcf8f8748d4bd44003035",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.251.189:18100/",
+      "host": "127.12.251.189",
+      "name": "c-503",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 4,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 8317,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": [
+                    {
+                      "id": 3020,
+                      "name": "Audio/Video",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100001,
+                  "name": "Music",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "Libble Mixtapes",
+                  "subCategories": []
+                },
+                {
+                  "id": 100007,
+                  "name": "Music Videos",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [],
+              "musicSearchParams": [
+                "q",
+                "artist",
+                "album",
+                "label",
+                "year",
+                "genre"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.251.189:18100/"
+              ],
+              [
+                "username",
+                "dredgr-user"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "twoFactorAuthCode",
+                ""
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/fd3ea7af8a253aa18beb7eacce4fe0e5ae5d5a3e",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0005&code=&keeplogged=1&login=Login",
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.251.189:18100/login.php"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/de7c441adad18be8894cc64ef9a48aa2832f165a",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "referer",
+                  "http://127.12.251.189:18100/login.php"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/7b753cc1e1188bfc775fcf8f8748d4bd44003035",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc"
+            }
+          ]
+        },
+        {
+          "at": 1795880695,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:27:42 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:coverurl": "https://ptpimg.me/cover-10.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "rock, indie.pop",
+              "attr:grabs": "7",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "12",
+              "attr:seeders": "10",
+              "attr:uploadvolumefactor": "1",
+              "category": "3000",
+              "comments": "http://127.12.251.189:18100/torrents.php?id=10&torrentid=100",
+              "description": "rock, indie.pop",
+              "enclosure": "length=129446707 type=application/x-bittorrent",
+              "guid": "http://127.12.251.189:18100/torrents.php?id=10&torrentid=100",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:files attr:grabs attr:peers attr:artist attr:album attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private libble-c-503",
+              "pubDate": "Sat, 21 Nov 2026 19:45:00 +0100",
+              "size": "129446707",
+              "title": "Some Artist - Some Album [2020] MP3 / 320 / CD"
+            }
+          ],
+          "ms": 8503,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/fd3ea7af8a253aa18beb7eacce4fe0e5ae5d5a3e",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0005&code=&keeplogged=1&login=Login",
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.251.189:18100/login.php"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/de7c441adad18be8894cc64ef9a48aa2832f165a",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "referer",
+                  "http://127.12.251.189:18100/login.php"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/7b753cc1e1188bfc775fcf8f8748d4bd44003035",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795880705,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 16:46:17 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:27:42 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:46:17Z",
+            "initialFailure": "2026-11-28T15:45:17Z",
+            "mostRecentFailure": "2026-11-28T15:45:17Z"
+          },
+          "items": null,
+          "ms": 12102,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/47007d41aef8ca05f7b99adfc674c618d77385b2",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/47007d41aef8ca05f7b99adfc674c618d77385b2",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/47007d41aef8ca05f7b99adfc674c618d77385b2",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0005&code=&keeplogged=1&login=Login",
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.251.189:18100/login.php"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/de7c441adad18be8894cc64ef9a48aa2832f165a",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "referer",
+                  "http://127.12.251.189:18100/login.php"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/47007d41aef8ca05f7b99adfc674c618d77385b2",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "at": 1795880719,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 16:46:17 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:27:42 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:46:17Z",
+            "initialFailure": "2026-11-28T15:45:17Z",
+            "mostRecentFailure": "2026-11-28T15:45:17Z"
+          },
+          "items": null,
+          "ms": 302,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 16:46:17 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:27:42 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:46:17Z",
+            "initialFailure": "2026-11-28T15:45:17Z",
+            "mostRecentFailure": "2026-11-28T15:45:17Z"
+          },
+          "ms": 304,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "libble-clock/efea8ee246d94e2bfc34702f3c324a1b2c11e4b2",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:27:42 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:46:17Z",
+            "initialFailure": "2026-11-28T15:45:17Z",
+            "mostRecentFailure": "2026-11-28T15:45:17Z"
+          },
+          "item": 0,
+          "ms": 302,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3503,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795880782,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:35 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:coverurl": "https://ptpimg.me/cover-10.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "rock, indie.pop",
+              "attr:grabs": "7",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "12",
+              "attr:seeders": "10",
+              "attr:uploadvolumefactor": "1",
+              "category": "3000",
+              "comments": "http://127.12.251.189:18100/torrents.php?id=10&torrentid=100",
+              "description": "rock, indie.pop",
+              "enclosure": "length=129446707 type=application/x-bittorrent",
+              "guid": "http://127.12.251.189:18100/torrents.php?id=10&torrentid=100",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:files attr:grabs attr:peers attr:artist attr:album attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private libble-c-503",
+              "pubDate": "Sat, 21 Nov 2026 19:45:00 +0100",
+              "size": "129446707",
+              "title": "Some Artist - Some Album [2020] MP3 / 320 / CD"
+            }
+          ],
+          "ms": 320,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/7b753cc1e1188bfc775fcf8f8748d4bd44003035",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.207.98:18100/",
+      "host": "127.12.207.98",
+      "name": "c-login-wrong",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 5,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 8319,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": [
+                    {
+                      "id": 3020,
+                      "name": "Audio/Video",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100001,
+                  "name": "Music",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "Libble Mixtapes",
+                  "subCategories": []
+                },
+                {
+                  "id": 100007,
+                  "name": "Music Videos",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [],
+              "musicSearchParams": [
+                "q",
+                "artist",
+                "album",
+                "label",
+                "year",
+                "genre"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.207.98:18100/"
+              ],
+              [
+                "username",
+                "dredgr-user"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "twoFactorAuthCode",
+                ""
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/fd3ea7af8a253aa18beb7eacce4fe0e5ae5d5a3e",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0005&code=&keeplogged=1&login=Login",
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.207.98:18100/login.php"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/de7c441adad18be8894cc64ef9a48aa2832f165a",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "referer",
+                  "http://127.12.207.98:18100/login.php"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/7b753cc1e1188bfc775fcf8f8748d4bd44003035",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc"
+            }
+          ]
+        },
+        {
+          "at": 1795880794,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:35 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:coverurl": "https://ptpimg.me/cover-10.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "rock, indie.pop",
+              "attr:grabs": "7",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "12",
+              "attr:seeders": "10",
+              "attr:uploadvolumefactor": "1",
+              "category": "3000",
+              "comments": "http://127.12.207.98:18100/torrents.php?id=10&torrentid=100",
+              "description": "rock, indie.pop",
+              "enclosure": "length=129446707 type=application/x-bittorrent",
+              "guid": "http://127.12.207.98:18100/torrents.php?id=10&torrentid=100",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:files attr:grabs attr:peers attr:artist attr:album attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private libble-c-login-wrong",
+              "pubDate": "Sat, 21 Nov 2026 19:45:00 +0100",
+              "size": "129446707",
+              "title": "Some Artist - Some Album [2020] MP3 / 320 / CD"
+            }
+          ],
+          "ms": 8498,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/fd3ea7af8a253aa18beb7eacce4fe0e5ae5d5a3e",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0005&code=&keeplogged=1&login=Login",
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.207.98:18100/login.php"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/de7c441adad18be8894cc64ef9a48aa2832f165a",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "referer",
+                  "http://127.12.207.98:18100/login.php"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/7b753cc1e1188bfc775fcf8f8748d4bd44003035",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795880804,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 16:47:48 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:35 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:47:48Z",
+            "initialFailure": "2026-11-28T15:46:48Z",
+            "mostRecentFailure": "2026-11-28T15:46:48Z"
+          },
+          "items": null,
+          "ms": 4497,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/fd3ea7af8a253aa18beb7eacce4fe0e5ae5d5a3e",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0005&code=&keeplogged=1&login=Login",
+              "body_file": "libble-clock/ba71bc4790cb1e6e072c82f14865ca66a0ca8dae",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.207.98:18100/login.php"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            }
+          ]
+        },
+        {
+          "at": 1795880810,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 16:47:48 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:35 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:47:48Z",
+            "initialFailure": "2026-11-28T15:46:48Z",
+            "mostRecentFailure": "2026-11-28T15:46:48Z"
+          },
+          "items": null,
+          "ms": 304,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 16:47:48 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:35 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:47:48Z",
+            "initialFailure": "2026-11-28T15:46:48Z",
+            "mostRecentFailure": "2026-11-28T15:46:48Z"
+          },
+          "ms": 302,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "libble-clock/905e30d62571e9531280e74c8a52098d0e8718a4",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:35 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:47:48Z",
+            "initialFailure": "2026-11-28T15:46:48Z",
+            "mostRecentFailure": "2026-11-28T15:46:48Z"
+          },
+          "item": 0,
+          "ms": 304,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795880873,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:28 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:coverurl": "https://ptpimg.me/cover-10.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "rock, indie.pop",
+              "attr:grabs": "7",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "12",
+              "attr:seeders": "10",
+              "attr:uploadvolumefactor": "1",
+              "category": "3000",
+              "comments": "http://127.12.207.98:18100/torrents.php?id=10&torrentid=100",
+              "description": "rock, indie.pop",
+              "enclosure": "length=129446707 type=application/x-bittorrent",
+              "guid": "http://127.12.207.98:18100/torrents.php?id=10&torrentid=100",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:files attr:grabs attr:peers attr:artist attr:album attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private libble-c-login-wrong",
+              "pubDate": "Sat, 21 Nov 2026 19:45:00 +0100",
+              "size": "129446707",
+              "title": "Some Artist - Some Album [2020] MP3 / 320 / CD"
+            }
+          ],
+          "ms": 326,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/7b753cc1e1188bfc775fcf8f8748d4bd44003035",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.56.251:18100/",
+      "host": "127.12.56.251",
+      "name": "c-date-ago",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 6,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 8314,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": [
+                    {
+                      "id": 3020,
+                      "name": "Audio/Video",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100001,
+                  "name": "Music",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "Libble Mixtapes",
+                  "subCategories": []
+                },
+                {
+                  "id": 100007,
+                  "name": "Music Videos",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [],
+              "musicSearchParams": [
+                "q",
+                "artist",
+                "album",
+                "label",
+                "year",
+                "genre"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.56.251:18100/"
+              ],
+              [
+                "username",
+                "dredgr-user"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "twoFactorAuthCode",
+                ""
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/fd3ea7af8a253aa18beb7eacce4fe0e5ae5d5a3e",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0005&code=&keeplogged=1&login=Login",
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.56.251:18100/login.php"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/de7c441adad18be8894cc64ef9a48aa2832f165a",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "referer",
+                  "http://127.12.56.251:18100/login.php"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/7b753cc1e1188bfc775fcf8f8748d4bd44003035",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc"
+            }
+          ]
+        },
+        {
+          "at": 1795880885,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:28 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:coverurl": "https://ptpimg.me/cover-10.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "rock, indie.pop",
+              "attr:grabs": "7",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "12",
+              "attr:seeders": "10",
+              "attr:uploadvolumefactor": "1",
+              "category": "3000",
+              "comments": "http://127.12.56.251:18100/torrents.php?id=10&torrentid=100",
+              "description": "rock, indie.pop",
+              "enclosure": "length=129446707 type=application/x-bittorrent",
+              "guid": "http://127.12.56.251:18100/torrents.php?id=10&torrentid=100",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:files attr:grabs attr:peers attr:artist attr:album attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private libble-c-date-ago",
+              "pubDate": "Sat, 21 Nov 2026 19:45:00 +0100",
+              "size": "129446707",
+              "title": "Some Artist - Some Album [2020] MP3 / 320 / CD"
+            }
+          ],
+          "ms": 8501,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/6/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/fd3ea7af8a253aa18beb7eacce4fe0e5ae5d5a3e",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0005&code=&keeplogged=1&login=Login",
+              "body_file": "libble-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.56.251:18100/login.php"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/de7c441adad18be8894cc64ef9a48aa2832f165a",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "referer",
+                  "http://127.12.56.251:18100/login.php"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "libble-clock/7b753cc1e1188bfc775fcf8f8748d4bd44003035",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795880895,
+          "body": null,
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:28 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:coverurl": "https://ptpimg.me/cover-10.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "rock, indie.pop",
+              "attr:grabs": "7",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "12",
+              "attr:seeders": "10",
+              "attr:uploadvolumefactor": "1",
+              "category": "3000",
+              "comments": "http://127.12.56.251:18100/torrents.php?id=10&torrentid=100",
+              "description": "rock, indie.pop",
+              "enclosure": "length=129446707 type=application/x-bittorrent",
+              "guid": "http://127.12.56.251:18100/torrents.php?id=10&torrentid=100",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:files attr:grabs attr:peers attr:artist attr:album attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private libble-c-date-ago",
+              "pubDate": "Sat, 28 Nov 2026 14:43:15 +0100",
+              "size": "129446707",
+              "title": "Some Artist - Some Album [2020] MP3 / 320 / CD"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:coverurl": "https://ptpimg.me/cover-10.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "rock, indie.pop",
+              "attr:grabs": "7",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "12",
+              "attr:seeders": "10",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "3000",
+              "comments": "http://127.12.56.251:18100/torrents.php?id=10&torrentid=101",
+              "description": "rock, indie.pop",
+              "enclosure": "length=129446707 type=application/x-bittorrent",
+              "guid": "http://127.12.56.251:18100/torrents.php?id=10&torrentid=101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:artist attr:album attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private libble-c-date-ago",
+              "pubDate": "Fri, 20 Nov 2026 15:05:00 +0100",
+              "size": "129446707",
+              "title": "Some Artist - Some Album [2020] FLAC / Lossless / CD"
+            },
+            {
+              "attr:album": "Live At Home",
+              "attr:artist": "First Artist, Second & Co",
+              "attr:coverurl": "https://ptpimg.me/cover-20.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "1024",
+              "attr:genre": "electronic",
+              "attr:grabs": "7",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "12",
+              "attr:seeders": "10",
+              "attr:uploadvolumefactor": "1",
+              "category": "3020",
+              "comments": "http://127.12.56.251:18100/torrents.php?id=20&torrentid=201",
+              "description": "electronic",
+              "enclosure": "length=1610612736 type=application/x-bittorrent",
+              "guid": "http://127.12.56.251:18100/torrents.php?id=20&torrentid=201",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:files attr:grabs attr:peers attr:artist attr:album attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private libble-c-date-ago",
+              "pubDate": "Wed, 18 Nov 2026 10:30:00 +0100",
+              "size": "1610612736",
+              "title": "First Artist, Second & Co - Live At Home [2019] MP3 / 320 / WEB"
+            },
+            {
+              "attr:album": "Live At Home",
+              "attr:artist": "First Artist, Second & Co",
+              "attr:coverurl": "https://ptpimg.me/cover-20.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "electronic",
+              "attr:grabs": "7",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "12",
+              "attr:seeders": "10",
+              "attr:uploadvolumefactor": "1",
+              "category": "3020",
+              "comments": "http://127.12.56.251:18100/torrents.php?id=20&torrentid=200",
+              "description": "electronic",
+              "enclosure": "length=129446707 type=application/x-bittorrent",
+              "guid": "http://127.12.56.251:18100/torrents.php?id=20&torrentid=200",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:files attr:grabs attr:peers attr:artist attr:album attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private libble-c-date-ago",
+              "pubDate": "Fri, 20 Nov 2026 00:59:00 +0100",
+              "size": "129446707",
+              "title": "First Artist, Second & Co - Live At Home [2019] MKV / 1080p / Blu-ray"
+            },
+            {
+              "attr:album": "Summer Mix Vol. 2",
+              "attr:artist": "Various Artists",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "rock, indie.pop",
+              "attr:grabs": "7",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "12",
+              "attr:seeders": "10",
+              "attr:uploadvolumefactor": "1",
+              "category": "3000",
+              "comments": "http://127.12.56.251:18100/torrents.php?id=30&torrentid=301",
+              "description": "rock, indie.pop",
+              "enclosure": "length=129446707 type=application/x-bittorrent",
+              "guid": "http://127.12.56.251:18100/torrents.php?id=30&torrentid=301",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:files attr:grabs attr:peers attr:artist attr:album attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private libble-c-date-ago",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "129446707",
+              "title": "Various Artists - Summer Mix Vol. 2 [2024] MP3 / V0 (VBR) / WEB"
+            }
+          ],
+          "ms": 496,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/6/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/073c00aa509ab1420d045da25ad1fba332c349b6",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "at": 1795880897,
+          "body": null,
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:28 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:coverurl": "https://ptpimg.me/cover-10.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "rock, indie.pop",
+              "attr:grabs": "7",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "12",
+              "attr:seeders": "10",
+              "attr:uploadvolumefactor": "1",
+              "category": "3000",
+              "comments": "http://127.12.56.251:18100/torrents.php?id=10&torrentid=100",
+              "description": "rock, indie.pop",
+              "enclosure": "length=129446707 type=application/x-bittorrent",
+              "guid": "http://127.12.56.251:18100/torrents.php?id=10&torrentid=100",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:files attr:grabs attr:peers attr:artist attr:album attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private libble-c-date-ago",
+              "pubDate": "Sat, 28 Nov 2026 14:43:17 +0100",
+              "size": "129446707",
+              "title": "Some Artist - Some Album [2020] MP3 / 320 / CD"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:coverurl": "https://ptpimg.me/cover-10.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "rock, indie.pop",
+              "attr:grabs": "7",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "12",
+              "attr:seeders": "10",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "3000",
+              "comments": "http://127.12.56.251:18100/torrents.php?id=10&torrentid=101",
+              "description": "rock, indie.pop",
+              "enclosure": "length=129446707 type=application/x-bittorrent",
+              "guid": "http://127.12.56.251:18100/torrents.php?id=10&torrentid=101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:artist attr:album attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private libble-c-date-ago",
+              "pubDate": "Fri, 20 Nov 2026 15:05:00 +0100",
+              "size": "129446707",
+              "title": "Some Artist - Some Album [2020] FLAC / Lossless / CD"
+            },
+            {
+              "attr:album": "Live At Home",
+              "attr:artist": "First Artist, Second & Co",
+              "attr:coverurl": "https://ptpimg.me/cover-20.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "1024",
+              "attr:genre": "electronic",
+              "attr:grabs": "7",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "12",
+              "attr:seeders": "10",
+              "attr:uploadvolumefactor": "1",
+              "category": "3020",
+              "comments": "http://127.12.56.251:18100/torrents.php?id=20&torrentid=201",
+              "description": "electronic",
+              "enclosure": "length=1610612736 type=application/x-bittorrent",
+              "guid": "http://127.12.56.251:18100/torrents.php?id=20&torrentid=201",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:files attr:grabs attr:peers attr:artist attr:album attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private libble-c-date-ago",
+              "pubDate": "Wed, 18 Nov 2026 10:30:00 +0100",
+              "size": "1610612736",
+              "title": "First Artist, Second & Co - Live At Home [2019] MP3 / 320 / WEB"
+            },
+            {
+              "attr:album": "Live At Home",
+              "attr:artist": "First Artist, Second & Co",
+              "attr:coverurl": "https://ptpimg.me/cover-20.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "electronic",
+              "attr:grabs": "7",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "12",
+              "attr:seeders": "10",
+              "attr:uploadvolumefactor": "1",
+              "category": "3020",
+              "comments": "http://127.12.56.251:18100/torrents.php?id=20&torrentid=200",
+              "description": "electronic",
+              "enclosure": "length=129446707 type=application/x-bittorrent",
+              "guid": "http://127.12.56.251:18100/torrents.php?id=20&torrentid=200",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:files attr:grabs attr:peers attr:artist attr:album attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private libble-c-date-ago",
+              "pubDate": "Fri, 20 Nov 2026 00:59:00 +0100",
+              "size": "129446707",
+              "title": "First Artist, Second & Co - Live At Home [2019] MKV / 1080p / Blu-ray"
+            },
+            {
+              "attr:album": "Summer Mix Vol. 2",
+              "attr:artist": "Various Artists",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "rock, indie.pop",
+              "attr:grabs": "7",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "12",
+              "attr:seeders": "10",
+              "attr:uploadvolumefactor": "1",
+              "category": "3000",
+              "comments": "http://127.12.56.251:18100/torrents.php?id=30&torrentid=301",
+              "description": "rock, indie.pop",
+              "enclosure": "length=129446707 type=application/x-bittorrent",
+              "guid": "http://127.12.56.251:18100/torrents.php?id=30&torrentid=301",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:files attr:grabs attr:peers attr:artist attr:album attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private libble-c-date-ago",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "129446707",
+              "title": "Various Artists - Summer Mix Vol. 2 [2024] MP3 / V0 (VBR) / WEB"
+            }
+          ],
+          "ms": 496,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/6/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/073c00aa509ab1420d045da25ad1fba332c349b6",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre\" />\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n    </category>\n    <category id=\"100002\" name=\"Libble Mixtapes\" />\n    <category id=\"100001\" name=\"Music\" />\n    <category id=\"100007\" name=\"Music Videos\" />\n  </categories>\n  <tags />\n</caps>",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:28 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 304,
+          "status": 200,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "libble-clock/981063222b46fe49f7661b55d466cc54b99bfb22",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-disposition",
+              "attachment; filename=\"Some Artist - Some Album [2020] MP3 / 320 / CD.torrent\"; filename*=UTF-8''Some%20Artist%20-%20Some%20Album%20%5B2020%5D%20MP3%20%2F%20320%20%2F%20CD.torrent"
+            ],
+            [
+              "content-type",
+              "application/x-bittorrent"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:28 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "item": 0,
+          "ms": 338,
+          "status": 200,
+          "step": "grab",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/981063222b46fe49f7661b55d466cc54b99bfb22",
+              "content_type": "application/x-bittorrent",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=download&id=100"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": false,
+          "ms": 301,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795880904,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:28 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:coverurl": "https://ptpimg.me/cover-10.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "rock, indie.pop",
+              "attr:grabs": "7",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "12",
+              "attr:seeders": "10",
+              "attr:uploadvolumefactor": "1",
+              "category": "3000",
+              "comments": "http://127.12.56.251:18100/torrents.php?id=10&torrentid=100",
+              "description": "rock, indie.pop",
+              "enclosure": "length=129446707 type=application/x-bittorrent",
+              "guid": "http://127.12.56.251:18100/torrents.php?id=10&torrentid=100",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:files attr:grabs attr:peers attr:artist attr:album attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private libble-c-date-ago",
+              "pubDate": "Sat, 21 Nov 2026 19:45:00 +0100",
+              "size": "129446707",
+              "title": "Some Artist - Some Album [2020] MP3 / 320 / CD"
+            }
+          ],
+          "ms": 320,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/6/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "libble-clock/7b753cc1e1188bfc775fcf8f8748d4bd44003035",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "session=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "implementation": "Libble",
+  "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100001,
+          "name": "Music",
+          "subCategories": []
+        },
+        {
+          "id": 100002,
+          "name": "Libble Mixtapes",
+          "subCategories": []
+        },
+        {
+          "id": 100007,
+          "name": "Music Videos",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [],
+      "musicSearchParams": [
+        "q",
+        "artist",
+        "album",
+        "label",
+        "year",
+        "genre"
+      ],
+      "searchParams": [
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": []
+    },
+    "configContract": "LibbleSettings",
+    "definitionName": "Libble",
+    "description": "Libble is a Private Torrent Tracker for MUSIC",
+    "downloadClientId": 0,
+    "enable": false,
+    "encoding": "Unicode (UTF-8)",
+    "fields": [
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 0,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": false,
+        "helpText": "Site Username",
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 1,
+        "privacy": "userName",
+        "type": "textbox",
+        "value": ""
+      },
+      {
+        "advanced": false,
+        "helpText": "Site Password",
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 2,
+        "privacy": "password",
+        "type": "password",
+        "value": ""
+      },
+      {
+        "advanced": false,
+        "helpText": "Only fill in the <b>2FA code</b> box if you have enabled <b>2FA</b> on the Libble Web Site. Otherwise just leave it empty.",
+        "isFloat": false,
+        "label": "2FA code",
+        "name": "twoFactorAuthCode",
+        "order": 3,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": ""
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 4,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 6,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 10,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 11,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      }
+    ],
+    "implementation": "Libble",
+    "implementationName": "Libble",
+    "indexerUrls": [
+      "https://libble.me/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#libble",
+    "language": "en-US",
+    "legacyUrls": [],
+    "name": "Libble",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "libble",
+    "supportsPagination": true,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "stored_settings": [
+    "baseSettings",
+    "baseUrl",
+    "password",
+    "torrentBaseSettings",
+    "twoFactorAuthCode",
+    "username"
+  ],
+  "tracker": "libble"
+}

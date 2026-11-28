@@ -48,6 +48,7 @@ mod filelist;
 mod greatposterwall;
 mod hdbits;
 mod iptorrents;
+mod libble;
 mod mteamtp;
 mod nebulance;
 mod orpheus;
@@ -146,6 +147,7 @@ pub const TRACKERS: &[Tracker] = &[
     secretcinema::TRACKER,
     dicmusic::TRACKER,
     brokenstones::TRACKER,
+    libble::TRACKER,
 ];
 
 /// Trackers recorded whose dredgr side is not built yet: `compare native` records them with the

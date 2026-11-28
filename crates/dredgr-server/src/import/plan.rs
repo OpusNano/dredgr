@@ -1266,13 +1266,15 @@ mod tests {
                 indexer(28, "DIC", "DICMusic", json!({"baseUrl": "https://dicmusic.club/", "username": null, "password": null, "cookie": "session=c1; other=x", "useFreeleechToken": 1, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
                 // As Prowlarr stores it (golden `native/brokenstones.json`, `stored_settings`).
                 indexer(29, "BS", "BrokenStones", json!({"baseUrl": "https://brokenstones.is/", "username": "me", "password": "pw", "useFreeleechToken": 1, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
+                // As Prowlarr stores it (golden `native/libble.json`, `stored_settings`).
+                indexer(30, "LBL", "Libble", json!({"baseUrl": "https://libble.me/", "username": "me", "password": "pw", "twoFactorAuthCode": "123456", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
             ],
             apps: vec![PApp { id: 1, name: "Sonarr".into(), implementation: "Sonarr".into(), config_contract: String::new(), settings: json!({"baseUrl": "http://sonarr:8989", "apiKey": "sk", "syncCategories": [5000]}), sync_level: 2, tags: vec![] }],
             mappings: vec![Mapping { indexer_id: 1, app_id: 1, remote_indexer_id: 40, remote_indexer_name: None }],
             ..backup()
         };
         let p = plan(&backup, |_| None, 100_000);
-        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29]);
+        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30]);
         let az = &p.indexers[0];
         assert_eq!((az.native.as_deref(), az.base_url.as_str(), az.definition.as_deref()), (Some("avistaz"), "https://avistaz.to/", None));
         assert_eq!(az.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("pid".into(), "p1d".into()), ("freeleechOnly".into(), "true".into())]);
@@ -1326,6 +1328,9 @@ mod tests {
         let bs = p.indexers.iter().find(|i| i.id == 29).expect("BrokenStones taken");
         assert_eq!((bs.native.as_deref(), bs.base_url.as_str()), (Some("brokenstones"), "https://brokenstones.is/"));
         assert_eq!(bs.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("useFreeleechToken".into(), "1".into())]);
+        let lbl = p.indexers.iter().find(|i| i.id == 30).expect("Libble taken");
+        assert_eq!((lbl.native.as_deref(), lbl.base_url.as_str()), (Some("libble"), "https://libble.me/"));
+        assert_eq!(lbl.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("twoFactorAuthCode".into(), "123456".into())]);
         assert!(notes_of(&p, "indexer 22 (NBL)").is_empty(), "{:?}", p.notes);
         let ipt = p.indexers.iter().find(|i| i.id == 13).expect("IPTorrents taken");
         assert_eq!((ipt.native.as_deref(), ipt.base_url.as_str()), (Some("iptorrents"), "https://iptorrents.com/"));

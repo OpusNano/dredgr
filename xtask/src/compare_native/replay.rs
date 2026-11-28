@@ -40,6 +40,7 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
     ("terms-b", "tv-tvdb-bad", "Prowlarr's API refuses a TVDb id that is not a number (400, every indexer); dredgr's takes it (After v1)"),
     ("terms-b", "tv-season-text", "Prowlarr's API refuses a season that is not a number (400, every indexer); dredgr's takes it (After v1)"),
     ("modes-b", "movie-imdb-0", "Prowlarr's API refuses the IMDb id tt0000000 (400, every indexer); dredgr's searches the term (After v1)"),
+    ("modes-d", "music-year-text", "Prowlarr's API refuses a year that is not a number (400, every indexer); dredgr's searches without it (Libble, D-348)"),
 ];
 
 /// Searches answered with another status than Prowlarr's on purpose: (tracker, group, case,
@@ -55,6 +56,7 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     ("dicmusic", "s-gt-ago", "s-gt-ago", 429, 200, 1, "EXPLAINED dicmusic-group-time: `2 hours ago` read; Prowlarr fails the search"),
     ("brokenstones", "s-gt-text", "s-gt-text", 429, 200, 1, "EXPLAINED dicmusic-group-time: `yesterday` read as yesterday; Prowlarr fails the search"),
     ("brokenstones", "s-gt-ago", "s-gt-ago", 429, 200, 1, "EXPLAINED dicmusic-group-time: `2 hours ago` read; Prowlarr fails the search"),
+    ("libble", "cat-missing", "cat-missing", 429, 200, 5, "EXPLAINED libble-no-category-icon: the group read as Other; Prowlarr fails the search"),
 ];
 
 /// Searches whose items differ from Prowlarr's in these attributes only, on purpose: (tracker,
@@ -123,6 +125,7 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("brokenstones", "leech-sum", "leech-sum", &["attr:peers"], "EXPLAINED dicmusic-out-of-range: dredgr writes the sum above 2^31"),
     ("brokenstones", "cover-upper", "cover-upper", &["attr:coverurl"], "EXPLAINED dicmusic-cover: dredgr takes `HTTPS://..` as the link it is, Prowlarr joins it to the site's address"),
     ("brokenstones", "cover-spaced", "cover-spaced", &["attr:coverurl"], "EXPLAINED dicmusic-cover: dredgr drops the spaces before ` https://..`, Prowlarr joins it to the site's address"),
+    ("libble", "leech-sum", "leech-sum", &["attr:peers"], "EXPLAINED dicmusic-out-of-range: dredgr writes the sum above 2^31"),
 ];
 
 /// Searches whose items come in another order than Prowlarr's on purpose, a declared field
@@ -358,6 +361,21 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("brokenstones", "time-number", "time-number", 5, false),
     ("brokenstones", "time-text", "time-text", 5, false),
     ("brokenstones", "time-zero", "time-zero", 5, false),
+    ("libble", "download-none", "download-none", 4, false),
+    ("libble", "leech-big", "leech-big", 4, false),
+];
+
+/// Searches dredgr fails where Prowlarr answers no releases, on purpose: (tracker, group, case,
+/// why). Prowlarr answers 200 without items, dredgr a failure; the rest of the group follows
+/// dredgr's back-off, which Prowlarr does not take, and is left uncompared.
+const FAILED_WHERE_PROWLARR_EMPTY: &[(&str, &str, &str, &str)] = &[
+    ("libble", "e403", "keyword", "EXPLAINED libble-not-a-results-page: a 403 page, logged out after a fresh login"),
+    ("libble", "redirect-login", "keyword", "EXPLAINED libble-not-a-results-page: sent to the login page after a fresh login"),
+    ("libble", "redirect-other", "keyword", "EXPLAINED libble-not-a-results-page: redirected to another page"),
+    ("libble", "maintenance", "keyword", "EXPLAINED libble-not-a-results-page: a maintenance page, logged out after a fresh login"),
+    ("libble", "empty-body", "keyword", "EXPLAINED libble-not-a-results-page: an empty page after a fresh login"),
+    ("libble", "json", "keyword", "EXPLAINED libble-not-a-results-page: JSON after a fresh login"),
+    ("libble", "c-403", "limited", "EXPLAINED libble-not-a-results-page: a 403 page, logged out after a fresh login"),
 ];
 
 /// Grabs answered with another status than Prowlarr's on purpose: (tracker, group, Prowlarr's
@@ -619,14 +637,44 @@ fn their_retry_after(s: &Value) -> Option<i64> {
 ///
 /// A search's body is part of it (BroadcasTheNet's JSON-RPC calls all go to `POST /`), the
 /// call's `id`, new for every call on both sides, left out; Basic credentials (FileList's) kept with it.
-fn searches<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, Option<&'a str>, u16, &'a str, bool)>, login: &str, prowlarr: bool) -> Vec<String> {
+///
+/// With `any_turns_away` (Libble's, whose logins follow any page without `logout.php`), the
+/// requests right before a login, however answered, are the turned-away ones: a 200 page
+/// logged out, and Prowlarr's failed answers (429, 5xx) it logs in again after (EXPLAINED
+/// `libble-no-login-on-failure`).
+fn searches<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, Option<&'a str>, u16, &'a str, bool)>, login: &str, prowlarr: bool, any_turns_away: bool) -> Vec<String> {
     let is_login = |method: &str, uri: &str| method == "POST" && uri.trim_start_matches('/') == login;
     let all: Vec<_> = upstream.collect();
     let mut out = Vec::new();
     let mut after_login = false;
+    // With `any_turns_away`, the login's redirects being followed (Libble's: `302` to
+    // `index.php`, fetched): the login's own requests.
+    let mut following = false;
     for (n, &(method, uri, auth, status, body, bad_credentials)) in all.iter().enumerate() {
+        let redirected = (300..400).contains(&status);
+        if following && method == "GET" {
+            following = redirected;
+            continue;
+        }
+        following = any_turns_away && is_login(method, uri) && redirected;
         let was_after = std::mem::replace(&mut after_login, is_login(method, uri));
-        let before_login = all.get(n + 1).is_some_and(|&(m, u, ..)| is_login(m, u));
+        // With `any_turns_away`, the login page fetched right before the login (Prowlarr's
+        // Libble follows a search's redirect to it, then logs in) is the login's, as is the
+        // request turned away before it.
+        let login_page = |m: &str, u: &str| m == "GET" && u.trim_start_matches('/').split('?').next() == Some(login);
+        let next_is_login = |i: usize| all.get(i).is_some_and(|&(m, u, ..)| is_login(m, u));
+        if any_turns_away && login_page(method, uri) && next_is_login(n + 1) {
+            continue;
+        }
+        let before_login = next_is_login(n + 1);
+        if any_turns_away {
+            // The run of this same request up to a login (or the login page before one).
+            let same = all[n..].iter().take_while(|&&(m, u, ..)| m == method && u == uri).count();
+            let after = n + same;
+            if next_is_login(after) || (all.get(after).is_some_and(|&(m, u, ..)| login_page(m, u)) && next_is_login(after + 1)) {
+                continue;
+            }
+        }
         let turned_away = matches!(status, 401 | 412 | 301 | 302 | 303 | 307 | 308) || bad_credentials;
         if is_login(method, uri) || (turned_away && before_login) || (matches!(status, 401 | 412) && auth.is_some_and(|a| a.trim() == "Bearer")) {
             continue;
@@ -956,6 +1004,12 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                     }
                     continue;
                 }
+                if let Some((.., why)) = FAILED_WHERE_PROWLARR_EMPTY.iter().find(|(tr, g, c, _)| *tr == t.name && *g == table.name && c == case) {
+                    if s["status"] != 200 || s["items"].as_array().is_some_and(|i| !i.is_empty()) || status == 200 {
+                        diffs.push(format!("{label}: declared ({why}) but prowlarr {} | dredgr {status}", s["status"]));
+                    }
+                    break;
+                }
                 if let Some(&(.., kept, rest)) = LEFT_OUT_WHERE_PROWLARR_FAILS.iter().find(|(tr, g, c, ..)| *tr == t.name && *g == table.name && c == case) {
                     let (_, _, health) = ask("/dredgr/v1/health/checks".into()).await;
                     let named = String::from_utf8_lossy(&health).contains("\"indexersLeavingRowsOut\"");
@@ -1099,8 +1153,8 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         // group named `wrong-creds` (Gazelle's two signs; Prowlarr's from its recorded body).
         let bad_credentials = |answer: &str| answer.contains("\"bad credentials\"") || answer.contains("\"groupName\":\"wrong-creds\"");
         let their_answer = |u: &Value| u["body_file"].as_str().and_then(|f| std::fs::read(golden_dir().join(f)).ok()).is_some_and(|b| bad_credentials(&String::from_utf8_lossy(&b)));
-        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true);
-        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false);
+        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true, t.name == "libble");
+        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false, t.name == "libble");
         if theirs != ours && !declared_add {
             diffs.push(format!("{label}: the site's requests:\n    prowlarr {theirs:?}\n    dredgr   {ours:?}"));
         }
@@ -1131,8 +1185,12 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
             {
                 diffs.push(format!("{label}: the login's form: prowlarr {body:?} | dredgr {:?}", a.body));
             }
-            if a.headers.iter().find(|(k, _)| k == "accept").map(|(_, v)| v.as_str()) != Some("application/json") {
-                diffs.push(format!("{label}: the login does not ask for JSON"));
+            // Its `Accept` as Prowlarr's login sent it (Gazelle's JSON; Libble's none), JSON
+            // where no login of Prowlarr's was recorded.
+            let their_accept = want.as_ref().map_or(Some("application/json".to_string()), |(_, h)| h.as_array().into_iter().flatten().find(|kv| kv[0] == "accept").and_then(|kv| kv[1].as_str()).map(str::to_string));
+            let our_accept = a.headers.iter().find(|(k, _)| k == "accept").map(|(_, v)| v.to_string());
+            if our_accept != their_accept {
+                diffs.push(format!("{label}: the login's Accept: prowlarr {their_accept:?} | dredgr {our_accept:?}"));
             }
         }
         // A download carries the token and asks for JSON where Prowlarr's did (AnimeZ), and
@@ -1197,7 +1255,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         }
         let login_path = match t.name {
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
-            "greatposterwall" | "secretcinema" | "dicmusic" | "brokenstones" => "login.php",
+            "greatposterwall" | "secretcinema" | "dicmusic" | "brokenstones" | "libble" => "login.php",
             // No login: a path no request has.
             "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" | "redacted" | "orpheus" => "-",
             other => panic!("{other}: its login path"),
