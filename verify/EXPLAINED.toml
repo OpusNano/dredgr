@@ -8,6 +8,20 @@
 # else is appended at the end of the file, as before. The two then merge without a conflict.
 
 [[difference]]
+what = "subsplease-no-date: a SubsPlease release whose `release_date` is missing, null or empty (or is .NET's least date)"
+prowlarr = "writes .NET's least date as local time with .NET's rounded local mean time: `Mon, 01 Jan 0001 00:20:00 +0100` (verify/golden/.../native/subsplease.json: `date-null`, `date-missing`, `date-empty`, `date-year-one`)"
+dredgr = "writes the same instant, 0001-01-01 00:00 UTC, at the zone's offset then in the system's tz data (`Mon, 01 Jan 0001 00:53:28 +0053` for Europe/Amsterdam)"
+reason = "Both say year 1, a date no app takes as new; matching .NET's rounding of local mean time would need a zone table of .NET's own for a case the API does not send. D-B3."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `pubDate` of those four cases; the rest compared)"
+
+[[difference]]
+what = "magnet-in-backoff: a grab of a release whose link is a magnet while its indexer is backed off (SubsPlease, D-B3)"
+prowlarr = "refuses it, 429 \"Indexer is disabled till ...\" (verify/golden/.../native/subsplease-clock.json: the `grab` step of `c-403`, `c-429`, `c-429-after`, `c-503`)"
+dredgr = "hands out the magnet (301), as outside a back-off; nothing is asked of the site and the back-off is neither counted nor changed (D-205 (1) assumed this; now recorded)"
+reason = "The back-off spares a failing site; a magnet asks nothing of it, so refusing it only keeps a release the user chose from them, and makes the app count a failure of its own against a site that was not even asked. D-B3."
+compared = "xtask compare_native::replay (MAGNET_GRABS_IN_BACKOFF: Prowlarr 429, dredgr 301; the rest of the clocked group compared)"
+
+[[difference]]
 what = "anidex-magnet-only: an Anidex torrent whose row has a magnet link but no `/dl/` link to its file"
 prowlarr = "links the release to the site's address (`BaseUrl` and no link); a grab fetches the site's home page, fails (500) and backs the indexer off (verify/golden/.../native/anidex.json: `grab-magnet-only`, `dl-none`)"
 dredgr = "links the release to its magnet, which a grab hands out; a row with neither link is linked to the site's address as in Prowlarr"

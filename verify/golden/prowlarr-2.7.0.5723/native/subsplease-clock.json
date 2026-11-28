@@ -1,0 +1,4316 @@
+{
+  "clock_offset_s": 5000,
+  "digest": "e721efd5db9c5382f4d456dcdce6fcf0dd4f78e0",
+  "groups": [
+    {
+      "base": "http://127.12.207.225:18100/",
+      "host": "127.12.207.225",
+      "name": "c-403",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 1,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 531,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5070,
+                      "name": "TV/Anime",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2020,
+                      "name": "Movies/Other",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.207.225:18100/"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "public",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "subsplease-clock/4d91e41c9348a2e650552190bdec410c30b9b9d3",
+              "content_type": "application/json; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/?tz=UTC&f=latest"
+            }
+          ]
+        },
+        {
+          "at": 1795876116,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:coverurl": "http://127.12.207.225:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.207.225:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=367001600 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000A&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%28480p%29+%5B00000001%5D.mkv&xl=367001600&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-403",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "367001600",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (480p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.207.225:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.207.225:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=734003201 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000B&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%28720p%29+%5B00000001%5D.mkv&xl=734003201&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-403",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "734003201",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (720p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.207.225:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.207.225:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000C&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%281080p%29+%5B00000001%5D.mkv&xl=1446036224&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-403",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "1446036224",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.207.225:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.207.225:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=1395864371 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000014&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%281080p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-403",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "1395864371",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.207.225:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.207.225:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=734003200 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000015&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%28720p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-403",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "734003200",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (720p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.207.225:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.207.225:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=367001600 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000016&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%28480p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-403",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "367001600",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (480p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.207.225:18100/wp-content/uploads/2024/01/dungeon-meshi.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.207.225:18100/shows/dungeon-meshi/",
+              "description": "",
+              "enclosure": "length=1400000000 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000001E&dn=%5BSubsPlease%5D+Dungeon+Meshi+-+12v2+%281080p%29+%5B00000003%5D.mkv&xl=1400000000&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-403",
+              "pubDate": "Thu, 21 Mar 2024 16:30:00 +0100",
+              "size": "1400000000",
+              "title": "[SubsPlease] Dungeon Meshi - 12v2 (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.207.225:18100/wp-content/uploads/2024/01/dungeon-meshi.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.207.225:18100/shows/dungeon-meshi/",
+              "description": "",
+              "enclosure": "length=1073741824 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000001F&dn=%5BSubsPlease%5D+Dungeon+Meshi+-+12v2+%282160p%29+%5B00000003%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-403",
+              "pubDate": "Thu, 21 Mar 2024 16:30:00 +0100",
+              "size": "1073741824",
+              "title": "[SubsPlease] Dungeon Meshi - 12v2 (2160p)"
+            }
+          ],
+          "ms": 412,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "subsplease-clock/4d91e41c9348a2e650552190bdec410c30b9b9d3",
+              "content_type": "application/json; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/?tz=UTC&f=search&s=Frieren"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795876118,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 3:29:39 PM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T14:29:39Z",
+            "initialFailure": "2026-11-28T14:28:39Z",
+            "mostRecentFailure": "2026-11-28T14:28:39Z"
+          },
+          "items": null,
+          "ms": 466,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "subsplease-clock/ed3f8ac849db4af7d62282503f29109701b3ecd7",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 403,
+              "uri": "/api/?tz=UTC&f=search&s=Frieren"
+            }
+          ]
+        },
+        {
+          "at": 1795876120,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 3:29:39 PM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T14:29:39Z",
+            "initialFailure": "2026-11-28T14:28:39Z",
+            "mostRecentFailure": "2026-11-28T14:28:39Z"
+          },
+          "items": null,
+          "ms": 304,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 3:29:39 PM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T14:29:39Z",
+            "initialFailure": "2026-11-28T14:28:39Z",
+            "mostRecentFailure": "2026-11-28T14:28:39Z"
+          },
+          "ms": 303,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "subsplease-clock/423dd645bd920b545cb18bd2e6ecb8e3fd24ba90",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T14:29:39Z",
+            "initialFailure": "2026-11-28T14:28:39Z",
+            "mostRecentFailure": "2026-11-28T14:28:39Z"
+          },
+          "item": 0,
+          "ms": 308,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3503,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795876184,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:49 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:coverurl": "http://127.12.207.225:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.207.225:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=367001600 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000A&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%28480p%29+%5B00000001%5D.mkv&xl=367001600&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-403",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "367001600",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (480p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.207.225:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.207.225:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=734003201 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000B&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%28720p%29+%5B00000001%5D.mkv&xl=734003201&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-403",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "734003201",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (720p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.207.225:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.207.225:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000C&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%281080p%29+%5B00000001%5D.mkv&xl=1446036224&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-403",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "1446036224",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.207.225:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.207.225:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=1395864371 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000014&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%281080p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-403",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "1395864371",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.207.225:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.207.225:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=734003200 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000015&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%28720p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-403",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "734003200",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (720p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.207.225:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.207.225:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=367001600 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000016&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%28480p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-403",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "367001600",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (480p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.207.225:18100/wp-content/uploads/2024/01/dungeon-meshi.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.207.225:18100/shows/dungeon-meshi/",
+              "description": "",
+              "enclosure": "length=1400000000 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000001E&dn=%5BSubsPlease%5D+Dungeon+Meshi+-+12v2+%281080p%29+%5B00000003%5D.mkv&xl=1400000000&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-403",
+              "pubDate": "Thu, 21 Mar 2024 16:30:00 +0100",
+              "size": "1400000000",
+              "title": "[SubsPlease] Dungeon Meshi - 12v2 (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.207.225:18100/wp-content/uploads/2024/01/dungeon-meshi.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.207.225:18100/shows/dungeon-meshi/",
+              "description": "",
+              "enclosure": "length=1073741824 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000001F&dn=%5BSubsPlease%5D+Dungeon+Meshi+-+12v2+%282160p%29+%5B00000003%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-403",
+              "pubDate": "Thu, 21 Mar 2024 16:30:00 +0100",
+              "size": "1073741824",
+              "title": "[SubsPlease] Dungeon Meshi - 12v2 (2160p)"
+            }
+          ],
+          "ms": 327,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "subsplease-clock/4d91e41c9348a2e650552190bdec410c30b9b9d3",
+              "content_type": "application/json; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/?tz=UTC&f=search&s=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.146.244:18100/",
+      "host": "127.12.146.244",
+      "name": "c-429",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 2,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 316,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5070,
+                      "name": "TV/Anime",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2020,
+                      "name": "Movies/Other",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.146.244:18100/"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "public",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "subsplease-clock/4d91e41c9348a2e650552190bdec410c30b9b9d3",
+              "content_type": "application/json; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/?tz=UTC&f=latest"
+            }
+          ]
+        },
+        {
+          "at": 1795876187,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:49 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:coverurl": "http://127.12.146.244:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.146.244:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=367001600 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000A&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%28480p%29+%5B00000001%5D.mkv&xl=367001600&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "367001600",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (480p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.146.244:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.146.244:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=734003201 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000B&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%28720p%29+%5B00000001%5D.mkv&xl=734003201&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "734003201",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (720p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.146.244:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.146.244:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000C&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%281080p%29+%5B00000001%5D.mkv&xl=1446036224&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "1446036224",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.146.244:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.146.244:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=1395864371 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000014&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%281080p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "1395864371",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.146.244:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.146.244:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=734003200 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000015&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%28720p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "734003200",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (720p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.146.244:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.146.244:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=367001600 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000016&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%28480p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "367001600",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (480p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.146.244:18100/wp-content/uploads/2024/01/dungeon-meshi.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.146.244:18100/shows/dungeon-meshi/",
+              "description": "",
+              "enclosure": "length=1400000000 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000001E&dn=%5BSubsPlease%5D+Dungeon+Meshi+-+12v2+%281080p%29+%5B00000003%5D.mkv&xl=1400000000&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429",
+              "pubDate": "Thu, 21 Mar 2024 16:30:00 +0100",
+              "size": "1400000000",
+              "title": "[SubsPlease] Dungeon Meshi - 12v2 (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.146.244:18100/wp-content/uploads/2024/01/dungeon-meshi.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.146.244:18100/shows/dungeon-meshi/",
+              "description": "",
+              "enclosure": "length=1073741824 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000001F&dn=%5BSubsPlease%5D+Dungeon+Meshi+-+12v2+%282160p%29+%5B00000003%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429",
+              "pubDate": "Thu, 21 Mar 2024 16:30:00 +0100",
+              "size": "1073741824",
+              "title": "[SubsPlease] Dungeon Meshi - 12v2 (2160p)"
+            }
+          ],
+          "ms": 502,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "subsplease-clock/4d91e41c9348a2e650552190bdec410c30b9b9d3",
+              "content_type": "application/json; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/?tz=UTC&f=search&s=Frieren"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795876189,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 4:29:50 PM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:49 GMT"
+            ],
+            [
+              "retry-after",
+              "3600"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:29:50Z",
+            "initialFailure": "2026-11-28T14:29:50Z",
+            "mostRecentFailure": "2026-11-28T14:29:50Z"
+          },
+          "items": null,
+          "ms": 495,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "subsplease-clock/f63c98f3a84be584bb3b2e4af6fb077f06e08009",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 429,
+              "uri": "/api/?tz=UTC&f=search&s=Frieren"
+            }
+          ]
+        },
+        {
+          "at": 1795876191,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 4:29:50 PM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:49 GMT"
+            ],
+            [
+              "retry-after",
+              "3598"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:29:50Z",
+            "initialFailure": "2026-11-28T14:29:50Z",
+            "mostRecentFailure": "2026-11-28T14:29:50Z"
+          },
+          "items": null,
+          "ms": 302,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 4:29:50 PM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:49 GMT"
+            ],
+            [
+              "retry-after",
+              "3596"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:29:50Z",
+            "initialFailure": "2026-11-28T14:29:50Z",
+            "mostRecentFailure": "2026-11-28T14:29:50Z"
+          },
+          "ms": 302,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "subsplease-clock/58d5f53690dfb6834c5d62baff416fcd82d90812",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:49 GMT"
+            ],
+            [
+              "retry-after",
+              "3595"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:29:50Z",
+            "initialFailure": "2026-11-28T14:29:50Z",
+            "mostRecentFailure": "2026-11-28T14:29:50Z"
+          },
+          "item": 0,
+          "ms": 302,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3508,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795879795,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:23:42 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:coverurl": "http://127.12.146.244:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.146.244:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=367001600 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000A&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%28480p%29+%5B00000001%5D.mkv&xl=367001600&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "367001600",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (480p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.146.244:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.146.244:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=734003201 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000B&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%28720p%29+%5B00000001%5D.mkv&xl=734003201&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "734003201",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (720p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.146.244:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.146.244:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000C&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%281080p%29+%5B00000001%5D.mkv&xl=1446036224&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "1446036224",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.146.244:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.146.244:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=1395864371 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000014&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%281080p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "1395864371",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.146.244:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.146.244:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=734003200 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000015&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%28720p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "734003200",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (720p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.146.244:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.146.244:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=367001600 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000016&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%28480p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "367001600",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (480p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.146.244:18100/wp-content/uploads/2024/01/dungeon-meshi.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.146.244:18100/shows/dungeon-meshi/",
+              "description": "",
+              "enclosure": "length=1400000000 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000001E&dn=%5BSubsPlease%5D+Dungeon+Meshi+-+12v2+%281080p%29+%5B00000003%5D.mkv&xl=1400000000&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429",
+              "pubDate": "Thu, 21 Mar 2024 16:30:00 +0100",
+              "size": "1400000000",
+              "title": "[SubsPlease] Dungeon Meshi - 12v2 (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.146.244:18100/wp-content/uploads/2024/01/dungeon-meshi.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.146.244:18100/shows/dungeon-meshi/",
+              "description": "",
+              "enclosure": "length=1073741824 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000001F&dn=%5BSubsPlease%5D+Dungeon+Meshi+-+12v2+%282160p%29+%5B00000003%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429",
+              "pubDate": "Thu, 21 Mar 2024 16:30:00 +0100",
+              "size": "1073741824",
+              "title": "[SubsPlease] Dungeon Meshi - 12v2 (2160p)"
+            }
+          ],
+          "ms": 327,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "subsplease-clock/4d91e41c9348a2e650552190bdec410c30b9b9d3",
+              "content_type": "application/json; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/?tz=UTC&f=search&s=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.123.148:18100/",
+      "host": "127.12.123.148",
+      "name": "c-429-after",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 3,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 323,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5070,
+                      "name": "TV/Anime",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2020,
+                      "name": "Movies/Other",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.123.148:18100/"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "public",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "subsplease-clock/4d91e41c9348a2e650552190bdec410c30b9b9d3",
+              "content_type": "application/json; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/?tz=UTC&f=latest"
+            }
+          ]
+        },
+        {
+          "at": 1795879799,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:23:42 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:coverurl": "http://127.12.123.148:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.123.148:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=367001600 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000A&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%28480p%29+%5B00000001%5D.mkv&xl=367001600&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429-after",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "367001600",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (480p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.123.148:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.123.148:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=734003201 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000B&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%28720p%29+%5B00000001%5D.mkv&xl=734003201&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429-after",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "734003201",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (720p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.123.148:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.123.148:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000C&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%281080p%29+%5B00000001%5D.mkv&xl=1446036224&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429-after",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "1446036224",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.123.148:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.123.148:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=1395864371 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000014&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%281080p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429-after",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "1395864371",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.123.148:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.123.148:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=734003200 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000015&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%28720p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429-after",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "734003200",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (720p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.123.148:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.123.148:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=367001600 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000016&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%28480p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429-after",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "367001600",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (480p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.123.148:18100/wp-content/uploads/2024/01/dungeon-meshi.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.123.148:18100/shows/dungeon-meshi/",
+              "description": "",
+              "enclosure": "length=1400000000 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000001E&dn=%5BSubsPlease%5D+Dungeon+Meshi+-+12v2+%281080p%29+%5B00000003%5D.mkv&xl=1400000000&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429-after",
+              "pubDate": "Thu, 21 Mar 2024 16:30:00 +0100",
+              "size": "1400000000",
+              "title": "[SubsPlease] Dungeon Meshi - 12v2 (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.123.148:18100/wp-content/uploads/2024/01/dungeon-meshi.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.123.148:18100/shows/dungeon-meshi/",
+              "description": "",
+              "enclosure": "length=1073741824 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000001F&dn=%5BSubsPlease%5D+Dungeon+Meshi+-+12v2+%282160p%29+%5B00000003%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429-after",
+              "pubDate": "Thu, 21 Mar 2024 16:30:00 +0100",
+              "size": "1073741824",
+              "title": "[SubsPlease] Dungeon Meshi - 12v2 (2160p)"
+            }
+          ],
+          "ms": 504,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "subsplease-clock/4d91e41c9348a2e650552190bdec410c30b9b9d3",
+              "content_type": "application/json; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/?tz=UTC&f=search&s=Frieren"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795879801,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 4:35:01 PM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:23:42 GMT"
+            ],
+            [
+              "retry-after",
+              "300"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:35:01Z",
+            "initialFailure": "2026-11-28T15:30:01Z",
+            "mostRecentFailure": "2026-11-28T15:30:01Z"
+          },
+          "items": null,
+          "ms": 487,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "subsplease-clock/f63c98f3a84be584bb3b2e4af6fb077f06e08009",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "120"
+                ]
+              ],
+              "status": 429,
+              "uri": "/api/?tz=UTC&f=search&s=Frieren"
+            }
+          ]
+        },
+        {
+          "at": 1795879803,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 4:35:01 PM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:23:42 GMT"
+            ],
+            [
+              "retry-after",
+              "298"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:35:01Z",
+            "initialFailure": "2026-11-28T15:30:01Z",
+            "mostRecentFailure": "2026-11-28T15:30:01Z"
+          },
+          "items": null,
+          "ms": 305,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 4:35:01 PM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:23:42 GMT"
+            ],
+            [
+              "retry-after",
+              "296"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:35:01Z",
+            "initialFailure": "2026-11-28T15:30:01Z",
+            "mostRecentFailure": "2026-11-28T15:30:01Z"
+          },
+          "ms": 302,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "subsplease-clock/ee04133f85cce24c4615e7aecc45da47c27a7222",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:23:42 GMT"
+            ],
+            [
+              "retry-after",
+              "295"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:35:01Z",
+            "initialFailure": "2026-11-28T15:30:01Z",
+            "mostRecentFailure": "2026-11-28T15:30:01Z"
+          },
+          "item": 0,
+          "ms": 302,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795880106,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:35 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:coverurl": "http://127.12.123.148:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.123.148:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=367001600 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000A&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%28480p%29+%5B00000001%5D.mkv&xl=367001600&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429-after",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "367001600",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (480p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.123.148:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.123.148:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=734003201 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000B&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%28720p%29+%5B00000001%5D.mkv&xl=734003201&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429-after",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "734003201",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (720p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.123.148:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.123.148:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000C&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%281080p%29+%5B00000001%5D.mkv&xl=1446036224&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429-after",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "1446036224",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.123.148:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.123.148:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=1395864371 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000014&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%281080p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429-after",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "1395864371",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.123.148:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.123.148:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=734003200 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000015&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%28720p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429-after",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "734003200",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (720p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.123.148:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.123.148:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=367001600 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000016&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%28480p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429-after",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "367001600",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (480p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.123.148:18100/wp-content/uploads/2024/01/dungeon-meshi.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.123.148:18100/shows/dungeon-meshi/",
+              "description": "",
+              "enclosure": "length=1400000000 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000001E&dn=%5BSubsPlease%5D+Dungeon+Meshi+-+12v2+%281080p%29+%5B00000003%5D.mkv&xl=1400000000&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429-after",
+              "pubDate": "Thu, 21 Mar 2024 16:30:00 +0100",
+              "size": "1400000000",
+              "title": "[SubsPlease] Dungeon Meshi - 12v2 (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.123.148:18100/wp-content/uploads/2024/01/dungeon-meshi.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.123.148:18100/shows/dungeon-meshi/",
+              "description": "",
+              "enclosure": "length=1073741824 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000001F&dn=%5BSubsPlease%5D+Dungeon+Meshi+-+12v2+%282160p%29+%5B00000003%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-429-after",
+              "pubDate": "Thu, 21 Mar 2024 16:30:00 +0100",
+              "size": "1073741824",
+              "title": "[SubsPlease] Dungeon Meshi - 12v2 (2160p)"
+            }
+          ],
+          "ms": 326,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "subsplease-clock/4d91e41c9348a2e650552190bdec410c30b9b9d3",
+              "content_type": "application/json; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/?tz=UTC&f=search&s=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.179.42:18100/",
+      "host": "127.12.179.42",
+      "name": "c-503",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 4,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 318,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5070,
+                      "name": "TV/Anime",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2020,
+                      "name": "Movies/Other",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.179.42:18100/"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "public",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "subsplease-clock/4d91e41c9348a2e650552190bdec410c30b9b9d3",
+              "content_type": "application/json; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/?tz=UTC&f=latest"
+            }
+          ]
+        },
+        {
+          "at": 1795880110,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:35 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:coverurl": "http://127.12.179.42:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.179.42:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=367001600 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000A&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%28480p%29+%5B00000001%5D.mkv&xl=367001600&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-503",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "367001600",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (480p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.179.42:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.179.42:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=734003201 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000B&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%28720p%29+%5B00000001%5D.mkv&xl=734003201&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-503",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "734003201",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (720p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.179.42:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.179.42:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000C&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%281080p%29+%5B00000001%5D.mkv&xl=1446036224&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-503",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "1446036224",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.179.42:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.179.42:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=1395864371 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000014&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%281080p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-503",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "1395864371",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.179.42:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.179.42:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=734003200 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000015&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%28720p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-503",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "734003200",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (720p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.179.42:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.179.42:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=367001600 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000016&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%28480p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-503",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "367001600",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (480p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.179.42:18100/wp-content/uploads/2024/01/dungeon-meshi.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.179.42:18100/shows/dungeon-meshi/",
+              "description": "",
+              "enclosure": "length=1400000000 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000001E&dn=%5BSubsPlease%5D+Dungeon+Meshi+-+12v2+%281080p%29+%5B00000003%5D.mkv&xl=1400000000&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-503",
+              "pubDate": "Thu, 21 Mar 2024 16:30:00 +0100",
+              "size": "1400000000",
+              "title": "[SubsPlease] Dungeon Meshi - 12v2 (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.179.42:18100/wp-content/uploads/2024/01/dungeon-meshi.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.179.42:18100/shows/dungeon-meshi/",
+              "description": "",
+              "enclosure": "length=1073741824 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000001F&dn=%5BSubsPlease%5D+Dungeon+Meshi+-+12v2+%282160p%29+%5B00000003%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-503",
+              "pubDate": "Thu, 21 Mar 2024 16:30:00 +0100",
+              "size": "1073741824",
+              "title": "[SubsPlease] Dungeon Meshi - 12v2 (2160p)"
+            }
+          ],
+          "ms": 500,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "subsplease-clock/4d91e41c9348a2e650552190bdec410c30b9b9d3",
+              "content_type": "application/json; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/?tz=UTC&f=search&s=Frieren"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795880112,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 4:36:16 PM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:35 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:36:16Z",
+            "initialFailure": "2026-11-28T15:35:16Z",
+            "mostRecentFailure": "2026-11-28T15:35:16Z"
+          },
+          "items": null,
+          "ms": 5005,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "subsplease-clock/4a69bd437db9cd0f5d39e14ece486253175ecf5f",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/api/?tz=UTC&f=search&s=Frieren"
+            },
+            {
+              "body": null,
+              "body_file": "subsplease-clock/4a69bd437db9cd0f5d39e14ece486253175ecf5f",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/api/?tz=UTC&f=search&s=Frieren"
+            },
+            {
+              "body": null,
+              "body_file": "subsplease-clock/4a69bd437db9cd0f5d39e14ece486253175ecf5f",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/api/?tz=UTC&f=search&s=Frieren"
+            }
+          ]
+        },
+        {
+          "at": 1795880118,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 4:36:16 PM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:35 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:36:16Z",
+            "initialFailure": "2026-11-28T15:35:16Z",
+            "mostRecentFailure": "2026-11-28T15:35:16Z"
+          },
+          "items": null,
+          "ms": 303,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 4:36:16 PM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:35 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:36:16Z",
+            "initialFailure": "2026-11-28T15:35:16Z",
+            "mostRecentFailure": "2026-11-28T15:35:16Z"
+          },
+          "ms": 304,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "subsplease-clock/1ddc8ac3408db0ead5201fa330fa40f4e366489a",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:35 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:36:16Z",
+            "initialFailure": "2026-11-28T15:35:16Z",
+            "mostRecentFailure": "2026-11-28T15:35:16Z"
+          },
+          "item": 0,
+          "ms": 302,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3505,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795880181,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:27 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:coverurl": "http://127.12.179.42:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.179.42:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=367001600 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000A&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%28480p%29+%5B00000001%5D.mkv&xl=367001600&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-503",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "367001600",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (480p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.179.42:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.179.42:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=734003201 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000B&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%28720p%29+%5B00000001%5D.mkv&xl=734003201&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-503",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "734003201",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (720p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.179.42:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.179.42:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000C&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%281080p%29+%5B00000001%5D.mkv&xl=1446036224&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-503",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "1446036224",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.179.42:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.179.42:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=1395864371 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000014&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%281080p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-503",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "1395864371",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.179.42:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.179.42:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=734003200 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000015&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%28720p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-503",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "734003200",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (720p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.179.42:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.179.42:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=367001600 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000016&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%28480p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-503",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "367001600",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (480p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.179.42:18100/wp-content/uploads/2024/01/dungeon-meshi.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.179.42:18100/shows/dungeon-meshi/",
+              "description": "",
+              "enclosure": "length=1400000000 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000001E&dn=%5BSubsPlease%5D+Dungeon+Meshi+-+12v2+%281080p%29+%5B00000003%5D.mkv&xl=1400000000&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-503",
+              "pubDate": "Thu, 21 Mar 2024 16:30:00 +0100",
+              "size": "1400000000",
+              "title": "[SubsPlease] Dungeon Meshi - 12v2 (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.179.42:18100/wp-content/uploads/2024/01/dungeon-meshi.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.179.42:18100/shows/dungeon-meshi/",
+              "description": "",
+              "enclosure": "length=1073741824 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000001F&dn=%5BSubsPlease%5D+Dungeon+Meshi+-+12v2+%282160p%29+%5B00000003%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-503",
+              "pubDate": "Thu, 21 Mar 2024 16:30:00 +0100",
+              "size": "1073741824",
+              "title": "[SubsPlease] Dungeon Meshi - 12v2 (2160p)"
+            }
+          ],
+          "ms": 326,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "subsplease-clock/4d91e41c9348a2e650552190bdec410c30b9b9d3",
+              "content_type": "application/json; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/?tz=UTC&f=search&s=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.98.230:18100/",
+      "host": "127.12.98.230",
+      "name": "c-bad-row",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 5,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 325,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5070,
+                      "name": "TV/Anime",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2020,
+                      "name": "Movies/Other",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.98.230:18100/"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "public",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "subsplease-clock/4d91e41c9348a2e650552190bdec410c30b9b9d3",
+              "content_type": "application/json; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/?tz=UTC&f=latest"
+            }
+          ]
+        },
+        {
+          "at": 1795880184,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:27 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:coverurl": "http://127.12.98.230:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.98.230:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=367001600 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000A&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%28480p%29+%5B00000001%5D.mkv&xl=367001600&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-bad-row",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "367001600",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (480p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.98.230:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.98.230:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=734003201 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000B&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%28720p%29+%5B00000001%5D.mkv&xl=734003201&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-bad-row",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "734003201",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (720p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.98.230:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.98.230:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000C&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%281080p%29+%5B00000001%5D.mkv&xl=1446036224&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-bad-row",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "1446036224",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.98.230:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.98.230:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=1395864371 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000014&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%281080p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-bad-row",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "1395864371",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.98.230:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.98.230:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=734003200 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000015&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%28720p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-bad-row",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "734003200",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (720p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.98.230:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.98.230:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=367001600 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000016&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%28480p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-bad-row",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "367001600",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (480p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.98.230:18100/wp-content/uploads/2024/01/dungeon-meshi.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.98.230:18100/shows/dungeon-meshi/",
+              "description": "",
+              "enclosure": "length=1400000000 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000001E&dn=%5BSubsPlease%5D+Dungeon+Meshi+-+12v2+%281080p%29+%5B00000003%5D.mkv&xl=1400000000&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-bad-row",
+              "pubDate": "Thu, 21 Mar 2024 16:30:00 +0100",
+              "size": "1400000000",
+              "title": "[SubsPlease] Dungeon Meshi - 12v2 (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.98.230:18100/wp-content/uploads/2024/01/dungeon-meshi.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.98.230:18100/shows/dungeon-meshi/",
+              "description": "",
+              "enclosure": "length=1073741824 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000001F&dn=%5BSubsPlease%5D+Dungeon+Meshi+-+12v2+%282160p%29+%5B00000003%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-bad-row",
+              "pubDate": "Thu, 21 Mar 2024 16:30:00 +0100",
+              "size": "1073741824",
+              "title": "[SubsPlease] Dungeon Meshi - 12v2 (2160p)"
+            }
+          ],
+          "ms": 501,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "subsplease-clock/4d91e41c9348a2e650552190bdec410c30b9b9d3",
+              "content_type": "application/json; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/?tz=UTC&f=search&s=Frieren"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795880186,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 4:37:26 PM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:27 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:37:26Z",
+            "initialFailure": "2026-11-28T15:36:26Z",
+            "mostRecentFailure": "2026-11-28T15:36:26Z"
+          },
+          "items": null,
+          "ms": 505,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "subsplease-clock/e9a352434418802fc5ee12b14599cb92025782b3",
+              "content_type": "application/json; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/?tz=UTC&f=search&s=Frieren"
+            }
+          ]
+        },
+        {
+          "at": 1795880188,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 4:37:26 PM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:27 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:37:26Z",
+            "initialFailure": "2026-11-28T15:36:26Z",
+            "mostRecentFailure": "2026-11-28T15:36:26Z"
+          },
+          "items": null,
+          "ms": 303,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 4:37:26 PM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:27 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:37:26Z",
+            "initialFailure": "2026-11-28T15:36:26Z",
+            "mostRecentFailure": "2026-11-28T15:36:26Z"
+          },
+          "ms": 302,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "subsplease-clock/c0d9aca8f032fa0907a6ddc0325d446d4fa60dbb",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:27 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:37:26Z",
+            "initialFailure": "2026-11-28T15:36:26Z",
+            "mostRecentFailure": "2026-11-28T15:36:26Z"
+          },
+          "item": 0,
+          "ms": 302,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795880251,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:30:19 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:coverurl": "http://127.12.98.230:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.98.230:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=367001600 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000A&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%28480p%29+%5B00000001%5D.mkv&xl=367001600&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-bad-row",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "367001600",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (480p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.98.230:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.98.230:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=734003201 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000B&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%28720p%29+%5B00000001%5D.mkv&xl=734003201&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-bad-row",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "734003201",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (720p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.98.230:18100/wp-content/uploads/2024/01/sousou-no-frieren.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.98.230:18100/shows/sousou-no-frieren/",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000000C&dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+28+%281080p%29+%5B00000001%5D.mkv&xl=1446036224&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-bad-row",
+              "pubDate": "Fri, 22 Mar 2024 18:01:23 +0100",
+              "size": "1446036224",
+              "title": "[SubsPlease] Sousou no Frieren - 28 (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.98.230:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.98.230:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=1395864371 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000014&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%281080p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-bad-row",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "1395864371",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.98.230:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.98.230:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=734003200 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000015&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%28720p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-bad-row",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "734003200",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (720p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.98.230:18100/wp-content/uploads/2024/01/kimi-no-na-wa.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,2020",
+              "comments": "http://127.12.98.230:18100/shows/kimi-no-na-wa/",
+              "description": "",
+              "enclosure": "length=367001600 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:0000000000000000000000000000000000000016&dn=%5BSubsPlease%5D+Kimi+no+Na+wa+-+Movie+%28480p%29+%5B00000002%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-bad-row",
+              "pubDate": "Sat, 02 Mar 2024 10:30:00 +0100",
+              "size": "367001600",
+              "title": "[SubsPlease] Kimi no Na wa - Movie (480p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.98.230:18100/wp-content/uploads/2024/01/dungeon-meshi.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.98.230:18100/shows/dungeon-meshi/",
+              "description": "",
+              "enclosure": "length=1400000000 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000001E&dn=%5BSubsPlease%5D+Dungeon+Meshi+-+12v2+%281080p%29+%5B00000003%5D.mkv&xl=1400000000&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-bad-row",
+              "pubDate": "Thu, 21 Mar 2024 16:30:00 +0100",
+              "size": "1400000000",
+              "title": "[SubsPlease] Dungeon Meshi - 12v2 (1080p)"
+            },
+            {
+              "attr:coverurl": "http://127.12.98.230:18100/wp-content/uploads/2024/01/dungeon-meshi.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "1",
+              "attr:genre": "",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070",
+              "comments": "http://127.12.98.230:18100/shows/dungeon-meshi/",
+              "description": "",
+              "enclosure": "length=1073741824 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000000000001F&dn=%5BSubsPlease%5D+Dungeon+Meshi+-+12v2+%282160p%29+%5B00000003%5D.mkv&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:files attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=public subsplease-c-bad-row",
+              "pubDate": "Thu, 21 Mar 2024 16:30:00 +0100",
+              "size": "1073741824",
+              "title": "[SubsPlease] Dungeon Meshi - 12v2 (2160p)"
+            }
+          ],
+          "ms": 330,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "subsplease-clock/4d91e41c9348a2e650552190bdec410c30b9b9d3",
+              "content_type": "application/json; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/?tz=UTC&f=search&s=Frieren"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "implementation": "SubsPlease",
+  "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2020,
+              "name": "Movies/Other",
+              "subCategories": []
+            }
+          ]
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "NoAuthTorrentBaseSettings",
+    "definitionName": "SubsPlease",
+    "description": "SubsPlease - A better HorribleSubs/Erai replacement",
+    "downloadClientId": 0,
+    "enable": true,
+    "encoding": "Unicode (UTF-8)",
+    "fields": [
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 0,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 1,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 4,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 8,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      }
+    ],
+    "implementation": "SubsPlease",
+    "implementationName": "SubsPlease",
+    "indexerUrls": [
+      "https://subsplease.org/",
+      "https://subsplease.mrunblock.bond/",
+      "https://subsplease.nocensor.click/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#subsplease",
+    "language": "en-US",
+    "legacyUrls": [
+      "https://subsplease.nocensor.space/"
+    ],
+    "name": "SubsPlease",
+    "presets": [],
+    "priority": 25,
+    "privacy": "public",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "subsplease",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "stored_settings": [
+    "baseSettings",
+    "baseUrl",
+    "torrentBaseSettings"
+  ],
+  "tracker": "subsplease"
+}

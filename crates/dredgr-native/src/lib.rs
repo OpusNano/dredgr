@@ -28,6 +28,7 @@ use dredgr_engine::release::Releases;
 use dredgr_engine::search::{Outcome, Query, Response, Run, SearchError, Step, Unread};
 
 // Half B (ship-b, D-344) adds its trackers' modules here, at the start.
+pub mod subsplease;
 pub mod anidex;
 pub mod bakabt;
 pub mod animebytes;
@@ -132,6 +133,7 @@ pub struct Spec {
 /// Every native tracker, in the v1 batch's order (D-158 (4)), then the second batch's (D-331).
 pub const TRACKERS: &[&Spec] = &[
     // Half B (ship-b, D-344) adds its trackers here, at the start; half A at the end.
+    &subsplease::SPEC,
     &anidex::SPEC,
     &bakabt::SPEC,
     &avistaz::AVISTAZ.spec,
@@ -187,6 +189,8 @@ pub fn session_is_cookies(id: &str) -> bool {
 /// A configured native tracker: its settings read and checked, its caps built.
 #[derive(Debug)]
 pub enum Native {
+    /// SubsPlease.
+    SubsPlease(subsplease::SubsPlease),
     /// Anidex.
     Anidex(anidex::Anidex),
     /// BakaBT.
@@ -283,6 +287,9 @@ impl Native {
         if !scheme_ok {
             return Err(format!("base URL {base} is not an absolute http or https URL"));
         }
+        if spec.id == subsplease::SPEC.id {
+            return Ok(Native::SubsPlease(subsplease::SubsPlease::new(base, get)));
+        }
         if spec.id == anidex::SPEC.id {
             return Ok(Native::Anidex(anidex::Anidex::new(base, get)));
         }
@@ -339,6 +346,7 @@ impl Native {
 
     pub fn spec(&self) -> &'static Spec {
         match self {
+            Native::SubsPlease(_) => &subsplease::SPEC,
             Native::Anidex(_) => &anidex::SPEC,
             Native::BakaBt(_) => &bakabt::SPEC,
             Native::AvistaZ(t) => &t.member.spec,
@@ -361,6 +369,7 @@ impl Native {
     /// The caps the tracker answers with (Prowlarr's for it).
     pub fn caps(&self) -> &Caps {
         match self {
+            Native::SubsPlease(t) => &t.caps,
             Native::Anidex(t) => &t.caps,
             Native::BakaBt(t) => &t.caps,
             Native::AvistaZ(t) => &t.caps,
@@ -384,6 +393,7 @@ impl Native {
     /// implementation keeps it.
     pub fn spacing(&self) -> Duration {
         match self {
+            Native::SubsPlease(_) => subsplease::SPACING,
             Native::Anidex(_) => anidex::SPACING,
             Native::BakaBt(_) => bakabt::SPACING,
             Native::AvistaZ(_) => avistaz::SPACING,
@@ -406,6 +416,7 @@ impl Native {
     /// The base URL, with a trailing slash.
     pub fn base_url(&self) -> &str {
         match self {
+            Native::SubsPlease(t) => &t.base,
             Native::Anidex(t) => &t.base,
             Native::BakaBt(t) => &t.base,
             Native::AvistaZ(t) => &t.base,
@@ -428,6 +439,7 @@ impl Native {
     /// The setting values never written to a log or an error answer (credentials, keys).
     pub fn secrets(&self) -> Vec<&str> {
         match self {
+            Native::SubsPlease(t) => t.secrets(),
             Native::Anidex(t) => t.secrets(),
             Native::BakaBt(t) => t.secrets(),
             Native::AvistaZ(t) => t.secrets(),
@@ -450,6 +462,7 @@ impl Native {
     /// Start a search on `session` (the indexer's, which a login changes).
     pub fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> NativeRun<'a> {
         match self {
+            Native::SubsPlease(t) => NativeRun(Inner::SubsPlease(t.search(query, clock), session)),
             Native::Anidex(t) => NativeRun(Inner::Anidex(t.search(query, clock), session)),
             Native::BakaBt(t) => NativeRun(Inner::BakaBt(t.search(session, query, clock))),
             Native::AvistaZ(t) => NativeRun(Inner::AvistaZ(t.search(session, query, clock))),
@@ -474,6 +487,8 @@ impl Native {
     /// token); none for one whose files are fetched as linked (the caller does that).
     pub fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<NativeRun<'a>> {
         match self {
+            // Magnets only.
+            Native::SubsPlease(_) => None,
             // Files at the `/dl/` link, no session (observed `rows`); a magnet as it is.
             Native::Anidex(_) => None,
             // The release's page with the session, then its file (observed `rows`).
@@ -516,6 +531,8 @@ impl Native {
 pub struct NativeRun<'a>(pub(crate) Inner<'a>);
 
 pub(crate) enum Inner<'a> {
+    /// A SubsPlease search (a public site: no login).
+    SubsPlease(subsplease::SearchRun<'a>, &'a mut Session),
     /// An Anidex search (a public site: no login).
     Anidex(anidex::SearchRun<'a>, &'a mut Session),
     /// A BakaBT search (logs in with a form) or grab.
@@ -573,6 +590,7 @@ impl NativeRun<'_> {
     /// The tracker's name, for messages.
     fn name(&self) -> &'static str {
         match self.0 {
+            Inner::SubsPlease(..) => "SubsPlease",
             Inner::Anidex(..) => "Anidex",
             Inner::BakaBt(_) | Inner::BakaBtGrab(_) => "BakaBT",
             Inner::AvistaZ(_) | Inner::AvistaZGrab(_) => "AvistaZ",
@@ -613,6 +631,7 @@ pub fn multi_values(text: &str) -> impl Iterator<Item = &str> {
 macro_rules! each {
     ($inner:expr, $r:ident => $call:expr) => {
         match $inner {
+            Inner::SubsPlease($r, _) => $call,
             Inner::Anidex($r, _) => $call,
             Inner::BakaBt($r) => $call,
             Inner::BakaBtGrab($r) => $call,
@@ -651,6 +670,7 @@ impl Run for NativeRun<'_> {
     }
     fn login_due(&self) -> bool {
         match &self.0 {
+            Inner::SubsPlease(..) => false,
             Inner::Anidex(..) => false,
             Inner::BakaBt(r) => r.login_due(),
             Inner::BakaBtGrab(..) => false,
@@ -662,6 +682,7 @@ impl Run for NativeRun<'_> {
     }
     fn logging_in(&self) -> bool {
         match &self.0 {
+            Inner::SubsPlease(..) => false,
             Inner::Anidex(..) => false,
             Inner::BakaBt(r) => r.logging_in(),
             Inner::BakaBtGrab(..) => false,
@@ -673,6 +694,7 @@ impl Run for NativeRun<'_> {
     }
     fn adopt_session(&mut self, session: Session) {
         match &mut self.0 {
+            Inner::SubsPlease(..) => panic!("{}: no login to adopt", self.name()),
             Inner::Anidex(..) => panic!("{}: no login to adopt", self.name()),
             Inner::BakaBt(r) => r.adopt_session(session),
             Inner::BakaBtGrab(..) => panic!("{}: no login to adopt", self.name()),
@@ -684,6 +706,7 @@ impl Run for NativeRun<'_> {
     }
     fn session(&self) -> &Session {
         match &self.0 {
+            Inner::SubsPlease(_, s) => s,
             Inner::Anidex(_, s) => s,
             Inner::BakaBt(r) => r.session(),
             Inner::BakaBtGrab(r) => r.session(),

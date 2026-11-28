@@ -59,6 +59,10 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
 /// group, case, attributes, why). The attributes must differ; the rest is compared.
 const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("subsplease", "date-null", "date-null", &["pubDate"], "EXPLAINED subsplease-no-date: .NET's least date, written at the zone's offset then (+0053) by dredgr, at +0100 and 00:20 by Prowlarr"),
+    ("subsplease", "date-missing", "date-missing", &["pubDate"], "EXPLAINED subsplease-no-date: .NET's least date, written at the zone's offset then (+0053) by dredgr, at +0100 and 00:20 by Prowlarr"),
+    ("subsplease", "date-empty", "date-empty", &["pubDate"], "EXPLAINED subsplease-no-date: .NET's least date, written at the zone's offset then (+0053) by dredgr, at +0100 and 00:20 by Prowlarr"),
+    ("subsplease", "date-year-one", "date-year-one", &["pubDate"], "EXPLAINED subsplease-no-date: .NET's least date, written at the zone's offset then (+0053) by dredgr, at +0100 and 00:20 by Prowlarr"),
     ("bakabt", "grabs-neg", "grabs-neg", &["attr:grabs"], "EXPLAINED bakabt-out-of-range: dredgr writes a negative count as 0"),
     ("bakabt", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED bakabt-out-of-range: dredgr writes a negative count as 0"),
     ("btn", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED btn-negative-count: dredgr writes a negative count as 0"),
@@ -155,6 +159,24 @@ const DIFFERENT_GROUPS: &[(&str, &str, &str)] = &[("ptp", "charset", "EXPLAINED 
 /// other clocked groups).
 const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     // ship-b (D-344): half B's trackers.
+    ("subsplease", "c-bad-row", "limited", 5, true),
+    ("subsplease", "value-null", "keyword", 3, true),
+    ("subsplease", "value-array", "keyword", 3, true),
+    ("subsplease", "value-text", "keyword", 3, true),
+    ("subsplease", "show-object", "show-object", 5, false),
+    ("subsplease", "episode-null", "episode-null", 5, false),
+    ("subsplease", "episode-missing", "episode-missing", 5, false),
+    ("subsplease", "downloads-null", "downloads-null", 5, false),
+    ("subsplease", "downloads-missing", "downloads-missing", 5, false),
+    ("subsplease", "downloads-object", "downloads-object", 5, false),
+    ("subsplease", "download-null", "download-null", 5, false),
+    ("subsplease", "date-text", "date-text", 5, false),
+    ("subsplease", "date-number", "date-number", 5, false),
+    ("subsplease", "date-rfc-wrong-day", "date-rfc-wrong-day", 5, false),
+    ("subsplease", "date-bad-day", "date-bad-day", 5, false),
+    ("subsplease", "time-object", "time-object", 5, false),
+    ("subsplease", "xdcc-object", "xdcc-object", 5, false),
+    ("subsplease", "xdcc-array", "xdcc-array", 5, false),
     ("anidex", "cat-none", "cat-none", 2, false),
     ("anidex", "cat-no-query", "cat-no-query", 2, false),
     ("anidex", "added-none", "added-none", 2, false),
@@ -390,6 +412,14 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("torrentday", "size-text", "size-text", 2, false),
     ("torrentday", "t-missing", "t-missing", 2, false),
     ("torrentday", "t-text", "t-text", 2, false),
+];
+
+/// Trackers whose grabs of a magnet during a back-off dredgr answers with the magnet (301) where
+/// Prowlarr refuses them (429, the indexer disabled): (tracker, why). Nothing is asked of the
+/// site and the back-off is not touched, so the rest of the group is compared.
+const MAGNET_GRABS_IN_BACKOFF: &[(&str, &str)] = &[
+    // ship-b (D-344): half B's trackers.
+    ("subsplease", "EXPLAINED magnet-in-backoff: a magnet grabbed while the indexer is backed off is handed out; Prowlarr answers 429"),
 ];
 
 /// Grabs answered with another status than Prowlarr's on purpose: (tracker, group, Prowlarr's
@@ -1112,7 +1142,10 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                 let theirs_retry = their_retry_after(s);
                 // A file gone at the site: Prowlarr's 410, dredgr's 404 (EXPLAINED `grab-gone-404`).
                 let gone_declared = s["status"] == 410 && status == 404;
-                if u64::from(status) != s["status"].as_u64().expect("status") && !gone_declared {
+                // A magnet handed out in a back-off: nothing asked, nothing more to compare.
+                let magnet_in_backoff = s["status"] == 429 && status == 301 && MAGNET_GRABS_IN_BACKOFF.iter().any(|(tr, _)| *tr == t.name);
+                if magnet_in_backoff {
+                } else if u64::from(status) != s["status"].as_u64().expect("status") && !gone_declared {
                     diffs.push(format!("{label}: status: prowlarr {} | dredgr {status}: {}", s["status"], String::from_utf8_lossy(&body).chars().take(200).collect::<String>()));
                 } else if retry_after.is_some() != theirs_retry.is_some() || theirs_retry.zip(retry_after).is_some_and(|(p, d)| (p - d).abs() > CLOCK_SLACK) {
                     diffs.push(format!("{label}: Retry-After: prowlarr {theirs_retry:?} | dredgr {retry_after:?}"));
@@ -1271,6 +1304,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         }
         let login_path = match t.name {
             // ship-b (D-344): half B's trackers.
+            "subsplease" => "-",
             "anidex" => "-",
             "bakabt" => "login.php",
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
