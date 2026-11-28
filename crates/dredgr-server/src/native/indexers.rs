@@ -670,14 +670,14 @@ fn indexer_of(ix: &crate::indexer::Indexer, summary: Option<&Summary>) -> Indexe
         sync_profile_id: c.sync_profile,
         enable: c.options.enable,
         priority: c.options.priority,
-        torrent: c.newznab.is_none().then(|| {
+        torrent: (!c.usenet()).then(|| {
             let o = &c.options;
             TorrentOptions { minimum_seeders: o.minimum_seeders, seed_ratio: o.seed_ratio, seed_time_minutes: o.seed_time_minutes, pack_seed_time_minutes: o.pack_seed_time_minutes, prefer_magnet_url: o.prefer_magnet_url }
         }),
         query_limit: c.options.query_limit,
         grab_limit: c.options.grab_limit,
         limits_unit: c.options.limits_unit.into(),
-        redirect: c.options.redirect_on(ix.is_usenet()),
+        redirect: c.options.redirect_on(c.newznab.is_some()),
         supports_redirect: ix.supports_redirect(),
         vip_expiration: c.options.vip_expiration.clone(),
         source: match c.source {
@@ -953,6 +953,10 @@ pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, s
             base_url(first.as_ref())?
         };
         cfg.native = Some(spec.id.to_string());
+        // A native Usenet tracker's releases are nzb files (D-B11).
+        if cfg.usenet() && cfg.options.has_torrent_options() {
+            return Err(bad("torrent: a Usenet indexer's releases are nzb files: these are for torrent indexers only; leave them out."));
+        }
         cfg.settings = native_settings(input.settings.as_deref().unwrap_or_default(), current.map_or(&[][..], |c| &c.settings), spec)?;
         // The tracker's own check: its required settings (all named at once).
         dredgr_native::Native::new(spec.id, &cfg.base_url, &cfg.settings).map_err(|e| bad(format!("settings: {e}.")))?;

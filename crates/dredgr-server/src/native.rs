@@ -2639,6 +2639,17 @@ mod tests {
         let got = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", seeded).await;
         assert_problem(&doc, &got, StatusCode::BAD_REQUEST, "torrent options on newznab");
         assert!(got.body["detail"].as_str().expect("detail").starts_with("torrent:"), "{}", got.body);
+        // A native Usenet tracker (NZBIndex, D-B11): no torrent options, its redirect Prowlarr's
+        // schema's (off; its grabs are sent to the site whatever it says).
+        let nzbindex = json!({ "name": "nzbindex opts", "kind": "native", "definition": "nzbindex", "baseUrl": "http://127.0.0.1:9/", "torrent": { "seedRatio": 1 } });
+        let got = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", nzbindex.clone()).await;
+        assert_problem(&doc, &got, StatusCode::BAD_REQUEST, "torrent options on nzbindex");
+        assert!(got.body["detail"].as_str().expect("detail").starts_with("torrent:"), "{}", got.body);
+        let mut plain = nzbindex;
+        plain.as_object_mut().expect("object").remove("torrent");
+        let got = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", plain).await;
+        assert_eq!(got.status, StatusCode::CREATED, "{}", got.body);
+        assert_eq!((&got.body["torrent"], &got.body["redirect"], &got.body["supportsRedirect"]), (&Value::Null, &json!(false), &json!(false)), "a Usenet tracker has no torrent options");
         let after = fx.stored().await;
         assert_eq!(after[..before.len()], before[..], "nothing refused was written");
         fx.done().await;

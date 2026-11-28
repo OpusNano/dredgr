@@ -8,6 +8,34 @@
 # else is appended at the end of the file, as before. The two then merge without a conflict.
 
 [[difference]]
+what = "nzbindex-limit-zero: an NZBIndex search whose limit is 0 (`limit=0`)"
+prowlarr = "asks nothing and fails the search (the page is the offset divided by the limit: a division by zero), backing the indexer off: the search and the next one answered 429 (verify/golden/.../native/nzbindex.json: `paging-zero`)"
+dredgr = "takes a limit of 0 as none: asks the site for its 100 (`max=100`), answers what it finds, no back-off"
+reason = "A limit of 0 is an app's request, not the site's failure: backing the indexer off for it would cost the user every search for minutes (AGENTS.md: failures reported honestly, the indexer's own). D-B11."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `paging-zero`); dredgr-native nzbindex::tests"
+
+[[difference]]
+what = "nzbindex-401-once: an NZBIndex search the site answers 401 (a key it refuses)"
+prowlarr = "asks the same address twice, then fails the search (verify/golden/.../native/nzbindex.json: `e401`)"
+dredgr = "asks once and fails the search, backing off as Prowlarr's"
+reason = "The same request without a login in between is refused the same way; asking again only spends the user's rate limit at the site. D-B11."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `e401`)"
+
+[[difference]]
+what = "nzbindex-negative-files: an NZBIndex collection whose `fileCount` is below 0"
+prowlarr = "writes it as it is (`files` -3; verify/golden/.../native/nzbindex.json: `files-neg`)"
+dredgr = "writes no `files` attribute"
+reason = "A count of files below zero is no count; an app reading it as a number of files would be misled (AGENTS.md: every field read right). D-B11."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `files-neg`); dredgr-native nzbindex::tests"
+
+[[difference]]
+what = "nzbindex-combining-term: an NZBIndex search whose term holds a combining mark (`e\\u0301a`, an accented letter written as two code points)"
+prowlarr = "drops the mark: asks for `ea` (verify/golden/.../native/nzbindex.json: `modes-a` `q-accent`), which also explains TorrentsCSV's `q-accent` (torrentscsv-combining-term)"
+dredgr = "sends the term with its mark (`e%CC%81a`), the letter the user typed"
+reason = "Dropping the mark searches another word than the user's; dredgr carries no Unicode normalisation tables to compose it (lean). D-B11."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `modes-a` `q-accent`)"
+
+[[difference]]
 what = "shazbat-row-links: a Shazbat row whose fifth cell lacks the file's link (`load_torrent?`) or the info link (`torrent_info?`), or that has no fifth cell"
 prowlarr = "writes the site's base address in place of the missing link: a release linked to the front page, a GUID and details page shared by every such row; a row of four cells read shifted, its info cell the title (verify/golden/.../native/shazbat.json: `no-download`, `no-info`, `tds-four`)"
 dredgr = "leaves out a row without the file's link (`rows-left-out` counts it); keys a row without the info link by the file's link, with no details page; reads both links wherever they point (relative to the base or absolute)"
@@ -44,7 +72,7 @@ compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `shapes` `attr:peers
 
 [[difference]]
 what = "torrentscsv-combining-term: a TorrentsCSV search whose term is three code points of which one is a combining mark (`e\u0301a`, two letters once composed)"
-prowlarr = "asks nothing, the term being shorter than its 3 characters (verify/golden/.../native/torrentscsv.json: `modes-a` `q-accent`; assumed: it composes the term, NFC, before counting)"
+prowlarr = "asks nothing, the term being shorter than its 3 characters (verify/golden/.../native/torrentscsv.json: `modes-a` `q-accent`): it drops the combining mark before counting (observed in NZBIndex's `q-accent`, `ea` sent; D-B11), where D-B9 assumed it composed the term (NFC)"
 dredgr = "counts the code points as sent and asks the site for the term"
 reason = "dredgr carries no Unicode normalisation tables (lean); the site is asked a 2-letter term instead of nothing, an answer the user can only gain from. D-B9."
 compared = "xtask compare_native::replay (DIFFERENT_STATUS: `modes-a` `q-accent`, dredgr 3 items, Prowlarr none); dredgr-native torrentscsv::tests"

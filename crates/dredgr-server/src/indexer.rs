@@ -597,9 +597,9 @@ impl Indexer {
         self.cfg.generic().is_some()
     }
 
-    /// Whether the indexer's releases are nzb files (Generic Newznab).
+    /// Whether the indexer's releases are nzb files (Generic Newznab, a native Usenet tracker).
     pub fn is_usenet(&self) -> bool {
-        self.cfg.newznab.is_some()
+        self.cfg.usenet()
     }
 
     /// Whether the indexer's kind honours the redirect option: Generic Torznab and Newznab, as

@@ -48,6 +48,10 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
 /// [`LEFT_OUT_WHERE_PROWLARR_FAILS`].)
 const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("nzbindex", "modes-a", "q-accent", 200, 200, 3, "EXPLAINED nzbindex-combining-term: the term sent with its combining mark; Prowlarr drops it"),
+    ("nzbindex", "e401", "keyword", 429, 429, 0, "EXPLAINED nzbindex-401-once: a 401 asked once; Prowlarr asks twice"),
+    ("nzbindex", "paging-zero", "limit-zero", 429, 200, 6, "EXPLAINED nzbindex-limit-zero: a limit of 0 asked as none; Prowlarr divides by it and fails the search"),
+    ("nzbindex", "paging-zero", "after", 429, 200, 6, "EXPLAINED nzbindex-limit-zero: no back-off after a limit of 0; Prowlarr's search after it is refused (429)"),
     ("shazbat", "timestamp-millis", "timestamp-millis", 429, 200, 2, "EXPLAINED shazbat-timestamp: a timestamp past .NET's dates is no date, the row a minute before the one above; Prowlarr fails the search"),
     ("torrentscsv", "modes-a", "q-accent", 200, 200, 3, "EXPLAINED torrentscsv-combining-term: three code points, two letters once composed; dredgr asks the site, Prowlarr nothing"),
     ("knaben", "date-z", "date-z", 429, 200, 3, "EXPLAINED knaben-dates: a date in a zone of its own (`Z`, `+0200`) read in it; Prowlarr adds `+01:00` after it and fails the search"),
@@ -72,6 +76,7 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
 /// group, case, attributes, why). The attributes must differ; the rest is compared.
 const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("nzbindex", "files-neg", "files-neg", &["newznab:attr:files", "order"], "EXPLAINED nzbindex-negative-files: a count of files below 0 not written; Prowlarr writes -3"),
     ("shazbat", "no-info", "no-info", &["guid", "comments", "order"], "EXPLAINED shazbat-row-links: a torrent without its info link keyed by its file's link, no details; Prowlarr writes the base for both"),
     ("shazbat", "timestamp-text", "timestamp-text", &["pubDate"], "EXPLAINED shazbat-timestamp: a timestamp that is no number is no date (a minute before now); Prowlarr reads 1970"),
     ("shazbat", "timestamp-float", "timestamp-float", &["pubDate"], "EXPLAINED shazbat-timestamp: a fraction dropped; Prowlarr drops the dot (the year 2513)"),
@@ -187,6 +192,25 @@ const DIFFERENT_GROUPS: &[(&str, &str, &str)] = &[("ptp", "charset", "EXPLAINED 
 /// other clocked groups).
 const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     // ship-b (D-344): half B's trackers.
+    ("nzbindex", "row-null", "keyword", 1, true),
+    ("nzbindex", "row-number", "keyword", 1, true),
+    ("nzbindex", "id-number-big", "id-number-big", 2, false),
+    ("nzbindex", "id-object", "id-object", 2, false),
+    ("nzbindex", "name-null", "name-null", 2, false),
+    ("nzbindex", "name-missing", "name-missing", 2, false),
+    ("nzbindex", "name-array", "name-array", 2, false),
+    ("nzbindex", "posted-null", "posted-null", 2, false),
+    ("nzbindex", "posted-ms", "posted-ms", 2, false),
+    ("nzbindex", "posted-far", "posted-far", 2, false),
+    ("nzbindex", "posted-before-one", "posted-before-one", 2, false),
+    ("nzbindex", "posted-iso", "posted-iso", 2, false),
+    ("nzbindex", "size-null", "size-null", 2, false),
+    ("nzbindex", "size-huge", "size-huge", 2, false),
+    ("nzbindex", "files-null", "files-null", 2, false),
+    ("nzbindex", "files-big", "files-big", 2, false),
+    ("nzbindex", "key-case", "key-case", 2, false),
+    ("nzbindex", "not-object", "not-object", 2, false),
+    ("nzbindex", "c-bad-row", "limited", 2, true),
     ("shazbat", "title-in-element", "title-in-element", 1, false),
     ("shazbat", "title-blank", "title-blank", 1, false),
     ("shazbat", "td-extra", "td-extra", 1, false),
@@ -560,6 +584,7 @@ const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
 /// was given.
 const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("nzbindex", "add-unquoted", 400, 201, "EXPLAINED native-add-empty: the site's only collection has no quoted name, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("shazbat", "login-no-cookie", 400, 201, "EXPLAINED native-add-empty: a login that sets no cookie, the latest releases after it the login page without releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("knaben", "add-dead", 400, 201, "EXPLAINED native-add-empty: the site's only hit has no seeders, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("toloka", "login-marker-elsewhere", 400, 201, "EXPLAINED native-add-empty: a login answered with `logout=true` only in a comment and no cookie, the search after it the guest page without releases; Prowlarr refuses the add, dredgr saves it (P9)"),
@@ -1601,6 +1626,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         }
         let login_path = match t.name {
             // ship-b (D-344): half B's trackers.
+            "nzbindex" => "-",
             "shazbat" => "login",
             "torrentscsv" => "-",
             "knaben" => "-",

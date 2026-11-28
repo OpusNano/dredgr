@@ -647,6 +647,12 @@ impl IndexerConfig {
         use dredgr_engine::newznab::Protocol;
         self.torznab.as_ref().map(|t| (t, Protocol::Torrent)).or_else(|| self.newznab.as_ref().map(|n| (n, Protocol::Usenet)))
     }
+
+    /// Whether the indexer's releases are nzb files: a Generic Newznab indexer, or a native
+    /// tracker of Usenet's (NZBIndex, D-B11).
+    pub fn usenet(&self) -> bool {
+        self.newznab.is_some() || self.native.as_deref().is_some_and(dredgr_native::usenet)
+    }
 }
 
 impl ServiceConfig {
@@ -672,6 +678,11 @@ impl ServiceConfig {
             }
             if let Some(p) = i.options.problem(i.newznab.is_some()) {
                 return Err(format!("{}: indexer {} options ({}): {}", path.display(), i.id, p.file, p.why));
+            }
+            // A native Usenet tracker's releases are nzb files (D-B11); its redirect is not
+            // asked (its grabs go through dredgr).
+            if i.native.is_some() && i.usenet() && i.options.has_torrent_options() {
+                return Err(format!("{}: indexer {} options (minimum_seeders, seed_ratio, seed_time_minutes, pack_seed_time_minutes, prefer_magnet_url): a Usenet indexer's releases are nzb files: these are for torrent indexers only; leave them out", path.display(), i.id));
             }
         }
         let mut ids: Vec<u32> = c.proxies.iter().map(|p| p.id).collect();
