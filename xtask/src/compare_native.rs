@@ -37,6 +37,7 @@ use crate::http;
 use crate::rig;
 
 // Half B (ship-b, D-344) adds its trackers' modules here, at the start.
+mod shazbat;
 mod torrentscsv;
 mod knaben;
 mod toloka;
@@ -132,6 +133,7 @@ impl Phase {
 /// batch's (D-331).
 pub const TRACKERS: &[Tracker] = &[
     // Half B (ship-b, D-344) adds its trackers here, at the start; half A at the end.
+    shazbat::TRACKER,
     torrentscsv::TRACKER,
     knaben::TRACKER,
     toloka::TRACKER,
@@ -573,14 +575,25 @@ pub fn run() -> bool {
     true
 }
 
-/// The names Prowlarr stores a tracker's settings under (the `Settings` of its first indexer in
+/// The names Prowlarr stores a tracker's settings under (the `Settings` of its indexers in
 /// `prowlarr.db`, as a backup holds them; FORMAT 2): what the importer reads, which is not always
-/// the schema's field name (PassThePopcorn's `apiUser` is `aPIUser` in the schema).
+/// the schema's field name (PassThePopcorn's `apiUser` is `aPIUser` in the schema). Every
+/// indexer's names, the first's order first: an unset optional setting is not stored (Shazbat's
+/// `showPagesFetchLimit`, D-B10), and which group's indexer is first is a race.
 fn stored_settings(data: &Path, implementation: &str) -> Value {
     let db = dredgr_server::store::rusqlite::Connection::open_with_flags(data.join("prowlarr.db"), dredgr_server::store::rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).expect("Prowlarr's database");
-    let settings: Option<String> = db.query_row("SELECT Settings FROM Indexers WHERE Implementation = ?1 ORDER BY Id LIMIT 1", [implementation], |r| r.get(0)).ok();
-    let v: Value = settings.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(Value::Null);
-    json!(v.as_object().map(|o| o.keys().cloned().collect::<Vec<_>>()).unwrap_or_default())
+    let mut rows = db.prepare("SELECT Settings FROM Indexers WHERE Implementation = ?1 ORDER BY Id").expect("the query");
+    let all: Vec<String> = rows.query_map([implementation], |r| r.get(0)).map(|it| it.filter_map(Result::ok).collect()).unwrap_or_default();
+    let mut names: Vec<String> = Vec::new();
+    for settings in all {
+        let v: Value = serde_json::from_str(&settings).unwrap_or(Value::Null);
+        for k in v.as_object().into_iter().flat_map(|o| o.keys()) {
+            if !names.contains(k) {
+                names.push(k.clone());
+            }
+        }
+    }
+    json!(names)
 }
 
 /// What Prowlarr's database `db` keeps of indexer `id`'s session (D-303, [`Step::Stored`]): its

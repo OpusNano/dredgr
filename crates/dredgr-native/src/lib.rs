@@ -28,6 +28,7 @@ use dredgr_engine::release::Releases;
 use dredgr_engine::search::{Outcome, Query, Response, Run, SearchError, Step, Unread};
 
 // Half B (ship-b, D-344) adds its trackers' modules here, at the start.
+pub mod shazbat;
 pub mod torrentscsv;
 pub mod knaben;
 pub mod toloka;
@@ -138,6 +139,7 @@ pub struct Spec {
 /// Every native tracker, in the v1 batch's order (D-158 (4)), then the second batch's (D-331).
 pub const TRACKERS: &[&Spec] = &[
     // Half B (ship-b, D-344) adds its trackers here, at the start; half A at the end.
+    &shazbat::SPEC,
     &torrentscsv::SPEC,
     &knaben::SPEC,
     &toloka::SPEC,
@@ -192,6 +194,7 @@ pub fn stored_session(implementation: &str, stored: &serde_json::Value) -> Optio
 /// `status_cookies`; Secret Cinema's and DICMusic's the same, D-341, D-343): an import takes
 /// them as it takes a definition's (D-270).
 pub fn session_is_cookies(id: &str) -> bool {
+    id == shazbat::SPEC.id ||
     id == toloka::SPEC.id ||
     id == rutracker::SPEC.id ||
     id == anidub::SPEC.id ||
@@ -202,6 +205,8 @@ pub fn session_is_cookies(id: &str) -> bool {
 /// A configured native tracker: its settings read and checked, its caps built.
 #[derive(Debug)]
 pub enum Native {
+    /// Shazbat.
+    Shazbat(shazbat::Shazbat),
     /// TorrentsCSV.
     TorrentsCsv(torrentscsv::TorrentsCsv),
     /// Knaben.
@@ -310,6 +315,10 @@ impl Native {
         if !scheme_ok {
             return Err(format!("base URL {base} is not an absolute http or https URL"));
         }
+        if spec.id == shazbat::SPEC.id {
+            shazbat::fetch_limit(get(shazbat::FETCH_LIMIT))?;
+            return Ok(Native::Shazbat(shazbat::Shazbat::new(base, get)));
+        }
         if spec.id == torrentscsv::SPEC.id {
             return Ok(Native::TorrentsCsv(torrentscsv::TorrentsCsv::new(base, get)));
         }
@@ -384,6 +393,7 @@ impl Native {
 
     pub fn spec(&self) -> &'static Spec {
         match self {
+            Native::Shazbat(_) => &shazbat::SPEC,
             Native::TorrentsCsv(_) => &torrentscsv::SPEC,
             Native::Knaben(_) => &knaben::SPEC,
             Native::Toloka(_) => &toloka::SPEC,
@@ -412,6 +422,7 @@ impl Native {
     /// The caps the tracker answers with (Prowlarr's for it).
     pub fn caps(&self) -> &Caps {
         match self {
+            Native::Shazbat(t) => &t.caps,
             Native::TorrentsCsv(t) => &t.caps,
             Native::Knaben(t) => &t.caps,
             Native::Toloka(t) => &t.caps,
@@ -451,6 +462,7 @@ impl Native {
     /// implementation keeps it.
     pub fn spacing(&self) -> Duration {
         match self {
+            Native::Shazbat(_) => shazbat::SPACING,
             Native::TorrentsCsv(_) => torrentscsv::SPACING,
             Native::Knaben(_) => knaben::SPACING,
             Native::Toloka(_) => toloka::SPACING,
@@ -479,6 +491,7 @@ impl Native {
     /// The base URL, with a trailing slash.
     pub fn base_url(&self) -> &str {
         match self {
+            Native::Shazbat(t) => &t.base,
             Native::TorrentsCsv(t) => &t.base,
             Native::Knaben(t) => &t.base,
             Native::Toloka(t) => &t.base,
@@ -507,6 +520,7 @@ impl Native {
     /// The setting values never written to a log or an error answer (credentials, keys).
     pub fn secrets(&self) -> Vec<&str> {
         match self {
+            Native::Shazbat(t) => t.secrets(),
             Native::TorrentsCsv(t) => t.secrets(),
             Native::Knaben(t) => t.secrets(),
             Native::Toloka(t) => t.secrets(),
@@ -535,6 +549,7 @@ impl Native {
     /// Start a search on `session` (the indexer's, which a login changes).
     pub fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> NativeRun<'a> {
         match self {
+            Native::Shazbat(t) => NativeRun(Inner::Shazbat(t.search(session, query, clock))),
             Native::TorrentsCsv(t) => NativeRun(Inner::TorrentsCsv(t.search(query, clock), session)),
             Native::Knaben(t) => NativeRun(Inner::Knaben(t.search(query, clock), session)),
             Native::Toloka(t) => NativeRun(Inner::Toloka(t.search(session, query, clock))),
@@ -565,6 +580,8 @@ impl Native {
     /// token); none for one whose files are fetched as linked (the caller does that).
     pub fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<NativeRun<'a>> {
         match self {
+            // Files at `load_torrent?` with the session's cookies (observed `rows`).
+            Native::Shazbat(t) => Some(NativeRun(Inner::ShazbatGrab(t.grab(session, link)))),
             // Magnets only.
             Native::TorrentsCsv(_) => None,
             // Files and magnets as linked, no session (observed `rows`).
@@ -617,6 +634,9 @@ impl Native {
 pub struct NativeRun<'a>(pub(crate) Inner<'a>);
 
 pub(crate) enum Inner<'a> {
+    /// A Shazbat search (logs in with a form) or grab.
+    Shazbat(shazbat::SearchRun<'a>),
+    ShazbatGrab(shazbat::GrabRun<'a>),
     /// A TorrentsCSV search (a public API: no login).
     TorrentsCsv(torrentscsv::SearchRun<'a>, &'a mut Session),
     /// A Knaben search (a public API: no login).
@@ -689,6 +709,7 @@ impl NativeRun<'_> {
     /// The tracker's name, for messages.
     fn name(&self) -> &'static str {
         match self.0 {
+            Inner::Shazbat(_) | Inner::ShazbatGrab(_) => "Shazbat",
             Inner::TorrentsCsv(..) => "TorrentsCSV",
             Inner::Knaben(..) => "Knaben",
             Inner::Toloka(_) | Inner::TolokaGrab(_) => "Toloka.to",
@@ -735,6 +756,8 @@ pub fn multi_values(text: &str) -> impl Iterator<Item = &str> {
 macro_rules! each {
     ($inner:expr, $r:ident => $call:expr) => {
         match $inner {
+            Inner::Shazbat($r) => $call,
+            Inner::ShazbatGrab($r) => $call,
             Inner::TorrentsCsv($r, _) => $call,
             Inner::Knaben($r, _) => $call,
             Inner::Toloka($r) => $call,
@@ -782,6 +805,8 @@ impl Run for NativeRun<'_> {
     }
     fn login_due(&self) -> bool {
         match &self.0 {
+            Inner::Shazbat(r) => r.login_due(),
+            Inner::ShazbatGrab(..) => false,
             Inner::TorrentsCsv(..) => false,
             Inner::Knaben(..) => false,
             Inner::Toloka(r) => r.login_due(),
@@ -802,6 +827,8 @@ impl Run for NativeRun<'_> {
     }
     fn logging_in(&self) -> bool {
         match &self.0 {
+            Inner::Shazbat(r) => r.logging_in(),
+            Inner::ShazbatGrab(..) => false,
             Inner::TorrentsCsv(..) => false,
             Inner::Knaben(..) => false,
             Inner::Toloka(r) => r.logging_in(),
@@ -822,6 +849,8 @@ impl Run for NativeRun<'_> {
     }
     fn adopt_session(&mut self, session: Session) {
         match &mut self.0 {
+            Inner::Shazbat(r) => r.adopt_session(session),
+            Inner::ShazbatGrab(..) => panic!("{}: no login to adopt", self.name()),
             Inner::TorrentsCsv(..) => panic!("{}: no login to adopt", self.name()),
             Inner::Knaben(..) => panic!("{}: no login to adopt", self.name()),
             Inner::Toloka(r) => r.adopt_session(session),
@@ -842,6 +871,8 @@ impl Run for NativeRun<'_> {
     }
     fn session(&self) -> &Session {
         match &self.0 {
+            Inner::Shazbat(r) => r.session(),
+            Inner::ShazbatGrab(r) => r.session(),
             Inner::TorrentsCsv(_, s) => s,
             Inner::Knaben(_, s) => s,
             Inner::Toloka(r) => r.session(),

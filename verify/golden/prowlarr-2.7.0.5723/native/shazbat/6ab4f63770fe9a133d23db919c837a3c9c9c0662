@@ -1,0 +1,7 @@
+<div class="alert"><span class="fl">Freeleech until: <span class="datetime" data-timestamp="1893456000">2030-01-01</span></span></div>
+<div class="portlet">
+<table class="table"><thead><tr><th></th><th>Added</th><th>Name</th><th>Info</th><th></th></tr></thead><tbody>
+<tr class="eprow" id="ep1201"><td><img src="/img/tv.png"></td><td><span class="datetime" data-timestamp="1715100000">3 hours ago</span></td><td>Some Other Show S05E01 720p HDTV <label class="label label-tag">Comedy</label></td><td>600.00 MB (629145600) :5 / :0</td><td><a href="load_torrent?id=1201" title="Download"><i class="icon-download"></i></a> <a href="torrent_info?id=1201" title="Info"><i class="icon-info"></i></a></td></tr>
+<tr class="eprow" id="ep1202"><td><img src="/img/tv.png"></td><td><span class="datetime" data-timestamp="1715200000">3 hours ago</span></td><td>Some Other Show S05E02 2160p WEB</td><td>5.00 GB (5368709120) :6 / :1</td><td><a href="load_torrent?id=1202" title="Download"><i class="icon-download"></i></a> <a href="torrent_info?id=1202" title="Info"><i class="icon-info"></i></a></td></tr>
+</tbody></table>
+</div>

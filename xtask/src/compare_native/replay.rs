@@ -48,6 +48,7 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
 /// [`LEFT_OUT_WHERE_PROWLARR_FAILS`].)
 const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("shazbat", "timestamp-millis", "timestamp-millis", 429, 200, 2, "EXPLAINED shazbat-timestamp: a timestamp past .NET's dates is no date, the row a minute before the one above; Prowlarr fails the search"),
     ("torrentscsv", "modes-a", "q-accent", 200, 200, 3, "EXPLAINED torrentscsv-combining-term: three code points, two letters once composed; dredgr asks the site, Prowlarr nothing"),
     ("knaben", "date-z", "date-z", 429, 200, 3, "EXPLAINED knaben-dates: a date in a zone of its own (`Z`, `+0200`) read in it; Prowlarr adds `+01:00` after it and fails the search"),
     ("knaben", "date-short-offset", "date-short-offset", 429, 200, 3, "EXPLAINED knaben-dates: a date in a zone of its own (`Z`, `+0200`) read in it; Prowlarr adds `+01:00` after it and fails the search"),
@@ -71,6 +72,10 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
 /// group, case, attributes, why). The attributes must differ; the rest is compared.
 const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("shazbat", "no-info", "no-info", &["guid", "comments", "order"], "EXPLAINED shazbat-row-links: a torrent without its info link keyed by its file's link, no details; Prowlarr writes the base for both"),
+    ("shazbat", "timestamp-text", "timestamp-text", &["pubDate"], "EXPLAINED shazbat-timestamp: a timestamp that is no number is no date (a minute before now); Prowlarr reads 1970"),
+    ("shazbat", "timestamp-float", "timestamp-float", &["pubDate"], "EXPLAINED shazbat-timestamp: a fraction dropped; Prowlarr drops the dot (the year 2513)"),
+    ("shazbat", "timestamp-negative", "timestamp-negative", &["pubDate"], "EXPLAINED shazbat-timestamp: a negative timestamp before 1970; Prowlarr drops the sign"),
     ("torrentscsv", "shapes", "shapes", &["attr:grabs", "attr:seeders", "attr:peers"], "EXPLAINED torrentscsv-negative-count, torrentscsv-peers: negative counts written as 0, a sum past 32 bits as it is; Prowlarr's are negative"),
     ("knaben", "shapes", "shapes", &["attr:peers"], "EXPLAINED knaben-peers: seeders and leechers that sum past 32 bits written as their sum; Prowlarr's wraps around (negative)"),
     ("rutracker", "utf8-page", "keyword", &["title", "description"], "EXPLAINED rutracker-utf8-page: a page that says it is UTF-8 and is read as UTF-8; Prowlarr reads it as windows-1251"),
@@ -158,6 +163,14 @@ const REORDERED: &[(&str, &str, &str, &str)] = &[
 /// group, case, dredgr's count, why). Prowlarr's items are compared with dredgr's first ones.
 const MORE_ITEMS: &[(&str, &str, &str, usize, &str)] = &[("torrentrss", "dates", "rss", 9, "EXPLAINED torrentrss-dates: dredgr reads a date whose weekday is wrong (`Sun, 10 Nov 2025`), Prowlarr leaves the item out")];
 
+/// Searches where dredgr leaves out some of Prowlarr's items on purpose (ship-b, D-B10):
+/// (tracker, group, case, Prowlarr's items left out by place, why). The others are compared
+/// with dredgr's in order.
+const FEWER_ITEMS: &[(&str, &str, &str, &[usize], &str)] = &[
+    ("shazbat", "no-download", "no-download", &[0], "EXPLAINED shazbat-row-links: a torrent without its file's link left out; Prowlarr links it to the site's base"),
+    ("shazbat", "tds-four", "tds-four", &[0], "EXPLAINED shazbat-row-links: a row of four cells (no fifth, no links) left out; Prowlarr links it to the site's base, its fourth cell the title"),
+];
+
 /// Adds both refuse, in other words on purpose: (tracker, group, why).
 const DIFFERENT_REFUSALS: &[(&str, &str, &str)] = &[("torrentrss", "html", "EXPLAINED torrentrss-html-first: an HTML page is refused as HTML (Prowlarr: \"Empty feed\" when the page is well-formed XML)")];
 
@@ -174,6 +187,9 @@ const DIFFERENT_GROUPS: &[(&str, &str, &str)] = &[("ptp", "charset", "EXPLAINED 
 /// other clocked groups).
 const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     // ship-b (D-344): half B's trackers.
+    ("shazbat", "title-in-element", "title-in-element", 1, false),
+    ("shazbat", "title-blank", "title-blank", 1, false),
+    ("shazbat", "td-extra", "td-extra", 1, false),
     ("torrentscsv", "torrent-number", "keyword", 1, true),
     ("torrentscsv", "seeders-text", "seeders-text", 2, false),
     ("torrentscsv", "seeders-float", "seeders-float", 2, false),
@@ -544,6 +560,7 @@ const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
 /// was given.
 const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("shazbat", "login-no-cookie", 400, 201, "EXPLAINED native-add-empty: a login that sets no cookie, the latest releases after it the login page without releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("knaben", "add-dead", 400, 201, "EXPLAINED native-add-empty: the site's only hit has no seeders, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("toloka", "login-marker-elsewhere", 400, 201, "EXPLAINED native-add-empty: a login answered with `logout=true` only in a comment and no cookie, the search after it the guest page without releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("rutracker", "login-marker-elsewhere", 400, 201, "EXPLAINED native-add-empty: a login answered with the user's name only in a comment and no cookie, the search after it the guest page without releases; Prowlarr refuses the add, dredgr saves it (P9)"),
@@ -841,6 +858,18 @@ fn login_dance<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, u16)>, logi
 /// counts as many times as dredgr asks it (EXPLAINED `native-5xx-asked-again`).
 fn rutracker_dance<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, u16)>, prowlarr: bool) -> Vec<String> {
     form_dance("/forum/login.php", upstream, prowlarr)
+}
+
+/// Prowlarr's requests of a Shazbat search with each show tab answered 5xx counted three times:
+/// Prowlarr asks a tab once, dredgr's transport three times as any GET (EXPLAINED
+/// `native-5xx-asked-again`; ship-b, D-B10).
+fn shazbat_tabs<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, u16)>) -> Vec<(&'a str, &'a str, u16)> {
+    let mut out = Vec::new();
+    for r in upstream {
+        let times = if r.0 == "GET" && r.1.starts_with("/show?") && r.2 >= 500 { 3 } else { 1 };
+        out.extend(std::iter::repeat_n(r, times));
+    }
+    out
 }
 
 /// [`rutracker_dance`] for a tracker whose login form is `POST <form>` (Toloka's
@@ -1289,6 +1318,16 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                         theirs.sort_by(by_guid);
                         ours.sort_by(by_guid);
                     }
+                    // ship-b: Prowlarr's items dredgr leaves out on purpose (D-B10).
+                    if let Some((.., gone, why)) = FEWER_ITEMS.iter().find(|(tr, g, c, ..)| *tr == t.name && *g == table.name && c == case) {
+                        if gone.iter().any(|&n| n >= theirs.len()) || ours.len() + gone.len() != theirs.len() {
+                            diffs.push(format!("{label}: declared ({why}) but prowlarr {} | dredgr {} items", theirs.len(), ours.len()));
+                        }
+                        let len = theirs.len();
+                        for &n in gone.iter().rev().filter(|&&n| n < len) {
+                            theirs.remove(n);
+                        }
+                    }
                     let more = MORE_ITEMS.iter().find(|(tr, g, c, ..)| *tr == t.name && *g == table.name && c == case);
                     if let Some((.., n, why)) = more {
                         if ours.len() != *n || theirs.len() >= *n {
@@ -1425,6 +1464,15 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         } else {
             (theirs, ours)
         };
+        // ship-b: Shazbat's login is a form whose redirects are followed (D-B10).
+        let (theirs, ours) = if t.name == "shazbat" {
+            (
+                form_dance("/login", shazbat_tabs(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"].as_u64().unwrap_or(0) as u16))).into_iter(), true),
+                form_dance("/login", asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.status)), false),
+            )
+        } else {
+            (theirs, ours)
+        };
         // ship-b: Toloka's login is a form whose redirects are followed (D-B7).
         let (theirs, ours) = if t.name == "toloka" {
             (
@@ -1553,6 +1601,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         }
         let login_path = match t.name {
             // ship-b (D-344): half B's trackers.
+            "shazbat" => "login",
             "torrentscsv" => "-",
             "knaben" => "-",
             "toloka" => "login.php",

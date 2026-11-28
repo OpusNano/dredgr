@@ -8,6 +8,20 @@
 # else is appended at the end of the file, as before. The two then merge without a conflict.
 
 [[difference]]
+what = "shazbat-row-links: a Shazbat row whose fifth cell lacks the file's link (`load_torrent?`) or the info link (`torrent_info?`), or that has no fifth cell"
+prowlarr = "writes the site's base address in place of the missing link: a release linked to the front page, a GUID and details page shared by every such row; a row of four cells read shifted, its info cell the title (verify/golden/.../native/shazbat.json: `no-download`, `no-info`, `tds-four`)"
+dredgr = "leaves out a row without the file's link (`rows-left-out` counts it); keys a row without the info link by the file's link, with no details page; reads both links wherever they point (relative to the base or absolute)"
+reason = "A release linked to the front page can never be grabbed (the app gets an HTML page and backs the indexer off), and one GUID for several releases makes the apps drop all but one (AGENTS.md: every release the tracker shows, every field read right). D-B10."
+compared = "xtask compare_native::replay (FEWER_ITEMS: `no-download`, `tds-four`; DIFFERENT_FIELDS: `no-info`); dredgr-native shazbat::tests"
+
+[[difference]]
+what = "shazbat-timestamp: a Shazbat row whose `data-timestamp` is not a whole number of Unix seconds (`soon`, `1715536200.5`, `-86400`, milliseconds)"
+prowlarr = "keeps only its digits (`ParseUtil.TryCoerceLong`): `soon` is 1970, `1715536200.5` the year 2513, `-86400` a day after 1970; one past .NET's last date fails the whole search (verify/golden/.../native/shazbat.json: `timestamp-text`, `timestamp-float`, `timestamp-negative`, `timestamp-millis`)"
+dredgr = "reads a whole or decimal number of seconds (the fraction dropped, a sign kept); anything else, or a date past .NET's range, is no date: the row is a minute before the one above it, as Prowlarr does for a row without a timestamp"
+reason = "A release dated 1970 or 2513 sorts and ages wrongly in the apps (RSS sync and the retention checks read the date), and one odd timestamp must not fail every release of the search (AGENTS.md: every field read right). D-B10."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `timestamp-text`, `timestamp-float`, `timestamp-negative`; DIFFERENT_STATUS: `timestamp-millis`, 200 with both rows); dredgr-native shazbat::tests"
+
+[[difference]]
 what = "torrentscsv-magnet: every TorrentsCSV torrent (the API gives an info hash, no link)"
 prowlarr = "writes the release with no link at all: no `link`, no enclosure address, no `magneturl` (verify/golden/.../native/torrentscsv.json: every search; its code's comment says the magnet is made from the hash, but nothing makes it)"
 dredgr = "links the release to the magnet Prowlarr makes of an info hash for a definition's public site (D-106: its trackers, the name as `dn`); a torrent without a hash has no link, as in Prowlarr"

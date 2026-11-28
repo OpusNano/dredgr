@@ -1,0 +1,10 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Shazbat</title></head><body>
+<div class="navbar">dredgr-user <a href="logout">Log out</a></div>
+<div id="content">
+<div class="portlet"><div class="shows">
+<div class="show" data-id="11"><a href="show?id=11"><img src="/img/show.png"> Some Show</a></div>
+<div class="show" data-id="12"><a href="show?id=12"><img src="/img/show.png"> Some Other Show</a></div>
+<div class="show" data-id="13"><a href="show?id=13"><img src="/img/show.png"> Some Third Show</a></div>
+</div></div>
+</div>
+</body></html>
