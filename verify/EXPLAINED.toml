@@ -8,6 +8,27 @@
 # else is appended at the end of the file, as before. The two then merge without a conflict.
 
 [[difference]]
+what = "anidub-failing-list-no-login: an Anidub list answered 429 or 5xx, a page without the logout link the site's pages have"
+prowlarr = "logs in again (the front page, the form) and asks the list once more, then fails (verify/golden/.../native/anidub-clock.json: `c-503` `limited`: the form asked three times, the login, a fourth; `c-429`)"
+dredgr = "fails the search on that answer without a login (the search form asked three times on a 5xx, as Prowlarr's retries ask it)"
+reason = "A failing or limiting site has not lost the session; a login then adds two requests to a site already failing, and after a 429 exactly what the limit asks not to get. D-B5."
+compared = "xtask compare_native::replay (`anidub_dance`: Prowlarr's login after a list answered 429 or 5xx, and the list it asked after it, not counted; statuses and back-offs compared)"
+
+[[difference]]
+what = "anidub-relative-link: an Anidub list whose release link is not absolute (`anime_tv/x.html`, `/anime_tv/x.html`)"
+prowlarr = "fails the whole search and backs the indexer off: the link is asked as it is written (verify/golden/.../native/anidub.json: `href-relative`, `href-rooted`, 429 and no request for the page)"
+dredgr = "reads the link against the list's address, as a browser does, and asks that page; its releases are given"
+reason = "A relative link is a valid link to the site's own page; failing every search over how the site writes its links gives the user nothing and backs off a working site. D-B5."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: Prowlarr 429, dredgr 200 with the 3 releases)"
+
+[[difference]]
+what = "anidub-page-redirect: an Anidub release page answered with a redirect (`301` to its new address)"
+prowlarr = "does not follow it and reads the redirect's empty answer: the page's releases are missing, silently (verify/golden/.../native/anidub.json: `page-redirect`, 1 release of 3)"
+dredgr = "follows it (at most 5 hops, as the list's), reads the page there, its address and category the new one's"
+reason = "A moved page still holds the release; a site that moves its pages (to https, to another category) would otherwise lose every release without a word. D-B5."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: both 200, dredgr with the 3 releases)"
+
+[[difference]]
 what = "subsplease-no-date: a SubsPlease release whose `release_date` is missing, null or empty (or is .NET's least date)"
 prowlarr = "writes .NET's least date as local time with .NET's rounded local mean time: `Mon, 01 Jan 0001 00:20:00 +0100` (verify/golden/.../native/subsplease.json: `date-null`, `date-missing`, `date-empty`, `date-year-one`)"
 dredgr = "writes the same instant, 0001-01-01 00:00 UTC, at the zone's offset then in the system's tz data (`Mon, 01 Jan 0001 00:53:28 +0053` for Europe/Amsterdam)"

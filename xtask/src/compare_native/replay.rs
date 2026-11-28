@@ -47,6 +47,10 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
 /// `download-relative`, Prowlarr 500, is a torrent left out since D-287:
 /// [`LEFT_OUT_WHERE_PROWLARR_FAILS`].)
 const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
+    // ship-b (D-344): half B's trackers.
+    ("anidub", "href-relative", "href-relative", 429, 200, 3, "EXPLAINED anidub-relative-link: a link not absolute read against the list's address; Prowlarr fails the search"),
+    ("anidub", "href-rooted", "href-rooted", 429, 200, 3, "EXPLAINED anidub-relative-link: a link not absolute read against the list's address; Prowlarr fails the search"),
+    ("anidub", "page-redirect", "keyword", 200, 200, 3, "EXPLAINED anidub-page-redirect: a moved release page followed; Prowlarr reads the redirect's empty answer"),
     ("orpheus", "nm-time-text", "nm-time-text", 429, 200, 5, "EXPLAINED orpheus-group-time: `yesterday` read as yesterday; Prowlarr fails the search"),
     ("orpheus", "nm-time-ago", "nm-time-ago", 429, 200, 5, "EXPLAINED orpheus-group-time: `2 hours ago` read; Prowlarr fails the search"),
     ("orpheus", "nm-time-hour", "nm-time-hour", 429, 200, 5, "EXPLAINED orpheus-group-time: `1 hour ago` read; Prowlarr fails the search"),
@@ -159,6 +163,19 @@ const DIFFERENT_GROUPS: &[(&str, &str, &str)] = &[("ptp", "charset", "EXPLAINED 
 /// other clocked groups).
 const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     // ship-b (D-344): half B's trackers.
+    ("anidub", "page-404", "keyword", 1, true),
+    ("anidub", "page-403", "keyword", 1, true),
+    ("anidub", "no-title", "no-title", 1, false),
+    ("anidub", "tab-nested", "tab-nested", 2, false),
+    ("anidub", "tab-no-id", "tab-no-id", 2, false),
+    ("anidub", "no-size", "no-size", 2, false),
+    ("anidub", "no-seeders", "no-seeders", 2, false),
+    ("anidub", "no-leechers", "no-leechers", 2, false),
+    ("anidub", "no-grabs", "no-grabs", 2, false),
+    ("anidub", "list-not-down", "list-not-down", 1, false),
+    ("anidub", "no-date-li", "no-date-li", 1, false),
+    ("anidub", "href-empty", "href-empty", 1, false),
+    ("anidub", "c-bad-page", "limited", 1, true),
     ("subsplease", "c-bad-row", "limited", 5, true),
     ("subsplease", "value-null", "keyword", 3, true),
     ("subsplease", "value-array", "keyword", 3, true),
@@ -446,6 +463,7 @@ const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
 /// was given.
 const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("anidub", "login-no-cookie", 400, 201, "EXPLAINED native-add-empty: a login that sets no cookie, the list after it the guest page without releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("bakabt", "freeleech-none", 400, 201, "EXPLAINED native-add-empty: freeleech only on a site without a free torrent; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("*", "force-fails", 400, 201, "EXPLAINED native-force-save: Prowlarr refuses an add whose test fails even with forceSave; dredgr saves it untested"),
     ("*", "add-empty", 400, 201, "EXPLAINED native-add-empty: Prowlarr refuses an add whose test finds no releases; dredgr saves it (P9)"),
@@ -726,6 +744,58 @@ fn login_dance<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, u16)>, logi
         let was_after = std::mem::replace(&mut after_login, false);
         let times = if prowlarr && was_after && status >= 500 && method == "GET" { 1 + dredgr_server::transport::RETRIES_5XX } else { 1 };
         out.extend((0..times).map(|_| format!("{method} {uri}")));
+    }
+    out
+}
+
+/// The site's requests of a step of Anidub's that count (D-B5, EXPLAINED `native-login-first`):
+/// its login is the front page (`GET /`, right before the form) and a form (`POST /index.php`),
+/// redirects followed, so neither counts, nor the page a login's redirect lands on, nor the
+/// request right before the front page of a login (a list turned away: no logout link), nor the
+/// `GET /`s answered from 400 that end the step (a login whose front page failed, Prowlarr's after
+/// the lists it turned away, dredgr's first). A search's form is part of it. With `prowlarr`, a
+/// search (`GET /` or the form) answered 5xx right after a login, or a release page's GET,
+/// counts as many times as dredgr asks it (EXPLAINED `native-5xx-asked-again`; Prowlarr asks a
+/// release page once).
+fn anidub_dance<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, u16, &'a str)>, prowlarr: bool) -> Vec<String> {
+    let mut all: Vec<_> = upstream.collect();
+    while all.last().is_some_and(|&(m, u, status, _)| m == "GET" && u == "/" && status >= 400) {
+        all.pop();
+    }
+    let is_form = |m: &str, uri: &str| m == "POST" && uri == "/index.php";
+    let is_guest = |n: usize| all.get(n).is_some_and(|&(m, u, ..)| m == "GET" && u == "/") && all.get(n + 1).is_some_and(|&(m, u, ..)| is_form(m, u));
+    // The front page and form of each login; the list it turned away, or, where Prowlarr logged
+    // in again after a list answered 429 or 5xx (dredgr does not), the list it asked again then.
+    let mut skip = vec![false; all.len()];
+    for n in (0..all.len()).filter(|&n| is_guest(n)) {
+        skip[n] = true;
+        skip[n + 1] = true;
+        let lands = usize::from((300..=399).contains(&all[n + 1].2));
+        skip[n + 2..(n + 2 + lands).min(all.len())].fill(true);
+        let failing = n > 0 && (all[n - 1].2 == 429 || all[n - 1].2 >= 500);
+        match (n.checked_sub(1), failing && prowlarr) {
+            (Some(_), true) => {
+                if let Some(again) = skip.get_mut(n + 2 + lands) {
+                    *again = true;
+                }
+            }
+            (Some(before), false) => skip[before] = true,
+            (None, _) => {}
+        }
+    }
+    let mut out = Vec::new();
+    let mut after_login = false;
+    for (n, &(method, uri, status, body)) in all.iter().enumerate() {
+        if skip[n] {
+            after_login |= is_form(method, uri);
+            continue;
+        }
+        let was_after = std::mem::replace(&mut after_login, false);
+        let page = uri != "/" && !uri.starts_with("/index.php") && !uri.starts_with("/engine/download.php");
+        let search = method == "GET" || uri == "/index.php?do=search";
+        let times = if prowlarr && (was_after && search || page && method == "GET") && status >= 500 { 1 + dredgr_server::transport::RETRIES_5XX } else { 1 };
+        let body = if body.is_empty() { String::new() } else { format!(" {body}") };
+        out.extend((0..times).map(|_| format!("{method} {uri}{body}")));
     }
     out
 }
@@ -1203,6 +1273,15 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         } else {
             (theirs, ours)
         };
+        // ship-b: Anidub's login is the front page and a form (D-B5).
+        let (theirs, ours) = if t.name == "anidub" {
+            (
+                anidub_dance(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""))), true),
+                anidub_dance(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.status, a.body.as_str())), false),
+            )
+        } else {
+            (theirs, ours)
+        };
         if theirs != ours && !declared_add {
             diffs.push(format!("{label}: the site's requests:\n    prowlarr {theirs:?}\n    dredgr   {ours:?}"));
         }
@@ -1304,6 +1383,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         }
         let login_path = match t.name {
             // ship-b (D-344): half B's trackers.
+            "anidub" => "index.php",
             "subsplease" => "-",
             "anidex" => "-",
             "bakabt" => "login.php",

@@ -1,0 +1,3 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>AniDUB</title></head><body>
+<div id="content"><form method="post" action=""><input name="login_name"><input type="password" name="login_password"><button type="submit" name="login" value="submit">Войти</button></form></div>
+</body></html>
