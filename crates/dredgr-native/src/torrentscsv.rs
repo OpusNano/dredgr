@@ -184,7 +184,7 @@ fn read(t: &TorrentsCsv, body: &[u8], _clock: &Clock<'_>, requested: &[u32]) -> 
         }
     }
     // Newest first, a stable sort as .NET's `OrderByDescending`.
-    found.sort_by(|a, b| b.0.published.cmp(&a.0.published));
+    found.sort_by_key(|r| std::cmp::Reverse(r.0.published));
     let mut releases = Releases::default();
     releases.reserve(found.len(), 160);
     for (r, peers) in &found {
