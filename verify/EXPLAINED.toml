@@ -1063,3 +1063,38 @@ prowlarr = "puts the site's address before whatever the link is (`https://host//
 dredgr = "reads the links against the site's address, as a browser on the page does, and the category from the link's `cat`: the release answered, with links that open"
 reason = "The links name the torrent on the site; an address glued twice is no link, and a release lost for the shape of its category link is a release the tracker shows and the user does not get. As BitHDTV's and XSpeeds' links (D-353, D-354). D-355."
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS: guid, comments, link; MORE_ITEMS: the category's rows); dredgr-native torrentbytes::tests::rows_are_read_as_observed"
+
+[[difference]]
+what = "revolutiontt-not-a-results-page: a RevolutionTT search answered, right after a fresh login, with a redirect or a page without `/logout.php` (the site's sign of a logged-in page) and without the results table: a 403 or maintenance page, the login page, an empty body, JSON"
+prowlarr = "logs in again and reads the page it then gets as no releases: 200 without items, no back-off, and the same login on every search while it lasts (verify/golden/.../native/revolutiontt.json)"
+dredgr = "fails the search, naming the page; the indexer backs off and its health says why"
+reason = "A page that is not the search's answer, right after the login that should have made it one, is a failure: answering no releases tells the apps the tracker has nothing, and they keep asking a site that is down or refusing the account. As XSpeeds' and TorrentBytes' (D-353, D-355). D-356."
+compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY); dredgr-native revolutiontt::tests::pages_that_are_not_answers_fail"
+
+[[difference]]
+what = "revolutiontt-rows: a RevolutionTT results table whose first row is a torrent (no header row, or the header in a `thead`), or with a row that has no download link and no details link (a plain banner), or two tables with the results' id"
+prowlarr = "passes over the first row whatever it is, losing that torrent, and fails the whole search on a row without a details link (verify/golden/.../native/revolutiontt.json: `no-header`, `thead`, `banner-plain`, `two-tables`)"
+dredgr = "reads every row with a download link as a torrent and passes over the others (the header, banners): every release the page lists"
+reason = "Prowlarr's own test for a row that is no torrent is the download link (its banner check); the header is such a row, so reading by that test keeps the site's normal page the same and loses no torrent when the page's shape moves. D-356."
+compared = "xtask compare_native::replay (MORE_ITEMS, LEFT_OUT_WHERE_PROWLARR_FAILS); dredgr-native revolutiontt::tests::rows_are_read_as_observed"
+
+[[difference]]
+what = "revolutiontt-links: a RevolutionTT row whose details or download link is rooted (`/details.php?..`) or absolute, or whose category link is not exactly `browse.php?cat=<id>` (a second argument, `cat` not first, rooted or absolute); the site's links are relative as Prowlarr reads them"
+prowlarr = "puts the site's address before whatever the link is (`https://host//details.php?..`, `https://host/https://..`) and reads the category as the link with `browse.php?cat=` cut out, so such a row has no category and is dropped (verify/golden/.../native/revolutiontt.json: `details-rooted`, `details-absolute`, `cat-second-arg`, `cat-first-arg`, `cat-rooted`, `cat-absolute`)"
+dredgr = "reads the links against the site's address, as a browser on the page does, and the category from the link's `cat`: the release answered, with links that open"
+reason = "The links name the torrent on the site; an address glued twice is no link, and a release lost for the shape of its category link is a release the tracker shows and the user does not get. As TorrentBytes' (D-355). D-356."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: guid, comments; MORE_ITEM_AT: the category's rows); dredgr-native revolutiontt::tests::rows_are_read_as_observed"
+
+[[difference]]
+what = "revolutiontt-no-download-link: a RevolutionTT row whose download link has no `href`"
+prowlarr = "gives the release with the site's home page as its link (verify/golden/.../native/revolutiontt.json: `download-no-href`)"
+dredgr = "leaves the row out (`rows-left-out`): there is no file to give"
+reason = "A grab of the home page is an HTML page, not a torrent: the app's grab fails and the indexer is blamed. As XSpeeds' row without a download link (D-353). D-356."
+compared = "xtask compare_native::replay (FEWER_ITEMS); dredgr-native revolutiontt::tests::rows_are_read_as_observed"
+
+[[difference]]
+what = "revolutiontt-counts: a RevolutionTT row whose files or snatches have a thousands' comma (`1,234`)"
+prowlarr = "reads the digits up to the comma: 1 file, 12 snatches for `12,345` (verify/golden/.../native/revolutiontt.json: `files-commas`, `grabs-commas`)"
+dredgr = "reads the whole number: 1234 files, 12345 snatches"
+reason = "The count the site shows is the right answer; its first digits are not. The rest as Prowlarr's: the first number in the text, 0 for none. D-356."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: files, grabs); dredgr-native revolutiontt::tests::rows_are_read_as_observed"

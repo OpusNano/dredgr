@@ -1307,13 +1307,15 @@ mod tests {
                 indexer(35, "BHDTV", "BitHDTV", json!({"baseUrl": "https://www.bit-hdtv.com/", "cookie": "uid=1; pass=p", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
                 // As Prowlarr stores it (golden `native/torrentbytes.json`, `stored_settings`).
                 indexer(36, "TB", "TorrentBytes", json!({"baseUrl": "https://www.torrentbytes.net/", "username": "me", "password": "pw", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
+                // As Prowlarr stores it (golden `native/revolutiontt.json`, `stored_settings`).
+                indexer(37, "RTT", "RevolutionTT", json!({"baseUrl": "https://revott.me/", "username": "me", "password": "pw", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
             ],
             apps: vec![PApp { id: 1, name: "Sonarr".into(), implementation: "Sonarr".into(), config_contract: String::new(), settings: json!({"baseUrl": "http://sonarr:8989", "apiKey": "sk", "syncCategories": [5000]}), sync_level: 2, tags: vec![] }],
             mappings: vec![Mapping { indexer_id: 1, app_id: 1, remote_indexer_id: 40, remote_indexer_name: None }],
             ..backup()
         };
         let p = plan(&backup, |_| None, 100_000);
-        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 35, 36]);
+        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 35, 36, 37]);
         let az = &p.indexers[0];
         assert_eq!((az.native.as_deref(), az.base_url.as_str(), az.definition.as_deref()), (Some("avistaz"), "https://avistaz.to/", None));
         assert_eq!(az.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("pid".into(), "p1d".into()), ("freeleechOnly".into(), "true".into())]);
@@ -1387,6 +1389,9 @@ mod tests {
         let tb = p.indexers.iter().find(|i| i.id == 36).expect("TorrentBytes taken");
         assert_eq!((tb.native.as_deref(), tb.base_url.as_str()), (Some("torrentbytes"), "https://www.torrentbytes.net/"));
         assert_eq!(tb.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into())]);
+        let rtt = p.indexers.iter().find(|i| i.id == 37).expect("RevolutionTT taken");
+        assert_eq!((rtt.native.as_deref(), rtt.base_url.as_str()), (Some("revolutiontt"), "https://revott.me/"));
+        assert_eq!(rtt.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into())]);
         assert!(notes_of(&p, "indexer 22 (NBL)").is_empty(), "{:?}", p.notes);
         let ipt = p.indexers.iter().find(|i| i.id == 13).expect("IPTorrents taken");
         assert_eq!((ipt.native.as_deref(), ipt.base_url.as_str()), (Some("iptorrents"), "https://iptorrents.com/"));

@@ -65,6 +65,8 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     ("hdtorrents", "navus-one-cell", "navus-one-cell", 429, 200, 8, "EXPLAINED hdtorrents-missing-parts: the page read without the rank; Prowlarr fails the search"),
     ("xspeeds", "download-relative", "download-relative", 500, 200, 8, "EXPLAINED xspeeds-relative-download-link: a relative download link read against the site's address; Prowlarr fails the search"),
     ("bithdtv", "details-relative", "details-relative", 429, 200, 8, "EXPLAINED bithdtv-relative-details-link: a relative details link read against the site's address; Prowlarr fails the search"),
+    ("revolutiontt", "banner-plain", "banner-plain", 429, 200, 8, "EXPLAINED revolutiontt-rows: a banner without links passed over; Prowlarr fails the search"),
+    ("revolutiontt", "two-tables", "two-tables", 429, 200, 8, "EXPLAINED revolutiontt-rows: the second table's header passed over; Prowlarr fails the search"),
 ];
 
 /// Searches whose items differ from Prowlarr's in these attributes only, on purpose: (tracker,
@@ -137,6 +139,10 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("brokenstones", "cover-upper", "cover-upper", &["attr:coverurl"], "EXPLAINED dicmusic-cover: dredgr takes `HTTPS://..` as the link it is, Prowlarr joins it to the site's address"),
     ("brokenstones", "cover-spaced", "cover-spaced", &["attr:coverurl"], "EXPLAINED dicmusic-cover: dredgr drops the spaces before ` https://..`, Prowlarr joins it to the site's address"),
     ("libble", "leech-sum", "leech-sum", &["attr:peers"], "EXPLAINED dicmusic-out-of-range: dredgr writes the sum above 2^31"),
+    ("revolutiontt", "details-rooted", "details-rooted", &["guid", "comments"], "EXPLAINED revolutiontt-links: a rooted details link read against the site's address; Prowlarr's has `//`"),
+    ("revolutiontt", "details-absolute", "details-absolute", &["guid", "comments"], "EXPLAINED revolutiontt-links: an absolute details link kept; Prowlarr puts the site's address before it"),
+    ("revolutiontt", "files-commas", "files-commas", &["attr:files"], "EXPLAINED revolutiontt-counts: `1,234` files read whole; Prowlarr stops at the comma"),
+    ("revolutiontt", "grabs-commas", "grabs-commas", &["attr:grabs"], "EXPLAINED revolutiontt-counts: `12,345` snatches read whole; Prowlarr stops at the comma"),
 ];
 
 /// Searches whose items come in another order than Prowlarr's on purpose, a declared field
@@ -169,6 +175,12 @@ const MORE_ITEM_AT: &[(&str, &str, &str, usize, &str)] = &[
     ("torrentbytes", "cat-first-arg", "cat-first-arg", 0, "EXPLAINED torrentbytes-links: the category read from the link's `cat`; Prowlarr reads `1&cat=38` and drops the row"),
     ("torrentbytes", "cat-rooted", "cat-rooted", 0, "EXPLAINED torrentbytes-links: the category read from a rooted link; Prowlarr drops the row"),
     ("torrentbytes", "cat-absolute", "cat-absolute", 0, "EXPLAINED torrentbytes-links: the category read from an absolute link; Prowlarr drops the row"),
+    ("revolutiontt", "no-header", "no-header", 0, "EXPLAINED revolutiontt-rows: the first row a torrent; Prowlarr passes over it as the header"),
+    ("revolutiontt", "thead", "thead", 0, "EXPLAINED revolutiontt-rows: the header in a `thead`, the first row a torrent; Prowlarr passes over it"),
+    ("revolutiontt", "cat-second-arg", "cat-second-arg", 0, "EXPLAINED revolutiontt-links: the category read from the link's `cat`; Prowlarr reads `42&incldead=1` and drops the row"),
+    ("revolutiontt", "cat-first-arg", "cat-first-arg", 0, "EXPLAINED revolutiontt-links: the category read from the link's `cat`; Prowlarr reads `incldead=1&cat=42` whole and drops the row"),
+    ("revolutiontt", "cat-rooted", "cat-rooted", 0, "EXPLAINED revolutiontt-links: the category read from a rooted link; Prowlarr drops the row"),
+    ("revolutiontt", "cat-absolute", "cat-absolute", 0, "EXPLAINED revolutiontt-links: the category read from an absolute link; Prowlarr drops the row"),
 ];
 
 /// Searches where dredgr leaves out a release Prowlarr answers, on purpose: (tracker, group,
@@ -182,6 +194,7 @@ const FEWER_ITEMS: &[(&str, &str, &str, usize, &str)] = &[
     ("speedcd", "download-absolute", "download-absolute", 0, "EXPLAINED speedcd-no-download-link: an absolute link; Prowlarr links the site's root"),
     ("xspeeds", "download-none", "download-none", 0, "EXPLAINED xspeeds-no-download-link: no download link; Prowlarr gives the release without one"),
     ("xspeeds", "download-elsewhere", "download-elsewhere", 0, "EXPLAINED xspeeds-no-download-link: a cell of text; Prowlarr gives the release without a link"),
+    ("revolutiontt", "download-no-href", "download-no-href", 0, "EXPLAINED revolutiontt-no-download-link: no file to give; Prowlarr links the home page"),
 ];
 
 /// Adds both refuse, in other words on purpose: (tracker, group, why).
@@ -483,6 +496,23 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("torrentbytes", "nested-table", "nested-table", 8, false),
     ("torrentbytes", "row-short", "row-short", 8, false),
     ("torrentbytes", "c-date-bad", "limited", 2, true),
+    ("revolutiontt", "cat-none", "cat-none", 7, false),
+    ("revolutiontt", "cat-text-only", "cat-text-only", 7, false),
+    ("revolutiontt", "cat-no-href", "cat-no-href", 7, false),
+    ("revolutiontt", "title-no-b", "title-no-b", 7, false),
+    ("revolutiontt", "title-b-outside", "title-b-outside", 7, false),
+    ("revolutiontt", "title-span", "title-span", 7, false),
+    ("revolutiontt", "size-no-files", "size-no-files", 7, false),
+    ("revolutiontt", "files-nested", "files-nested", 7, false),
+    ("revolutiontt", "date-space", "date-space", 7, false),
+    ("revolutiontt", "date-no-nobr", "date-no-nobr", 7, false),
+    ("revolutiontt", "date-no-seconds", "date-no-seconds", 7, false),
+    ("revolutiontt", "date-one-digit", "date-one-digit", 7, false),
+    ("revolutiontt", "date-feb-30", "date-feb-30", 7, false),
+    ("revolutiontt", "date-hour-24", "date-hour-24", 7, false),
+    ("revolutiontt", "date-dmy", "date-dmy", 7, false),
+    ("revolutiontt", "date-words", "date-words", 7, false),
+    ("revolutiontt", "seeders-big", "seeders-big", 7, false),
 ];
 
 /// Searches dredgr fails where Prowlarr answers no releases, on purpose: (tracker, group, case,
@@ -532,6 +562,15 @@ const FAILED_WHERE_PROWLARR_EMPTY: &[(&str, &str, &str, &str)] = &[
     ("torrentbytes", "empty-body", "keyword", "EXPLAINED torrentbytes-not-a-results-page: neither `my.php` nor the results right after a fresh login"),
     ("torrentbytes", "json", "keyword", "EXPLAINED torrentbytes-not-a-results-page: neither `my.php` nor the results right after a fresh login"),
     ("torrentbytes", "c-403", "limited", "EXPLAINED torrentbytes-not-a-results-page: a 403 page without `my.php` or the results"),
+    ("revolutiontt", "e403", "keyword", "EXPLAINED revolutiontt-not-a-results-page: a 403 page without the logout link or the results"),
+    ("revolutiontt", "redirect-login", "keyword", "EXPLAINED revolutiontt-not-a-results-page: a redirect to the login page right after a fresh login"),
+    ("revolutiontt", "redirect-other", "keyword", "EXPLAINED revolutiontt-not-a-results-page: a redirect right after a fresh login"),
+    ("revolutiontt", "logged-out", "keyword", "EXPLAINED revolutiontt-not-a-results-page: the login page right after a fresh login"),
+    ("revolutiontt", "maintenance", "keyword", "EXPLAINED revolutiontt-not-a-results-page: neither the logout link nor the results right after a fresh login"),
+    ("revolutiontt", "empty-body", "keyword", "EXPLAINED revolutiontt-not-a-results-page: an empty page right after a fresh login"),
+    ("revolutiontt", "json", "keyword", "EXPLAINED revolutiontt-not-a-results-page: JSON right after a fresh login"),
+    ("revolutiontt", "c-403", "limited", "EXPLAINED revolutiontt-not-a-results-page: a 403 page without the logout link or the results"),
+    ("revolutiontt", "c-logged-out", "limited", "EXPLAINED revolutiontt-not-a-results-page: a redirect to the login page right after a fresh login"),
 ];
 
 /// Grabs answered with another status than Prowlarr's on purpose: (tracker, group, Prowlarr's
@@ -1344,8 +1383,8 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         // group named `wrong-creds` (Gazelle's two signs; Prowlarr's from its recorded body).
         let bad_credentials = |answer: &str| answer.contains("\"bad credentials\"") || answer.contains("\"groupName\":\"wrong-creds\"");
         let their_answer = |u: &Value| u["body_file"].as_str().and_then(|f| std::fs::read(golden_dir().join(f)).ok()).is_some_and(|b| bad_credentials(&String::from_utf8_lossy(&b)));
-        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes"));
-        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes"));
+        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes" | "revolutiontt"));
+        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes" | "revolutiontt"));
         if theirs != ours && !declared_add {
             diffs.push(format!("{label}: the site's requests:\n    prowlarr {theirs:?}\n    dredgr   {ours:?}"));
         }
@@ -1449,7 +1488,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
             "greatposterwall" | "secretcinema" | "dicmusic" | "brokenstones" | "libble" | "hdtorrents" => "login.php",
             "speedcd" => "checkpoint/API|checkpoint/",
             // The landing page, then the form (a GET of the first is the login's page).
-            "xspeeds" => "login.php|takelogin.php",
+            "xspeeds" | "revolutiontt" => "login.php|takelogin.php",
             // The form alone.
             "torrentbytes" => "takelogin.php",
             // No login: a path no request has.
