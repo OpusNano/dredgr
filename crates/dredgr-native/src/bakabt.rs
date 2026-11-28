@@ -492,7 +492,7 @@ fn row_releases(t: &BakaBt, doc: &Document, row: NodeId, title_link: NodeId, fre
     let leechers = links.get(1).map(|l| doc.text(*l)).ok_or_else(|| bad("a row without its leechers"))?;
     let leechers = int(&leechers).ok_or_else(|| bad("leechers are not a number"))?;
     let size = sel.size.select_first(doc, row).ok_or_else(|| bad("a row without its size"))?;
-    let size = dredgr_engine::release::parse_size(&doc.text(size)).map_err(|e| bad(&e.to_string()))?;
+    let size = dredgr_engine::release::parse_size(&doc.text(size)).map_err(|e| SearchError::Row(e.to_string()))?;
     let added = sel.added.select_first(doc, row).ok_or_else(|| bad("a row without its date"))?;
     let published = date(&doc.text(added), clock)?;
     let mut out = Vec::with_capacity(names.len());
