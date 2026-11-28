@@ -39,7 +39,7 @@ export async function gate(root, verify, reason, keep) {
       input.setAttribute("aria-invalid", text ? "true" : "false");
     };
     const form = h("form", {class: "gate-card", novalidate: true},
-      h("div", {class: "brand"}, h("img", {src: "icon.svg", alt: "", width: 28, height: 28}), h("span", null, "dredgr")),
+      h("div", {class: "brand"}, h("img", {src: new URL("icon.svg", import.meta.url).href, alt: "", width: 28, height: 28}), h("span", null, "dredgr")),
       h("h1", null, "Enter the API key"),
       h("p", {id: "gate-help", class: "muted"},
         "Find it as ", h("code", null, "api_key"), " in dredgr's config file or in ", h("code", null, "DREDGR_API_KEY"),

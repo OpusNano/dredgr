@@ -1,5 +1,5 @@
 """The shell's interaction flows that one page load cannot show (docs/GUI.md, "Interaction tests";
-G0f, U-7), in the `gui` namespace's Chromium against the `imported` scenario through the dev server:
+G0f, U-7), in the `gui` namespace's Chromium against the `imported` scenario, served by its dredgr:
 
 - dredgr stops while a screen shows: the strip says so (role alert), the screen stays; dredgr back:
   the strip goes by itself (the retry), no reload needed;
@@ -66,7 +66,6 @@ import re
 import shutil
 import subprocess
 import sys
-import threading
 import time
 import unittest
 import urllib.error
@@ -74,8 +73,6 @@ import urllib.parse
 import urllib.request
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import serve  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 KEY = "guifixture0000000000000000000000"
@@ -121,9 +118,7 @@ class Flows(unittest.TestCase):
             raise unittest.SkipTest("run inside the rig namespace (RIG_NS=gui rig/in.sh ...)")
         from playwright.sync_api import sync_playwright
         fixture("up", "imported")
-        cls.srv = serve.make_server(("127.0.0.1", 0), ("127.0.0.1", 9696), "", ROOT / "gui", quiet=True)
-        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
-        cls.base = f"http://127.0.0.1:{cls.srv.server_address[1]}/"
+        cls.base = "http://127.0.0.1:9696/"  # dredgr serves the GUI itself (D-345)
         cls.pw = sync_playwright().start()
         cls.browser = cls.pw.chromium.launch()
 
@@ -131,8 +126,6 @@ class Flows(unittest.TestCase):
     def tearDownClass(cls):
         cls.browser.close()
         cls.pw.stop()
-        cls.srv.shutdown()
-        cls.srv.server_close()
 
     def page(self, key=KEY, **ctx):
         c = self.browser.new_context(storage_state={"cookies": [], "origins": [{"origin": self.base.rstrip("/"),
@@ -173,14 +166,13 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_down_at_load_then_back(self):
-        fixture("down")
-        try:
-            p = self.page()
-            p.goto(self.base + "#/system")
-            p.wait_for_selector("#content[data-state=unreachable]")
-            self.assertIn("Trying again in", p.text_content("#content"))
-        finally:
-            fixture("up", "imported")
+        # dredgr serves the GUI (D-345): its API refused as a stopped dredgr's, once the files are in.
+        p, api = self.page(), re.compile(r"/dredgr/v1/")
+        p.route(api, lambda route: route.abort("connectionrefused"))
+        p.goto(self.base + "#/system")
+        p.wait_for_selector("#content[data-state=unreachable]")
+        self.assertIn("Trying again in", p.text_content("#content"))
+        p.unroute(api)
         p.click("#content button")  # "Try now"
         p.wait_for_selector(READY)
         self.assertEqual(self.errors, [])

@@ -5,7 +5,7 @@ Python standard library only; started by tools/gui/fixture.sh, which builds the 
 
     RIG_NS=gui rig/in.sh python3 -I tools/gui/fixture.py up <scenario> [--dredgr-port 9696] [--mock-port 18100]
     RIG_NS=gui rig/in.sh python3 -I tools/gui/fixture.py down | status
-    RIG_NS=gui rig/in.sh python3 -I tools/gui/fixture.py sse [--serve-port 9797]
+    RIG_NS=gui rig/in.sh python3 -I tools/gui/fixture.py sse
 
 Scenarios (each starts from an empty data folder):
 - empty: nothing configured.
@@ -23,7 +23,7 @@ Scenarios (each starts from an empty data folder):
   with Retry-After, a hang cut by the request timeout, garbage), a captcha waiting
   (rig/defs/dredgrbenchcaptcha.yml: the answer is ACC7Q), an indexer behind a proxy that refuses
   connections, Sonarr down.
-`sse` proves, through the dev server (tools/gui/serve.py), that a streaming search's `indexer`
+`sse` proves, from dredgr as the GUI reads it, that a streaming search's `indexer`
 events arrive as each indexer answers: on `failing`, the quick feed's event before the slow one's.
 
 The API key is fixed and not a secret (the mock's sites have nothing): FIXTURE_KEY, printed by
@@ -448,8 +448,8 @@ def captcha_site():
 
 # ---- the streaming proof ---------------------------------------------------------------------
 
-def sse(serve_port):
-    """A streaming search through the dev server over the quick, steady and slow feeds of
+def sse():
+    """A streaming search, as the GUI reads it from dredgr, over the quick, steady and slow feeds of
     `failing`: each `indexer` event timed as it arrives; the quick one must come long before the
     slow one, and the `end` event last."""
     run = running()
@@ -458,18 +458,14 @@ def sse(serve_port):
     api = Http(run["dredgrPort"], FIXTURE_KEY)
     names = {i["name"]: i["id"] for i in api.ok("GET", f"{V1}/indexers")}
     ids = [names["Quick feed"], names["Steady feed"], names["Slow feed"]]
-    log = STATE / (PREFIX + "failing") / "serve.log"
-    proc = start([sys.executable, "-I", str(ROOT / "tools/gui/serve.py"), "--listen", f"127.0.0.1:{serve_port}",
-                 "--upstream", f"http://127.0.0.1:{run['dredgrPort']}", "--quiet"], log)
+    c = http.client.HTTPConnection("127.0.0.1", run["dredgrPort"], timeout=30)
     try:
-        wait_ready(Http(serve_port), "/ping", "the dev server", proc, log)
-        c = http.client.HTTPConnection("127.0.0.1", serve_port, timeout=30)
         q = urllib.parse.urlencode({"query": f"sse {time.time_ns()}", "indexerIds": ",".join(map(str, ids))})
         t0 = time.monotonic()
         c.request("GET", f"{V1}/search?{q}", headers={"Accept": "text/event-stream", "X-Api-Key": FIXTURE_KEY})
         r = c.getresponse()
         if r.status != 200 or not r.getheader("Content-Type", "").startswith("text/event-stream"):
-            die(f"search through the dev server: {r.status} {r.getheader('Content-Type')}")
+            die(f"search: {r.status} {r.getheader('Content-Type')}")
         events, event = [], None
         while not events or events[-1][0] != "end":  # the connection stays open after `end`
             line = r.readline()  # chunked framing decoded, each line as soon as it is there
@@ -482,9 +478,8 @@ def sse(serve_port):
                 data = json.loads(line[5:])
                 events.append((event, round((time.monotonic() - t0) * 1000), data.get("name"), data.get("status")))
                 event = None
-        c.close()
     finally:
-        proc.terminate()
+        c.close()
     for e in events:
         print(f"  {e[1]:>6} ms  {e[0]:<8} {e[2] or ''} {e[3] or ''}")
     got = [e for e in events if e[0] == "indexer"]
@@ -507,8 +502,7 @@ def main():
     up.add_argument("--mock-port", type=int, default=18100)
     sub.add_parser("down")
     sub.add_parser("status")
-    s = sub.add_parser("sse")
-    s.add_argument("--serve-port", type=int, default=9797)
+    sub.add_parser("sse")
     a = ap.parse_args()
     if os.environ.get("DREDGR_CONTAINED") != "1":
         die("refusing: run inside a rig namespace (RIG_NS=gui rig/in.sh ...)")
@@ -525,7 +519,7 @@ def main():
               f"mock on 127.0.0.1:{run['mockPort']}, running: {run['up']}")
         return 0 if all(run["up"].values()) else 1
     elif a.cmd == "sse":
-        return sse(a.serve_port)
+        return sse()
     else:
         t0 = time.monotonic()
         api, mock = bring_up(a.scenario, a.dredgr_port, a.mock_port)

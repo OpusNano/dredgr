@@ -29,7 +29,7 @@
   "gui/icon.svg",
   "tools/gui/shots.py",
   "tools/gui/shots.sh",
-  "tools/gui/serve.py",
+  "crates/dredgr-server/src/gui.rs",
   "tools/gui/fixture.py",
   "tools/gui/fixture.sh",
   "tools/gui/ns.sh",
@@ -620,7 +620,7 @@
    "scenario": "down",
    "ready": "#content[data-state=unreachable]",
    "allow_console": [
-    "Failed to load resource: net::ERR_EMPTY_RESPONSE"
+    "Failed to load resource: net::ERR_CONNECTION_REFUSED"
    ],
    "allow_failed": [
     "/dredgr/v1/"

@@ -1,19 +1,16 @@
 #!/usr/bin/env bash
 # The GUI's checks (docs/GUI.md, "Verification each step"). Quick (the default while building, U-30):
 # run once at the end of a step and by tools/gui/loop.sh after it, aimed at well under a minute:
-#   - the branch-path rule, docs/GUI.md's sections, shellcheck, Python syntax, tools/gui/lint.py;
+#   - docs/GUI.md's sections, shellcheck, Python syntax, tools/gui/lint.py;
 #   - the screens the changes since the last passing check touch (tools/gui/target.py --quick; a
 #     shared file: the representative screen) by shots.py's quick pass: desktop and phone in one
 #     theme, the page loads, no console error, exception, failed or undocumented request; their shots
 #     in .rig/gui/shots/current/ for the session to look at. No tool tests, flows, budgets, timing,
 #     axe, focus, baselines.
 # Full (`--full`, the polish pass, U-30: everything quick leaves out):
-#   - the branch touches only what GUI work may touch (gui/, tools/gui/, docs/GUI.md, .gitignore),
-#     compared with where it last met origin/main, committed and uncommitted alike;
 #   - docs/GUI.md holds the sections the loop and the sessions rely on;
 #   - shellcheck on tools/gui/*.sh, Python syntax of tools/gui/*.py;
-#   - the dev server's tests (tools/gui/serve_test.py: in-process, a fake dredgr on loopback) and the
-#     preview relay's (tools/gui/bridge_test.py: in-process, loopback and a unix socket);
+#   - the preview relay's tests (tools/gui/bridge_test.py: in-process, loopback and a unix socket);
 #   - the GUI's static rules (tools/gui/lint.py: no HTML from strings, no inline script or style,
 #     API calls documented, the two dark blocks in step) and their proof (tools/gui/lint_test.py);
 #   - the plan (tools/gui/target.py, U-26) and its own proof (tools/gui/target_test.py);
@@ -61,17 +58,7 @@ key=$(python3 -I tools/gui/target.py key)
 started=$SECONDS
 
 {
-    # 1. Only GUI paths differ from main.
-    if base=$(git merge-base HEAD origin/main 2>/dev/null); then
-        outside=$({
-            git diff --name-only "$base"
-            git ls-files --others --exclude-standard
-        } | sort -u | grep -Ev '^(gui/|tools/gui/|docs/GUI\.md$|\.gitignore$)')
-        [ -z "$outside" ] || bad "files outside the GUI's paths differ from main: $(echo "$outside" | tr '\n' ' ')"
-    else
-        bad "no merge base with origin/main (git fetch origin)"
-    fi
-
+    # 1. (The branch-path rule ended with the landing, D-345: the GUI is part of dredgr, on main.)
     # 2. docs/GUI.md's sections.
     for s in '## Rules for GUI sessions' '## Budgets and the stop rule' '## API asks' \
         '## Open owner decisions' '## Questions' '## Decisions' '## State' '## Next'; do
@@ -132,7 +119,6 @@ started=$SECONDS
         fi
         case $part in
             tests)
-                bg timeout 120 python3 -I tools/gui/serve_test.py || bad "tools/gui/serve_test.py"
                 bg timeout 120 python3 -I tools/gui/bridge_test.py || bad "tools/gui/bridge_test.py"
                 bg timeout 60 python3 -I tools/gui/lint_test.py || bad "tools/gui/lint_test.py"
                 bg timeout 60 python3 -I tools/gui/warm_test.py || bad "tools/gui/warm_test.py"

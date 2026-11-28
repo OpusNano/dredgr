@@ -521,7 +521,8 @@ where
         [id, "api"] => (*id, "api"),
         ["api", "v1", "indexer", id, "newznab"] => (*id, "api"),
         [id, "download"] => (*id, "download"),
-        _ => return answer(StatusCode::NOT_FOUND, None, ""),
+        // Only here: what no route takes may be the GUI (D-345); the feeds and grabs never look.
+        _ => return crate::gui::serve(&req, &state.url_base, path),
     };
     let p = params(req.uri().query());
     let Ok(id) = id.parse::<u32>() else { return answer(StatusCode::NOT_FOUND, None, "") };

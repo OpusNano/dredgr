@@ -159,7 +159,7 @@ function openFrame() {
   root.replaceChildren(skip, h("div", {class: "app"},
     h("header", {class: "side"},
       h("div", {class: "side-top"},
-        h("a", {class: "brand", href: "#/"}, h("img", {src: "icon.svg", alt: "", width: 24, height: 24}), h("span", null, "dredgr")),
+        h("a", {class: "brand", href: "#/"}, h("img", {src: new URL("icon.svg", import.meta.url).href, alt: "", width: 24, height: 24}), h("span", null, "dredgr")),
         h("div", {class: "side-buttons"}, goSmall, menu)),
       body),
     main));

@@ -10,7 +10,7 @@ namespace of its own (`gw<scenario><n>`, tools/gui/ns.sh): dredgr on 9696, the m
 Sonarr on 8989 as in a fresh scenario, so the fixture's data (the backup's feeds at :18100, the
 captcha definition's link) holds as it is. The `gui` namespace, where the browser runs, reaches its
 dredgr through tools/gui/bridge.py's namespace half on a unix socket (.rig/gui/warm/<ns>.sock;
-tools/gui/serve.py's unix upstream). The flows keep using `gui`'s own fixture, untouched by this.
+shots.py's `Relay` gives the browser a loopback port to it). The flows keep using `gui`'s own fixture, untouched by this.
 
 An instance is handed out to a run only while it is as a fresh one would be:
 - its key is the key now: a hash of what makes the scenario (the dredgr and mock binaries,

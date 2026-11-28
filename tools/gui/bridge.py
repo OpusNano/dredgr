@@ -3,8 +3,8 @@ meet at a unix socket on the shared filesystem. A filesystem unix socket belongs
 namespace, so it crosses from the host into the preview's namespace without giving the namespace
 any network route: nothing inside can open a connection out through it, it can only answer one.
 
-    # inside the namespace (refuses elsewhere): the socket to the dev server on its loopback
-    RIG_NS=preview rig/in.sh python3 -I tools/gui/bridge.py ns --socket .rig/gui/preview.sock --to 127.0.0.1:9797
+    # inside the namespace (refuses elsewhere): the socket to dredgr on its loopback
+    RIG_NS=preview rig/in.sh python3 -I tools/gui/bridge.py ns --socket .rig/gui/preview.sock --to 127.0.0.1:9696
     # on the host: the LAN address to the socket; only private-network peers are served
     python3 -I tools/gui/bridge.py host --listen 192.168.7.177:9797 --socket .rig/gui/preview.sock
 
@@ -142,7 +142,7 @@ def main():
     sub = ap.add_subparsers(dest="mode", required=True)
     ns = sub.add_parser("ns", help="inside the namespace: the unix socket to loopback TCP")
     ns.add_argument("--socket", required=True)
-    ns.add_argument("--to", default="127.0.0.1:9797")
+    ns.add_argument("--to", default="127.0.0.1:9696")
     host = sub.add_parser("host", help="on the host: LAN TCP to the unix socket")
     host.add_argument("--listen", required=True)
     host.add_argument("--socket", required=True)

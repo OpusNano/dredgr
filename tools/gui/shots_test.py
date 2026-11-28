@@ -1,6 +1,6 @@
 """Proves tools/gui/shots.py's checks (docs/GUI.md, G0e, U-6): a clean page passes every check in
 both viewports and themes, and each planted fault fails exactly its own check. The pages are served
-by the dev server (in-process) in front of a fake dredgr; no fixture, no dredgr. Then the baseline:
+by a fake dredgr (in-process: the test pages with the GUI's headers, `{}` for the API); no fixture. Then the baseline:
 accepted shots give no flag on a rerun, a changed page flags its pixels and its ARIA snapshot. Run in
 the namespace (Chromium):
 
@@ -10,6 +10,7 @@ Prints each case as ok or FAIL; exit 0 when all hold. Files in .scratch/gui/shot
 """
 
 import base64
+import gzip
 import http.server
 import json
 import os
@@ -155,26 +156,49 @@ EXPECT = {
 }
 
 
+# The headers dredgr sends with the GUI (crates/dredgr-server/src/gui.rs `HEADERS`).
+GUI_HEADERS = (("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; base-uri 'none'; "
+                "form-action 'self'; frame-ancestors 'none'"), ("X-Content-Type-Options", "nosniff"),
+               ("Referrer-Policy", "no-referrer"), ("Cross-Origin-Opener-Policy", "same-origin"))
+TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8"}
+
+
 class Upstream(http.server.BaseHTTPRequestHandler):
-    """A fake dredgr: `{}` for everything, but /dredgr/v1/tags closes without an answer."""
+    """A fake dredgr: its routes (shots.DREDGR_ROUTES) `{}`, but /dredgr/v1/tags closes without an
+    answer; any other GET a test page of WEB as dredgr sends the GUI (gzipped when taken, its
+    headers), or 404."""
     protocol_version = "HTTP/1.1"
 
     def log_message(self, *a):
         pass
 
+    def send(self, status, body, headers=()):
+        self.send_response(status)
+        for k, v in headers:
+            self.send_header(k, v)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
     def answer(self):
         n = int(self.headers.get("Content-Length") or 0)
         if n:
             self.rfile.read(n)
-        if self.path.startswith("/dredgr/v1/tags"):
-            self.close_connection = True
-            return
-        body = b"{}"
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+        path = self.path.split("?", 1)[0]
+        if shots.DREDGR_ROUTES.match(path):
+            if path.startswith("/dredgr/v1/tags"):
+                self.close_connection = True
+                return
+            return self.send(200, b"{}", [("Content-Type", "application/json")])
+        f = WEB / path.lstrip("/")
+        if self.command not in ("GET", "HEAD") or "/." in path or not f.is_file() or f.suffix not in TYPES:
+            return self.send(404, b"")
+        body, headers = f.read_bytes(), [*GUI_HEADERS, ("Content-Type", TYPES[f.suffix]), ("Vary", "Accept-Encoding")]
+        if "gzip" in self.headers.get("Accept-Encoding", ""):
+            body = gzip.compress(body, 9, mtime=0)
+            headers.append(("Content-Encoding", "gzip"))
+        self.send(200, body, headers)
 
     do_GET = do_POST = do_PUT = do_DELETE = do_HEAD = answer
 

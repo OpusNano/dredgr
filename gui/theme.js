@@ -47,7 +47,7 @@ try {
     const l = document.createElement("link");
     l.rel = f.endsWith(".css") ? "preload" : "modulepreload";
     if (f.endsWith(".css")) l.as = "style";
-    l.href = f;
+    l.href = new URL(f, document.currentScript.src).href; // beside this script (D-345)
     document.head.append(l);
   }
 }

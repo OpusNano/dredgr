@@ -9,15 +9,15 @@ Screens come from tools/gui/screens.json (see its "_doc"): each a path of the GU
 it needs (tools/gui/fixture.py; "down" for dredgr stopped), a `ready` selector meaning "data on
 screen", optional setup `steps`, measured `interact` steps, allowed console lines and statuses, and
 budgets. Each screen is loaded in a fresh browser context per viewport (desktop 1440x900, mobile
-390x844 as a phone) and theme (prefers-color-scheme light and dark), through the dev server
-(tools/gui/serve.py, in-process) in front of the scenario's dredgr. Checked on every page (a
+390x844 as a phone) and theme (prefers-color-scheme light and dark), served by the scenario's dredgr
+itself (D-345: built into its binary; a warm instance's through `Relay`). Checked on every page (a
 failure fails the run):
 - console: no error or warning (but the screen's `allow_console` patterns); exception: no uncaught
   one; csp: no violation; request-failed, status: no failed request, no status >= 400 (but
   `allow_failed`, `allow_status`); external: nothing but the GUI's own origin;
-- openapi: every request to a dredgr route (serve.DREDGR_ROUTES, what the dev server passes to
-  dredgr) is a method and path of crates/dredgr-server/src/openapi.json: the feeds, the grabs and
-  /ping are not the GUI's; any other path is a GUI file (a missing one fails `status`);
+- openapi: every request to a dredgr route (DREDGR_ROUTES, what dredgr answers before the GUI) is a
+  method and path of crates/dredgr-server/src/openapi.json: the feeds, the grabs and /ping are not
+  the GUI's; any other path is a GUI file (a missing one fails `status`);
 - viewport: laid out at the device's width (the viewport meta); overflow: no horizontal overflow;
   cls: layout shift 0; rows: no list or table above 200 rows; truncated: no text cut short (an
   ellipsis, a line clamp, a clip) without a title on it, around it or in it to read it whole (U-45);
@@ -79,6 +79,8 @@ import pathlib
 import queue
 import re
 import shutil
+import socket
+import socketserver
 import statistics
 import subprocess
 import sys
@@ -87,8 +89,6 @@ import time
 import urllib.parse
 
 sys.dont_write_bytecode = True  # no __pycache__ in tools/gui/: the loop needs a clean checkout
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import serve  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SCREENS = ROOT / "tools/gui/screens.json"
@@ -98,6 +98,13 @@ OPENAPI = ROOT / "crates/dredgr-server/src/openapi.json"
 STATE = ROOT / ".rig/gui"
 DREDGR = ("127.0.0.1", 9696)
 SCENARIOS = ("empty", "imported", "stress", "failing", "apps", "down")
+# dredgr's routes after the URL base (crates/dredgr-server/src/api.rs `handle`): the native API, the
+# health ping, an indexer's feed (`/{id}/api`, `/api/v1/indexer/{id}/newznab`) and its grabs
+# (`/{id}/download`); what none of them takes is the GUI (src/gui.rs). Any segment counts as an id.
+DREDGR_ROUTES = re.compile(r"^(/dredgr/v1(/.*)?|/ping|/[^/]+/(api|download)|/api/v1/indexer/[^/]+/newznab)/*$")
+# "down" (dredgr not answering when the GUI loads): its files come from an `empty` dredgr, every
+# API request refused as a stopped dredgr refuses it (the browser's own error, not an answer).
+DOWN = re.compile(r"/dredgr/v1/")
 
 VIEWPORTS = {"desktop": {"viewport": {"width": 1440, "height": 900}},
              "mobile": {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True}}
@@ -424,6 +431,8 @@ class Run:
         """A page of `ctx` loading the screen (`cpu` times slower), its requests watched; failures
         appended as found."""
         page = ctx.new_page()
+        if screen.get("scenario") == "down":
+            page.route(DOWN, lambda route: route.abort("connectionrefused"))
         if cpu > 1:
             ctx.new_cdp_session(page).send("Emulation.setCPUThrottlingRate", {"rate": cpu})
         if self.clock:
@@ -447,7 +456,7 @@ class Run:
                 return
             path = u.path
             rel = path[len(self.url_base):] if path.startswith(self.url_base) else None
-            if rel is not None and serve.DREDGR_ROUTES.match(rel):
+            if rel is not None and DREDGR_ROUTES.match(rel):
                 api.append(f"{r.method} {path}")
                 if self.inst is not None and changes_dredgr(r.method, rel):
                     self.inst.changed = True
@@ -780,8 +789,8 @@ def scenario_up(scenario, reuse):
     """Brings the fixture to `scenario` (fresh unless `reuse` and it already runs); returns the
     browser time to use (its fill time plus 10 min) or None."""
     fixture = ["python3", "-I", str(ROOT / "tools/gui/fixture.py")]
-    if scenario == "down":
-        subprocess.run(fixture + ["down"], check=True, stdout=subprocess.DEVNULL)
+    if scenario == "down":  # dredgr serves the GUI (D-345): an empty one, its API refused (`DOWN`)
+        scenario_up("empty", True)
         return None
     ns = os.environ.get("RIG_NS") or "gui"  # fixture.py's state paths per namespace
     run = STATE / ("run.json" if ns == "gui" else f"run-{ns}.json")
@@ -890,6 +899,45 @@ def bringups(screens, smoke=(), quick=False):
     return need
 
 
+class Relay(socketserver.ThreadingTCPServer):
+    """A loopback port relaying each connection byte for byte to a warm instance's unix socket
+    (tools/gui/bridge.py's namespace half, U-27), serving from a thread of its own. A browser cannot
+    open a unix socket; what the browser sends and dredgr answers passes unchanged."""
+    daemon_threads = True
+    allow_reuse_address = True
+
+    def __init__(self, path):
+        class Pipe(socketserver.BaseRequestHandler):
+            def handle(self):
+                up = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                try:
+                    up.connect(path)
+                except OSError:
+                    up.close()
+                    return  # the browser's connection closed unanswered, as a stopped dredgr's
+
+                def copy(src, dst):
+                    try:
+                        while piece := src.recv(65536):
+                            dst.sendall(piece)
+                        dst.shutdown(socket.SHUT_WR)
+                    except OSError:
+                        for c in (src, dst):
+                            try:
+                                c.shutdown(socket.SHUT_RDWR)
+                            except OSError:
+                                pass
+
+                back = threading.Thread(target=copy, args=(up, self.request), daemon=True)
+                back.start()
+                copy(self.request, up)
+                back.join()
+                up.close()
+
+        super().__init__(("127.0.0.1", 0), Pipe)
+        threading.Thread(target=self.serve_forever, daemon=True).start()
+
+
 class Pool:
     """`n` threads checking pages at once, each with its own Playwright and Chromium (Playwright's
     sync API belongs to the thread that started it). A job is a function of a browser."""
@@ -980,14 +1028,14 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
         report["failures"].append(("gui-size", f"{total} B gzipped > {WHOLE_GUI} B: " +
                                    ", ".join(f"{p} {s}" for p, s in sorted(sizes, key=lambda x: -x[1])[:8])))
     url_base = "/" + reg.get("url_base", "").strip("/") if reg.get("url_base", "").strip("/") else ""
-    servers = {}  # the dev server in front of each dredgr (upstream), started when first needed
+    servers = {}  # the relay to each warm instance's socket, started when first needed
 
     def base_of(inst):
+        if not isinstance(inst.upstream, (str, pathlib.Path)):  # dredgr on this namespace's loopback
+            return f"http://{inst.upstream[0]}:{inst.upstream[1]}{url_base}/"
         key = str(inst.upstream)
         if key not in servers:
-            srv = serve.make_server(("127.0.0.1", 0), inst.upstream, url_base, root, quiet=True)
-            threading.Thread(target=srv.serve_forever, daemon=True).start()
-            servers[key] = srv
+            servers[key] = Relay(key)
         return f"http://127.0.0.1:{servers[key].server_address[1]}{url_base}/"
 
     pool = Pool(workers) if workers > 1 else None
