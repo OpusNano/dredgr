@@ -8,6 +8,20 @@
 # else is appended at the end of the file, as before. The two then merge without a conflict.
 
 [[difference]]
+what = "toloka-failing-list-no-login: a Toloka search answered 429 or 5xx, a page without the `logout=true` link the site's pages have"
+prowlarr = "logs in again (the form, its redirect) and asks the search once more, then fails (verify/golden/.../native/toloka-clock.json: `c-503` `limited`; `c-429`; native/toloka.json `e500`)"
+dredgr = "fails the search on that answer without a login (asked three times on a 5xx, as Prowlarr's retries ask it)"
+reason = "A failing or limiting site has not lost the session; a login then adds two requests to a site already failing, and after a 429 exactly what the limit asks not to get. D-B7, as RuTracker's (D-B6)."
+compared = "xtask compare_native::replay (`form_dance`: Prowlarr's login after a search answered 429 or 5xx, and the search it asked after it, not counted; statuses and back-offs compared)"
+
+[[difference]]
+what = "toloka-fuzzy-dates: a Toloka row whose date is `yesterday`, a time ago (`3 days ago`) or Unix seconds"
+prowlarr = "cannot read it (`DateTimeUtil.FromFuzzyTime`) and fails the whole search (verify/golden/.../native/toloka.json: `date-yesterday`, `date-ago`, `date-unix`; `Today 12:00`, `2024-05-12 14:30`, `12.05.2024` read by both)"
+dredgr = "reads it as a definition's `fuzzytime` does: midnight yesterday, three days before now, the seconds since 1970; a date neither reads leaves the row out (`rows-left-out`)"
+reason = "Every release the tracker shows: a date the site writes another way is still the release's date, and one row must not empty the search. D-B7, as DICMusic's group times (`dicmusic-group-time`)."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `date-yesterday`, `date-ago`, `date-unix` answered 200 with both rows)"
+
+[[difference]]
 what = "rutracker-failing-list-no-login: a RuTracker search answered 429 or 5xx, a page without the user's name the site's pages have"
 prowlarr = "logs in again (the form, its redirect) and asks the search once more, then fails (verify/golden/.../native/rutracker-clock.json: `c-503` `limited`: the search asked three times, the login, a fourth; `c-429`; native/rutracker.json `e500`)"
 dredgr = "fails the search on that answer without a login (asked three times on a 5xx, as Prowlarr's retries ask it)"

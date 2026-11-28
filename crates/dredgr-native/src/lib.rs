@@ -28,6 +28,7 @@ use dredgr_engine::release::Releases;
 use dredgr_engine::search::{Outcome, Query, Response, Run, SearchError, Step, Unread};
 
 // Half B (ship-b, D-344) adds its trackers' modules here, at the start.
+pub mod toloka;
 pub mod rutracker;
 pub mod anidub;
 pub mod subsplease;
@@ -135,6 +136,7 @@ pub struct Spec {
 /// Every native tracker, in the v1 batch's order (D-158 (4)), then the second batch's (D-331).
 pub const TRACKERS: &[&Spec] = &[
     // Half B (ship-b, D-344) adds its trackers here, at the start; half A at the end.
+    &toloka::SPEC,
     &rutracker::SPEC,
     &anidub::SPEC,
     &subsplease::SPEC,
@@ -186,6 +188,7 @@ pub fn stored_session(implementation: &str, stored: &serde_json::Value) -> Optio
 /// `status_cookies`; Secret Cinema's and DICMusic's the same, D-341, D-343): an import takes
 /// them as it takes a definition's (D-270).
 pub fn session_is_cookies(id: &str) -> bool {
+    id == toloka::SPEC.id ||
     id == rutracker::SPEC.id ||
     id == anidub::SPEC.id ||
     id == bakabt::SPEC.id ||
@@ -195,7 +198,9 @@ pub fn session_is_cookies(id: &str) -> bool {
 /// A configured native tracker: its settings read and checked, its caps built.
 #[derive(Debug)]
 pub enum Native {
+    /// Toloka.to.
     /// RuTracker.org.
+    Toloka(toloka::Toloka),
     RuTracker(rutracker::RuTracker),
     /// Anidub.
     Anidub(anidub::Anidub),
@@ -297,6 +302,9 @@ impl Native {
         if !scheme_ok {
             return Err(format!("base URL {base} is not an absolute http or https URL"));
         }
+        if spec.id == toloka::SPEC.id {
+            return Ok(Native::Toloka(toloka::Toloka::new(base, get)));
+        }
         if spec.id == rutracker::SPEC.id {
             return Ok(Native::RuTracker(rutracker::RuTracker::new(base, get)));
         }
@@ -362,6 +370,7 @@ impl Native {
 
     pub fn spec(&self) -> &'static Spec {
         match self {
+            Native::Toloka(_) => &toloka::SPEC,
             Native::RuTracker(_) => &rutracker::SPEC,
             Native::Anidub(_) => &anidub::SPEC,
             Native::SubsPlease(_) => &subsplease::SPEC,
@@ -387,6 +396,7 @@ impl Native {
     /// The caps the tracker answers with (Prowlarr's for it).
     pub fn caps(&self) -> &Caps {
         match self {
+            Native::Toloka(t) => &t.caps,
             Native::RuTracker(t) => &t.caps,
             Native::Anidub(t) => &t.caps,
             Native::SubsPlease(t) => &t.caps,
@@ -413,6 +423,7 @@ impl Native {
     /// implementation keeps it.
     pub fn spacing(&self) -> Duration {
         match self {
+            Native::Toloka(_) => toloka::SPACING,
             Native::RuTracker(_) => rutracker::SPACING,
             Native::Anidub(_) => anidub::SPACING,
             Native::SubsPlease(_) => subsplease::SPACING,
@@ -438,6 +449,7 @@ impl Native {
     /// The base URL, with a trailing slash.
     pub fn base_url(&self) -> &str {
         match self {
+            Native::Toloka(t) => &t.base,
             Native::RuTracker(t) => &t.base,
             Native::Anidub(t) => &t.base,
             Native::SubsPlease(t) => &t.base,
@@ -463,6 +475,7 @@ impl Native {
     /// The setting values never written to a log or an error answer (credentials, keys).
     pub fn secrets(&self) -> Vec<&str> {
         match self {
+            Native::Toloka(t) => t.secrets(),
             Native::RuTracker(t) => t.secrets(),
             Native::Anidub(t) => t.secrets(),
             Native::SubsPlease(t) => t.secrets(),
@@ -488,6 +501,7 @@ impl Native {
     /// Start a search on `session` (the indexer's, which a login changes).
     pub fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> NativeRun<'a> {
         match self {
+            Native::Toloka(t) => NativeRun(Inner::Toloka(t.search(session, query, clock))),
             Native::RuTracker(t) => NativeRun(Inner::RuTracker(t.search(session, query, clock))),
             Native::Anidub(t) => NativeRun(Inner::Anidub(t.search(session, query, clock))),
             Native::SubsPlease(t) => NativeRun(Inner::SubsPlease(t.search(query, clock), session)),
@@ -516,6 +530,7 @@ impl Native {
     pub fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<NativeRun<'a>> {
         match self {
             // Files at `engine/download.php` with the session's cookies (observed `rows`).
+            Native::Toloka(t) => Some(NativeRun(Inner::TolokaGrab(t.grab(session, link)))),
             Native::RuTracker(t) => Some(NativeRun(Inner::RuTrackerGrab(t.grab(session, link)))),
             Native::Anidub(t) => Some(NativeRun(Inner::AnidubGrab(t.grab(session, link)))),
             // Magnets only.
@@ -562,6 +577,9 @@ impl Native {
 pub struct NativeRun<'a>(pub(crate) Inner<'a>);
 
 pub(crate) enum Inner<'a> {
+    /// A Toloka search (logs in with a form) or grab.
+    Toloka(toloka::SearchRun<'a>),
+    TolokaGrab(toloka::GrabRun<'a>),
     /// A RuTracker search (logs in with a form) or grab.
     RuTracker(rutracker::SearchRun<'a>),
     RuTrackerGrab(rutracker::GrabRun<'a>),
@@ -627,6 +645,7 @@ impl NativeRun<'_> {
     /// The tracker's name, for messages.
     fn name(&self) -> &'static str {
         match self.0 {
+            Inner::Toloka(_) | Inner::TolokaGrab(_) => "Toloka.to",
             Inner::RuTracker(_) | Inner::RuTrackerGrab(_) => "RuTracker.org",
             Inner::Anidub(_) | Inner::AnidubGrab(_) => "Anidub",
             Inner::SubsPlease(..) => "SubsPlease",
@@ -670,8 +689,10 @@ pub fn multi_values(text: &str) -> impl Iterator<Item = &str> {
 macro_rules! each {
     ($inner:expr, $r:ident => $call:expr) => {
         match $inner {
+            Inner::Toloka($r) => $call,
             Inner::RuTracker($r) => $call,
             Inner::Anidub($r) => $call,
+            Inner::TolokaGrab($r) => $call,
             Inner::RuTrackerGrab($r) => $call,
             Inner::AnidubGrab($r) => $call,
             Inner::SubsPlease($r, _) => $call,
@@ -713,8 +734,10 @@ impl Run for NativeRun<'_> {
     }
     fn login_due(&self) -> bool {
         match &self.0 {
+            Inner::Toloka(r) => r.login_due(),
             Inner::RuTracker(r) => r.login_due(),
             Inner::Anidub(r) => r.login_due(),
+            Inner::TolokaGrab(..) => false,
             Inner::RuTrackerGrab(..) => false,
             Inner::AnidubGrab(..) => false,
             Inner::SubsPlease(..) => false,
@@ -729,8 +752,10 @@ impl Run for NativeRun<'_> {
     }
     fn logging_in(&self) -> bool {
         match &self.0 {
+            Inner::Toloka(r) => r.logging_in(),
             Inner::RuTracker(r) => r.logging_in(),
             Inner::Anidub(r) => r.logging_in(),
+            Inner::TolokaGrab(..) => false,
             Inner::RuTrackerGrab(..) => false,
             Inner::AnidubGrab(..) => false,
             Inner::SubsPlease(..) => false,
@@ -745,8 +770,10 @@ impl Run for NativeRun<'_> {
     }
     fn adopt_session(&mut self, session: Session) {
         match &mut self.0 {
+            Inner::Toloka(r) => r.adopt_session(session),
             Inner::RuTracker(r) => r.adopt_session(session),
             Inner::Anidub(r) => r.adopt_session(session),
+            Inner::TolokaGrab(..) => panic!("{}: no login to adopt", self.name()),
             Inner::RuTrackerGrab(..) => panic!("{}: no login to adopt", self.name()),
             Inner::AnidubGrab(..) => panic!("{}: no login to adopt", self.name()),
             Inner::SubsPlease(..) => panic!("{}: no login to adopt", self.name()),
@@ -761,8 +788,10 @@ impl Run for NativeRun<'_> {
     }
     fn session(&self) -> &Session {
         match &self.0 {
+            Inner::Toloka(r) => r.session(),
             Inner::RuTracker(r) => r.session(),
             Inner::Anidub(r) => r.session(),
+            Inner::TolokaGrab(r) => r.session(),
             Inner::RuTrackerGrab(r) => r.session(),
             Inner::AnidubGrab(r) => r.session(),
             Inner::SubsPlease(_, s) => s,

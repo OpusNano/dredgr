@@ -228,7 +228,7 @@ fn net_trim(s: &str) -> &str {
 /// The term with Prowlarr's standard dashes and quotes (`SearchCriteriaBase`: a run of dashes,
 /// `\p{Pd}+`, is one `-`; `` ` `` `´` `‘` `’` are `'`; observed `q-dashes`: `Re—Zero` sent
 /// `Re-Zero`), which [`term::sanitized`] does only for `–` and `` ` `` `’` one at a time.
-fn standardized(q: &str) -> String {
+pub(crate) fn standardized(q: &str) -> String {
     static DASHES: std::sync::OnceLock<dredgr_engine::regex::Regex> = std::sync::OnceLock::new();
     let dashes = DASHES.get_or_init(|| dredgr_engine::regex::Regex::new(r"\p{Pd}+").expect("the pattern compiles"));
     let one = dredgr_engine::regex::Replacement::new("-", dashes);

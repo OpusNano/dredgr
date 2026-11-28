@@ -399,7 +399,7 @@ fn text(resp: &Response) -> String {
 }
 
 /// Where a redirect answer sends the request, if it is one.
-fn redirect(from: &str, resp: &Response) -> Option<String> {
+pub(crate) fn redirect(from: &str, resp: &Response) -> Option<String> {
     if !matches!(resp.status, 301 | 302 | 303 | 307 | 308) {
         return None;
     }
@@ -444,7 +444,7 @@ fn selectors() -> &'static Selectors {
 }
 
 /// .NET's `string.Trim()`: white space as .NET has it, both ends.
-fn net_trim(s: &str) -> &str {
+pub(crate) fn net_trim(s: &str) -> &str {
     s.trim_matches(char::is_whitespace)
 }
 
@@ -527,7 +527,7 @@ fn row_release(t: &RuTracker, doc: &Document, row: NodeId, dl: NodeId) -> Result
 /// A query argument of a link (`tracker.php?f=189`): the first value of `name` in the query
 /// (observed `forum-second-f`: `f=189&f=33` is 189); none when the link has no query or no such
 /// argument.
-fn query_argument(href: &str, name: &str) -> Option<String> {
+pub(crate) fn query_argument(href: &str, name: &str) -> Option<String> {
     let query = href.split_once('?')?.1.split('#').next().unwrap_or("");
     query.split('&').map(|p| p.split_once('=').unwrap_or((p, ""))).find(|(k, _)| *k == name).map(|(_, v)| dredgr_engine::filter::url_decode(v).into_owned())
 }
@@ -592,7 +592,7 @@ fn rules() -> &'static TitleRules {
 }
 
 /// One rule over the title.
-fn apply(title: String, rule: &(Regex, Replacement)) -> Result<String, String> {
+pub(crate) fn apply(title: String, rule: &(Regex, Replacement)) -> Result<String, String> {
     match rule.0.replace_all(&title, &rule.1) {
         Ok(std::borrow::Cow::Borrowed(_)) => Ok(title),
         Ok(std::borrow::Cow::Owned(s)) => Ok(s),
@@ -707,7 +707,7 @@ fn move_all_tags(input: &str) -> String {
 /// start the title (white space between them allowed) moved to its end in order; as Prowlarr, the
 /// tags are found in the title as it was before the pass and the text between them is read from
 /// the title as it is now. Fails where Prowlarr's `Substring` throws.
-fn move_first_tags(input: &str) -> Result<String, String> {
+pub(crate) fn move_first_tags(input: &str) -> Result<String, String> {
     let mut output = input.to_string();
     for (open, close) in [('(', ')'), ('[', ']')] {
         let before = output.clone();

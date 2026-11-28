@@ -48,6 +48,9 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
 /// [`LEFT_OUT_WHERE_PROWLARR_FAILS`].)
 const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("toloka", "date-yesterday", "date-yesterday", 429, 200, 2, "EXPLAINED toloka-fuzzy-dates: `yesterday` read; Prowlarr fails the search"),
+    ("toloka", "date-ago", "date-ago", 429, 200, 2, "EXPLAINED toloka-fuzzy-dates: `3 days ago` read; Prowlarr fails the search"),
+    ("toloka", "date-unix", "date-unix", 429, 200, 2, "EXPLAINED toloka-fuzzy-dates: Unix seconds read; Prowlarr fails the search"),
     ("anidub", "href-relative", "href-relative", 429, 200, 3, "EXPLAINED anidub-relative-link: a link not absolute read against the list's address; Prowlarr fails the search"),
     ("anidub", "href-rooted", "href-rooted", 429, 200, 3, "EXPLAINED anidub-relative-link: a link not absolute read against the list's address; Prowlarr fails the search"),
     ("anidub", "page-redirect", "keyword", 200, 200, 3, "EXPLAINED anidub-page-redirect: a moved release page followed; Prowlarr reads the redirect's empty answer"),
@@ -164,6 +167,15 @@ const DIFFERENT_GROUPS: &[(&str, &str, &str)] = &[("ptp", "charset", "EXPLAINED 
 /// other clocked groups).
 const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     // ship-b (D-344): half B's trackers.
+    ("toloka", "seeders-no-b", "seeders-no-b", 1, false),
+    ("toloka", "leechers-no-b", "leechers-no-b", 1, false),
+    ("toloka", "grabs-big", "grabs-big", 1, false),
+    ("toloka", "date-ukrainian", "date-ukrainian", 1, false),
+    ("toloka", "date-month-name", "date-month-name", 1, false),
+    ("toloka", "date-text", "date-text", 1, false),
+    ("toloka", "date-empty", "date-empty", 1, false),
+    ("toloka", "twelve-cells", "twelve-cells", 1, false),
+    ("toloka", "c-bad-row", "limited", 1, true),
     ("rutracker", "no-title-link", "no-title-link", 1, false),
     ("rutracker", "size-no-attr", "size-no-attr", 1, false),
     ("rutracker", "seeders-no-b", "seeders-no-b", 1, false),
@@ -474,6 +486,7 @@ const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
 /// was given.
 const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("toloka", "login-marker-elsewhere", 400, 201, "EXPLAINED native-add-empty: a login answered with `logout=true` only in a comment and no cookie, the search after it the guest page without releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("rutracker", "login-marker-elsewhere", 400, 201, "EXPLAINED native-add-empty: a login answered with the user's name only in a comment and no cookie, the search after it the guest page without releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("anidub", "login-no-cookie", 400, 201, "EXPLAINED native-add-empty: a login that sets no cookie, the list after it the guest page without releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("bakabt", "freeleech-none", 400, 201, "EXPLAINED native-add-empty: freeleech only on a site without a free torrent; Prowlarr refuses the add, dredgr saves it (P9)"),
@@ -768,8 +781,14 @@ fn login_dance<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, u16)>, logi
 /// asked again then is left out instead. With `prowlarr`, a GET answered 5xx right after a login
 /// counts as many times as dredgr asks it (EXPLAINED `native-5xx-asked-again`).
 fn rutracker_dance<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, u16)>, prowlarr: bool) -> Vec<String> {
+    form_dance("/forum/login.php", upstream, prowlarr)
+}
+
+/// [`rutracker_dance`] for a tracker whose login form is `POST <form>` (Toloka's
+/// `/login.php`, D-B7).
+fn form_dance<'a>(form: &str, upstream: impl Iterator<Item = (&'a str, &'a str, u16)>, prowlarr: bool) -> Vec<String> {
     let all: Vec<_> = upstream.collect();
-    let is_form = |m: &str, uri: &str| m == "POST" && uri == "/forum/login.php";
+    let is_form = |m: &str, uri: &str| m == "POST" && uri == form;
     let mut skip = vec![false; all.len()];
     for n in (0..all.len()).filter(|&n| is_form(all[n].0, all[n].1)) {
         skip[n] = true;
@@ -787,6 +806,13 @@ fn rutracker_dance<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, u16)>, 
             }
         } else {
             skip[before] = true;
+            // A search turned away at the end of the redirects it followed (Toloka's, D-B7):
+            // those too.
+            let mut b = before;
+            while b > 0 && !skip[b - 1] && (300..=399).contains(&all[b - 1].2) && all[b - 1].0 == "GET" {
+                b -= 1;
+                skip[b] = true;
+            }
         }
     }
     let mut out = Vec::new();
@@ -1328,6 +1354,15 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         } else {
             (theirs, ours)
         };
+        // ship-b: Toloka's login is a form whose redirects are followed (D-B7).
+        let (theirs, ours) = if t.name == "toloka" {
+            (
+                form_dance("/login.php", upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"].as_u64().unwrap_or(0) as u16)), true),
+                form_dance("/login.php", asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.status)), false),
+            )
+        } else {
+            (theirs, ours)
+        };
         // ship-b: RuTracker's login is a form whose redirects are followed (D-B6).
         let (theirs, ours) = if t.name == "rutracker" {
             (
@@ -1447,6 +1482,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         }
         let login_path = match t.name {
             // ship-b (D-344): half B's trackers.
+            "toloka" => "login.php",
             "rutracker" => "forum/login.php",
             "anidub" => "index.php",
             "subsplease" => "-",
