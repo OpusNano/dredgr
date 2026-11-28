@@ -128,6 +128,25 @@ const CARDIGANN: &str = "Cardigann";
 /// Prowlarr's FlareSolverr: it solves challenges; every other implementation carries requests.
 const SOLVER: &str = "FlareSolverr";
 
+/// Trackers Prowlarr 2.7 ran with its own code and has marked obsolete: its schema no longer
+/// offers them (`IndexerFactory.GetDefaultDefinitions` skips them; golden
+/// `redirect/redirect.json` lists none; D-352). Each has the definition that took its place
+/// (dredgr runs those, coverage L3), or none: the site closed, cannot be used, or no
+/// definition replaced it.
+const RETIRED: &[(&str, Option<&str>)] = &[
+    ("SceneTime", Some("`scenetime-api` (it asks for the site's API key)")),
+    ("HDSpace", Some("`hdspace` (or `hdspacecookie`)")),
+    ("FunFile", Some("`funfile`")),
+    ("CGPeers", Some("`cgpeers`")),
+    ("PornoLab", Some("`pornolab`")),
+    ("Xthor", None),
+    ("Rarbg", None),
+    ("BinSearch", None),
+    ("Shizaproject", None),
+    ("Animedia", None),
+    ("ZonaQ", None),
+];
+
 /// A backup's indexer that runs on a definition dredgr does not have (DF-a2c, D-232).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Lacking {
@@ -378,7 +397,12 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
             "Newznab" => IndexerKind::Newznab,
             _ if native.is_some() => IndexerKind::Native,
             other => {
-                note(subject, Outcome::NotImported, format!("Prowlarr runs it with its own code ({other}); dredgr has none for it yet"));
+                let why = match RETIRED.iter().find(|(i, _)| *i == other) {
+                    Some((_, Some(definition))) => format!("Prowlarr no longer offers its own code for it ({other}, marked obsolete): the definition {definition} took its place; add that instead"),
+                    Some((_, None)) => format!("Prowlarr no longer offers it ({other}, marked obsolete) and no definition took its place"),
+                    None => format!("Prowlarr runs it with its own code ({other}); dredgr has none for it yet"),
+                };
+                note(subject, Outcome::NotImported, why);
                 continue;
             }
         };
@@ -1216,6 +1240,10 @@ mod tests {
                 indexer(17, "AB2", "AnimeBytes", json!({"username": "me", "passkey": "p".repeat(31)})),
                 // A tracker Prowlarr runs with its own code that dredgr has not.
                 indexer(18, "GGn", "GazelleGames", json!({"apiKey": "k"})),
+                // Trackers Prowlarr marked obsolete (D-352): one a definition replaced, one
+                // none did.
+                indexer(33, "ST", "SceneTime", json!({"cookie": "uid=1; pass=x", "freeLeechOnly": false})),
+                indexer(34, "XT", "Xthor", json!({"passkey": "k"})),
                 // As Prowlarr stores it (`apiUser`, where its schema says `aPIUser`; golden
                 // `native/ptp.json`, `stored_settings`).
                 indexer(6, "PTP", "PassThePopcorn", json!({"apiUser": "me", "apiKey": "k3y", "freeleechOnly": false, "goldenPopcornOnly": true, "baseSettings": {"queryLimit": 150, "limitsUnit": 1}})),
@@ -1302,6 +1330,8 @@ mod tests {
         assert_eq!(read.iter().map(|s| (s.name.as_str(), s.value.as_deref())).collect::<Vec<_>>(), [("pid", Some("7")), ("username", Some("me"))]);
         assert_eq!(changes, ["setting \"password\": a value is not what it takes: left unset"]);
         assert!(notes_of(&p, "indexer 18 (GGn)")[0].1.contains("dredgr has none for it yet"));
+        assert_eq!(notes_of(&p, "indexer 33 (ST)"), [(Outcome::NotImported, "Prowlarr no longer offers its own code for it (SceneTime, marked obsolete): the definition `scenetime-api` (it asks for the site's API key) took its place; add that instead")]);
+        assert_eq!(notes_of(&p, "indexer 34 (XT)"), [(Outcome::NotImported, "Prowlarr no longer offers it (Xthor, marked obsolete) and no definition took its place")]);
         let ab = p.indexers.iter().find(|i| i.id == 5).expect("AnimeBytes taken");
         assert_eq!((ab.native.as_deref(), ab.base_url.as_str()), (Some("animebytes"), "https://animebytes.tv/"));
         assert!(ab.settings.iter().any(|(k, v)| k == "excludeRaw" && v == "true") && ab.settings.iter().any(|(k, v)| k == "addAlternativeTitle" && v == "false"), "{:?}", ab.settings);
