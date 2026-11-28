@@ -28,6 +28,7 @@ use dredgr_engine::release::Releases;
 use dredgr_engine::search::{Outcome, Query, Response, Run, SearchError, Step, Unread};
 
 // Half B (ship-b, D-344) adds its trackers' modules here, at the start.
+pub mod rutracker;
 pub mod anidub;
 pub mod subsplease;
 pub mod anidex;
@@ -134,6 +135,7 @@ pub struct Spec {
 /// Every native tracker, in the v1 batch's order (D-158 (4)), then the second batch's (D-331).
 pub const TRACKERS: &[&Spec] = &[
     // Half B (ship-b, D-344) adds its trackers here, at the start; half A at the end.
+    &rutracker::SPEC,
     &anidub::SPEC,
     &subsplease::SPEC,
     &anidex::SPEC,
@@ -184,6 +186,7 @@ pub fn stored_session(implementation: &str, stored: &serde_json::Value) -> Optio
 /// `status_cookies`; Secret Cinema's and DICMusic's the same, D-341, D-343): an import takes
 /// them as it takes a definition's (D-270).
 pub fn session_is_cookies(id: &str) -> bool {
+    id == rutracker::SPEC.id ||
     id == anidub::SPEC.id ||
     id == bakabt::SPEC.id ||
     id == greatposterwall::SPEC.id || id == secretcinema::SPEC.id || id == dicmusic::SPEC.id
@@ -192,6 +195,8 @@ pub fn session_is_cookies(id: &str) -> bool {
 /// A configured native tracker: its settings read and checked, its caps built.
 #[derive(Debug)]
 pub enum Native {
+    /// RuTracker.org.
+    RuTracker(rutracker::RuTracker),
     /// Anidub.
     Anidub(anidub::Anidub),
     /// SubsPlease.
@@ -292,6 +297,9 @@ impl Native {
         if !scheme_ok {
             return Err(format!("base URL {base} is not an absolute http or https URL"));
         }
+        if spec.id == rutracker::SPEC.id {
+            return Ok(Native::RuTracker(rutracker::RuTracker::new(base, get)));
+        }
         if spec.id == anidub::SPEC.id {
             return Ok(Native::Anidub(anidub::Anidub::new(base, get)));
         }
@@ -354,6 +362,7 @@ impl Native {
 
     pub fn spec(&self) -> &'static Spec {
         match self {
+            Native::RuTracker(_) => &rutracker::SPEC,
             Native::Anidub(_) => &anidub::SPEC,
             Native::SubsPlease(_) => &subsplease::SPEC,
             Native::Anidex(_) => &anidex::SPEC,
@@ -378,6 +387,7 @@ impl Native {
     /// The caps the tracker answers with (Prowlarr's for it).
     pub fn caps(&self) -> &Caps {
         match self {
+            Native::RuTracker(t) => &t.caps,
             Native::Anidub(t) => &t.caps,
             Native::SubsPlease(t) => &t.caps,
             Native::Anidex(t) => &t.caps,
@@ -403,6 +413,7 @@ impl Native {
     /// implementation keeps it.
     pub fn spacing(&self) -> Duration {
         match self {
+            Native::RuTracker(_) => rutracker::SPACING,
             Native::Anidub(_) => anidub::SPACING,
             Native::SubsPlease(_) => subsplease::SPACING,
             Native::Anidex(_) => anidex::SPACING,
@@ -427,6 +438,7 @@ impl Native {
     /// The base URL, with a trailing slash.
     pub fn base_url(&self) -> &str {
         match self {
+            Native::RuTracker(t) => &t.base,
             Native::Anidub(t) => &t.base,
             Native::SubsPlease(t) => &t.base,
             Native::Anidex(t) => &t.base,
@@ -451,6 +463,7 @@ impl Native {
     /// The setting values never written to a log or an error answer (credentials, keys).
     pub fn secrets(&self) -> Vec<&str> {
         match self {
+            Native::RuTracker(t) => t.secrets(),
             Native::Anidub(t) => t.secrets(),
             Native::SubsPlease(t) => t.secrets(),
             Native::Anidex(t) => t.secrets(),
@@ -475,6 +488,7 @@ impl Native {
     /// Start a search on `session` (the indexer's, which a login changes).
     pub fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> NativeRun<'a> {
         match self {
+            Native::RuTracker(t) => NativeRun(Inner::RuTracker(t.search(session, query, clock))),
             Native::Anidub(t) => NativeRun(Inner::Anidub(t.search(session, query, clock))),
             Native::SubsPlease(t) => NativeRun(Inner::SubsPlease(t.search(query, clock), session)),
             Native::Anidex(t) => NativeRun(Inner::Anidex(t.search(query, clock), session)),
@@ -502,6 +516,7 @@ impl Native {
     pub fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<NativeRun<'a>> {
         match self {
             // Files at `engine/download.php` with the session's cookies (observed `rows`).
+            Native::RuTracker(t) => Some(NativeRun(Inner::RuTrackerGrab(t.grab(session, link)))),
             Native::Anidub(t) => Some(NativeRun(Inner::AnidubGrab(t.grab(session, link)))),
             // Magnets only.
             Native::SubsPlease(_) => None,
@@ -547,6 +562,9 @@ impl Native {
 pub struct NativeRun<'a>(pub(crate) Inner<'a>);
 
 pub(crate) enum Inner<'a> {
+    /// A RuTracker search (logs in with a form) or grab.
+    RuTracker(rutracker::SearchRun<'a>),
+    RuTrackerGrab(rutracker::GrabRun<'a>),
     /// An Anidub search (logs in with a form) or grab.
     Anidub(anidub::SearchRun<'a>),
     AnidubGrab(anidub::GrabRun<'a>),
@@ -609,6 +627,7 @@ impl NativeRun<'_> {
     /// The tracker's name, for messages.
     fn name(&self) -> &'static str {
         match self.0 {
+            Inner::RuTracker(_) | Inner::RuTrackerGrab(_) => "RuTracker.org",
             Inner::Anidub(_) | Inner::AnidubGrab(_) => "Anidub",
             Inner::SubsPlease(..) => "SubsPlease",
             Inner::Anidex(..) => "Anidex",
@@ -651,7 +670,9 @@ pub fn multi_values(text: &str) -> impl Iterator<Item = &str> {
 macro_rules! each {
     ($inner:expr, $r:ident => $call:expr) => {
         match $inner {
+            Inner::RuTracker($r) => $call,
             Inner::Anidub($r) => $call,
+            Inner::RuTrackerGrab($r) => $call,
             Inner::AnidubGrab($r) => $call,
             Inner::SubsPlease($r, _) => $call,
             Inner::Anidex($r, _) => $call,
@@ -692,7 +713,9 @@ impl Run for NativeRun<'_> {
     }
     fn login_due(&self) -> bool {
         match &self.0 {
+            Inner::RuTracker(r) => r.login_due(),
             Inner::Anidub(r) => r.login_due(),
+            Inner::RuTrackerGrab(..) => false,
             Inner::AnidubGrab(..) => false,
             Inner::SubsPlease(..) => false,
             Inner::Anidex(..) => false,
@@ -706,7 +729,9 @@ impl Run for NativeRun<'_> {
     }
     fn logging_in(&self) -> bool {
         match &self.0 {
+            Inner::RuTracker(r) => r.logging_in(),
             Inner::Anidub(r) => r.logging_in(),
+            Inner::RuTrackerGrab(..) => false,
             Inner::AnidubGrab(..) => false,
             Inner::SubsPlease(..) => false,
             Inner::Anidex(..) => false,
@@ -720,7 +745,9 @@ impl Run for NativeRun<'_> {
     }
     fn adopt_session(&mut self, session: Session) {
         match &mut self.0 {
+            Inner::RuTracker(r) => r.adopt_session(session),
             Inner::Anidub(r) => r.adopt_session(session),
+            Inner::RuTrackerGrab(..) => panic!("{}: no login to adopt", self.name()),
             Inner::AnidubGrab(..) => panic!("{}: no login to adopt", self.name()),
             Inner::SubsPlease(..) => panic!("{}: no login to adopt", self.name()),
             Inner::Anidex(..) => panic!("{}: no login to adopt", self.name()),
@@ -734,7 +761,9 @@ impl Run for NativeRun<'_> {
     }
     fn session(&self) -> &Session {
         match &self.0 {
+            Inner::RuTracker(r) => r.session(),
             Inner::Anidub(r) => r.session(),
+            Inner::RuTrackerGrab(r) => r.session(),
             Inner::AnidubGrab(r) => r.session(),
             Inner::SubsPlease(_, s) => s,
             Inner::Anidex(_, s) => s,

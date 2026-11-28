@@ -1,0 +1,4 @@
+<!DOCTYPE html><html><head><meta charset="windows-1251"><title>RuTracker.org</title></head><body>
+<div id="page_header"><a href="login.php">Вход</a></div>
+<div id="main_content"><form action="login.php" method="post"><input name="login_username"><input type="password" name="login_password"><input type="submit" name="login" value="Вход"></form></div>
+</body></html>

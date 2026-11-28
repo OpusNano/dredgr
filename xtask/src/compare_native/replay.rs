@@ -63,6 +63,7 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
 /// group, case, attributes, why). The attributes must differ; the rest is compared.
 const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("rutracker", "utf8-page", "keyword", &["title", "description"], "EXPLAINED rutracker-utf8-page: a page that says it is UTF-8 and is read as UTF-8; Prowlarr reads it as windows-1251"),
     ("subsplease", "date-null", "date-null", &["pubDate"], "EXPLAINED subsplease-no-date: .NET's least date, written at the zone's offset then (+0053) by dredgr, at +0100 and 00:20 by Prowlarr"),
     ("subsplease", "date-missing", "date-missing", &["pubDate"], "EXPLAINED subsplease-no-date: .NET's least date, written at the zone's offset then (+0053) by dredgr, at +0100 and 00:20 by Prowlarr"),
     ("subsplease", "date-empty", "date-empty", &["pubDate"], "EXPLAINED subsplease-no-date: .NET's least date, written at the zone's offset then (+0053) by dredgr, at +0100 and 00:20 by Prowlarr"),
@@ -163,6 +164,16 @@ const DIFFERENT_GROUPS: &[(&str, &str, &str)] = &[("ptp", "charset", "EXPLAINED 
 /// other clocked groups).
 const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     // ship-b (D-344): half B's trackers.
+    ("rutracker", "no-title-link", "no-title-link", 1, false),
+    ("rutracker", "size-no-attr", "size-no-attr", 1, false),
+    ("rutracker", "seeders-no-b", "seeders-no-b", 1, false),
+    ("rutracker", "grabs-big", "grabs-big", 1, false),
+    ("rutracker", "date-text", "date-text", 1, false),
+    ("rutracker", "date-empty", "date-empty", 1, false),
+    ("rutracker", "date-ms", "date-ms", 1, false),
+    ("rutracker", "date-no-attr", "date-no-attr", 1, false),
+    ("rutracker", "nine-cells", "nine-cells", 1, false),
+    ("rutracker", "c-bad-row", "limited", 1, true),
     ("anidub", "page-404", "keyword", 1, true),
     ("anidub", "page-403", "keyword", 1, true),
     ("anidub", "no-title", "no-title", 1, false),
@@ -463,6 +474,7 @@ const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
 /// was given.
 const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("rutracker", "login-marker-elsewhere", 400, 201, "EXPLAINED native-add-empty: a login answered with the user's name only in a comment and no cookie, the search after it the guest page without releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("anidub", "login-no-cookie", 400, 201, "EXPLAINED native-add-empty: a login that sets no cookie, the list after it the guest page without releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("bakabt", "freeleech-none", 400, 201, "EXPLAINED native-add-empty: freeleech only on a site without a free torrent; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("*", "force-fails", 400, 201, "EXPLAINED native-force-save: Prowlarr refuses an add whose test fails even with forceSave; dredgr saves it untested"),
@@ -739,6 +751,49 @@ fn login_dance<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, u16)>, logi
         after_login |= is_form(method, uri);
         let before_page = all.get(n + 1).is_some_and(|&(m, u, ..)| is_page(m, u));
         if is_page(method, uri) || is_form(method, uri) || lands || before_page {
+            continue;
+        }
+        let was_after = std::mem::replace(&mut after_login, false);
+        let times = if prowlarr && was_after && status >= 500 && method == "GET" { 1 + dredgr_server::transport::RETRIES_5XX } else { 1 };
+        out.extend((0..times).map(|_| format!("{method} {uri}")));
+    }
+    out
+}
+
+/// The site's requests of a step of RuTracker's that count (D-B6, EXPLAINED `native-login-first`):
+/// its login is a form (`POST /forum/login.php`) whose redirects are followed, so neither the
+/// form nor the pages its redirects land on count, nor the request right before the form (a
+/// search turned away: no user's name on it). Where Prowlarr logged in after a search answered
+/// 429 or 5xx (dredgr does not, EXPLAINED `rutracker-failing-list-no-login`), the search it
+/// asked again then is left out instead. With `prowlarr`, a GET answered 5xx right after a login
+/// counts as many times as dredgr asks it (EXPLAINED `native-5xx-asked-again`).
+fn rutracker_dance<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, u16)>, prowlarr: bool) -> Vec<String> {
+    let all: Vec<_> = upstream.collect();
+    let is_form = |m: &str, uri: &str| m == "POST" && uri == "/forum/login.php";
+    let mut skip = vec![false; all.len()];
+    for n in (0..all.len()).filter(|&n| is_form(all[n].0, all[n].1)) {
+        skip[n] = true;
+        // The redirects the login followed.
+        let mut end = n + 1;
+        while end < all.len() && (300..=399).contains(&all[end - 1].2) && all[end].0 == "GET" && !is_form(all[end].0, all[end].1) {
+            skip[end] = true;
+            end += 1;
+        }
+        let Some(before) = n.checked_sub(1).filter(|&b| !skip[b]) else { continue };
+        let failing = all[before].2 == 429 || all[before].2 >= 500;
+        if failing && prowlarr {
+            if let Some(again) = skip.get_mut(end) {
+                *again = true;
+            }
+        } else {
+            skip[before] = true;
+        }
+    }
+    let mut out = Vec::new();
+    let mut after_login = false;
+    for (n, &(method, uri, status)) in all.iter().enumerate() {
+        if skip[n] {
+            after_login |= is_form(method, uri);
             continue;
         }
         let was_after = std::mem::replace(&mut after_login, false);
@@ -1273,6 +1328,15 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         } else {
             (theirs, ours)
         };
+        // ship-b: RuTracker's login is a form whose redirects are followed (D-B6).
+        let (theirs, ours) = if t.name == "rutracker" {
+            (
+                rutracker_dance(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"].as_u64().unwrap_or(0) as u16)), true),
+                rutracker_dance(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.status)), false),
+            )
+        } else {
+            (theirs, ours)
+        };
         // ship-b: Anidub's login is the front page and a form (D-B5).
         let (theirs, ours) = if t.name == "anidub" {
             (
@@ -1383,6 +1447,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         }
         let login_path = match t.name {
             // ship-b (D-344): half B's trackers.
+            "rutracker" => "forum/login.php",
             "anidub" => "index.php",
             "subsplease" => "-",
             "anidex" => "-",

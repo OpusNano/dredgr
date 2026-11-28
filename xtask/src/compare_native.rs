@@ -37,6 +37,7 @@ use crate::http;
 use crate::rig;
 
 // Half B (ship-b, D-344) adds its trackers' modules here, at the start.
+mod rutracker;
 mod anidub;
 mod subsplease;
 mod anidex;
@@ -128,6 +129,7 @@ impl Phase {
 /// batch's (D-331).
 pub const TRACKERS: &[Tracker] = &[
     // Half B (ship-b, D-344) adds its trackers here, at the start; half A at the end.
+    rutracker::TRACKER,
     anidub::TRACKER,
     subsplease::TRACKER,
     anidex::TRACKER,
