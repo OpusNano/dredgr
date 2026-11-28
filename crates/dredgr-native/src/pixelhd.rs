@@ -356,7 +356,7 @@ mod tests {
         }
     }
 
-    fn row(id: u32, name: &str, time: &str, cells: &str) -> String {
+    fn row(name: &str, time: &str, cells: &str) -> String {
         format!("<tr class=\"group_torrent groupid_1\"><td></td><td>{name}</td><td>{time}</td>{cells}</tr>")
     }
 
@@ -368,7 +368,7 @@ mod tests {
     const AT: &str = "<span class=\"time\" title=\"Nov 21 2026, 18:45\">1 week ago</span>";
 
     fn page(head: &str, imdb: &str, rows: &str) -> String {
-        format!("<html><body><div class=\"browsePoster\"><strong>{head}</strong><a href=\"{imdb}\">IMDb</a><table><tr class=\"group_torrent edition\"><td colspan=\"8\">Standard</td></tr>{rows}</table></div><table>{}</table></body></html>", row(9, &links(9, "Stray"), AT, CELLS))
+        format!("<html><body><div class=\"browsePoster\"><strong>{head}</strong><a href=\"{imdb}\">IMDb</a><table><tr class=\"group_torrent edition\"><td colspan=\"8\">Standard</td></tr>{rows}</table></div><table>{}</table></body></html>", row(&links(9, "Stray"), AT, CELLS))
     }
 
     const HEAD: &str = "<a href=\"torrents.php?id=1\" title=\"View Torrent\">Some Film</a> [2020 ]";
@@ -382,13 +382,13 @@ mod tests {
     fn rows_are_read_as_observed() {
         let clock = Clock { now: NOW, zone: &LOCAL };
         let rows = [
-            row(1, &links(1, " 1080p / MP4 "), AT, CELLS),
-            row(2, &format!("<a href=\"/torrents.php?action=download&amp;id=2\">DL</a><a href=\"torrents.php?id=1&amp;torrentid=2\">720p</a>"), "<span class=\"time tooltip\" title=\"Nov 21 2026, 18:45\">2 hours ago</span>", CELLS),
-            row(1, &links(1, "Twice"), AT, CELLS),
-            row(3, &links(3, "Bad Date"), "2 fortnights ago", CELLS),
-            row(4, "<a href=\"torrents.php?id=1&amp;torrentid=4\">No File</a>", AT, CELLS),
-            row(5, &links(5, "Short"), AT, "<td>1 GB</td>"),
-            row(6, &links(6, "Big"), AT, &CELLS.replace(" 7 ", "3000000000")),
+            row(&links(1, " 1080p / MP4 "), AT, CELLS),
+            row("<a href=\"/torrents.php?action=download&amp;id=2\">DL</a><a href=\"torrents.php?id=1&amp;torrentid=2\">720p</a>", "<span class=\"time tooltip\" title=\"Nov 21 2026, 18:45\">2 hours ago</span>", CELLS),
+            row(&links(1, "Twice"), AT, CELLS),
+            row(&links(3, "Bad Date"), "2 fortnights ago", CELLS),
+            row("<a href=\"torrents.php?id=1&amp;torrentid=4\">No File</a>", AT, CELLS),
+            row(&links(5, "Short"), AT, "<td>1 GB</td>"),
+            row(&links(6, "Big"), AT, &CELLS.replace(" 7 ", "3000000000")),
         ]
         .concat();
         let out = read(&px(), &page(HEAD, "https://www.imdb.com/title/tt0111161/?ref_=x", &rows), &clock, &[]).expect("read");
@@ -402,7 +402,7 @@ mod tests {
         assert_eq!(out.unread.as_ref().map(|u| u.rows), Some(3));
         assert!(read(&px(), &page(HEAD, "", &rows), &clock, &[5000]).expect("read").releases.is_empty());
         // No heading: the torrent's text alone; no IMDb link: no id.
-        let bare = read(&px(), &page("Some Film", "https://example.test/", &row(1, &links(1, "1080p"), AT, CELLS)), &clock, &[]).expect("read");
+        let bare = read(&px(), &page("Some Film", "https://example.test/", &row(&links(1, "1080p"), AT, CELLS)), &clock, &[]).expect("read");
         assert_eq!((bare.releases.iter().next().map(|x| x.to_owned().title), bare.releases.iter().next().and_then(|x| x.to_owned().imdb)), (Some("1080p".into()), None));
     }
 
@@ -435,7 +435,7 @@ mod tests {
         for page in ["<html>Site maintenance</html>", "", "{\"status\":\"failure\"}", "<html><h2>Your search did not match anything.</h2></html>"] {
             assert!(read(&px(), page, &clock, &[]).expect("read").releases.is_empty(), "{page}");
         }
-        let both = format!("{login}{}", page(HEAD, "", &row(1, &links(1, "1080p"), AT, CELLS)));
+        let both = format!("{login}{}", page(HEAD, "", &row(&links(1, "1080p"), AT, CELLS)));
         assert_eq!(read(&px(), &both, &clock, &[]).expect("read").releases.len(), 1);
     }
 }
