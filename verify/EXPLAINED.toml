@@ -993,3 +993,17 @@ prowlarr = "gives the release with the site's root address as its download link,
 dredgr = "leaves the row out and answers the others, as a row it cannot read (`rows-left-out`: logged, the health check names the indexer)"
 reason = "A release whose link cannot give its torrent fails the app's grab and counts against the indexer there; the row is unreadable, not a release. D-349."
 compared = "xtask compare_native::replay (FEWER_ITEMS: 7 of 8 releases, the row's left out); dredgr-native hdtorrents::tests::rows_are_read_as_observed"
+
+[[difference]]
+what = "speedcd-not-a-results-page: a Speed.CD search answered, right after a fresh login, with a page that neither links `/browse.php` nor holds the results box (`boxContent`): a 403 or maintenance page, the login page, an empty body, JSON"
+prowlarr = "logs in again and reads the page it then gets as no releases: 200 without items, no back-off, and the same login on every search while it lasts (verify/golden/.../native/speedcd.json: `e403`, `logged-out`, `maintenance`, `empty-body`, `json`, `redirect-login`; speedcd-clock.json: `c-403`, `c-logged-out`)"
+dredgr = "logs in again as Prowlarr does, then fails the search (the page is named) and the indexer backs off; a logged-in page without the results (`no-box`, `header-only`) and the results without the menu (`rows-no-menu`) are read as Prowlarr reads them"
+reason = "A page that is not the search's answer, right after the login that should have made it one, is a failure: answering no releases tells the apps the tracker has nothing, and they keep asking a site that is down or refusing the account. D-350."
+compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); dredgr-native speedcd::tests::pages_that_are_not_answers_fail"
+
+[[difference]]
+what = "speedcd-no-download-link: a Speed.CD row without a `td:nth-child(4) a[href^=\"/download/\"]` (no link, or one elsewhere)"
+prowlarr = "gives the release with the site's root address as its download link, which fetches the home page, not a torrent (verify/golden/.../native/speedcd.json: `download-none`, `download-other`, `download-absolute`)"
+dredgr = "leaves the row out and answers the others, as a row it cannot read (`rows-left-out`: logged, the health check names the indexer)"
+reason = "A release whose link cannot give its torrent fails the app's grab and counts against the indexer there; the row is unreadable, not a release. As HD-Torrents' (D-349). D-350."
+compared = "xtask compare_native::replay (FEWER_ITEMS: the row's left out, the others compared); dredgr-native speedcd::tests::rows_are_read_as_observed"

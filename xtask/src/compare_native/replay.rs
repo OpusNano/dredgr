@@ -42,6 +42,7 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
     ("modes-b", "movie-imdb-0", "Prowlarr's API refuses the IMDb id tt0000000 (400, every indexer); dredgr's searches the term (After v1)"),
     ("modes-d", "music-year-text", "Prowlarr's API refuses a year that is not a number (400, every indexer); dredgr's searches without it (Libble, D-348)"),
     ("modes-d", "movie-imdb-bad", "Prowlarr's API refuses an IMDb id that is not a number (400, every indexer); dredgr's searches without it (HD-Torrents, D-349)"),
+    ("modes-e", "movie-imdb-zero", "Prowlarr's API refuses the IMDb id tt0000000 (400, every indexer); dredgr's searches the term (Speed.CD, D-350)"),
 ];
 
 /// Searches answered with another status than Prowlarr's on purpose: (tracker, group, case,
@@ -154,6 +155,9 @@ const MORE_ITEMS: &[(&str, &str, &str, usize, &str)] = &[("torrentrss", "dates",
 const FEWER_ITEMS: &[(&str, &str, &str, usize, &str)] = &[
     ("hdtorrents", "download-text", "download-text", 0, "EXPLAINED hdtorrents-no-download-link: a download cell of text; Prowlarr links the site's root"),
     ("hdtorrents", "download-nolink", "download-nolink", 0, "EXPLAINED hdtorrents-no-download-link: an icon without its link; Prowlarr links the site's root"),
+    ("speedcd", "download-none", "download-none", 0, "EXPLAINED speedcd-no-download-link: no download link; Prowlarr links the site's root"),
+    ("speedcd", "download-other", "download-other", 0, "EXPLAINED speedcd-no-download-link: a link that is not `/download/`; Prowlarr links the site's root"),
+    ("speedcd", "download-absolute", "download-absolute", 0, "EXPLAINED speedcd-no-download-link: an absolute link; Prowlarr links the site's root"),
 ];
 
 /// Adds both refuse, in other words on purpose: (tracker, group, why).
@@ -390,6 +394,22 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("hdtorrents", "row-note", "row-note", 8, false),
     ("hdtorrents", "two-tables", "two-tables", 8, false),
     ("hdtorrents", "nested-table", "nested-table", 8, false),
+    ("speedcd", "title-other-link", "title-other-link", 7, false),
+    ("speedcd", "title-absolute-link", "title-absolute-link", 7, false),
+    ("speedcd", "title-no-div", "title-no-div", 7, false),
+    ("speedcd", "date-none", "date-none", 7, false),
+    ("speedcd", "date-weekday", "date-weekday", 7, false),
+    ("speedcd", "date-space-pm", "date-space-pm", 7, false),
+    ("speedcd", "date-24h", "date-24h", 7, false),
+    ("speedcd", "date-short-month", "date-short-month", 7, false),
+    ("speedcd", "date-text", "date-text", 7, false),
+    ("speedcd", "date-class-second", "date-class-second", 7, false),
+    ("speedcd", "seeders-big", "seeders-big", 7, false),
+    ("speedcd", "header-in-body", "header-in-body", 8, false),
+    ("speedcd", "row-short", "row-short", 8, false),
+    ("speedcd", "row-empty", "row-empty", 8, false),
+    ("speedcd", "row-note", "row-note", 8, false),
+    ("speedcd", "nested-table", "nested-table", 8, false),
 ];
 
 /// Searches dredgr fails where Prowlarr answers no releases, on purpose: (tracker, group, case,
@@ -412,6 +432,14 @@ const FAILED_WHERE_PROWLARR_EMPTY: &[(&str, &str, &str, &str)] = &[
     ("hdtorrents", "redirect-other", "keyword", "EXPLAINED hdtorrents-not-a-results-page: redirected to another page"),
     ("hdtorrents", "c-403", "limited", "EXPLAINED hdtorrents-not-a-results-page: a 403 page without the table or the user bar"),
     ("hdtorrents", "c-not-authorized", "limited", "EXPLAINED hdtorrents-not-a-results-page: \"not authorized\" right after a fresh login"),
+    ("speedcd", "e403", "keyword", "EXPLAINED speedcd-not-a-results-page: a 403 page without the menu or the results"),
+    ("speedcd", "logged-out", "keyword", "EXPLAINED speedcd-not-a-results-page: the login page right after a fresh login"),
+    ("speedcd", "maintenance", "keyword", "EXPLAINED speedcd-not-a-results-page: a maintenance page"),
+    ("speedcd", "empty-body", "keyword", "EXPLAINED speedcd-not-a-results-page: an empty page"),
+    ("speedcd", "json", "keyword", "EXPLAINED speedcd-not-a-results-page: JSON"),
+    ("speedcd", "redirect-login", "keyword", "EXPLAINED speedcd-not-a-results-page: sent to the login page right after a fresh login"),
+    ("speedcd", "c-403", "limited", "EXPLAINED speedcd-not-a-results-page: a 403 page without the menu or the results"),
+    ("speedcd", "c-logged-out", "limited", "EXPLAINED speedcd-not-a-results-page: the login page right after a fresh login"),
 ];
 
 /// Grabs answered with another status than Prowlarr's on purpose: (tracker, group, Prowlarr's
@@ -474,7 +502,7 @@ struct Site {
 impl Site {
     /// The answer of the model to a request, as the mock gives it: the first route of that path
     /// (and method, query and a text in the body, when the route names them); without the session (its header) the logged-out
-    /// answer where the route needs it, or no route matched.
+    /// answer where the route needs it, or no route matched; the `fallback` where none matched.
     fn answer(&self, method: &str, target: &str, headers: &[(String, String)], body: &str) -> (u16, String, Vec<u8>, Vec<(String, String)>) {
         let model = self.model.lock().unwrap().clone();
         let (path, query) = target.trim_start_matches('/').split_once('?').unwrap_or((target.trim_start_matches('/'), ""));
@@ -505,7 +533,9 @@ impl Site {
         if session.is_object() && route.is_none_or(|r| r["needs_session"] == true) && !holds {
             return pick(&session["logged_out"]);
         }
-        route.map_or((404, "text/plain".into(), b"no route".to_vec(), Vec::new()), pick)
+        // The answer to any path no route has, as the mock's `fallback` (Speed.CD's searches,
+        // their filters in the path).
+        route.or(model["fallback"].as_object().map(|_| &model["fallback"])).map_or((404, "text/plain".into(), b"no route".to_vec(), Vec::new()), pick)
     }
 }
 
@@ -679,7 +709,8 @@ fn their_retry_after(s: &Value) -> Option<i64> {
 /// logged out, and Prowlarr's failed answers (429, 5xx) it logs in again after (EXPLAINED
 /// `libble-no-login-on-failure`).
 fn searches<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, Option<&'a str>, u16, &'a str, bool)>, login: &str, prowlarr: bool, any_turns_away: bool) -> Vec<String> {
-    let is_login = |method: &str, uri: &str| method == "POST" && uri.trim_start_matches('/') == login;
+    // A login of several steps names each path, `|` between (Speed.CD's two POSTs).
+    let is_login = |method: &str, uri: &str| method == "POST" && login.split('|').any(|l| uri.trim_start_matches('/') == l);
     let all: Vec<_> = upstream.collect();
     let mut out = Vec::new();
     let mut after_login = false;
@@ -1195,8 +1226,8 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         // group named `wrong-creds` (Gazelle's two signs; Prowlarr's from its recorded body).
         let bad_credentials = |answer: &str| answer.contains("\"bad credentials\"") || answer.contains("\"groupName\":\"wrong-creds\"");
         let their_answer = |u: &Value| u["body_file"].as_str().and_then(|f| std::fs::read(golden_dir().join(f)).ok()).is_some_and(|b| bad_credentials(&String::from_utf8_lossy(&b)));
-        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true, matches!(t.name, "libble" | "hdtorrents"));
-        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false, matches!(t.name, "libble" | "hdtorrents"));
+        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true, matches!(t.name, "libble" | "hdtorrents" | "speedcd"));
+        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false, matches!(t.name, "libble" | "hdtorrents" | "speedcd"));
         if theirs != ours && !declared_add {
             diffs.push(format!("{label}: the site's requests:\n    prowlarr {theirs:?}\n    dredgr   {ours:?}"));
         }
@@ -1298,6 +1329,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         let login_path = match t.name {
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
             "greatposterwall" | "secretcinema" | "dicmusic" | "brokenstones" | "libble" | "hdtorrents" => "login.php",
+            "speedcd" => "checkpoint/API|checkpoint/",
             // No login: a path no request has.
             "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" | "redacted" | "orpheus" => "-",
             other => panic!("{other}: its login path"),

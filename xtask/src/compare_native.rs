@@ -55,6 +55,7 @@ mod nebulance;
 mod orpheus;
 mod redacted;
 mod secretcinema;
+mod speedcd;
 mod torrentday;
 mod torrentrss;
 mod ptp;
@@ -150,6 +151,7 @@ pub const TRACKERS: &[Tracker] = &[
     brokenstones::TRACKER,
     libble::TRACKER,
     hdtorrents::TRACKER,
+    speedcd::TRACKER,
 ];
 
 /// Trackers recorded whose dredgr side is not built yet: `compare native` records them with the

@@ -1,0 +1,1 @@
+<!DOCTYPE html><html><head><title>Speed.cd :: Login</title></head><body><div class="login"><h5 class="error">Wrong Captcha!</h5><form method="post" action="/checkpoint/API"><input type="text" name="username"><input type="submit" value="Next"></form></div></body></html>
