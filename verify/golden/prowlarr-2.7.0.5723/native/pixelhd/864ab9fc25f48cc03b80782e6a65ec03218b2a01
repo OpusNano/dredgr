@@ -1,0 +1,1 @@
+<!DOCTYPE html><html><head><title>Browse Torrents :: PiXELHD</title></head><body><div id="menu"><a href="index.php">Home</a> <a href="torrents.php">Torrents</a> <a href="logout.php?auth=x">Logout</a></div><div id="content"><form class="search_form" action="torrents.php" method="get"><input type="text" name="groupname"></form><div class="browseResults"></div></div></body></html>

@@ -1098,3 +1098,24 @@ prowlarr = "reads the digits up to the comma: 1 file, 12 snatches for `12,345` (
 dredgr = "reads the whole number: 1234 files, 12345 snatches"
 reason = "The count the site shows is the right answer; its first digits are not. The rest as Prowlarr's: the first number in the text, 0 for none. D-356."
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS: files, grabs); dredgr-native revolutiontt::tests::rows_are_read_as_observed"
+
+[[difference]]
+what = "pixelhd-cookie-refused: a PiXELHD search answered with the site's login form (a password field, no film) instead of the results: the cookie expired or is wrong"
+prowlarr = "never checks being logged in: answers no releases, 200 without items, no back-off, every search while it lasts (verify/golden/.../native/pixelhd.json: `logged-out`, `redirect-login`, `cookie-ended`; pixelhd-clock.json: `c-refused`)"
+dredgr = "fails the search, naming the refused cookie; the indexer backs off and its health says why"
+reason = "An expired cookie answered as \"nothing found\" tells the apps the tracker has nothing, for as long as nobody notices; a failure makes the user renew the cookie. As BitHDTV's (D-354). D-357."
+compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY); dredgr-native pixelhd::tests"
+
+[[difference]]
+what = "pixelhd-download-link: a PiXELHD torrent row whose download link is rooted (`/torrents.php?action=download..`) or absolute, or which has none"
+prowlarr = "reads only a link written `torrents.php?action=download..`; for any other the release links the site's address (verify/golden/.../native/pixelhd.json: `download-rooted`, `download-absolute`, `download-none`)"
+dredgr = "reads a rooted or absolute link against the site's address, as a browser on the page does; a row without a download link is left out (`rows-left-out`): there is no file to give"
+reason = "The file is what the app grabs: the site's address is an HTML page, so the grab fails and the indexer is blamed. As RevolutionTT's row without a link (D-356). D-357."
+compared = "xtask compare_native::replay (FEWER_ITEMS: `download-none`; the release link Prowlarr proxies is not compared); dredgr-native pixelhd::tests::rows_are_read_as_observed"
+
+[[difference]]
+what = "pixelhd-imdb-link: a PiXELHD film whose IMDb link has a query or goes to a sub-page (`imdb.com/title/tt0111161/?ref_=..`, `../tt0111161/reviews`)"
+prowlarr = "reads the id from the link's last part alone: none for these (verify/golden/.../native/pixelhd.json: `imdb-query`, `imdb-sub-page`); the plain link as dredgr"
+dredgr = "reads the digits after `imdb.com/title/tt`, up to the path's next part or the query: the film's id"
+reason = "The link names the film; its id lets the apps match the release to the movie, which a query string must not cost. A link without digits there (`ttabc`) or `tt0000000` has none, as Prowlarr's. D-357."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:imdb); dredgr-native pixelhd::tests::rows_are_read_as_observed"

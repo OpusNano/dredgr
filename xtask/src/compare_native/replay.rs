@@ -143,6 +143,8 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("revolutiontt", "details-absolute", "details-absolute", &["guid", "comments"], "EXPLAINED revolutiontt-links: an absolute details link kept; Prowlarr puts the site's address before it"),
     ("revolutiontt", "files-commas", "files-commas", &["attr:files"], "EXPLAINED revolutiontt-counts: `1,234` files read whole; Prowlarr stops at the comma"),
     ("revolutiontt", "grabs-commas", "grabs-commas", &["attr:grabs"], "EXPLAINED revolutiontt-counts: `12,345` snatches read whole; Prowlarr stops at the comma"),
+    ("pixelhd", "imdb-query", "imdb-query", &["attr:imdb", "order"], "EXPLAINED pixelhd-imdb-link: the id read from a link with a query; Prowlarr has none"),
+    ("pixelhd", "imdb-sub-page", "imdb-sub-page", &["attr:imdb", "order"], "EXPLAINED pixelhd-imdb-link: the id read from a link to a sub-page; Prowlarr has none"),
 ];
 
 /// Searches whose items come in another order than Prowlarr's on purpose, a declared field
@@ -195,6 +197,7 @@ const FEWER_ITEMS: &[(&str, &str, &str, usize, &str)] = &[
     ("xspeeds", "download-none", "download-none", 0, "EXPLAINED xspeeds-no-download-link: no download link; Prowlarr gives the release without one"),
     ("xspeeds", "download-elsewhere", "download-elsewhere", 0, "EXPLAINED xspeeds-no-download-link: a cell of text; Prowlarr gives the release without a link"),
     ("revolutiontt", "download-no-href", "download-no-href", 0, "EXPLAINED revolutiontt-no-download-link: no file to give; Prowlarr links the home page"),
+    ("pixelhd", "download-none", "download-none", 0, "EXPLAINED pixelhd-download-link: no file to give; Prowlarr links the site's address"),
 ];
 
 /// Adds both refuse, in other words on purpose: (tracker, group, why).
@@ -477,6 +480,11 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("bithdtv", "row-short", "row-short", 8, false),
     ("bithdtv", "row-spacer", "row-spacer", 8, false),
     ("bithdtv", "c-date-bad", "limited", 2, true),
+    ("pixelhd", "time-unit-unknown", "time-unit-unknown", 4, false),
+    ("pixelhd", "seeders-big", "seeders-big", 4, false),
+    ("pixelhd", "grabs-big", "grabs-big", 4, false),
+    ("pixelhd", "row-short", "row-short", 5, false),
+    ("pixelhd", "c-time-bad", "limited", 1, true),
     ("torrentbytes", "cat-no-href", "cat-no-href", 7, false),
     ("torrentbytes", "cat-short", "cat-short", 7, false),
     ("torrentbytes", "date-dmy", "date-dmy", 7, false),
@@ -555,6 +563,10 @@ const FAILED_WHERE_PROWLARR_EMPTY: &[(&str, &str, &str, &str)] = &[
     ("bithdtv", "redirect-login", "keyword", "EXPLAINED bithdtv-cookie-refused: sent to the login form"),
     ("bithdtv", "cookie-ended", "ended", "EXPLAINED bithdtv-cookie-refused: the cookie ended after the add"),
     ("bithdtv", "c-refused", "limited", "EXPLAINED bithdtv-cookie-refused: the cookie ended after the add"),
+    ("pixelhd", "logged-out", "keyword", "EXPLAINED pixelhd-cookie-refused: the login form instead of the results"),
+    ("pixelhd", "redirect-login", "keyword", "EXPLAINED pixelhd-cookie-refused: sent to the login form"),
+    ("pixelhd", "cookie-ended", "ended", "EXPLAINED pixelhd-cookie-refused: the cookie ended after the add"),
+    ("pixelhd", "c-refused", "limited", "EXPLAINED pixelhd-cookie-refused: the cookie ended after the add"),
     ("torrentbytes", "e403", "keyword", "EXPLAINED torrentbytes-not-a-results-page: neither `my.php` nor the results right after a fresh login"),
     ("torrentbytes", "redirect-login", "keyword", "EXPLAINED torrentbytes-not-a-results-page: neither `my.php` nor the results right after a fresh login"),
     ("torrentbytes", "logged-out", "keyword", "EXPLAINED torrentbytes-not-a-results-page: neither `my.php` nor the results right after a fresh login"),
@@ -1492,7 +1504,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
             // The form alone.
             "torrentbytes" => "takelogin.php",
             // No login: a path no request has.
-            "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" | "redacted" | "orpheus" | "bithdtv" => "-",
+            "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" | "redacted" | "orpheus" | "bithdtv" | "pixelhd" => "-",
             other => panic!("{other}: its login path"),
         };
         let table = phase.groups(t);
