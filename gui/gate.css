@@ -1,0 +1,14 @@
+/* The key gate (gate.js): loaded with it, only when it shows (U-48). */
+/* Its top fixed: an error grows it downwards; the phone's keyboard stays below. */
+.gate { min-height: 100vh; display: grid; justify-items: center; align-content: start; padding: 12vh var(--s4) var(--s4); background: var(--bg-subtle); }
+.gate-card {
+  width: min(26rem, 100%); padding: var(--s5); display: grid; gap: var(--s3);
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-raised);
+}
+.gate-card .brand { padding: 0; min-height: 0; }
+.gate-card .label { margin-bottom: calc(-1 * var(--s2)); }
+.gate-card .btn.primary { width: 100%; margin-top: var(--s2); }
+.gate-card .input { background: var(--bg-raised); }
+.gate-note { display: flex; align-items: flex-start; gap: var(--s2); padding: var(--s2) var(--s3); border-radius: var(--radius); background: var(--warn-bg); }
+.gate-note .icon { margin-top: 0.25em; color: var(--warn); }
+.gate-card .hint { font-size: var(--text-sm); text-align: center; }

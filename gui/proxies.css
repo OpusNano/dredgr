@@ -1,0 +1,53 @@
+/* Proxies and Tags (screens/proxies.js, proxy-form.js, tags.js; screen 9, U-38): loaded with either
+   screen; the list, detail and form are Indexers' and Add indexer's (app.css). */
+.px-lead { flex: 1 1 16rem; min-width: 0; }
+/* Two lines held: beside an open detail it wraps to two, and the rows under it stay where they were. */
+.px .px-lead { min-height: calc(2em * var(--leading)); }
+.px .toolbar, .tg .toolbar { flex-wrap: nowrap; align-items: flex-start; }
+.px .toolbar .btn { flex: none; }
+.px-adds { display: flex; flex-wrap: wrap; gap: var(--s2); }
+col.c-addr { width: 30%; }
+col.c-carries { width: 6.5rem; }
+.px-table .c-status { width: 10rem; }
+@container ixlist (max-width: 32rem) { .px-table .c-addr, .px-table .c-carries { display: none; } }
+#px-test { min-width: 7.5rem; } /* "Testing…" as wide as "Test": nothing beside it moves */
+.tag-link { color: var(--fg-muted); text-decoration: none; }
+.tag-link:hover { color: var(--fg); border-color: var(--border-strong); }
+
+/* A test's sites, one each: the site and its outcome, the indexers on it, what was done. */
+.px-sites { display: grid; gap: var(--s2); }
+.px-sites h3, .tg-part h3 { font-size: var(--text-sm); color: var(--fg-muted); }
+.px-sites ul { display: grid; border: 1px solid var(--border); border-radius: var(--radius); }
+.px-site { display: grid; gap: 2px; padding: var(--s2) var(--s3); min-width: 0; }
+.px-site + .px-site { border-top: 1px solid var(--border); }
+.px-site .status { max-width: 100%; }
+.px-site .status .mono { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.px-site-detail { overflow-wrap: anywhere; }
+
+/* The form: host and port on one line; the port as wide as a port. */
+.px-where { display: grid; grid-template-columns: minmax(0, 1fr) 7rem; gap: var(--s3); align-items: start; }
+.input.px-port { max-width: 7rem; }
+.px-binds { margin-top: calc(-1 * var(--s2)); }
+
+/* Tags: the label and a count per holder; a tag added from the toolbar. */
+.tags-table col.c-held { width: 6.5rem; }
+.tags-table .c-held { text-align: end; }
+@container ixlist (max-width: 32rem) { .tags-table col.c-held { width: 4.75rem; } }
+.tg-add { flex: 0 1 18rem; min-width: 12rem; display: grid; gap: var(--s1); }
+.tg-add .input { flex: 1; min-width: 0; }
+.tg-add .btn { flex: none; }
+.tg-rename .input-row .input { flex: 1; min-width: 0; }
+.tg-holders { display: grid; gap: var(--s4); }
+.tg-part { display: grid; gap: var(--s1); }
+.tg-names { display: grid; gap: var(--s1); } /* one a line: long names and short ones read alike */
+.tg-names li { min-width: 0; overflow-wrap: anywhere; }
+/* Each name a 24 px target (WCAG 2.5.8): a line of text alone is 19.5 px, 4 px apart. */
+.tg-names a { display: inline-block; min-height: 1.5rem; padding-block: 0.125rem; text-decoration: none; }
+.tg-names a:hover { text-decoration: underline; }
+.tg-delete { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+.tg-delete .btn[aria-disabled="true"] { cursor: not-allowed; opacity: 0.6; }
+@media (max-width: 767.98px) {
+  .px .toolbar, .tg .toolbar { flex-wrap: wrap; }
+  .tg-add { flex: 1 1 100%; }
+  .px-where { grid-template-columns: minmax(0, 1fr) 6rem; }
+}

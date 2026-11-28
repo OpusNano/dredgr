@@ -1,0 +1,129 @@
+/* dredgr's design tokens (docs/GUI.md, design direction; G0f, U-7; restyled U-36: Linear, with
+   Vercel's restraint): colour, type, spacing, in light and dark. Dark follows prefers-color-scheme unless the theme setting (theme.js) pins one:
+   <html data-theme="light|dark">. Every colour the GUI paints comes from here.
+
+   Contrast: each pair of tools/gui/contrast.txt holds in both themes (WCAG 2.2 AA: text 4.5,
+   non-text 3), checked by tools/gui/shots.py; a new pairing of tokens goes there.
+*/
+
+:root {
+  color-scheme: light;
+  /* Surfaces: page, sidebar and panels, hover and the current item. Neutral greys, no tint. */
+  --bg: #ffffff;
+  --bg-subtle: #f9f9fa;
+  --bg-muted: #f0f0f2;
+  /* Popovers, dialogs and menus: over the page, a hairline and a light shadow. */
+  --bg-raised: #ffffff;
+  /* Text: the main and the secondary. */
+  --fg: #18181b;
+  --fg-muted: #62626b;
+  /* Lines: hairlines in low contrast; the edge of a field or box (3:1 against its surface). */
+  --border: #e8e8eb;
+  --border-strong: #8e8e96;
+  /* The one accent (Linear's indigo), used sparingly: the primary action, focus, the current item.
+     As text (links) a shade darker in light, lighter in dark, to read at AA; fills use -fill. */
+  --accent: #5560c9;
+  --accent-fill: #5e6ad2;
+  --on-accent: #ffffff;
+  --accent-bg: #eeeffc;
+  --focus: #5e6ad2;
+  /* Under a site's image (a captcha): drawn for a white page, transparent parts included. */
+  --image-ground: #ffffff;
+  /* Status: a small dot of the colour beside a word. */
+  --ok: #1d7a4c;
+  --ok-bg: #e9f6ef;
+  --warn: #8f5e00;
+  --warn-bg: #fdf5e3;
+  --danger: #c42b3b;
+  --danger-bg: #fdeef0;
+  /* A filled destructive button, white on it in both themes (as the accent's fill; P6c2). */
+  --danger-fill: #c42b3b;
+  --on-danger: #ffffff;
+  /* Notice is the calm level: neutral, not the accent (which means "you can act here"). */
+  --notice: #62626b;
+  --notice-bg: #f0f0f2;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 6px 20px rgb(0 0 0 / 0.08);
+  --scrim: rgb(0 0 0 / 0.4);
+
+  /* Type: Inter where installed, else the system's own (no web fonts); few sizes, two weights. */
+  --font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+  --text-sm: 0.75rem;
+  --text: 0.8125rem;
+  --text-lg: 0.9375rem;
+  --text-xl: 1.25rem;
+  --leading: 1.5;
+  --weight-strong: 500;
+  --weight-head: 600;
+
+  /* Space on a 4 px grid; compact rows (34 px) and controls (30 px); small radii. */
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2rem;
+  --row: 2.125rem;
+  --control: 1.875rem;
+  --header: 3rem;
+  --radius: 6px;
+  --radius-sm: 4px;
+  --sidebar: 13.5rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0b0b0d;
+    --bg-subtle: #111114;
+    --bg-muted: #1d1d21;
+    --bg-raised: #17171a;
+    --fg: #ededf0;
+    --fg-muted: #9a9aa3;
+    --border: #232327;
+    --border-strong: #64646d;
+    --accent: #8c94f0;
+    --accent-fill: #5e6ad2;
+    --on-accent: #ffffff;
+    --accent-bg: #1d1f3a;
+    --focus: #8c94f0;
+    --ok: #4cc38a;
+    --ok-bg: #11251b;
+    --warn: #e0a33a;
+    --warn-bg: #291f0d;
+    --danger: #f0646a;
+    --danger-bg: #2e1416;
+    --notice: #9a9aa3;
+    --notice-bg: #1d1d21;
+    --shadow: 0 0 0 1px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.45);
+    --scrim: rgb(0 0 0 / 0.7);
+  }
+}
+
+/* The same dark, pinned by the theme setting (kept in step with the block above). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0b0d;
+  --bg-subtle: #111114;
+  --bg-muted: #1d1d21;
+  --bg-raised: #17171a;
+  --fg: #ededf0;
+  --fg-muted: #9a9aa3;
+  --border: #232327;
+  --border-strong: #64646d;
+  --accent: #8c94f0;
+  --accent-fill: #5e6ad2;
+  --on-accent: #ffffff;
+  --accent-bg: #1d1f3a;
+  --focus: #8c94f0;
+  --ok: #4cc38a;
+  --ok-bg: #11251b;
+  --warn: #e0a33a;
+  --warn-bg: #291f0d;
+  --danger: #f0646a;
+  --danger-bg: #2e1416;
+  --notice: #9a9aa3;
+  --notice-bg: #1d1d21;
+  --shadow: 0 0 0 1px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.45);
+  --scrim: rgb(0 0 0 / 0.7);
+}

@@ -1,0 +1,38 @@
+/* Import from Prowlarr (screens/import.js, screen 3; G3a, U-13): loaded with the screen. */
+.import { display: grid; gap: var(--s4); max-width: 40rem; }
+.import-facts { display: grid; gap: var(--s1); padding-left: 1.25rem; list-style: disc; color: var(--fg-muted); }
+.drop {
+  display: grid; justify-items: center; gap: var(--s3); padding: var(--s6) var(--s4); text-align: center;
+  border: 1px dashed var(--border-strong); border-radius: var(--radius); background: var(--bg-subtle);
+}
+.drop.over { border-color: var(--accent-fill); background: var(--accent-bg); }
+.drop-words { font-weight: var(--weight-strong); }
+/* Nothing to drop on a touch screen: the button and its hint only. */
+@media (hover: none) { .drop-words { display: none; } .drop { justify-items: start; padding: 0; border: 0; background: none; text-align: start; } }
+.import-notice { display: flex; align-items: flex-start; gap: var(--s2); padding: var(--s3) var(--s4); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); border-radius: var(--radius); background: var(--warn-bg); }
+.import-notice > .icon { flex: none; margin-top: 0.25em; }
+.import-status:empty { display: none; }
+
+.import-report { display: grid; gap: var(--s4); max-width: 56rem; }
+.report-head { display: grid; gap: var(--s1); }
+.report-done { display: flex; align-items: center; gap: var(--s2); font-size: var(--text-lg); font-weight: var(--weight-strong); }
+.counts { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: var(--s2); }
+.count-box { padding: var(--s2) var(--s3); border: 1px solid var(--border); border-radius: var(--radius); }
+.count-box dt { color: var(--fg-muted); font-size: var(--text-sm); }
+.count-box dd { font-size: var(--text-xl); font-weight: var(--weight-head); }
+.report-next { display: grid; gap: var(--s1); padding-left: 1.25rem; list-style: disc; }
+.note { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: var(--s3); padding: var(--s2) var(--s4); }
+.note + .note { border-top: 1px solid var(--border); }
+.note-subject { font: 0.92em var(--mono); overflow-wrap: anywhere; } /* a backup's key (config.xml AuthenticationMethod), apart from the words (U-47) */
+.setting { display: grid; grid-template-columns: minmax(0, 1fr) 12rem; align-items: baseline; gap: var(--s1) var(--s3); }
+.setting > :first-child { overflow-wrap: anywhere; }
+.setting-use { font-size: var(--text-sm); }
+.setting-use .icon { margin-right: var(--s1); vertical-align: -0.05em; }
+@media (max-width: 767.98px) {
+  .note, .setting { grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
+}
+.import-notice .btn { flex: none; margin-left: auto; } /* the way on, beside what the notice says (U-47) */
+.problem-more { margin-top: var(--s1); }
+.problem-more summary { cursor: pointer; color: var(--fg); }
+.import-notice { flex-wrap: wrap; align-items: center; }
+.import-notice > span { flex: 1 1 16rem; }

@@ -1,0 +1,26 @@
+/* The captcha dialog (G4e, U-21), loaded with captcha.js (not on every first load). Colours, type
+   and space only from tokens.css. */
+
+/* The site's image in a box of fixed size, read larger than sent (captchas are
+   small); what happened in a place of fixed height (two lines; the whole as its tooltip). */
+.captcha-dialog { width: min(28rem, calc(100vw - 2 * var(--s4))); }
+.captcha-image {
+  display: grid; place-items: center; height: 7rem; padding: var(--s2); overflow: hidden;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-subtle); text-align: center;
+}
+.captcha-img { height: 100%; width: auto; max-width: 100%; object-fit: contain; background: var(--image-ground); }
+.captcha-tools { display: flex; justify-content: flex-end; margin-top: calc(-1 * var(--s1)); }
+/* Labels change while busy ("Fetching…", "Log in"): widths fixed, so nothing beside them moves. */
+#captcha-new { min-width: 9rem; }
+.captcha-tools.idle { visibility: hidden; }
+#captcha-go { min-width: 9.5rem; }
+.captcha-note {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+  height: calc(2em * var(--leading)); overflow-wrap: anywhere; color: var(--fg-muted);
+}
+@media (max-width: 30rem) { .captcha-note { -webkit-line-clamp: 3; line-clamp: 3; height: calc(3em * var(--leading)); } }
+.captcha-note .icon { vertical-align: -0.05em; margin-right: var(--s1); }
+.captcha-note.tone-danger { color: var(--danger); }
+.captcha-note.tone-danger span { color: var(--fg); }
+/* Nothing to type until a new image is in (U-47): the field looks it. */
+.captcha-dialog .input:disabled { background: var(--bg-subtle); cursor: not-allowed; }

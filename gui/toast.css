@@ -1,0 +1,24 @@
+/* The notes (toast.js; G2b, U-9): read by toast.js with the first note, off every first load (U-38). */
+/* Notes: over the screen at the window's bottom (nothing moves), the newest last; on the left of
+   the screen's area, so a detail panel on the right stays readable. */
+.toasts {
+  position: fixed; left: calc(var(--sidebar) + var(--s6)); bottom: var(--s4); z-index: 20;
+  display: grid; gap: var(--s2); width: min(24rem, calc(100vw - 2 * var(--s3))); pointer-events: none;
+}
+.toast {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--s2);
+  padding: var(--s3); border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--bg-raised); color: var(--fg); box-shadow: var(--shadow); pointer-events: auto;
+}
+.toast-icon { margin-top: 0.25em; }
+.toast-title { font-weight: var(--weight-strong); overflow-wrap: anywhere; }
+.toast-detail { color: var(--fg-muted); overflow-wrap: anywhere; }
+.toast-action { margin-top: var(--s2); }
+.toast-close { width: 1.75rem; min-height: 1.75rem; margin: -0.25rem -0.25rem 0 0; border-color: transparent; background: transparent; color: var(--fg-muted); }
+@media (max-width: 767.98px) {
+  .toasts { left: var(--s3); right: var(--s3); bottom: var(--s3); width: auto; }
+}
+/* While a note shows, what is scrolled or tabbed to stops above it (WCAG 2.2 focus not obscured),
+   and the page has room below its end for that: a note never covers a form's last button. */
+html:has(.toast) { scroll-padding-bottom: 9rem; }
+body:has(.toast) main { padding-bottom: 9rem; }
