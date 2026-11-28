@@ -1042,3 +1042,24 @@ prowlarr = "fails the whole search on a relative link (429 after its back-off, v
 dredgr = "reads the link against the site's address, as a browser on the site's page does: every release answered, with a details link that opens"
 reason = "The link names the torrent on the site; one relative link must not cost every release of the page and a back-off, and a `file:` link is no link. As XSpeeds' download link (D-353). D-354."
 compared = "xtask compare_native::replay (DIFFERENT_STATUS: Prowlarr 429, dredgr 200 with 8 items; DIFFERENT_FIELDS: guid, comments); dredgr-native bithdtv::tests::rows_are_read_as_observed"
+
+[[difference]]
+what = "torrentbytes-not-a-results-page: a TorrentBytes search answered, right after a fresh login, with a page without `my.php` (the site's sign of a logged-in page) and without the results table: a 403 or maintenance page, the login page, an empty body, JSON"
+prowlarr = "logs in again and reads the page it then gets as no releases: 200 without items, no back-off, and the same login on every search while it lasts (verify/golden/.../native/torrentbytes.json: `e403`, `logged-out`, `maintenance`, `empty-body`, `json`, `redirect-login`, `marker-in-comment`)"
+dredgr = "fails the search, naming the page; the indexer backs off and its health says why"
+reason = "A page that is not the search's answer, right after the login that should have made it one, is a failure: answering no releases tells the apps the tracker has nothing, and they keep asking a site that is down or refusing the account. As XSpeeds' (D-353). D-355."
+compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); dredgr-native torrentbytes::tests::pages_that_are_not_answers_fail"
+
+[[difference]]
+what = "torrentbytes-blank-row: a TorrentBytes row whose title is blank (no `title` and an empty first child of the details link, or the download link where the details link should be) before other rows"
+prowlarr = "stops reading the page at that row (its way of reading a \"no results\" table): the rows after it are lost, 200 with the rows before (verify/golden/.../native/torrentbytes.json: `row-blank-first`, `row-blank-middle`, `title-blank`, `details-first`)"
+dredgr = "passes over that row and reads the rest: every release the page lists"
+reason = "The site's \"no results\" table has one blank row and nothing after it, so both read it as no releases; a blank row before real ones must not hide them. D-355."
+compared = "xtask compare_native::replay (MORE_ITEMS: the rows after the blank one); dredgr-native torrentbytes::tests::rows_are_read_as_observed"
+
+[[difference]]
+what = "torrentbytes-links: a TorrentBytes row whose details or download link is rooted (`/details.php?..`) or absolute, or whose category link is not exactly `browse.php?cat=<id>` (a second argument, `cat` not first, rooted or absolute); the site's links are relative as Prowlarr reads them"
+prowlarr = "puts the site's address before whatever the link is (`https://host//details.php?..`, `https://host/https://..`) and reads the category as the link's text after its 15th character, so such a row has no category and is dropped (verify/golden/.../native/torrentbytes.json: `details-rooted`, `details-absolute`, `download-rooted`, `download-absolute`, `cat-second-arg`, `cat-first-arg`, `cat-rooted`, `cat-absolute`)"
+dredgr = "reads the links against the site's address, as a browser on the page does, and the category from the link's `cat`: the release answered, with links that open"
+reason = "The links name the torrent on the site; an address glued twice is no link, and a release lost for the shape of its category link is a release the tracker shows and the user does not get. As BitHDTV's and XSpeeds' links (D-353, D-354). D-355."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: guid, comments, link; MORE_ITEMS: the category's rows); dredgr-native torrentbytes::tests::rows_are_read_as_observed"

@@ -238,24 +238,25 @@ impl XSpeeds {
     }
 
     pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
-        GrabRun { t: self, session, url: link.to_string(), hops: 0, waiting: false, result: None }
-    }
-
-    /// Whether `url` is on the site (its cookies go there only).
-    fn on_site(&self, url: &str) -> bool {
-        let origin = |u: &str| u.split_once("://").map(|(s, rest)| (s.to_ascii_lowercase(), rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase()));
-        origin(url).is_some_and(|o| Some(o) == origin(&self.base))
+        GrabRun::new(&self.base, session, link)
     }
 
     fn get(&self, url: &str, session: &Session) -> Request {
-        let mut headers = Vec::with_capacity(2);
-        if self.on_site(url)
-            && let Some(c) = session.header()
-        {
-            headers.push(("Cookie".to_string(), c));
-        }
-        Request { method: Method::Get, url: url.to_string(), headers, body: None }
+        session_get(&self.base, url, session)
     }
+}
+
+/// A GET of `url` with the session's cookies when it is on the site at `base` (they go there
+/// only). Shared by the trackers whose session is a login's cookies (TorrentBytes).
+pub(crate) fn session_get(base: &str, url: &str, session: &Session) -> Request {
+    let origin = |u: &str| u.split_once("://").map(|(s, rest)| (s.to_ascii_lowercase(), rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase()));
+    let mut headers = Vec::with_capacity(2);
+    if origin(url).is_some_and(|o| Some(o) == origin(base))
+        && let Some(c) = session.header()
+    {
+        headers.push(("Cookie".to_string(), c));
+    }
+    Request { method: Method::Get, url: url.to_string(), headers, body: None }
 }
 
 /// Prowlarr's `[ -._]+` made one space, both ends trimmed: the class is the range from ` ` to
@@ -661,10 +662,10 @@ fn query_value<'h>(href: &'h str, name: &str) -> Option<&'h str> {
     query.split('&').find_map(|p| p.split_once('=').filter(|(k, _)| *k == name).map(|(_, v)| v))
 }
 
-/// An XSpeeds grab: the file at its link with the session's cookies, redirects followed (a
-/// magnet given as it is).
+/// An XSpeeds (or TorrentBytes) grab: the file at its link with the session's cookies, redirects
+/// followed (a magnet given as it is).
 pub struct GrabRun<'a> {
-    t: &'a XSpeeds,
+    base: &'a str,
     session: &'a mut Session,
     url: String,
     hops: u32,
@@ -672,13 +673,18 @@ pub struct GrabRun<'a> {
     result: Option<Result<Grabbed, SearchError>>,
 }
 
-impl GrabRun<'_> {
+impl<'a> GrabRun<'a> {
+    /// The file at `link` of the site at `base`, with the session's cookies.
+    pub(crate) fn new(base: &'a str, session: &'a mut Session, link: &str) -> GrabRun<'a> {
+        GrabRun { base, session, url: link.to_string(), hops: 0, waiting: false, result: None }
+    }
+
     pub fn step(&mut self) -> Step {
-        assert!(!self.waiting, "XSpeeds: stepped while an answer is owed");
+        assert!(!self.waiting, "stepped while an answer is owed");
         match self.result.take() {
             None => {
                 self.waiting = true;
-                Step::Request(self.t.get(&self.url, self.session))
+                Step::Request(session_get(self.base, &self.url, self.session))
             }
             Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
             Some(Err(e)) => Step::Done(Err(e)),
@@ -686,7 +692,7 @@ impl GrabRun<'_> {
     }
 
     pub fn feed(&mut self, resp: Response) {
-        assert!(self.waiting, "XSpeeds: an answer nobody asked for");
+        assert!(self.waiting, "an answer nobody asked for");
         self.waiting = false;
         self.result = Some(match resp.status {
             300..=399 => {

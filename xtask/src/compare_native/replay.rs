@@ -44,6 +44,7 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
     ("modes-d", "movie-imdb-bad", "Prowlarr's API refuses an IMDb id that is not a number (400, every indexer); dredgr's searches without it (HD-Torrents, D-349)"),
     ("modes-e", "movie-imdb-zero", "Prowlarr's API refuses the IMDb id tt0000000 (400, every indexer); dredgr's searches the term (Speed.CD, D-350)"),
     ("modes-c", "tv-imdb-bad", "Prowlarr's API refuses an IMDb id that is not a number (400, every indexer); dredgr's searches the term without it (BitHDTV, D-354)"),
+    ("modes-c", "movie-imdb-bad", "Prowlarr's API refuses an IMDb id that is not a number (400, every indexer); dredgr's searches the term without it (TorrentBytes, D-355)"),
 ];
 
 /// Searches answered with another status than Prowlarr's on purpose: (tracker, group, case,
@@ -73,6 +74,8 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("hdbits", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED hdbits-negative-count: dredgr writes a negative count as 0"),
     ("beyondhd", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED beyondhd-negative-count: dredgr writes a negative count as 0"),
     ("bithdtv", "details-rooted", "details-rooted", &["guid", "comments"], "EXPLAINED bithdtv-relative-details-link: a rooted details link read against the site's address; Prowlarr links `file:///details.php%3F..`"),
+    ("torrentbytes", "details-rooted", "details-rooted", &["guid", "comments"], "EXPLAINED torrentbytes-links: a rooted details link read against the site's address; Prowlarr's has `//`"),
+    ("torrentbytes", "details-absolute", "details-absolute", &["guid", "comments"], "EXPLAINED torrentbytes-links: an absolute details link kept; Prowlarr puts the site's address before it"),
     ("beyondhd", "times-neg", "times-neg", &["attr:grabs"], "EXPLAINED beyondhd-negative-count: dredgr writes a negative count as 0"),
     ("filelist", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED filelist-negative-values: dredgr writes a negative count as 0"),
     ("filelist", "imdb-neg", "imdb-neg", &["attr:imdb", "order"], "EXPLAINED filelist-negative-values: dredgr writes no negative IMDb id"),
@@ -151,7 +154,22 @@ const REORDERED: &[(&str, &str, &str, &str)] = &[
 
 /// Searches where dredgr answers Prowlarr's items and more after them, on purpose: (tracker,
 /// group, case, dredgr's count, why). Prowlarr's items are compared with dredgr's first ones.
-const MORE_ITEMS: &[(&str, &str, &str, usize, &str)] = &[("torrentrss", "dates", "rss", 9, "EXPLAINED torrentrss-dates: dredgr reads a date whose weekday is wrong (`Sun, 10 Nov 2025`), Prowlarr leaves the item out")];
+const MORE_ITEMS: &[(&str, &str, &str, usize, &str)] = &[
+    ("torrentrss", "dates", "rss", 9, "EXPLAINED torrentrss-dates: dredgr reads a date whose weekday is wrong (`Sun, 10 Nov 2025`), Prowlarr leaves the item out"),
+    ("torrentbytes", "row-blank-first", "row-blank-first", 8, "EXPLAINED torrentbytes-blank-row: a blank row first; Prowlarr stops reading there"),
+    ("torrentbytes", "row-blank-middle", "row-blank-middle", 8, "EXPLAINED torrentbytes-blank-row: a blank row third; Prowlarr stops reading there"),
+    ("torrentbytes", "title-blank", "title-blank", 7, "EXPLAINED torrentbytes-blank-row: the first row's title blank; Prowlarr stops reading there"),
+    ("torrentbytes", "details-first", "details-first", 7, "EXPLAINED torrentbytes-blank-row: the download link where the details link should be, so no title; Prowlarr stops reading there"),
+];
+
+/// Searches where dredgr answers one release more than Prowlarr, on purpose: (tracker, group,
+/// case, the place of dredgr's item, why). Prowlarr's items are compared with dredgr's others.
+const MORE_ITEM_AT: &[(&str, &str, &str, usize, &str)] = &[
+    ("torrentbytes", "cat-second-arg", "cat-second-arg", 0, "EXPLAINED torrentbytes-links: the category read from the link's `cat`; Prowlarr reads `38&incldead=1` and drops the row"),
+    ("torrentbytes", "cat-first-arg", "cat-first-arg", 0, "EXPLAINED torrentbytes-links: the category read from the link's `cat`; Prowlarr reads `1&cat=38` and drops the row"),
+    ("torrentbytes", "cat-rooted", "cat-rooted", 0, "EXPLAINED torrentbytes-links: the category read from a rooted link; Prowlarr drops the row"),
+    ("torrentbytes", "cat-absolute", "cat-absolute", 0, "EXPLAINED torrentbytes-links: the category read from an absolute link; Prowlarr drops the row"),
+];
 
 /// Searches where dredgr leaves out a release Prowlarr answers, on purpose: (tracker, group,
 /// case, the place of Prowlarr's item left out, why). dredgr's items are compared with
@@ -446,6 +464,25 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("bithdtv", "row-short", "row-short", 8, false),
     ("bithdtv", "row-spacer", "row-spacer", 8, false),
     ("bithdtv", "c-date-bad", "limited", 2, true),
+    ("torrentbytes", "cat-no-href", "cat-no-href", 7, false),
+    ("torrentbytes", "cat-short", "cat-short", 7, false),
+    ("torrentbytes", "date-dmy", "date-dmy", 7, false),
+    ("torrentbytes", "date-feb-30", "date-feb-30", 7, false),
+    ("torrentbytes", "date-hour-24", "date-hour-24", 7, false),
+    ("torrentbytes", "date-no-seconds", "date-no-seconds", 7, false),
+    ("torrentbytes", "date-none", "date-none", 7, false),
+    ("torrentbytes", "date-one-digit", "date-one-digit", 7, false),
+    ("torrentbytes", "date-space", "date-space", 7, false),
+    ("torrentbytes", "date-words", "date-words", 7, false),
+    ("torrentbytes", "details-none", "details-none", 7, false),
+    ("torrentbytes", "details-wrapped", "details-wrapped", 7, false),
+    ("torrentbytes", "files-big", "files-big", 7, false),
+    ("torrentbytes", "grabs-big", "grabs-big", 7, false),
+    ("torrentbytes", "seeders-big", "seeders-big", 7, false),
+    ("torrentbytes", "title-empty-link", "title-empty-link", 7, false),
+    ("torrentbytes", "nested-table", "nested-table", 8, false),
+    ("torrentbytes", "row-short", "row-short", 8, false),
+    ("torrentbytes", "c-date-bad", "limited", 2, true),
 ];
 
 /// Searches dredgr fails where Prowlarr answers no releases, on purpose: (tracker, group, case,
@@ -488,6 +525,13 @@ const FAILED_WHERE_PROWLARR_EMPTY: &[(&str, &str, &str, &str)] = &[
     ("bithdtv", "redirect-login", "keyword", "EXPLAINED bithdtv-cookie-refused: sent to the login form"),
     ("bithdtv", "cookie-ended", "ended", "EXPLAINED bithdtv-cookie-refused: the cookie ended after the add"),
     ("bithdtv", "c-refused", "limited", "EXPLAINED bithdtv-cookie-refused: the cookie ended after the add"),
+    ("torrentbytes", "e403", "keyword", "EXPLAINED torrentbytes-not-a-results-page: neither `my.php` nor the results right after a fresh login"),
+    ("torrentbytes", "redirect-login", "keyword", "EXPLAINED torrentbytes-not-a-results-page: neither `my.php` nor the results right after a fresh login"),
+    ("torrentbytes", "logged-out", "keyword", "EXPLAINED torrentbytes-not-a-results-page: neither `my.php` nor the results right after a fresh login"),
+    ("torrentbytes", "maintenance", "keyword", "EXPLAINED torrentbytes-not-a-results-page: neither `my.php` nor the results right after a fresh login"),
+    ("torrentbytes", "empty-body", "keyword", "EXPLAINED torrentbytes-not-a-results-page: neither `my.php` nor the results right after a fresh login"),
+    ("torrentbytes", "json", "keyword", "EXPLAINED torrentbytes-not-a-results-page: neither `my.php` nor the results right after a fresh login"),
+    ("torrentbytes", "c-403", "limited", "EXPLAINED torrentbytes-not-a-results-page: a 403 page without `my.php` or the results"),
 ];
 
 /// Grabs answered with another status than Prowlarr's on purpose: (tracker, group, Prowlarr's
@@ -1183,6 +1227,12 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                         if ours.len() != *n || theirs.len() >= *n {
                             diffs.push(format!("{label}: declared ({why}) but prowlarr {} | dredgr {} items", theirs.len(), ours.len()));
                         }
+                    } else if let Some(&(.., at, why)) = MORE_ITEM_AT.iter().find(|(tr, g, c, ..)| *tr == t.name && *g == table.name && c == case) {
+                        if ours.len() != theirs.len() + 1 {
+                            diffs.push(format!("{label}: declared ({why}) but prowlarr {} | dredgr {} items", theirs.len(), ours.len()));
+                        } else {
+                            ours.remove(at);
+                        }
                     } else if let Some(&(.., at, why)) = FEWER_ITEMS.iter().find(|(tr, g, c, ..)| *tr == t.name && *g == table.name && c == case) {
                         if theirs.len() != ours.len() + 1 {
                             diffs.push(format!("{label}: declared ({why}) but prowlarr {} | dredgr {} items", theirs.len(), ours.len()));
@@ -1294,8 +1344,8 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         // group named `wrong-creds` (Gazelle's two signs; Prowlarr's from its recorded body).
         let bad_credentials = |answer: &str| answer.contains("\"bad credentials\"") || answer.contains("\"groupName\":\"wrong-creds\"");
         let their_answer = |u: &Value| u["body_file"].as_str().and_then(|f| std::fs::read(golden_dir().join(f)).ok()).is_some_and(|b| bad_credentials(&String::from_utf8_lossy(&b)));
-        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds"));
-        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds"));
+        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes"));
+        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes"));
         if theirs != ours && !declared_add {
             diffs.push(format!("{label}: the site's requests:\n    prowlarr {theirs:?}\n    dredgr   {ours:?}"));
         }
@@ -1400,6 +1450,8 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
             "speedcd" => "checkpoint/API|checkpoint/",
             // The landing page, then the form (a GET of the first is the login's page).
             "xspeeds" => "login.php|takelogin.php",
+            // The form alone.
+            "torrentbytes" => "takelogin.php",
             // No login: a path no request has.
             "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" | "redacted" | "orpheus" | "bithdtv" => "-",
             other => panic!("{other}: its login path"),

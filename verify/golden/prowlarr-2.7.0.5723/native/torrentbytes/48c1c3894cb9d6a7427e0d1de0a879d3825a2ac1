@@ -1,0 +1,4 @@
+<!DOCTYPE html><html><head><title>TorrentBytes :: Login</title></head><body><table width="750" class="main"><tr><td class="embedded"><h2>Login failed!</h2>
+<p>Wrong
+	password
+	try again</p></td></tr></table><form method="post" action="takelogin.php"><table><tr><td>Username:</td><td><input type="text" name="username"></td></tr><tr><td>Password:</td><td><input type="password" name="password"></td></tr></table><input type="hidden" name="returnto" value="/"><input type="submit" name="login" value="Log in!"></form></body></html>
