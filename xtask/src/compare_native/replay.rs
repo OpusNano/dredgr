@@ -67,6 +67,10 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     ("bithdtv", "details-relative", "details-relative", 429, 200, 8, "EXPLAINED bithdtv-relative-details-link: a relative details link read against the site's address; Prowlarr fails the search"),
     ("revolutiontt", "banner-plain", "banner-plain", 429, 200, 8, "EXPLAINED revolutiontt-rows: a banner without links passed over; Prowlarr fails the search"),
     ("revolutiontt", "two-tables", "two-tables", 429, 200, 8, "EXPLAINED revolutiontt-rows: the second table's header passed over; Prowlarr fails the search"),
+    ("speedapp", "ctype-upper", "keyword", 429, 200, 3, "EXPLAINED speedapp-content-type-case: `Application/JSON` read; Prowlarr fails the search"),
+    ("speedapp", "ctype-upper", "after", 429, 200, 3, "EXPLAINED speedapp-content-type-case: the indexer not backed off by the search before"),
+    ("speedapp", "tags-bad", "tags-bad", 429, 200, 3, "EXPLAINED speedapp-unused-fields: `tags` not read; Prowlarr fails the search"),
+    ("speedapp", "season-text", "season-text", 429, 200, 3, "EXPLAINED speedapp-unused-fields: `season` not read; Prowlarr fails the search"),
 ];
 
 /// Searches whose items differ from Prowlarr's in these attributes only, on purpose: (tracker,
@@ -149,6 +153,11 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("scenehd", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED scenehd-out-of-range: a negative count is 0"),
     ("scenehd", "grabs-neg", "grabs-neg", &["attr:grabs"], "EXPLAINED scenehd-out-of-range: a negative count is 0"),
     ("scenehd", "peers-sum", "peers-sum", &["attr:peers"], "EXPLAINED scenehd-out-of-range: the sum without 32-bit overflow"),
+    ("speedapp", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED speedapp-out-of-range: a negative count is 0"),
+    ("speedapp", "peers-sum", "peers-sum", &["attr:peers"], "EXPLAINED speedapp-out-of-range: the sum without 32-bit overflow"),
+    ("speedapp", "dvf-null", "dvf-null", &["attr:downloadvolumefactor", "attr:tag", "order"], "EXPLAINED speedapp-missing-factors: a null factor is 1, no freeleech"),
+    ("speedapp", "dvf-missing", "dvf-missing", &["attr:downloadvolumefactor", "attr:tag", "order"], "EXPLAINED speedapp-missing-factors: a missing factor is 1, no freeleech"),
+    ("speedapp", "uvf-null", "uvf-null", &["attr:uploadvolumefactor", "attr:tag", "order"], "EXPLAINED speedapp-missing-factors: a null factor is 1, not neutral leech"),
 ];
 
 /// Searches whose items come in another order than Prowlarr's on purpose, a declared field
@@ -556,6 +565,19 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("revolutiontt", "date-dmy", "date-dmy", 7, false),
     ("revolutiontt", "date-words", "date-words", 7, false),
     ("revolutiontt", "seeders-big", "seeders-big", 7, false),
+    ("speedapp", "name-missing", "name-missing", 2, false),
+    ("speedapp", "name-null", "name-null", 2, false),
+    ("speedapp", "name-object", "name-object", 2, false),
+    ("speedapp", "id-float", "id-float", 2, false),
+    ("speedapp", "id-big", "id-big", 2, false),
+    ("speedapp", "cat-missing", "cat-missing", 2, false),
+    ("speedapp", "cat-null", "cat-null", 2, false),
+    ("speedapp", "cat-number", "cat-number", 2, false),
+    ("speedapp", "created-bad", "created-bad", 2, false),
+    ("speedapp", "created-number", "created-number", 2, false),
+    ("speedapp", "seeders-float", "seeders-float", 2, false),
+    ("speedapp", "grabs-big", "grabs-big", 2, false),
+    ("speedapp", "c-row-bad", "limited", 2, true),
 ];
 
 /// Searches dredgr fails where Prowlarr answers no releases, on purpose: (tracker, group, case,
@@ -1538,6 +1560,8 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
             "xspeeds" | "revolutiontt" => "login.php|takelogin.php",
             // The form alone.
             "torrentbytes" => "takelogin.php",
+            // The JSON login, and where `login-redirect` sends it.
+            "speedapp" | "retroflix" => "api/login|api/login2",
             // No login: a path no request has.
             "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" | "redacted" | "orpheus" | "bithdtv" | "pixelhd" | "scenehd" => "-",
             other => panic!("{other}: its login path"),

@@ -60,6 +60,7 @@ mod speedcd;
 mod revolutiontt;
 mod pixelhd;
 mod scenehd;
+mod speedapp;
 mod torrentbytes;
 mod xspeeds;
 mod torrentday;
@@ -164,6 +165,8 @@ pub const TRACKERS: &[Tracker] = &[
     revolutiontt::TRACKER,
     pixelhd::TRACKER,
     scenehd::TRACKER,
+    speedapp::TRACKER,
+    speedapp::RETROFLIX,
 ];
 
 /// Trackers recorded whose dredgr side is not built yet: `compare native` records them with the
@@ -567,7 +570,12 @@ fn kept_session(db: &Path, id: u64) -> Value {
     let settings: Value = serde_json::from_str(&settings).expect("settings JSON");
     let status: Option<(Option<String>, Option<String>)> = db.query_row("SELECT Cookies, CookiesExpirationDate FROM IndexerStatus WHERE ProviderId = ?1", [id as i64], |r| Ok((r.get(0)?, r.get(1)?))).optional().expect("IndexerStatus");
     let cookies = status.as_ref().and_then(|(c, _)| c.as_deref()).map(|c| serde_json::from_str::<Value>(c).unwrap_or_else(|_| json!(c)));
-    json!({"settings_token": settings.get("token"), "status_row": status.is_some(), "status_cookies": cookies, "status_cookies_expire": status.and_then(|(_, e)| e)})
+    let mut kept = json!({"settings_token": settings.get("token"), "status_row": status.is_some(), "status_cookies": cookies, "status_cookies_expire": status.and_then(|(_, e)| e)});
+    // The SpeedApp family keeps its login's token in the hidden setting `apiKey`.
+    if let Some(key) = settings.get("apiKey") {
+        kept["settings_api_key"] = key.clone();
+    }
+    kept
 }
 
 /// One phase of the trackers `due`, in a Prowlarr of its own, written to their goldens.
@@ -733,7 +741,10 @@ mod tests {
                     assert_eq!(s.default, f["value"].to_string(), "{}: {}: the default", t.name, s.name);
                 }
             }
-            for f in fields.iter().filter_map(|f| f["name"].as_str()) {
+            // A hidden field holding the login's session is the session's (the SpeedApp
+            // family's `apiKey`, D-359), not a setting.
+            let session = dredgr_native::stored_session(t.implementation, &Value::Null).map(|(n, _)| n);
+            for f in fields.iter().filter(|f| !(f["hidden"] == "hidden" && f["name"].as_str() == session)).filter_map(|f| f["name"].as_str()) {
                 assert!(spec.settings.iter().any(|s| s.name.eq_ignore_ascii_case(f)) || f == "baseUrl" || f.starts_with("baseSettings.") || f.starts_with("torrentBaseSettings."), "{}: Prowlarr's field {f} is not one of dredgr's settings", t.name);
             }
         }

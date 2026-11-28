@@ -41,6 +41,15 @@ impl Words {
         Some(Words(words))
     }
 
+    /// Whether a release with these texts is kept: the words held in any of them, counted
+    /// together (SpeedApp's title and description: a title holding one word of two and a
+    /// description the other is kept, observed `native/speedapp.json` `filter`).
+    pub fn kept_in(&self, texts: &[&str]) -> bool {
+        let texts: Vec<String> = texts.iter().map(|t| t.to_lowercase()).collect();
+        let held = self.0.iter().filter(|w| texts.iter().any(|t| t.contains(w.as_str()))).count();
+        held >= if self.0.len() > 1 { 2 } else { 1 }
+    }
+
     /// Whether a release of this title is kept.
     pub fn kept(&self, title: &str) -> bool {
         let title = title.to_lowercase();

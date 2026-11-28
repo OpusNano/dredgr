@@ -547,7 +547,7 @@ reason = "A changed definition upstream is usually a fix for a site that changed
 compared = "dredgr-server upstream::tests::an_indexer_takes_its_changed_definition; xtask compare_upstream::replay::the_recorded_timeline_through_dredgr (version 2 searched right after the refresh), tests::running_indexers_keep_the_old_definition_while_used (Prowlarr's rule)"
 
 [[difference]]
-what = "native-login-first: a native tracker's search when dredgr holds no token or session for it (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; GreatPosterWall's login by form, D-335: Prowlarr searches without a session, is redirected to the login page, logs in and searches again; Secret Cinema's, D-341, DICMusic's, D-343, BrokenStones', D-347, and Libble's, D-348, whose add's session Prowlarr does not keep, so its first search after the add does the same where dredgr's uses the add's)"
+what = "native-login-first: a native tracker's search when dredgr holds no token or session for it (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; GreatPosterWall's login by form, D-335: Prowlarr searches without a session, is redirected to the login page, logs in and searches again; Secret Cinema's, D-341, DICMusic's, D-343, BrokenStones', D-347, and Libble's, D-348, whose add's session Prowlarr does not keep, so its first search after the add does the same where dredgr's uses the add's; the SpeedApp family, SpeedApp.io and RetroFlix, as AvistaZ's, D-359)"
 prowlarr = "searches with a bare `Authorization: Bearer`, is turned away (401), logs in and searches again: four requests for an add (whose token it does not keep), two more for a search after a restart without a stored token (verify/golden/.../native/avistaz.json: every add, `auth-notoken`); after a login that failed (429, 401) it sends the token the site already turned away once more, to be turned away again before it logs in (native/avistaz-clock.json: `c-login-429`, `c-login-401`)"
 dredgr = "logs in first and searches with the token: two requests; a token the site turned away is dropped, so after a failed login the next search logs in first too; a login answered without a token fails at once instead of searching with a bare `Bearer`"
 reason = "The site is asked less (C4) and the user's account sends no request the site is sure to refuse; every search dredgr sends carries the token of the indexer's last login, as Prowlarr's do once logged in. D-236."
@@ -1147,3 +1147,31 @@ prowlarr = "a plain text box (`privacy` `normal` in its schema: verify/golden/pr
 dredgr = "a secret (`/definitions` type `password`): its value is never shown by the API, the import report or the log, as every native tracker's passkey"
 reason = "The passkey is the user's key to the account's files: whoever reads it can download as the user and spend the ratio. As the Torrent RSS Feed's cookie (D-301). D-358."
 compared = "xtask compare_native::tests::native_settings_are_prowlarrs_fields"
+
+[[difference]]
+what = "speedapp-missing-factors: a SpeedApp or RetroFlix torrent without `download_volume_factor` or `upload_volume_factor`, or with either null"
+prowlarr = "writes the missing factor as 0: a download factor of 0 is a freeleech torrent (verify/golden/prowlarr-2.7.0.5723/native/speedapp.json: `dvf-null`, `dvf-missing`, `uvf-null`)"
+dredgr = "writes a missing factor as 1, the factor of a torrent with no discount"
+reason = "A torrent the site says nothing of is not known to be free: an app that prefers freeleech would grab it and the download would count against the user's ratio. D-359."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `dvf-null`, `dvf-missing`, `uvf-null`); dredgr-native speedapp::tests"
+
+[[difference]]
+what = "speedapp-out-of-range: a SpeedApp or RetroFlix torrent whose seeders are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
+prowlarr = "writes the negative count as it is and the sum cast to a signed 32-bit number (verify/golden/.../native/speedapp.json: `seeders-neg`, `peers-sum`)"
+dredgr = "writes a count below 0 as 0 and the sum as it is; peers is never below 0"
+reason = "No torrent has fewer than no seeders, and a negative sum is an overflow in Prowlarr's addition, not a value; as TorrentDay's and SceneHD's (D-248, D-358). D-359."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `seeders-neg`, `peers-sum`); dredgr-native speedapp::tests"
+
+[[difference]]
+what = "speedapp-unused-fields: a SpeedApp or RetroFlix torrent whose `tags` or `season` (or `episode`, `description`, `uploaded_by`) is of another shape than the site's"
+prowlarr = "reads every field of its torrent type, used or not, and fails the whole search when one cannot be converted (verify/golden/.../native/speedapp.json: `tags-bad`, `season-text`)"
+dredgr = "reads only the fields a release is made of; the others are not looked at"
+reason = "A field no release shows cannot make a torrent wrong: failing every search on it would hide all the site's releases and back the indexer off. D-359."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `tags-bad`, `season-text`); dredgr-native speedapp::tests"
+
+[[difference]]
+what = "speedapp-content-type-case: a SpeedApp or RetroFlix search answered with a JSON content type written in another case (`Application/JSON`)"
+prowlarr = "looks for `application/json` in the content type as written, so the answer fails the search (verify/golden/.../native/speedapp.json: `ctype-upper`)"
+dredgr = "compares the content type without case, as media types are (RFC 9110, 8.3.1), and reads the answer"
+reason = "The answer is the site's list of torrents; refusing it for the case of a header would hide every release and back the indexer off. D-359."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `ctype-upper`); dredgr-native speedapp::tests"

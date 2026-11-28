@@ -1313,13 +1313,17 @@ mod tests {
                 indexer(38, "PxHD", "PixelHD", json!({"baseUrl": "https://pixelhd.me/", "cookie": "session=s", "userAgent": "Agent/1", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
                 // As Prowlarr stores it (golden `native/scenehd.json`, `stored_settings`).
                 indexer(39, "SHD", "SceneHD", json!({"baseUrl": "https://scenehd.org/", "passkey": "dredgr-fake-scenehd-key-00000001", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
+                // As Prowlarr stores them (goldens `native/speedapp.json`, `retroflix.json`,
+                // `stored_settings`): the login's token in `apiKey`, the session (D-303).
+                indexer(40, "SPA", "SpeedApp", json!({"baseUrl": "https://speedapp.io/", "email": "u@example.test", "password": "p", "apiKey": "tokk2", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
+                indexer(41, "RFX", "RetroFlix", json!({"baseUrl": "https://retroflix.club/", "email": "u@example.test", "password": "p", "apiKey": null, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
             ],
             apps: vec![PApp { id: 1, name: "Sonarr".into(), implementation: "Sonarr".into(), config_contract: String::new(), settings: json!({"baseUrl": "http://sonarr:8989", "apiKey": "sk", "syncCategories": [5000]}), sync_level: 2, tags: vec![] }],
             mappings: vec![Mapping { indexer_id: 1, app_id: 1, remote_indexer_id: 40, remote_indexer_name: None }],
             ..backup()
         };
         let p = plan(&backup, |_| None, 100_000);
-        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 35, 36, 37, 38, 39]);
+        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 35, 36, 37, 38, 39, 40, 41]);
         let az = &p.indexers[0];
         assert_eq!((az.native.as_deref(), az.base_url.as_str(), az.definition.as_deref()), (Some("avistaz"), "https://avistaz.to/", None));
         assert_eq!(az.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("pid".into(), "p1d".into()), ("freeleechOnly".into(), "true".into())]);
@@ -1402,6 +1406,12 @@ mod tests {
         let shd = p.indexers.iter().find(|i| i.id == 39).expect("SceneHD taken");
         assert_eq!((shd.native.as_deref(), shd.base_url.as_str()), (Some("scenehd"), "https://scenehd.org/"));
         assert_eq!(shd.settings, [("passkey".to_string(), "dredgr-fake-scenehd-key-00000001".to_string())]);
+        let spa = p.indexers.iter().find(|i| i.id == 40).expect("SpeedApp taken");
+        assert_eq!((spa.native.as_deref(), spa.settings.len()), (Some("speedapp"), 2));
+        assert!(p.sessions.contains(&(40, vec![("token".to_string(), "tokk2".to_string())])), "{:?}", p.sessions);
+        assert!(!p.sessions.iter().any(|(id, _)| *id == 41), "{:?}", p.sessions);
+        assert_eq!(p.indexers.iter().find(|i| i.id == 41).and_then(|i| i.native.as_deref()), Some("retroflix"));
+        assert!(notes_of(&p, "indexer 40 (SPA)").is_empty() && notes_of(&p, "indexer 41 (RFX)").is_empty(), "{:?}", p.notes);
         assert!(notes_of(&p, "indexer 22 (NBL)").is_empty(), "{:?}", p.notes);
         let ipt = p.indexers.iter().find(|i| i.id == 13).expect("IPTorrents taken");
         assert_eq!((ipt.native.as_deref(), ipt.base_url.as_str()), (Some("iptorrents"), "https://iptorrents.com/"));

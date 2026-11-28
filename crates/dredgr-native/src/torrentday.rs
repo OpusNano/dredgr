@@ -495,7 +495,7 @@ fn date(secs: i64) -> Result<Timestamp, SearchError> {
 /// An IMDb id as Prowlarr reads TorrentDay's (observed `rows`, `imdb-*`): `tt` (lower case
 /// only) and digits, or digits alone, within 32 bits and above 0; anything else is none
 /// (`TT0111161`, `tt0111161x`, `tt-5`, a link, eleven digits).
-fn imdb_id(text: &str) -> Option<u64> {
+pub(crate) fn imdb_id(text: &str) -> Option<u64> {
     let digits = text.strip_prefix("tt").unwrap_or(text);
     if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
         return None;

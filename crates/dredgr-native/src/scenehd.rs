@@ -336,7 +336,7 @@ fn torrent(t: &SceneHd, row: &Obj<Row>, clock: &Clock<'_>, requested: &[u32]) ->
 }
 
 /// What a JSON value is, for messages.
-fn kind(v: &Value) -> &'static str {
+pub(crate) fn kind(v: &Value) -> &'static str {
     match v {
         Value::Null => "null",
         Value::Bool(_) => "a boolean",
@@ -357,7 +357,7 @@ fn number_text(n: &serde_json::Number) -> String {
 
 /// `Value<string>`: a text as it is, a number as .NET writes it, a boolean `True` or `False`;
 /// missing or null is none; a list or an object fails.
-fn text<'a>(v: Option<&'a Field>, field: &str) -> Result<Option<Cow<'a, str>>, SearchError> {
+pub(crate) fn text<'a>(v: Option<&'a Field>, field: &str) -> Result<Option<Cow<'a, str>>, SearchError> {
     match v {
         None | Some(Field::Null) => Ok(None),
         Some(Field::Text(s)) => Ok(Some(Cow::Borrowed(s))),
@@ -374,7 +374,7 @@ fn text<'a>(v: Option<&'a Field>, field: &str) -> Result<Option<Cow<'a, str>>, S
 /// rounded half to even), a text as `long.Parse` reads it (spaces around, a sign), `true` 1 and
 /// `false` 0; null, an empty text, any other text, a list or an object fail, as does a number
 /// out of range.
-fn whole(v: Option<&Field>, field: &str, range: fn(i64) -> bool) -> Result<i64, SearchError> {
+pub(crate) fn whole(v: Option<&Field>, field: &str, range: fn(i64) -> bool) -> Result<i64, SearchError> {
     let bad = |why: &str| SearchError::Row(format!("`{field}` {why}"));
     let n = match v {
         None => Some(0),
