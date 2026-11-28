@@ -470,7 +470,7 @@ fn count(text: &str) -> Result<u64, SearchError> {
 /// is 12).
 fn first_number(text: &str) -> u64 {
     let Some(start) = text.find(|c: char| c.is_ascii_digit()) else { return 0 };
-    let b = text[start..].as_bytes();
+    let b = &text.as_bytes()[start..];
     let mut v: u64 = 0;
     let mut i = 0;
     while i < b.len() {
@@ -652,8 +652,8 @@ mod tests {
     fn rows_are_read_as_observed() {
         let clock = Clock { now: NOW, zone: &LOCAL };
         let t = rtt("u", "p");
-        let imdb = format!("<a href=\"details.php?id=1\"><b>[REQ] [REQ]  Some Film </b></a> <a href=\"https://www.imdb.com/title/tt0111161\">i</a>");
-        let out = read(&t, &page(&format!("{}{}", plain("36", &imdb), plain("12", "<a href=\"/details.php?id=2\"><b>B</b></a>"))), &clock, &[]).expect("read");
+        let imdb = "<a href=\"details.php?id=1\"><b>[REQ] [REQ]  Some Film </b></a> <a href=\"https://www.imdb.com/title/tt0111161\">i</a>";
+        let out = read(&t, &page(&format!("{}{}", plain("36", imdb), plain("12", "<a href=\"/details.php?id=2\"><b>B</b></a>"))), &clock, &[]).expect("read");
         let r: Vec<_> = out.releases.iter().map(|x| x.to_owned()).collect();
         assert_eq!((r[0].title.as_str(), r[0].imdb, r[0].categories.as_slice(), r[0].size, r[0].files, r[0].grabs, r[0].seeders, r[0].leechers), ("[REQ]  Some Film ", Some(111_161), &[7000, 7020][..], Some(9_384_503_541), Some(12), Some(40), Some(12), Some(3)));
         assert_eq!((r[0].minimum_ratio, r[0].minimum_seed_time, r[0].download_volume_factor, r[0].published.0), (Some(1.0), Some(172_800), Some(1.0), 1_795_283_112));
