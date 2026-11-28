@@ -30,6 +30,7 @@ use dredgr_engine::search::{Outcome, Query, Response, Run, SearchError, Step, Un
 pub mod animebytes;
 pub mod avistaz;
 pub mod beyondhd;
+pub mod brokenstones;
 pub mod btn;
 pub mod dicmusic;
 pub mod filelist;
@@ -150,6 +151,7 @@ pub const TRACKERS: &[&Spec] = &[
     &redacted::ORPHEUS.spec,
     &secretcinema::SPEC,
     &dicmusic::SPEC,
+    &brokenstones::SPEC,
 ];
 
 /// The tracker of that id.
@@ -172,10 +174,10 @@ pub fn stored_session(implementation: &str, stored: &serde_json::Value) -> Optio
 
 /// Whether a native tracker's login session is its cookies, which Prowlarr keeps in the
 /// indexer's status row as it keeps a definition's (observed GreatPosterWall `login`, `stored`:
-/// `status_cookies`; Secret Cinema's and DICMusic's the same, D-341, D-343): an import takes
+/// `status_cookies`; Secret Cinema's, DICMusic's and BrokenStones' the same, D-341, D-343): an import takes
 /// them as it takes a definition's (D-270).
 pub fn session_is_cookies(id: &str) -> bool {
-    id == greatposterwall::SPEC.id || id == secretcinema::SPEC.id || id == dicmusic::SPEC.id
+    id == greatposterwall::SPEC.id || id == secretcinema::SPEC.id || id == dicmusic::SPEC.id || id == brokenstones::SPEC.id
 }
 
 /// A configured native tracker: its settings read and checked, its caps built.
@@ -205,7 +207,7 @@ pub enum Native {
     Nebulance(nebulance::Nebulance),
     /// M-Team - TP.
     MTeamTp(mteamtp::MTeamTp),
-    /// GreatPosterWall, Secret Cinema and DICMusic (one login by form, D-341, D-343).
+    /// GreatPosterWall, Secret Cinema, DICMusic and BrokenStones (one login by form, D-341, D-343).
     GreatPosterWall(greatposterwall::GreatPosterWall),
     /// Redacted and Orpheus.
     Redacted(redacted::Redacted),
@@ -311,6 +313,9 @@ impl Native {
         }
         if spec.id == dicmusic::SPEC.id {
             return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::DicMusic, base, get).map(Native::GreatPosterWall);
+        }
+        if spec.id == brokenstones::SPEC.id {
+            return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::BrokenStones, base, get).map(Native::GreatPosterWall);
         }
         if let Some(site) = redacted::SITES.iter().find(|s| s.spec.id == spec.id) {
             return redacted::Redacted::new(site, base, get).map(Native::Redacted);

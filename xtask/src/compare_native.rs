@@ -40,6 +40,7 @@ mod animebytes;
 mod animez;
 mod avistaz;
 mod beyondhd;
+mod brokenstones;
 mod btn;
 mod dicmusic;
 mod family;
@@ -144,6 +145,7 @@ pub const TRACKERS: &[Tracker] = &[
     orpheus::TRACKER,
     secretcinema::TRACKER,
     dicmusic::TRACKER,
+    brokenstones::TRACKER,
 ];
 
 /// Trackers recorded whose dredgr side is not built yet: `compare native` records them with the

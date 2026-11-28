@@ -2,7 +2,7 @@
 //! `GazelleRequestGenerator.cs` and `GazelleParser.cs`, read as data, the custom-code rule): the
 //! address every site on it asks (Secret Cinema, DICMusic, BrokenStones), when a failed answer
 //! ends the session, and the base's own reader, which DICMusic uses as it is (NT2-c10, D-343)
-//! and BrokenStones will. The runs (login by form or a cookie, the turned-away retry, grabs) are
+//! and BrokenStones too (D-347). The runs (login by form or a cookie, the turned-away retry, grabs) are
 //! [`GreatPosterWall`]'s.
 //!
 //! - Search: `GET ajax.php?action=browse&order_by=time&order_way=desc[&searchstr=..]

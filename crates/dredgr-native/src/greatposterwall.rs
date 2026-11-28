@@ -24,9 +24,10 @@
 //!   page saying no token can be spent asks again without `usetoken` (EXPLAINED
 //!   `greatposterwall-token-retry`).
 //!
-//! Secret Cinema and DICMusic log in and ask the same way and run on these runs too ([`Kind`]):
-//! the address and session rules are the Gazelle base's (`gazelle.rs`), the answer Secret
-//! Cinema's own (`secretcinema.rs`, D-341) or the base's (DICMusic, D-343).
+//! Secret Cinema, DICMusic and BrokenStones log in and ask the same way and run on these runs
+//! too ([`Kind`]): the address and session rules are the Gazelle base's (`gazelle.rs`), the
+//! answer Secret Cinema's own (`secretcinema.rs`, D-341) or the base's (DICMusic, D-343;
+//! BrokenStones, D-347).
 
 use std::time::Duration;
 
@@ -98,6 +99,7 @@ pub(crate) enum Kind {
     GreatPosterWall,
     SecretCinema,
     DicMusic,
+    BrokenStones,
 }
 
 impl Kind {
@@ -106,6 +108,7 @@ impl Kind {
             Kind::GreatPosterWall => &SPEC,
             Kind::SecretCinema => &crate::secretcinema::SPEC,
             Kind::DicMusic => &crate::dicmusic::SPEC,
+            Kind::BrokenStones => &crate::brokenstones::SPEC,
         }
     }
 }
@@ -172,6 +175,7 @@ impl GreatPosterWall {
             }
             Kind::SecretCinema => crate::secretcinema::caps(),
             Kind::DicMusic => crate::dicmusic::caps(),
+            Kind::BrokenStones => crate::brokenstones::caps(),
         };
         let tokens = match get("useFreeleechToken").trim() {
             "1" => TokenUse::Preferred,
@@ -352,7 +356,7 @@ impl SearchRun<'_> {
                         (read, ends)
                     }
                     Kind::SecretCinema => (crate::secretcinema::read(self.t, url, &resp, &self.categories), crate::gazelle::ends_session(&resp)),
-                    Kind::DicMusic => (crate::gazelle::read(self.t, url, &resp, &self.categories, &self.clock), crate::gazelle::ends_session(&resp)),
+                    Kind::DicMusic | Kind::BrokenStones => (crate::gazelle::read(self.t, url, &resp, &self.categories, &self.clock), crate::gazelle::ends_session(&resp)),
                 };
                 if ends {
                     self.session.clear();
