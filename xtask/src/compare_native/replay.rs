@@ -155,6 +155,26 @@ const DIFFERENT_GROUPS: &[(&str, &str, &str)] = &[("ptp", "charset", "EXPLAINED 
 /// other clocked groups).
 const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     // ship-b (D-344): half B's trackers.
+    ("anidex", "cat-none", "cat-none", 2, false),
+    ("anidex", "cat-no-query", "cat-no-query", 2, false),
+    ("anidex", "added-none", "added-none", 2, false),
+    ("anidex", "added-empty", "added-empty", 2, false),
+    ("anidex", "added-no-utc", "added-no-utc", 2, false),
+    ("anidex", "added-lower-utc", "added-lower-utc", 2, false),
+    ("anidex", "added-two-spaces", "added-two-spaces", 2, false),
+    ("anidex", "added-iso", "added-iso", 2, false),
+    ("anidex", "added-one-digit", "added-one-digit", 2, false),
+    ("anidex", "added-bad-day", "added-bad-day", 2, false),
+    ("anidex", "added-gmt", "added-gmt", 2, false),
+    ("anidex", "added-fraction", "added-fraction", 2, false),
+    ("anidex", "seeders-big", "seeders-big", 2, false),
+    ("anidex", "grabs-big", "grabs-big", 2, false),
+    ("anidex", "cells-ten", "cells-ten", 2, false),
+    ("anidex", "cells-seven", "cells-seven", 2, false),
+    ("anidex", "cells-th", "cells-th", 2, false),
+    ("anidex", "cells-colspan", "cells-colspan", 2, false),
+    ("anidex", "header-in-tbody", "header-in-tbody", 3, false),
+    ("anidex", "c-bad-row", "limited", 2, true),
     ("bakabt", "added-none", "added-none", 2, false),
     ("bakabt", "added-empty", "added-empty", 2, false),
     ("bakabt", "added-spaces", "added-spaces", 2, false),
@@ -376,6 +396,8 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
 /// status, dredgr's, why); the group's first grab Prowlarr answered so. Prowlarr backed the
 /// indexer off for its failure and dredgr does not, so the rest of the group is left uncompared.
 const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
+    // ship-b (D-344): half B's trackers.
+    ("anidex", "grab-magnet-only", 500, 301, "EXPLAINED anidex-magnet-only: a row with a magnet and no `/dl/` link; dredgr hands out the magnet, Prowlarr fetches the site's page, fails the grab and backs off"),
     ("mteamtp", "file-magnet", 500, 301, "EXPLAINED mteamtp-magnet: the file's link redirects to a magnet link; dredgr hands it out, Prowlarr fails the grab and backs off"),
     ("redacted", "token-none-left", 500, 200, "EXPLAINED redacted-token-retry: no token left; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
     ("redacted", "token-cannot", 500, 200, "EXPLAINED redacted-token-retry: tokens cannot be used here; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
@@ -1249,6 +1271,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         }
         let login_path = match t.name {
             // ship-b (D-344): half B's trackers.
+            "anidex" => "-",
             "bakabt" => "login.php",
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
             "greatposterwall" | "secretcinema" | "dicmusic" => "login.php",

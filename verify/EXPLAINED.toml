@@ -8,6 +8,13 @@
 # else is appended at the end of the file, as before. The two then merge without a conflict.
 
 [[difference]]
+what = "anidex-magnet-only: an Anidex torrent whose row has a magnet link but no `/dl/` link to its file"
+prowlarr = "links the release to the site's address (`BaseUrl` and no link); a grab fetches the site's home page, fails (500) and backs the indexer off (verify/golden/.../native/anidex.json: `grab-magnet-only`, `dl-none`)"
+dredgr = "links the release to its magnet, which a grab hands out; a row with neither link is linked to the site's address as in Prowlarr"
+reason = "The magnet is the torrent the row shows; a grab of the home page can never succeed and backs off a site that works (AGENTS.md: every release the tracker shows, failures reported honestly). As M-Team's (mteamtp-magnet). D-B2."
+compared = "xtask compare_native::replay (DIFFERENT_GRABS: `grab-magnet-only`; the release's other fields equal); dredgr-native anidex::tests"
+
+[[difference]]
 what = "bakabt-out-of-range: a BakaBT torrent whose grabs or seeders are below 0"
 prowlarr = "writes the negative count as it is (grabs -3; seeders -1 with peers 3; verify/golden/.../native/bakabt.json: `grabs-neg`, `seeders-neg`)"
 dredgr = "writes a count below 0 as 0; peers is seeders and leechers as the site gives them (3)"
