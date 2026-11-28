@@ -48,6 +48,7 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
 /// [`LEFT_OUT_WHERE_PROWLARR_FAILS`].)
 const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("torrentscsv", "modes-a", "q-accent", 200, 200, 3, "EXPLAINED torrentscsv-combining-term: three code points, two letters once composed; dredgr asks the site, Prowlarr nothing"),
     ("knaben", "date-z", "date-z", 429, 200, 3, "EXPLAINED knaben-dates: a date in a zone of its own (`Z`, `+0200`) read in it; Prowlarr adds `+01:00` after it and fails the search"),
     ("knaben", "date-short-offset", "date-short-offset", 429, 200, 3, "EXPLAINED knaben-dates: a date in a zone of its own (`Z`, `+0200`) read in it; Prowlarr adds `+01:00` after it and fails the search"),
     ("knaben", "link-relative", "link-relative", 500, 200, 3, "EXPLAINED knaben-relative-link: a link not absolute read against the API's address; Prowlarr's API fails the whole search (500)"),
@@ -70,6 +71,7 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
 /// group, case, attributes, why). The attributes must differ; the rest is compared.
 const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("torrentscsv", "shapes", "shapes", &["attr:grabs", "attr:seeders", "attr:peers"], "EXPLAINED torrentscsv-negative-count, torrentscsv-peers: negative counts written as 0, a sum past 32 bits as it is; Prowlarr's are negative"),
     ("knaben", "shapes", "shapes", &["attr:peers"], "EXPLAINED knaben-peers: seeders and leechers that sum past 32 bits written as their sum; Prowlarr's wraps around (negative)"),
     ("rutracker", "utf8-page", "keyword", &["title", "description"], "EXPLAINED rutracker-utf8-page: a page that says it is UTF-8 and is read as UTF-8; Prowlarr reads it as windows-1251"),
     ("subsplease", "date-null", "date-null", &["pubDate"], "EXPLAINED subsplease-no-date: .NET's least date, written at the zone's offset then (+0053) by dredgr, at +0100 and 00:20 by Prowlarr"),
@@ -172,6 +174,27 @@ const DIFFERENT_GROUPS: &[(&str, &str, &str)] = &[("ptp", "charset", "EXPLAINED 
 /// other clocked groups).
 const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     // ship-b (D-344): half B's trackers.
+    ("torrentscsv", "torrent-number", "keyword", 1, true),
+    ("torrentscsv", "seeders-text", "seeders-text", 2, false),
+    ("torrentscsv", "seeders-float", "seeders-float", 2, false),
+    ("torrentscsv", "seeders-big", "seeders-big", 2, false),
+    ("torrentscsv", "leechers-text", "leechers-text", 2, false),
+    ("torrentscsv", "completed-text", "completed-text", 2, false),
+    ("torrentscsv", "completed-bool", "completed-bool", 2, false),
+    ("torrentscsv", "size-null", "size-null", 2, false),
+    ("torrentscsv", "size-text", "size-text", 2, false),
+    ("torrentscsv", "size-float", "size-float", 2, false),
+    ("torrentscsv", "size-huge", "size-huge", 2, false),
+    ("torrentscsv", "created-null", "created-null", 2, false),
+    ("torrentscsv", "created-text", "created-text", 2, false),
+    ("torrentscsv", "created-float", "created-float", 2, false),
+    ("torrentscsv", "created-ms", "created-ms", 2, false),
+    ("torrentscsv", "created-far", "created-far", 2, false),
+    ("torrentscsv", "created-before-one", "created-before-one", 2, false),
+    ("torrentscsv", "name-number", "name-number", 2, false),
+    ("torrentscsv", "hash-number", "hash-number", 2, false),
+    ("torrentscsv", "not-object", "not-object", 2, false),
+    ("torrentscsv", "c-bad-row", "limited", 2, true),
     ("knaben", "hit-null", "keyword", 1, true),
     ("knaben", "seeders-null", "seeders-null", 2, false),
     ("knaben", "seeders-text", "seeders-text", 2, false),
@@ -488,6 +511,13 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
 const MAGNET_GRABS_IN_BACKOFF: &[(&str, &str)] = &[
     // ship-b (D-344): half B's trackers.
     ("subsplease", "EXPLAINED magnet-in-backoff: a magnet grabbed while the indexer is backed off is handed out; Prowlarr answers 429"),
+];
+
+/// Grabs of an item whose link Prowlarr's server does not serve (the recording keeps it as
+/// written, D-B9): (tracker, group, Prowlarr's link, the status dredgr's grab answers, why).
+const DIFFERENT_LINKS: &[(&str, &str, &str, u16, &str)] = &[
+    // ship-b (D-344): half B's trackers.
+    ("torrentscsv", "rows", "", 301, "EXPLAINED torrentscsv-magnet: Prowlarr writes an empty link, dredgr the magnet of the info hash"),
 ];
 
 /// Grabs answered with another status than Prowlarr's on purpose: (tracker, group, Prowlarr's
@@ -1311,6 +1341,18 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
             Step::Grab { item } => {
                 let links = super::links(&last_feed);
                 let link = links.get(*item).unwrap_or_else(|| panic!("{label}: no item {item} in dredgr's last feed"));
+                // A link Prowlarr's server does not serve, kept as written (D-B9): declared, with
+                // what dredgr's grab of the item must answer.
+                if let Some(theirs) = s["link"].as_str() {
+                    let path = link.split_once("://").and_then(|(_, rest)| rest.split_once('/')).map(|(_, p)| format!("/{p}")).expect("a link with a path");
+                    let (status, ..) = ask(path).await;
+                    match DIFFERENT_LINKS.iter().find(|(tr, g, ..)| *tr == t.name && *g == table.name) {
+                        Some((.., link, ours, why)) if (theirs, status) != (*link, *ours) => diffs.push(format!("{label}: declared ({why}) but prowlarr links {theirs:?} | dredgr's grab {status}")),
+                        Some(_) => {}
+                        None => diffs.push(format!("{label}: prowlarr links {theirs:?}, not a link its server serves | dredgr's grab {status}")),
+                    }
+                    continue;
+                }
                 let path = link.split_once("://").and_then(|(_, rest)| rest.split_once('/')).map(|(_, p)| format!("/{p}")).expect("a link with a path");
                 let (status, retry_after, body) = ask(path).await;
                 if let Some((.., theirs, ours, why)) = DIFFERENT_GRABS.iter().find(|(tr, g, theirs, ..)| *tr == t.name && *g == table.name && s["status"].as_u64() == Some(*theirs)) {
@@ -1511,6 +1553,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         }
         let login_path = match t.name {
             // ship-b (D-344): half B's trackers.
+            "torrentscsv" => "-",
             "knaben" => "-",
             "toloka" => "login.php",
             "rutracker" => "forum/login.php",

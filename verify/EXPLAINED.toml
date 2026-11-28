@@ -8,6 +8,34 @@
 # else is appended at the end of the file, as before. The two then merge without a conflict.
 
 [[difference]]
+what = "torrentscsv-magnet: every TorrentsCSV torrent (the API gives an info hash, no link)"
+prowlarr = "writes the release with no link at all: no `link`, no enclosure address, no `magneturl` (verify/golden/.../native/torrentscsv.json: every search; its code's comment says the magnet is made from the hash, but nothing makes it)"
+dredgr = "links the release to the magnet Prowlarr makes of an info hash for a definition's public site (D-106: its trackers, the name as `dn`); a torrent without a hash has no link, as in Prowlarr"
+reason = "A release without a link can never be grabbed: the apps drop it or fail its grab, so every TorrentsCSV result would be useless (AGENTS.md: every release the tracker shows, the apps understand what dredgr sends). As Anidex's and M-Team's magnets (anidex-magnet-only, mteamtp-magnet). D-B9."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `link`, `enclosure`, `attr:magneturl` of the searches with torrents; the rest equal); dredgr-native torrentscsv::tests"
+
+[[difference]]
+what = "torrentscsv-negative-count: a TorrentsCSV torrent whose seeders or times completed the API gives as a negative number"
+prowlarr = "writes the negative number (`seeders` -2, `grabs` -5; verify/golden/.../native/torrentscsv.json: `shapes`, `Completed Negative`)"
+dredgr = "writes 0 for it; the peers stay the sum the site gives (0 for -2 and 2, as Prowlarr's)"
+reason = "As hdbits-negative-count and beyondhd-negative-count: a count of people or downloads below zero is no count, and dredgr's releases hold counts as unsigned numbers. D-B9."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `shapes` `attr:seeders`, `attr:grabs`)"
+
+[[difference]]
+what = "torrentscsv-peers: a TorrentsCSV torrent whose seeders and leechers sum past a 32-bit number (2,000,000,000 each)"
+prowlarr = "adds them in a 32-bit number, which wraps around: `peers` -294967296 (verify/golden/.../native/torrentscsv.json: `shapes`, `Leechers Big`)"
+dredgr = "writes their sum, 4000000000"
+reason = "As knaben-peers: a negative peer count is no count, and an app reading it may drop or misrank the release. D-B9."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `shapes` `attr:peers`)"
+
+[[difference]]
+what = "torrentscsv-combining-term: a TorrentsCSV search whose term is three code points of which one is a combining mark (`e\u0301a`, two letters once composed)"
+prowlarr = "asks nothing, the term being shorter than its 3 characters (verify/golden/.../native/torrentscsv.json: `modes-a` `q-accent`; assumed: it composes the term, NFC, before counting)"
+dredgr = "counts the code points as sent and asks the site for the term"
+reason = "dredgr carries no Unicode normalisation tables (lean); the site is asked a 2-letter term instead of nothing, an answer the user can only gain from. D-B9."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `modes-a` `q-accent`, dredgr 3 items, Prowlarr none); dredgr-native torrentscsv::tests"
+
+[[difference]]
 what = "knaben-peers: a Knaben hit whose seeders and peers sum past a 32-bit number (2,000,000,000 each)"
 prowlarr = "adds them in a 32-bit number, which wraps around: `peers` -294967296 (verify/golden/.../native/knaben.json: `shapes`, `Peers Big`)"
 dredgr = "writes their sum, 4000000000"

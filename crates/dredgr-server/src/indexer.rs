@@ -1189,6 +1189,15 @@ impl Indexer {
         let (mut session, mut seen) = self.session_copy();
         let before = session.clone();
         let clock = Clock { now: Timestamp(ctx.now()), zone: &ctx.zone };
+        // The test of a tracker without RSS searches Prowlarr's test term (D-B9).
+        let tested;
+        let query = match native.test_term() {
+            Some(term) if !heed => {
+                tested = Query { q: Some(term.to_string()), ..query.clone() };
+                &tested
+            }
+            _ => query,
+        };
         let outcome = {
             let t = std::time::Instant::now();
             let mut run = native.search(&mut session, query, clock);

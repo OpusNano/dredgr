@@ -37,6 +37,7 @@ use crate::http;
 use crate::rig;
 
 // Half B (ship-b, D-344) adds its trackers' modules here, at the start.
+mod torrentscsv;
 mod knaben;
 mod toloka;
 mod rutracker;
@@ -131,6 +132,7 @@ impl Phase {
 /// batch's (D-331).
 pub const TRACKERS: &[Tracker] = &[
     // Half B (ship-b, D-344) adds its trackers here, at the start; half A at the end.
+    torrentscsv::TRACKER,
     knaben::TRACKER,
     toloka::TRACKER,
     rutracker::TRACKER,
@@ -493,7 +495,11 @@ fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &st
                     continue;
                 };
                 let url = link.replace("{APIKEY}", key);
-                let path = url.split_once("://").and_then(|(_, rest)| rest.split_once('/')).map(|(_, p)| format!("/{p}")).expect("a link with a path");
+                // A link Prowlarr's server does not serve (empty, a magnet): kept as written (D-B9).
+                let Some(path) = url.split_once("://").and_then(|(_, rest)| rest.split_once('/')).map(|(_, p)| format!("/{p}")) else {
+                    steps.push(json!({"step": "grab", "item": n, "link": link}));
+                    continue;
+                };
                 let (reply, bytes) = http::get_bytes(&rig::prowlarr_url(&path), 60).unwrap_or_else(|e| panic!("grab {n} on {name}: {e}"));
                 json!({"step": "grab", "item": n, "status": reply.status, "headers": kept_headers(&reply), "body_file": keep(bodies, &bytes)})
             }
