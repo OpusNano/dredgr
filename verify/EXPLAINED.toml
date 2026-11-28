@@ -1028,3 +1028,17 @@ prowlarr = "fails the whole search, 500 \"Invalid URI: The format of the URI cou
 dredgr = "reads the link against the site's address, as a browser on the site's page does, and answers every release; details links kept as written, as Prowlarr's"
 reason = "The link names the torrent on the site; one relative link must not cost every release of the page and a back-off. D-353."
 compared = "xtask compare_native::replay (DIFFERENT_STATUS: Prowlarr 500, dredgr 200 with 8 items); dredgr-native xspeeds::tests::rows_are_read_as_observed"
+
+[[difference]]
+what = "bithdtv-cookie-refused: a BitHDTV search answered with the site's login form (a password field) instead of the results table: the cookie expired or is wrong"
+prowlarr = "never checks being logged in: answers no releases, 200 without items, no back-off, every search while it lasts (verify/golden/.../native/bithdtv.json: `logged-out`, `redirect-login`, `cookie-refused`, `cookie-ended`; bithdtv-clock.json: `c-refused`)"
+dredgr = "fails the search, naming the refused cookie; the indexer backs off and its health says why"
+reason = "An expired cookie answered as \"nothing found\" tells the apps the tracker has nothing, for as long as nobody notices; a failure makes the user renew the cookie. As IPTorrents' refused cookie (`lout.php`). D-354."
+compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY); dredgr-native bithdtv::tests"
+
+[[difference]]
+what = "bithdtv-relative-details-link: a BitHDTV row whose details link is relative (`details.php?id=..`) or rooted (`/details.php?id=..`); the site's links are absolute as Prowlarr reads them"
+prowlarr = "fails the whole search on a relative link (429 after its back-off, verify/golden/.../native/bithdtv.json: `details-relative`); a rooted one it gives as `file:///details.php%3Fid=..` for guid and comments (`details-rooted`)"
+dredgr = "reads the link against the site's address, as a browser on the site's page does: every release answered, with a details link that opens"
+reason = "The link names the torrent on the site; one relative link must not cost every release of the page and a back-off, and a `file:` link is no link. As XSpeeds' download link (D-353). D-354."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: Prowlarr 429, dredgr 200 with 8 items; DIFFERENT_FIELDS: guid, comments); dredgr-native bithdtv::tests::rows_are_read_as_observed"

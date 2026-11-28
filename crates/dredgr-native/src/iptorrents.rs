@@ -261,12 +261,16 @@ impl IpTorrents {
 
 /// The cookie setting as the `Cookie` header Prowlarr sends (observed `cookie-*`): the
 /// `name=value` parts between `;`, trimmed, split at the first `=`; a part without `=` dropped; a
-/// name given twice takes the last value at the first one's place.
+/// name given twice takes the last value at the first one's place; a `Set-Cookie` attribute's
+/// name ([`COOKIE_ATTRIBUTES`], any case) dropped (observed BitHDTV `cookie-attrs`, D-354).
 pub(crate) fn cookie_header(cookie: &str) -> String {
     let mut pairs: Vec<(&str, &str)> = Vec::new();
     for part in cookie.split(';') {
         let Some((name, value)) = part.split_once('=') else { continue };
         let (name, value) = (net_trim(name), net_trim(value));
+        if COOKIE_ATTRIBUTES.iter().any(|a| a.eq_ignore_ascii_case(name)) {
+            continue;
+        }
         match pairs.iter_mut().find(|(n, _)| *n == name) {
             Some(p) => p.1 = value,
             None => pairs.push((name, value)),
@@ -274,6 +278,10 @@ pub(crate) fn cookie_header(cookie: &str) -> String {
     }
     pairs.iter().map(|(n, v)| format!("{n}={v}")).collect::<Vec<_>>().join("; ")
 }
+
+/// The names a pasted cookie may carry that are a `Set-Cookie`'s attributes, not cookies:
+/// Prowlarr's cookie reader leaves them out (read in its `CookieUtil`, D-354).
+const COOKIE_ATTRIBUTES: &[&str] = &["comment", "commenturl", "discord", "domain", "expires", "max-age", "path", "port", "secure", "version", "httponly", "samesite"];
 
 /// Redirects followed for one request, as .NET's client allows.
 pub(crate) const MAX_REDIRECTS: u32 = 5;

@@ -43,6 +43,7 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
     ("modes-d", "music-year-text", "Prowlarr's API refuses a year that is not a number (400, every indexer); dredgr's searches without it (Libble, D-348)"),
     ("modes-d", "movie-imdb-bad", "Prowlarr's API refuses an IMDb id that is not a number (400, every indexer); dredgr's searches without it (HD-Torrents, D-349)"),
     ("modes-e", "movie-imdb-zero", "Prowlarr's API refuses the IMDb id tt0000000 (400, every indexer); dredgr's searches the term (Speed.CD, D-350)"),
+    ("modes-c", "tv-imdb-bad", "Prowlarr's API refuses an IMDb id that is not a number (400, every indexer); dredgr's searches the term without it (BitHDTV, D-354)"),
 ];
 
 /// Searches answered with another status than Prowlarr's on purpose: (tracker, group, case,
@@ -62,6 +63,7 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     ("hdtorrents", "hover-none", "hover-none", 429, 200, 8, "EXPLAINED hdtorrents-missing-parts: the row read without a poster; Prowlarr fails the search"),
     ("hdtorrents", "navus-one-cell", "navus-one-cell", 429, 200, 8, "EXPLAINED hdtorrents-missing-parts: the page read without the rank; Prowlarr fails the search"),
     ("xspeeds", "download-relative", "download-relative", 500, 200, 8, "EXPLAINED xspeeds-relative-download-link: a relative download link read against the site's address; Prowlarr fails the search"),
+    ("bithdtv", "details-relative", "details-relative", 429, 200, 8, "EXPLAINED bithdtv-relative-details-link: a relative details link read against the site's address; Prowlarr fails the search"),
 ];
 
 /// Searches whose items differ from Prowlarr's in these attributes only, on purpose: (tracker,
@@ -70,6 +72,7 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("btn", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED btn-negative-count: dredgr writes a negative count as 0"),
     ("hdbits", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED hdbits-negative-count: dredgr writes a negative count as 0"),
     ("beyondhd", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED beyondhd-negative-count: dredgr writes a negative count as 0"),
+    ("bithdtv", "details-rooted", "details-rooted", &["guid", "comments"], "EXPLAINED bithdtv-relative-details-link: a rooted details link read against the site's address; Prowlarr links `file:///details.php%3F..`"),
     ("beyondhd", "times-neg", "times-neg", &["attr:grabs"], "EXPLAINED beyondhd-negative-count: dredgr writes a negative count as 0"),
     ("filelist", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED filelist-negative-values: dredgr writes a negative count as 0"),
     ("filelist", "imdb-neg", "imdb-neg", &["attr:imdb", "order"], "EXPLAINED filelist-negative-values: dredgr writes no negative IMDb id"),
@@ -423,6 +426,26 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("xspeeds", "row-short", "row-short", 8, false),
     ("xspeeds", "row-link-elsewhere", "row-link-elsewhere", 8, false),
     ("xspeeds", "nested-table", "nested-table", 8, false),
+    ("bithdtv", "cat-none", "cat-none", 7, false),
+    ("bithdtv", "cat-text-only", "cat-text-only", 7, false),
+    ("bithdtv", "title-no-link", "title-no-link", 7, false),
+    ("bithdtv", "title-download-first", "title-download-first", 7, false),
+    ("bithdtv", "details-none", "details-none", 7, false),
+    ("bithdtv", "download-none", "download-none", 7, false),
+    ("bithdtv", "download-rooted", "download-rooted", 7, false),
+    ("bithdtv", "download-absolute", "download-absolute", 7, false),
+    ("bithdtv", "download-case", "download-case", 7, false),
+    ("bithdtv", "files-big", "files-big", 7, false),
+    ("bithdtv", "date-space", "date-space", 7, false),
+    ("bithdtv", "date-none", "date-none", 7, false),
+    ("bithdtv", "date-no-seconds", "date-no-seconds", 7, false),
+    ("bithdtv", "date-feb-30", "date-feb-30", 7, false),
+    ("bithdtv", "date-hour-24", "date-hour-24", 7, false),
+    ("bithdtv", "date-dmy", "date-dmy", 7, false),
+    ("bithdtv", "seeders-big", "seeders-big", 7, false),
+    ("bithdtv", "row-short", "row-short", 8, false),
+    ("bithdtv", "row-spacer", "row-spacer", 8, false),
+    ("bithdtv", "c-date-bad", "limited", 2, true),
 ];
 
 /// Searches dredgr fails where Prowlarr answers no releases, on purpose: (tracker, group, case,
@@ -461,6 +484,10 @@ const FAILED_WHERE_PROWLARR_EMPTY: &[(&str, &str, &str, &str)] = &[
     ("xspeeds", "redirect-login", "keyword", "EXPLAINED xspeeds-not-a-results-page: sent to the login page right after a fresh login"),
     ("xspeeds", "c-403", "limited", "EXPLAINED xspeeds-not-a-results-page: a 403 page without the logout link or the results"),
     ("xspeeds", "c-logged-out", "limited", "EXPLAINED xspeeds-not-a-results-page: the login page right after a fresh login"),
+    ("bithdtv", "logged-out", "keyword", "EXPLAINED bithdtv-cookie-refused: the login form instead of the results"),
+    ("bithdtv", "redirect-login", "keyword", "EXPLAINED bithdtv-cookie-refused: sent to the login form"),
+    ("bithdtv", "cookie-ended", "ended", "EXPLAINED bithdtv-cookie-refused: the cookie ended after the add"),
+    ("bithdtv", "c-refused", "limited", "EXPLAINED bithdtv-cookie-refused: the cookie ended after the add"),
 ];
 
 /// Grabs answered with another status than Prowlarr's on purpose: (tracker, group, Prowlarr's
@@ -1374,7 +1401,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
             // The landing page, then the form (a GET of the first is the login's page).
             "xspeeds" => "login.php|takelogin.php",
             // No login: a path no request has.
-            "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" | "redacted" | "orpheus" => "-",
+            "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" | "redacted" | "orpheus" | "bithdtv" => "-",
             other => panic!("{other}: its login path"),
         };
         let table = phase.groups(t);

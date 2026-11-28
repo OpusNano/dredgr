@@ -40,6 +40,7 @@ mod animebytes;
 mod animez;
 mod avistaz;
 mod beyondhd;
+mod bithdtv;
 mod brokenstones;
 mod btn;
 mod dicmusic;
@@ -154,6 +155,7 @@ pub const TRACKERS: &[Tracker] = &[
     hdtorrents::TRACKER,
     speedcd::TRACKER,
     xspeeds::TRACKER,
+    bithdtv::TRACKER,
 ];
 
 /// Trackers recorded whose dredgr side is not built yet: `compare native` records them with the

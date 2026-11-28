@@ -1303,13 +1303,15 @@ mod tests {
                 indexer(32, "SCD", "SpeedCD", json!({"baseUrl": "https://speed.cd/", "username": "me", "password": "pw", "freeleechOnly": true, "excludeArchives": false, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
                 // As Prowlarr stores it (golden `native/xspeeds.json`, `stored_settings`).
                 indexer(33, "XS", "XSpeeds", json!({"baseUrl": "https://www.xspeeds.eu/", "username": "me", "password": "pw", "freeleechOnly": true, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
+                // As Prowlarr stores it (golden `native/bithdtv.json`, `stored_settings`).
+                indexer(35, "BHDTV", "BitHDTV", json!({"baseUrl": "https://www.bit-hdtv.com/", "cookie": "uid=1; pass=p", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
             ],
             apps: vec![PApp { id: 1, name: "Sonarr".into(), implementation: "Sonarr".into(), config_contract: String::new(), settings: json!({"baseUrl": "http://sonarr:8989", "apiKey": "sk", "syncCategories": [5000]}), sync_level: 2, tags: vec![] }],
             mappings: vec![Mapping { indexer_id: 1, app_id: 1, remote_indexer_id: 40, remote_indexer_name: None }],
             ..backup()
         };
         let p = plan(&backup, |_| None, 100_000);
-        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33]);
+        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 35]);
         let az = &p.indexers[0];
         assert_eq!((az.native.as_deref(), az.base_url.as_str(), az.definition.as_deref()), (Some("avistaz"), "https://avistaz.to/", None));
         assert_eq!(az.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("pid".into(), "p1d".into()), ("freeleechOnly".into(), "true".into())]);
@@ -1377,6 +1379,9 @@ mod tests {
         let xs = p.indexers.iter().find(|i| i.id == 33).expect("XSpeeds taken");
         assert_eq!((xs.native.as_deref(), xs.base_url.as_str()), (Some("xspeeds"), "https://www.xspeeds.eu/"));
         assert_eq!(xs.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("freeleechOnly".into(), "true".into())]);
+        let bhd = p.indexers.iter().find(|i| i.id == 35).expect("BitHDTV taken");
+        assert_eq!((bhd.native.as_deref(), bhd.base_url.as_str()), (Some("bithdtv"), "https://www.bit-hdtv.com/"));
+        assert_eq!(bhd.settings, [("cookie".to_string(), "uid=1; pass=p".to_string())]);
         assert!(notes_of(&p, "indexer 22 (NBL)").is_empty(), "{:?}", p.notes);
         let ipt = p.indexers.iter().find(|i| i.id == 13).expect("IPTorrents taken");
         assert_eq!((ipt.native.as_deref(), ipt.base_url.as_str()), (Some("iptorrents"), "https://iptorrents.com/"));
