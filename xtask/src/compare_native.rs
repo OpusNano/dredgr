@@ -59,6 +59,7 @@ mod secretcinema;
 mod speedcd;
 mod revolutiontt;
 mod pixelhd;
+mod scenehd;
 mod torrentbytes;
 mod xspeeds;
 mod torrentday;
@@ -162,6 +163,7 @@ pub const TRACKERS: &[Tracker] = &[
     torrentbytes::TRACKER,
     revolutiontt::TRACKER,
     pixelhd::TRACKER,
+    scenehd::TRACKER,
 ];
 
 /// Trackers recorded whose dredgr side is not built yet: `compare native` records them with the

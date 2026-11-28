@@ -1119,3 +1119,24 @@ prowlarr = "reads the id from the link's last part alone: none for these (verify
 dredgr = "reads the digits after `imdb.com/title/tt`, up to the path's next part or the query: the film's id"
 reason = "The link names the film; its id lets the apps match the release to the movie, which a query string must not cost. A link without digits there (`ttabc`) or `tt0000000` has none, as Prowlarr's. D-357."
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:imdb); dredgr-native pixelhd::tests::rows_are_read_as_observed"
+
+[[difference]]
+what = "scenehd-refused: a SceneHD answer that is a list of torrents, one of whose names holds the site's refusal text (`User not found or passkey not set`)"
+prowlarr = "looks for the text anywhere in the answer before reading it, so the list fails the search as a refused passkey (verify/golden/.../native/scenehd.json: `refused-in-list`); the site's text alone fails as in dredgr (`refused`, `refused-json`)"
+dredgr = "takes the text as the refusal only when the answer is not a list of torrents; a list is read"
+reason = "A name is the uploader's text: a release whose name holds those words must not fail every search it is in and back the indexer off as a wrong passkey. The refusal itself fails as Prowlarr's. D-358."
+compared = "xtask compare_native::replay (`refused-in-list`); dredgr-native scenehd::tests"
+
+[[difference]]
+what = "scenehd-out-of-range: a SceneHD torrent whose seeders or times completed are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
+prowlarr = "writes the negative count as it is and the sum cast to a signed 32-bit number (verify/golden/.../native/scenehd.json: `seeders-neg`, `grabs-neg`, `peers-sum`)"
+dredgr = "writes a count below 0 as 0 and the sum as it is; peers is never below 0"
+reason = "No torrent has fewer than no seeders, and a negative sum is an overflow in Prowlarr's addition, not a value; as TorrentDay's (D-248). D-358."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `seeders-neg`, `grabs-neg`, `peers-sum`); dredgr-native scenehd::tests"
+
+[[difference]]
+what = "scenehd-texts-as-sent: a SceneHD torrent whose name is a text that looks like an ISO date (`2026-11-10T12:34:56`)"
+prowlarr = "reads the answer with Newtonsoft's date handling, which turns such a text into a date, and its `Value<string>` then writes it as .NET writes a date: the name `11/10/2026 12:34:56` (verify/golden/.../native/scenehd.json: `name-date`)"
+dredgr = "keeps the name as the site sent it"
+reason = "Names intact: the name is the uploader's text, and a rewritten one no longer matches the release. A date of `added` in that shape fails in both (`added-iso`: not the site's format). D-358."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: title of `name-date`); dredgr-native scenehd::tests"

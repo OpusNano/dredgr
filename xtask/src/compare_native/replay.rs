@@ -145,6 +145,10 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("revolutiontt", "grabs-commas", "grabs-commas", &["attr:grabs"], "EXPLAINED revolutiontt-counts: `12,345` snatches read whole; Prowlarr stops at the comma"),
     ("pixelhd", "imdb-query", "imdb-query", &["attr:imdb", "order"], "EXPLAINED pixelhd-imdb-link: the id read from a link with a query; Prowlarr has none"),
     ("pixelhd", "imdb-sub-page", "imdb-sub-page", &["attr:imdb", "order"], "EXPLAINED pixelhd-imdb-link: the id read from a link to a sub-page; Prowlarr has none"),
+    ("scenehd", "name-date", "name-date", &["title"], "EXPLAINED scenehd-texts-as-sent: a name that looks like a date kept as sent; Prowlarr rewrites it as a .NET date"),
+    ("scenehd", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED scenehd-out-of-range: a negative count is 0"),
+    ("scenehd", "grabs-neg", "grabs-neg", &["attr:grabs"], "EXPLAINED scenehd-out-of-range: a negative count is 0"),
+    ("scenehd", "peers-sum", "peers-sum", &["attr:peers"], "EXPLAINED scenehd-out-of-range: the sum without 32-bit overflow"),
 ];
 
 /// Searches whose items come in another order than Prowlarr's on purpose, a declared field
@@ -205,7 +209,10 @@ const DIFFERENT_REFUSALS: &[(&str, &str, &str)] = &[("torrentrss", "html", "EXPL
 
 /// Groups whose searches differ from Prowlarr's on purpose: (tracker, group, why). dredgr
 /// answers each with releases where Prowlarr failed and then held the indexer in back-off.
-const DIFFERENT_GROUPS: &[(&str, &str, &str)] = &[("ptp", "charset", "EXPLAINED ptp-json-charset: Prowlarr refuses a JSON answer whose content type has a charset; dredgr reads it")];
+const DIFFERENT_GROUPS: &[(&str, &str, &str)] = &[
+    ("ptp", "charset", "EXPLAINED ptp-json-charset: Prowlarr refuses a JSON answer whose content type has a charset; dredgr reads it"),
+    ("scenehd", "refused-in-list", "EXPLAINED scenehd-refused: a list of torrents read, though a name holds the refusal's words; Prowlarr fails it as a refused passkey"),
+];
 
 /// Searches Prowlarr failed on one torrent it could not read, where dredgr leaves that torrent out
 /// and answers the others (EXPLAINED `rows-left-out`, P11, D-287): (tracker, group, case, the
@@ -485,6 +492,34 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("pixelhd", "grabs-big", "grabs-big", 4, false),
     ("pixelhd", "row-short", "row-short", 5, false),
     ("pixelhd", "c-time-bad", "limited", 1, true),
+    ("scenehd", "name-object", "name-object", 2, false),
+    ("scenehd", "id-null", "id-null", 2, false),
+    ("scenehd", "id-text", "id-text", 2, false),
+    ("scenehd", "id-empty", "id-empty", 2, false),
+    ("scenehd", "added-missing", "added-missing", 2, false),
+    ("scenehd", "added-null", "added-null", 2, false),
+    ("scenehd", "added-iso", "added-iso", 2, false),
+    ("scenehd", "added-iso-z", "added-iso-z", 2, false),
+    ("scenehd", "added-date", "added-date", 2, false),
+    ("scenehd", "added-fraction", "added-fraction", 2, false),
+    ("scenehd", "added-spaces", "added-spaces", 2, false),
+    ("scenehd", "added-one-digit", "added-one-digit", 2, false),
+    ("scenehd", "added-bad-day", "added-bad-day", 2, false),
+    ("scenehd", "added-number", "added-number", 2, false),
+    ("scenehd", "added-zero", "added-zero", 2, false),
+    ("scenehd", "free-null", "free-null", 2, false),
+    ("scenehd", "free-empty", "free-empty", 2, false),
+    ("scenehd", "free-text", "free-text", 2, false),
+    ("scenehd", "cat-list", "cat-list", 2, false),
+    ("scenehd", "size-null", "size-null", 2, false),
+    ("scenehd", "size-text", "size-text", 2, false),
+    ("scenehd", "size-empty", "size-empty", 2, false),
+    ("scenehd", "grabs-null", "grabs-null", 2, false),
+    ("scenehd", "grabs-big", "grabs-big", 2, false),
+    ("scenehd", "seeders-empty", "seeders-empty", 2, false),
+    ("scenehd", "seeders-big", "seeders-big", 2, false),
+    ("scenehd", "imdb-object", "imdb-object", 2, false),
+    ("scenehd", "c-row-bad", "limited", 2, true),
     ("torrentbytes", "cat-no-href", "cat-no-href", 7, false),
     ("torrentbytes", "cat-short", "cat-short", 7, false),
     ("torrentbytes", "date-dmy", "date-dmy", 7, false),
@@ -1504,7 +1539,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
             // The form alone.
             "torrentbytes" => "takelogin.php",
             // No login: a path no request has.
-            "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" | "redacted" | "orpheus" | "bithdtv" | "pixelhd" => "-",
+            "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" | "redacted" | "orpheus" | "bithdtv" | "pixelhd" | "scenehd" => "-",
             other => panic!("{other}: its login path"),
         };
         let table = phase.groups(t);

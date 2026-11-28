@@ -1311,13 +1311,15 @@ mod tests {
                 indexer(37, "RTT", "RevolutionTT", json!({"baseUrl": "https://revott.me/", "username": "me", "password": "pw", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
                 // As Prowlarr stores it (golden `native/pixelhd.json`, `stored_settings`).
                 indexer(38, "PxHD", "PixelHD", json!({"baseUrl": "https://pixelhd.me/", "cookie": "session=s", "userAgent": "Agent/1", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
+                // As Prowlarr stores it (golden `native/scenehd.json`, `stored_settings`).
+                indexer(39, "SHD", "SceneHD", json!({"baseUrl": "https://scenehd.org/", "passkey": "dredgr-fake-scenehd-key-00000001", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
             ],
             apps: vec![PApp { id: 1, name: "Sonarr".into(), implementation: "Sonarr".into(), config_contract: String::new(), settings: json!({"baseUrl": "http://sonarr:8989", "apiKey": "sk", "syncCategories": [5000]}), sync_level: 2, tags: vec![] }],
             mappings: vec![Mapping { indexer_id: 1, app_id: 1, remote_indexer_id: 40, remote_indexer_name: None }],
             ..backup()
         };
         let p = plan(&backup, |_| None, 100_000);
-        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 35, 36, 37, 38]);
+        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 35, 36, 37, 38, 39]);
         let az = &p.indexers[0];
         assert_eq!((az.native.as_deref(), az.base_url.as_str(), az.definition.as_deref()), (Some("avistaz"), "https://avistaz.to/", None));
         assert_eq!(az.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("pid".into(), "p1d".into()), ("freeleechOnly".into(), "true".into())]);
@@ -1397,6 +1399,9 @@ mod tests {
         let pxhd = p.indexers.iter().find(|i| i.id == 38).expect("PiXELHD taken");
         assert_eq!((pxhd.native.as_deref(), pxhd.base_url.as_str()), (Some("pixelhd"), "https://pixelhd.me/"));
         assert_eq!(pxhd.settings, [("cookie".to_string(), "session=s".to_string()), ("userAgent".into(), "Agent/1".into())]);
+        let shd = p.indexers.iter().find(|i| i.id == 39).expect("SceneHD taken");
+        assert_eq!((shd.native.as_deref(), shd.base_url.as_str()), (Some("scenehd"), "https://scenehd.org/"));
+        assert_eq!(shd.settings, [("passkey".to_string(), "dredgr-fake-scenehd-key-00000001".to_string())]);
         assert!(notes_of(&p, "indexer 22 (NBL)").is_empty(), "{:?}", p.notes);
         let ipt = p.indexers.iter().find(|i| i.id == 13).expect("IPTorrents taken");
         assert_eq!((ipt.native.as_deref(), ipt.base_url.as_str()), (Some("iptorrents"), "https://iptorrents.com/"));

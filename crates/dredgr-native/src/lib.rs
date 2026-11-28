@@ -44,6 +44,7 @@ pub mod torrentbytes;
 pub mod revolutiontt;
 pub mod bithdtv;
 pub mod pixelhd;
+pub mod scenehd;
 pub mod iptorrents;
 pub mod libble;
 mod lenient;
@@ -168,6 +169,7 @@ pub const TRACKERS: &[&Spec] = &[
     &revolutiontt::SPEC,
     &bithdtv::SPEC,
     &pixelhd::SPEC,
+    &scenehd::SPEC,
 ];
 
 /// The tracker of that id.
@@ -242,6 +244,8 @@ pub enum Native {
     BitHdtv(bithdtv::BitHdtv),
     /// PiXELHD (no login: the user's cookie and agent; HTML pages).
     PixelHd(pixelhd::PixelHd),
+    /// SceneHD (no login: the user's passkey; a JSON API).
+    SceneHd(scenehd::SceneHd),
 }
 
 impl Native {
@@ -372,6 +376,9 @@ impl Native {
         if spec.id == pixelhd::SPEC.id {
             return Ok(Native::PixelHd(pixelhd::PixelHd::new(base, get)));
         }
+        if spec.id == scenehd::SPEC.id {
+            return Ok(Native::SceneHd(scenehd::SceneHd::new(base, get)));
+        }
         if let Some(site) = redacted::SITES.iter().find(|s| s.spec.id == spec.id) {
             return redacted::Redacted::new(site, base, get).map(Native::Redacted);
         }
@@ -405,6 +412,7 @@ impl Native {
             Native::RevolutionTt(_) => &revolutiontt::SPEC,
             Native::BitHdtv(_) => &bithdtv::SPEC,
             Native::PixelHd(_) => &pixelhd::SPEC,
+            Native::SceneHd(_) => &scenehd::SPEC,
         }
     }
 
@@ -433,6 +441,7 @@ impl Native {
             Native::RevolutionTt(t) => &t.caps,
             Native::BitHdtv(t) => &t.caps,
             Native::PixelHd(t) => &t.caps,
+            Native::SceneHd(t) => &t.caps,
         }
     }
 
@@ -462,6 +471,7 @@ impl Native {
             Native::RevolutionTt(_) => revolutiontt::SPACING,
             Native::BitHdtv(_) => bithdtv::SPACING,
             Native::PixelHd(_) => pixelhd::SPACING,
+            Native::SceneHd(_) => scenehd::SPACING,
         }
     }
 
@@ -490,6 +500,7 @@ impl Native {
             Native::RevolutionTt(t) => &t.base,
             Native::BitHdtv(t) => &t.base,
             Native::PixelHd(t) => &t.base,
+            Native::SceneHd(t) => &t.base,
         }
     }
 
@@ -518,6 +529,7 @@ impl Native {
             Native::RevolutionTt(t) => t.secrets(),
             Native::BitHdtv(t) => t.secrets(),
             Native::PixelHd(t) => t.secrets(),
+            Native::SceneHd(t) => t.secrets(),
         }
     }
 
@@ -546,6 +558,7 @@ impl Native {
             Native::RevolutionTt(t) => NativeRun(Inner::RevolutionTt(t.search(session, query, clock))),
             Native::BitHdtv(t) => NativeRun(Inner::BitHdtv(t.search(query, clock), session)),
             Native::PixelHd(t) => NativeRun(Inner::PixelHd(t.search(query, clock), session)),
+            Native::SceneHd(t) => NativeRun(Inner::SceneHd(t.search(query, clock), session)),
         }
     }
 
@@ -593,6 +606,7 @@ impl Native {
             Native::RevolutionTt(t) => Some(NativeRun(Inner::RevolutionTtGrab(t.grab(session, link)))),
             Native::BitHdtv(t) => Some(NativeRun(Inner::BitHdtvGrab(t.grab(link), session))),
             Native::PixelHd(t) => Some(NativeRun(Inner::PixelHdGrab(t.grab(link), session))),
+            Native::SceneHd(_) => None,
         }
     }
 }
@@ -657,6 +671,8 @@ pub(crate) enum Inner<'a> {
     /// A PiXELHD search or grab (no login: the user's cookie and agent).
     PixelHd(pixelhd::SearchRun<'a>, &'a mut Session),
     PixelHdGrab(iptorrents::GrabRun<'a>, &'a mut Session),
+    /// A SceneHD search (no login: the passkey in the query).
+    SceneHd(scenehd::SearchRun<'a>, &'a mut Session),
 }
 
 impl NativeRun<'_> {
@@ -697,6 +713,7 @@ impl NativeRun<'_> {
             Inner::RevolutionTt(_) | Inner::RevolutionTtGrab(_) => "RevolutionTT",
             Inner::BitHdtv(..) | Inner::BitHdtvGrab(..) => "BitHDTV",
             Inner::PixelHd(..) | Inner::PixelHdGrab(..) => "PiXELHD",
+            Inner::SceneHd(..) => "SceneHD",
         }
     }
 }
@@ -757,6 +774,7 @@ macro_rules! each {
             Inner::BitHdtvGrab($r, _) => $call,
             Inner::PixelHd($r, _) => $call,
             Inner::PixelHdGrab($r, _) => $call,
+            Inner::SceneHd($r, _) => $call,
         }
     };
 }
@@ -779,7 +797,7 @@ impl Run for NativeRun<'_> {
             Inner::XSpeeds(r) => r.login_due(),
             Inner::TorrentBytes(r) => r.login_due(),
             Inner::RevolutionTt(r) => r.login_due(),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::BitHdtv(..) | Inner::BitHdtvGrab(..) | Inner::PixelHd(..) | Inner::PixelHdGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) | Inner::GreatPosterWallGrab(..) | Inner::LibbleGrab(..) | Inner::HdTorrentsGrab(..) | Inner::SpeedCdGrab(..) | Inner::XSpeedsGrab(..) | Inner::TorrentBytesGrab(..) | Inner::RevolutionTtGrab(..) | Inner::Redacted(..) | Inner::RedactedGrab(..) => false,
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::BitHdtv(..) | Inner::BitHdtvGrab(..) | Inner::PixelHd(..) | Inner::PixelHdGrab(..) | Inner::SceneHd(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) | Inner::GreatPosterWallGrab(..) | Inner::LibbleGrab(..) | Inner::HdTorrentsGrab(..) | Inner::SpeedCdGrab(..) | Inner::XSpeedsGrab(..) | Inner::TorrentBytesGrab(..) | Inner::RevolutionTtGrab(..) | Inner::Redacted(..) | Inner::RedactedGrab(..) => false,
         }
     }
     fn logging_in(&self) -> bool {
@@ -793,7 +811,7 @@ impl Run for NativeRun<'_> {
             Inner::XSpeeds(r) => r.logging_in(),
             Inner::TorrentBytes(r) => r.logging_in(),
             Inner::RevolutionTt(r) => r.logging_in(),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::BitHdtv(..) | Inner::BitHdtvGrab(..) | Inner::PixelHd(..) | Inner::PixelHdGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) | Inner::GreatPosterWallGrab(..) | Inner::LibbleGrab(..) | Inner::HdTorrentsGrab(..) | Inner::SpeedCdGrab(..) | Inner::XSpeedsGrab(..) | Inner::TorrentBytesGrab(..) | Inner::RevolutionTtGrab(..) | Inner::Redacted(..) | Inner::RedactedGrab(..) => false,
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::BitHdtv(..) | Inner::BitHdtvGrab(..) | Inner::PixelHd(..) | Inner::PixelHdGrab(..) | Inner::SceneHd(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) | Inner::GreatPosterWallGrab(..) | Inner::LibbleGrab(..) | Inner::HdTorrentsGrab(..) | Inner::SpeedCdGrab(..) | Inner::XSpeedsGrab(..) | Inner::TorrentBytesGrab(..) | Inner::RevolutionTtGrab(..) | Inner::Redacted(..) | Inner::RedactedGrab(..) => false,
         }
     }
     fn adopt_session(&mut self, session: Session) {
@@ -807,7 +825,7 @@ impl Run for NativeRun<'_> {
             Inner::XSpeeds(r) => r.adopt_session(session),
             Inner::TorrentBytes(r) => r.adopt_session(session),
             Inner::RevolutionTt(r) => r.adopt_session(session),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::BitHdtv(..) | Inner::BitHdtvGrab(..) | Inner::PixelHd(..) | Inner::PixelHdGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) | Inner::GreatPosterWallGrab(..) | Inner::LibbleGrab(..) | Inner::HdTorrentsGrab(..) | Inner::SpeedCdGrab(..) | Inner::XSpeedsGrab(..) | Inner::TorrentBytesGrab(..) | Inner::RevolutionTtGrab(..) | Inner::Redacted(..) | Inner::RedactedGrab(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::BitHdtv(..) | Inner::BitHdtvGrab(..) | Inner::PixelHd(..) | Inner::PixelHdGrab(..) | Inner::SceneHd(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) | Inner::GreatPosterWallGrab(..) | Inner::LibbleGrab(..) | Inner::HdTorrentsGrab(..) | Inner::SpeedCdGrab(..) | Inner::XSpeedsGrab(..) | Inner::TorrentBytesGrab(..) | Inner::RevolutionTtGrab(..) | Inner::Redacted(..) | Inner::RedactedGrab(..) => panic!("{}: no login to adopt", self.name()),
         }
     }
     fn session(&self) -> &Session {
@@ -828,7 +846,7 @@ impl Run for NativeRun<'_> {
             Inner::RevolutionTt(r) => r.session(),
             Inner::TorrentBytesGrab(r) => r.session(),
             Inner::RevolutionTtGrab(r) => r.session(),
-            Inner::Ptp(_, s) | Inner::PtpGrab(_, s) | Inner::Btn(_, s) | Inner::HdBits(_, s) | Inner::BeyondHd(_, s) | Inner::FileList(_, s) | Inner::IpTorrents(_, s) | Inner::IpTorrentsGrab(_, s) | Inner::TorrentDay(_, s) | Inner::TorrentDayGrab(_, s) | Inner::BitHdtv(_, s) | Inner::BitHdtvGrab(_, s) | Inner::PixelHd(_, s) | Inner::PixelHdGrab(_, s) | Inner::AnimeBytes(_, s) | Inner::TorrentRss(_, s) | Inner::TorrentRssGrab(_, s) | Inner::Nebulance(_, s) | Inner::MTeamTp(_, s) | Inner::MTeamTpGrab(_, s) | Inner::Redacted(_, s) | Inner::RedactedGrab(_, s) => s,
+            Inner::Ptp(_, s) | Inner::PtpGrab(_, s) | Inner::Btn(_, s) | Inner::HdBits(_, s) | Inner::BeyondHd(_, s) | Inner::FileList(_, s) | Inner::IpTorrents(_, s) | Inner::IpTorrentsGrab(_, s) | Inner::TorrentDay(_, s) | Inner::TorrentDayGrab(_, s) | Inner::BitHdtv(_, s) | Inner::BitHdtvGrab(_, s) | Inner::PixelHd(_, s) | Inner::PixelHdGrab(_, s) | Inner::SceneHd(_, s) | Inner::AnimeBytes(_, s) | Inner::TorrentRss(_, s) | Inner::TorrentRssGrab(_, s) | Inner::Nebulance(_, s) | Inner::MTeamTp(_, s) | Inner::MTeamTpGrab(_, s) | Inner::Redacted(_, s) | Inner::RedactedGrab(_, s) => s,
         }
     }
     fn failed(&self) -> bool {
