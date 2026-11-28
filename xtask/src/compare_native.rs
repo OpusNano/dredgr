@@ -121,7 +121,30 @@ impl Phase {
 
 /// Every tracker the harness records, in the v1 batch's order (D-158 (4)), then the second
 /// batch's (D-331).
-pub const TRACKERS: &[Tracker] = &[avistaz::TRACKER, family::CINEMAZ, family::PRIVATEHD, family::EXOTICAZ, animez::TRACKER, ptp::TRACKER, btn::TRACKER, hdbits::TRACKER, beyondhd::TRACKER, filelist::TRACKER, iptorrents::TRACKER, torrentday::TRACKER, animebytes::TRACKER, torrentrss::TRACKER, nebulance::TRACKER, mteamtp::TRACKER, greatposterwall::TRACKER, redacted::TRACKER, orpheus::TRACKER, secretcinema::TRACKER, dicmusic::TRACKER];
+pub const TRACKERS: &[Tracker] = &[
+    // Half B (ship-b, D-344) adds its trackers here, at the start; half A at the end.
+    avistaz::TRACKER,
+    family::CINEMAZ,
+    family::PRIVATEHD,
+    family::EXOTICAZ,
+    animez::TRACKER,
+    ptp::TRACKER,
+    btn::TRACKER,
+    hdbits::TRACKER,
+    beyondhd::TRACKER,
+    filelist::TRACKER,
+    iptorrents::TRACKER,
+    torrentday::TRACKER,
+    animebytes::TRACKER,
+    torrentrss::TRACKER,
+    nebulance::TRACKER,
+    mteamtp::TRACKER,
+    greatposterwall::TRACKER,
+    redacted::TRACKER,
+    orpheus::TRACKER,
+    secretcinema::TRACKER,
+    dicmusic::TRACKER,
+];
 
 /// Trackers recorded whose dredgr side is not built yet: `compare native` records them with the
 /// others; they move to [`TRACKERS`] (replayed, their settings checked) once `dredgr-native`

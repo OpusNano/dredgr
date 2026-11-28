@@ -3,6 +3,9 @@
 # The comparison harness (`cargo xtask compare`, its replay in `cargo test`) leaves exactly these
 # out of what it compares; anything else that differs fails the run (`docs/VERIFICATION.md` 2.2).
 # Add an entry only with a reason and a decision behind it; never to get a run green.
+#
+# Half B (branch ship-b, D-344) adds its entries right below this line, at the start; everything
+# else is appended at the end of the file, as before. The two then merge without a conflict.
 
 [[difference]]
 what = "server title in caps (`<server title>`) and the feed's channel `<title>`"

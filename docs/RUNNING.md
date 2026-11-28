@@ -4,23 +4,35 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
 
 ## Builds, tests and checks (D-170)
 
-- **The final check is `tools/check.sh`** (D-252), after committing, on the clean tree that gets
-  pushed: exactly the loop's checks (`cargo nextest run --workspace`, then `cargo test --workspace
-  --doc`, then `cargo clippy --workspace --all-targets -- -D warnings`, then `tools/g3.sh`;
-  `cargo test --workspace` where nextest is not installed; TMPDIR `.scratch/tmp`; logs in
-  `.scratch/check.*`). A pass on a clean tree stamps `.rig/check/stamp` (a key of HEAD's tree and
-  the toolchain, then G3's output); `tools/loop.sh` runs `tools/check.sh --stamped` and skips its
-  own checks when the stamp matches, else runs `tools/check.sh` itself. A fix after it: commit,
-  run it again. **While working, run only targeted tests**: `cargo nextest run -p <crate>
-  <name>` (cargo-nextest 0.9.152 in ~/.cargo/bin). The whole dev suite takes about 1 min (59 s,
-  D-252); `cargo test --release` only at MB steps.
+- **A step's check is `tools/check.sh --quick`** (D-344), after committing, before pushing: the
+  dev tests (nextest) and clippy (-D warnings) of the workspace crates changed since the base
+  (default `origin/<current branch>`) and of the crates depending on them, shellcheck of changed
+  `.sh` files; the native goldens and `verify/EXPLAINED.toml` count as xtask, `docs/user/` as
+  dredgr-server, other goldens, `coverage/`, `rig/` and Cargo files as the whole workspace. No
+  doc tests, no G3. A pass on a clean tree stamps `.rig/check/quick` (tree and toolchain key, the
+  crates tested); `tools/loop.sh` runs `tools/check.sh --quick-stamped <HEAD before the step>`
+  and skips its own `--quick` run when the stamp covers the step. Logs `.scratch/quick.*`.
+  **While working, run only targeted tests**: `cargo nextest run -p <crate> <name>`
+  (cargo-nextest 0.9.152 in ~/.cargo/bin); `cargo test --release` only at the MB.
+- **The full check, `tools/check.sh`** (D-252), only in the final pass (D-344) or by hand: `cargo
+  nextest run --workspace`, `cargo test --workspace --doc`, `cargo clippy --workspace
+  --all-targets -- -D warnings`, `tools/g3.sh`; `cargo test --workspace` where nextest is not
+  installed; TMPDIR `.scratch/tmp`; logs in `.scratch/check.*`; stamps `.rig/check/stamp` (the
+  quick check counts it as covering everything). The whole dev suite takes about 1 min (59 s,
+  D-252).
 - **Native replays** (`compare_native::replay`) run their groups in 16 lanes at once
   (`REPLAY_THREADS=n`, `SERIAL=1` one at a time; `REPLAY_ONLY=<tracker>` one tracker).
-- **G3 once, at the end of the step** (`tools/check.sh` runs it): `tools/g3.sh` (release build, stripped, compared with the
+- **G3 in the final pass only** (D-344; the full `tools/check.sh` runs it): `tools/g3.sh` (release build, stripped, compared with the
   size recorded for HEAD or the nearest earlier commit in `.rig/g3/<sha>`; with uncommitted
-  changes it compares and records nothing). The loop runs it again after the commit and records
-  it. No per-change size builds unless a dependency is added; no `git stash` builds of the old
+  changes it compares and records nothing; the final pass runs it on the committed tree). No per-change size builds unless a dependency is added; no `git stash` builds of the old
   version (the record is the old version).
+- **MB (milestone bench, final pass)**: `cargo xtask pgo`, then
+  `DREDGR_BIN=$PWD/target/pgo/use/release/dredgr cargo xtask bench` twice, `bench c2`, `bench
+  b3`, `bench tls` and `bench z` once (plain release build; `bench a3` on a stripped copy in
+  `.scratch/`, D-234 (2)), `cargo test --release`; compare with `bench/TABLE.md` and refresh it.
+  Prowlarr's column is reused from `bench/LOG.md` while its pin and the scenario are unchanged;
+  a new scenario gets `cargo xtask bench <row>` and `<row>-prowlarr`. `bench` runs
+  `target/release/dredgr` as it is: build it first.
 - **xtask has two builds.** `cargo xt <task>` (profile `tool`: no LTO, 16 units, incremental; a
   server change relinks in ~4 s instead of ~72 s) for every task that times nothing: `soak
   status|stop|report`, `compare`, `login`, `corpus`, `defs`, `arr`, `entities`, `lines`.
@@ -73,7 +85,7 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   `tools/fan.py` defaults to `.scratch/fan`; a temporary folder for a tool:
   `TMPDIR=$PWD/.scratch/tmp`. What a later step needs (soak, G3 records, saved baselines) goes in
   `.rig/`.
-- `tools/check.sh` (the loop's checks) runs with `TMPDIR=.scratch/tmp` and the tests at a 1,024
+- `tools/check.sh` (both modes) runs with `TMPDIR=.scratch/tmp` and the tests at a 1,024
   open-file soft limit (D-300; reproduce with `ulimit -Sn 1024`); `tools/loop.sh` after each step (and when it
   stops) empties `.scratch/`, runs `git worktree prune`, and removes from the top level of `/tmp`
   what the step left: entries owned by the user, absent when the step started (inode not in
@@ -89,9 +101,13 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
 
 ```
 tools/loop.sh [steps]        # unattended steps in tmux (default 5), one fresh session each; stops on
-                             # STOP, 3 open questions, no commit, failing checks (D-116); ntfy on
-                             # every stop or abnormal end and each new question, settings from
+                             # STOP, 3 open questions, no commit, a failing quick check (D-116,
+                             # D-344); waits out usage limits and reruns the step; ntfy on every
+                             # stop or abnormal end, each new question, each wait, settings from
                              # ~/.config/dredgr/ntfy.env, outside the repo (D-117); logs in .loop/
+LOOP_BRANCH=ship-b tools/loop.sh 40   # half B on a second machine (D-344): branch ship-b checked out,
+                             # "Next" in docs/PROGRESS-B.md, pushes only origin ship-b
+tools/check.sh --quick       # a step's check (D-344); tools/check.sh: the full one, final pass only
 rig/fetch.sh                 # pinned Prowlarr + definitions into vendor/ (GitHub only)
 cargo build --release
 cargo xtask baseline         # about 12 min; appends to bench/LOG.md and bench/log.jsonl
@@ -537,9 +553,9 @@ SERVE_BURST=50 rig/in.sh target/prof/release/examples/serve_profile mix 20   # t
 FLOOR_PROFILE=html-walk target/prof/release/examples/floor     # the rows' one selector walk
 FLOOR_DUMP=<dir> target/release/examples/floor 10   # also write each page's feed there (byte checks)
 cargo nextest run --workspace && cargo test --workspace --doc && cargo clippy --workspace --all-targets -- -D warnings
-                             # the checks                             # (dev builds, as tools/loop.sh runs them; `cargo test --workspace` where
-                             # nextest is missing; `cargo test --release` at MB steps only)
-tools/g3.sh                  # G3 once a step: stripped release binary against the last recorded size
+                             # the full check's tests and clippy (dev builds; `cargo test --workspace`
+                             # where nextest is missing; `cargo test --release` at the MB only)
+tools/g3.sh                  # G3 in the final pass (D-344): stripped release binary against the last recorded size
 cargo test --release -p dredgr-server --lib system_store -- --ignored --nocapture   # what reading
                              # the system's root certificates costs (D-147 (3))
 cargo test --release -p dredgr-server --lib handshake_cost -- --ignored --nocapture   # the client's

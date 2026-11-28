@@ -127,7 +127,30 @@ pub struct Spec {
 }
 
 /// Every native tracker, in the v1 batch's order (D-158 (4)), then the second batch's (D-331).
-pub const TRACKERS: &[&Spec] = &[&avistaz::AVISTAZ.spec, &avistaz::CINEMAZ.spec, &avistaz::PRIVATEHD.spec, &avistaz::EXOTICAZ.spec, &avistaz::ANIMEZ.spec, &ptp::SPEC, &btn::SPEC, &hdbits::SPEC, &beyondhd::SPEC, &filelist::SPEC, &iptorrents::SPEC, &torrentday::SPEC, &animebytes::SPEC, &torrentrss::SPEC, &nebulance::SPEC, &mteamtp::SPEC, &greatposterwall::SPEC, &redacted::REDACTED.spec, &redacted::ORPHEUS.spec, &secretcinema::SPEC, &dicmusic::SPEC];
+pub const TRACKERS: &[&Spec] = &[
+    // Half B (ship-b, D-344) adds its trackers here, at the start; half A at the end.
+    &avistaz::AVISTAZ.spec,
+    &avistaz::CINEMAZ.spec,
+    &avistaz::PRIVATEHD.spec,
+    &avistaz::EXOTICAZ.spec,
+    &avistaz::ANIMEZ.spec,
+    &ptp::SPEC,
+    &btn::SPEC,
+    &hdbits::SPEC,
+    &beyondhd::SPEC,
+    &filelist::SPEC,
+    &iptorrents::SPEC,
+    &torrentday::SPEC,
+    &animebytes::SPEC,
+    &torrentrss::SPEC,
+    &nebulance::SPEC,
+    &mteamtp::SPEC,
+    &greatposterwall::SPEC,
+    &redacted::REDACTED.spec,
+    &redacted::ORPHEUS.spec,
+    &secretcinema::SPEC,
+    &dicmusic::SPEC,
+];
 
 /// The tracker of that id.
 pub fn spec(id: &str) -> Option<&'static Spec> {

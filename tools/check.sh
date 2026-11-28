@@ -1,21 +1,34 @@
 #!/usr/bin/env bash
-# The checks tools/loop.sh runs after a step, as one command (D-252): the dev tests (nextest, then
-# the doc tests; `cargo test` where nextest is not installed), clippy with -D warnings, then G3
-# (tools/g3.sh, reported, never a failure). Temporary files in .scratch/tmp (D-200).
+# The checks, as one command (D-252, D-344).
 #
-#   tools/check.sh [log-prefix]  # logs in <prefix>.test, .clippy, .g3 (default .scratch/check);
-#                                # exit 0 passed, 1 tests failed, 2 clippy failed
-#   tools/check.sh --stamped     # exit 0 (G3's saved lines on stdout) if the checks already
-#                                # passed on exactly this tree; else 1
+#   tools/check.sh --quick [base [log-prefix]]
+#       A step's check (D-344): a session runs it after committing, before pushing; tools/loop.sh
+#       after each step. Only what the changes since `base` (default origin/<current branch>,
+#       else origin/main; the working tree and untracked files included) can break: the dev
+#       tests (nextest) of the workspace crates they touch and of the crates depending on them,
+#       with clippy -D warnings on the same crates; shellcheck on changed shell scripts. No doc
+#       tests, no G3. Logs in <prefix>.test, .clippy, .sh (default .scratch/quick).
+#   tools/check.sh [log-prefix]
+#       The full check, only in a milestone's final pass (D-344) or by hand, never per step: the
+#       dev tests of the workspace (nextest, then the doc tests; `cargo test` where nextest is
+#       not installed), clippy with -D warnings, then G3 (tools/g3.sh, reported, never a
+#       failure). Logs in <prefix>.test, .clippy, .g3 (default .scratch/check).
+#   tools/check.sh --stamped           # exit 0 (G3's saved lines on stdout) if the full check
+#                                      # already passed on exactly this tree; else 1
+#   tools/check.sh --quick-stamped base  # exit 0 if a quick check covering what changed since
+#                                      # base, or the full check, passed on exactly this tree
 #
-# A pass on a clean working tree (nothing changed, nothing untracked) leaves a stamp in
-# .rig/check/stamp: a key of HEAD's tree, the toolchain (rustc, clippy, nextest) and RUSTFLAGS,
-# then G3's output. Sessions run this as their final check, after committing; the loop then skips
-# its own run when `--stamped` says the tree is the one that passed. Any doubt runs the checks: a
-# changed or dirty tree, another toolchain, anything in vendor/ newer than the stamp.
+# Exit 0 passed, 1 tests failed, 2 clippy failed, 3 shellcheck failed (quick only).
+# A pass on a clean working tree (nothing changed, nothing untracked) leaves a stamp in .rig/check/:
+# a key of HEAD's tree, the toolchain (rustc, clippy, nextest) and RUSTFLAGS; then G3's output
+# (`stamp`, full) or the crates tested and SHELLCHECK (`quick`). tools/loop.sh skips its own run when the stamp
+# says this tree passed. Any doubt runs the checks: a changed or dirty tree, another toolchain,
+# anything in vendor/ newer than the stamp. Temporary files in .scratch/tmp (D-200); the tests run
+# under the usual 1,024 open-file limit whatever the shell's (D-300).
 set -u
 cd "$(dirname "$0")/.." || exit 1
 stamp=.rig/check/stamp
+qstamp=.rig/check/quick
 
 # The key of the tree as it is, or nothing when it is not clean.
 key() {
@@ -28,25 +41,135 @@ key() {
         echo "RUSTFLAGS=${RUSTFLAGS:-}"
     } | sha256sum | cut -d' ' -f1
 }
+# A stamp file whose first line is this tree's key and that nothing fetched since outdates.
+fresh() {
+    [ -f "$1" ] || return 1
+    local k
+    k=$(key)
+    [ -n "$k" ] && [ "$(head -n 1 "$1")" = "$k" ] || return 1
+    [ -z "$(find vendor -newer "$1" -print -quit 2>/dev/null)" ]
+}
+
+# Files changed since base: committed, staged, unstaged and untracked.
+changed() {
+    { git diff --name-only "$1" --; git ls-files --others --exclude-standard; } | sort -u
+}
+# The workspace crates (cargo package names) the changes since base can break, one a line, or
+# ALL. The touched ones, then each one depending on a touched one (a change can break a
+# dependent's build or tests).
+crates() {
+    local f touched=() all=
+    while IFS= read -r f; do
+        case $f in
+        Cargo.toml | Cargo.lock | .cargo/* | rust-toolchain* | clippy.toml | build.rs) all=1 ;;
+        crates/*/*) touched+=("$(pkg "crates/$(cut -d/ -f2 <<<"$f")")") ;;
+        xtask/*) touched+=(xtask) ;;
+        # What the tests read (grep read_to_string, include_str!, include_bytes!): the native
+        # goldens and EXPLAINED.toml only xtask's replays; the user docs dredgr-server's tests.
+        verify/golden/*/native/* | verify/EXPLAINED.toml) touched+=(xtask) ;;
+        docs/user/*) touched+=(dredgr-server) ;;
+        verify/* | coverage/* | rig/*) all=1 ;; # other goldens, the coverage record, rig/defs, pins
+        esac
+    done < <(changed "$1")
+    if [ -n "$all" ]; then echo ALL; return; fi
+    [ ${#touched[@]} -gt 0 ] || return 0
+    cargo metadata --no-deps --format-version 1 --offline 2>/dev/null | jq -r --argjson t \
+        "$(printf '%s\n' "${touched[@]}" | jq -R . | jq -s .)" '
+        [.packages[] | {name, deps: [.dependencies[] | select(.path != null) | .name]}] as $p
+        | def up($s): ($s + [$p[] | select(any(.deps[]; . as $d | $s | index($d))) | .name] | unique)
+              as $n | if $n == $s then $s else up($n) end;
+        up($t | unique)[]'
+}
+pkg() { sed -n 's/^name *= *"\(.*\)"/\1/p' "$1/Cargo.toml" | head -n 1; }
 
 if [ "${1:-}" = "--stamped" ]; then
-    [ -f "$stamp" ] || exit 1
-    k=$(key)
-    [ -n "$k" ] && [ "$(head -n 1 "$stamp")" = "$k" ] || exit 1
-    # Upstream material is not in the tree: fetched since the pass, it is checked again.
-    [ -z "$(find vendor -newer "$stamp" -print -quit 2>/dev/null)" ] || exit 1
+    fresh "$stamp" || exit 1
     tail -n +2 "$stamp"
     exit 0
 fi
 
-log=${1:-.scratch/check}
-mkdir -p "$(dirname "$log")" .scratch/tmp .rig/check
+mkdir -p .scratch/tmp .rig/check
 export TMPDIR=$PWD/.scratch/tmp
-rm -f "$stamp"
-# The tests under the usual 1,024 open-file limit whatever the shell's, so a session's pass holds
-# where the loop's and a user's shell have that limit (D-300).
 files=$(ulimit -Sn)
 { [ "$files" = unlimited ] || [ "$files" -gt 1024 ]; } && ulimit -Sn 1024
+
+if [ "${1:-}" = "--quick-stamped" ]; then
+    fresh "$stamp" && exit 0
+    fresh "$qstamp" || exit 1
+    had=$(tail -n +2 "$qstamp")
+    need=$(crates "${2:?base}")
+    # A changed shell script needs the stamp's shellcheck pass, whatever the crates.
+    if changed "$2" | grep -qE '\.sh$'; then
+        grep -qxF SHELLCHECK <<<"$had" || exit 1
+    fi
+    grep -qxF ALL <<<"$had" && exit 0
+    [ "$need" != ALL ] || exit 1
+    while IFS= read -r c; do
+        [ -z "$c" ] || grep -qxF -- "$c" <<<"$had" || exit 1
+    done <<<"$need"
+    exit 0
+fi
+
+if [ "${1:-}" = "--quick" ]; then
+    base=${2:-}
+    if [ -z "$base" ]; then
+        base=origin/$(git branch --show-current)
+        git rev-parse -q --verify "$base^{commit}" >/dev/null || base=origin/main
+    fi
+    log=${3:-.scratch/quick}
+    mkdir -p "$(dirname "$log")"
+    git rev-parse -q --verify "$base^{commit}" >/dev/null || { echo "check: no such base: $base"; exit 1; }
+    rm -f "$qstamp"
+    before=$(key)
+    need=$(crates "$base")
+    scripts=$(changed "$base" | grep -E '\.sh$' | while IFS= read -r f; do [ -f "$f" ] && echo "$f"; done)
+    if [ -n "$scripts" ]; then
+        if ! command -v shellcheck >/dev/null; then
+            echo "check: shellcheck is not installed (changed: $(tr '\n' ' ' <<<"$scripts"))"
+            exit 3
+        fi
+        # shellcheck disable=SC2086 # one path a line, none with spaces
+        if ! (cd "$(git rev-parse --show-toplevel)" && shellcheck -x $scripts) >"$log.sh" 2>&1; then
+            echo "check: shellcheck fails (see $log.sh)"
+            exit 3
+        fi
+        echo "check: shellcheck clean ($(wc -l <<<"$scripts") scripts)"
+        need=$(printf '%s\n' "$need" SHELLCHECK | sed '/^$/d')
+    fi
+    rust=$(grep -vxF SHELLCHECK <<<"$need")
+    if [ -z "$rust" ]; then
+        echo "check: no Rust crate touched since $base: nothing to test"
+    else
+        if [ "$rust" = ALL ]; then sel=(--workspace); else sel=(); while IFS= read -r c; do sel+=(-p "$c"); done <<<"$rust"; fi
+        echo "check: quick, since $(git rev-parse --short "$base"): ${sel[*]}"
+        if cargo nextest --version >/dev/null 2>&1; then
+            tests() { cargo nextest run --no-tests=pass "${sel[@]}"; }
+        else
+            tests() { cargo test "${sel[@]}"; }
+        fi
+        if ! tests >"$log.test" 2>&1; then
+            echo "check: tests fail (see $log.test)"
+            exit 1
+        fi
+        grep -E '^ +Summary ' "$log.test" | tail -n 1
+        if ! cargo clippy "${sel[@]}" --all-targets -- -D warnings >"$log.clippy" 2>&1; then
+            echo "check: clippy fails (see $log.clippy)"
+            exit 2
+        fi
+        echo "check: clippy clean"
+    fi
+    if [ -n "$before" ] && [ "$(key)" = "$before" ]; then
+        { echo "$before"; [ -z "$need" ] || echo "$need"; } >"$qstamp.new" && mv "$qstamp.new" "$qstamp"
+        echo "check: quick passed, stamped for tree $(git rev-parse --short 'HEAD^{tree}')"
+    else
+        echo "check: quick passed (tree not clean: no stamp)"
+    fi
+    exit 0
+fi
+
+log=${1:-.scratch/check}
+mkdir -p "$(dirname "$log")"
+rm -f "$stamp"
 before=$(key)
 if cargo nextest --version >/dev/null 2>&1; then
     tests() { cargo nextest run --workspace && cargo test --workspace --doc; }
