@@ -554,11 +554,11 @@ reason = "The site is asked less (C4) and the user's account sends no request th
 compared = "xtask compare_native::replay::every_group_answers_as_prowlarr and clocked_groups_answer_as_prowlarr (the site's searches without those the site turned away token-less or right before a login; never more logins than Prowlarr in a group)"
 
 [[difference]]
-what = "native-5xx-asked-again: a native tracker's search answered 5xx right after a login (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; GreatPosterWall, D-335: `e500`, `e503`; Secret Cinema, D-341: `e500`, `e503`; DICMusic, D-343: `e500`, `e503`; BrokenStones, D-347: `e500`, `e503`)"
+what = "native-5xx-asked-again: a native tracker's search answered 5xx right after a login (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; GreatPosterWall, D-335: `e500`, `e503`; Secret Cinema, D-341: `e500`, `e503`; DICMusic, D-343: `e500`, `e503`; BrokenStones, D-347: `e500`, `e503`; XSpeeds' login page fetched before its form, D-353: `landing-500`)"
 prowlarr = "asks the search that follows a login once, also when it fails with a 5xx; any other search answered 5xx it asks three times (verify/golden/.../native/avistaz.json: `test-fails` and `force-fails` adds against `e500`, `e503-html`)"
-dredgr = "asks every search answered 5xx three times, the one after a login too (a login, a POST, is asked once in both)"
+dredgr = "asks every search answered 5xx three times, the one after a login too (a login, a POST, is asked once in both; XSpeeds' login page, a GET, three times as any GET)"
 reason = "One rule for every search: a passing 5xx is as likely after a login as before it, and dredgr's first search on a new or restarted indexer always follows a login (native-login-first). Two more requests only while the site fails. NT-a2b."
-compared = "xtask compare_native::replay::every_group_answers_as_prowlarr (Prowlarr's GET right after a login answered 5xx counts three times)"
+compared = "xtask compare_native::replay::every_group_answers_as_prowlarr (Prowlarr's GET right after a login answered 5xx counts three times, as does XSpeeds' login page answered 5xx)"
 
 [[difference]]
 what = "native-force-save: adding or changing a native tracker with `forceSave` when its test would fail (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; PassThePopcorn, D-241; a Torrent RSS Feed Prowlarr refuses, D-299; GreatPosterWall, D-335: `cookie-and-creds`, `login-*`; Redacted, D-337: `key-wrong-force`; Orpheus, D-339: `key-wrong-force`; Secret Cinema, D-341: `login-wrong-force`, `login-*`; DICMusic, D-343: `cookie-and-creds`, `login-wrong-force`, `login-*`; BrokenStones, D-347: `login-wrong-force`, `login-*`; Libble, D-348: `login-wrong-force`, `login-*`)"
@@ -1007,3 +1007,24 @@ prowlarr = "gives the release with the site's root address as its download link,
 dredgr = "leaves the row out and answers the others, as a row it cannot read (`rows-left-out`: logged, the health check names the indexer)"
 reason = "A release whose link cannot give its torrent fails the app's grab and counts against the indexer there; the row is unreadable, not a release. As HD-Torrents' (D-349). D-350."
 compared = "xtask compare_native::replay (FEWER_ITEMS: the row's left out, the others compared); dredgr-native speedcd::tests::rows_are_read_as_observed"
+
+[[difference]]
+what = "xspeeds-not-a-results-page: an XSpeeds search answered, right after a fresh login, with a page without `logout.php` (the site's sign of a logged-in page): a 403 or maintenance page, the login page, an empty body, JSON"
+prowlarr = "logs in again and reads the page it then gets as no releases: 200 without items, no back-off, and the same login on every search while it lasts (verify/golden/.../native/xspeeds.json: `e403`, `logged-out`, `maintenance`, `empty-body`, `json`, `redirect-login`; xspeeds-clock.json: `c-403`, `c-logged-out`)"
+dredgr = "logs in again as Prowlarr does, then fails the search (the page is named) and the indexer backs off"
+reason = "A page that is not the search's answer, right after the login that should have made it one, is a failure: answering no releases tells the apps the tracker has nothing, and they keep asking a site that is down or refusing the account. As HD-Torrents' and Speed.CD's (D-349, D-350). D-353."
+compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); dredgr-native xspeeds::tests::pages_that_are_not_answers_fail"
+
+[[difference]]
+what = "xspeeds-no-download-link: an XSpeeds row without an `a[href*=\"download.php\"]` (no link, or text in its place)"
+prowlarr = "gives the release without a download link, which no app can grab (verify/golden/.../native/xspeeds.json: `download-none`, `download-elsewhere`)"
+dredgr = "leaves the row out and answers the others, as a row it cannot read (`rows-left-out`: logged, the health check names the indexer)"
+reason = "A release whose link cannot give its torrent fails the app's grab and counts against the indexer there; the row is unreadable, not a release. As HD-Torrents' and Speed.CD's (D-349, D-350). D-353."
+compared = "xtask compare_native::replay (FEWER_ITEMS: the row's left out, the others compared); dredgr-native xspeeds::tests::rows_are_read_as_observed"
+
+[[difference]]
+what = "xspeeds-relative-download-link: an XSpeeds row whose download link is relative (`download.php?id=..`, the site's absolute links assumed elsewhere)"
+prowlarr = "fails the whole search, 500 \"Invalid URI: The format of the URI could not be determined.\" (verify/golden/.../native/xspeeds.json: `download-relative`); its details links it keeps as written, relative or not (`details-relative`, `details-rooted`)"
+dredgr = "reads the link against the site's address, as a browser on the site's page does, and answers every release; details links kept as written, as Prowlarr's"
+reason = "The link names the torrent on the site; one relative link must not cost every release of the page and a back-off. D-353."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: Prowlarr 500, dredgr 200 with 8 items); dredgr-native xspeeds::tests::rows_are_read_as_observed"

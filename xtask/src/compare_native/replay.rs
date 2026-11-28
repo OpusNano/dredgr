@@ -61,6 +61,7 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     ("libble", "cat-missing", "cat-missing", 429, 200, 5, "EXPLAINED libble-no-category-icon: the group read as Other; Prowlarr fails the search"),
     ("hdtorrents", "hover-none", "hover-none", 429, 200, 8, "EXPLAINED hdtorrents-missing-parts: the row read without a poster; Prowlarr fails the search"),
     ("hdtorrents", "navus-one-cell", "navus-one-cell", 429, 200, 8, "EXPLAINED hdtorrents-missing-parts: the page read without the rank; Prowlarr fails the search"),
+    ("xspeeds", "download-relative", "download-relative", 500, 200, 8, "EXPLAINED xspeeds-relative-download-link: a relative download link read against the site's address; Prowlarr fails the search"),
 ];
 
 /// Searches whose items differ from Prowlarr's in these attributes only, on purpose: (tracker,
@@ -158,6 +159,8 @@ const FEWER_ITEMS: &[(&str, &str, &str, usize, &str)] = &[
     ("speedcd", "download-none", "download-none", 0, "EXPLAINED speedcd-no-download-link: no download link; Prowlarr links the site's root"),
     ("speedcd", "download-other", "download-other", 0, "EXPLAINED speedcd-no-download-link: a link that is not `/download/`; Prowlarr links the site's root"),
     ("speedcd", "download-absolute", "download-absolute", 0, "EXPLAINED speedcd-no-download-link: an absolute link; Prowlarr links the site's root"),
+    ("xspeeds", "download-none", "download-none", 0, "EXPLAINED xspeeds-no-download-link: no download link; Prowlarr gives the release without one"),
+    ("xspeeds", "download-elsewhere", "download-elsewhere", 0, "EXPLAINED xspeeds-no-download-link: a cell of text; Prowlarr gives the release without a link"),
 ];
 
 /// Adds both refuse, in other words on purpose: (tracker, group, why).
@@ -410,6 +413,16 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("speedcd", "row-empty", "row-empty", 8, false),
     ("speedcd", "row-note", "row-note", 8, false),
     ("speedcd", "nested-table", "nested-table", 8, false),
+    ("xspeeds", "cat-none", "cat-none", 7, false),
+    ("xspeeds", "cat-text-only", "cat-text-only", 7, false),
+    ("xspeeds", "cat-no-query", "cat-no-query", 7, false),
+    ("xspeeds", "date-feb-30", "date-feb-30", 7, false),
+    ("xspeeds", "date-hour-25", "date-hour-25", 7, false),
+    ("xspeeds", "seeders-big", "seeders-big", 7, false),
+    ("xspeeds", "th-cells", "th-cells", 7, false),
+    ("xspeeds", "row-short", "row-short", 8, false),
+    ("xspeeds", "row-link-elsewhere", "row-link-elsewhere", 8, false),
+    ("xspeeds", "nested-table", "nested-table", 8, false),
 ];
 
 /// Searches dredgr fails where Prowlarr answers no releases, on purpose: (tracker, group, case,
@@ -440,6 +453,14 @@ const FAILED_WHERE_PROWLARR_EMPTY: &[(&str, &str, &str, &str)] = &[
     ("speedcd", "redirect-login", "keyword", "EXPLAINED speedcd-not-a-results-page: sent to the login page right after a fresh login"),
     ("speedcd", "c-403", "limited", "EXPLAINED speedcd-not-a-results-page: a 403 page without the menu or the results"),
     ("speedcd", "c-logged-out", "limited", "EXPLAINED speedcd-not-a-results-page: the login page right after a fresh login"),
+    ("xspeeds", "e403", "keyword", "EXPLAINED xspeeds-not-a-results-page: a 403 page without the logout link or the results"),
+    ("xspeeds", "logged-out", "keyword", "EXPLAINED xspeeds-not-a-results-page: the login page right after a fresh login"),
+    ("xspeeds", "maintenance", "keyword", "EXPLAINED xspeeds-not-a-results-page: a maintenance page"),
+    ("xspeeds", "empty-body", "keyword", "EXPLAINED xspeeds-not-a-results-page: an empty page"),
+    ("xspeeds", "json", "keyword", "EXPLAINED xspeeds-not-a-results-page: JSON"),
+    ("xspeeds", "redirect-login", "keyword", "EXPLAINED xspeeds-not-a-results-page: sent to the login page right after a fresh login"),
+    ("xspeeds", "c-403", "limited", "EXPLAINED xspeeds-not-a-results-page: a 403 page without the logout link or the results"),
+    ("xspeeds", "c-logged-out", "limited", "EXPLAINED xspeeds-not-a-results-page: the login page right after a fresh login"),
 ];
 
 /// Grabs answered with another status than Prowlarr's on purpose: (tracker, group, Prowlarr's
@@ -728,9 +749,26 @@ fn searches<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, Option<&'a str
         // With `any_turns_away`, the login page fetched right before the login (Prowlarr's
         // Libble follows a search's redirect to it, then logs in) is the login's, as is the
         // request turned away before it.
-        let login_page = |m: &str, u: &str| m == "GET" && u.trim_start_matches('/').split('?').next() == Some(login);
+        // (XSpeeds' login starts with its landing page, one of the login's paths.)
+        let login_page = |m: &str, u: &str| m == "GET" && u.trim_start_matches('/').split('?').next().is_some_and(|p| login.split('|').any(|l| p == l));
         let next_is_login = |i: usize| all.get(i).is_some_and(|&(m, u, ..)| is_login(m, u));
-        if any_turns_away && login_page(method, uri) && next_is_login(n + 1) {
+        // A login starts at `i`: the login itself, or its page fetched before it (its redirects
+        // followed first: XSpeeds' `landing-redirect`), or that page failing it (`landing-500`).
+        let login_starts = |i: usize| {
+            let Some(&(m, u, _, st, ..)) = all.get(i) else { return false };
+            if is_login(m, u) {
+                return true;
+            }
+            if !login_page(m, u) {
+                return false;
+            }
+            let mut j = i;
+            while all.get(j).is_some_and(|x| (300..400).contains(&x.3)) && all.get(j + 1).is_some_and(|x| x.0 == "GET") {
+                j += 1;
+            }
+            st >= 400 || next_is_login(j + 1)
+        };
+        if any_turns_away && login_page(method, uri) && status < 400 && login_starts(n) {
             continue;
         }
         let before_login = next_is_login(n + 1);
@@ -738,7 +776,7 @@ fn searches<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, Option<&'a str
             // The run of this same request up to a login (or the login page before one).
             let same = all[n..].iter().take_while(|&&(m, u, ..)| m == method && u == uri).count();
             let after = n + same;
-            if next_is_login(after) || (all.get(after).is_some_and(|&(m, u, ..)| login_page(m, u)) && next_is_login(after + 1)) {
+            if login_starts(after) {
                 continue;
             }
         }
@@ -746,7 +784,10 @@ fn searches<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, Option<&'a str
         if is_login(method, uri) || (turned_away && before_login) || (matches!(status, 401 | 412) && auth.is_some_and(|a| a.trim() == "Bearer")) {
             continue;
         }
-        let times = if prowlarr && was_after && status >= 500 && method == "GET" { 1 + dredgr_server::transport::RETRIES_5XX } else { 1 };
+        // (A login's page answered 5xx too: XSpeeds' landing page, a GET dredgr asks again as any;
+        // EXPLAINED `native-5xx-asked-again`.)
+        let landing_5xx = any_turns_away && login_page(method, uri) && login.contains('|');
+        let times = if prowlarr && (was_after || landing_5xx) && status >= 500 && method == "GET" { 1 + dredgr_server::transport::RETRIES_5XX } else { 1 };
         let body = if body.is_empty() { String::new() } else { format!(" {}", without_call_id(body)) };
         // Basic credentials are the tracker's protocol and the same on both sides (FileList's).
         let basic = auth.filter(|a| a.starts_with("Basic ")).map_or(String::new(), |a| format!(" [{a}]"));
@@ -1226,8 +1267,8 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         // group named `wrong-creds` (Gazelle's two signs; Prowlarr's from its recorded body).
         let bad_credentials = |answer: &str| answer.contains("\"bad credentials\"") || answer.contains("\"groupName\":\"wrong-creds\"");
         let their_answer = |u: &Value| u["body_file"].as_str().and_then(|f| std::fs::read(golden_dir().join(f)).ok()).is_some_and(|b| bad_credentials(&String::from_utf8_lossy(&b)));
-        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true, matches!(t.name, "libble" | "hdtorrents" | "speedcd"));
-        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false, matches!(t.name, "libble" | "hdtorrents" | "speedcd"));
+        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds"));
+        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds"));
         if theirs != ours && !declared_add {
             diffs.push(format!("{label}: the site's requests:\n    prowlarr {theirs:?}\n    dredgr   {ours:?}"));
         }
@@ -1330,6 +1371,8 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
             "greatposterwall" | "secretcinema" | "dicmusic" | "brokenstones" | "libble" | "hdtorrents" => "login.php",
             "speedcd" => "checkpoint/API|checkpoint/",
+            // The landing page, then the form (a GET of the first is the login's page).
+            "xspeeds" => "login.php|takelogin.php",
             // No login: a path no request has.
             "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" | "redacted" | "orpheus" => "-",
             other => panic!("{other}: its login path"),

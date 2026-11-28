@@ -39,6 +39,7 @@ pub mod greatposterwall;
 pub mod hdbits;
 pub mod hdtorrents;
 pub mod speedcd;
+pub mod xspeeds;
 pub mod iptorrents;
 pub mod libble;
 mod lenient;
@@ -158,6 +159,7 @@ pub const TRACKERS: &[&Spec] = &[
     &libble::SPEC,
     &hdtorrents::SPEC,
     &speedcd::SPEC,
+    &xspeeds::SPEC,
 ];
 
 /// The tracker of that id.
@@ -180,10 +182,10 @@ pub fn stored_session(implementation: &str, stored: &serde_json::Value) -> Optio
 
 /// Whether a native tracker's login session is its cookies, which Prowlarr keeps in the
 /// indexer's status row as it keeps a definition's (observed GreatPosterWall `login`, `stored`:
-/// `status_cookies`; Secret Cinema's, DICMusic's, BrokenStones', Libble's, HD-Torrents' and Speed.CD's the same, D-341, D-343): an import takes
+/// `status_cookies`; Secret Cinema's, DICMusic's, BrokenStones', Libble's, HD-Torrents', Speed.CD's and XSpeeds' the same, D-341, D-343): an import takes
 /// them as it takes a definition's (D-270).
 pub fn session_is_cookies(id: &str) -> bool {
-    id == greatposterwall::SPEC.id || id == secretcinema::SPEC.id || id == dicmusic::SPEC.id || id == brokenstones::SPEC.id || id == libble::SPEC.id || id == hdtorrents::SPEC.id || id == speedcd::SPEC.id
+    id == greatposterwall::SPEC.id || id == secretcinema::SPEC.id || id == dicmusic::SPEC.id || id == brokenstones::SPEC.id || id == libble::SPEC.id || id == hdtorrents::SPEC.id || id == speedcd::SPEC.id || id == xspeeds::SPEC.id
 }
 
 /// A configured native tracker: its settings read and checked, its caps built.
@@ -222,6 +224,8 @@ pub enum Native {
     /// HD-Torrents (a login by form, HTML pages).
     HdTorrents(hdtorrents::HdTorrents),
     SpeedCd(speedcd::SpeedCd),
+    /// XSpeeds (a login by form, HTML pages).
+    XSpeeds(xspeeds::XSpeeds),
 }
 
 impl Native {
@@ -337,6 +341,9 @@ impl Native {
         if spec.id == speedcd::SPEC.id {
             return Ok(Native::SpeedCd(speedcd::SpeedCd::new(base, get)));
         }
+        if spec.id == xspeeds::SPEC.id {
+            return Ok(Native::XSpeeds(xspeeds::XSpeeds::new(base, get)));
+        }
         if let Some(site) = redacted::SITES.iter().find(|s| s.spec.id == spec.id) {
             return redacted::Redacted::new(site, base, get).map(Native::Redacted);
         }
@@ -365,6 +372,7 @@ impl Native {
             Native::Libble(_) => &libble::SPEC,
             Native::HdTorrents(_) => &hdtorrents::SPEC,
             Native::SpeedCd(_) => &speedcd::SPEC,
+            Native::XSpeeds(_) => &xspeeds::SPEC,
         }
     }
 
@@ -388,6 +396,7 @@ impl Native {
             Native::Libble(t) => &t.caps,
             Native::HdTorrents(t) => &t.caps,
             Native::SpeedCd(t) => &t.caps,
+            Native::XSpeeds(t) => &t.caps,
         }
     }
 
@@ -412,6 +421,7 @@ impl Native {
             Native::Libble(_) => libble::SPACING,
             Native::HdTorrents(_) => hdtorrents::SPACING,
             Native::SpeedCd(_) => speedcd::SPACING,
+            Native::XSpeeds(_) => xspeeds::SPACING,
         }
     }
 
@@ -435,6 +445,7 @@ impl Native {
             Native::Libble(t) => &t.base,
             Native::HdTorrents(t) => &t.base,
             Native::SpeedCd(t) => &t.base,
+            Native::XSpeeds(t) => &t.base,
         }
     }
 
@@ -458,6 +469,7 @@ impl Native {
             Native::Libble(t) => t.secrets(),
             Native::HdTorrents(t) => t.secrets(),
             Native::SpeedCd(t) => t.secrets(),
+            Native::XSpeeds(t) => t.secrets(),
         }
     }
 
@@ -481,6 +493,7 @@ impl Native {
             Native::Libble(t) => NativeRun(Inner::Libble(t.search(session, query, clock))),
             Native::HdTorrents(t) => NativeRun(Inner::HdTorrents(t.search(session, query, clock))),
             Native::SpeedCd(t) => NativeRun(Inner::SpeedCd(t.search(session, query, clock))),
+            Native::XSpeeds(t) => NativeRun(Inner::XSpeeds(t.search(session, query, clock))),
         }
     }
 
@@ -523,6 +536,7 @@ impl Native {
             Native::Libble(t) => Some(NativeRun(Inner::LibbleGrab(t.grab(session, link)))),
             Native::HdTorrents(t) => Some(NativeRun(Inner::HdTorrentsGrab(t.grab(session, link)))),
             Native::SpeedCd(t) => Some(NativeRun(Inner::SpeedCdGrab(t.grab(session, link)))),
+            Native::XSpeeds(t) => Some(NativeRun(Inner::XSpeedsGrab(t.grab(session, link)))),
         }
     }
 }
@@ -575,6 +589,8 @@ pub(crate) enum Inner<'a> {
     HdTorrentsGrab(hdtorrents::GrabRun<'a>),
     SpeedCd(speedcd::SearchRun<'a>),
     SpeedCdGrab(speedcd::GrabRun<'a>),
+    XSpeeds(xspeeds::SearchRun<'a>),
+    XSpeedsGrab(xspeeds::GrabRun<'a>),
 }
 
 impl NativeRun<'_> {
@@ -610,6 +626,7 @@ impl NativeRun<'_> {
             Inner::Libble(_) | Inner::LibbleGrab(_) => "Libble",
             Inner::HdTorrents(_) | Inner::HdTorrentsGrab(_) => "HD-Torrents",
             Inner::SpeedCd(_) | Inner::SpeedCdGrab(_) => "Speed.CD",
+            Inner::XSpeeds(_) | Inner::XSpeedsGrab(_) => "XSpeeds",
         }
     }
 }
@@ -660,6 +677,8 @@ macro_rules! each {
             Inner::HdTorrentsGrab($r) => $call,
             Inner::SpeedCd($r) => $call,
             Inner::SpeedCdGrab($r) => $call,
+            Inner::XSpeeds($r) => $call,
+            Inner::XSpeedsGrab($r) => $call,
         }
     };
 }
@@ -679,7 +698,8 @@ impl Run for NativeRun<'_> {
             Inner::Libble(r) => r.login_due(),
             Inner::HdTorrents(r) => r.login_due(),
             Inner::SpeedCd(r) => r.login_due(),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) | Inner::GreatPosterWallGrab(..) | Inner::LibbleGrab(..) | Inner::HdTorrentsGrab(..) | Inner::SpeedCdGrab(..) | Inner::Redacted(..) | Inner::RedactedGrab(..) => false,
+            Inner::XSpeeds(r) => r.login_due(),
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) | Inner::GreatPosterWallGrab(..) | Inner::LibbleGrab(..) | Inner::HdTorrentsGrab(..) | Inner::SpeedCdGrab(..) | Inner::XSpeedsGrab(..) | Inner::Redacted(..) | Inner::RedactedGrab(..) => false,
         }
     }
     fn logging_in(&self) -> bool {
@@ -690,7 +710,8 @@ impl Run for NativeRun<'_> {
             Inner::Libble(r) => r.logging_in(),
             Inner::HdTorrents(r) => r.logging_in(),
             Inner::SpeedCd(r) => r.logging_in(),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) | Inner::GreatPosterWallGrab(..) | Inner::LibbleGrab(..) | Inner::HdTorrentsGrab(..) | Inner::SpeedCdGrab(..) | Inner::Redacted(..) | Inner::RedactedGrab(..) => false,
+            Inner::XSpeeds(r) => r.logging_in(),
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) | Inner::GreatPosterWallGrab(..) | Inner::LibbleGrab(..) | Inner::HdTorrentsGrab(..) | Inner::SpeedCdGrab(..) | Inner::XSpeedsGrab(..) | Inner::Redacted(..) | Inner::RedactedGrab(..) => false,
         }
     }
     fn adopt_session(&mut self, session: Session) {
@@ -701,7 +722,8 @@ impl Run for NativeRun<'_> {
             Inner::Libble(r) => r.adopt_session(session),
             Inner::HdTorrents(r) => r.adopt_session(session),
             Inner::SpeedCd(r) => r.adopt_session(session),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) | Inner::GreatPosterWallGrab(..) | Inner::LibbleGrab(..) | Inner::HdTorrentsGrab(..) | Inner::SpeedCdGrab(..) | Inner::Redacted(..) | Inner::RedactedGrab(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::XSpeeds(r) => r.adopt_session(session),
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) | Inner::GreatPosterWallGrab(..) | Inner::LibbleGrab(..) | Inner::HdTorrentsGrab(..) | Inner::SpeedCdGrab(..) | Inner::XSpeedsGrab(..) | Inner::Redacted(..) | Inner::RedactedGrab(..) => panic!("{}: no login to adopt", self.name()),
         }
     }
     fn session(&self) -> &Session {
@@ -716,6 +738,8 @@ impl Run for NativeRun<'_> {
             Inner::HdTorrentsGrab(r) => r.session(),
             Inner::SpeedCd(r) => r.session(),
             Inner::SpeedCdGrab(r) => r.session(),
+            Inner::XSpeeds(r) => r.session(),
+            Inner::XSpeedsGrab(r) => r.session(),
             Inner::Ptp(_, s) | Inner::PtpGrab(_, s) | Inner::Btn(_, s) | Inner::HdBits(_, s) | Inner::BeyondHd(_, s) | Inner::FileList(_, s) | Inner::IpTorrents(_, s) | Inner::IpTorrentsGrab(_, s) | Inner::TorrentDay(_, s) | Inner::TorrentDayGrab(_, s) | Inner::AnimeBytes(_, s) | Inner::TorrentRss(_, s) | Inner::TorrentRssGrab(_, s) | Inner::Nebulance(_, s) | Inner::MTeamTp(_, s) | Inner::MTeamTpGrab(_, s) | Inner::Redacted(_, s) | Inner::RedactedGrab(_, s) => s,
         }
     }

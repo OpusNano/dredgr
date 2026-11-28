@@ -1,0 +1,1 @@
+<!DOCTYPE html><html><head><title>XSpeeds - Login</title></head><body><form method="post" action="takelogin.php"><table><tr><td>Username:</td><td><input type="text" name="username"></td></tr><tr><td>Password:</td><td><input type="password" name="password"></td></tr></table><input type="submit" value="Log in!"></form></body></html>
