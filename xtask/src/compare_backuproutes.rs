@@ -206,7 +206,8 @@ mod replay {
             system,
         });
         // Prowlarr's names and ids as dredgr's: the backups in the order they were made.
-        let (mut names, mut ids): (Vec<(String, String)>, Vec<(String, String)>) = (Vec::new(), Vec::new());
+        let mut names: Vec<(String, String)> = Vec::new();
+        let mut ids: Vec<(String, String)> = Vec::new();
         let mut made = 0;
         let mut compared = 0;
         let steps = golden["steps"].as_array().expect("steps");
@@ -216,7 +217,7 @@ mod replay {
             // Prowlarr's Backup Now before the list that first shows each backup.
             let listed = want["body"].as_array().map_or(0, Vec::len);
             if method == "GET" && step["path"] == "/api/v1/system/backup" && listed > made && !name.contains("restore") {
-                for _ in made..listed {
+                while made < listed {
                     state.system.clock.set(t0 + made as i64);
                     let (s, _, b) = ask(&state, "POST", "/dredgr/v1/backups", "header").await;
                     assert_eq!(s, 201, "{name}: {b}");
@@ -267,9 +268,7 @@ mod replay {
                                 ids.push((theirs, ours));
                             }
                         }
-                    } else if want["status"] == 404 && want["contentType"].is_null() {
-                        assert_eq!((ct, body), (None, json!("")), "{name}");
-                    } else if want_status == 401 {
+                    } else if want_status == 401 || want_status == 404 && want["contentType"].is_null() {
                         assert_eq!((ct, body), (None, json!("")), "{name}");
                     } else if want_status == 404 && name.starts_with("delete") || name.starts_with("restore") && want_status == 404 {
                         assert_eq!(body, want["body"], "{name}");

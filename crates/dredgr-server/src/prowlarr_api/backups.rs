@@ -62,16 +62,16 @@ pub(super) async fn list(state: &State) -> Answer {
 
 /// The listed backup of the id in the path: Err the answer when there is none (as recorded: an
 /// id that is not a number 404 with no body, an unknown one 404 `NotFound`).
-async fn named(state: &State, id: &str) -> Result<String, Answer> {
-    let Ok(id) = id.parse::<i32>() else { return Err(empty(StatusCode::NOT_FOUND)) };
-    let all = listed(state).await.map_err(problem)?;
-    all.into_iter().find(|b| id_of(&b.name) == id).map(|b| b.name).ok_or_else(|| super::reply(StatusCode::NOT_FOUND, &json!({ "message": "NotFound" })))
+async fn named(state: &State, id: &str) -> Result<String, Box<Answer>> {
+    let Ok(id) = id.parse::<i32>() else { return Err(Box::new(empty(StatusCode::NOT_FOUND))) };
+    let all = listed(state).await.map_err(|p| Box::new(problem(p)))?;
+    all.into_iter().find(|b| id_of(&b.name) == id).map(|b| b.name).ok_or_else(|| Box::new(super::reply(StatusCode::NOT_FOUND, &json!({ "message": "NotFound" }))))
 }
 
 pub(super) async fn delete(state: &State, id: &str) -> Answer {
     let name = match named(state, id).await {
         Ok(n) => n,
-        Err(a) => return a,
+        Err(a) => return *a,
     };
     match crate::native::backup::delete(state, &name).await {
         Ok(true) => super::reply(StatusCode::OK, &json!({})),
@@ -92,7 +92,7 @@ pub(super) async fn restore(state: Arc<State>, id: &str) -> Answer {
     }
     let name = match named(&state, id).await {
         Ok(n) => n,
-        Err(a) => return a,
+        Err(a) => return *a,
     };
     let body = match crate::native::backup::read_listed(&state, &name).await {
         Ok(Some(b)) => b,
