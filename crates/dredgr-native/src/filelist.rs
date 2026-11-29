@@ -23,9 +23,9 @@ use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
-use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
+use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 
-use crate::strict::{Strict, key};
+use crate::strict::{List, Row, Strict, Wrong, key};
 use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
@@ -282,7 +282,7 @@ fn read(t: &FileList, resp: &Response, requested: &[u32], words: Option<&term::W
     if !content_type.contains("application/json") {
         return Err(SearchError::Response(format!("Unexpected response header {content_type} from indexer request, expected application/json")));
     }
-    let torrents: Vec<Torrent> = serde_json::from_slice::<Torrents>(&resp.body).map_err(|e| SearchError::Response(format!("not the API's JSON: {e}")))?.0;
+    let torrents = serde_json::from_slice::<List<Torrent>>(&resp.body).map_err(|e| SearchError::Response(format!("not the API's JSON: {e}")))?.0;
     let mut releases = Releases::default();
     releases.reserve(torrents.len(), 256);
     let mut categories = Vec::new();
@@ -297,7 +297,9 @@ fn read(t: &FileList, resp: &Response, requested: &[u32], words: Option<&term::W
 }
 
 /// A torrent's release and peers; none when a filter drops it.
-fn torrent(t: &FileList, r: Torrent, requested: &[u32], words: Option<&term::Words>, categories: &mut Vec<u32>) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+fn torrent(t: &FileList, r: Result<Torrent, String>, requested: &[u32], words: Option<&term::Words>, categories: &mut Vec<u32>) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+    // A torrent with a value of the wrong kind is left out, counted before the freeleech filter.
+    let r = r.map_err(SearchError::Row)?;
     if t.freeleech_only && !r.freeleech {
         return Ok(None);
     }
@@ -413,64 +415,30 @@ struct Torrent {
     description: Option<String>,
 }
 
-/// The answer: a list of torrent objects; anything else fails.
-struct Torrents(Vec<Torrent>);
-
-impl<'de> serde::Deserialize<'de> for Torrents {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Torrents;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a list of torrents")
-            }
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Torrents, A::Error> {
-                let mut out = Vec::new();
-                while let Some(t) = a.next_element::<Torrent>()? {
-                    out.push(t);
-                }
-                Ok(Torrents(out))
-            }
-        }
-        d.deserialize_seq(V)
-    }
-}
-
-impl<'de> serde::Deserialize<'de> for Torrent {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Torrent;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a torrent object")
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Torrent, A::Error> {
-                let mut t = Torrent::default();
-                while let Some(k) = key(&mut a)? {
-                    match k.as_str() {
-                        "id" => t.id = a.next_value::<Strict>()?.uint32(&k)?,
-                        "name" => t.name = a.next_value::<Strict>()?.text(&k)?,
-                        "size" => t.size = a.next_value::<Strict>()?.int64(&k)?,
-                        "leechers" => t.leechers = a.next_value::<Strict>()?.int32(&k)?,
-                        "seeders" => t.seeders = a.next_value::<Strict>()?.int32(&k)?,
-                        "times_completed" => t.grabs = a.next_value::<Strict>()?.uint32(&k)?,
-                        "files" => t.files = a.next_value::<Strict>()?.uint32(&k)?,
-                        "imdb" => t.imdb = a.next_value::<Strict>()?.text(&k)?,
-                        "internal" => t.internal = a.next_value::<Strict>()?.boolean(&k)?,
-                        "freeleech" => t.freeleech = a.next_value::<Strict>()?.boolean(&k)?,
-                        "doubleup" => t.doubleup = a.next_value::<Strict>()?.boolean(&k)?,
-                        "upload_date" => t.uploaded = a.next_value::<Strict>()?.text(&k)?,
-                        "category" => t.category = a.next_value::<Strict>()?.text(&k)?,
-                        "small_description" => t.description = a.next_value::<Strict>()?.text(&k)?,
-                        _ => {
-                            a.next_value::<IgnoredAny>()?;
-                        }
-                    }
-                }
-                Ok(t)
+impl Row for Torrent {
+    const WHAT: &'static str = "a torrent";
+    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, w: &mut Wrong) -> Result<(), A::Error> {
+        let t = self;
+        match k {
+            "id" => t.id = w.take(a.next_value::<Strict>()?.uint32(k)),
+            "name" => t.name = w.take(a.next_value::<Strict>()?.text(k)),
+            "size" => t.size = w.take(a.next_value::<Strict>()?.int64(k)),
+            "leechers" => t.leechers = w.take(a.next_value::<Strict>()?.int32(k)),
+            "seeders" => t.seeders = w.take(a.next_value::<Strict>()?.int32(k)),
+            "times_completed" => t.grabs = w.take(a.next_value::<Strict>()?.uint32(k)),
+            "files" => t.files = w.take(a.next_value::<Strict>()?.uint32(k)),
+            "imdb" => t.imdb = w.take(a.next_value::<Strict>()?.text(k)),
+            "internal" => t.internal = w.take(a.next_value::<Strict>()?.boolean(k)),
+            "freeleech" => t.freeleech = w.take(a.next_value::<Strict>()?.boolean(k)),
+            "doubleup" => t.doubleup = w.take(a.next_value::<Strict>()?.boolean(k)),
+            "upload_date" => t.uploaded = w.take(a.next_value::<Strict>()?.text(k)),
+            "category" => t.category = w.take(a.next_value::<Strict>()?.text(k)),
+            "small_description" => t.description = w.take(a.next_value::<Strict>()?.text(k)),
+            _ => {
+                a.next_value::<IgnoredAny>()?;
             }
         }
-        d.deserialize_map(V)
+        Ok(())
     }
 }
 
@@ -588,6 +556,9 @@ mod tests {
         }
         for bad in [r#","id":"3""#, r#","id":-1"#, r#","id":null"#, r#","id":3.5"#, r#","name":42"#, r#","imdb":111161"#, r#","freeleech":"1""#, r#","freeleech":null"#, r#","freeleech":2"#, r#","doubleup":"true""#, r#","internal":null"#, r#","upload_date":null"#, r#","upload_date":"yesterday""#, r#","upload_date":"2026-11-10T12:34:56Z""#, r#","upload_date":"2026-11-10 12:34:56 +01:00""#, r#","upload_date":1762770000"#, r#","category":4"#, r#","small_description":null"#, r#","small_description":5"#, r#","size":"1234""#, r#","size":5.5"#, r#","size":null"#, r#","seeders":"30""#, r#","seeders":null"#, r#","leechers":3000000000"#, r#","times_completed":-1"#, r#","times_completed":null"#, r#","files":-1"#, r#","files":null"#] {
             assert!(read_page(&t, &page(&[torrent(1, bad)]), None).is_err(), "{bad}");
+            // A wrong kind leaves out only its torrent (V12-g2; Prowlarr fails the answer).
+            let kept = read(&t, &json("application/json", &page(&[torrent(1, bad), torrent(2, "")])), &[], None).expect(bad);
+            assert_eq!((kept.releases.len(), kept.unread.map(|u| u.rows)), (1, Some(1)), "{bad}");
         }
         // Missing: a date or a description fails (`upload-missing`, `small-missing`).
         for field in ["upload_date", "small_description"] {
@@ -655,5 +626,8 @@ mod tests {
         let dropped = answer(&[torrent(2, r#","upload_date":"yesterday""#), torrent(5, r#","category":"Filme HD""#)]).expect("one read");
         assert_eq!((dropped.releases.len(), dropped.unread.map(|u| u.rows)), (0, Some(1)));
         assert_eq!(answer(&[torrent(1, "")]).expect("read").unread, None);
+        // A torrent not an object, or of a value of the wrong kind (V12-g2).
+        let kinds = answer(&["null".into(), torrent(2, ""), "7".into(), torrent(4, r#","seeders":"9""#)]).expect("read");
+        assert_eq!(kinds.unread, Some(Unread { rows: 3, first: "row 0: a torrent is not an object, null".into() }));
     }
 }

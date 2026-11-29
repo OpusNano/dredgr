@@ -24,10 +24,10 @@ use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
-use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
+use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 
 use crate::btn::push_json_string;
-use crate::strict::{Strict, key};
+use crate::strict::{List, Row, Strict, Wrong, key};
 use crate::{Rows, Setting, SettingKind, Spec, multi_values, term};
 
 /// The release types the site filters by: Prowlarr's option values (its enum's numbers) and the
@@ -360,7 +360,9 @@ fn read(t: &BeyondHd, resp: &Response, requested: &[u32], words: Option<&term::W
 }
 
 /// A torrent's release and peers; none when a filter drops it.
-fn torrent(t: &BeyondHd, r: Torrent, requested: &[u32], words: Option<&term::Words>, clock: &Clock<'_>, categories: &mut Vec<u32>) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+fn torrent(t: &BeyondHd, r: Result<Torrent, String>, requested: &[u32], words: Option<&term::Words>, clock: &Clock<'_>, categories: &mut Vec<u32>) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+    // A torrent with a value of the wrong kind is left out, counted before the filters.
+    let r = r.map_err(SearchError::Row)?;
     // Only freeleech or limited, when asked (`freeleech`, `limited`).
     if (t.freeleech_only && !r.freeleech) || (t.limited_only && !r.limited) {
         return Ok(None);
@@ -450,7 +452,7 @@ fn contains_ignore_case(hay: &[u8], needle: &[u8]) -> bool {
 struct Answer {
     status: i32,
     message: Option<String>,
-    results: Option<Vec<Torrent>>,
+    results: Option<Vec<Result<Torrent, String>>>,
 }
 
 /// A torrent's fields as Prowlarr's class holds them; a missing value is the type's default.
@@ -494,7 +496,7 @@ impl<'de> serde::Deserialize<'de> for Answer {
                         // A number only (`status-text`, `status-null`, `status-bool`).
                         "status_code" => answer.status = a.next_value::<Strict>()?.int32(&k)?,
                         "status_message" => answer.message = a.next_value::<Strict>()?.text(&k)?,
-                        "results" => answer.results = a.next_value::<Option<Results>>()?.map(|r| r.0),
+                        "results" => answer.results = a.next_value::<Option<List<Torrent>>>()?.map(|r| r.0),
                         _ => {
                             a.next_value::<IgnoredAny>()?;
                         }
@@ -507,77 +509,44 @@ impl<'de> serde::Deserialize<'de> for Answer {
     }
 }
 
-/// `results`: a list of torrent objects; anything else fails (observed `results-object`,
-/// `results-not-objects`).
-struct Results(Vec<Torrent>);
-
-impl<'de> serde::Deserialize<'de> for Results {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Results;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a list of torrents")
+/// `results`: a list of torrents, each read apart (a torrent of the wrong kind left out); anything
+/// else fails (observed `results-object`).
+impl Row for Torrent {
+    const WHAT: &'static str = "a torrent";
+    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, w: &mut Wrong) -> Result<(), A::Error> {
+        let t = self;
+        // Every field of Prowlarr's class, `type` too: a value it cannot convert leaves the
+        // torrent out (Prowlarr: fails the search, `type-number`).
+        match k {
+            "name" => t.name = w.take(a.next_value::<Strict>()?.text(k)),
+            "info_hash" => t.hash = w.take(a.next_value::<Strict>()?.text(k)),
+            "category" => t.category = w.take(a.next_value::<Strict>()?.text(k)),
+            "type" => {
+                w.take(a.next_value::<Strict>()?.text(k));
             }
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Results, A::Error> {
-                let mut out = Vec::new();
-                while let Some(t) = a.next_element::<Torrent>()? {
-                    out.push(t);
-                }
-                Ok(Results(out))
-            }
-        }
-        d.deserialize_seq(V)
-    }
-}
-
-impl<'de> serde::Deserialize<'de> for Torrent {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Torrent;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a torrent object")
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Torrent, A::Error> {
-                let mut t = Torrent::default();
-                while let Some(k) = key(&mut a)? {
-                    // Every field of Prowlarr's class, `type` too: a value it cannot convert fails
-                    // the search (`type-number`).
-                    match k.as_str() {
-                        "name" => t.name = a.next_value::<Strict>()?.text(&k)?,
-                        "info_hash" => t.hash = a.next_value::<Strict>()?.text(&k)?,
-                        "category" => t.category = a.next_value::<Strict>()?.text(&k)?,
-                        "type" => {
-                            a.next_value::<Strict>()?.text::<A::Error>(&k)?;
-                        }
-                        "audios" => t.audios = a.next_value::<Strict>()?.text(&k)?,
-                        "subtitles" => t.subtitles = a.next_value::<Strict>()?.text(&k)?,
-                        "created_at" => t.created = a.next_value::<Strict>()?.text(&k)?,
-                        "download_url" => t.download = a.next_value::<Strict>()?.text(&k)?,
-                        "url" => t.url = a.next_value::<Strict>()?.text(&k)?,
-                        "imdb_id" => t.imdb = a.next_value::<Strict>()?.text(&k)?,
-                        "tmdb_id" => t.tmdb = a.next_value::<Strict>()?.text(&k)?,
-                        "size" => t.size = a.next_value::<Strict>()?.int64(&k)?,
-                        "times_completed" => t.grabs = a.next_value::<Strict>()?.int32(&k)?,
-                        "seeders" => t.seeders = a.next_value::<Strict>()?.int32(&k)?,
-                        "leechers" => t.leechers = a.next_value::<Strict>()?.int32(&k)?,
-                        "freeleech" => t.freeleech = a.next_value::<Strict>()?.boolean(&k)?,
-                        "promo25" => t.promo25 = a.next_value::<Strict>()?.boolean(&k)?,
-                        "promo50" => t.promo50 = a.next_value::<Strict>()?.boolean(&k)?,
-                        "promo75" => t.promo75 = a.next_value::<Strict>()?.boolean(&k)?,
-                        "limited" => t.limited = a.next_value::<Strict>()?.boolean(&k)?,
-                        "exclusive" => t.exclusive = a.next_value::<Strict>()?.boolean(&k)?,
-                        "internal" => t.internal = a.next_value::<Strict>()?.boolean(&k)?,
-                        _ => {
-                            a.next_value::<IgnoredAny>()?;
-                        }
-                    }
-                }
-                Ok(t)
+            "audios" => t.audios = w.take(a.next_value::<Strict>()?.text(k)),
+            "subtitles" => t.subtitles = w.take(a.next_value::<Strict>()?.text(k)),
+            "created_at" => t.created = w.take(a.next_value::<Strict>()?.text(k)),
+            "download_url" => t.download = w.take(a.next_value::<Strict>()?.text(k)),
+            "url" => t.url = w.take(a.next_value::<Strict>()?.text(k)),
+            "imdb_id" => t.imdb = w.take(a.next_value::<Strict>()?.text(k)),
+            "tmdb_id" => t.tmdb = w.take(a.next_value::<Strict>()?.text(k)),
+            "size" => t.size = w.take(a.next_value::<Strict>()?.int64(k)),
+            "times_completed" => t.grabs = w.take(a.next_value::<Strict>()?.int32(k)),
+            "seeders" => t.seeders = w.take(a.next_value::<Strict>()?.int32(k)),
+            "leechers" => t.leechers = w.take(a.next_value::<Strict>()?.int32(k)),
+            "freeleech" => t.freeleech = w.take(a.next_value::<Strict>()?.boolean(k)),
+            "promo25" => t.promo25 = w.take(a.next_value::<Strict>()?.boolean(k)),
+            "promo50" => t.promo50 = w.take(a.next_value::<Strict>()?.boolean(k)),
+            "promo75" => t.promo75 = w.take(a.next_value::<Strict>()?.boolean(k)),
+            "limited" => t.limited = w.take(a.next_value::<Strict>()?.boolean(k)),
+            "exclusive" => t.exclusive = w.take(a.next_value::<Strict>()?.boolean(k)),
+            "internal" => t.internal = w.take(a.next_value::<Strict>()?.boolean(k)),
+            _ => {
+                a.next_value::<IgnoredAny>()?;
             }
         }
-        d.deserialize_map(V)
+        Ok(())
     }
 }
 
@@ -707,6 +676,9 @@ mod tests {
         }
         for bad in [r#","name":42"#, r#","info_hash":12"#, r#","category":1"#, r#","type":3"#, r#","size":"1234""#, r#","size":5.5"#, r#","size":null"#, r#","times_completed":null"#, r#","seeders":"30""#, r#","seeders":2.5"#, r#","leechers":3000000000"#, r#","audios":1"#, r#","subtitles":["English"]"#, r#","created_at":null"#, r#","created_at":"yesterday""#, r#","created_at":1762770000"#, r#","download_url":7"#, r#","imdb_id":111161"#, r#","tmdb_id":278"#, r#","freeleech":"true""#, r#","freeleech":null"#, r#","limited":"1""#, r#","exclusive":null"#] {
             assert!(read_page(&t, &page(&[torrent(1, bad)]), &[], None).is_err(), "{bad}");
+            // A wrong kind leaves out only its torrent (V12-g2; Prowlarr fails the answer).
+            let kept = read(&t, &json("application/json", &page(&[torrent(1, bad), torrent(2, "")])), &[], None).expect(bad);
+            assert_eq!((kept.releases.len(), kept.unread.map(|u| u.rows)), (1, Some(1)), "{bad}");
         }
         let no_date = page(&[torrent(1, "")]).replace(r#""created_at":"2026-11-02 12:34:56","#, "");
         assert!(read_page(&t, &no_date, &[], None).is_err());

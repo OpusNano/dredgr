@@ -198,3 +198,127 @@ pub(crate) fn without_comments(body: &[u8]) -> Option<Vec<u8>> {
     }
     dropped.then_some(out)
 }
+
+/// A value of the wrong kind in one row (`id` a text, a torrent not an object): that row is left
+/// out, the answer's other rows read (P11, D-287, V12-g2).
+#[derive(Debug)]
+pub(crate) struct Kind(pub(crate) String);
+
+impl fmt::Display for Kind {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for Kind {}
+
+impl de::Error for Kind {
+    fn custom<T: fmt::Display>(msg: T) -> Self {
+        Kind(msg.to_string())
+    }
+}
+
+/// A row's first value of the wrong kind; the row reads on to its end so the list stays whole.
+#[derive(Default)]
+pub(crate) struct Wrong(Option<String>);
+
+impl Wrong {
+    /// The value read, or the type's default with the first wrong kind kept.
+    pub(crate) fn take<T: Default>(&mut self, read: Result<T, Kind>) -> T {
+        read.unwrap_or_else(|Kind(why)| {
+            self.0.get_or_insert(why);
+            T::default()
+        })
+    }
+
+    /// The value read, or the first wrong kind.
+    pub(crate) fn end<T>(self, value: T) -> Result<T, Kind> {
+        self.0.map_or(Ok(value), |why| Err(Kind(why)))
+    }
+}
+
+/// A row of a list read field by field from its object.
+pub(crate) trait Row: Default {
+    /// What the row is, for one not an object (`a torrent`).
+    const WHAT: &'static str;
+    /// Reads key `k`'s value (lower case) into the row, a key the row does not hold skipped: a
+    /// value of the wrong kind goes to `wrong`, only broken JSON is an error.
+    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, wrong: &mut Wrong) -> Result<(), A::Error>;
+}
+
+/// One row read apart: its fields, or why it is left out (a value of the wrong kind, or not an
+/// object). Never fails but on broken JSON, so the list around it reads on.
+pub(crate) struct Each<T>(pub(crate) Result<T, String>);
+
+impl<'de, T: Row> serde::Deserialize<'de> for Each<T> {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V<T>(std::marker::PhantomData<T>);
+        impl<T: Row> V<T> {
+            fn not_object<E>(what: &str) -> Result<Each<T>, E> {
+                Ok(Each(Err(format!("{} is not an object, {what}", T::WHAT))))
+            }
+        }
+        impl<'de, T: Row> Visitor<'de> for V<T> {
+            type Value = Each<T>;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("a JSON value")
+            }
+            fn visit_unit<E>(self) -> Result<Each<T>, E> {
+                Self::not_object("null")
+            }
+            fn visit_none<E>(self) -> Result<Each<T>, E> {
+                Self::not_object("null")
+            }
+            fn visit_i64<E>(self, _: i64) -> Result<Each<T>, E> {
+                Self::not_object("a number")
+            }
+            fn visit_u64<E>(self, _: u64) -> Result<Each<T>, E> {
+                Self::not_object("a number")
+            }
+            fn visit_f64<E>(self, _: f64) -> Result<Each<T>, E> {
+                Self::not_object("a number")
+            }
+            fn visit_bool<E>(self, _: bool) -> Result<Each<T>, E> {
+                Self::not_object("a boolean")
+            }
+            fn visit_str<E>(self, _: &str) -> Result<Each<T>, E> {
+                Self::not_object("a text")
+            }
+            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Each<T>, A::Error> {
+                while a.next_element::<IgnoredAny>()?.is_some() {}
+                Self::not_object("a list")
+            }
+            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Each<T>, A::Error> {
+                let (mut row, mut wrong) = (T::default(), Wrong::default());
+                while let Some(k) = key(&mut a)? {
+                    row.field(&k, &mut a, &mut wrong)?;
+                }
+                Ok(Each(wrong.end(row).map_err(|Kind(why)| why)))
+            }
+        }
+        d.deserialize_any(V(std::marker::PhantomData))
+    }
+}
+
+/// A list of rows each read apart ([`Each`]); anything but a list fails (null too).
+pub(crate) struct List<T>(pub(crate) Vec<Result<T, String>>);
+
+impl<'de, T: Row> serde::Deserialize<'de> for List<T> {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V<T>(std::marker::PhantomData<T>);
+        impl<'de, T: Row> Visitor<'de> for V<T> {
+            type Value = List<T>;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                write!(f, "a list of {}s", T::WHAT.trim_start_matches("a "))
+            }
+            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<List<T>, A::Error> {
+                let mut out = Vec::with_capacity(a.size_hint().unwrap_or(0).min(256));
+                while let Some(Each(t)) = a.next_element::<Each<T>>()? {
+                    out.push(t);
+                }
+                Ok(List(out))
+            }
+        }
+        d.deserialize_seq(V(std::marker::PhantomData))
+    }
+}
