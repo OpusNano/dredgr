@@ -974,6 +974,13 @@ reason = "\"Preferred\" is the user asking for a token if possible and the file 
 compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 200; the rest of the group follows Prowlarr's back-off and is left uncompared); dredgr-native greatposterwall::tests::grabs_send_the_session_and_retry_without_a_token"
 
 [[difference]]
+what = "gazelle-grab-login: a GreatPosterWall, Secret Cinema, DICMusic, BrokenStones or AlphaRatio grab whose session ended at the site (the file's link redirected to `login.php`), or with no session held"
+prowlarr = "never logs in for a grab: sends the old cookie, follows the redirect to the login page, fails the grab (500) and backs the indexer off (verify/golden/.../native/greatposterwall.json: `grab-session-ended`, `login-200`, `grab-login`; the same groups of secretcinema.json, dicmusic.json, brokenstones.json, alpharatio.json)"
+dredgr = "logs in once (sharing the login with searches that found the session ended at the same time; first, with no session held) and asks for the link again; the app gets the file. Turned away again, the login page is followed and the grab fails as Prowlarr's; a `cookie` setting never logs in"
+reason = "The site hands over the file after one login; the user should not lose the release, nor the indexer be marked failing, for a session one login renews (as a definition's grab, D-145; these trackers' searches already log in again, D-335). D-402."
+compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 200 at `login-200` of each and GreatPosterWall's `grab-session-ended`; GRAB_LOGINS: each `grab-login`, the same failure with one login more); dredgr-native greatposterwall::tests::grabs_log_in_once_when_the_session_ended"
+
+[[difference]]
 what = "redacted-out-of-range: a Redacted torrent whose seeders, snatches or file count are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
 prowlarr = "writes the negative count as it is (seeders -3 with peers 1) and the sum cast to a signed 32-bit number (peers -2147483631 for 25 and 2147483640; verify/golden/.../native/redacted.json: `seed-neg`, `leech-sum`)"
 dredgr = "writes a count below 0 as 0 and the sum as it is (peers 2147483665); peers is never below 0"

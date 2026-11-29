@@ -22,7 +22,8 @@
 //!   Prowlarr; the site has no pages to ask for the rest).
 //! - Grab: the link with the session's cookies, redirects followed; with tokens "preferred" a
 //!   page saying no token can be spent asks again without `usetoken` (EXPLAINED
-//!   `greatposterwall-token-retry`).
+//!   `greatposterwall-token-retry`). Redirected to the login page (the session ended), or
+//!   with no session, it logs in once and asks again (EXPLAINED `gazelle-grab-login`).
 //!
 //! Secret Cinema, DICMusic, BrokenStones and AlphaRatio log in and ask the same way and run on these runs
 //! too ([`Kind`]): the address and session rules are the Gazelle base's (`gazelle.rs`), the
@@ -268,7 +269,14 @@ impl GreatPosterWall {
     }
 
     pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
-        GrabRun { t: self, session, url: link.to_string(), hops: 0, asked_again: false, waiting: false, result: None }
+        let login = if self.logs_in_for_grabs() && session.is_empty() { GrabLogin::Due } else { GrabLogin::None };
+        GrabRun { t: self, session, link: link.to_string(), url: link.to_string(), hops: 0, asked_again: false, login, logged_in: false, waiting: false, result: None }
+    }
+
+    /// Whether a grab the site turns away to its login page logs in and asks again (V12-d):
+    /// never with a `cookie` setting, which no login renews.
+    fn logs_in_for_grabs(&self) -> bool {
+        self.cookie.is_none()
     }
 
     /// Whether `url` is on the site (its cookies go there only).
@@ -431,7 +439,7 @@ pub(crate) fn refused(url: &str, resp: &Response) -> SearchError {
         && let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty())
     {
         let to = dredgr_engine::release::resolve_url(url, location);
-        return SearchError::Response(if to.to_ascii_lowercase().contains("/login.php") { LOGIN_PAGE.to_string() } else { format!("Redirected to {to} from indexer request") });
+        return SearchError::Response(if is_login_page(&to) { LOGIN_PAGE.to_string() } else { format!("Redirected to {to} from indexer request") });
     }
     SearchError::Status(resp.status)
 }
@@ -642,16 +650,34 @@ fn china_time(time: &Newton) -> Option<Timestamp> {
     term::date(text, &Clock { now: Timestamp(0), zone: &CHINA })
 }
 
+/// Where a grab's login stands (GreatPosterWall's, V12-d).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum GrabLogin {
+    None,
+    Due,
+    Wait,
+}
+
 /// A GreatPosterWall grab in progress: the file with the session's cookies, redirects followed
-/// (observed `grab-redirect`, `grab-login`), a magnet one the answer (`grab-magnet`). No login:
-/// a session that ended gives the login page, which is no torrent (observed `login-200`).
+/// (observed `grab-redirect`), a magnet one the answer (`grab-magnet`). Without a session it logs
+/// in first; a redirect to the login page (the session ended: observed `login-200`,
+/// `grab-session-ended`) logs in once and asks for the link again (EXPLAINED
+/// `gazelle-grab-login`; Prowlarr follows it to the login page and fails). Turned away
+/// again after a login, the login page is followed and is no torrent (observed `grab-login`).
+/// A `cookie` setting never logs in for a grab. The other Gazelle kinds alike (their `login-200`
+/// and `grab-login`).
 pub struct GrabRun<'a> {
     t: &'a GreatPosterWall,
     session: &'a mut Session,
+    /// The link as the release gave it: asked again after a login.
+    link: String,
     url: String,
     hops: u32,
     /// Asked once more without `usetoken` (tokens preferred, none could be spent).
     asked_again: bool,
+    login: GrabLogin,
+    /// A login ran (or was adopted) in this grab: the next turn-away is followed and fails.
+    logged_in: bool,
     waiting: bool,
     result: Option<Result<Grabbed, SearchError>>,
 }
@@ -659,6 +685,11 @@ pub struct GrabRun<'a> {
 impl GrabRun<'_> {
     pub fn step(&mut self) -> Step {
         assert!(!self.waiting, "{}: stepped while an answer is owed", self.t.spec().name);
+        if self.login == GrabLogin::Due {
+            self.login = GrabLogin::Wait;
+            self.waiting = true;
+            return Step::Request(self.t.login_request());
+        }
         match self.result.take() {
             None => {
                 self.waiting = true;
@@ -678,19 +709,36 @@ impl GrabRun<'_> {
     pub fn feed(&mut self, resp: Response) {
         assert!(self.waiting, "{}: an answer nobody asked for", self.t.spec().name);
         self.waiting = false;
+        if self.login == GrabLogin::Wait {
+            self.login = GrabLogin::None;
+            match read_login(self.session, &resp) {
+                Ok(()) => self.logged_in = true,
+                Err(e) => self.result = Some(Err(e)),
+            }
+            return;
+        }
         self.result = Some(match resp.status {
             300..=399 => {
                 let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string) else {
                     self.result = Some(Err(SearchError::Status(resp.status)));
                     return;
                 };
+                let to = dredgr_engine::release::resolve_url(&self.url, &location);
                 if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
                     Ok(Grabbed::Magnet(location))
+                } else if !self.logged_in && self.t.logs_in_for_grabs() && self.t.on_site(&to) && is_login_page(&to) {
+                    // The session ended: log in once and ask for the link again, its redirects
+                    // counted afresh (the token page's retry kept).
+                    self.session.clear();
+                    self.login = GrabLogin::Due;
+                    self.url = if self.asked_again { without_token(&self.link) } else { self.link.clone() };
+                    self.hops = 0;
+                    return;
                 } else if self.hops >= MAX_GRAB_REDIRECTS {
                     Err(SearchError::Redirects(format!("the site redirected the grab more than {MAX_GRAB_REDIRECTS} times")))
                 } else {
                     self.hops += 1;
-                    self.url = dredgr_engine::release::resolve_url(&self.url, &location);
+                    self.url = to;
                     return;
                 }
             }
@@ -718,6 +766,22 @@ impl GrabRun<'_> {
         NO_TOKEN.iter().any(|m| page.contains(m))
     }
 
+    pub fn login_due(&self) -> bool {
+        self.login == GrabLogin::Due
+    }
+
+    pub fn logging_in(&self) -> bool {
+        self.login != GrabLogin::None
+    }
+
+    /// The session another run's login made (logins shared): the link asked with it.
+    pub fn adopt_session(&mut self, session: Session) {
+        assert_eq!(self.login, GrabLogin::Due, "{}: adopt_session without a login due", self.t.spec().name);
+        *self.session = session;
+        self.login = GrabLogin::None;
+        self.logged_in = true;
+    }
+
     pub fn session(&self) -> &Session {
         self.session
     }
@@ -729,6 +793,12 @@ impl GrabRun<'_> {
     pub(crate) fn name(&self) -> &'static str {
         self.t.spec().name
     }
+}
+
+/// Whether `url` is the site's login page (`login.php`, any case; a search's redirect there is
+/// [`LOGIN_PAGE`]).
+fn is_login_page(url: &str) -> bool {
+    url.to_ascii_lowercase().contains("/login.php")
 }
 
 /// The link without its `usetoken` pair (named in any case).
@@ -1269,5 +1339,61 @@ mod tests {
         let c = gpw(&[("cookie", "session=c-9")]);
         assert_eq!(grab(&c, link, vec![file]).0[0].1.as_deref(), Some("session=c-9"));
         assert_eq!(without_token("https://x/t.php?action=download&usetoken=1&id=9"), "https://x/t.php?action=download&id=9");
+    }
+    /// V12-d (EXPLAINED `gazelle-grab-login`): a grab turned away to the login page logs in
+    /// once and asks for the link again; turned away again it fails on the login page, no loop;
+    /// without a session the login comes first; a cookie setting never logs in for a grab;
+    /// DICMusic's grabs (the other Gazelle kinds) as GreatPosterWall's.
+    #[test]
+    fn grabs_log_in_once_when_the_session_ended() {
+        let link = "https://greatposterwall.com/torrents.php?action=download&id=9309&usetoken=1";
+        let file = Response { status: 200, headers: vec![("content-type".into(), "application/x-bittorrent".into())], body: b"d4:infoe".to_vec() };
+        let away = |to: &str| Response { status: 302, headers: vec![("location".into(), to.into())], body: Vec::new() };
+        let login_page = Response { status: 200, headers: vec![("content-type".into(), "text/html".into())], body: b"<html><form action=\"login.php\"></form></html>".to_vec() };
+        let logged_in = Response { status: 302, headers: vec![("location".into(), "index.php".into()), ("set-cookie".into(), "session=s-2; path=/".into())], body: Vec::new() };
+        let grab_at = |t: &GreatPosterWall, link: &str, cookie: Option<&str>, answers: Vec<Response>| {
+            let mut session = Session::from_cookies(cookie.map(|c| ("session".to_string(), c.to_string())).into_iter().collect());
+            let mut sent: Vec<(Method, String, Option<String>)> = Vec::new();
+            let mut left = answers.into_iter();
+            let out = run_blocking(NativeRun(Inner::GreatPosterWallGrab(t.grab(&mut session, link))), |req| {
+                sent.push((req.method, req.url.clone(), req.headers.iter().find(|(k, _)| k == "Cookie").map(|(_, v)| v.clone())));
+                left.next().expect("an answer for every request")
+            });
+            (sent, out.map(|o| o.grabbed), session)
+        };
+        let grab = |t: &GreatPosterWall, cookie: Option<&str>, answers: Vec<Response>| grab_at(t, link, cookie, answers);
+        let t = gpw(&[]);
+        let login = "https://greatposterwall.com/login.php";
+        // The session ended: the login, the link again with the new session, the file.
+        let (sent, got, session) = grab(&t, Some("s-1"), vec![away("login.php?referral=torrents.php"), logged_in.clone(), file.clone()]);
+        let asked: Vec<_> = sent.iter().map(|(m, u, c)| (*m, u.as_str(), c.as_deref())).collect();
+        assert_eq!(asked, [(Method::Get, link, Some("session=s-1")), (Method::Post, login, None), (Method::Get, link, Some("session=s-2"))]);
+        assert!(matches!(got, Ok(Some(Grabbed::File(_)))));
+        assert_eq!(session.header().as_deref(), Some("session=s-2"));
+        // Turned away again after the login: followed to the login page, which is no torrent
+        // here (the server's check fails it); one login only.
+        let (sent, got, _) = grab(&t, Some("s-1"), vec![away("login.php"), logged_in.clone(), away("/login.php"), login_page.clone()]);
+        assert_eq!(sent.iter().filter(|(m, ..)| *m == Method::Post).count(), 1);
+        assert_eq!(sent.last().map(|(_, u, _)| u.as_str()), Some(login));
+        assert!(matches!(got, Ok(Some(Grabbed::File(r))) if r.body == login_page.body));
+        // A login the site fails ends the grab with it.
+        let (sent, got, _) = grab(&t, Some("s-1"), vec![away("login.php"), status(500)]);
+        assert_eq!((sent.len(), got.err()), (2, Some(SearchError::Login(LoginError::Status(500)))));
+        // No session: the login first.
+        let (sent, got, _) = grab(&t, None, vec![logged_in.clone(), file.clone()]);
+        assert_eq!(sent.iter().map(|(m, ..)| *m).collect::<Vec<_>>(), [Method::Post, Method::Get]);
+        assert!(matches!(got, Ok(Some(Grabbed::File(_)))));
+        // Another site's login page is only a redirect.
+        let (sent, _, _) = grab(&t, Some("s-1"), vec![away("https://elsewhere.test/login.php"), login_page.clone()]);
+        assert_eq!(sent.len(), 2);
+        // A cookie setting: followed and failed as before, never a login.
+        let c = gpw(&[("cookie", "session=c-9")]);
+        let (sent, ..) = grab(&c, None, vec![away("login.php"), login_page.clone()]);
+        assert!(sent.len() == 2 && sent.iter().all(|(m, ..)| *m == Method::Get));
+        let dic = GreatPosterWall::new(Kind::DicMusic, "https://dicmusic.com/".into(), |n| match n { "username" => "u", "password" => "p", _ => "" }).expect("settings");
+        let dic_link = "https://dicmusic.com/torrents.php?action=download&id=7";
+        let (sent, got, _) = grab_at(&dic, dic_link, Some("s-1"), vec![away("login.php"), logged_in, file]);
+        assert_eq!((sent[1].1.as_str(), sent[2].1.as_str()), ("https://dicmusic.com/login.php", dic_link));
+        assert!(matches!(got, Ok(Some(Grabbed::File(_)))));
     }
 }

@@ -403,6 +403,21 @@ fn groups() -> Vec<Group> {
                 Step::Grab { item: 0 },
             ],
         },
+        // The session ended between the search and the grab, the login Gazelle's (V12-d): the
+        // file's link redirected to the login page; a search after it (whether the grab backed
+        // the indexer off).
+        Group {
+            name: "grab-session-ended",
+            settings: creds(&[]),
+            steps: vec![
+                Step::Site { site: site(&few()) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+                Step::Site { site: site_full(login_ok(), SESSION2, search_route(200, "application/json", &answer(&few())), None) },
+                Step::Grab { item: 0 },
+                search("after", &[("t", "search"), ("q", "Some Film")]),
+            ],
+        },
         // Credentials with characters to escape, spaces around.
         Group {
             name: "creds-escape",
@@ -850,7 +865,7 @@ mod tests {
         for case in ["id-big", "file-null", "time-null", "time-text", "time-number", "time-zero", "seed-float", "leech-big", "flag-text", "edition-text", "file-missing", "time-missing", "gid-float", "torrents-null"] {
             assert_eq!(step(&doc, case, "search", Some(case))["status"], 429, "{case}");
         }
-        for (g, status, after) in [("grab-403", 500, 429), ("grab-404", 410, 200), ("grab-500", 500, 429), ("grab-html", 500, 429), ("grab-bad", 500, 429), ("grab-magnet", 301, 200), ("grab-redirect", 200, 200), ("grab-login", 500, 429)] {
+        for (g, status, after) in [("grab-403", 500, 429), ("grab-404", 410, 200), ("grab-500", 500, 429), ("grab-html", 500, 429), ("grab-bad", 500, 429), ("grab-magnet", 301, 200), ("grab-redirect", 200, 200), ("grab-login", 500, 429), ("grab-session-ended", 500, 429)] {
             assert_eq!((step(&doc, g, "grab", None)["status"].as_u64(), step(&doc, g, "search", Some("after"))["status"].as_u64()), (Some(status), Some(after)), "{g}");
         }
         // The add: what the validator refuses asks nothing; a login failing refuses the add,

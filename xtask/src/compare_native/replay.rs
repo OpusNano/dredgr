@@ -1100,6 +1100,12 @@ const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
     ("orpheus", "token-none-left", 500, 200, "EXPLAINED orpheus-token-retry: no token left; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
     ("orpheus", "token-cannot", 500, 200, "EXPLAINED orpheus-token-retry: tokens cannot be used here; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
     ("greatposterwall", "token-preferred", 500, 200, "EXPLAINED greatposterwall-token-retry: no token left; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
+    ("greatposterwall", "login-200", 500, 200, "EXPLAINED gazelle-grab-login: the session ended before the grab; dredgr logs in once and asks for the file again, Prowlarr follows the redirect to the login page, fails the grab and backs off"),
+    ("greatposterwall", "grab-session-ended", 500, 200, "EXPLAINED gazelle-grab-login: the session ended before the grab; dredgr logs in once and asks for the file again, Prowlarr follows the redirect to the login page, fails the grab and backs off"),
+    ("secretcinema", "login-200", 500, 200, "EXPLAINED gazelle-grab-login: the session ended before the grab; dredgr logs in once and asks for the file again, Prowlarr follows the redirect to the login page, fails the grab and backs off"),
+    ("dicmusic", "login-200", 500, 200, "EXPLAINED gazelle-grab-login: the session ended before the grab; dredgr logs in once and asks for the file again, Prowlarr follows the redirect to the login page, fails the grab and backs off"),
+    ("brokenstones", "login-200", 500, 200, "EXPLAINED gazelle-grab-login: the session ended before the grab; dredgr logs in once and asks for the file again, Prowlarr follows the redirect to the login page, fails the grab and backs off"),
+    ("alpharatio", "login-200", 500, 200, "EXPLAINED gazelle-grab-login: the session ended before the grab; dredgr logs in once and asks for the file again, Prowlarr follows the redirect to the login page, fails the grab and backs off"),
     ("secretcinema", "token-preferred", 500, 200, "EXPLAINED secretcinema-token-retry: no token left; dredgr asks for the file again without `useToken`, Prowlarr looks for `usetoken`, fails the grab on the site's page and backs off"),
     ("dicmusic", "token-preferred", 500, 200, "EXPLAINED dicmusic-token-retry: no token left; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
     ("dicmusic", "token-enough", 500, 200, "EXPLAINED dicmusic-token-retry: not enough tokens; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
@@ -1115,6 +1121,16 @@ const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
     ("alpharatio", "token-here", 500, 200, "EXPLAINED dicmusic-token-retry: tokens cannot be used here; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
     ("uniotaku", "login", 429, 200, "EXPLAINED uniotaku-session-ended: dredgr's indexer not backed off by the search before (logged in again), Prowlarr's held"),
     ("uniotaku", "grab-magnet", 500, 301, "EXPLAINED uniotaku-magnet: the download link redirects to a magnet link; dredgr hands it out, Prowlarr fails the grab and backs off"),
+];
+
+/// Grabs in which dredgr logs in once where Prowlarr does not, on purpose, with the same answer:
+/// (tracker, group, why). That login is not counted against Prowlarr's logins of the group.
+const GRAB_LOGINS: &[(&str, &str, &str)] = &[
+    ("greatposterwall", "grab-login", "EXPLAINED gazelle-grab-login: the file's link redirects to the login page; dredgr logs in once and asks again, turned away again it fails as Prowlarr"),
+    ("secretcinema", "grab-login", "EXPLAINED gazelle-grab-login: the file's link redirects to the login page; dredgr logs in once and asks again, turned away again it fails as Prowlarr"),
+    ("dicmusic", "grab-login", "EXPLAINED gazelle-grab-login: the file's link redirects to the login page; dredgr logs in once and asks again, turned away again it fails as Prowlarr"),
+    ("brokenstones", "grab-login", "EXPLAINED gazelle-grab-login: the file's link redirects to the login page; dredgr logs in once and asks again, turned away again it fails as Prowlarr"),
+    ("alpharatio", "grab-login", "EXPLAINED gazelle-grab-login: the file's link redirects to the login page; dredgr logs in once and asks again, turned away again it fails as Prowlarr"),
 ];
 
 /// Adds answered with another status than Prowlarr's on purpose: (tracker, `*` for any, group,
@@ -2137,7 +2153,10 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
             }
         }
         let asked = site.asked.lock().unwrap().clone();
-        our_logins += asked.iter().filter(|a| a.method == "POST" && a.uri.trim_start_matches('/') == login_path).count();
+        let step_logins = asked.iter().filter(|a| a.method == "POST" && a.uri.trim_start_matches('/') == login_path).count();
+        // A grab's one login declared (GRAB_LOGINS) is not counted.
+        let grab_login = matches!(step, Step::Grab { .. }) && GRAB_LOGINS.iter().any(|(tr, g, _)| *tr == t.name && *g == table.name);
+        our_logins += if grab_login { step_logins.saturating_sub(1) } else { step_logins };
         // Whether the site's answer says the session is not its own: `"bad credentials"`, or a
         // group named `wrong-creds` (Gazelle's two signs; Prowlarr's from its recorded body).
         let bad_credentials = |answer: &str| answer.contains("\"bad credentials\"") || answer.contains("\"groupName\":\"wrong-creds\"");
