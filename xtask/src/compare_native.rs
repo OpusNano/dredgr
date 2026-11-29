@@ -37,6 +37,7 @@ use crate::http;
 use crate::rig;
 
 // Half B (ship-b, D-344) adds its trackers' modules here, at the start.
+mod headphones;
 mod nzbindex;
 mod shazbat;
 mod torrentscsv;
@@ -134,6 +135,7 @@ impl Phase {
 /// batch's (D-331).
 pub const TRACKERS: &[Tracker] = &[
     // Half B (ship-b, D-344) adds its trackers here, at the start; half A at the end.
+    headphones::TRACKER,
     nzbindex::TRACKER,
     shazbat::TRACKER,
     torrentscsv::TRACKER,
@@ -353,6 +355,32 @@ fn upstream(log: &[Value], bodies: &Path, kept: &[&str]) -> Vec<Value> {
         .collect()
 }
 
+/// The public application keys trackers' protocols send in their requests (Headphones VIP's,
+/// not a user's: the same for every user), as the goldens write them: by name, so the
+/// pre-push check's rule for 32-digit API keys holds (D-B12). The replay names dredgr's the
+/// same way.
+pub(crate) const APP_KEYS: &[(&str, &str)] = &[("{HEADPHONES_APP_KEY}", headphones::APP_KEY)];
+
+/// `text` with every public application key named.
+pub(crate) fn named_app_keys(text: &str) -> std::borrow::Cow<'_, str> {
+    let mut out = std::borrow::Cow::Borrowed(text);
+    for (name, key) in APP_KEYS {
+        if out.contains(key) {
+            out = std::borrow::Cow::Owned(out.replace(key, name));
+        }
+    }
+    out
+}
+
+/// A step's record with every public application key named (its requests' URIs, and whatever
+/// Prowlarr wrote of it).
+fn scrub_app_keys(rec: &mut Value) {
+    let text = rec.to_string();
+    if let std::borrow::Cow::Owned(named) = named_app_keys(&text) {
+        *rec = serde_json::from_str(&named).expect("a key named in JSON is JSON");
+    }
+}
+
 /// A validation or error answer of Prowlarr's API as the golden keeps it.
 fn errors(body: &str) -> Value {
     match serde_json::from_str::<Value>(body) {
@@ -525,6 +553,9 @@ fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &st
         std::thread::sleep(SETTLE);
         rec["ms"] = json!(started.elapsed().as_millis() as u64);
         rec["upstream"] = json!(upstream(&mock_log(&site, seq), bodies, t.request_headers));
+        // ship-b (D-B12): a public application key the protocol sends (Headphones') kept out of
+        // the golden as a name.
+        scrub_app_keys(&mut rec);
         if let (Some(clock), Some(id)) = (clock, id) {
             std::thread::sleep(CLOCK_SETTLE);
             rec["indexer_status"] = status(key, id, clock);

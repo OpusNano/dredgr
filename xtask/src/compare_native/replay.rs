@@ -48,6 +48,17 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
 /// [`LEFT_OUT_WHERE_PROWLARR_FAILS`].)
 const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("headphones", "modes-a", "q-plus", 200, 200, 3, "EXPLAINED headphones-plus-term: a `+` sent as a space; Prowlarr sends `%20` text"),
+    ("headphones", "modes-a", "q-special", 200, 200, 3, "EXPLAINED headphones-plus-term: a `+` sent as a space; Prowlarr sends `%20` text"),
+    ("headphones", "e401", "keyword", 429, 429, 0, "EXPLAINED headphones-401-once: a 401 asked once; Prowlarr asks twice"),
+    ("headphones", "e401-xml-error", "keyword", 429, 429, 0, "EXPLAINED headphones-401-once: a 401 asked once; Prowlarr asks twice"),
+    ("headphones", "c-401", "limited", 429, 429, 0, "EXPLAINED headphones-401-once: a 401 asked once; Prowlarr asks twice"),
+    ("headphones", "html-page", "keyword", 200, 429, 0, "EXPLAINED headphones-not-rss: a login page is a failure; Prowlarr answers it as no results"),
+    ("headphones", "html-page", "after", 200, 429, 0, "EXPLAINED headphones-not-rss: the search after it from back-off; Prowlarr asks"),
+    ("headphones", "atom", "keyword", 200, 429, 0, "EXPLAINED headphones-not-rss: an Atom feed is a failure; Prowlarr answers it as no results"),
+    ("headphones", "atom", "after", 200, 429, 0, "EXPLAINED headphones-not-rss: the search after it from back-off; Prowlarr asks"),
+    ("headphones", "bom", "keyword", 429, 200, 1, "EXPLAINED headphones-bom: a feed after a byte order mark read; Prowlarr fails the search"),
+    ("headphones", "bom", "after", 429, 200, 3, "EXPLAINED headphones-bom: no back-off after it; Prowlarr's search after it is refused (429)"),
     ("nzbindex", "modes-a", "q-accent", 200, 200, 3, "EXPLAINED nzbindex-combining-term: the term sent with its combining mark; Prowlarr drops it"),
     ("nzbindex", "e401", "keyword", 429, 429, 0, "EXPLAINED nzbindex-401-once: a 401 asked once; Prowlarr asks twice"),
     ("nzbindex", "paging-zero", "limit-zero", 429, 200, 6, "EXPLAINED nzbindex-limit-zero: a limit of 0 asked as none; Prowlarr divides by it and fails the search"),
@@ -76,6 +87,11 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
 /// group, case, attributes, why). The attributes must differ; the rest is compared.
 const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("headphones", "title-astral", "keyword", &["title", "description"], "EXPLAINED headphones-astral-title: an emoji kept; Prowlarr drops it"),
+    ("headphones", "guid-missing", "keyword", &["guid"], "EXPLAINED headphones-stable-guid: the download link as the guid; Prowlarr's is random"),
+    ("headphones", "cat-twice", "keyword", &["category", "order"], "EXPLAINED headphones-generic-reader: a category given twice written once; Prowlarr writes it twice"),
+    ("headphones", "lang-list", "keyword", &["newznab:attr:language", "order"], "EXPLAINED headphones-generic-reader: `English, German` read as two languages; Prowlarr's one"),
+    ("headphones", "other-attrs", "keyword", &["newznab:attr:tvdbid", "newznab:attr:coverurl", "order"], "EXPLAINED headphones-generic-reader: the TVDb id and cover read; Prowlarr's reader ignores them"),
     ("nzbindex", "files-neg", "files-neg", &["newznab:attr:files", "order"], "EXPLAINED nzbindex-negative-files: a count of files below 0 not written; Prowlarr writes -3"),
     ("shazbat", "no-info", "no-info", &["guid", "comments", "order"], "EXPLAINED shazbat-row-links: a torrent without its info link keyed by its file's link, no details; Prowlarr writes the base for both"),
     ("shazbat", "timestamp-text", "timestamp-text", &["pubDate"], "EXPLAINED shazbat-timestamp: a timestamp that is no number is no date (a minute before now); Prowlarr reads 1970"),
@@ -168,10 +184,18 @@ const REORDERED: &[(&str, &str, &str, &str)] = &[
 /// group, case, dredgr's count, why). Prowlarr's items are compared with dredgr's first ones.
 const MORE_ITEMS: &[(&str, &str, &str, usize, &str)] = &[("torrentrss", "dates", "rss", 9, "EXPLAINED torrentrss-dates: dredgr reads a date whose weekday is wrong (`Sun, 10 Nov 2025`), Prowlarr leaves the item out")];
 
+/// As [`MORE_ITEMS`], half B's (ship-b, D-B12).
+const MORE_ITEMS_B: &[(&str, &str, &str, usize, &str)] = &[
+    ("headphones", "cats-standard", "keyword", 2, "EXPLAINED headphones-standard-categories: items in standard categories Prowlarr does not map kept; Prowlarr drops them"),
+    ("headphones", "usenetdate-bad", "keyword", 2, "EXPLAINED headphones-bad-usenetdate: an item whose usenetdate is no date dated by its pubDate; Prowlarr drops it"),
+];
+
 /// Searches where dredgr leaves out some of Prowlarr's items on purpose (ship-b, D-B10):
 /// (tracker, group, case, Prowlarr's items left out by place, why). The others are compared
 /// with dredgr's in order.
 const FEWER_ITEMS: &[(&str, &str, &str, &[usize], &str)] = &[
+    ("headphones", "all-other-type", "keyword", &[0, 1, 2], "EXPLAINED headphones-enclosure-type: items whose enclosure is no nzb's left out; Prowlarr answers them as nzbs"),
+    ("headphones", "enclosure-torrent", "keyword", &[1], "EXPLAINED headphones-enclosure-type: a torrent enclosure left out; Prowlarr answers it as an nzb"),
     ("shazbat", "no-download", "no-download", &[0], "EXPLAINED shazbat-row-links: a torrent without its file's link left out; Prowlarr links it to the site's base"),
     ("shazbat", "tds-four", "tds-four", &[0], "EXPLAINED shazbat-row-links: a row of four cells (no fifth, no links) left out; Prowlarr links it to the site's base, its fourth cell the title"),
 ];
@@ -584,6 +608,7 @@ const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
 /// was given.
 const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("headphones", "add-401", 400, 400, "EXPLAINED headphones-401-once: the add's 401 asked once; Prowlarr asks twice"),
     ("nzbindex", "add-unquoted", 400, 201, "EXPLAINED native-add-empty: the site's only collection has no quoted name, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("shazbat", "login-no-cookie", 400, 201, "EXPLAINED native-add-empty: a login that sets no cookie, the latest releases after it the login page without releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("knaben", "add-dead", 400, 201, "EXPLAINED native-add-empty: the site's only hit has no seeders, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
@@ -777,6 +802,8 @@ async fn conversation<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin>(m
             buf.drain(..end + 4 + length);
             let (method, target) = (first.first().copied().unwrap_or("").to_string(), first.get(1).copied().unwrap_or("").to_string());
             let (status, ct, data, extra) = site.answer(&method, &target, &headers, &body);
+            // ship-b (D-B12): public application keys named as the goldens name them.
+            let target = super::named_app_keys(&target).into_owned();
             site.asked.lock().unwrap().push(Asked { method, uri: target, headers, body, status, answer: String::from_utf8_lossy(&data).into_owned() });
             let extra: String = extra.iter().map(|(k, v)| format!("{k}: {v}\r\n")).collect();
             let mut out = format!("HTTP/1.1 {status} X\r\ncontent-type: {ct}\r\n{extra}content-length: {}\r\n\r\n", data.len()).into_bytes();
@@ -1354,6 +1381,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                         }
                     }
                     let more = MORE_ITEMS.iter().find(|(tr, g, c, ..)| *tr == t.name && *g == table.name && c == case);
+                    let more = more.or_else(|| MORE_ITEMS_B.iter().find(|(tr, g, c, ..)| *tr == t.name && *g == table.name && c == case));
                     if let Some((.., n, why)) = more {
                         if ours.len() != *n || theirs.len() >= *n {
                             diffs.push(format!("{label}: declared ({why}) but prowlarr {} | dredgr {} items", theirs.len(), ours.len()));
@@ -1626,6 +1654,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         }
         let login_path = match t.name {
             // ship-b (D-344): half B's trackers.
+            "headphones" => "-",
             "nzbindex" => "-",
             "shazbat" => "login",
             "torrentscsv" => "-",

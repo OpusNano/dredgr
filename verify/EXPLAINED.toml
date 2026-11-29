@@ -8,6 +8,76 @@
 # else is appended at the end of the file, as before. The two then merge without a conflict.
 
 [[difference]]
+what = "headphones-plus-term: a `+` in a Headphones VIP search's term (`AC+DC`)"
+prowlarr = "sent as the text `%20` (`q=AC%2520DC`), which the site searches for literally (verify/golden/.../native/headphones.json: `modes-a` `q-plus`, `q-special`)"
+dredgr = "sent as a space (`q=AC+DC`), as Prowlarr's code means it"
+reason = "As Generic Newznab's `+` (D-138 (4)): Prowlarr's double encoding makes the search find nothing. D-B12."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `q-plus`, `q-special`); dredgr-native headphones::tests"
+
+[[difference]]
+what = "headphones-401-once: a Headphones VIP search the site answers 401 (credentials it refuses)"
+prowlarr = "asks the same address twice, then fails the search (verify/golden/.../native/headphones.json: `e401`, `e401-xml-error`; the clocked `c-401`)"
+dredgr = "asks once and fails the search, backing off as Prowlarr's"
+reason = "The same request with the same credentials is refused the same way; asking again only spends the user's rate limit, as NZBIndex's (`nzbindex-401-once`). D-B12."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `e401`, `e401-xml-error`, `c-401`)"
+
+[[difference]]
+what = "headphones-astral-title: a Headphones VIP item whose title or description holds a character beyond the BMP (an emoji)"
+prowlarr = "drops the character (`Café 進撃 😀` answered `Café 進撃 `; verify/golden/.../native/headphones.json: `title-astral`)"
+dredgr = "keeps it"
+reason = "Names intact (AGENTS.md): the release is named as the site names it; the apps read UTF-8. D-B12."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `title-astral`)"
+
+[[difference]]
+what = "headphones-standard-categories: a Headphones VIP item in a standard category Prowlarr's three mappings lack (Audio/Video 3020, Movies 2000)"
+prowlarr = "drops the item (verify/golden/.../native/headphones.json: `cats-standard`)"
+dredgr = "keeps it in that category, as Generic Newznab's (ids neither mapped nor standard, or none, still leave it out)"
+reason = "The site's categories are Newznab's standard ids; every release the tracker shows reaches the app (Generic's, D-138 (2)). D-B12."
+compared = "xtask compare_native::replay (MORE_ITEMS: `cats-standard`)"
+
+[[difference]]
+what = "headphones-stable-guid: a Headphones VIP item without a `guid`"
+prowlarr = "a random guid, new on every fetch (verify/golden/.../native/headphones.json: `guid-missing`)"
+dredgr = "the download link as the guid, as Generic Newznab's"
+reason = "The apps tell new releases from seen ones by the guid; a random one makes every RSS fetch look new (Generic's, D-138). D-B12."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `guid-missing`)"
+
+[[difference]]
+what = "headphones-enclosure-type: a Headphones VIP item whose enclosure's type is not an nzb's (`application/x-bittorrent`, `application/octet-stream`)"
+prowlarr = "answers its link as an nzb when the feed holds an nzb too, or when no enclosure of the feed is a torrent (verify/golden/.../native/headphones.json: `enclosure-torrent`, `all-other-type`; a feed of torrents only answered empty)"
+dredgr = "leaves it out, as Generic Newznab's (an untyped enclosure is still the nzb)"
+reason = "Prowlarr's own Generic Newznab reader leaves such items out; a download client given a torrent or another file as an nzb fails the grab. The site was not visited: its feed is assumed to type its nzbs as Newznab servers do. D-B12."
+compared = "xtask compare_native::replay (FEWER_ITEMS: `enclosure-torrent`, `all-other-type`)"
+
+[[difference]]
+what = "headphones-generic-reader: a Headphones VIP item with a category given twice, a `language` attribute listing several (`English, German`), or Newznab attributes Prowlarr's Headphones reader skips (`tvdbid`, `coverurl`)"
+prowlarr = "writes the category twice; keeps the list as one language; writes neither attribute (verify/golden/.../native/headphones.json: `cat-twice`, `lang-list`, `other-attrs`)"
+dredgr = "reads them as Generic Newznab's: the category once, each language, the ids and cover written back"
+reason = "One reader for every Newznab feed: a category once is what it means, the list is the site's languages, and the ids and cover are the site's own facts for the apps (Prowlarr's own Generic Newznab reads them too). D-B12."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `cat-twice`, `lang-list`, `other-attrs`)"
+
+[[difference]]
+what = "headphones-not-rss: a Headphones VIP answer that is well-formed but not RSS (a login page in XHTML, an Atom feed)"
+prowlarr = "no results, so the indexer looks healthy (verify/golden/.../native/headphones.json: `html-page`, `atom`)"
+dredgr = "a failure (`the answer is not a Torznab document`), answered with Prowlarr's back-off answer (429), and the next search from back-off"
+reason = "Failures are reported honestly so the apps back off and the user sees the indexer is broken (Generic's, D-138). D-B12."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `html-page`, `atom`)"
+
+[[difference]]
+what = "headphones-bom: a Headphones VIP feed that starts with a byte order mark"
+prowlarr = "fails the search and backs off (verify/golden/.../native/headphones.json: `bom`)"
+dredgr = "reads it; so the next search is asked too"
+reason = "Well-formed XML (Generic's, D-120, D-138). D-B12."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `bom`)"
+
+[[difference]]
+what = "headphones-bad-usenetdate: a Headphones VIP item whose `usenetdate` attribute is not a date (`yesterday`) but whose `pubDate` is"
+prowlarr = "leaves the item out (verify/golden/.../native/headphones.json: `usenetdate-bad`)"
+dredgr = "keeps it, dated by its `pubDate`, as Generic Newznab's"
+reason = "The release is real and dated; every release the tracker shows reaches the app (AGENTS.md). D-B12."
+compared = "xtask compare_native::replay (MORE_ITEMS: `usenetdate-bad`)"
+
+[[difference]]
 what = "nzbindex-limit-zero: an NZBIndex search whose limit is 0 (`limit=0`)"
 prowlarr = "asks nothing and fails the search (the page is the offset divided by the limit: a division by zero), backing the indexer off: the search and the next one answered 429 (verify/golden/.../native/nzbindex.json: `paging-zero`)"
 dredgr = "takes a limit of 0 as none: asks the site for its 100 (`max=100`), answers what it finds, no back-off"
