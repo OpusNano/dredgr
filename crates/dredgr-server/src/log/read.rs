@@ -303,7 +303,7 @@ mod tests {
         // Stray lines first (no entry before them), the last line without its line end.
         let mut t = String::from("stray\n  stray too\n");
         t += &text(&[(AT, Level::Info, &long), (AT + 1, Level::Info, "after")]);
-        t += &text(&[(AT + 2, Level::Info, "cut")]).trim_end().to_string();
+        t += text(&[(AT + 2, Level::Info, "cut")]).trim_end();
         std::fs::write(d.join(FILE_NAME), t).unwrap();
         let p = read(&d, None, Level::Debug, 10).unwrap();
         assert_eq!(messages(&p), ["cut", "after", long.as_str()]);
