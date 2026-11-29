@@ -218,6 +218,21 @@
               "null"
             ]
           },
+          "lastCheck": {
+            "description": "When a sync or test of the app last came to an outcome (the test of a save that tested it too), passing or failing; null when none has since dredgr started or the app was last changed.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastCheckOk": {
+            "description": "Whether that sync or test worked; null with `lastCheck`.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
           "lastFailure": {
             "description": "When a sync or test of the app last failed, kept after it works again; null when none has failed since dredgr started.",
             "format": "date-time",
@@ -256,7 +271,9 @@
           "lastFailure",
           "lastFailureReason",
           "lastSync",
-          "nextSync"
+          "nextSync",
+          "lastCheck",
+          "lastCheckOk"
         ],
         "type": "object"
       },
@@ -838,6 +855,10 @@
             "minimum": 0,
             "type": "integer"
           },
+          "status": {
+            "$ref": "#/components/schemas/ReachStatus",
+            "description": "What dredgr's connections through it have found, as a proxy's (`/proxies`)."
+          },
           "username": {
             "description": "The user name sent to the proxy; empty: none.",
             "type": "string"
@@ -850,7 +871,8 @@
           "username",
           "passwordSet",
           "bypass",
-          "bypassLocal"
+          "bypassLocal",
+          "status"
         ],
         "type": "object"
       },
@@ -2432,6 +2454,9 @@
           "source": {
             "$ref": "#/components/schemas/ProxySource"
           },
+          "status": {
+            "$ref": "#/components/schemas/ReachStatus"
+          },
           "tags": {
             "description": "The tags it holds, by id (`/tags`): it carries the indexers sharing one of them.",
             "items": {
@@ -2475,7 +2500,8 @@
           "tags",
           "namedIndexerIds",
           "indexerIds",
-          "source"
+          "source",
+          "status"
         ],
         "type": "object"
       },
@@ -2641,6 +2667,57 @@
           "ok",
           "reason",
           "sites"
+        ],
+        "type": "object"
+      },
+      "ReachStatus": {
+        "description": "What dredgr has seen of a proxy, FlareSolverr or webhook since it started (or since it was changed: a changed one starts unseen): from every connection through a proxy, every call to a FlareSolverr, every sending to a webhook, and their tests. A proxy fails when dredgr cannot get its way to the site through it (no connection, no answer in time, its credentials refused, an answer that is not its protocol); a site it refuses is the site's failure. Kept in memory only.",
+        "properties": {
+          "failingSince": {
+            "description": "The first failure since it last worked; null while it works (or nothing was seen).",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastCheck": {
+            "description": "When it was last seen working or failing; null when it has not been used or tested.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastCheckOk": {
+            "description": "Whether it worked then; null with `lastCheck`.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "lastFailure": {
+            "description": "When it last failed, kept after it works again; null when it has not failed.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastFailureReason": {
+            "description": "Why it last failed; null with `lastFailure`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "failingSince",
+          "lastFailure",
+          "lastFailureReason",
+          "lastCheck",
+          "lastCheckOk"
         ],
         "type": "object"
       },
@@ -3727,6 +3804,29 @@
         ],
         "type": "string"
       },
+      "SyncNote": {
+        "description": "A warning or problem of a sync.",
+        "properties": {
+          "indexerId": {
+            "description": "The indexer it concerns, by id; null when it concerns the app or the sync as a whole.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "text": {
+            "description": "What happened, as a sentence that does not name the indexer.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "indexerId",
+          "text"
+        ],
+        "type": "object"
+      },
       "SyncProfile": {
         "description": "A sync profile: which of the apps' searches the indexers holding it serve, written into their entries in the apps (Prowlarr's app profile).",
         "properties": {
@@ -3846,7 +3946,7 @@
           "problems": {
             "description": "Writes that failed; the next sync tries them again.",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/SyncNote"
             },
             "type": "array"
           },
@@ -3866,7 +3966,7 @@
           "warnings": {
             "description": "What did not stop the sync but should be known: indexers left out because their categories cannot be known now (their entries stay as they are), entries the app saved though its own test of them failed.",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/SyncNote"
             },
             "type": "array"
           }
@@ -4220,6 +4320,10 @@
             "description": "Whether a password is set (it is never shown).",
             "type": "boolean"
           },
+          "status": {
+            "$ref": "#/components/schemas/ReachStatus",
+            "description": "What dredgr's sendings to it and its tests found since dredgr started (or since it was sent elsewhere untested); its passing test when it was saved counts."
+          },
           "tags": {
             "description": "Its tags, by id (`/tags`): with any, only the grabs of indexers sharing one of them are sent; health events always are.",
             "items": {
@@ -4249,7 +4353,8 @@
           "onHealthRestored",
           "includeHealthWarnings",
           "onGrab",
-          "tags"
+          "tags",
+          "status"
         ],
         "type": "object"
       },
@@ -7708,7 +7813,7 @@
     },
     "/proxies/{id}/test": {
       "post": {
-        "description": "Reaches, through the proxy, the site of each enabled indexer it carries, all at once, each within the connect limit (10 s): a tunnel to the site opened (TLS spoken with the site through it for HTTPS), without a request; a plain site through an HTTP proxy, which has no tunnel, is asked `HEAD` of the indexer's address through it. A proxy that carries no enabled indexer is tried alone: a connection to it (and SOCKS5's greeting with the credentials). A FlareSolverr is asked `sessions.list` through its API, within 10 s (or its timeout, if shorter), the way its calls go: no page is opened, so no site is asked. The answer says whether it works, also when it does not (`ok` false, the reason, the outcome per site). Unlike Prowlarr's test, no third party is asked (Prowlarr asks Servarr's ping through the proxy, and has a FlareSolverr open it). Nothing is recorded for the indexers; what it found of the proxy itself is what the health check `proxiesFailing` shows.",
+        "description": "Reaches, through the proxy, the site of each enabled indexer it carries, all at once, each within the connect limit (10 s): a tunnel to the site opened (TLS spoken with the site through it for HTTPS), without a request; a plain site through an HTTP proxy, which has no tunnel, is asked `HEAD` of the indexer's address through it. A proxy that carries no enabled indexer is tried alone: a connection to it (and SOCKS5's greeting with the credentials). A FlareSolverr is asked `sessions.list` through its API, within 10 s (or its timeout, if shorter), the way its calls go: no page is opened, so no site is asked. The answer says whether it works, also when it does not (`ok` false, the reason, the outcome per site). Unlike Prowlarr's test, no third party is asked (Prowlarr asks Servarr's ping through the proxy, and has a FlareSolverr open it). Nothing is recorded for the indexers; what it found of the proxy itself is in its `status` and the health check `proxiesFailing`.",
         "operationId": "testProxy",
         "parameters": [
           {

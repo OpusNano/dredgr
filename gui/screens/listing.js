@@ -54,18 +54,5 @@ export function ask(id, title, what, yes = "Delete") {
   }));
 }
 
-/**
- * A health check's sentence names every failing proxy or webhook, "Proxies failing: a (why), b (why).":
- * `name`'s why, capitalised (the whole sentence when it is not found). Until the API asks (U-38, U-39).
- */
-export function why(msg, name) {
-  for (const pre of name ? [": ", ", "] : []) {
-    const i = msg.indexOf(`${pre}${name} (`);
-    const from = i + pre.length + name.length + 2;
-    for (let j = from, d = 1; i >= 0 && j < msg.length; j++) {
-      if (msg[j] === "(") d++;
-      else if (msg[j] === ")" && !--d) return msg[from].toUpperCase() + msg.slice(from + 1, j) + ".";
-    }
-  }
-  return msg;
-}
+/** A status's reason as a sentence: capitalised, a full stop at the end ("No reason given." for none). */
+export const sentence = t => t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "No reason given.";

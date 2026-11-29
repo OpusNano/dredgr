@@ -27,7 +27,7 @@ function appStatus(a, now) {
   const st = a.status;
   if (st.failingSince || backoff(st, now)) return "failing";
   if (a.syncLevel === "disabled") return "off";
-  return st.lastSync || st.lastFailure ? "ok" : "unchecked";
+  return st.lastCheck || st.lastSync ? "ok" : "unchecked";
 }
 
 function load(signal) {

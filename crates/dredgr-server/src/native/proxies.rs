@@ -18,7 +18,7 @@ use hyper::StatusCode;
 
 use super::{Call, NoContent, Problem, ProblemType};
 use crate::config::Source;
-use crate::openapi::{api_enum, api_input, api_object};
+use crate::openapi::{DateTime, api_enum, api_input, api_object};
 use crate::proxy::{Configured, Kind, Proxies, Via};
 use crate::store::proxies::Error;
 
@@ -133,7 +133,36 @@ api_object! {
         /// or FlareSolverr) of lower id binds. An indexer can have one of each.
         pub indexer_ids: Vec<u32>,
         pub source: ProxySource,
+        pub status: ReachStatus,
     }
+}
+
+api_object! {
+    /// What dredgr has seen of a proxy, FlareSolverr or webhook since it started (or since it
+    /// was changed: a changed one starts unseen): from every connection through a proxy, every
+    /// call to a FlareSolverr, every sending to a webhook, and their tests. A proxy fails when
+    /// dredgr cannot get its way to the site through it (no connection, no answer in time, its
+    /// credentials refused, an answer that is not its protocol); a site it refuses is the site's
+    /// failure. Kept in memory only.
+    pub struct ReachStatus {
+        /// The first failure since it last worked; null while it works (or nothing was seen).
+        pub failing_since: Option<DateTime>,
+        /// When it last failed, kept after it works again; null when it has not failed.
+        pub last_failure: Option<DateTime>,
+        /// Why it last failed; null with `lastFailure`.
+        pub last_failure_reason: Option<String>,
+        /// When it was last seen working or failing; null when it has not been used or tested.
+        pub last_check: Option<DateTime>,
+        /// Whether it worked then; null with `lastCheck`.
+        pub last_check_ok: Option<bool>,
+    }
+}
+
+/// The API's [`ReachStatus`] of what was seen.
+pub(super) fn reach_of(seen: crate::proxy::Seen) -> ReachStatus {
+    use super::indexers::at;
+    let (last_failure, last_failure_reason) = seen.last_failure.map_or((None, None), |(t, why)| (Some(at(t)), Some(why)));
+    ReachStatus { failing_since: seen.failing_since.map(at), last_failure, last_failure_reason, last_check: seen.last_check.map(|c| at(c.0)), last_check_ok: seen.last_check.map(|c| c.1) }
 }
 
 api_input! {
@@ -219,6 +248,10 @@ fn proxy_of(p: &Configured, all: &Proxies, call: &Call) -> Proxy {
         named_indexer_ids: p.indexers.clone(),
         indexer_ids: carried,
         source: if p.source == Source::File { ProxySource::File } else { ProxySource::Api },
+        status: reach_of(match &p.via {
+            Via::Proxy(x) => call.state.system.global_proxy.seen(x),
+            Via::Solver(s) => call.state.system.global_proxy.solver_seen(s),
+        }),
     }
 }
 
@@ -490,7 +523,7 @@ pub(super) async fn test(call: &Call, p: &Configured, all: &Proxies) -> ProxyTes
         // What the transport notes of a connection through a proxy, noted here (D-219).
         let seen = &call.state.system.global_proxy;
         match &reached {
-            Ok(()) => seen.worked(proxy),
+            Ok(()) => seen.worked(proxy, crate::indexer::unix_now()),
             Err(e) => seen.failed(proxy, crate::indexer::unix_now(), e.to_string()),
         }
         return ProxyTest {
@@ -543,7 +576,7 @@ async fn test_solver(call: &Call, solver: &crate::solver::Solver) -> ProxyTest {
     let tested = sys.apps.ask_solver(solver, crate::solver::TEST_COMMAND, limit).await.and_then(|a| crate::solver::tested(&a));
     let reason = tested.err().map(|why| format!("the FlareSolverr at {} {why}", crate::transport::without_query(&solver.url)));
     match &reason {
-        None => sys.global_proxy.solver_worked(solver),
+        None => sys.global_proxy.solver_worked(solver, crate::indexer::unix_now()),
         Some(why) => sys.global_proxy.solver_failed(solver, crate::indexer::unix_now(), why.clone()),
     }
     ProxyTest { ok: reason.is_none(), reason, sites: Vec::new() }

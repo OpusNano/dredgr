@@ -32,13 +32,13 @@ pub const SEND_LIMIT: Duration = Duration::from_secs(30);
 
 /// The issue each check last found, once the watch has begun (after the grace); the webhooks
 /// wanting health events as last read, used while the store cannot be read (its stop is an issue
-/// too); the webhooks failing, each with why; and every webhook as read at a count of
+/// too); what was seen of each webhook sent to or tested since the start; and every webhook as read at a count of
 /// [`crate::store::webhooks::changes`] ([`all`]).
 #[derive(Default)]
 pub struct Seen {
     issues: Option<Vec<(HealthCheck, HealthLevel, String)>>,
     hooks: Vec<Webhook>,
-    failing: Vec<(u32, String)>,
+    seen: Vec<(u32, crate::proxy::Seen)>,
     read: Option<(u64, std::sync::Arc<[Webhook]>)>,
     /// A digest of the issues last announced to the event streams (`GET /events`, D-373).
     announced: Option<u64>,
@@ -70,22 +70,58 @@ fn known_at(state: &State, at: u64) -> Option<std::sync::Arc<[Webhook]>> {
 
 /// Note what a sending or test to webhook `id` came to: it is failing, with why, from a failure
 /// until one works (D-294; Prowlarr's `NotificationStatusCheck` names a webhook only while its
-/// back-off lasts, 1 minute after a first failure). Kept in memory: after a start nothing is
-/// known of a webhook until dredgr sends to it.
+/// back-off lasts, 1 minute after a first failure), and when it was last seen working or
+/// failing. Kept in memory: after a start nothing is known of a webhook until dredgr sends to
+/// it. The event streams hear of it when it starts or stops failing, or fails for another reason.
 pub fn record(state: &State, id: u32, outcome: &Result<(), String>) {
+    let now = crate::indexer::unix_now();
     let mut seen = state.system.health_seen.lock().expect("health seen lock");
-    let before = seen.failing.iter().position(|f| f.0 == id).map(|i| seen.failing.remove(i));
-    if let Err(why) = outcome {
-        seen.failing.push((id, why.clone()));
+    let at = match seen.seen.iter().position(|f| f.0 == id) {
+        Some(i) => i,
+        None => {
+            seen.seen.push((id, crate::proxy::Seen::default()));
+            seen.seen.len() - 1
+        }
+    };
+    let s = &mut seen.seen[at].1;
+    let before = failing_why(s).map(str::to_owned);
+    match outcome {
+        Ok(()) => s.failing_since = None,
+        Err(why) => {
+            s.failing_since.get_or_insert(now);
+            s.last_failure = Some((now, why.clone()));
+        }
     }
-    if before.as_ref().map(|f| &f.1) != outcome.as_ref().err() {
+    s.last_check = Some((now, outcome.is_ok()));
+    if before.as_ref() != outcome.as_ref().err() {
         state.system.events().changed(&[crate::events::List::Webhooks, crate::events::List::Health]);
     }
 }
 
+/// Forget what was seen of webhook `id` (deleted, or sent elsewhere untested).
+pub fn forget(state: &State, id: u32) {
+    let mut seen = state.system.health_seen.lock().expect("health seen lock");
+    let Some(i) = seen.seen.iter().position(|f| f.0 == id) else { return };
+    let gone = seen.seen.remove(i);
+    if gone.1.failing_since.is_some() {
+        state.system.events().changed(&[crate::events::List::Webhooks, crate::events::List::Health]);
+    }
+}
+
+/// Why the webhook is failing, if it is.
+fn failing_why(s: &crate::proxy::Seen) -> Option<&str> {
+    s.failing_since.and(s.last_failure.as_ref()).map(|f| f.1.as_str())
+}
+
 /// The webhooks failing, by id, each with why its last sending failed.
 pub fn failing(state: &State) -> Vec<(u32, String)> {
-    state.system.health_seen.lock().expect("health seen lock").failing.clone()
+    let seen = state.system.health_seen.lock().expect("health seen lock");
+    seen.seen.iter().filter_map(|(id, s)| Some((*id, failing_why(s)?.to_owned()))).collect()
+}
+
+/// What was seen of every webhook sent to or tested since the start, by id.
+pub fn seen(state: &State) -> Vec<(u32, crate::proxy::Seen)> {
+    state.system.health_seen.lock().expect("health seen lock").seen.clone()
 }
 
 /// One event to send.

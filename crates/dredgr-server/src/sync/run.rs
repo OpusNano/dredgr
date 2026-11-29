@@ -94,9 +94,35 @@ pub struct Report {
     pub deleted: Vec<u32>,
     /// What did not stop the sync but should be known: indexers left out, entries saved though
     /// the app's own test of them failed.
-    pub warnings: Vec<String>,
+    pub warnings: Vec<Note>,
     /// Writes that failed; the next sync tries them again.
-    pub problems: Vec<String>,
+    pub problems: Vec<Note>,
+}
+
+/// A warning or problem of a sync: the indexer it concerns, if one, and what happened (a
+/// sentence that does not name the indexer: [`Note::line`] does).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Note {
+    pub indexer: Option<u32>,
+    pub text: String,
+}
+
+impl Note {
+    fn of(indexer: u64, text: String) -> Note {
+        Note { indexer: Some(indexer_id(indexer)), text }
+    }
+
+    fn app(text: impl Into<String>) -> Note {
+        Note { indexer: None, text: text.into() }
+    }
+
+    /// The note as one line of the log.
+    pub fn line(&self) -> String {
+        match self.indexer {
+            Some(ix) => format!("indexer {ix}: {}", self.text),
+            None => self.text.clone(),
+        }
+    }
 }
 
 /// Why a sync or a test could not run.
@@ -292,7 +318,7 @@ fn tested(state: &Arc<State>, id: u32, outcome: &Result<String, String>) {
     let now = unix_now();
     match outcome {
         Ok(_) => {
-            let owed = health(state).worked(id, false);
+            let owed = health(state).worked(id, now, false);
             if owed {
                 soon(state, Which::App(id));
             }
@@ -378,7 +404,7 @@ async fn sync_now(state: &State, id: u32) -> Result<Report, Failed> {
     let app = app.ok_or(Failed::NoApp)?;
     let mut report = Report::default();
     if app.level == super::Level::Disabled {
-        report.warnings.push("The app's sync level is disabled: nothing was asked of it or written.".into());
+        report.warnings.push(Note::app("The app's sync level is disabled: nothing was asked of it or written."));
         return Ok(report);
     }
     let now = unix_now();
@@ -386,7 +412,7 @@ async fn sync_now(state: &State, id: u32) -> Result<Report, Failed> {
     let outcome = exchange(state, &app, &profiles, known, report).await;
     match &outcome {
         Ok(_) => {
-            health(state).worked(id, true);
+            health(state).worked(id, unix_now(), true);
         }
         Err(Failed::App(why)) => {
             let now = unix_now();
@@ -420,7 +446,7 @@ async fn exchange(state: &State, app: &stored::App, profiles: &[stored::SyncProf
     let stale: Vec<u64> = ids.iter().copied().filter(|id| !known.iter().any(|k| k.entry == *id && k.key == digest)).collect();
     let mut plan = plan_keyed(&planned(state, app), &indexers, actual, &schema, &pairs, &stale);
     for (ix, why) in &left_out {
-        report.warnings.push(format!("Indexer {ix} was left out (its entries in the app stay as they are): its categories cannot be known now: {why}"));
+        report.warnings.push(Note::of(u64::from(*ix), format!("Left out (its entries in the app stay as they are): its categories cannot be known now: {why}")));
     }
     plan.ops.retain(|op| {
         let ix = match op {
@@ -428,7 +454,7 @@ async fn exchange(state: &State, app: &stored::App, profiles: &[stored::SyncProf
         };
         !left_out.iter().any(|(l, _)| *l == ix)
     });
-    report.problems.extend(plan.problems);
+    report.problems.extend(plan.problems.into_iter().map(|(ix, text)| Note::of(ix, text)));
     // What dredgr knows afterwards: the entries still in the app, and what this sync wrote.
     let mut after: Vec<Entry> = known.into_iter().filter(|k| ids.contains(&k.entry)).collect();
     for op in plan.ops {
@@ -440,12 +466,12 @@ async fn exchange(state: &State, app: &stored::App, profiles: &[stored::SyncProf
                         after.push(Entry { entry: made, indexer: indexer_id(indexer), key: digest });
                         report.added.push(indexer_id(indexer));
                         if let Some(why) = forced {
-                            report.warnings.push(format!("Indexer {indexer} added though the app's own test of it failed ({why})."));
+                            report.warnings.push(Note::of(indexer, format!("Added though the app's own test of it failed ({why}).")));
                         }
                     }
-                    None => report.problems.push(format!("Indexer {indexer}: the app answered the add without the entry's id.")),
+                    None => report.problems.push(Note::of(indexer, "The app answered the add without the entry's id.".into())),
                 },
-                Err(e) => report.problems.push(format!("Indexer {indexer} not added: {e}")),
+                Err(e) => report.problems.push(Note::of(indexer, format!("Not added: {e}"))),
             },
             Op::Update { indexer, id, entry } => match c.save("PUT", &format!("/indexer/{id}"), &entry).await {
                 Ok((_, forced)) => {
@@ -453,10 +479,10 @@ async fn exchange(state: &State, app: &stored::App, profiles: &[stored::SyncProf
                     after.push(Entry { entry: id, indexer: indexer_id(indexer), key: digest });
                     report.updated.push(indexer_id(indexer));
                     if let Some(why) = forced {
-                        report.warnings.push(format!("Indexer {indexer} updated though the app's own test of it failed ({why})."));
+                        report.warnings.push(Note::of(indexer, format!("Updated though the app's own test of it failed ({why}).")));
                     }
                 }
-                Err(e) => report.problems.push(format!("Indexer {indexer} not updated: {e}")),
+                Err(e) => report.problems.push(Note::of(indexer, format!("Not updated: {e}"))),
             },
             Op::Delete { indexer, id } => match c.ask("DELETE", &format!("/indexer/{id}"), None).await {
                 // Gone already: what was asked.
@@ -464,14 +490,14 @@ async fn exchange(state: &State, app: &stored::App, profiles: &[stored::SyncProf
                     after.retain(|e| e.entry != id);
                     report.deleted.push(indexer_id(indexer));
                 }
-                Ok(a) => report.problems.push(a.refusal(&format!("Indexer {indexer} not deleted"))),
-                Err(e) => report.problems.push(format!("Indexer {indexer} not deleted: {e}")),
+                Ok(a) => report.problems.push(Note::of(indexer, a.refusal("Not deleted"))),
+                Err(e) => report.problems.push(Note::of(indexer, format!("Not deleted: {e}"))),
             },
         }
     }
     match read(state, move |c| stored::set_entries(c, id, &after)).await {
         Ok(_) => {}
-        Err(e) => report.problems.push(format!("What was written could not be recorded ({e}): the next sync writes those entries again.")),
+        Err(e) => report.problems.push(Note::app(format!("What was written could not be recorded ({e}): the next sync writes those entries again."))),
     }
     Ok(report)
 }
@@ -479,8 +505,8 @@ async fn exchange(state: &State, app: &stored::App, profiles: &[stored::SyncProf
 /// Log what a sync of app `id` did (`how`: what started it).
 pub fn log(id: u32, how: &str, r: &Report) {
     crate::log!(Info, "app {id} synced {how}: {} added, {} updated, {} deleted, {} warning(s), {} problem(s)", r.added.len(), r.updated.len(), r.deleted.len(), r.warnings.len(), r.problems.len());
-    for line in r.warnings.iter().chain(&r.problems) {
-        crate::log!(Warn, "app {id}: {line}");
+    for note in r.warnings.iter().chain(&r.problems) {
+        crate::log!(Warn, "app {id}: {}", note.line());
     }
 }
 

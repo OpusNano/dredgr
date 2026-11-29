@@ -39,6 +39,9 @@ pub struct AppStatus {
     /// Unix seconds of the app's last sync (of any kind, failed ones too) or of the schedule
     /// finding it in back-off; none since dredgr started.
     pub last_sync: Option<i64>,
+    /// The last sync or test that reached an outcome: unix seconds, and whether it worked;
+    /// none since dredgr started.
+    pub last_check: Option<(i64, bool)>,
 }
 
 impl AppStatus {
@@ -99,16 +102,19 @@ impl Apps {
         let s = self.entry(id);
         s.failing_since.get_or_insert(now);
         s.last_failure = Some((now, why));
+        s.last_check = Some((now, false));
         if !grace {
             s.level = (s.level + 1).min(LADDER.len() - 1);
             s.until = Some(now + LADDER[s.level] as i64);
         }
     }
 
-    /// A sync (`synced`) or test of the app worked: the back-off ends and the ladder steps
-    /// down. Whether a sync it missed in back-off is owed now (never after a sync: it was whole).
-    pub fn worked(&mut self, id: u32, synced: bool) -> bool {
-        let Some(s) = self.apps.get_mut(&id) else { return false };
+    /// A sync (`synced`) or test of the app worked at `now`: the back-off ends and the ladder
+    /// steps down. Whether a sync it missed in back-off is owed now (never after a sync: it was
+    /// whole).
+    pub fn worked(&mut self, id: u32, now: i64, synced: bool) -> bool {
+        let s = self.entry(id);
+        s.last_check = Some((now, true));
         s.level = s.level.saturating_sub(1);
         s.until = None;
         s.failing_since = None;

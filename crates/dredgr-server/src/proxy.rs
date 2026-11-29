@@ -346,13 +346,16 @@ pub fn local(host: &str) -> bool {
 }
 
 /// What dredgr has seen of a proxy since it started (PX-a3b, D-219): from the connections made
-/// through it (searches, logins, grabs, caps, tests). Times are unix seconds.
+/// through it (searches, logins, grabs, caps, tests). Times are unix seconds. A FlareSolverr's
+/// and a webhook's (`crate::webhook::record`) are kept the same way.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Seen {
     /// The first failure since the proxy last worked; none while it works (or nothing was seen).
     pub failing_since: Option<i64>,
     /// The last failure and why (kept after the proxy works again).
     pub last_failure: Option<(i64, String)>,
+    /// The last outcome seen: when, and whether the proxy worked.
+    pub last_check: Option<(i64, bool)>,
 }
 
 /// What [`Seen`] is kept for: a proxy, by how it is spoken to; a FlareSolverr, by its URL and
@@ -409,9 +412,9 @@ impl Shared {
         self.note(|w| matches!(w, Watched::Proxy(p) if p == proxy), || Watched::Proxy(proxy.clone()), now, why);
     }
 
-    /// `proxy` worked: it is failing no more. Nothing is kept for a proxy never seen failing.
-    pub fn worked(&self, proxy: &Proxy) {
-        self.clear(|w| matches!(w, Watched::Proxy(p) if p == proxy));
+    /// `proxy` worked at `now`: it is failing no more.
+    pub fn worked(&self, proxy: &Proxy, now: i64) {
+        self.clear(|w| matches!(w, Watched::Proxy(p) if p == proxy), || Watched::Proxy(proxy.clone()), now);
     }
 
     /// What has been seen of the FlareSolverr `solver` (PX-b3, D-224; nothing: the default).
@@ -426,8 +429,8 @@ impl Shared {
     }
 
     /// The FlareSolverr `solver` answered as FlareSolverr does: it is failing no more.
-    pub fn solver_worked(&self, solver: &crate::solver::Solver) {
-        self.clear(|w| matches!(w, Watched::Solver(s) if s == solver));
+    pub fn solver_worked(&self, solver: &crate::solver::Solver, now: i64) {
+        self.clear(|w| matches!(w, Watched::Solver(s) if s == solver), || Watched::Solver(solver.clone()), now);
     }
 
     fn seen_of(&self, is: impl Fn(&Watched) -> bool) -> Seen {
@@ -435,6 +438,22 @@ impl Shared {
     }
 
     fn note(&self, is: impl Fn(&Watched) -> bool, new: impl FnOnce() -> Watched, now: i64, why: String) {
+        self.with(is, new, |s| {
+            s.failing_since.get_or_insert(now);
+            s.last_failure = Some((now, why));
+            s.last_check = Some((now, false));
+        });
+    }
+
+    fn clear(&self, is: impl Fn(&Watched) -> bool, new: impl FnOnce() -> Watched, now: i64) {
+        self.with(is, new, |s| {
+            s.failing_since = None;
+            s.last_check = Some((now, true));
+        });
+    }
+
+    /// Change what was seen of the proxy or FlareSolverr `is` finds (`new` when none yet).
+    fn with(&self, is: impl Fn(&Watched) -> bool, new: impl FnOnce() -> Watched, change: impl FnOnce(&mut Seen)) {
         let mut seen = self.0.seen.lock().expect("seen lock");
         let at = match seen.iter().position(|(w, _)| is(w)) {
             Some(i) => i,
@@ -443,15 +462,7 @@ impl Shared {
                 seen.len() - 1
             }
         };
-        let s = &mut seen[at].1;
-        s.failing_since.get_or_insert(now);
-        s.last_failure = Some((now, why));
-    }
-
-    fn clear(&self, is: impl Fn(&Watched) -> bool) {
-        if let Some((_, s)) = self.0.seen.lock().expect("seen lock").iter_mut().find(|(w, _)| is(w)) {
-            s.failing_since = None;
-        }
+        change(&mut seen[at].1);
     }
 
     /// The agent a solver last solved `host`'s challenge with (as URLs give it: a port, brackets).

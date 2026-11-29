@@ -1127,7 +1127,7 @@ Answers:
 
 **Test a proxy now.**
 
-Reaches, through the proxy, the site of each enabled indexer it carries, all at once, each within the connect limit (10 s): a tunnel to the site opened (TLS spoken with the site through it for HTTPS), without a request; a plain site through an HTTP proxy, which has no tunnel, is asked `HEAD` of the indexer's address through it. A proxy that carries no enabled indexer is tried alone: a connection to it (and SOCKS5's greeting with the credentials). A FlareSolverr is asked `sessions.list` through its API, within 10 s (or its timeout, if shorter), the way its calls go: no page is opened, so no site is asked. The answer says whether it works, also when it does not (`ok` false, the reason, the outcome per site). Unlike Prowlarr's test, no third party is asked (Prowlarr asks Servarr's ping through the proxy, and has a FlareSolverr open it). Nothing is recorded for the indexers; what it found of the proxy itself is what the health check `proxiesFailing` shows.
+Reaches, through the proxy, the site of each enabled indexer it carries, all at once, each within the connect limit (10 s): a tunnel to the site opened (TLS spoken with the site through it for HTTPS), without a request; a plain site through an HTTP proxy, which has no tunnel, is asked `HEAD` of the indexer's address through it. A proxy that carries no enabled indexer is tried alone: a connection to it (and SOCKS5's greeting with the credentials). A FlareSolverr is asked `sessions.list` through its API, within 10 s (or its timeout, if shorter), the way its calls go: no page is opened, so no site is asked. The answer says whether it works, also when it does not (`ok` false, the reason, the outcome per site). Unlike Prowlarr's test, no third party is asked (Prowlarr asks Servarr's ping through the proxy, and has a FlareSolverr open it). Nothing is recorded for the indexers; what it found of the proxy itself is in its `status` and the health check `proxiesFailing`.
 
 Parameters:
 
@@ -1376,6 +1376,8 @@ How the app is doing since dredgr started: its back-off, its last failure and it
 
 - `disabledUntil` (string (date-time) or null, always present): Until when the automatic syncs (after changes, and the schedule) leave the app alone; the syncs they skip are made up for when it ends, or at once when a test of the app passes. A sync or test asked through the API is always sent. Null when the app is not in back-off.
 - `failingSince` (string (date-time) or null, always present): The first failure since the app last worked: when it started failing; null while it works.
+- `lastCheck` (string (date-time) or null, always present): When a sync or test of the app last came to an outcome (the test of a save that tested it too), passing or failing; null when none has since dredgr started or the app was last changed.
+- `lastCheckOk` (boolean or null, always present): Whether that sync or test worked; null with `lastCheck`.
 - `lastFailure` (string (date-time) or null, always present): When a sync or test of the app last failed, kept after it works again; null when none has failed since dredgr started.
 - `lastFailureReason` (string or null, always present): Why it last failed; null with `lastFailure`.
 - `lastSync` (string (date-time) or null, always present): When dredgr last synced the app (or tried to); null when it has not since it started.
@@ -1543,6 +1545,7 @@ The global proxy: it carries the requests (searches, logins, grabs, caps) of eve
 - `kind` ([ProxyKind](#proxykind), always present)
 - `passwordSet` (boolean, always present): Whether a password is set (it is never shown).
 - `port` (integer, always present)
+- `status` ([ReachStatus](#reachstatus), always present): What dredgr's connections through it have found, as a proxy's (`/proxies`).
 - `username` (string, always present): The user name sent to the proxy; empty: none.
 
 ### GlobalProxyInput
@@ -1968,6 +1971,7 @@ A proxy that carries indexers' requests to their sites (searches, logins, grabs,
 - `passwordSet` (boolean, always present): Whether a password is set (it is never shown).
 - `port` (integer or null, always present): A proxy's port; null for a FlareSolverr.
 - `source` ([ProxySource](#proxysource), always present)
+- `status` ([ReachStatus](#reachstatus), always present)
 - `tags` (array of integer, always present): The tags it holds, by id (`/tags`): it carries the indexers sharing one of them.
 - `timeoutSeconds` (integer or null, always present): How long a FlareSolverr may take to solve a challenge, in seconds; null for a proxy.
 - `url` (string or null, always present): A FlareSolverr's base URL (its API's `v1` is under it); null for a proxy.
@@ -2033,6 +2037,16 @@ What a test of a proxy found.
 - `ok` (boolean, always present): Whether the proxy works: each site it carries was reached through it, or, when it carries none, the proxy itself; a FlareSolverr: it answered `sessions.list` with its status ok.
 - `reason` (string or null, always present): Why it does not work, when it does not (the first site that failed, or the proxy); null when it works.
 - `sites` (array of [ProxySiteTest](#proxysitetest), always present): The sites tried through it, each once: those of the enabled indexers it carries. Empty when it carries none: then only the proxy itself was tried (a connection to it, and SOCKS5's greeting with the credentials). Always empty for a FlareSolverr, whose test opens no page: only its API is asked.
+
+### ReachStatus
+
+What dredgr has seen of a proxy, FlareSolverr or webhook since it started (or since it was changed: a changed one starts unseen): from every connection through a proxy, every call to a FlareSolverr, every sending to a webhook, and their tests. A proxy fails when dredgr cannot get its way to the site through it (no connection, no answer in time, its credentials refused, an answer that is not its protocol); a site it refuses is the site's failure. Kept in memory only.
+
+- `failingSince` (string (date-time) or null, always present): The first failure since it last worked; null while it works (or nothing was seen).
+- `lastCheck` (string (date-time) or null, always present): When it was last seen working or failing; null when it has not been used or tested.
+- `lastCheckOk` (boolean or null, always present): Whether it worked then; null with `lastCheck`.
+- `lastFailure` (string (date-time) or null, always present): When it last failed, kept after it works again; null when it has not failed.
+- `lastFailureReason` (string or null, always present): Why it last failed; null with `lastFailure`.
 
 ### Ready
 
@@ -2325,6 +2339,13 @@ How far dredgr keeps the app's indexers in step with its own (Prowlarr's sync le
 
 Type: string, one of `disabled`, `addOnly`, `fullSync`
 
+### SyncNote
+
+A warning or problem of a sync.
+
+- `indexerId` (integer or null, always present): The indexer it concerns, by id; null when it concerns the app or the sync as a whole.
+- `text` (string, always present): What happened, as a sentence that does not name the indexer.
+
 ### SyncProfile
 
 A sync profile: which of the apps' searches the indexers holding it serve, written into their entries in the apps (Prowlarr's app profile).
@@ -2353,10 +2374,10 @@ What a sync wrote into the app.
 
 - `addedIndexerIds` (array of integer, always present): The indexers whose entries were added to the app, by id.
 - `deletedIndexerIds` (array of integer, always present): The indexers whose entries were deleted from the app, by id.
-- `problems` (array of string, always present): Writes that failed; the next sync tries them again.
+- `problems` (array of [SyncNote](#syncnote), always present): Writes that failed; the next sync tries them again.
 - `updatedIndexerIds` (array of integer, always present): The indexers whose entries in the app were written again (their values, or dredgr's key alone at `addOnly`), by id.
 - `version` (string, always present): The app's version, as it says it; empty when nothing was asked of it (sync level disabled).
-- `warnings` (array of string, always present): What did not stop the sync but should be known: indexers left out because their categories cannot be known now (their entries stay as they are), entries the app saved though its own test of them failed.
+- `warnings` (array of [SyncNote](#syncnote), always present): What did not stop the sync but should be known: indexers left out because their categories cannot be known now (their entries stay as they are), entries the app saved though its own test of them failed.
 
 ### SystemStatus
 
@@ -2463,6 +2484,7 @@ Where dredgr sends its health and grab events: a JSON body in the shape of Prowl
 - `onHealthIssue` (boolean, always present): Sent `Health` events: errors, and warnings when `includeHealthWarnings`.
 - `onHealthRestored` (boolean, always present): Sent `HealthRestored` events, under the same rule for their level.
 - `passwordSet` (boolean, always present): Whether a password is set (it is never shown).
+- `status` ([ReachStatus](#reachstatus), always present): What dredgr's sendings to it and its tests found since dredgr started (or since it was sent elsewhere untested); its passing test when it was saved counts.
 - `tags` (array of integer, always present): Its tags, by id (`/tags`): with any, only the grabs of indexers sharing one of them are sent; health events always are.
 - `url` (string, always present): Where it is sent, as it is (`http://` or `https://`).
 - `username` (string, always present): The user name of its Basic authentication; empty for none. The password is never shown.

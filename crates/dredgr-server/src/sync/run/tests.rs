@@ -384,7 +384,8 @@ async fn a_sync_writes_the_plan_and_records_it() {
     assert_eq!((report.added.clone(), report.updated.clone(), report.deleted.clone()), (vec![1, 2], vec![], vec![99]), "{report:?}");
     assert!(report.problems.is_empty(), "{report:?}");
     assert_eq!(report.warnings.len(), 1, "{report:?}");
-    assert!(report.warnings[0].starts_with("Indexer 3 was left out"), "{report:?}");
+    assert_eq!(report.warnings[0].indexer, Some(3), "{report:?}");
+    assert!(report.warnings[0].text.starts_with("Left out"), "{report:?}");
     assert_eq!(fx.log(), ["GET /api/v3/indexer/schema", "GET /api/v3/indexer", "DELETE /api/v3/indexer/3", "POST /api/v3/indexer", "POST /api/v3/indexer"]);
 
     let entries = fx.entries();
@@ -452,7 +453,8 @@ async fn refused_entries_are_forced_or_reported() {
     let report = sync(&fx.state, 1).await.expect("sync");
     assert_eq!(report.added, [1, 2]);
     assert_eq!(report.warnings.len(), 2, "{report:?}");
-    assert!(report.warnings[1].contains("Indexer 2 added though the app's own test of it failed") && report.warnings[1].contains("no results in the configured categories"), "{report:?}");
+    assert_eq!(report.warnings[1].indexer, Some(2), "{report:?}");
+    assert!(report.warnings[1].text.starts_with("Added though the app's own test of it failed") && report.warnings[1].text.contains("no results in the configured categories"), "{report:?}");
     assert_eq!(fx.log()[2..], ["POST /api/v3/indexer", "POST /api/v3/indexer", "POST /api/v3/indexer?forceSave=true"]);
 
     // The app gone for a moment: no entry is added, and nothing is recorded for it.
@@ -549,7 +551,8 @@ async fn sonarr_v3_gets_its_own_fields_and_a_refused_add_waits() {
     assert_eq!(report.version, "3.0.10.1567");
     assert_eq!(report.added, [1], "{report:?}");
     assert_eq!(report.problems.len(), 1, "{report:?}");
-    assert!(report.problems[0].starts_with("Indexer 2 not added: POST /api/v3/indexer: the app answered 400: Query successful"), "{report:?}");
+    assert_eq!(report.problems[0].indexer, Some(2), "{report:?}");
+    assert!(report.problems[0].text.starts_with("Not added: POST /api/v3/indexer: the app answered 400: Query successful"), "{report:?}");
     assert_eq!(fx.log()[2..], ["POST /api/v3/indexer", "POST /api/v3/indexer", "POST /api/v3/indexer?forceSave=true"]);
     let schema = sonarr_v3_schema();
     for e in fx.entries().values() {
@@ -871,6 +874,7 @@ async fn an_app_down_is_left_alone_then_caught_up() {
         assert!(asked(fx.log()), "{mode}: the user's sync is sent");
         let st = status_of().await;
         assert!(st["disabledUntil"].is_string() && st["failingSince"].is_string() && st["lastFailureReason"].is_string() && st["lastSync"].is_string(), "{mode}: {st}");
+        assert!(st["lastCheck"] == st["lastFailure"] && st["lastCheckOk"] == false, "{mode}: the failed sync is the last check: {st}");
         let issues = health().await;
         assert_eq!(issues, json!([{ "check": "appsFailing", "level": "error", "message": "Apps failing: Sonarr; dredgr reaches no app.", "indexers": [], "definitions": [], "apps": [1], "proxies": [], "webhooks": [] }]), "{mode}");
 
@@ -903,6 +907,7 @@ async fn an_app_down_is_left_alone_then_caught_up() {
         assert_eq!(feeds(&fx.entries()), whole, "{mode}: the app holds what a full sync gives");
         let st = status_of().await;
         assert!(st["disabledUntil"].is_null() && st["failingSince"].is_null() && st["lastFailure"].is_string(), "{mode}: {st}");
+        assert!(st["lastCheck"].is_string() && st["lastCheck"].as_str() >= st["lastFailure"].as_str() && st["lastCheckOk"] == true, "{mode}: the passing test, then the sync: {st}");
         assert_eq!(health().await, json!([]), "{mode}");
 
         // The tick: a sync missed in back-off once that ends (failures 100 s ago: back-off to

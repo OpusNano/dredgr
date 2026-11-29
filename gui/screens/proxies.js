@@ -2,16 +2,15 @@
 // their sites (GET /proxies), in the order dredgr chooses them (the lowest id of those sharing a tag
 // with an indexer carries it), the detail beside the list (#/proxies/{id}): what it carries and why,
 // a test (each site reached through it), edit and delete. The form is proxy-form.js (#/proxies/add,
-// #/proxies/add/flaresolverr, #/proxies/edit/{id}). Status: the health check `proxiesFailing` names
-// the failing ones; nothing else is known of a proxy until it is used, and the API keeps no test, so
-// a test passed shows only on this page. Read again when it changed (live.js). Styles: proxies.css.
+// #/proxies/add/flaresolverr, #/proxies/edit/{id}). Status: each proxy's `status` (what dredgr's
+// connections and tests found since it started); a test run here adds the sites it tried. Read again
+// when it changed, the health too (live.js). Styles: proxies.css.
 
 import {api} from "../api.js";
-import {h, icon, fill, clock, count, plural, pending, path} from "../dom.js";
+import {h, icon, fill, clock, when, count, plural, pending, path} from "../dom.js";
 import {has} from "../openapi.js";
-import {read as readHealth} from "../health.js";
 import {toast, mount} from "../toast.js";
-import {poll, rows, ask, describe, styled, why} from "./listing.js";
+import {poll, rows, ask, describe, styled, sentence} from "./listing.js";
 
 export const title = "Proxies";
 export const KIND = {http: "HTTP", socks4: "SOCKS4", socks5: "SOCKS5", flaresolverr: "FlareSolverr"};
@@ -29,14 +28,14 @@ const STATUS = {
   failed: {label: "Test failed", icon: "error", cls: "danger"},
   ok: {label: "Works", icon: "ok", cls: "ok"},
   idle: {label: "Carries nothing", icon: "off", cls: "off"},
-  unseen: {label: "No failure seen", icon: "notice", cls: "off"},
+  unseen: {label: "Not checked", icon: "notice", cls: "off"},
 };
 const BUSY = {test: "Testing…", delete: "Deleting…"};
 const COLUMNS = [["Name", "c-name"], ["Kind", "c-kind"], ["Address", "c-addr"], ["Status", "c-status"], ["Indexers", "c-carries"], ["Tags", "c-tags"]];
 
 const busy = new Map(); // id -> "test" | "delete"
 const tests = new Map(); // id -> this page's last test: ProxyTest and {at}
-let data = null; // {proxies (by id), byId, labels, ixs (id -> indexer), failing (id -> message), at}
+let data = null; // {proxies (by id), byId, labels, ixs (id -> indexer), at}
 let ui = null;
 let want = null; // {id}
 
@@ -48,33 +47,23 @@ export const address = p => solver(p) ? p.url : `${p.host.includes(":") ? `[${p.
 const href = id => `#/proxies${id === null ? "" : `/${id}`}`;
 const ixName = id => data.ixs.get(id)?.name ?? `Indexer ${id}`;
 
+// Failing as dredgr sees it; else this page's test; else the last outcome dredgr saw.
 function statusOf(p) {
-  if (data.failing.has(p.id)) return "failing";
+  if (p.status.failingSince) return "failing";
   const t = tests.get(p.id);
   if (t) return t.ok ? "ok" : "failed";
+  if (p.status.lastCheckOk) return "ok";
   return carried(p).length ? "unseen" : "idle";
 }
 
-function prepare(proxies, tags, ixs, failing) {
+function prepare(proxies, tags, ixs) {
   const sorted = proxies.toSorted((a, b) => a.id - b.id);
   return {proxies: sorted, byId: new Map(sorted.map(p => [p.id, p])), labels: new Map(tags.map(t => [t.id, t.label])),
-    ixs: new Map(ixs.map(i => [i.id, i])), failing, at: Date.now()};
+    ixs: new Map(ixs.map(i => [i.id, i])), at: Date.now()};
 }
 
 const load = signal => Promise.all([api("proxies", {signal}), has("GET /tags") ? api("tags", {signal}) : [],
   has("GET /indexers") ? api("indexers", {signal}) : []]);
-
-// The failing proxies by the health checks; read after the screen's data (U-8), never holding it up.
-async function health(signal) {
-  if (!has("GET /health/checks")) return;
-  try {
-    const issues = await readHealth(signal);
-    if (!data) return;
-    data.failing = new Map(issues.filter(i => i.check === "proxiesFailing")
-      .flatMap(i => i.proxies.map(id => [id, why(i.message, data.byId.get(id)?.name)])));
-    redraw();
-  } catch (e) { /* the indicator and the shell say it */ }
-}
 
 function parse(params) {
   if (params[0] === undefined) return {id: null};
@@ -96,16 +85,15 @@ export async function render(ctx) {
   want = parse(params);
   const asked = Date.now();
   const [[proxies, tags, ixs]] = await pending(el, Promise.all([load(signal), styled()]), skeleton);
-  data = prepare(proxies, tags, ixs, data?.failing || new Map());
+  data = prepare(proxies, tags, ixs);
   build(el, signal);
   draw();
-  health(signal);
+  // "health": a proxy starting or stopping to fail is a health change.
   poll(signal, ["proxies", "tags", "indexers", "health"], async () => {
     const [p, t, i] = await load(signal);
     if (signal.aborted || !ui) return;
-    data = prepare(p.map(x => busy.has(x.id) && data.byId.get(x.id) || x), t, i, data.failing);
+    data = prepare(p.map(x => busy.has(x.id) && data.byId.get(x.id) || x), t, i);
     draw();
-    health(signal);
   }, asked);
 }
 
@@ -194,7 +182,7 @@ function row(p) {
       "aria-current": p.id === want.id ? "true" : null}, p.name)),
     h("td", {class: "c-kind"}, KIND[p.kind] || p.kind),
     h("td", {class: "c-addr mono", title: address(p)}, address(p)),
-    h("td", {class: "c-status", "data-status": statusOf(p), title: data.failing.get(p.id) || null}, statusCell(p)),
+    h("td", {class: "c-status", "data-status": statusOf(p), title: p.status.failingSince ? sentence(p.status.lastFailureReason) : null}, statusCell(p)),
     h("td", {class: "c-carries num", title: ids.map(ixName).join(", ") || null}, ids.length ? count(ids.length) : none_("0")),
     h("td", {class: "c-tags"}, p.tags.length ? tagChips(p) : none_("No tags")));
 }
@@ -288,12 +276,16 @@ function statusBox(p) {
   const s = STATUS[k];
   const t = tests.get(p.id);
   const doing = busy.get(p.id) === "test";
-  const reason = k === "failing" ? data.failing.get(p.id)
+  const st = p.status;
+  const reason = k === "failing" ? sentence(st.lastFailureReason)
     : k === "failed" ? t.reason || "No reason given."
-    : k === "ok" ? solver(p) ? "The FlareSolverr answered." : t.sites.length ? "Each site it carries was reached through it." : "The proxy itself was reached; it carries no enabled indexer."
+    : k === "ok" ? solver(p) ? "The FlareSolverr answered." : !t ? "dredgr's last connection through it worked." : t.sites.length ? "Each site it carries was reached through it." : "The proxy itself was reached; it carries no enabled indexer."
     : k === "idle" ? idle(p)
-    : "dredgr has seen no failure through it since it started. Test checks it now.";
-  const times = doing ? "Testing…" : t ? ["Tested ", clock(t.at)] : k === "failing" ? "Found by dredgr's health check" : "No test since this page opened";
+    : "dredgr has not used or tested it since it started. Test checks it now.";
+  const failed = st.lastFailure && k !== "failing" ? [" · last failed ", when(st.lastFailure)] : null;
+  const times = doing ? "Testing…" : t ? ["Tested ", clock(t.at), failed]
+    : k === "failing" ? ["Failing since ", clock(st.failingSince), st.lastFailure !== st.failingSince ? [" · last failed ", when(st.lastFailure)] : null]
+    : st.lastCheck ? ["Last used ", when(st.lastCheck), failed] : "Not used or tested since dredgr started";
   return h("section", {class: `detail-status tone-${s.cls}`, "aria-label": "Status"},
     h("p", {class: `status ${s.cls}`}, icon(s.icon), h("strong", null, s.label)),
     h("p", {class: `reason${k === "failing" || k === "failed" ? "" : " quiet"}`, dir: "auto", title: reason}, reason),
@@ -335,6 +327,13 @@ function gone(id) {
   toast(`${name} is gone`, {tone: "warn", detail: "It was deleted elsewhere."});
 }
 
+// A proxy read again (its status after a test).
+function put(p) {
+  if (!data?.byId.has(p.id)) return;
+  data.proxies[data.proxies.findIndex(x => x.id === p.id)] = p;
+  data.byId.set(p.id, p);
+}
+
 function drop(id) {
   if (!data?.byId.has(id)) return;
   data.proxies = data.proxies.filter(p => p.id !== id);
@@ -354,9 +353,9 @@ async function runTest(id) {
     failure = e;
   }
   if (failure?.status === 404) return gone(id);
+  // What the test found of the proxy itself is in its status now.
+  if (found) try { put(await api(`proxies/${id}`)); } catch (e) { /* the list's next read */ }
   busy.delete(id);
-  // What the test found of the proxy itself is what the health check shows now.
-  await health();
   redraw();
   if (failure) {
     if (failure.kind !== "unauthorized") toast(`${name} could not be tested`, {tone: "danger", detail: describe(failure), back: () => home(id, "test")});

@@ -93,6 +93,12 @@ api_object! {
         /// When the schedule syncs the app next, whole (6 hours after its last sync, or after
         /// dredgr started); null while its sync level is `disabled`.
         pub next_sync: Option<DateTime>,
+        /// When a sync or test of the app last came to an outcome (the test of a save that
+        /// tested it too), passing or failing; null when none has since dredgr started or the
+        /// app was last changed.
+        pub last_check: Option<DateTime>,
+        /// Whether that sync or test worked; null with `lastCheck`.
+        pub last_check_ok: Option<bool>,
     }
 }
 
@@ -215,15 +221,26 @@ api_object! {
         /// What did not stop the sync but should be known: indexers left out because their
         /// categories cannot be known now (their entries stay as they are), entries the app
         /// saved though its own test of them failed.
-        pub warnings: Vec<String>,
+        pub warnings: Vec<SyncNote>,
         /// Writes that failed; the next sync tries them again.
-        pub problems: Vec<String>,
+        pub problems: Vec<SyncNote>,
+    }
+}
+
+api_object! {
+    /// A warning or problem of a sync.
+    pub struct SyncNote {
+        /// The indexer it concerns, by id; null when it concerns the app or the sync as a whole.
+        pub indexer_id: Option<u32>,
+        /// What happened, as a sentence that does not name the indexer.
+        pub text: String,
     }
 }
 
 impl From<sync::run::Report> for SyncReport {
     fn from(r: sync::run::Report) -> SyncReport {
-        SyncReport { version: r.version, added_indexer_ids: r.added, updated_indexer_ids: r.updated, deleted_indexer_ids: r.deleted, warnings: r.warnings, problems: r.problems }
+        let notes = |n: Vec<sync::run::Note>| n.into_iter().map(|n| SyncNote { indexer_id: n.indexer, text: n.text }).collect();
+        SyncReport { version: r.version, added_indexer_ids: r.added, updated_indexer_ids: r.updated, deleted_indexer_ids: r.deleted, warnings: notes(r.warnings), problems: notes(r.problems) }
     }
 }
 
@@ -247,6 +264,8 @@ fn status_of(s: &sync::status::Apps, id: u32, disabled: bool, now: i64) -> AppSt
         last_failure_reason,
         last_sync: st.last_sync.map(at),
         next_sync: (!disabled).then(|| at(s.next_sync(id))),
+        last_check: st.last_check.map(|c| at(c.0)),
+        last_check_ok: st.last_check.map(|c| c.1),
     }
 }
 
@@ -500,11 +519,15 @@ async fn save_app(call: Call, input: AppInput, change: bool) -> Result<App, Prob
     let edit = call.state.system.edit.lock().await;
     let current = if change { Some(current_app(&call).await?) } else { None };
     let app = configure(input, current.as_ref(), &|| format!("http://localhost:{}{}", call.state.system.listen.port(), call.state.url_base))?;
+    // When the app as saved passed its test: its first check.
+    let mut passed = None;
     let edit = if force || app.level == sync::Level::Disabled {
         edit
     } else {
         drop(edit);
-        if let Err(why) = sync::run::test(&call.state, &app).await {
+        let tested = sync::run::test(&call.state, &app).await;
+        passed = tested.is_ok().then(crate::indexer::unix_now);
+        if let Err(why) = tested {
             crate::log!(Warn, "app {} not {} through the API: its test failed: {why}", app.name, if change { "changed" } else { "added" });
             return Err(Problem::typed(ProblemType::TestFailed, format!("The app's test failed, so it was not saved: {why}. Correct it, or send the request again with ?forceSave=true to save it as it is."), why));
         }
@@ -520,6 +543,9 @@ async fn save_app(call: Call, input: AppInput, change: bool) -> Result<App, Prob
     {
         let mut health = sync::run::health(&call.state);
         health.forget(saved.id);
+        if let Some(t) = passed {
+            health.worked(saved.id, t, false);
+        }
         saved.status = status_of(&health, saved.id, saved.sync_level == SyncLevel::Disabled, crate::indexer::unix_now());
     }
     drop(edit);

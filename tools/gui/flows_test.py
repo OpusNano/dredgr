@@ -1461,7 +1461,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.get_attribute(".sync-part a", "href"), "#/indexers/5")
         self.assertEqual(p.text_content(".sync-part a"), "TV feed")
         self.assertIn("categories cannot be known", p.text_content(".sync-box"))
-        self.assertEqual(p.locator(".sync-part li a[href='#/indexers/6']").count(), 1)  # "Indexer 6 ..." by its name
+        self.assertEqual(p.locator(".sync-part li a[href='#/indexers/6']").count(), 1)  # the note's indexerId, by its name
         self.assertNotIn("Indexer 6", p.text_content(".sync-box"))
         self.assertTrue(any(e["name"].startswith("TV feed") for e in self.sonarr("GET", "indexer")[1]))
         # A refused sync says dredgr's reason in the same place.
@@ -2516,7 +2516,7 @@ class Flows(unittest.TestCase):
         """Screen 9 (U-38): the proxies in the order dredgr picks them (by id), kind and address; a row's
         width opens its detail (the focus on its title): sign-in, tags linked, what it carries and the
         tagged indexers an earlier proxy carries; Escape closes it (the focus back on its row), Back
-        opens it again; a test that fails names the site tried and why, the health check then calls it
+        opens it again; a test that fails names the site tried and why, its status then calls it
         failing; one that works (dredgr's answer on the way) says so; a proxy of the config file has no
         Edit or Delete; a delete asks first (Cancel keeps it), then the row goes, the focus on its
         neighbour; a missing id is not found."""
@@ -2531,7 +2531,7 @@ class Flows(unittest.TestCase):
         self.assertEqual([cell(i, "c-kind") for i in (1, 2, 3, 4)], ["HTTP", "SOCKS5", "SOCKS4", "FlareSolverr"])
         self.assertEqual(cell(2, "c-addr"), "127.0.0.1:18182")
         self.assertEqual(cell(4, "c-addr"), "http://127.0.0.1:18100/site/flaresolverr/")
-        self.assertEqual(cell(1, "c-status"), "No failure seen")
+        self.assertEqual(cell(1, "c-status"), "Not checked")
         self.assertEqual(cell(3, "c-status"), "Carries nothing")
         self.assertEqual(cell(3, "c-tags"), "No tags")
         self.assertEqual(p.get_attribute(".px-table tr[data-id='2'] .c-carries", "title"), "Usenet")
@@ -2980,11 +2980,16 @@ class Flows(unittest.TestCase):
         p.click("#gp-save")
         self.assertEqual(p.text_content("#gp-said"), "Nothing changed.")
 
-        # Failing, as the health check words it (its answer on the way).
+        # Failing, as its status says (dredgr's answer on the way).
         q = self.page()
-        q.route("**/dredgr/v1/health/checks", lambda r: r.fulfill(json=[{"check": "proxiesFailing", "level": "warning",
-            "message": "Proxies failing: Http proxy (refused), the global proxy (connection refused (os error 111)).",
-            "indexers": [], "definitions": [], "apps": [], "proxies": [1], "webhooks": []}]))
+        def failing_global(route):
+            res = route.fetch()
+            body = res.json()
+            at = "2026-11-29T10:00:00Z"
+            body["globalProxy"]["status"] = {"failingSince": at, "lastFailure": at, "lastFailureReason": "connection refused (os error 111)",
+                                             "lastCheck": at, "lastCheckOk": False}
+            route.fulfill(response=res, json=body)
+        q.route(re.compile(r"/dredgr/v1/settings$"), failing_global)
         q.goto(self.base + "#/settings/proxy")
         q.wait_for_selector(READY + " .set-failing .detail-status")
         self.assertEqual(q.text_content(".set-failing .reason"), "Connection refused (os error 111).")
@@ -3227,7 +3232,7 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(READY + " .wh-table tbody tr")
         self.assertEqual(p.text_content(".set-tabs [aria-current=page]"), "Webhooks")
         self.assertEqual(p.text_content(".wh-table tr[data-id='1'] .c-events"), "Grabs")
-        self.assertEqual(p.text_content(".wh-table tr[data-id='1'] .c-status"), "No failure seen")
+        self.assertEqual(p.text_content(".wh-table tr[data-id='1'] .c-status"), "Not checked")
         p.click(".wh-table tr[data-id='1'] .c-events")
         p.wait_for_selector("#wh-detail-title:text-is('Webhook')")
         self.assertTrue(p.url.endswith("#/settings/webhooks/1"))

@@ -1,7 +1,6 @@
 // The Apps list (apps.js routes here): an app per *arr instance, no filter, sort or pages; the detail
-// beside it. Status as Indexers', Sync off, or Not checked: neither synced nor seen failing since
-// dredgr started, and no test seen passing here (the API keeps none: an ask). Sync and Test count
-// for the status: the app is read again after. A sync's report shows in a box under the status once
+// beside it. Status as Indexers', Sync off, or Not checked: no sync or test since dredgr started
+// (`lastCheck`). Sync and Test count for the status: the app is read again after. A sync's report shows in a box under the status once
 // one runs (a sync waits for the app's tests). Read again when it changed (live.js). Sync profiles under it.
 
 import {api, watch} from "../api.js";
@@ -36,7 +35,7 @@ function statusOf(a, now = Date.now()) {
   if (st.disabledUntil && Date.parse(st.disabledUntil) > now) return "backoff";
   if (st.failingSince) return "failing"; // a test fails an app whose sync is off too
   if (a.syncLevel === "disabled") return "off";
-  return st.lastSync || st.lastFailure || tests.get(a.id)?.ok ? "ok" : "unchecked";
+  return st.lastCheck || st.lastSync ? "ok" : "unchecked";
 }
 
 function prepare(apps, tags, profiles) {
@@ -371,8 +370,9 @@ function statusBox(a, result) {
   const next = st.nextSync ? [" · next sync ", clock(st.nextSync)] : null;
   const times = k === "backoff" ? ["Automatic syncs wait until ", clock(st.disabledUntil), " · failing since ", clock(st.failingSince)]
     : k === "failing" ? ["First failed ", clock(st.failingSince), st.lastFailure !== st.failingSince ? [" · last failed ", when(st.lastFailure)] : null, next]
-    : st.lastSync ? ["Last synced ", when(st.lastSync), next]
-    : k === "off" ? null : ["Not synced since dredgr started", next];
+    : k === "off" && !st.lastSync ? (st.lastCheck ? ["Checked ", when(st.lastCheck)] : null)
+    : [st.lastCheck ? ["Checked ", when(st.lastCheck), st.lastSync ? " · last synced " : " · not synced since dredgr started"]
+      : st.lastSync ? "Last synced " : "Not synced since dredgr started", st.lastSync ? when(st.lastSync) : null, next];
   const line = h("p", {class: "status-times muted"}, times);
   return h("section", {class: `detail-status tone-${s.cls}`, "aria-label": "Status"},
     h("div", {class: "status-head"},
@@ -403,13 +403,11 @@ function syncLine(a) {
   const tone = r.problems.length ? "danger" : r.warnings.length ? "warn" : "ok";
   const list = (label, ids) => ids.length ? h("div", {class: "sync-part"}, h("h3", null, label),
     h("ul", null, ids.map(id => h("li", null, h("a", {href: `#/indexers/${id}`, dir: "auto"}, names?.get(id) ?? `Indexer ${id}`))))) : null;
-  // dredgr's notes start "Indexer 6 ..." (an API ask: the id apart): its name and a link instead.
-  const named = t => {
-    const m = /^Indexer (\d+) ([^]*)$/.exec(t);
-    return m && names?.has(Number(m[1])) ? [h("a", {href: `#/indexers/${m[1]}`, dir: "auto"}, names.get(Number(m[1]))), ` ${m[2]}`] : t;
-  };
+  // A note about an indexer: its name (a link), then dredgr's words.
+  const named = n => n.indexerId === null ? n.text
+    : [h("a", {href: `#/indexers/${n.indexerId}`, dir: "auto"}, names?.get(n.indexerId) ?? `Indexer ${n.indexerId}`), ": ", n.text];
   const notes = (label, items, cls) => items.length ? h("div", {class: "sync-part"}, h("h3", {class: cls}, label),
-    h("ul", null, items.map(t => h("li", {dir: "auto"}, named(t))))) : null;
+    h("ul", null, items.map(n => h("li", {dir: "auto"}, named(n))))) : null;
   const body = [list("Added", r.addedIndexerIds), list("Updated", r.updatedIndexerIds), list("Removed", r.deletedIndexerIds),
     notes("Problems (tried again at the next sync)", r.problems, "danger"), notes("Warnings", r.warnings, "warn")].filter(Boolean);
   const head = h("p", {class: `sync-head status ${tone}`}, icon(tone === "ok" ? "ok" : tone === "warn" ? "warning" : "error"),
@@ -496,7 +494,7 @@ async function runSync(id) {
   try {
     report = await api(`apps/${id}/sync`, {method: "POST"});
     const ids = [...report.addedIndexerIds, ...report.updatedIndexerIds, ...report.deletedIndexerIds,
-      ...[...report.warnings, ...report.problems].map(t => Number(/^Indexer (\d+) /.exec(t)?.[1])).filter(Number.isInteger)];
+      ...[...report.warnings, ...report.problems].map(n => n.indexerId).filter(i => i !== null)];
     if (ids.some(i => !names?.has(i)) && has("GET /indexers")) {
       try { names = new Map((await api("indexers")).map(ix => [ix.id, ix.name])); } catch (e) { /* ids shown */ }
     }

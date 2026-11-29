@@ -328,7 +328,7 @@ fn a_changed_protocol_replaces_the_entry() {
 fn a_schema_without_the_kind_is_reported() {
     let p = plan(&sonarr(), &[indexer(3, &[5000])], &[], &[template("Newznab")], &[]);
     assert!(p.ops.is_empty());
-    assert_eq!(p.problems, ["indexer 3: the app's indexer schema has no Torznab entry"]);
+    assert_eq!(p.problems, [(3, "Not written: the app's indexer schema has no Torznab entry.".to_string())]);
 }
 
 #[test]

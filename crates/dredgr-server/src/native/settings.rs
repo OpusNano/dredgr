@@ -81,6 +81,8 @@ api_object! {
         /// Whether local addresses are reached straight too: loopback addresses and names
         /// without a dot (`localhost`, `tracker`).
         pub bypass_local: bool,
+        /// What dredgr's connections through it have found, as a proxy's (`/proxies`).
+        pub status: super::proxies::ReachStatus,
     }
 }
 
@@ -150,7 +152,7 @@ fn defaults() -> SettingDefaults {
         certificate_validation: d.certificate_validation,
         listen: d.listen.to_string(),
         url_base: d.url_base,
-        global_proxy: d.global_proxy.as_ref().map(shown),
+        global_proxy: d.global_proxy.as_ref().map(|g| shown(g, &crate::proxy::Shared::default())),
         definitions_url: d.definitions_url,
         history_days: d.history_days,
         log_level: d.log_level,
@@ -206,7 +208,7 @@ fn view(call: &Call) -> Settings {
         defaults: defaults(),
         listen_in_use: sys.listen.to_string(),
         url_base_in_use: call.state.url_base.clone(),
-        global_proxy: v.global_proxy.as_ref().map(shown),
+        global_proxy: v.global_proxy.as_ref().map(|g| shown(g, &sys.global_proxy)),
         definitions_url: v.definitions_url.clone(),
         history_days: v.history_days,
         log_level: v.log_level,
@@ -217,9 +219,11 @@ fn view(call: &Call) -> Settings {
     }
 }
 
-fn shown(g: &crate::proxy::Global) -> GlobalProxy {
+/// The global proxy `g` as shown, its status what `seen` has of it.
+fn shown(g: &crate::proxy::Global, seen: &crate::proxy::Shared) -> GlobalProxy {
     let p = &*g.proxy;
-    GlobalProxy { kind: super::proxies::ProxyKind::of(p.kind), host: p.host.clone(), port: p.port, username: p.username.clone(), password_set: !p.password.is_empty(), bypass: g.bypass.clone(), bypass_local: g.bypass_local }
+    let status = super::proxies::reach_of(seen.seen(p));
+    GlobalProxy { kind: super::proxies::ProxyKind::of(p.kind), host: p.host.clone(), port: p.port, username: p.username.clone(), password_set: !p.password.is_empty(), bypass: g.bypass.clone(), bypass_local: g.bypass_local, status }
 }
 
 /// The global proxy `input` describes, as a setting's text; `current` the one set now, whose

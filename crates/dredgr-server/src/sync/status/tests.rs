@@ -33,7 +33,7 @@ impl Replay {
             apps.failed(SONARR, now, "connection closed".into(), t < crate::indexer::GRACE_S);
             false
         } else {
-            apps.worked(SONARR, synced)
+            apps.worked(SONARR, now, synced)
         }
     }
 
@@ -188,10 +188,15 @@ fn the_ladder_and_no_backoff_after_start() {
     }
     a.failed(SONARR, START + 2000, "again".into(), false);
     assert_eq!(a.get(SONARR).level, LADDER.len() - 1, "the top step is kept");
-    assert!(!a.worked(SONARR, false), "nothing missed");
+    assert_eq!(a.get(SONARR).last_check, Some((START + 2000, false)), "a failure is a check");
+    assert!(!a.worked(SONARR, START + 2100, false), "nothing missed");
     let s = a.get(SONARR);
     assert_eq!((s.level, s.until, s.failing_since), (LADDER.len() - 2, None, None), "a success: one step down, the back-off ended");
     assert_eq!(s.last_failure, Some((START + 2000, "again".into())), "the last failure is kept");
+    assert_eq!(s.last_check, Some((START + 2100, true)), "the passing check is kept");
+    let mut fresh = Apps::new(START);
+    assert!(!fresh.worked(SONARR, START + 5, false), "nothing missed by an app never failing");
+    assert_eq!(fresh.get(SONARR), AppStatus { last_check: Some((START + 5, true)), ..AppStatus::default() }, "an app that never failed keeps its passing check");
 }
 
 #[test]
@@ -210,10 +215,10 @@ fn a_skipped_sync_is_owed_until_a_success_or_the_backoffs_end() {
     // A test that passes owes the sync at once; a sync that works owes nothing.
     a.failed(SONARR, START + 1100, "down".into(), false);
     assert!(a.skip(SONARR, START + 1101));
-    assert!(a.worked(SONARR, false), "a passing test owes the missed sync");
+    assert!(a.worked(SONARR, START, false), "a passing test owes the missed sync");
     a.failed(SONARR, START + 1200, "down".into(), false);
     assert!(a.skip(SONARR, START + 1201));
-    assert!(!a.worked(SONARR, true), "a working sync was whole");
+    assert!(!a.worked(SONARR, START, true), "a working sync was whole");
     assert!(!a.get(SONARR).missed);
     assert!(!a.skip(SONARR, START + 1202), "not in back-off: sent");
 }

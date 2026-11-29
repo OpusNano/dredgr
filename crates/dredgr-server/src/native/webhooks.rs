@@ -52,6 +52,9 @@ api_object! {
         /// Its tags, by id (`/tags`): with any, only the grabs of indexers sharing one of them
         /// are sent; health events always are.
         pub tags: Vec<u32>,
+        /// What dredgr's sendings to it and its tests found since dredgr started (or since it
+        /// was sent elsewhere untested); its passing test when it was saved counts.
+        pub status: super::proxies::ReachStatus,
     }
 }
 
@@ -98,7 +101,9 @@ fn bad(detail: impl Into<String>) -> Problem {
     Problem::new(StatusCode::BAD_REQUEST, detail)
 }
 
-fn shown(w: stored::Webhook) -> Webhook {
+/// The webhook as shown, its status from `seen` ([`crate::webhook::seen`]).
+fn shown(w: stored::Webhook, seen: &[(u32, crate::proxy::Seen)]) -> Webhook {
+    let status = super::proxies::reach_of(seen.iter().find(|s| s.0 == w.id).map(|s| s.1.clone()).unwrap_or_default());
     Webhook {
         id: w.id,
         name: w.name,
@@ -111,6 +116,7 @@ fn shown(w: stored::Webhook) -> Webhook {
         include_health_warnings: w.include_health_warnings,
         on_grab: w.on_grab,
         tags: w.tags,
+        status,
     }
 }
 
@@ -229,11 +235,13 @@ async fn current(call: &Call) -> Result<stored::Webhook, Problem> {
 }
 
 pub(super) async fn list_webhooks(call: Call) -> Result<Vec<Webhook>, Problem> {
-    Ok(run(&call, Op::All).await?.into_iter().map(shown).collect())
+    let seen = crate::webhook::seen(&call.state);
+    Ok(run(&call, Op::All).await?.into_iter().map(|w| shown(w, &seen)).collect())
 }
 
 pub(super) async fn get_webhook(call: Call) -> Result<Webhook, Problem> {
-    current(&call).await.map(shown)
+    let w = current(&call).await?;
+    Ok(shown(w, &crate::webhook::seen(&call.state)))
 }
 
 pub(super) async fn create_webhook(call: Call, input: WebhookInput) -> Result<Webhook, Problem> {
@@ -258,17 +266,19 @@ async fn save(call: Call, input: WebhookInput, change: bool) -> Result<Webhook, 
     // Sent somewhere else now, untested: what was seen of the old target is not the new one's.
     let elsewhere = was.as_ref().is_some_and(|c| (&c.url, c.put, &c.username, &c.password) != (&w.url, w.put, &w.username, &w.password));
     let saved = run(&call, Op::Save(w, change)).await?.pop().ok_or_else(|| missing(id))?;
-    if change && (!force || elsewhere) {
+    if !force {
         crate::webhook::record(&call.state, saved.id, &Ok(()));
+    } else if elsewhere {
+        crate::webhook::forget(&call.state, saved.id);
     }
     crate::log!(Info, "webhook {} ({}) {} through the API", saved.id, saved.name, if change { "changed" } else { "added" });
-    Ok(shown(saved))
+    Ok(shown(saved, &crate::webhook::seen(&call.state)))
 }
 
 pub(super) async fn delete_webhook(call: Call) -> Result<NoContent, Problem> {
     let id = id_of(&call)?;
     run(&call, Op::Delete(id)).await?.pop().ok_or_else(|| missing(id))?;
-    crate::webhook::record(&call.state, id, &Ok(()));
+    crate::webhook::forget(&call.state, id);
     crate::log!(Info, "webhook {id} deleted through the API");
     Ok(NoContent)
 }

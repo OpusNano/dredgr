@@ -650,7 +650,7 @@ pub static ROUTES: &[Route] = &[
         "POST" "/proxies/{id}/test" => test_proxy -> proxies::ProxyTest,
         id: "testProxy", tag: "proxies", public: false,
         summary: "Test a proxy now.",
-        description: "Reaches, through the proxy, the site of each enabled indexer it carries, all at once, each within the connect limit (10 s): a tunnel to the site opened (TLS spoken with the site through it for HTTPS), without a request; a plain site through an HTTP proxy, which has no tunnel, is asked `HEAD` of the indexer's address through it. A proxy that carries no enabled indexer is tried alone: a connection to it (and SOCKS5's greeting with the credentials). A FlareSolverr is asked `sessions.list` through its API, within 10 s (or its timeout, if shorter), the way its calls go: no page is opened, so no site is asked. The answer says whether it works, also when it does not (`ok` false, the reason, the outcome per site). Unlike Prowlarr's test, no third party is asked (Prowlarr asks Servarr's ping through the proxy, and has a FlareSolverr open it). Nothing is recorded for the indexers; what it found of the proxy itself is what the health check `proxiesFailing` shows.",
+        description: "Reaches, through the proxy, the site of each enabled indexer it carries, all at once, each within the connect limit (10 s): a tunnel to the site opened (TLS spoken with the site through it for HTTPS), without a request; a plain site through an HTTP proxy, which has no tunnel, is asked `HEAD` of the indexer's address through it. A proxy that carries no enabled indexer is tried alone: a connection to it (and SOCKS5's greeting with the credentials). A FlareSolverr is asked `sessions.list` through its API, within 10 s (or its timeout, if shorter), the way its calls go: no page is opened, so no site is asked. The answer says whether it works, also when it does not (`ok` false, the reason, the outcome per site). Unlike Prowlarr's test, no third party is asked (Prowlarr asks Servarr's ping through the proxy, and has a FlareSolverr open it). Nothing is recorded for the indexers; what it found of the proxy itself is in its `status` and the health check `proxiesFailing`.",
         params: [("id", u32, "The proxy's id.")],
         errors: [(404, "No proxy has this id.")],
     },
@@ -2198,7 +2198,8 @@ mod tests {
         let given = json!({ "globalProxy": { "kind": "socks5", "host": "[::1]", "port": 1080, "username": "gu", "password": "gp/9", "bypass": [" *.example.org ", "192.168.1.*"] } });
         let got = send_json(s, "PATCH", "/dredgr/v1/settings", given).await;
         assert_eq!(got.status, StatusCode::OK, "{}", got.body);
-        assert_eq!(got.body["globalProxy"], json!({ "kind": "socks5", "host": "::1", "port": 1080, "username": "gu", "passwordSet": true, "bypass": ["*.example.org", "192.168.1.*"], "bypassLocal": true }));
+        let unseen = json!({ "failingSince": null, "lastFailure": null, "lastFailureReason": null, "lastCheck": null, "lastCheckOk": null });
+        assert_eq!(got.body["globalProxy"], json!({ "kind": "socks5", "host": "::1", "port": 1080, "username": "gu", "passwordSet": true, "bypass": ["*.example.org", "192.168.1.*"], "bypassLocal": true, "status": unseen }));
         assert_eq!(got.body["sources"]["globalProxy"], "api");
         assert!(!got.body.to_string().contains("gp/9"));
         let live = s.system.global_proxy.get().expect("in use at once");
@@ -2209,6 +2210,15 @@ mod tests {
         assert_eq!((got.status, got.body["globalProxy"]["bypass"].clone(), got.body["globalProxy"]["passwordSet"].clone()), (StatusCode::OK, json!([]), json!(true)));
         let live = s.system.global_proxy.get().expect("in use");
         assert_eq!((live.proxy.port, live.proxy.password.as_str(), live.carries("localhost")), (1081, "gp/9", true));
+        // Its status, as dredgr's connections through it found it (D-378); the one before
+        // (another port) is another proxy.
+        s.system.global_proxy.failed(&live.proxy, 20, "refused".into());
+        let at = |t: i64| json!(crate::native::indexers::at(t));
+        let shown = ask(s, "GET", "/dredgr/v1/settings", Some("k/y+1")).await.body;
+        assert_eq!(shown["globalProxy"]["status"], json!({ "failingSince": at(20), "lastFailure": at(20), "lastFailureReason": "refused", "lastCheck": at(20), "lastCheckOk": false }), "{shown}");
+        s.system.global_proxy.worked(&live.proxy, 21);
+        let shown = ask(s, "GET", "/dredgr/v1/settings", Some("k/y+1")).await.body;
+        assert_eq!((shown["globalProxy"]["status"]["failingSince"].clone(), shown["globalProxy"]["status"]["lastCheck"].clone(), shown["globalProxy"]["status"]["lastCheckOk"].clone()), (Value::Null, at(21), json!(true)), "{shown}");
         let stored = rows().await.into_iter().find(|r| r.0 == "globalProxy").expect("stored").1;
         assert_eq!(Settings::resolve(&[], &[("globalProxy".into(), stored)]).expect("the next start").values.global_proxy.as_ref(), Some(&*live));
         for (body, says) in [
@@ -2636,7 +2646,9 @@ mod tests {
         let url = |p: &str| format!("http://127.0.0.1:{port}{p}");
         let all = send_json(s, "POST", "/dredgr/v1/webhooks", json!({ "name": "all", "url": url("/all?k=1"), "includeHealthWarnings": true })).await;
         assert_eq!(all.status, StatusCode::CREATED, "{}", all.body);
-        assert_eq!(all.body, json!({ "id": 1, "name": "all", "url": url("/all?k=1"), "method": "POST", "username": "", "passwordSet": false, "onHealthIssue": true, "onHealthRestored": true, "includeHealthWarnings": true, "onGrab": false, "tags": [] }));
+        let passed = all.body["status"]["lastCheck"].clone();
+        assert!(passed.is_string(), "the save's passing test is its first check: {}", all.body);
+        assert_eq!(all.body, json!({ "id": 1, "name": "all", "url": url("/all?k=1"), "method": "POST", "username": "", "passwordSet": false, "onHealthIssue": true, "onHealthRestored": true, "includeHealthWarnings": true, "onGrab": false, "tags": [], "status": { "failingSince": null, "lastFailure": null, "lastFailureReason": null, "lastCheck": passed, "lastCheckOk": true } }));
         let test = json!({ "applicationUrl": "", "eventType": "Test", "instanceName": "dredgr" });
         let sent = take();
         assert_eq!(sent.iter().map(|r| (r.0.as_str(), r.1.as_str(), &r.3)).collect::<Vec<_>>(), [("POST", "/all?k=1", &test)]);
@@ -2713,7 +2725,14 @@ mod tests {
         assert_eq!(send_json(s, "PUT", "/dredgr/v1/webhooks/1?forceSave=true", json!({ "name": "all", "url": url("/all"), "onHealthIssue": false, "onHealthRestored": false })).await.status, StatusCode::OK);
         assert_eq!(ask(s, "DELETE", "/dredgr/v1/webhooks/2", Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
         assert_eq!(ask(s, "DELETE", "/dredgr/v1/webhooks/2", Some("k/y+1")).await.status, StatusCode::NOT_FOUND);
-        assert_eq!(ask(s, "GET", "/dredgr/v1/webhooks", Some("k/y+1")).await.body.as_array().map(|a| a.iter().map(|w| w["id"].clone()).collect::<Vec<_>>()), Some(vec![json!(1), json!(3)]));
+        let listed = ask(s, "GET", "/dredgr/v1/webhooks", Some("k/y+1")).await.body;
+        assert_eq!(listed.as_array().map(|a| a.iter().map(|w| w["id"].clone()).collect::<Vec<_>>()), Some(vec![json!(1), json!(3)]));
+        // Each one's status (D-378): /down failing since its first failure, its last check
+        // failed; `all`, just sent elsewhere untested, unseen.
+        let (all, down) = (&listed[0]["status"], &listed[1]["status"]);
+        assert_eq!((all["failingSince"].clone(), all["lastCheck"].clone(), all["lastFailure"].clone()), (Value::Null, Value::Null, Value::Null), "{listed}");
+        assert_eq!((down["lastCheckOk"].clone(), down["lastFailureReason"].clone()), (json!(false), json!("the webhook answered 500")), "{listed}");
+        assert!(down["failingSince"].is_string() && down["failingSince"].as_str() <= down["lastCheck"].as_str(), "{listed}");
         // D-294: the only webhook wanting events is failing: an error. A change sending it to
         // the same place untested keeps it failing; one tested that works ends it.
         let mut every = failing.clone();
@@ -2723,11 +2742,14 @@ mod tests {
         assert_eq!(send_json(s, "PUT", "/dredgr/v1/webhooks/3?forceSave=true", json!({ "name": "down2", "url": url("/down") })).await.status, StatusCode::OK);
         every["message"] = json!("Webhooks failing: down2 (the webhook answered 500); no webhook receives dredgr's events.");
         assert_eq!(checks().await, json!([every]));
-        assert_eq!(send_json(s, "PUT", "/dredgr/v1/webhooks/3", json!({ "name": "down2", "url": url("/up") })).await.status, StatusCode::OK);
+        let tested = send_json(s, "PUT", "/dredgr/v1/webhooks/3", json!({ "name": "down2", "url": url("/up") })).await;
+        assert_eq!(tested.status, StatusCode::OK);
+        assert_eq!((tested.body["status"]["failingSince"].clone(), tested.body["status"]["lastCheckOk"].clone(), tested.body["status"]["lastFailureReason"].clone()), (Value::Null, json!(true), json!("the webhook answered 500")), "the save's passing test counts; the failure kept");
         assert_eq!(checks().await, json!([]));
         // Failing again, then deleted: nothing left to name.
         assert_eq!(send_json(s, "PUT", "/dredgr/v1/webhooks/3?forceSave=true", json!({ "name": "down2", "url": url("/down") })).await.status, StatusCode::OK);
         assert_eq!(checks().await, json!([]), "sent elsewhere untested: nothing known yet");
+        assert_eq!(ask(s, "GET", "/dredgr/v1/webhooks/3", Some("k/y+1")).await.body["status"]["lastCheck"], Value::Null, "nothing known of the new target");
         crate::webhook::record(s, 3, &Err("the webhook answered 500".into()));
         assert_eq!(checks().await.as_array().map(Vec::len), Some(1));
         assert_eq!(ask(s, "DELETE", "/dredgr/v1/webhooks/3", Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
@@ -2844,7 +2866,7 @@ mod tests {
         seen.failed(&p(2, "pu"), 11, "the http proxy 127.0.0.3:2 refused the credentials (407)".into());
         seen.failed(&p(2, "other"), 11, "an older one".into());
         seen.failed(&p(3, ""), 12, "once".into());
-        seen.worked(&p(3, ""));
+        seen.worked(&p(3, ""), 12);
         let global = Global { proxy: Arc::new(p(4, "")), bypass: Vec::new(), bypass_local: true };
         seen.set(Some(global));
         seen.failed(&p(4, ""), 13, "cannot connect to the http proxy 127.0.0.3:4: refused".into());
@@ -2852,9 +2874,15 @@ mod tests {
             checks().await,
             json!([{ "check": "proxiesFailing", "level": "warning", "message": "Proxies failing: pdown (cannot connect to the http proxy 127.0.0.3:1: refused), pbadauth (the http proxy 127.0.0.3:2 refused the credentials (407)), the global proxy (cannot connect to the http proxy 127.0.0.3:4: refused).", "indexers": [], "definitions": [], "apps": [], "proxies": [3, 5], "webhooks": [] }])
         );
+        // Each proxy's status as seen, the global one's too.
+        let listed = ask(&s, "GET", "/dredgr/v1/proxies", Some("k/y+1")).await.body;
+        let status = |id: u64| listed.as_array().and_then(|a| a.iter().find(|p| p["id"] == id)).map(|p| p["status"].clone());
+        let at = |t: i64| json!(crate::native::indexers::at(t));
+        assert_eq!(status(3), Some(json!({ "failingSince": at(10), "lastFailure": at(10), "lastFailureReason": "cannot connect to the http proxy 127.0.0.3:1: refused", "lastCheck": at(10), "lastCheckOk": false })));
+        assert_eq!(status(8), Some(json!({ "failingSince": null, "lastFailure": at(12), "lastFailureReason": "once", "lastCheck": at(12), "lastCheckOk": true })));
         // The global proxy changed: what was seen of the old one is not the new one's.
         seen.set(Some(Global { proxy: Arc::new(p(6, "")), bypass: Vec::new(), bypass_local: true }));
-        seen.worked(&p(1, ""));
+        seen.worked(&p(1, ""), 14);
         assert_eq!(checks().await[0]["proxies"], json!([5]));
         assert!(checks().await[0]["message"].as_str().is_some_and(|m| m.starts_with("Proxies failing: pbadauth (") && !m.contains("global")));
     }
@@ -3471,7 +3499,9 @@ mod tests {
         let fs = send_json(s, "POST", "/dredgr/v1/proxies", json!({ "name": "fs", "kind": "flaresolverr", "url": solver, "tags": [1] })).await;
         assert_eq!(fs.status, StatusCode::CREATED, "{}", fs.body);
         assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Proxy" }), &fs.body, "solver");
-        assert_eq!(fs.body, json!({ "id": 1, "name": "fs", "kind": "flaresolverr", "host": null, "port": null, "username": "", "passwordSet": false, "url": solver, "timeoutSeconds": 60, "tags": [1], "namedIndexerIds": [], "indexerIds": [ix], "source": "api" }));
+        let passed = fs.body["status"]["lastCheck"].clone();
+        assert!(passed.is_string(), "its test before the save is its first check: {}", fs.body);
+        assert_eq!(fs.body, json!({ "id": 1, "name": "fs", "kind": "flaresolverr", "host": null, "port": null, "username": "", "passwordSet": false, "url": solver, "timeoutSeconds": 60, "tags": [1], "namedIndexerIds": [], "indexerIds": [ix], "source": "api", "status": { "failingSince": null, "lastFailure": null, "lastFailureReason": null, "lastCheck": passed, "lastCheckOk": true } }));
         assert_eq!(std::mem::take(&mut *solver_log.lock().expect("log")), [json!({ "cmd": "sessions.list" })], "its test before the save");
         let carried = s.indexer(ix).expect("indexer");
         assert_eq!((carried.solver().map(|x| x.url.as_str()), carried.proxy()), (Some(solver.as_str()), None));
@@ -3784,7 +3814,7 @@ mod tests {
         let started = s.system.started.duration_since(std::time::UNIX_EPOCH).expect("time").as_secs() as i64;
         assert!((next - started - crate::sync::status::SCHEDULE_S).abs() <= 1, "6 h after the start: {next}, started {started}");
         let next = serde_json::to_value(crate::openapi::DateTime(std::time::UNIX_EPOCH + Duration::from_secs(next as u64))).expect("time");
-        assert_eq!(status, json!({ "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null, "lastSync": null, "nextSync": next }));
+        assert_eq!(status, json!({ "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null, "lastSync": null, "nextSync": next, "lastCheck": null, "lastCheckOk": null }));
         assert_eq!(
             made.body,
             json!({

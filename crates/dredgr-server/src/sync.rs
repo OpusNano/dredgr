@@ -200,11 +200,11 @@ pub enum Op {
     Delete { indexer: u64, id: u64 },
 }
 
-/// What a sync must do, and what it could not plan (each problem names the indexer).
+/// What a sync must do, and what it could not plan: each problem by the indexer it concerns.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Plan {
     pub ops: Vec<Op>,
-    pub problems: Vec<String>,
+    pub problems: Vec<(u64, String)>,
 }
 
 /// The standard categories of a caps category map, as its caps document lists them: each mapped
@@ -369,7 +369,7 @@ pub fn plan_keyed(app: &App, indexers: &[Indexer], actual: &[Value], schema: &[V
             continue;
         }
         let Some(template) = schema.iter().find(|s| s.get("implementation").and_then(Value::as_str) == Some(w.implementation)) else {
-            plan.problems.push(format!("indexer {}: the app's indexer schema has no {} entry", w.indexer.id, w.implementation));
+            plan.problems.push((w.indexer.id, format!("Not written: the app's indexer schema has no {} entry.", w.implementation)));
             continue;
         };
         let mut entry = template.clone();

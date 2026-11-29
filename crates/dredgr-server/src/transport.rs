@@ -695,7 +695,7 @@ impl Transport {
     /// site ([`TransportError::Unreached`]).
     fn saw<T>(&self, proxy: &Proxy, through: bool, tried: &Result<Result<T, TransportError>, tokio::time::error::Elapsed>) {
         match tried {
-            _ if through => self.global.worked(proxy),
+            _ if through => self.global.worked(proxy, crate::indexer::unix_now()),
             Ok(Err(TransportError::Unreached(_))) | Ok(Ok(_)) => {}
             Ok(Err(e)) => self.global.failed(proxy, crate::indexer::unix_now(), e.to_string()),
             Err(_) => self.global.failed(proxy, crate::indexer::unix_now(), format!("the {} proxy {} gave no way to the site within {} s", proxy.kind.word(), proxy.address(), self.limits.connect.as_secs_f64())),
@@ -844,7 +844,7 @@ impl Transport {
                 let solution = crate::solver::solution(&answer);
                 match &solution {
                     Err(why) if !crate::solver::spoke(&answer) => self.global.solver_failed(solver, crate::indexer::unix_now(), format!("the FlareSolverr at {} {why}", without_query(&solver.url))),
-                    _ => self.global.solver_worked(solver),
+                    _ => self.global.solver_worked(solver, crate::indexer::unix_now()),
                 }
                 solution.map_err(|why| fail(&why))?
             }
@@ -2044,8 +2044,8 @@ pub(crate) mod tests {
         assert!(get(&t(&wrong), &plain).await.is_err());
         assert_eq!(shared.seen(&wrong).failing_since, Some(since), "failing since the first failure");
         assert_eq!(shared.seen(&right), crate::proxy::Seen::default(), "another proxy (its credentials) is unseen");
-        shared.worked(&right);
-        assert_eq!(shared.seen(&right), crate::proxy::Seen::default(), "nothing kept for a proxy never failing");
+        shared.worked(&right, 5);
+        assert_eq!(shared.seen(&right), crate::proxy::Seen { last_check: Some((5, true)), ..Default::default() }, "a proxy never failing: its passing check kept");
         // A proxy failing before, through to a site whose certificate is refused (no roots
         // given): it worked; the last failure is kept.
         let (ok_port, _, _) = start(Rules::default()).await;
@@ -2053,7 +2053,9 @@ pub(crate) mod tests {
         shared.failed(&open, 1, "before".into());
         let through = Transport::default().globally(shared.clone()).through(Some(open.clone()));
         assert!(matches!(get(&through, &https).await, Err(TransportError::Tls(_))), "no roots: the certificate is refused");
-        assert_eq!(shared.seen(&open), crate::proxy::Seen { failing_since: None, last_failure: Some((1, "before".into())) });
+        let seen = shared.seen(&open);
+        assert_eq!((seen.failing_since, seen.last_failure.clone()), (None, Some((1, "before".into()))));
+        assert!(seen.last_check.is_some_and(|c| c.1 && c.0 > 1), "{seen:?}");
         // A site refused by a working proxy: the site's failure.
         let (refusing, _, _) = start(Rules { refuse: true, ..Rules::default() }).await;
         let refuser = proxy(Kind::Http, refusing, "", "");

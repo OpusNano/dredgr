@@ -1,12 +1,11 @@
 // Settings, General (#/settings) and Global proxy (#/settings/proxy) (GUI.md screen 10, U-39).
 
 import {api} from "../api.js";
-import {h, fill, icon} from "../dom.js";
+import {h, fill, icon, when} from "../dom.js";
 import {field, say, input, optional, secretInput, wholeProblem, whole, checkAsLeft, focusBad} from "../form.js";
 import {has} from "../openapi.js";
-import {read as readHealth} from "../health.js";
 import {toast} from "../toast.js";
-import {why} from "./listing.js";
+import {sentence} from "./listing.js";
 import {tabs, watch, problemBox, loading, said} from "./settings.js";
 import {settingsForm, SOURCE, describe} from "./settings-form.js";
 
@@ -140,12 +139,10 @@ function proxyPage(el, s, outer, done) {
   let saving = false;
   watch({dirty: () => !saving && snap() !== start, name: "the global proxy"}, signal);
 
-  // Whether the health check names it failing (its words: "the global proxy (why)").
-  if (g && has("GET /health/checks")) readHealth(signal).then(issues => {
-    const i = issues.find(x => x.check === "proxiesFailing" && x.message.includes("the global proxy ("));
-    if (i && !signal.aborted) fill(failing, h("section", {class: "detail-status tone-danger", "aria-label": "Status"},
-      h("p", {class: "status danger"}, icon("error"), h("strong", null, "Failing")), h("p", {class: "reason", dir: "auto"}, why(i.message, "the global proxy"))));
-  }, () => { /* the indicator says it */ });
+  // Whether dredgr finds it failing (its status: what the connections through it found).
+  if (g?.status?.failingSince) fill(failing, h("section", {class: "detail-status tone-danger", "aria-label": "Status"},
+    h("p", {class: "status danger"}, icon("error"), h("strong", null, "Failing"), h("span", {class: "muted status-more"}, " · since ", when(g.status.failingSince))),
+    h("p", {class: "reason", dir: "auto"}, sentence(g.status.lastFailureReason))));
 
   f.addEventListener("submit", async e => {
     e.preventDefault();
