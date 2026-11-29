@@ -224,6 +224,9 @@ const FEWER_ITEMS: &[(&str, &str, &str, usize, &str)] = &[
     ("pixelhd", "download-none", "download-none", 0, "EXPLAINED pixelhd-download-link: no file to give; Prowlarr links the site's address"),
     ("norbits", "download-none", "download-none", 0, "EXPLAINED norbits-links: no file to give; Prowlarr links the site's address"),
     ("immortalseed", "download-none", "download-none", 0, "EXPLAINED immortalseed-links: no file to give; Prowlarr gives the release without a download link"),
+    ("pretome", "download-none", "download-none", 0, "EXPLAINED pretome-links: no file to give; Prowlarr gives the site's address as the file"),
+    ("pretome", "download-rooted", "download-rooted", 0, "EXPLAINED pretome-links: a rooted download link is none Prowlarr reads, so no file to give; Prowlarr gives the site's address as the file"),
+    ("pretome", "download-absolute", "download-absolute", 0, "EXPLAINED pretome-links: no relative download link, so no file to give; Prowlarr gives the site's address as the file"),
 ];
 
 /// Adds both refuse, in other words on purpose: (tracker, group, why).
@@ -629,6 +632,17 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("immortalseed", "row-short", "row-short", 8, false),
     ("immortalseed", "nested-table", "nested-table", 8, false),
     ("immortalseed", "c-date-bad", "limited", 2, true),
+    ("pretome", "details-none", "details-none", 7, false),
+    ("pretome", "details-absolute", "details-absolute", 7, false),
+    ("pretome", "date-unknown-unit", "date-unknown-unit", 7, false),
+    ("pretome", "date-absolute", "date-absolute", 7, false),
+    ("pretome", "date-span", "date-span", 7, false),
+    ("pretome", "files-big", "files-big", 7, false),
+    ("pretome", "seeders-big", "seeders-big", 7, false),
+    ("pretome", "grabs-big", "grabs-big", 7, false),
+    ("pretome", "row-short", "row-short", 8, false),
+    ("pretome", "th-cells", "th-cells", 7, false),
+    ("pretome", "c-date-bad", "limited", 2, true),
 ];
 
 /// Searches dredgr fails where Prowlarr answers no releases, on purpose: (tracker, group, case,
@@ -706,6 +720,16 @@ const FAILED_WHERE_PROWLARR_EMPTY: &[(&str, &str, &str, &str)] = &[
     ("immortalseed", "empty-body", "keyword", "EXPLAINED immortalseed-not-a-results-page: an empty page right after a fresh login"),
     ("immortalseed", "json", "keyword", "EXPLAINED immortalseed-not-a-results-page: a JSON answer right after a fresh login"),
     ("immortalseed", "c-403", "limited", "EXPLAINED immortalseed-not-a-results-page: a 403 page without `logout.php` or the results"),
+    ("pretome", "e403", "keyword", "EXPLAINED pretome-not-a-results-page: a 403 page without `logout.php` or rows right after a fresh login"),
+    ("pretome", "redirect-login", "keyword", "EXPLAINED pretome-not-a-results-page: a redirect to the login page right after a fresh login"),
+    ("pretome", "redirect-other", "keyword", "EXPLAINED pretome-not-a-results-page: a redirect to the home page right after a fresh login"),
+    ("pretome", "redirect-self", "keyword", "EXPLAINED pretome-not-a-results-page: a redirect to the search itself right after a fresh login"),
+    ("pretome", "redirect-elsewhere", "keyword", "EXPLAINED pretome-not-a-results-page: a redirect to another host right after a fresh login"),
+    ("pretome", "logged-out", "keyword", "EXPLAINED pretome-not-a-results-page: the login page right after a fresh login"),
+    ("pretome", "maintenance", "keyword", "EXPLAINED pretome-not-a-results-page: a maintenance page right after a fresh login"),
+    ("pretome", "empty-body", "keyword", "EXPLAINED pretome-not-a-results-page: an empty page right after a fresh login"),
+    ("pretome", "json", "keyword", "EXPLAINED pretome-not-a-results-page: a JSON answer right after a fresh login"),
+    ("pretome", "c-403", "limited", "EXPLAINED pretome-not-a-results-page: a 403 page without `logout.php` or rows right after a fresh login"),
 ];
 
 /// Grabs answered with another status than Prowlarr's on purpose: (tracker, group, Prowlarr's
@@ -1548,8 +1572,8 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         // group named `wrong-creds` (Gazelle's two signs; Prowlarr's from its recorded body).
         let bad_credentials = |answer: &str| answer.contains("\"bad credentials\"") || answer.contains("\"groupName\":\"wrong-creds\"");
         let their_answer = |u: &Value| u["body_file"].as_str().and_then(|f| std::fs::read(golden_dir().join(f)).ok()).is_some_and(|b| bad_credentials(&String::from_utf8_lossy(&b)));
-        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes" | "revolutiontt" | "norbits" | "immortalseed"));
-        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes" | "revolutiontt" | "norbits" | "immortalseed"));
+        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes" | "revolutiontt" | "norbits" | "immortalseed" | "pretome"));
+        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes" | "revolutiontt" | "norbits" | "immortalseed" | "pretome"));
         if theirs != ours && !declared_add {
             diffs.push(format!("{label}: the site's requests:\n    prowlarr {theirs:?}\n    dredgr   {ours:?}"));
         }
@@ -1662,6 +1686,8 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
             "norbits" => "|login.php|takelogin.php",
             // The form alone, its redirects followed.
             "immortalseed" => "takelogin.php",
+            // The login page (its cookies), then the form, its redirects followed.
+            "pretome" => "login.php|takelogin.php",
             // No login: a path no request has.
             "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" | "redacted" | "orpheus" | "bithdtv" | "pixelhd" | "scenehd" => "-",
             other => panic!("{other}: its login path"),

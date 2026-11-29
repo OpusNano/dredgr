@@ -1210,3 +1210,17 @@ prowlarr = "gives a relative details link as it is (no address), fails the whole
 dredgr = "reads the links against the site's address, as a browser on the page does; a row without a download link is left out"
 reason = "The links name the torrent on the site; a relative link given to an app is no link, one page's relative file is no reason to lose the other releases, and a release without a file cannot be grabbed: the app grabs, fails and backs the indexer off. As TorrentBytes' and NorBits' links (D-355, D-361)."
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS: guid, comments; DIFFERENT_STATUS: `download-relative`; FEWER_ITEMS: `download-none`); xtask compare_native::immortalseed::tests; dredgr-native immortalseed::tests::rows_are_read_as_observed"
+
+[[difference]]
+what = "pretome-not-a-results-page: a PreToMe search answered, right after a fresh login, with a redirect or a page without `logout.php` (the site's sign of a logged-in page) and without torrent rows: a 403 or maintenance page, the login page, an empty body, JSON"
+prowlarr = "logs in again and reads the page it then gets as no releases: 200 without items, no back-off, and the same login on every search while it lasts (verify/golden/.../native/pretome.json: `e403`, `redirect-login`, `redirect-other`, `redirect-self`, `redirect-elsewhere`, `logged-out`, `maintenance`, `empty-body`, `json`; pretome-clock.json: `c-403`)"
+dredgr = "fails the search, naming the page; the indexer backs off and its health says why"
+reason = "A page that is not the search's answer, right after the login that should have made it one, is a failure: answering no releases tells the apps the tracker has nothing, and they keep asking a site that is down or refusing the account. As ImmortalSeed's and TorrentBytes' (D-355, D-363)."
+compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); dredgr-native pretome::tests::pages_that_are_not_answers_fail"
+
+[[difference]]
+what = "pretome-links: a PreToMe row without a download link Prowlarr's parser reads (`a[href^=\"download.php\"]`): none, a rooted one (`/download.php?id=..`) or an absolute one"
+prowlarr = "gives the release the site's address as its file (`https://pretome.info/`, no torrent) (verify/golden/.../native/pretome.json: `download-none`, `download-rooted`, `download-absolute`)"
+dredgr = "leaves the row out (counted in `indexersLeavingRowsOut`)"
+reason = "The site's home page given as a release's file cannot be grabbed: the app grabs, fails and backs the indexer off. As ImmortalSeed's and TorrentBytes' rows without a file (D-355, D-363)."
+compared = "xtask compare_native::replay (FEWER_ITEMS: `download-none`, `download-rooted`, `download-absolute`); dredgr-native pretome::tests::rows_are_read_as_observed"

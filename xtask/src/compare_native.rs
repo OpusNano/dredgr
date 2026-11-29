@@ -64,6 +64,7 @@ mod scenehd;
 mod speedapp;
 mod norbits;
 mod immortalseed;
+mod pretome;
 mod torrentbytes;
 mod xspeeds;
 mod torrentday;
@@ -173,6 +174,7 @@ pub const TRACKERS: &[Tracker] = &[
     norbits::TRACKER,
     alpharatio::TRACKER,
     immortalseed::TRACKER,
+    pretome::TRACKER,
 ];
 
 /// Trackers recorded whose dredgr side is not built yet: `compare native` records them with the
