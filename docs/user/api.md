@@ -625,7 +625,7 @@ Parameters:
 - `indexerIds` (query, string): Indexer ids, separated by commas or one per parameter; `-1` names every usenet indexer switched on, `-2` every torrent one. Left out: every indexer switched on. An indexer switched off is searched only when named, and listed as `disabled`.
 - `categories` (query, string): Category ids, separated by commas or one per parameter, sent to each indexer as an app's `cat` is.
 - `limit` (query, integer): Releases each indexer is asked for, where the site takes it.
-- `offset` (query, integer): Releases each indexer skips, where the site pages; an indexer that does not page answers a page past the first empty, without asking its site.
+- `offset` (query, string): Releases each indexer skips, where the site pages: one number for every indexer, or an indexer's id, a colon and the number, separated by commas (`3:100,7:50`, each part's `nextOffset`), the two mixed (the number for every indexer not named). An indexer that does not page answers a page past the first empty, without asking its site.
 - `imdbId` (query, string): IMDb id (`tt0133093`).
 - `tmdbId` (query, string): TMDb id.
 - `tvdbId` (query, string): TheTVDB id.
@@ -2070,6 +2070,7 @@ One indexer's part of an aggregate search.
 - `id` (integer, always present): The indexer's id.
 - `message` (string or null, always present): Why, when the status is not `ok` (secrets left out).
 - `name` (string, always present)
+- `nextOffset` (integer or null, always present): The `offset` that asks this indexer for its next releases (`offset=<id>:<nextOffset>`): set when it may have more, as far as dredgr can tell (it pages, and gave a full page: `limit` releases, or any when no `limit` was asked of a Torznab or Newznab site, which page by offset; a native site pages by `limit`); null when it has no more.
 - `protocol` ([SearchProtocol](#searchprotocol), always present)
 - `releases` (array of [SearchRelease](#searchrelease), always present): The releases, in the indexer's order.
 - `retryAfterSeconds` (integer or null, always present): When the indexer is in back-off (after this search failed, or before it) or at its query limit: whole seconds until it is asked again.

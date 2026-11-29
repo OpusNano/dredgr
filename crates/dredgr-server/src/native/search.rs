@@ -35,7 +35,7 @@ const PARAMETERS: &[(&str, Option<&str>)] = &[
     ("indexerids", None),
     ("categories", None),
     ("limit", Some("limit")),
-    ("offset", Some("offset")),
+    ("offset", None),
     ("imdbid", Some("imdbid")),
     ("tmdbid", Some("tmdbid")),
     ("tvdbid", Some("tvdbid")),
@@ -173,6 +173,11 @@ api_object! {
         pub retry_after_seconds: Option<u64>,
         /// From the search's start to this part, in milliseconds.
         pub elapsed_ms: u64,
+        /// The `offset` that asks this indexer for its next releases (`offset=<id>:<nextOffset>`):
+        /// set when it may have more, as far as dredgr can tell (it pages, and gave a full page:
+        /// `limit` releases, or any when no `limit` was asked of a Torznab or Newznab site, which
+        /// page by offset; a native site pages by `limit`); null when it has no more.
+        pub next_offset: Option<u32>,
         /// The releases, in the indexer's order.
         pub releases: Vec<SearchRelease>,
     }
@@ -224,6 +229,40 @@ pub struct Search {
     events: bool,
     /// Who asked, for the history (D-257).
     source: String,
+    offsets: Offsets,
+}
+
+/// The search's `offset`: one number for every indexer, or one per indexer (`3:100,7:50`), the
+/// two mixed (a number for every indexer not named).
+#[derive(Default)]
+struct Offsets {
+    all: Option<u32>,
+    each: Vec<(u32, u32)>,
+}
+
+impl Offsets {
+    fn read(query: &str) -> Result<Self, String> {
+        let mut out = Self::default();
+        for item in words(query, "offset") {
+            let whole = |v: &str| v.parse::<u32>().map_err(|_| format!("offset: {item:?} is not a whole number from 0, nor an indexer's id, a colon and one (`3:100`)."));
+            match item.split_once(':') {
+                None if out.all.is_some() => return Err("offset: more than one number for every indexer.".into()),
+                None => out.all = Some(whole(&item)?),
+                Some((id, at)) => {
+                    let (id, at) = (whole(id)?, whole(at)?);
+                    if out.each.iter().any(|&(i, _)| i == id) {
+                        return Err(format!("offset: indexer {id} is given more than once."));
+                    }
+                    out.each.push((id, at));
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    fn of(&self, id: u32) -> Option<u32> {
+        self.each.iter().find(|&&(i, _)| i == id).map(|&(_, at)| at).or(self.all)
+    }
 }
 
 /// `GET /search`.
@@ -240,13 +279,12 @@ pub(super) async fn search(call: Call) -> Result<Search, Problem> {
         Some("book") => SearchType::Book,
         Some(other) => return Err(bad(format!("type: {other:?} is not search, tvsearch, movie, music or book."))),
     };
-    for name in ["limit", "offset"] {
-        if let Some(v) = call.query.get(name)
-            && v.parse::<u32>().is_err()
-        {
-            return Err(bad(format!("{name}: {v:?} is not a whole number from 0.")));
-        }
+    if let Some(v) = call.query.get("limit")
+        && v.parse::<u32>().is_err()
+    {
+        return Err(bad(format!("limit: {v:?} is not a whole number from 0.")));
     }
+    let offsets = Offsets::read(&call.query_text).map_err(bad)?;
     let categories = numbers::<u32>(&call.query_text, "categories").map_err(bad)?;
     let ids = numbers::<i64>(&call.query_text, "indexerIds").map_err(bad)?;
     let mut feed: std::collections::HashMap<String, String> = PARAMETERS
@@ -256,12 +294,15 @@ pub(super) async fn search(call: Call) -> Result<Search, Problem> {
     feed.insert("cat".into(), categories.iter().map(u32::to_string).collect::<Vec<_>>().join(","));
     let query = crate::api::query_from(&feed, kind);
     let indexers = chosen(&call.state, &ids).map_err(bad)?;
+    if let Some(&(id, _)) = offsets.each.iter().find(|(id, _)| !indexers.iter().any(|ix| ix.id == *id)) {
+        return Err(bad(format!("offset: indexer {id} is not one this search asks.")));
+    }
     let accepts = call.headers.get_all(ACCEPT).iter().filter_map(|v| v.to_str().ok()).collect::<Vec<_>>().join(",");
     let events = accepts.split(',').any(|t| t.split(';').next().unwrap_or("").trim().eq_ignore_ascii_case("text/event-stream"));
     let host = call.headers.get(HOST).and_then(|v| v.to_str().ok()).unwrap_or("localhost");
     let link_root = format!("http://{host}{}", call.state.url_base);
     let source = crate::history::source_of(call.headers.get(hyper::header::USER_AGENT).and_then(|v| v.to_str().ok()));
-    Ok(Search { state: call.state, indexers, query, link_root, events, source })
+    Ok(Search { state: call.state, indexers, query, link_root, events, source, offsets })
 }
 
 /// Every value of the query parameter `name` (any letter case), given once with the values
@@ -351,7 +392,8 @@ impl Search {
             }
         }
         for ix in self.indexers {
-            let (state, query, link_root, source) = (Arc::clone(&self.state), self.query.clone(), self.link_root.clone(), self.source.clone());
+            let query = Query { offset: self.offsets.of(ix.id), ..self.query.clone() };
+            let (state, link_root, source) = (Arc::clone(&self.state), self.link_root.clone(), self.source.clone());
             parts.spawn(async move {
                 let part = one(&state, &ix, &query, &link_root, source, started, deadline).await;
                 let releases = part.releases.len() as u32;
@@ -405,9 +447,19 @@ fn framed(event: &[u8], data: &[u8]) -> Vec<u8> {
 /// One indexer's part, by the deadline.
 async fn one(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_root: &str, source: String, started: std::time::Instant, deadline: Instant) -> SearchIndexer {
     let protocol = if ix.is_usenet() { SearchProtocol::Usenet } else { SearchProtocol::Torrent };
-    let mut part = SearchIndexer { id: ix.id, name: ix.name.clone(), protocol, status: SearchStatus::Ok, message: None, retry_after_seconds: None, elapsed_ms: 0, releases: Vec::new() };
+    let mut part = SearchIndexer { id: ix.id, name: ix.name.clone(), protocol, status: SearchStatus::Ok, message: None, retry_after_seconds: None, elapsed_ms: 0, next_offset: None, releases: Vec::new() };
     match tokio::time::timeout_at(deadline, searched(state, ix, query, link_root, source, started, deadline)).await {
-        Ok(Ok(releases)) => part.releases = releases,
+        Ok(Ok((releases, by))) => {
+            let n = u32::try_from(releases.len()).unwrap_or(u32::MAX);
+            let full = match (by, query.limit.filter(|&l| l > 0)) {
+                (Paging::No, _) => false,
+                (_, Some(limit)) => n >= limit,
+                (Paging::Offset, None) => n > 0,
+                (Paging::Page, None) => false,
+            };
+            part.next_offset = full.then(|| query.offset.unwrap_or(0).saturating_add(n));
+            part.releases = releases;
+        }
         Ok(Err((status, message, retry))) => (part.status, part.message, part.retry_after_seconds) = (status, Some(message), retry),
         Err(_) => {
             part.status = SearchStatus::TimedOut;
@@ -420,12 +472,22 @@ async fn one(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_root: &s
 
 type Skipped = (SearchStatus, String, Option<u64>);
 
+/// How an indexer pages: not at all (a page past the first answered empty), by the offset
+/// itself (a Torznab or Newznab site), or by a page number from `offset` and `limit` (a native
+/// site; without a `limit` it is asked for its first page again).
+#[derive(Clone, Copy)]
+enum Paging {
+    No,
+    Offset,
+    Page,
+}
+
 /// The search on one indexer, as a feed request runs it (`api::handle`): the switch, the query
 /// limit, then the back-off; a Generic site's caps; a page past the first answered empty where
 /// the indexer does not page; the search shared with identical ones; counted as a query when let
 /// through.
 #[allow(clippy::too_many_arguments)]
-async fn searched(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_root: &str, source: String, started: std::time::Instant, deadline: Instant) -> Result<Vec<SearchRelease>, Skipped> {
+async fn searched(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_root: &str, source: String, started: std::time::Instant, deadline: Instant) -> Result<(Vec<SearchRelease>, Paging), Skipped> {
     if !ix.cfg.options.enable {
         return Err((SearchStatus::Disabled, "The indexer is switched off.".into(), None));
     }
@@ -453,10 +515,15 @@ async fn searched(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_roo
         ix.ready().await.map_err(|e| (SearchStatus::Failed, format!("dredgr cannot load this indexer's definition: {}", ix.redact(&e)), None))?
     };
     let (pages, key) = crate::api::search_key(ix, generic, query);
+    let by = match (pages, generic) {
+        (false, _) => Paging::No,
+        (true, true) => Paging::Offset,
+        (true, false) => Paging::Page,
+    };
     if !pages && query.offset.is_some_and(|o| o > 0) {
         ix.count(Use::Query, state.now());
         remember_query(state, ix, Route::Search, source, started, query.clone(), Upstream::NotAsked, Ok((0, None)));
-        return Ok(Vec::new());
+        return Ok((Vec::new(), by));
     }
     let (searched, led) = ix.search(state, query.clone(), key, deadline).await;
     if searched.result.as_ref().is_ok() || searched.result.as_ref().is_err_and(|f| !f.local && !f.unsupported) {
@@ -468,7 +535,7 @@ async fn searched(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_roo
             let usenet = ix.is_usenet();
             let base = format!("{link_root}/{}/download", ix.id);
             let mut links = crate::links::FeedLinks::plain(&state.links, &base, ix.id, &ready.sitelink, ix.cfg.options.prefer_magnet_url);
-            Ok(found.iter().map(|r| release(&r, &mut links, usenet)).collect())
+            Ok((found.iter().map(|r| release(&r, &mut links, usenet)).collect(), by))
         }
         Err(f) => Err(failed(state, ix, f)),
     }
@@ -798,6 +865,96 @@ mod tests {
         let mut rest = String::new();
         c.read_to_string(&mut rest).await.expect("read");
         assert!(rest.contains("\"id\":2,") && rest.contains("event: end\n"), "{rest}");
+    }
+
+    /// A Torznab site that has `total` releases and gives at most `page` a request (fewer when
+    /// asked for a smaller `limit`) from the `offset` asked; every search's target is kept.
+    async fn torznab(total: u32, page: u32) -> (String, Arc<std::sync::Mutex<Vec<String>>>) {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let base = format!("http://{}/", listener.local_addr().expect("addr"));
+        let asked = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let kept = Arc::clone(&asked);
+        tokio::spawn(async move {
+            loop {
+                let (mut s, _) = listener.accept().await.expect("accept");
+                let kept = Arc::clone(&kept);
+                tokio::spawn(async move {
+                    let mut buf = Vec::new();
+                    let mut chunk = [0u8; 4096];
+                    while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                        match s.read(&mut chunk).await {
+                            Ok(0) | Err(_) => return,
+                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                        }
+                    }
+                    let target = String::from_utf8_lossy(&buf).split(' ').nth(1).unwrap_or("").to_string();
+                    let number = |name: &str| target.split(['?', '&']).find_map(|kv| kv.strip_prefix(name)?.strip_prefix('=')?.parse::<u32>().ok());
+                    let body = if target.contains("t=caps") {
+                        "<caps><searching><search available=\"yes\" supportedParams=\"q\"/></searching><categories><category id=\"2000\" name=\"Movies\"/></categories></caps>".to_string()
+                    } else {
+                        kept.lock().expect("lock").push(target.clone());
+                        let from = number("offset").unwrap_or(0);
+                        let to = total.min(from.saturating_add(number("limit").unwrap_or(page).min(page)));
+                        let items: String = (from..to).map(|i| format!("<item><title>R{i}</title><guid>g{i}</guid><pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate><enclosure url=\"http://x/{i}.torrent\" length=\"5\" type=\"application/x-bittorrent\"/><category>2000</category></item>")).collect();
+                        format!("<rss version=\"2.0\"><channel>{items}</channel></rss>")
+                    };
+                    let head = format!("HTTP/1.1 200 OK\r\nContent-Type: text/xml\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
+                    let _ = s.write_all(format!("{head}{body}").as_bytes()).await;
+                });
+            }
+        });
+        (base, asked)
+    }
+
+    fn torznab_indexer(id: u32, base: &str) -> IndexerConfig {
+        let tz = crate::config::TorznabConfig { api_path: "/api".into(), ..Default::default() };
+        IndexerConfig { definition: None, torznab: Some(tz), base_url: base.into(), ..indexer(id, base, true) }
+    }
+
+    /// Paging per indexer (U-31): each part says where its next releases start while it may
+    /// have more, and one search asks each indexer from its own offset; an indexer that does
+    /// not page is offered no next page (its query limit is not spent on a page it answers
+    /// empty), nor is one that gave less than the `limit` asked.
+    #[tokio::test]
+    async fn each_indexer_pages_from_its_own_offset() {
+        let (base_a, asked_a) = torznab(130, 50).await;
+        let (base_b, asked_b) = torznab(30, 25).await;
+        let plain = site(Some(Duration::ZERO), 200, "Plain").await;
+        // Spaced 5 ms (the sites share a host), not as a real site's 2 s.
+        let limits = crate::transport::Limits { spacing: Duration::from_millis(5), ..crate::transport::Limits::default() };
+        let spaced = [torznab_indexer(1, &base_a), torznab_indexer(2, &base_b), indexer(3, &plain.base, true)].map(|c| (c.id, Arc::new(Indexer::with_limits(c, limits))));
+        let s = Arc::new(State { config: Current::new(Snapshot { indexers: HashMap::from(spaced) }), ..Arc::try_unwrap(state(Vec::new(), Duration::from_secs(5))).ok().expect("state") });
+        let parts = |pieces: &[(Duration, String)]| {
+            let mut out: Vec<(u64, usize, Value)> = whole(pieces)["indexers"].as_array().expect("parts").iter().map(|p| (p["id"].as_u64().expect("id"), p["releases"].as_array().expect("releases").len(), p["nextOffset"].clone())).collect();
+            out.sort_by_key(|p| p.0);
+            out
+        };
+        let (status, _, pieces) = ask(&s, "query=x", false).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(parts(&pieces), [(1, 50, Value::from(50)), (2, 25, Value::from(25)), (3, 1, Value::Null)]);
+        // One request: each indexer from where its part said, the last page saying no more.
+        let (_, _, pieces) = ask(&s, "query=x&indexerIds=1,2&offset=1:50,2:25", false).await;
+        assert_eq!(parts(&pieces), [(1, 50, Value::from(100)), (2, 5, Value::from(30))]);
+        let (_, _, pieces) = ask(&s, "query=x&indexerIds=1,2&offset=1:100,2:30", false).await;
+        assert_eq!(parts(&pieces), [(1, 30, Value::from(130)), (2, 0, Value::Null)]);
+        let offsets = |asked: &std::sync::Mutex<Vec<String>>| asked.lock().expect("lock").iter().map(|t| t.split('&').find(|kv| kv.starts_with("offset=")).unwrap_or("").to_string()).collect::<Vec<_>>();
+        assert_eq!(offsets(&asked_a), ["", "offset=50", "offset=100"]);
+        assert_eq!(offsets(&asked_b), ["", "offset=25", "offset=30"]);
+        // With a limit, a full page is `limit` releases: fewer is the last page.
+        let (_, _, pieces) = ask(&s, "query=x&limit=20&offset=110", false).await;
+        assert_eq!(parts(&pieces), [(1, 20, Value::from(130)), (2, 0, Value::Null), (3, 0, Value::Null)]);
+        let (_, _, pieces) = ask(&s, "query=x&limit=40&offset=3:0,100", false).await;
+        assert_eq!(parts(&pieces), [(1, 30, Value::Null), (2, 0, Value::Null), (3, 1, Value::Null)]);
+        // The plain indexer was asked twice (at offset 0); the page past its first was not sent.
+        assert_eq!(plain.hits.load(SeqCst), 2);
+        // An offset for an indexer the search does not ask, or one twice, is refused.
+        for (query, says) in [("indexerIds=1&offset=2:5", "indexer 2 is not one"), ("offset=1:5,1:6", "more than once"), ("offset=5,6", "more than one number"), ("offset=1:x", "\"1:x\"")] {
+            let (status, _, pieces) = ask(&s, query, false).await;
+            assert_eq!(status, StatusCode::BAD_REQUEST, "{query}");
+            let detail = whole(&pieces)["detail"].as_str().expect("detail").to_string();
+            assert!(detail.contains(says), "{query}: {detail}");
+        }
     }
 
     /// What the search does not take is refused, naming it, before any site is asked.

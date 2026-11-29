@@ -385,26 +385,24 @@ function build(el, signal) {
 
 function begin(s) {
   const r = {key: keyOf(s), s, q: s.q, in: s.in, at: Date.now(), ms: 0, round: 1, waiting: new Map(), parts: [], rows: [],
-    byId: new Map(), refs: new Map(), got: new Map(), last: new Map(), cats: new Map(), end: null, problem: null, abort: null};
+    byId: new Map(), refs: new Map(), cats: new Map(), end: null, problem: null, abort: null};
   r.total = r.asked = 0;
-  ask(r, [params(s)]);
+  ask(r, params(s));
   return r;
 }
 
-// A round: one request per set of parameters, read side by side; the round ends with the last.
-function ask(r, list) {
-  Object.assign(r, {abort: new AbortController(), open: list.length, started: performance.now(), end: null, problem: null, bad: null});
-  for (const p of list) stream(r, p);
+// A round: one request (More names each indexer's own offset).
+function ask(r, p) {
+  Object.assign(r, {abort: new AbortController(), started: performance.now(), end: null, problem: null});
+  stream(r, p);
 }
 
-// Each indexer that may have more: it answered the last round with releases (with a limit asked, as
-// many as that). Asked to skip what it gave so far; those that gave alike share one request.
-const further = r => r.parts.filter(p => p.status === "ok" && (r.last.get(p.id) || 0) >= (r.s.limit || 1));
+// Each indexer that may have more, as dredgr says (U-31): its last part's nextOffset. One request asks
+// each from its own offset.
+const further = r => r.parts.filter(p => p.status === "ok" && p.nextOffset != null);
 function askMore(r) {
   const these = r?.end === "done" ? further(r) : [];
   if (!these.length) return;
-  const groups = new Map();
-  for (const p of these) groups.set(r.got.get(p.id), [...groups.get(r.got.get(p.id)) || [], p.id]);
   r.waiting = new Map(these.map(p => [p.id, p.name]));
   r.asked = these.length;
   r.round++;
@@ -414,12 +412,10 @@ function askMore(r) {
     history.replaceState(history.state, "", href(want));
   }
   say(`Asking ${plural(r.asked, "indexer")} for more.`);
-  ask(r, [...groups].map(([at, ids]) => {
-    const p = params(r.s);
-    p.set("indexerIds", ids.join(","));
-    p.set("offset", String(at));
-    return p;
-  }));
+  const p = params(r.s);
+  p.set("indexerIds", these.map(x => x.id).join(","));
+  p.set("offset", these.map(x => `${x.id}:${x.nextOffset}`).join(","));
+  ask(r, p);
   draw();
 }
 
@@ -473,10 +469,9 @@ async function stream(r, p) {
   ended(r, "cut", {title: "The connection to dredgr was cut", detail: "Not every indexer's part came."});
 }
 
-// One request of the round over: the round is when it was the last (its worst ending said).
+// The round's request over, how it ended.
 function ended(r, bad = null, problem = null) {
-  if (bad && !r.bad) [r.bad, r.problem] = [bad, problem];
-  if (--r.open === 0) finish(r, r.bad || "done", r.problem);
+  finish(r, bad || "done", problem);
 }
 
 // Who dredgr searches, before any part: the first round's count; a later round's are those askMore named.
@@ -500,8 +495,6 @@ function take(r, part) {
   if (old) r.parts[r.parts.indexOf(old)] = now;
   else r.parts.push(now);
   r.byId.set(part.id, now);
-  r.last.set(part.id, part.status === "ok" ? part.releases.length : 0);
-  r.got.set(part.id, (r.got.get(part.id) || 0) + part.releases.length);
   let k = old ? old.releases.length : 0;
   for (const rel of part.releases) {
     // Standard categories and their families, for narrowing (a site's own, above 100000, are not named).

@@ -454,7 +454,7 @@ pub static ROUTES: &[Route] = &[
             ("indexerIds", String, "Indexer ids, separated by commas or one per parameter; `-1` names every usenet indexer switched on, `-2` every torrent one. Left out: every indexer switched on. An indexer switched off is searched only when named, and listed as `disabled`."),
             ("categories", String, "Category ids, separated by commas or one per parameter, sent to each indexer as an app's `cat` is."),
             ("limit", u32, "Releases each indexer is asked for, where the site takes it."),
-            ("offset", u32, "Releases each indexer skips, where the site pages; an indexer that does not page answers a page past the first empty, without asking its site."),
+            ("offset", String, "Releases each indexer skips, where the site pages: one number for every indexer, or an indexer's id, a colon and the number, separated by commas (`3:100,7:50`, each part's `nextOffset`), the two mixed (the number for every indexer not named). An indexer that does not page answers a page past the first empty, without asking its site."),
             ("imdbId", String, "IMDb id (`tt0133093`)."),
             ("tmdbId", String, "TMDb id."),
             ("tvdbId", String, "TheTVDB id."),

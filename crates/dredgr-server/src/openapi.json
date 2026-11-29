@@ -2818,6 +2818,15 @@
           "name": {
             "type": "string"
           },
+          "nextOffset": {
+            "description": "The `offset` that asks this indexer for its next releases (`offset=<id>:<nextOffset>`): set when it may have more, as far as dredgr can tell (it pages, and gave a full page: `limit` releases, or any when no `limit` was asked of a Torznab or Newznab site, which page by offset; a native site pages by `limit`); null when it has no more.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "protocol": {
             "$ref": "#/components/schemas/SearchProtocol"
           },
@@ -2849,6 +2858,7 @@
           "message",
           "retryAfterSeconds",
           "elapsedMs",
+          "nextOffset",
           "releases"
         ],
         "type": "object"
@@ -7708,14 +7718,12 @@
             }
           },
           {
-            "description": "Releases each indexer skips, where the site pages; an indexer that does not page answers a page past the first empty, without asking its site.",
+            "description": "Releases each indexer skips, where the site pages: one number for every indexer, or an indexer's id, a colon and the number, separated by commas (`3:100,7:50`, each part's `nextOffset`), the two mixed (the number for every indexer not named). An indexer that does not page answers a page past the first empty, without asking its site.",
             "in": "query",
             "name": "offset",
             "required": false,
             "schema": {
-              "maximum": 4294967295,
-              "minimum": 0,
-              "type": "integer"
+              "type": "string"
             }
           },
           {

@@ -2173,12 +2173,12 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_search_more(self):
-        """G7b (U-31), on `failing` with the steady feed holding 60 releases: More asks each indexer
-        that answered with releases to skip what it gave, indexers that gave alike in one request
-        (10 for the quick and slow feeds, 60 for the steady one: two), the other parameters as the
-        search's; with no sort the page moves to where the new releases start; an empty answer ends
-        More. With a limit, only those that gave a full page are asked again. Stop during More: the
-        awaited named, nothing more added."""
+        """G7b (U-31, D-376), on `failing` with the steady feed holding 60 releases: More asks each
+        indexer dredgr says may have more (its part's `nextOffset`) in one request, each from its
+        own offset (10 for the quick and slow feeds, 60 for the steady one), the other parameters
+        as the search's; with no sort the page moves to where the new releases start; an empty
+        answer ends More. With a limit, only those that gave a full page are asked again. Stop
+        during More: the awaited named, nothing more added."""
         fixture("up", "failing")
         self.addCleanup(fixture, "up", "imported")
         mock_site("steady", {"kind": "xml", "total": 60, "latency_ms": 600})
@@ -2191,11 +2191,9 @@ class Flows(unittest.TestCase):
         p.click("#search-more")
         self.until(lambda: p.get_attribute(".search", "data-round") == "2", "round 2")
         p.wait_for_selector(".search[data-end=done]", timeout=20_000)
-        self.assertEqual(len(sent), 3)
-        groups = sorted((d["indexerIds"], d["offset"]) for d in map(dict, sent[1:]))
-        self.assertEqual(groups, [("1,3", "10"), ("2", "60")])
-        for d in map(dict, sent[1:]):
-            self.assertEqual(d["query"], "mock")
+        self.assertEqual(len(sent), 2)
+        d = dict(sent[1])
+        self.assertEqual((d["indexerIds"], d["offset"], d["query"]), ("1,2,3", "1:10,2:60,3:10", "mock"))
         self.assertEqual(dict(hash_query(p.url)).get("page"), "2")  # where the next would have started
         self.assertEqual(p.text_content(".pager .muted"), "51–80 of 80")
         self.assertTrue(p.locator(".rel-more").is_hidden())  # nothing came: none has more
@@ -2206,7 +2204,7 @@ class Flows(unittest.TestCase):
         with p.expect_request(lambda r: "/dredgr/v1/search" in r.url) as req:
             p.click("#search-more")
         self.assertEqual(dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(req.value.url).query)),
-                         {"query": "mock", "indexerIds": "1,2,3", "offset": "5", "limit": "5"})
+                         {"query": "mock", "indexerIds": "1,2,3", "offset": "1:5,2:5,3:5", "limit": "5"})
         self.until(lambda: self.rows(p) >= 20, "the quick feed's next five")
         p.click("#search-stop")
         self.assertEqual(p.get_attribute(".search", "data-end"), "stopped")
@@ -2228,7 +2226,7 @@ class Flows(unittest.TestCase):
         with p.expect_request(lambda r: "/dredgr/v1/search" in r.url) as req:
             p.click("#search-more")
         d = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(req.value.url).query))
-        self.assertEqual((d["indexerIds"], d["offset"]), ("1,3", "10"))
+        self.assertEqual((d["indexerIds"], d["offset"]), ("1,3", "1:10,3:10"))
         self.assertEqual(self.errors, [])
 
     def test_search_release(self):
