@@ -74,7 +74,10 @@ async fn backed_up(a: &Path) -> Vec<u8> {
                 "INSERT INTO indexer (id, name, kind, base_url, api_path, source) VALUES (9, 'tz', 'torznab', 'http://t.example/', '/api', 'api');
                 INSERT INTO tag (id, label) VALUES (5, 'held');
                 INSERT INTO setting (name, value) VALUES ('apiKey', 'from-the-backup');
-                INSERT INTO setting (name, value) VALUES ('urlBase', '/old');",
+                INSERT INTO setting (name, value) VALUES ('urlBase', '/old');
+                INSERT INTO setting (name, value) VALUES ('authUser', 'riguser');
+                INSERT INTO setting (name, value) VALUES ('authPassword', 'pbkdf2-sha512$10000$AAECAwQFBgcICQoLDA0ODw==$9Y/Jw5Xb6OcN6G98y/cDu9LoRae83Vo3TlUlULlXzZo=');
+                INSERT INTO login_session (key, created, last_used, csrf, remember) VALUES (zeroblob(32), 1, 1, 'c', 0);",
             )
         })
         .await
@@ -166,6 +169,9 @@ async fn a_backup_restores_into_another_data_directory() {
     assert_eq!(std::fs::read(b.join("link.key")).expect("key"), [7; crate::links::KEY_LEN]);
     let store = Store::open(&b).expect("restored store");
     let ix = store.call(|c| crate::store::indexers::load(c)).await.expect("indexers");
+    // The GUI's user comes back; the backup's login sessions do not (V11-b3, D-383, D-385).
+    let (user, logins) = store.call(|c| Ok((crate::store::settings::user(c)?, c.query_row("SELECT count(*) FROM login_session", [], |r| r.get::<_, i64>(0))?))).await.expect("user");
+    assert_eq!((user.map(|u| u.0), logins), (Some("riguser".to_string()), 0));
     assert_eq!(ix.iter().map(|i| (i.id, i.definition.clone())).collect::<Vec<_>>(), [(3, Some(crate::upstream::dir(&b).join("x.yml"))), (4, Some(crate::upstream::dir(&b).join("gone.yml"))), (9, None)]);
     store.close().await;
     let before = rusqlite::Connection::open(b.join("dredgr.db.before-restore-1800000000")).expect("kept");

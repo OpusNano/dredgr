@@ -26,6 +26,9 @@ use crate::rig;
 /// Prowlarr's API key in this recording: made up, not hex (so no secret check mistakes it).
 pub(crate) const KEY: &str = "importrigkey-not-a-secret-000001";
 
+/// The password of Prowlarr's user in this recording (made up; V11-b3's import proof, D-385).
+pub(crate) const PASSWORD: &str = "rigpassword1";
+
 /// The Generic Torznab site's key (made up).
 pub(crate) const TORZNAB_KEY: &str = "torznabkey1";
 
@@ -403,8 +406,8 @@ pub fn run() -> bool {
         ("authenticationMethod", json!("forms")),
         ("authenticationRequired", json!("enabled")),
         ("username", json!("riguser")),
-        ("password", json!("rigpassword1")),
-        ("passwordConfirmation", json!("rigpassword1")),
+        ("password", json!(PASSWORD)),
+        ("passwordConfirmation", json!(PASSWORD)),
         ("instanceName", json!("Rig Prowlarr")),
         ("urlBase", json!("/prowlarr")),
         ("proxyEnabled", json!(true)),
@@ -455,7 +458,7 @@ pub fn run() -> bool {
     let newest = backups.as_array().and_then(|b| b.iter().max_by_key(|b| b["id"].as_i64())).unwrap_or_else(|| panic!("no backup listed: {backups}"));
     let path = newest["path"].as_str().expect("backup path");
     // Backups are served to a signed-in user only (forms authentication, set above), not to the key.
-    let login = crate::http::request("POST", &rig::prowlarr_url("/login"), &[("Content-Type", "application/x-www-form-urlencoded")], Some("username=riguser&password=rigpassword1&rememberMe=on"), 30).expect("login");
+    let login = crate::http::request("POST", &rig::prowlarr_url("/login"), &[("Content-Type", "application/x-www-form-urlencoded")], Some(&format!("username=riguser&password={PASSWORD}&rememberMe=on")), 30).expect("login");
     let cookies: Vec<&str> = login.headers.iter().filter(|(k, _)| k.eq_ignore_ascii_case("set-cookie")).filter_map(|(_, v)| v.split(';').next()).collect();
     assert!(!cookies.is_empty(), "signing in to Prowlarr: {} {:?}", login.status, login.headers);
     let cookie = cookies.join("; ");
@@ -903,9 +906,19 @@ pub(crate) mod plan_replay {
         // Settings, tags, profiles.
         assert_eq!(p.api_key.as_deref(), Some(super::KEY));
         let settings: Vec<&str> = p.settings.iter().map(|(n, _)| n.key()).collect();
-        assert_eq!(settings, ["listen", "urlBase", "certificateValidation", "historyDays", "backupIntervalDays", "backupRetentionDays", "globalProxy"]);
-        let values: Vec<&str> = p.settings.iter().take(6).map(|(_, v)| v.as_str()).collect();
-        assert_eq!(values, ["0.0.0.0:9696", "/prowlarr", "disabledForLocalAddresses", "45", "3", "60"]);
+        assert_eq!(settings, ["listen", "urlBase", "authenticationMethod", "authenticationRequired", "certificateValidation", "historyDays", "backupIntervalDays", "backupRetentionDays", "globalProxy"]);
+        let values: Vec<&str> = p.settings.iter().take(8).map(|(_, v)| v.as_str()).collect();
+        assert_eq!(values, ["0.0.0.0:9696", "/prowlarr", "forms", "enabled", "disabledForLocalAddresses", "45", "3", "60"]);
+        // The sign-in as Prowlarr's API shows it (V11-b3, D-385): its user, and its hash (which
+        // Prowlarr's answer carries, dredgr's never) as the one imported; the password the
+        // recording set signs in, another does not.
+        assert_eq!((&host["authenticationMethod"], &host["authenticationRequired"], &host["allowedHosts"]), (&serde_json::json!("forms"), &serde_json::json!("enabled"), &serde_json::json!("")));
+        let user = p.user.as_ref().expect("Prowlarr's user imported");
+        assert_eq!(host["username"], user.username.as_str());
+        let text = user.hash.text();
+        assert!(text.starts_with("pbkdf2-sha512$10000$") && text.ends_with(&format!("${}", host["password"].as_str().expect("hash"))), "{}", text.len());
+        assert!(user.hash.verify(super::PASSWORD) && user.hash.outdated(), "the recording's password signs in, and is rehashed at the first sign-in");
+        assert!(!user.hash.verify("rigpassword2") && !user.hash.verify(""), "another password does not");
         assert_eq!(host["historyCleanupDays"], 45, "the days of history kept, as Prowlarr's API shows them");
         // The scheduled backups' settings (D-283), as Prowlarr's API shows them.
         assert_eq!((&host["backupInterval"], &host["backupRetention"], &host["backupFolder"]), (&serde_json::json!(3), &serde_json::json!(60), &serde_json::json!("RigBackups")));
@@ -919,12 +932,10 @@ pub(crate) mod plan_replay {
         let changed = Outcome::Changed;
         let want: Vec<(&str, Outcome)> = vec![
             ("backup folder", not),
-            ("config.xml AuthenticationMethod", not),
             ("config.xml BindAddress", changed),
             ("config.xml LogLevel", changed),
             ("indexer 4 (0DayFiles)", changed),
             ("table DownloadClients", not),
-            ("table Users", not),
         ];
         let got: Vec<(&str, Outcome)> = report.iter().map(|(s, o)| (s.as_str(), *o)).collect();
         assert_eq!(got, want, "the report:\n{:#?}", p.notes);

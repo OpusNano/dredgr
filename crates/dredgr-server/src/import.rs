@@ -41,7 +41,7 @@ pub const TABLES: &[(&str, Use, &str)] = &[
     ("History", Use::Imported, "the last day's queries and grabs, counted against the indexers' limits (D-186)"),
     ("DownloadClients", Use::Reported, "download clients: dredgr hands grabs to the apps only"),
     ("Notifications", Use::Imported, "webhooks, with their ids and tags, for their health and grab events (D-293, D-296); other kinds and the events dredgr does not send are reported"),
-    ("Users", Use::Reported, "the web interface's sign-in: dredgr's API takes the API key"),
+    ("Users", Use::Imported, "the web interface's user and its PBKDF2 password hash, rehashed at its first sign-in (V11-b3); an unsalted legacy hash is not taken"),
     ("CustomFilters", Use::Reported, "filters saved in Prowlarr's web interface"),
     ("IndexerStatus", Use::Imported, "definition indexers' login sessions while unexpired (D-270); failures not: dredgr starts without back-off"),
     ("ApplicationStatus", Use::Ignored, "the apps' failures: each app is tested at the first sync"),
@@ -65,10 +65,11 @@ pub const CONFIG_XML: &[(&str, Use, &str)] = &[
     ("SslPort", Use::Reported, "the HTTPS port (with EnableSsl)"),
     ("SslCertPath", Use::Reported, "the HTTPS certificate (with EnableSsl)"),
     ("SslCertPassword", Use::Reported, "the HTTPS certificate's password (with EnableSsl)"),
-    ("AuthenticationMethod", Use::Reported, "the web interface's sign-in"),
-    ("AuthenticationRequired", Use::Reported, "the web interface's sign-in for local addresses"),
+    ("AuthenticationMethod", Use::Imported, "the web interface's sign-in (Basic, no longer supported, becomes forms)"),
+    ("AuthenticationEnabled", Use::Imported, "an older Prowlarr's sign-in switch: true becomes forms where AuthenticationMethod is not set"),
+    ("AuthenticationRequired", Use::Imported, "the web interface's sign-in for local addresses"),
     ("TrustedNetworks", Use::Reported, "networks let in without signing in"),
-    ("AllowedHosts", Use::Reported, "host names the web interface answers"),
+    ("AllowedHosts", Use::Imported, "host names the rule for local addresses takes besides localhost (IP addresses are always taken)"),
     ("InstanceName", Use::Ignored, "the name Prowlarr's web interface shows"),
     ("Branch", Use::Ignored, "Prowlarr's update channel"),
     ("LaunchBrowser", Use::Ignored, "whether Prowlarr opens a browser at start"),
@@ -206,6 +207,24 @@ pub struct Session {
     pub expires: Option<i64>,
 }
 
+/// The `Users` row: the web interface's one user. Its `Debug` shows the username only.
+#[derive(Clone, PartialEq, Eq)]
+pub struct User {
+    pub username: String,
+    /// `Password`: the PBKDF2-HMAC-SHA512 output in standard base64, or an older Prowlarr's
+    /// unsalted SHA-256 (no `salt`).
+    pub password: String,
+    /// `Salt`, standard base64; `None` in a legacy row.
+    pub salt: Option<String>,
+    pub iterations: Option<i64>,
+}
+
+impl std::fmt::Debug for User {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("User").field("username", &self.username).finish_non_exhaustive()
+    }
+}
+
 /// A Prowlarr backup taken apart.
 #[derive(Clone, Debug, Default)]
 pub struct Backup {
@@ -227,6 +246,8 @@ pub struct Backup {
     /// `IndexerStatus` rows that hold cookies.
     pub sessions: Vec<Session>,
     pub notifications: Vec<Notification>,
+    /// The `Users` row (the first by id; Prowlarr keeps one).
+    pub user: Option<User>,
 }
 
 /// The largest file read out of a backup: the database with a long history.
@@ -419,6 +440,14 @@ fn read_db(path: &Path, out: &mut Backup) -> Result<(), ImportError> {
                 out.sessions.push(Session { indexer_id, cookies, expires: expires.as_deref().and_then(unix_seconds) });
             }
         }
+    }
+    // An older Prowlarr's table has no `Salt` and `Iterations`: its row is the legacy hash.
+    if has("Users") {
+        let mut st = conn.prepare("SELECT Username, Password, Salt, Iterations FROM Users ORDER BY Id LIMIT 1").or_else(|_| conn.prepare("SELECT Username, Password, NULL, NULL FROM Users ORDER BY Id LIMIT 1"))?;
+        out.user = st
+            .query_map([], |r| Ok(User { username: r.get::<_, Option<String>>(0)?.unwrap_or_default(), password: r.get::<_, Option<String>>(1)?.unwrap_or_default(), salt: r.get::<_, Option<String>>(2)?.filter(|s| !s.is_empty()), iterations: r.get(3)? }))?
+            .next()
+            .transpose()?;
     }
     Ok(())
 }

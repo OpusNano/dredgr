@@ -67,6 +67,9 @@ pub struct Plan {
     pub sessions: Vec<(u32, crate::store::sessions::Cookies)>,
     /// Prowlarr's Webhook notifications with their ids, made by the API's checks (D-293).
     pub webhooks: Vec<crate::store::webhooks::Webhook>,
+    /// The web interface's user (V11-b3): its username and Prowlarr's PBKDF2 hash as
+    /// `auth::Hash::text` writes it, rehashed at its first good sign-in.
+    pub user: Option<crate::auth::User>,
     /// What is not imported, or imported changed, and why.
     pub notes: Vec<Note>,
 }
@@ -235,6 +238,54 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
         },
         None => {}
     }
+    // The web interface's sign-in (V11-b3, D-385).
+    let method = match xml("AuthenticationMethod").filter(|m| !m.is_empty()) {
+        Some(m) if m.eq_ignore_ascii_case("basic") => {
+            note("config.xml AuthenticationMethod".into(), Outcome::Changed, "Basic, which Prowlarr no longer supports: dredgr's sign-in page (forms) instead".into());
+            Some("forms".to_string())
+        }
+        Some(m) => Some(lower_first(m)),
+        None => xml("AuthenticationEnabled").filter(|e| e.eq_ignore_ascii_case("true")).map(|_| {
+            note("config.xml AuthenticationEnabled".into(), Outcome::Changed, "an older Prowlarr's sign-in (Basic): dredgr's sign-in page (forms) instead".into());
+            "forms".to_string()
+        }),
+    };
+    if let Some(method) = method {
+        match values.set(Name::AuthenticationMethod, &method) {
+            Ok(()) => settings.push((Name::AuthenticationMethod, values.text(Name::AuthenticationMethod))),
+            Err(why) => note("config.xml AuthenticationMethod".into(), Outcome::NotImported, why),
+        }
+    }
+    if let Some(required) = xml("AuthenticationRequired").filter(|r| !r.is_empty()) {
+        match values.set(Name::AuthenticationRequired, &lower_first(required)) {
+            Ok(()) => settings.push((Name::AuthenticationRequired, values.text(Name::AuthenticationRequired))),
+            Err(why) => note("config.xml AuthenticationRequired".into(), Outcome::NotImported, why),
+        }
+    }
+    // IP addresses are always taken by dredgr's rule (`auth::local`), so they are not listed.
+    let hosts: Vec<&str> = xml("AllowedHosts").unwrap_or("").split(',').map(str::trim).filter(|h| !h.is_empty() && h.trim_start_matches('[').trim_end_matches(']').parse::<IpAddr>().is_err()).collect();
+    if !hosts.is_empty() {
+        match values.set(Name::AllowedHosts, &hosts.join(",")) {
+            Ok(()) => settings.push((Name::AllowedHosts, values.text(Name::AllowedHosts))),
+            Err(why) => note("config.xml AllowedHosts".into(), Outcome::NotImported, why),
+        }
+    }
+    let user = match &backup.user {
+        Some(u) => match (&u.salt, u.iterations) {
+            (Some(salt), Some(iterations)) => match crate::auth::User::from_rows(u.username.clone(), &format!("pbkdf2-sha512${iterations}${salt}${}", u.password)) {
+                Ok(user) => Some(user),
+                Err(why) => {
+                    note("table Users".into(), Outcome::NotImported, format!("{why}: set a login in the web interface (or `PUT /dredgr/v1/auth` with the API key)"));
+                    None
+                }
+            },
+            _ => {
+                note("table Users".into(), Outcome::NotImported, "an older Prowlarr's unsalted password hash, which dredgr does not take: set a login in the web interface (or `PUT /dredgr/v1/auth` with the API key); until then the API key opens it".into());
+                None
+            }
+        },
+        None => None,
+    };
     let ssl = xml("EnableSsl").is_some_and(|v| v.eq_ignore_ascii_case("true"));
     for (key, value) in &backup.config_xml {
         let Some((_, use_, why)) = CONFIG_XML.iter().find(|(k, _, _)| k == key) else {
@@ -244,8 +295,6 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
         let shown = match key.as_str() {
             "EnableSsl" => ssl,
             "SslPort" | "SslCertPath" | "SslCertPassword" => ssl && !value.is_empty(),
-            "AuthenticationMethod" => !matches!(value.trim(), "" | "None" | "External"),
-            "AuthenticationRequired" => false,
             _ => !value.trim().is_empty(),
         };
         if *use_ == TableUse::Reported && shown {
@@ -618,6 +667,7 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
     }
 
     out.api_key = api_key;
+    out.user = user;
     out.prowlarr_link_key = prowlarr_link_key;
     out.proxies = proxies;
     out.webhooks = webhooks;
@@ -1587,6 +1637,57 @@ mod tests {
             let notes = notes_of(&p, "config.xml LogLevel");
             assert_eq!(notes.first().map(|n| n.0), said, "{v:?}: {notes:?}");
         }
+    }
+
+    /// V11-b3 (D-385): the sign-in as Prowlarr's `config.xml` and `Users` row hold it: Basic and
+    /// an older Prowlarr's `AuthenticationEnabled` become forms; `AllowedHosts` without its IP
+    /// addresses (dredgr takes them always); a salted row is the user, an unsalted legacy one is
+    /// not (the method kept, so the GUI asks for a login); `TrustedNetworks` stays reported.
+    #[test]
+    fn the_sign_in_as_prowlarr_holds_it() {
+        let def = summary();
+        let planned = |b: &Backup| plan(b, |id| (id == "site").then(|| Arc::clone(&def)), 100_000);
+        let auth = |p: &Plan| p.settings.iter().filter(|(n, _)| matches!(n, Name::AuthenticationMethod | Name::AuthenticationRequired | Name::AllowedHosts)).map(|(n, v)| format!("{}={v}", n.key())).collect::<Vec<_>>();
+        let with = |pairs: &[(&str, &str)]| {
+            let mut b = backup();
+            b.config_xml.extend(pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())));
+            b
+        };
+        let p = planned(&backup());
+        assert!(auth(&p).is_empty() && p.user.is_none());
+        let p = planned(&with(&[("AuthenticationMethod", "Forms"), ("AuthenticationRequired", "DisabledForLocalAddresses"), ("AllowedHosts", "NAS.lan, 192.168.1.5,[::1], ::1,dredgr"), ("TrustedNetworks", "10.0.0.0/8")]));
+        assert_eq!(auth(&p), ["authenticationMethod=forms", "authenticationRequired=disabledForLocalAddresses", "allowedHosts=nas.lan,dredgr"]);
+        assert_eq!(notes_of(&p, "config.xml TrustedNetworks").first().map(|n| n.0), Some(Outcome::NotImported));
+        for (pairs, want) in [(&[("AuthenticationMethod", "Basic")][..], "forms"), (&[("AuthenticationEnabled", "True")][..], "forms"), (&[("AuthenticationEnabled", "True"), ("AuthenticationMethod", "External")][..], "external"), (&[("AuthenticationMethod", "None")][..], "none")] {
+            let p = planned(&with(pairs));
+            assert_eq!(auth(&p), [format!("authenticationMethod={want}")], "{pairs:?}");
+            let changed = p.notes.iter().any(|n| n.subject.starts_with("config.xml Authentication") && n.outcome == Outcome::Changed);
+            assert_eq!(changed, want == "forms", "{pairs:?}: {:?}", p.notes);
+        }
+        let p = planned(&with(&[("AuthenticationEnabled", "False")]));
+        assert!(auth(&p).is_empty() && p.notes.iter().all(|n| !n.subject.starts_with("config.xml Auth")), "{:?}", p.notes);
+        let p = planned(&with(&[("AuthenticationRequired", "Sometimes"), ("AllowedHosts", "bad host")]));
+        assert!(auth(&p).is_empty());
+        assert_eq!((notes_of(&p, "config.xml AuthenticationRequired").len(), notes_of(&p, "config.xml AllowedHosts").len()), (1, 1));
+
+        // The user: Prowlarr's salted row as its hash; a legacy row reported, the method kept.
+        let mut b = with(&[("AuthenticationMethod", "Forms")]);
+        let salted = crate::import::User { username: "RigUser".into(), password: "9Y/Jw5Xb6OcN6G98y/cDu9LoRae83Vo3TlUlULlXzZo=".into(), salt: Some("AAECAwQFBgcICQoLDA0ODw==".into()), iterations: Some(10_000) };
+        b.user = Some(salted.clone());
+        let p = planned(&b);
+        let user = p.user.as_ref().expect("the user");
+        assert_eq!((user.username.as_str(), user.hash.text(), user.hash.outdated()), ("riguser", "pbkdf2-sha512$10000$AAECAwQFBgcICQoLDA0ODw==$9Y/Jw5Xb6OcN6G98y/cDu9LoRae83Vo3TlUlULlXzZo=".to_string(), true));
+        assert!(notes_of(&p, "table Users").is_empty());
+        assert!(!format!("{b:?}{p:?}").contains("9Y/Jw5Xb") && !format!("{b:?}").contains("AAECAwQF"), "no hash or salt in a Debug");
+        b.user = Some(crate::import::User { password: "5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8".into(), salt: None, iterations: None, ..salted.clone() });
+        let p = planned(&b);
+        assert!(p.user.is_none());
+        assert_eq!(auth(&p), ["authenticationMethod=forms"], "kept: the GUI asks for a login");
+        let notes = notes_of(&p, "table Users");
+        assert!(notes.len() == 1 && notes[0].0 == Outcome::NotImported && notes[0].1.contains("unsalted"), "{notes:?}");
+        b.user = Some(crate::import::User { iterations: Some(1), ..salted });
+        let p = planned(&b);
+        assert!(p.user.is_none() && notes_of(&p, "table Users").len() == 1, "a hash dredgr does not read is reported");
     }
 
     /// PX-c1 (D-225): proxies, FlareSolverrs and the global proxy are imported with their ids,

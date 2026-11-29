@@ -69,6 +69,8 @@ reach it by a container name, give dredgr's container that name.
   in Prowlarr's shape.
 - Settings: API key, port, bind address, URL base, log level, certificate validation, days of
   history kept, days between scheduled backups and days they are kept.
+- The web interface's sign-in: the user and its password (you sign in as on Prowlarr; Basic
+  becomes the sign-in page), whether local addresses need it, and the allowed host names.
 - The last day's queries and grabs, so query and grab limits go on counting.
 - The key of Prowlarr's download links, so the grabs the apps still hold from Prowlarr go
   through dredgr.
@@ -81,8 +83,9 @@ The report lists each of these that your Prowlarr held:
 - Update events of a webhook: dredgr does not update itself.
 - Notifications other than webhooks (Discord, Telegram, email, ...): point a webhook at a bridge
   such as Apprise ([configuration.md](configuration.md), Webhooks).
-- The web interface's sign-in (users, authentication method, trusted networks): dredgr's API
-  takes the API key.
+- Trusted networks of the sign-in: dredgr lets in local addresses only (when set so).
+- A password an older Prowlarr kept unsalted: the GUI asks you to set a login (the API key opens
+  it until then).
 - HTTPS served by Prowlarr itself: dredgr serves HTTP; put a reverse proxy in front for HTTPS
   ([install.md](install.md)).
 - Prowlarr's custom filters, instance name, update branch.

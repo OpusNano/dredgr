@@ -25,8 +25,12 @@
 //! in the mock's log) is compared with the request, and per site the proxies' tunnels and
 //! proxied requests (address, protocol, the credentials sent) as a set over each side's run.
 //!
+//! The web interface's user (V11-b3, D-385) is tried on both after the searches ([`SIGN_INS`]):
+//! Prowlarr's sign-in page and dredgr's `POST /dredgr/v1/auth/login` must take the recorded
+//! password (twice: dredgr rehashes it at the first) and refuse a wrong one.
+//!
 //! Written to `verify/golden/<prowlarr>/import/imported.json`: Prowlarr's side (caps, every case's
-//! answer and site requests with their proxy, the proxies' uses); `cargo test` replays the
+//! answer and site requests with their proxy, the proxies' uses, the sign-ins); `cargo test` replays the
 //! definitions' cases through dredgr's engine with the settings the importer makes of the
 //! recorded backup ([`replay`]). Loopback only, inside the rig namespace.
 
@@ -450,6 +454,7 @@ pub fn run() -> bool {
     let t = Instant::now();
     let theirs = ask_every(&rig::prowlarr_url(""), &jobs);
     eprintln!("Prowlarr answered in {:.0} s", t.elapsed().as_secs_f64());
+    let their_logins: Vec<bool> = SIGN_INS.iter().map(|(_, password)| prowlarr_signs_in(password)).collect();
     prowlarr.proc.stop();
     let between = marks();
     let p_between = proxy_mark();
@@ -471,6 +476,7 @@ pub fn run() -> bool {
     let t = Instant::now();
     let ours = ask_every(&dredgr.base, &jobs);
     eprintln!("dredgr answered in {:.0} s", t.elapsed().as_secs_f64());
+    let our_logins: Vec<bool> = SIGN_INS.iter().map(|(_, password)| dredgr_signs_in(&dredgr.base, password)).collect();
     dredgr.proc.stop();
     let after = marks();
     let p_after = proxy_mark();
@@ -522,6 +528,12 @@ pub fn run() -> bool {
         }
         docs.push(doc);
     }
+    // The web interface's user (V11-b3, D-385): signs in on both with the recorded password,
+    // again after dredgr rehashed it, and not with another.
+    let sign_ins: Vec<Value> = SIGN_INS.iter().zip(&their_logins).map(|((what, _), ok)| json!({"password": what, "signedIn": ok})).collect();
+    let same = their_logins == our_logins && their_logins == [true, false, true];
+    println!("   sign-in        {} tries: {}", SIGN_INS.len(), if same { "equal".to_string() } else { format!("Prowlarr {their_logins:?} | dredgr {our_logins:?}") });
+    failed |= !same;
     if failed {
         println!("\nIM-b3/PX-c2: dredgr differs from Prowlarr on the imported backup; nothing written");
         return false;
@@ -531,10 +543,40 @@ pub fn run() -> bool {
         "backup": "backup.zip with its proxies and global proxy pointed at the mock's proxies, local addresses not bypassed, TorrentLeech on, no URL base (xtask/src/compare_imported.rs)",
         "notImported": not_imported,
         "indexers": docs,
+        "signIn": sign_ins,
     });
     let text = serde_json::to_string_pretty(&doc).expect("json");
     std::fs::write(golden.join("imported.json"), text + "\n").expect("write golden");
     println!("\nIM-b3/PX-c2: every imported indexer answers as Prowlarr's; written to {}", golden.join("imported.json").display());
+    true
+}
+
+/// The sign-ins tried on each side, in order (the user is the recording's `riguser`): the
+/// recorded password, a wrong one, the recorded one again (dredgr has rehashed it by then).
+const SIGN_INS: [(&str, &str); 3] = [("the recorded one", recording::PASSWORD), ("a wrong one", "rigpassword2"), ("the recorded one again", recording::PASSWORD)];
+
+/// Whether Prowlarr's sign-in page takes `password`: it answers both with a redirect, to the
+/// sign-in page with `loginFailed` for a wrong one; a good one sets a cookie.
+fn prowlarr_signs_in(password: &str) -> bool {
+    let r = http::request("POST", &rig::prowlarr_url("/login"), &[("Content-Type", "application/x-www-form-urlencoded")], Some(&format!("username=riguser&password={password}")), 30).expect("Prowlarr's sign-in");
+    let location = r.header("location").unwrap_or("");
+    let ok = r.status / 100 == 3 && !location.contains("loginFailed");
+    assert!(r.status / 100 == 3 && (!ok || r.header("set-cookie").is_some()), "Prowlarr's sign-in: {} {:?}", r.status, r.headers);
+    ok
+}
+
+/// Whether dredgr's `POST /dredgr/v1/auth/login` takes `password` (200, 401 otherwise), its
+/// cookie then signing the GUI's API in.
+fn dredgr_signs_in(base: &str, password: &str) -> bool {
+    let body = json!({"username": "riguser", "password": password, "rememberMe": false}).to_string();
+    let r = http::request("POST", &format!("{base}/dredgr/v1/auth/login"), &[("Content-Type", "application/json")], Some(&body), 30).expect("dredgr's sign-in");
+    assert!(matches!(r.status, 200 | 401), "dredgr's sign-in: {} {:.300}", r.status, r.body);
+    if r.status != 200 {
+        return false;
+    }
+    let cookie = r.header("set-cookie").and_then(|c| c.split(';').next()).expect("the login cookie").to_string();
+    let auth = http::request("GET", &format!("{base}/dredgr/v1/auth"), &[("Cookie", &cookie)], None, 30).expect("GET /auth").json();
+    assert_eq!((&auth["signedIn"], &auth["username"]), (&json!(true), &json!("riguser")), "{auth}");
     true
 }
 

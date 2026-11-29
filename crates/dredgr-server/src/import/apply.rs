@@ -99,7 +99,12 @@ pub fn apply(conn: &mut Connection, plan: &Plan, now: i64) -> Result<(), Refused
     if let Some(key) = &plan.prowlarr_link_key {
         settings.push((crate::store::settings::PROWLARR_LINK_KEY, Some(key.clone())));
     }
+    if let Some(user) = &plan.user {
+        settings.extend(crate::store::settings::user_rows(Some((user.username.clone(), user.hash.text()))));
+    }
     crate::store::settings::save_in(&tx, &settings).map_err(|e| sqlite("the settings", &e))?;
+    // The sign-in may have changed: no session from before outlives it (D-383).
+    crate::store::logins::clear(&tx).map_err(|e| sqlite("the login sessions", &e))?;
     tx.commit().map_err(|e| sqlite("committing", &e))
 }
 
@@ -148,6 +153,9 @@ pub fn report(plan: &Plan, notes: &[Note]) -> String {
     for (name, value) in &plan.settings {
         let later = if name.live() { "" } else { " (from dredgr's next start)" };
         out.push_str(&format!("  {} = {}{later}\n", name.key(), name.shown(value)));
+    }
+    if plan.user.is_some() {
+        out.push_str("  the web interface's user: Prowlarr's, signing in with the same password (rehashed at the first sign-in)\n");
     }
     let mut lines = |outcome: Outcome, head: &str| {
         let of: Vec<&Note> = notes.iter().filter(|n| n.outcome == outcome).collect();
@@ -328,9 +336,13 @@ mod tests {
             uses: vec![(2, Use::Query, 99_000), (9, Use::Grab, 99_500)],
             sessions: vec![(11, vec![("uid".into(), "7".into()), ("pass".into(), "secretpass".into())])],
             webhooks: vec![hook(4, "Ntfy")],
+            user: Some(crate::auth::User::from_rows("RigUser".into(), USER_HASH).expect("a hash")),
             notes: Vec::new(),
         }
     }
+
+    /// A 10,000-iteration hash as Prowlarr's `Users` row makes one (its 16-byte salt, 32 bytes).
+    const USER_HASH: &str = "pbkdf2-sha512$10000$AAECAwQFBgcICQoLDA0ODw==$9Y/Jw5Xb6OcN6G98y/cDu9LoRae83Vo3TlUlULlXzZo=";
 
     #[test]
     fn a_plan_written_with_its_ids() {
@@ -339,7 +351,11 @@ mod tests {
         let p = plan();
         let rt = rt();
         let q = p.clone();
+        // A session of a login set before the import (`PUT /auth` on the empty store) ends.
+        rt.block_on(store.call(|c| c.execute("INSERT INTO login_session (key, created, last_used, csrf, remember) VALUES (zeroblob(32), 1, 1, 'c', 0)", []))).expect("a session");
         rt.block_on(store.call(move |c| Ok(apply(c, &q, 100_000)))).expect("call").expect("applied");
+        let (user, logins) = rt.block_on(store.call(|c| Ok((crate::store::settings::user(c)?, c.query_row("SELECT count(*) FROM login_session", [], |r| r.get::<_, i64>(0))?)))).expect("user");
+        assert_eq!((user, logins), (Some(("riguser".to_string(), USER_HASH.to_string())), 0), "the user lower-cased, its hash as Prowlarr's; no session left");
         let (indexers, tags, profiles, apps, entries, uses, settings, key, later, (proxies, webhooks)) = rt
             .block_on(store.call(|c| {
                 let later = crate::store::indexers::insert(c, &torznab(0, "c", vec![], 1)).map_err(|e| rusqlite::Error::ToSqlConversionFailure(e.to_string().into()))?;
@@ -450,9 +466,9 @@ mod tests {
         assert!(file_wins(&p, &[], Some(("prowlarrkey", Given::File))).is_empty());
         assert!(file_wins(&p, &given[1..2], None).iter().all(|n| n.subject != "API key"));
         let text = report(&p, &notes);
-        assert!(text.starts_with("Imported: 2 indexer(s), 1 app(s) with 1 indexer entry in them, 2 tag(s), 2 sync profile(s), 1 proxy (a FlareSolverr counts as one), 1 webhook(s), 2 query and grab use(s) of the last day, 1 login session(s), 3 setting(s) and Prowlarr's API key and download-link key.\n  listen = 0.0.0.0:9797 (from dredgr's next start)\n  certificateValidation = disabled\n  globalProxy = {\"kind\":\"socks5\",\"host\":\"10.0.0.9\",\"port\":1080,\"username\":\"gu\",\"password\":\"********\",\"bypass\":[\"*.lan\"],\"bypass_local\":true}\nImported with a difference:\n  setting listen: "), "{text}");
-        // No password or key in the report.
-        for secret in ["prowlarrkey", "0123456789abcdef0123456789abcdef", "globalsecret", "filesecret", "proxysecret", "secretpass", "hooksecret"] {
+        assert!(text.starts_with("Imported: 2 indexer(s), 1 app(s) with 1 indexer entry in them, 2 tag(s), 2 sync profile(s), 1 proxy (a FlareSolverr counts as one), 1 webhook(s), 2 query and grab use(s) of the last day, 1 login session(s), 3 setting(s) and Prowlarr's API key and download-link key.\n  listen = 0.0.0.0:9797 (from dredgr's next start)\n  certificateValidation = disabled\n  globalProxy = {\"kind\":\"socks5\",\"host\":\"10.0.0.9\",\"port\":1080,\"username\":\"gu\",\"password\":\"********\",\"bypass\":[\"*.lan\"],\"bypass_local\":true}\n  the web interface's user: Prowlarr's, signing in with the same password (rehashed at the first sign-in)\nImported with a difference:\n  setting listen: "), "{text}");
+        // No password, key, username or hash in the report.
+        for secret in ["prowlarrkey", "0123456789abcdef0123456789abcdef", "globalsecret", "filesecret", "proxysecret", "secretpass", "hooksecret", "riguser", "AAECAwQFBgcICQoLDA0ODw", "9Y/Jw5Xb6OcN6G98"] {
             assert!(!text.contains(secret), "{secret} in {text}");
         }
     }

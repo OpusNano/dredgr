@@ -441,7 +441,8 @@ cargo xt compare backup   # a Prowlarr backup to import: tags, profiles, proxies
                              # -p xtask compare_backup`
 cargo xt compare imported # IM-b3, PX-c2: the recorded backup (proxies pointed at the mock's,
                              # TorrentLeech on) restored in Prowlarr and imported by `dredgr
-                             # import`; caps, every case's site requests and their proxy per indexer
+                             # import`; caps, every case's site requests and their proxy per indexer,
+                             # the sign-in (D-385)
                              # compared (~4 min, D-194, D-227;
                              # DREDGR_BIN=$PWD/target/debug/dredgr); Prowlarr's side to
                              # verify/golden/.../import/imported.json, replayed by `cargo test -p xtask compare_imported`

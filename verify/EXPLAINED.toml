@@ -1553,3 +1553,59 @@ prowlarr = "fails the grab (500) and backs the indexer off (verify/golden/.../na
 dredgr = "hands the magnet link to the app, as for every other tracker's grab that redirects to one; no back-off"
 reason = "The site gave the torrent: the app can use the magnet, and backing the indexer off for a grab that worked holds back its searches. As M-Team's (`mteamtp-magnet`). D-366."
 compared = "xtask compare_native::replay (DIFFERENT_GRABS: `grab-magnet`)"
+
+[[difference]]
+what = "login-key-in-browser: the web interface under the methods None and External (a reverse proxy signs in)"
+prowlarr = "hands the API key to any browser that opens it, in `initialize.json` (D-381, Prowlarr 2.7's pinned source)"
+dredgr = "never sends its key to the browser: under none and external the GUI asks for the key once (its key gate); under forms it signs in with a cookie"
+reason = "The key opens every feed and setting; a page that gives it to whoever asks gives the whole service to anyone who reaches the port. The apps are unaffected: they hold the key already. D-381."
+compared = "dredgr-server native::tests (the GUI's key gate, `GET /dredgr/v1/auth`); the GUI's flows"
+
+[[difference]]
+what = "login-cookie-samesite: the sign-in cookie's SameSite attribute"
+prowlarr = "SameSite=Lax (D-381)"
+dredgr = "`DredgrAuth`, HttpOnly; SameSite=Strict, Secure behind HTTPS, Path the URL base"
+reason = "Strict keeps the cookie off every request another site starts, a top-level link included; the GUI is one page served by dredgr itself, so nothing it does needs Lax. D-383."
+compared = "dredgr-server auth tests (the cookie's flags both ways)"
+
+[[difference]]
+what = "login-csrf: a change sent by a signed-in browser (POST, PUT, PATCH, DELETE to the GUI's API)"
+prowlarr = "takes it with the cookie alone, no token (D-381)"
+dredgr = "needs `X-Dredgr-Csrf` equal to the session's token (or the per-process token for the local rule) and an `Origin`, if sent, of this host; else 403 `.../problems/csrf`; the API key needs neither"
+reason = "A cookie is sent by the browser whatever page asks; a header another site cannot set (dredgr answers no CORS preflight) proves the GUI sent it. D-383, D-384."
+compared = "dredgr-server auth tests (CSRF missing, wrong or cross-origin; none needed with the key)"
+
+[[difference]]
+what = "login-sessions-end: the sign-in sessions when the user, the password or the method changes, and at a restore"
+prowlarr = "keeps every session signed in (D-381)"
+dredgr = "ends every session (the changer's request gets a fresh cookie); a restore and an import end them too; a session also ends 7 days unused and 30 days after its sign-in"
+reason = "A password is changed because someone else may know it: a session they opened must not outlive it. D-383, D-385."
+compared = "dredgr-server auth tests (a password change and logout ending sessions, both expiries); backup::tests (a restore); import::apply::tests (an import)"
+
+[[difference]]
+what = "login-failures-slowed: repeated failed sign-ins from one client"
+prowlarr = "answers each at once, without limit (D-381)"
+dredgr = "3 failures free, then the client (its address, an IPv6 /64, or the last X-Forwarded-For entry behind a loopback proxy) is blocked 2^(n-3) s, at most 5 min: 429 `.../problems/too-many-logins` with Retry-After, no hash computed; a good sign-in clears it"
+reason = "Without a limit a password can be guessed as fast as the server hashes. Per client, so an attacker does not lock the owner out. D-384."
+compared = "dredgr-server auth::failures tests (paused clock); the routes end to end"
+
+[[difference]]
+what = "login-local-rule: `disabledForLocalAddresses` (no sign-in for a local address)"
+prowlarr = "lets in a request from a local address (its ranges; CGNAT only when trusted) unless it carries X-Forwarded-For, whatever its Host (D-381)"
+dredgr = "the same ranges (IPv4-mapped read as IPv4), and also: no `Forwarded` or `X-Real-IP` either, and a Host that is an IP literal, `localhost` or in `allowedHosts`; only for the GUI's API, never the feeds; its changes need the CSRF header and `PUT /auth` from it needs `currentPassword`"
+reason = "Without the Host condition a page on any site can reach dredgr through DNS rebinding and be local; a local process must not take the login over without the password. D-384."
+compared = "dredgr-server auth::local tests (the ranges' edges, Host forms, proxy headers, CGNAT); native::auth tests"
+
+[[difference]]
+what = "login-hash-in-answers: the password hash in the settings answers"
+prowlarr = "`GET /api/v1/config/host` answers the user's PBKDF2 hash in `password` (verify/golden/.../import/api.json: `host.password`)"
+dredgr = "no answer, log, Debug or import report holds the hash or the password; `passwordSet: true` says one is set"
+reason = "A hash in an answer can be guessed at offline by whoever reads it (a log, a support paste, a browser cache). D-382."
+compared = "dredgr-server auth and native tests (nothing secret in the answers, the log or a Debug); import::apply::tests (the report)"
+
+[[difference]]
+what = "login-legacy-hash: an older Prowlarr's `Users` row with an unsalted SHA-256 password (no Salt, no Iterations)"
+prowlarr = "signs in with it (D-381)"
+dredgr = "does not import it: the import report says a login must be set, the method is kept, and the GUI asks for one (the API key opens it until then); a salted PBKDF2 row is imported and rehashed at its first sign-in"
+reason = "An unsalted SHA-256 is guessed fast; carrying it would keep the weakest login alive. Setting a new one takes a minute. D-385."
+compared = "dredgr-server import::plan::tests::the_sign_in_as_prowlarr_holds_it; xtask compare_backup plan_replay (the recorded salted row), compare imported (`signIn`)"

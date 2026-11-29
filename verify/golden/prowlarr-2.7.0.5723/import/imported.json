@@ -882,7 +882,7 @@
         "cases_planned": 24,
         "definition": "1337x",
         "file": "v11/1337x.yml",
-        "now": 1794974307,
+        "now": 1795948356,
         "page": {
           "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
           "content_type": "text/html; charset=utf-8"
@@ -2042,7 +2042,7 @@
         "cases_planned": 25,
         "definition": "torrentleech",
         "file": "v11/torrentleech.yml",
-        "now": 1794974307,
+        "now": 1795948356,
         "page": {
           "body": "{\"torrentList\":[]}",
           "content_type": "application/json; charset=utf-8"
@@ -3553,7 +3553,7 @@
         "cases_planned": 25,
         "definition": "13city",
         "file": "v11/13city.yml",
-        "now": 1794974307,
+        "now": 1795948356,
         "page": {
           "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
           "content_type": "text/html; charset=utf-8"
@@ -4728,7 +4728,7 @@
         "cases_planned": 24,
         "definition": "0dayfiles-api",
         "file": "v11/0dayfiles-api.yml",
-        "now": 1794974307,
+        "now": 1795948356,
         "page": {
           "body": "{\"data\":[]}",
           "content_type": "application/json; charset=utf-8"
@@ -6711,7 +6711,7 @@
       "cases": [
         {
           "case": "rss",
-          "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 04:56:31 due to recent failures.\" />",
+          "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/29/2026 11:30:38 due to recent failures.\" />",
           "items": null,
           "params": [
             [
@@ -8924,8 +8924,20 @@
       "site": "syncoff"
     }
   ],
-  "notImported": [
-    "7 FileList"
-  ],
-  "prowlarr": "2.7.0.5723"
+  "notImported": [],
+  "prowlarr": "2.7.0.5723",
+  "signIn": [
+    {
+      "password": "the recorded one",
+      "signedIn": true
+    },
+    {
+      "password": "a wrong one",
+      "signedIn": false
+    },
+    {
+      "password": "the recorded one again",
+      "signedIn": true
+    }
+  ]
 }
