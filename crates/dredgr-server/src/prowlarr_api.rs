@@ -20,9 +20,10 @@ use serde_json::json;
 use crate::api::{Answer, Reply, State};
 
 mod indexers;
+mod stats;
 
 /// The routes served under `/api`, after it, as (method, path).
-const ROUTES: &[(&str, &str)] = &[("GET", ""), ("GET", "/v1/system/status"), ("GET", "/v1/indexer"), ("GET", "/v1/indexerstatus"), ("POST", "/v1/indexer/testall")];
+const ROUTES: &[(&str, &str)] = &[("GET", ""), ("GET", "/v1/system/status"), ("GET", "/v1/indexer"), ("GET", "/v1/indexerstatus"), ("POST", "/v1/indexer/testall"), ("GET", "/v1/health"), ("GET", "/v1/indexerstats")];
 
 /// Answer a request whose path, after the URL base, is `/api` or starts with `/api/`.
 pub(crate) async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) -> Answer {
@@ -59,6 +60,14 @@ pub(crate) async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) ->
             // As Prowlarr: 400 when one did not pass, with every result.
             Ok((results, all_ok)) => reply(if all_ok { StatusCode::OK } else { StatusCode::BAD_REQUEST }, &results),
             Err(p) => reply(StatusCode::from_u16(p.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), &json!({ "message": p.detail })),
+        },
+        "/v1/health" => match stats::health(&state).await {
+            Ok(issues) => reply(StatusCode::OK, &issues),
+            Err(p) => reply(StatusCode::from_u16(p.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), &json!({ "message": p.detail })),
+        },
+        "/v1/indexerstats" => match stats::indexer_stats(&state, req.uri().query()).await {
+            Ok(s) => reply(StatusCode::OK, &s),
+            Err((status, body)) => reply(StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), &body),
         },
         _ => unreachable!("every route of ROUTES is answered"),
     };

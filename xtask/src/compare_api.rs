@@ -221,7 +221,8 @@ mod replay {
 
     /// The three sites in one local server, each under `/site/<name>/`, as the mock serves them
     /// (`site_config`): caps; a search without terms (the indexer's test) answered with releases;
-    /// a search with terms answered too, but by `apifail` with a 500.
+    /// a search with terms answered too, but by `apifail` with a 500; release 1's torrent, release
+    /// 2's a 404.
     async fn serve_sites() -> std::net::SocketAddr {
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
@@ -240,6 +241,10 @@ mod replay {
                             let base = format!("http://{addr}/site/{name}/");
                             let (status, body) = if target.contains("t=caps") {
                                 (200, super::page(super::CAPS))
+                            } else if target.ends_with("/dl/1.torrent") {
+                                (200, crate::compare_options::TORRENT.to_string())
+                            } else if target.ends_with("/dl/2.torrent") {
+                                (404, "no such torrent".to_string())
                             } else if name == "apifail" && target.contains("q=") {
                                 (500, "internal error".to_string())
                             } else {
@@ -268,6 +273,24 @@ mod replay {
         let status = answer.status().as_u16();
         let bytes = answer.into_body().collect().await.expect("body").to_bytes();
         (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    }
+
+    /// A GET of `path` (a feed or a download link, its own key or token in it) sent as `agent`:
+    /// its status and body as text.
+    async fn get_as(state: &Arc<State>, path: &str, agent: &str) -> (u16, String) {
+        let req = hyper::Request::builder().uri(path).header("host", "localhost:9696").header("user-agent", agent);
+        let answer = api::handle(Arc::clone(state), req.body(Full::new(Bytes::new())).expect("request")).await;
+        let status = answer.status().as_u16();
+        (status, String::from_utf8_lossy(&answer.into_body().collect().await.expect("body").to_bytes()).into_owned())
+    }
+
+    /// Release `title`'s download link in a feed, as a path on dredgr.
+    fn link_of(feed: &str, title: &str) -> String {
+        let item = feed.split("<item>").find(|i| i.contains(&format!("<title>{title}</title>"))).unwrap_or_else(|| panic!("{title} in {feed}"));
+        let url = item.split("<enclosure url=\"").nth(1).and_then(|r| r.split('"').next()).expect("an enclosure");
+        let url = url.replace("&amp;", "&");
+        let path = url.strip_prefix("http://localhost:9696").unwrap_or_else(|| panic!("a link on dredgr: {url}"));
+        path.to_string()
     }
 
     /// Prowlarr's recorded IndexerResource made comparable with dredgr's: `added` left out (dredgr
@@ -380,15 +403,27 @@ mod replay {
                 let (s, b) = native(&state, "POST", "/dredgr/v1/indexers", &input).await;
                 assert_eq!((s, b["id"].as_u64()), (201, step["answer"]["body"]["id"].as_u64()), "{name}: {b}");
             } else if name == "search, every indexer" {
-                // Until `/api/v1/search` is served (V12-a5): the enabled sites searched as it
-                // searches them, through their feeds.
-                for id in [1, 2] {
-                    let _ = ask(&state, "GET", &format!("/{id}/api?t=search&q=release"), "query").await;
+                // Until `/api/v1/search` is served (V12-a5): the sites asked as Prowlarr's search
+                // steps asked them (its `indexerstats`: the working one 8 searches with a term and
+                // one without, the failing one once, then in back-off), through their feeds, as
+                // "Prowlarr" (its label for its own searches); then the grabs, as the recorder.
+                let feed = |id: u32, q: &str| format!("/{id}/api?t=search{q}&apikey=k");
+                let (_, page) = get_as(&state, &feed(1, "&q=release"), "Prowlarr").await;
+                for _ in 0..7 {
+                    assert_eq!(get_as(&state, &feed(1, "&q=release"), "Prowlarr").await.0, 200, "{name}");
+                }
+                assert_eq!(get_as(&state, &feed(1, ""), "Prowlarr").await.0, 200, "{name}: RSS");
+                let _ = get_as(&state, &feed(2, "&q=release"), "Prowlarr").await;
+                for grab in golden["grabs"].as_array().expect("grabs") {
+                    let (status, body) = get_as(&state, &link_of(&page, grab["title"].as_str().expect("title")), super::AGENT).await;
+                    // Prowlarr's 410 for the site's 404 is dredgr's 404 (`grab-gone-404`).
+                    let want = match grab["status"].as_u64().expect("status") { 410 => 404, s => s as u16 };
+                    assert_eq!((status, body == crate::compare_options::TORRENT), (want, grab["torrent"] == true), "{name}: {grab}");
                 }
             }
-            let served = matches!((method, route), (_, "/ping" | "/api" | "/api/v1/system/status" | "/api/v1/indexerstatus" | "/api/v1/indexer/testall") | ("GET", "/api/v1/indexer"));
+            let served = matches!((method, route), (_, "/ping" | "/api" | "/api/v1/system/status" | "/api/v1/indexerstatus" | "/api/v1/indexer/testall" | "/api/v1/health" | "/api/v1/indexerstats") | ("GET", "/api/v1/indexer"));
             if !served {
-                // Not served yet (V12-a3 to V12-a5), or never (Prowlarr's tier 3: tags, indexers'
+                // Not served yet (V12-a5), or never (Prowlarr's tier 3: tags, indexers'
                 // editing, commands; `prowlarr-api-tier-3`).
                 not_served += 1;
                 if auth == "none" {
@@ -406,7 +441,14 @@ mod replay {
             compared += 1;
             assert_eq!((status, &ct), (want_status, &want_ct), "{name}: {body}");
             if method == "HEAD" || status != 200 {
-                assert!(status == 200 || body == Value::String(String::new()), "{name}: an empty body, as Prowlarr's: {body}");
+                if let Some(w) = want["body"].as_object().filter(|_| status != 200) {
+                    // ASP.NET's validation answer; its trace id is the request's.
+                    let mut w = w.clone();
+                    w.remove("traceId");
+                    assert_eq!(body, Value::Object(w), "{name}");
+                } else {
+                    assert!(status == 200 || body == Value::String(String::new()), "{name}: an empty body, as Prowlarr's: {body}");
+                }
                 continue;
             }
             let want = &want["body"];
@@ -433,6 +475,33 @@ mod replay {
                 }
                 continue;
             }
+            if route == "/api/v1/health" {
+                // dredgr's sentences, Prowlarr's check names and levels; no `wikiUrl`
+                // (`prowlarr-api-health`).
+                let (got, want) = (body.as_array().expect("a list"), want.as_array().expect("a list"));
+                assert_eq!(got.len(), want.len(), "{name}: {body}");
+                for (g, w) in got.iter().zip(want) {
+                    assert_eq!((&g["source"], &g["type"], g.as_object().map(|o| o.len())), (&w["source"], &w["type"], Some(3)), "{name}: {g} against {w}");
+                    let named = w["message"].as_str().and_then(|m| m.rsplit(": ").next()).expect("a message naming");
+                    assert!(g["message"].as_str().is_some_and(|m| m.contains(named)), "{name}: {g} names {named}");
+                }
+                continue;
+            }
+            if route == "/api/v1/indexerstats" {
+                // The times are this run's: numbers. No hosts (`prowlarr-api-indexerstats`).
+                let (mut got, mut want) = (body.clone(), want.clone());
+                want["hosts"] = serde_json::json!([]);
+                for v in [&mut got, &mut want] {
+                    for ix in v["indexers"].as_array_mut().expect("indexers") {
+                        for f in ["averageResponseTime", "averageGrabResponseTime"] {
+                            assert!(ix[f].is_u64(), "{name}: {f} in {ix}");
+                            ix[f] = Value::Null;
+                        }
+                    }
+                }
+                assert_eq!(got, want, "{name}");
+                continue;
+            }
             if route != "/api/v1/system/status" {
                 assert_eq!(&body, want, "{name}");
                 continue;
@@ -451,7 +520,7 @@ mod replay {
             }
             assert_eq!(got["version"].as_str(), Some(env!("CARGO_PKG_VERSION")), "{name}: dredgr's version (Homarr shows it)");
         }
-        assert_eq!((compared, compared + not_served), (17, golden["steps"].as_array().map_or(0, Vec::len)));
+        assert_eq!((compared, compared + not_served), (34, golden["steps"].as_array().map_or(0, Vec::len)));
         store.close().await;
         let _ = std::fs::remove_dir_all(&dir);
     }

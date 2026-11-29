@@ -362,6 +362,11 @@ impl Tally {
         (n > 0).then(|| ((self.times.iter().map(|&t| u64::from(t)).sum::<u64>() + n / 2) / n) as u32)
     }
 
+    /// How many worked, and their times summed in milliseconds (to average several tallies).
+    pub fn worked_ms(&self) -> (u64, u64) {
+        (self.times.len() as u64, self.times.iter().map(|&t| u64::from(t)).sum())
+    }
+
     /// The 95th percentile time of those that worked (nearest rank: the smallest time at or
     /// above 95% of them); none when none worked.
     pub fn p95_ms(&mut self) -> Option<u32> {
