@@ -26,10 +26,15 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   size recorded for HEAD or the nearest earlier commit in `.rig/g3/<sha>`; with uncommitted
   changes it compares and records nothing; the final pass runs it on the committed tree). No per-change size builds unless a dependency is added; no `git stash` builds of the old
   version (the record is the old version).
-- **MB (milestone bench, final pass)**: `cargo xtask pgo`, then
+- **MB (milestone bench, final pass)**: every command with `CARGO_BUILD_JOBS=2` in the
+  environment (at most 2 rustc at once, D-381; cargo and the builds xtask starts read it: four at
+  once in `cargo test --release` took 6.7 GB of the bench machine's 8 GB and the OOM killer ended the MB).
+  `cargo xtask pgo`, then
   `DREDGR_BIN=$PWD/target/pgo/use/release/dredgr cargo xtask bench` twice, `bench c2`, `bench
   b3`, `bench tls` and `bench z` once (plain release build; `bench a3` on a stripped copy in
-  `.scratch/`, D-234 (2)), `cargo test --release`; compare with `bench/TABLE.md` and refresh it.
+  `.scratch/`, D-234 (2)), `cargo test --release -j 2`; compare with `bench/TABLE.md` and refresh it.
+  Every other release build of the final pass the same way: `tools/g3.sh` builds with `-j 2`
+  itself, `CARGO_BUILD_JOBS=2 cargo xtask soak start`.
   Prowlarr's column is reused from `bench/LOG.md` while its pin and the scenario are unchanged;
   a new scenario gets `cargo xtask bench <row>` and `<row>-prowlarr`. `bench` runs
   `target/release/dredgr` as it is: build it first.
@@ -554,7 +559,7 @@ FLOOR_PROFILE=html-walk target/prof/release/examples/floor     # the rows' one s
 FLOOR_DUMP=<dir> target/release/examples/floor 10   # also write each page's feed there (byte checks)
 cargo nextest run --workspace && cargo test --workspace --doc && cargo clippy --workspace --all-targets -- -D warnings
                              # the full check's tests and clippy (dev builds; `cargo test --workspace`
-                             # where nextest is missing; `cargo test --release` at the MB only)
+                             # where nextest is missing; `cargo test --release -j 2` at the MB only, D-381)
 tools/g3.sh                  # G3 in the final pass (D-344): stripped release binary against the last recorded size
 cargo test --release -p dredgr-server --lib system_store -- --ignored --nocapture   # what reading
                              # the system's root certificates costs (D-147 (3))

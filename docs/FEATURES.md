@@ -99,7 +99,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 | Backup and restore through the API | V1 | Built (D-259): `GET /dredgr/v1/backup`, `POST /dredgr/v1/restore` (dredgr starts again with it), `dredgr restore` with dredgr stopped; deflated after v1 (D-304) |
 | Scheduled backups | V1.x | Built after v1 (D-283): `backupIntervalDays` (7), `backupRetentionDays` (28), `backupFolder` (`backups/` in the data directory); Prowlarr's interval and retention imported |
 | Built-in TLS | V1.x | Most installs sit behind a reverse proxy |
-| Login forms, "disabled for local addresses", external auth modes | With the GUI | Only meaningful for a browser client. Not started until the owner has discussed the GUI (D-158 (10)) |
+| Login forms, "disabled for local addresses", external auth modes | V1.1 | Owner, 2026-11-29 (D-381): planned as V11-b3 in `docs/PROGRESS.md`. Forms, External, "disabled for local addresses" (with allowed hosts and CGNAT); Basic becomes Forms, as in Prowlarr; the user is imported from a Prowlarr backup. The API key's access is unchanged |
 | Notifications: webhook for health events | V1.x | Built after v1 (D-292): `/webhooks` (POST or PUT, Basic credentials, errors and optionally warnings, issue and restore), Prowlarr's bodies and rule; Prowlarr's Webhook notifications imported (D-293); grab events with tags (D-296) |
 | Other notification providers (20 in Prowlarr), custom scripts | Later | Apprise or a webhook bridges most of them |
 | Postgres | Out | See P5. Contradicts "nothing external required" |
