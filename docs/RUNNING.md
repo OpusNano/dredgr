@@ -31,8 +31,9 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   once in `cargo test --release` took 6.7 GB of the bench machine's 8 GB and the OOM killer ended the MB).
   `cargo xtask pgo`, then
   `DREDGR_BIN=$PWD/target/pgo/use/release/dredgr cargo xtask bench` twice, `bench c2`, `bench
-  b3`, `bench tls` and `bench z` once (plain release build; `bench a3` on a stripped copy in
-  `.scratch/`, D-234 (2)), `cargo test --release -j 2`; compare with `bench/TABLE.md` and refresh it.
+  b3`, `bench tls` and `bench z` once (the same `DREDGR_BIN`, the build as shipped: the plain build
+  reads 10 to 17% slower, D-389; `bench a3` on a stripped copy of it in `.scratch/`, D-234 (2)),
+  `cargo test --release -j 2`; compare with `bench/TABLE.md` and refresh it.
   Every other release build of the final pass the same way: `tools/g3.sh` builds with `-j 2`
   itself, `CARGO_BUILD_JOBS=2 cargo xtask soak start`.
   Prowlarr's column is reused from `bench/LOG.md` while its pin and the scenario are unchanged;
