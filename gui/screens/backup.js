@@ -1,14 +1,18 @@
 // Settings, Backups (GUI.md screen 10, U-39; #/settings/backup): a backup made now and saved by the
 // browser (GET /backup, read with the key in its header, never in a link), the scheduled backups'
 // settings, and a restore (POST /restore): asked first (it replaces everything dredgr holds), then
-// its report while dredgr starts again with it, until the new process answers. The scheduled
-// backups in the folder (GET /backups), newest first, each saved the same way (GET /backups/{name}).
+// its report while dredgr starts again with it, until the new process answers. The backups' folder
+// (V12-f2): the schedule's status, a backup made into it now (POST /backups), the failed-backup health
+// issue as Health shows it, and its backups (GET /backups), newest first, each saved the same way
+// (GET /backups/{name}), restored by name (POST /backups/{name}/restore) or deleted, asked first.
 
 import {api, ApiError} from "../api.js";
-import {h, fill, icon, clock, count, plural} from "../dom.js";
+import {h, fill, icon, clock, when, count, plural} from "../dom.js";
+import {read, issueList} from "../health.js";
+import {watch as listen} from "../live.js";
 import {has} from "../openapi.js";
 import {toast} from "../toast.js";
-import {ask} from "./listing.js";
+import {ask, describe} from "./listing.js";
 import {tabs, watch, problemBox, loading, said} from "./settings.js";
 import {settingsForm} from "./settings-form.js";
 
@@ -40,7 +44,10 @@ export async function render({el, signal}) {
   ui = {el, restore, made, signal, schedule: schedule?.el};
   if (schedule) watch(schedule, signal);
   now?.querySelector("#bk-download").addEventListener("click", e => download(e.currentTarget, "backup", "Download backup"));
-  if (made) drawMade();
+  if (made) {
+    drawMade();
+    listen(signal, ["backups", "settings"], drawMade, {least: 1000}); // made or removed on the schedule, the schedule changed
+  }
   if (restore) drawRestore();
   signal.addEventListener("abort", () => { if (ui?.el === el) ui = null; });
 }
@@ -74,31 +81,91 @@ export function commands() {
   if (b) out.push({label: "Download a backup", keywords: "backup save zip", run: () => b.click()});
   const c = document.getElementById("bk-choose");
   if (c && !c.disabled) out.push({label: "Restore a backup…", keywords: "restore zip file", run: () => c.click()});
+  const m = document.getElementById("bk-make");
+  if (m) out.push({label: "Back up to the folder", keywords: "backup make create", run: () => m.click()});
   return out;
 }
 
-// ---- the scheduled ones ---------------------------------------------------------------------------
+// ---- the folder ---------------------------------------------------------------------------------
 
+let drawn = 0; // the newest drawMade's number: an older answer arriving later is dropped
+let acting = false; // a make or delete under way
+
+const fact = (t, v) => h("div", {class: "fact"}, h("dt", null, t), h("dd", null, v));
+
+// The folder (V12-f2): the schedule's status and a backup made into the folder now, the health issue
+// when its last run failed (as Health shows it), and the backups with download, restore and delete.
 async function drawMade() {
-  const box = ui.made;
-  const head = h("div", {class: "set-section-head"}, h("h2", {id: "bk-made-title"}, "Made on the schedule"));
-  let list;
+  const box = ui.made, signal = ui.signal, n = ++drawn;
+  const head = h("div", {class: "set-section-head"}, h("h2", {id: "bk-made-title"}, "In the backups' folder"));
+  let list, sc, issues;
   try {
-    list = await api("backups", {signal: ui.signal});
+    [list, sc, issues] = await Promise.all([api("backups", {signal}),
+      has("GET /backups/schedule") ? api("backups/schedule", {signal}) : null,
+      has("GET /health/checks") ? read(signal).catch(() => null) : null]);
   } catch (e) {
-    if (e.name === "AbortError" || !box.isConnected) return;
-    return fill(box, head, h("p", {class: "muted", dir: "auto"}, e.kind === "unreachable" ? "dredgr is not answering." : e.problem?.detail || String(e.message || e)));
+    if (e.name === "AbortError" || !box.isConnected || n !== drawn) return;
+    return fill(box, head, h("p", {class: "muted", dir: "auto"}, describe(e)));
   }
-  if (!box.isConnected) return;
-  if (!list.length) return fill(box, head, h("p", {class: "muted"}, "None in the folder yet."));
-  const get = has("GET /backups/{name}");
-  fill(box, head, h("table", {class: "table"},
-    h("thead", null, h("tr", null, h("th", {scope: "col"}, "Made"), h("th", {scope: "col", class: "num"}, "Size"), get ? h("th", {scope: "col"}, h("span", {class: "visually-hidden"}, "Download")) : null)),
-    h("tbody", null, list.map(b => {
-      const button = get ? h("button", {type: "button", class: "btn", title: b.name}, h("span", null, "Download")) : null;
-      button?.addEventListener("click", () => download(button, `backups/${encodeURIComponent(b.name)}`, "Download"));
-      return h("tr", null, h("td", null, clock(b.made)), h("td", {class: "num"}, size(b.size)), get ? h("td", null, button) : null);
-    }))));
+  if (!box.isConnected || n !== drawn) return;
+  const k = document.activeElement?.dataset?.k; // the button with focus, found again once drawn
+  const failing = issues ? issues.filter(i => i.check === "backupFailing") : sc?.failure ? [{level: "warning", message: sc.failure}] : [];
+  const make = has("POST /backups") ? h("button", {type: "button", class: "btn", id: "bk-make", "data-k": "make"}, h("span", null, "Back up to the folder")) : null;
+  make?.addEventListener("click", () => act(make, "Backing up…", () => api("backups", {method: "POST"}), b => ["Backup made.", `${b.name}, ${size(b.size)}.`], "The backup was not made"));
+  const on = sc?.intervalDays > 0;
+  const status = sc ? h("section", {class: `detail-status tone-${on ? "ok" : "off"}`, "aria-label": "Schedule"},
+    h("p", {class: `status ${on ? "ok" : "off"}`}, icon(on ? "ok" : "off"), h("strong", null, on ? "On" : "Off")),
+    h("p", {class: "reason quiet"}, on ? `Every ${plural(sc.intervalDays, "day")}, kept for ${plural(sc.retentionDays, "day")}, in ` : "None are made on the schedule; those in ",
+      h("bdi", {class: "mono set-wrap"}, sc.folder), on ? "." : " are kept."),
+    h("p", {class: "status-times muted"}, sc.lastBackup ? ["Newest made ", when(sc.lastBackup)] : "None made yet",
+      " · ", sc.lastRun ? ["checked ", when(sc.lastRun)] : "not checked since dredgr started", on && sc.nextDue ? new Date(sc.nextDue) > Date.now() ? [" · next due ", when(sc.nextDue)] : " · due now: made within the hour" : null)) : null;
+  const top = status || make ? h("div", {class: "set-refresh"}, status || h("p", {class: "muted"}, "Backups made on the schedule or here."), make ? h("div", {class: "detail-buttons"}, make) : null) : null;
+  const get = has("GET /backups/{name}"), back = ui.restore && has("POST /backups/{name}/restore"), del = has("DELETE /backups/{name}");
+  const row = b => {
+    const named = ["“", h("bdi", null, b.name), "”"];
+    const btn = (key, label, run, cls = "btn") => {
+      const x = h("button", {type: "button", class: cls, "data-k": `${key}:${b.name}`, "aria-label": `${label} ${b.name}`}, h("span", null, label));
+      x.addEventListener("click", () => run(x));
+      return x;
+    };
+    return h("tr", null, h("td", null, clock(b.made)), h("td", {class: "mono", title: b.name}, b.name), h("td", {class: "num"}, size(b.size)),
+      h("td", null, h("div", {class: "bk-acts"},
+        get ? btn("get", "Download", x => download(x, `backups/${encodeURIComponent(b.name)}`, "Download")) : null,
+        back ? btn("restore", "Restore…", () => start({name: b.name, size: b.size, listed: true}, document.getElementById("bk-problem"))) : null,
+        del ? btn("delete", "Delete…", async x => {
+          if (!await ask("bk-delete", ["Delete ", ...named, "?"], "The file is removed from the backups' folder. This cannot be undone.")) return x.focus();
+          act(x, "Deleting…", () => api(`backups/${encodeURIComponent(b.name)}`, {method: "DELETE"}), () => ["Backup deleted.", b.name], "The backup was not deleted");
+        }) : null)));
+  };
+  fill(box, head, top, failing.length ? issueList(failing) : null,
+    !list.length ? h("p", {class: "muted"}, "None in the folder yet.") : h("table", {class: "table bk-list"},
+      h("thead", null, h("tr", null, h("th", {scope: "col"}, "Made"), h("th", {scope: "col"}, "Name"), h("th", {scope: "col", class: "num"}, "Size"),
+        h("th", {scope: "col"}, h("span", {class: "visually-hidden"}, "Actions")))),
+      h("tbody", null, list.map(row))));
+  if (k) (box.querySelector(`[data-k="${CSS.escape(k)}"]`) || make)?.focus();
+}
+
+// A make or delete: the button busy meanwhile, a toast either way, the folder drawn again.
+async function act(button, doing, call, done, fail) {
+  if (acting) return;
+  acting = true;
+  const label = button.textContent;
+  button.setAttribute("aria-disabled", "true");
+  fill(button, h("span", {class: "spinner", "aria-hidden": "true"}), h("span", null, doing));
+  try {
+    const [said_, detail] = done(await call());
+    toast(said_, {detail});
+  } catch (e) {
+    if (e.name === "AbortError" || e.kind === "unauthorized") return;
+    if (e.status !== 404) toast(fail, {tone: "danger", detail: describe(e)}); // a 404: gone already
+  } finally {
+    acting = false;
+    if (button.isConnected) {
+      button.removeAttribute("aria-disabled");
+      fill(button, h("span", null, label));
+    }
+    if (ui?.made) drawMade();
+  }
 }
 
 // ---- the backup ---------------------------------------------------------------------------------
@@ -182,22 +249,25 @@ function drawRestore() {
   }, opts);
 }
 
+// `file`: one chosen or dropped, or one in the folder ({name, size, listed}: restored by its name).
 async function start(file, problem) {
   if (job && job.phase !== "failed") return;
   const named = ["“", h("bdi", null, file.name), "”"];
-  if (!/\.zip$/i.test(file.name) && !/zip/.test(file.type)) return problemBox(problem, [...named, " is not a .zip file."], "Choose the .zip a dredgr backup made.");
-  if (file.size > LIMIT) {
+  if (!file.listed && !/\.zip$/i.test(file.name) && !/zip/.test(file.type)) return problemBox(problem, [...named, " is not a .zip file."], "Choose the .zip a dredgr backup made.");
+  if (!file.listed && file.size > LIMIT) {
     return problemBox(problem, [...named, ` is ${size(file.size)}: a restore here takes at most 256 MiB.`], ["Restore it from the command line, with dredgr stopped: ", h("code", null, CLI)]);
   }
   const yes = await ask("bk-confirm", ["Restore ", h("bdi", null, file.name), "?"],
     "dredgr's indexers, apps, tags, sync profiles, proxies, webhooks, settings and history are replaced by the backup's, and dredgr starts again. The searches and syncs under way stop.", "Restore");
-  if (!yes) return document.getElementById("bk-choose")?.focus();
+  if (!yes) return file.listed ? undefined : document.getElementById("bk-choose")?.focus();
   let before = null;
   try { before = (await api("system/status")).startTime; } catch (e) { /* compared below only when known */ }
   job = {file, phase: "sending", report: null};
   redraw();
+  if (file.listed) ui?.restore?.scrollIntoView({block: "nearest"});
   try {
-    job.report = await api("restore", {method: "POST", body: file, type: "application/zip"});
+    job.report = await api(file.listed ? `backups/${encodeURIComponent(file.name)}/restore` : "restore",
+      file.listed ? {method: "POST"} : {method: "POST", body: file, type: "application/zip"});
   } catch (e) {
     if (e instanceof ApiError && e.kind === "unauthorized") { job = null; return; }
     job = {file, phase: "failed", error: e};

@@ -3292,6 +3292,40 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.locator("#bk-again").count(), 0)
         self.assertEqual(self.errors, [])
 
+    def test_backups_folder(self):
+        """V12-f2 (D-406), the backups' folder: the schedule's status; "Back up to the folder" makes one into
+        the folder (listed with its name and size, said in a toast, the focus kept on the button);
+        its delete asked first (Cancel keeps it), then gone from the folder and the list."""
+        self.fresh()
+        p = self.page()
+        sent = []
+        p.on("request", lambda r: sent.append((r.method, r.url.split("/dredgr/v1/")[1]))
+             if r.method in ("POST", "DELETE") and "/dredgr/v1/" in r.url else None)
+        p.goto(self.base + "#/settings/backup")
+        p.wait_for_selector(READY + " #bk-make")
+        self.assertIn("None in the folder yet.", p.text_content("section[aria-labelledby=bk-made-title]"))
+        p.click("#bk-make")
+        p.wait_for_selector(".bk-list tbody tr")
+        _, listed = dredgr("GET", "backups")
+        self.assertEqual(len(listed), 1)
+        name = listed[0]["name"]
+        self.assertEqual(p.text_content(".bk-list tbody td:nth-child(2)"), name)
+        self.assertIn("Backup made.", p.locator(".toast").last.text_content())
+        self.until(lambda: p.evaluate("document.activeElement.id") == "bk-make", "the focus kept on the button")
+        self.assertIn("Newest made", p.text_content("section[aria-label=Schedule]"))
+        p.click(f"button[data-k='delete:{name}']")
+        p.wait_for_selector("dialog[open]")
+        self.assertEqual(p.text_content("dialog[open] h2"), f"Delete \u201c{name}\u201d?")
+        p.click("dialog[open] button[value=cancel]")
+        p.wait_for_selector("dialog[open]", state="detached")
+        self.assertEqual(sent, [("POST", "backups")])
+        p.click(f"button[data-k='delete:{name}']")
+        p.click("dialog[open] button[value=yes]")
+        p.wait_for_selector("section[aria-labelledby=bk-made-title]:has-text('None in the folder yet.')")
+        self.assertEqual(sent, [("POST", "backups"), ("DELETE", f"backups/{name}")])
+        self.assertEqual(dredgr("GET", "backups")[1], [])
+        self.assertEqual(self.errors, [])
+
     def test_webhooks(self):
         """Screen 10 (U-39), Webhooks: the list (events in words) and a row's detail (its facts; Escape
         closes it, the focus back on its row); a test refused by the receiver, then taken; the form:

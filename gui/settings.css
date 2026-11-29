@@ -56,6 +56,20 @@
 .set-refresh:has(> .detail-buttons) { grid-template-columns: minmax(0, 1fr) auto; }
 #def-refresh { min-width: 8.5rem; }
 #bk-download { min-width: 10rem; }
+#bk-make { min-width: 10.5rem; }
+/* The backups' folder: made, name (wrapped, never cut), size, then download, restore, delete; under 44rem without
+   the name (each dialog says it), the buttons wrapping. */
+.bk-list th:first-child { width: 8rem; }
+.bk-list th:nth-child(3) { width: 5rem; }
+.bk-list th:last-child { width: 19.5rem; }
+.bk-list td:nth-child(2) { height: auto; padding-block: var(--s2); white-space: normal; overflow-wrap: anywhere; }
+.bk-list tbody tr { cursor: auto; }
+.bk-acts { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s2); justify-content: flex-end; }
+@container set (max-width: 44rem) {
+  .bk-list :is(th, td):nth-child(2) { display: none; }
+  .bk-list th:last-child { width: auto; }
+  .bk-list td:last-child { height: auto; padding-block: var(--s1); white-space: normal; }
+}
 @container set (max-width: 36rem) {
   .set-row { grid-template-columns: minmax(0, 1fr); }
   .set-refresh:has(> .detail-buttons) { grid-template-columns: minmax(0, 1fr); }
