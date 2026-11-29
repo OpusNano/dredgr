@@ -61,6 +61,7 @@ mod revolutiontt;
 mod pixelhd;
 mod scenehd;
 mod speedapp;
+mod norbits;
 mod torrentbytes;
 mod xspeeds;
 mod torrentday;
@@ -167,6 +168,7 @@ pub const TRACKERS: &[Tracker] = &[
     scenehd::TRACKER,
     speedapp::TRACKER,
     speedapp::RETROFLIX,
+    norbits::TRACKER,
 ];
 
 /// Trackers recorded whose dredgr side is not built yet: `compare native` records them with the
@@ -716,8 +718,12 @@ mod tests {
             let fields = doc["schema"]["fields"].as_array().expect("fields");
             let stored = doc["stored_settings"].as_array().expect("stored_settings");
             for s in spec.settings {
-                assert!(stored.iter().any(|n| n == s.name), "{}: Prowlarr stores no setting {} ({stored:?})", t.name, s.name);
                 let f = fields.iter().find(|f| f["name"].as_str().is_some_and(|n| n.eq_ignore_ascii_case(s.name))).unwrap_or_else(|| panic!("{}: {} is not a field of Prowlarr's schema", t.name, s.name));
+                // Prowlarr leaves a null setting out of what it stores (NorBits' 2FA code, unset
+                // in the recorded indexer): an optional one whose schema value is null and whose
+                // schema name is exactly dredgr's may be absent.
+                let null_left_out = !s.required && f["value"].is_null() && f["name"] == s.name;
+                assert!(null_left_out || stored.iter().any(|n| n == s.name), "{}: Prowlarr stores no setting {} ({stored:?})", t.name, s.name);
                 let want: &[(&str, &str)] = match s.kind {
                     dredgr_native::SettingKind::Text => &[("textbox", "userName"), ("textbox", "normal")],
                     // A cookie is a login: a secret in dredgr where Prowlarr's schema shows it too

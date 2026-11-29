@@ -1175,3 +1175,24 @@ prowlarr = "looks for `application/json` in the content type as written, so the 
 dredgr = "compares the content type without case, as media types are (RFC 9110, 8.3.1), and reads the answer"
 reason = "The answer is the site's list of torrents; refusing it for the case of a header would hide every release and back the indexer off. D-359."
 compared = "xtask compare_native::replay (DIFFERENT_STATUS: `ctype-upper`); dredgr-native speedapp::tests"
+
+[[difference]]
+what = "norbits-not-a-results-page: a NorBits search answered, right after a fresh login, with a page without `logout.php` (the site's sign of a logged-in page) and without the results table: a 403 or maintenance page, the login page, a redirect (not followed), an empty body, JSON"
+prowlarr = "logs in again and reads the page it then gets as no releases: 200 without items, no back-off, and the same login on every search while it lasts (verify/golden/.../native/norbits.json: `e403`, `logged-out`, `maintenance`, `empty-body`, `json`, `redirect-login`, `redirect-other`; norbits-clock.json: `c-403`)"
+dredgr = "fails the search, naming the page; the indexer backs off and its health says why"
+reason = "A page that is not the search's answer, right after the login that should have made it one, is a failure: answering no releases tells the apps the tracker has nothing, and they keep asking a site that is down or refusing the account. As TorrentBytes' and RevolutionTT's (D-355, D-356). D-361."
+compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); dredgr-native norbits::tests::pages_that_are_not_answers_fail"
+
+[[difference]]
+what = "norbits-links: a NorBits row whose details link is absolute (`https://norbits.net/details.php?..`), or that has no download link"
+prowlarr = "puts the site's address before the link after cutting its leading `/` (`https://host/https://norbits.net/..`), and gives a row without a download link with the site's address as its file (verify/golden/.../native/norbits.json: `details-absolute`, `download-none`)"
+dredgr = "reads the links against the site's address, as a browser on the page does; a row without a download link is left out"
+reason = "The links name the torrent on the site; an address glued twice is no link, and a release whose file is the home page cannot be grabbed: the app grabs, fails and backs the indexer off. As TorrentBytes' and RevolutionTT's links (D-355, D-356). D-361."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: guid, comments; FEWER_ITEMS: `download-none`); dredgr-native norbits::tests::rows_are_read_as_observed"
+
+[[difference]]
+what = "norbits-blank-snatches: a NorBits row whose snatches cell is empty"
+prowlarr = "fails the whole search (it reads the cell's first node, which is not there): 429 and a back-off (verify/golden/.../native/norbits.json: `grabs-blank`)"
+dredgr = "answers the release with its snatches not known (no `grabs` attribute) and the other rows"
+reason = "The torrent is on the tracker and every other field of it reads; a count the site left blank is unknown, not a reason to lose the release or the page. D-361."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `grabs-blank`); dredgr-native norbits::tests::rows_are_read_as_observed"

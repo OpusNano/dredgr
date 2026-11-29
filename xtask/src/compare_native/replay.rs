@@ -71,6 +71,7 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     ("speedapp", "ctype-upper", "after", 429, 200, 3, "EXPLAINED speedapp-content-type-case: the indexer not backed off by the search before"),
     ("speedapp", "tags-bad", "tags-bad", 429, 200, 3, "EXPLAINED speedapp-unused-fields: `tags` not read; Prowlarr fails the search"),
     ("speedapp", "season-text", "season-text", 429, 200, 3, "EXPLAINED speedapp-unused-fields: `season` not read; Prowlarr fails the search"),
+    ("norbits", "grabs-blank", "grabs-blank", 429, 200, 8, "EXPLAINED norbits-blank-snatches: an empty snatches cell read as a count not known; Prowlarr fails the search"),
 ];
 
 /// Searches whose items differ from Prowlarr's in these attributes only, on purpose: (tracker,
@@ -158,6 +159,7 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("speedapp", "dvf-null", "dvf-null", &["attr:downloadvolumefactor", "attr:tag", "order"], "EXPLAINED speedapp-missing-factors: a null factor is 1, no freeleech"),
     ("speedapp", "dvf-missing", "dvf-missing", &["attr:downloadvolumefactor", "attr:tag", "order"], "EXPLAINED speedapp-missing-factors: a missing factor is 1, no freeleech"),
     ("speedapp", "uvf-null", "uvf-null", &["attr:uploadvolumefactor", "attr:tag", "order"], "EXPLAINED speedapp-missing-factors: a null factor is 1, not neutral leech"),
+    ("norbits", "details-absolute", "details-absolute", &["guid", "comments"], "EXPLAINED norbits-links: an absolute details link kept; Prowlarr puts the site's address before it"),
 ];
 
 /// Searches whose items come in another order than Prowlarr's on purpose, a declared field
@@ -211,6 +213,7 @@ const FEWER_ITEMS: &[(&str, &str, &str, usize, &str)] = &[
     ("xspeeds", "download-elsewhere", "download-elsewhere", 0, "EXPLAINED xspeeds-no-download-link: a cell of text; Prowlarr gives the release without a link"),
     ("revolutiontt", "download-no-href", "download-no-href", 0, "EXPLAINED revolutiontt-no-download-link: no file to give; Prowlarr links the home page"),
     ("pixelhd", "download-none", "download-none", 0, "EXPLAINED pixelhd-download-link: no file to give; Prowlarr links the site's address"),
+    ("norbits", "download-none", "download-none", 0, "EXPLAINED norbits-links: no file to give; Prowlarr links the site's address"),
 ];
 
 /// Adds both refuse, in other words on purpose: (tracker, group, why).
@@ -578,6 +581,20 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("speedapp", "seeders-float", "seeders-float", 2, false),
     ("speedapp", "grabs-big", "grabs-big", 2, false),
     ("speedapp", "c-row-bad", "limited", 2, true),
+    ("norbits", "date-space", "date-space", 7, false),
+    ("norbits", "date-none", "date-none", 7, false),
+    ("norbits", "date-no-seconds", "date-no-seconds", 7, false),
+    ("norbits", "date-feb-30", "date-feb-30", 7, false),
+    ("norbits", "date-hour-24", "date-hour-24", 7, false),
+    ("norbits", "date-dmy", "date-dmy", 7, false),
+    ("norbits", "date-words", "date-words", 7, false),
+    ("norbits", "seeders-big", "seeders-big", 7, false),
+    ("norbits", "grabs-big", "grabs-big", 7, false),
+    ("norbits", "files-no-link", "files-no-link", 7, false),
+    ("norbits", "files-big", "files-big", 7, false),
+    ("norbits", "row-short", "row-short", 8, false),
+    ("norbits", "nested-table", "nested-table", 8, false),
+    ("norbits", "c-date-bad", "limited", 2, true),
 ];
 
 /// Searches dredgr fails where Prowlarr answers no releases, on purpose: (tracker, group, case,
@@ -640,6 +657,14 @@ const FAILED_WHERE_PROWLARR_EMPTY: &[(&str, &str, &str, &str)] = &[
     ("revolutiontt", "json", "keyword", "EXPLAINED revolutiontt-not-a-results-page: JSON right after a fresh login"),
     ("revolutiontt", "c-403", "limited", "EXPLAINED revolutiontt-not-a-results-page: a 403 page without the logout link or the results"),
     ("revolutiontt", "c-logged-out", "limited", "EXPLAINED revolutiontt-not-a-results-page: a redirect to the login page right after a fresh login"),
+    ("norbits", "e403", "keyword", "EXPLAINED norbits-not-a-results-page: a 403 page without `logout.php` or the results right after a fresh login"),
+    ("norbits", "redirect-login", "keyword", "EXPLAINED norbits-not-a-results-page: a redirect to the login page (not followed), so no page right after a fresh login"),
+    ("norbits", "redirect-other", "keyword", "EXPLAINED norbits-not-a-results-page: a redirect elsewhere (not followed), so no page right after a fresh login"),
+    ("norbits", "logged-out", "keyword", "EXPLAINED norbits-not-a-results-page: the login page right after a fresh login"),
+    ("norbits", "maintenance", "keyword", "EXPLAINED norbits-not-a-results-page: a maintenance page right after a fresh login"),
+    ("norbits", "empty-body", "keyword", "EXPLAINED norbits-not-a-results-page: an empty page right after a fresh login"),
+    ("norbits", "json", "keyword", "EXPLAINED norbits-not-a-results-page: a JSON answer right after a fresh login"),
+    ("norbits", "c-403", "limited", "EXPLAINED norbits-not-a-results-page: a 403 page without `logout.php` or the results"),
 ];
 
 /// Grabs answered with another status than Prowlarr's on purpose: (tracker, group, Prowlarr's
@@ -941,11 +966,29 @@ fn searches<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, Option<&'a str
             if !login_page(m, u) {
                 return false;
             }
-            let mut j = i;
-            while all.get(j).is_some_and(|x| (300..400).contains(&x.3)) && all.get(j + 1).is_some_and(|x| x.0 == "GET") {
-                j += 1;
+            if st >= 400 {
+                return true;
             }
-            st >= 400 || next_is_login(j + 1)
+            // (NorBits' login fetches two pages before the form, the home page and the login
+            // page: each of the run, its redirects followed.)
+            let mut j = i;
+            loop {
+                while all.get(j).is_some_and(|x| (300..400).contains(&x.3)) && all.get(j + 1).is_some_and(|x| x.0 == "GET") {
+                    j += 1;
+                }
+                if next_is_login(j + 1) {
+                    return true;
+                }
+                match all.get(j + 1) {
+                    Some(&(m, u, _, st, ..)) if login_page(m, u) => {
+                        if st >= 400 {
+                            return true;
+                        }
+                        j += 1;
+                    }
+                    _ => return false,
+                }
+            }
         };
         if any_turns_away && login_page(method, uri) && status < 400 && login_starts(n) {
             continue;
@@ -1452,8 +1495,8 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         // group named `wrong-creds` (Gazelle's two signs; Prowlarr's from its recorded body).
         let bad_credentials = |answer: &str| answer.contains("\"bad credentials\"") || answer.contains("\"groupName\":\"wrong-creds\"");
         let their_answer = |u: &Value| u["body_file"].as_str().and_then(|f| std::fs::read(golden_dir().join(f)).ok()).is_some_and(|b| bad_credentials(&String::from_utf8_lossy(&b)));
-        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes" | "revolutiontt"));
-        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes" | "revolutiontt"));
+        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes" | "revolutiontt" | "norbits"));
+        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes" | "revolutiontt" | "norbits"));
         if theirs != ours && !declared_add {
             diffs.push(format!("{label}: the site's requests:\n    prowlarr {theirs:?}\n    dredgr   {ours:?}"));
         }
@@ -1562,6 +1605,8 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
             "torrentbytes" => "takelogin.php",
             // The JSON login, and where `login-redirect` sends it.
             "speedapp" | "retroflix" => "api/login|api/login2",
+            // The home page (the empty path), the login page, then the form.
+            "norbits" => "|login.php|takelogin.php",
             // No login: a path no request has.
             "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" | "redacted" | "orpheus" | "bithdtv" | "pixelhd" | "scenehd" => "-",
             other => panic!("{other}: its login path"),

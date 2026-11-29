@@ -1,0 +1,1 @@
+<!DOCTYPE html><html><head><title>NorBits :: Browse</title></head><body><div id="menu"><a href="index.php">Hjem</a> <a href="browse.php">Torrents</a> <a href="userdetails.php?id=5">Profil</a> <a href="logout.php">Logg ut</a></div><form method="get" action="browse.php"><input type="text" name="search"></form><p>Nyheter</p></body></html>

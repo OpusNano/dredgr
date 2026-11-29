@@ -1,0 +1,1 @@
+<!DOCTYPE html><html><head><title>NorBits :: Logg inn</title></head><body><form method="post" action="takelogin.php"><input type="text" name="username"><input type="password" name="password"><input type="text" name="code"><input type="hidden" name="logout" value="no"><input type="hidden" name="returnto" value="/"><input type="submit" value="Logg inn"></form></body></html>
