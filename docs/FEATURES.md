@@ -82,7 +82,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 | dredgr's own HTTP API with OpenAPI generated from code | V1 | Everything dredgr can do |
 | Aggregate search across indexers through the API, with streaming partial results | V1 | Needed later by the GUI; also the multi-indexer benchmark. Comes with the native API; failed and skipped indexers named in the answer (D-142). Built: `GET /dredgr/v1/search`, SSE or JSON written as each indexer answers (D-255) |
 | Live updates for API clients (what changed, as it changes) | V1.1 | Built: `GET /dredgr/v1/events`, server-sent events: the lists that changed (indexers and their status, apps, health, history, ...), each sync's outcome, the log's lines; the GUI's 30 s polling replaced (D-373) |
-| Prowlarr REST API compatibility, tier 2 (status, health, indexer list, indexer status, stats, search, ping) | V1.x | Moved out of V1 to keep scope tight (P3) |
+| Prowlarr REST API compatibility, tier 2 (status, health, indexer list, indexer status, stats, search, ping) | V1.x | Built (D-395 to D-401): `docs/user/switching.md` names the routes. Moved out of V1 to keep scope tight (P3) |
 | Prowlarr REST API compatibility, tier 3 (full provider CRUD, schema, config) | Later | Only if a configuration-as-code tool needs it (P3) |
 | History of queries and grabs, per-indexer stats, retention | V1 | Written off the request path. Built: `GET /dredgr/v1/history` (D-257), `GET /dredgr/v1/stats` by indexer and app (D-258); `historyDays`, imported from Prowlarr |
 | Per-request timing breakdown (`Server-Timing`) and a metrics endpoint | V1 | Not in Prowlarr; costs little and the project is judged on measurements. Built: `Server-Timing` (D-062), `GET /dredgr/v1/metrics` in Prometheus's text format (D-258) |

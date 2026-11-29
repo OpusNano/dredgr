@@ -20,10 +20,11 @@ use serde_json::json;
 use crate::api::{Answer, Reply, State};
 
 mod indexers;
+mod search;
 mod stats;
 
 /// The routes served under `/api`, after it, as (method, path).
-const ROUTES: &[(&str, &str)] = &[("GET", ""), ("GET", "/v1/system/status"), ("GET", "/v1/indexer"), ("GET", "/v1/indexerstatus"), ("POST", "/v1/indexer/testall"), ("GET", "/v1/health"), ("GET", "/v1/indexerstats")];
+const ROUTES: &[(&str, &str)] = &[("GET", ""), ("GET", "/v1/system/status"), ("GET", "/v1/indexer"), ("GET", "/v1/indexerstatus"), ("POST", "/v1/indexer/testall"), ("GET", "/v1/health"), ("GET", "/v1/indexerstats"), ("GET", "/v1/search"), ("POST", "/v1/search")];
 
 /// Answer a request whose path, after the URL base, is `/api` or starts with `/api/`.
 pub(crate) async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) -> Answer {
@@ -67,6 +68,11 @@ pub(crate) async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) ->
         },
         "/v1/indexerstats" => match stats::indexer_stats(&state, req.uri().query()).await {
             Ok(s) => reply(StatusCode::OK, &s),
+            Err((status, body)) => reply(StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), &body),
+        },
+        "/v1/search" if method == Method::POST => reply(StatusCode::INTERNAL_SERVER_ERROR, &search::grab_refused()),
+        "/v1/search" => match search::search(&state, req.uri().query(), req.headers()).await {
+            Ok(releases) => reply(StatusCode::OK, &releases),
             Err((status, body)) => reply(StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), &body),
         },
         _ => unreachable!("every route of ROUTES is answered"),

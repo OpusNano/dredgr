@@ -284,15 +284,6 @@ mod replay {
         (status, String::from_utf8_lossy(&answer.into_body().collect().await.expect("body").to_bytes()).into_owned())
     }
 
-    /// Release `title`'s download link in a feed, as a path on dredgr.
-    fn link_of(feed: &str, title: &str) -> String {
-        let item = feed.split("<item>").find(|i| i.contains(&format!("<title>{title}</title>"))).unwrap_or_else(|| panic!("{title} in {feed}"));
-        let url = item.split("<enclosure url=\"").nth(1).and_then(|r| r.split('"').next()).expect("an enclosure");
-        let url = url.replace("&amp;", "&");
-        let path = url.strip_prefix("http://localhost:9696").unwrap_or_else(|| panic!("a link on dredgr: {url}"));
-        path.to_string()
-    }
-
     /// Prowlarr's recorded IndexerResource made comparable with dredgr's: `added` left out (dredgr
     /// does not keep it), the fields' help texts left out (Prowlarr's form's), a disabled
     /// indexer's empty `indexerUrls` its address (`verify/EXPLAINED.toml`:
@@ -403,28 +394,21 @@ mod replay {
                 let (s, b) = native(&state, "POST", "/dredgr/v1/indexers", &input).await;
                 assert_eq!((s, b["id"].as_u64()), (201, step["answer"]["body"]["id"].as_u64()), "{name}: {b}");
             } else if name == "search, every indexer" {
-                // Until `/api/v1/search` is served (V12-a5): the sites asked as Prowlarr's search
-                // steps asked them (its `indexerstats`: the working one 8 searches with a term and
-                // one without, the failing one once, then in back-off), through their feeds, as
-                // "Prowlarr" (its label for its own searches); then the grabs, as the recorder.
-                let feed = |id: u32, q: &str| format!("/{id}/api?t=search{q}&apikey=k");
-                let (_, page) = get_as(&state, &feed(1, "&q=release"), "Prowlarr").await;
-                for _ in 0..7 {
-                    assert_eq!(get_as(&state, &feed(1, "&q=release"), "Prowlarr").await.0, 200, "{name}");
-                }
-                assert_eq!(get_as(&state, &feed(1, ""), "Prowlarr").await.0, 200, "{name}: RSS");
-                let _ = get_as(&state, &feed(2, "&q=release"), "Prowlarr").await;
+                // The grabs, as the recorder: through the links this search gave, as its agent.
                 for grab in golden["grabs"].as_array().expect("grabs") {
-                    let (status, body) = get_as(&state, &link_of(&page, grab["title"].as_str().expect("title")), super::AGENT).await;
+                    let title = grab["title"].as_str().expect("title");
+                    let link = body.as_array().and_then(|b| b.iter().find(|r| r["title"] == title)).and_then(|r| r["downloadUrl"].as_str()).unwrap_or_else(|| panic!("{name}: {title} in {body}"));
+                    let path = link.strip_prefix("http://localhost:9696").unwrap_or_else(|| panic!("{name}: a link on dredgr: {link}"));
+                    let (status, got) = get_as(&state, path, super::AGENT).await;
                     // Prowlarr's 410 for the site's 404 is dredgr's 404 (`grab-gone-404`).
                     let want = match grab["status"].as_u64().expect("status") { 410 => 404, s => s as u16 };
-                    assert_eq!((status, body == crate::compare_options::TORRENT), (want, grab["torrent"] == true), "{name}: {grab}");
+                    assert_eq!((status, got == crate::compare_options::TORRENT), (want, grab["torrent"] == true), "{name}: {grab}");
                 }
             }
-            let served = matches!((method, route), (_, "/ping" | "/api" | "/api/v1/system/status" | "/api/v1/indexerstatus" | "/api/v1/indexer/testall" | "/api/v1/health" | "/api/v1/indexerstats") | ("GET", "/api/v1/indexer"));
+            let served = matches!((method, route), (_, "/ping" | "/api" | "/api/v1/system/status" | "/api/v1/indexerstatus" | "/api/v1/indexer/testall" | "/api/v1/health" | "/api/v1/indexerstats" | "/api/v1/search") | ("GET", "/api/v1/indexer"));
             if !served {
-                // Not served yet (V12-a5), or never (Prowlarr's tier 3: tags, indexers'
-                // editing, commands; `prowlarr-api-tier-3`).
+                // Prowlarr's tier 3, not served: tags, indexers' editing, commands
+                // (`prowlarr-api-tier-3`).
                 not_served += 1;
                 if auth == "none" {
                     assert_eq!((status, ct, body), (401, None, Value::String(String::new())), "{name}");
@@ -439,7 +423,20 @@ mod replay {
                 continue;
             }
             compared += 1;
+            if route == "/api/v1/search" && method == "POST" {
+                // No download clients in dredgr: always Prowlarr's answer without one, also for a
+                // release Prowlarr no longer has (its 404; `prowlarr-api-search`).
+                assert_eq!((status, ct.as_deref()), (500, Some("application/json")), "{name}: {body}");
+                assert!(body["message"].as_str().is_some_and(|m| m.contains("download clients")) && body["description"].is_string(), "{name}: {body}");
+                continue;
+            }
             assert_eq!((status, &ct), (want_status, &want_ct), "{name}: {body}");
+            if route == "/api/v1/search" && status == 400 {
+                // Prowlarr's message; its description a stack trace, dredgr's the reasons.
+                assert_eq!(body["message"], want["body"]["message"], "{name}: {body}");
+                assert!(body["description"].as_str().is_some_and(|d| d.starts_with("No selected indexer can be asked now: ")), "{name}: {body}");
+                continue;
+            }
             if method == "HEAD" || status != 200 {
                 if let Some(w) = want["body"].as_object().filter(|_| status != 200) {
                     // ASP.NET's validation answer; its trace id is the request's.
@@ -502,6 +499,24 @@ mod replay {
                 assert_eq!(got, want, "{name}");
                 continue;
             }
+            if route == "/api/v1/search" {
+                // The ages are this run's (numbers); the download links dredgr's own, grabbed
+                // above (`prowlarr-api-search`).
+                let (mut got, mut want) = (body.clone(), want.clone());
+                for (v, host) in [(&mut got, "localhost:9696"), (&mut want, "127.0.0.1:9696")] {
+                    for r in v.as_array_mut().expect("a list") {
+                        for f in ["age", "ageHours", "ageMinutes"] {
+                            assert!(r[f].is_number(), "{name}: {f} in {r}");
+                            r[f] = Value::Null;
+                        }
+                        let link = r["downloadUrl"].as_str().expect("downloadUrl").to_string();
+                        assert!(link.starts_with(&format!("http://{host}/{}/download", r["indexerId"])), "{name}: {link}");
+                        r["downloadUrl"] = Value::Null;
+                    }
+                }
+                assert_eq!(got, want, "{name}");
+                continue;
+            }
             if route != "/api/v1/system/status" {
                 assert_eq!(&body, want, "{name}");
                 continue;
@@ -520,7 +535,7 @@ mod replay {
             }
             assert_eq!(got["version"].as_str(), Some(env!("CARGO_PKG_VERSION")), "{name}: dredgr's version (Homarr shows it)");
         }
-        assert_eq!((compared, compared + not_served), (34, golden["steps"].as_array().map_or(0, Vec::len)));
+        assert_eq!((compared, compared + not_served), (50, golden["steps"].as_array().map_or(0, Vec::len)));
         store.close().await;
         let _ = std::fs::remove_dir_all(&dir);
     }

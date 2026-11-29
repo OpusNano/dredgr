@@ -53,6 +53,23 @@ key and indexer ids, so the entries the apps hold keep working. The switch takes
 If dredgr runs in a container, map the same port Prowlarr's container used and, if the apps
 reach it by a container name, give dredgr's container that name.
 
+## Dashboards and mobile apps
+
+Tools that read Prowlarr's own API (Homepage, Homarr, mobile apps such as nzb360 or LunaSea)
+keep working on dredgr's address with its API key (`X-Api-Key` or `?apikey=`). dredgr answers,
+in Prowlarr's shapes:
+
+- `GET /ping`, `GET /api`, `GET /api/v1/system/status`
+- `GET /api/v1/indexer` (the list), `GET /api/v1/indexerstatus`, `POST /api/v1/indexer/testall`
+- `GET /api/v1/health`, `GET /api/v1/indexerstats`
+- `GET /api/v1/search` (`query`, with Prowlarr's `{ImdbId:tt0111161}` tokens; `type`,
+  `indexerIds`, `categories`, `limit`, `offset`)
+
+Not served: sending a release to a download client (`POST /api/v1/search`; dredgr has none, the
+release's `downloadUrl` gets the file), and adding or editing indexers, apps and settings through
+Prowlarr's routes: use dredgr's own API (`/dredgr/v1`, described at `/dredgr/v1/openapi.json`)
+or its web interface.
+
 ## What carries over
 
 - Indexers, with their ids, names, settings, credentials, tags, sync profiles, priority, query

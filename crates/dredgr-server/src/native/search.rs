@@ -312,7 +312,7 @@ pub(super) fn numbers<T: std::str::FromStr>(query: &str, name: &str) -> Result<V
 }
 
 /// [`numbers`]' values as they are.
-pub(super) fn words(query: &str, name: &str) -> Vec<String> {
+pub(crate) fn words(query: &str, name: &str) -> Vec<String> {
     let mut out = Vec::new();
     for pair in query.split('&').filter(|p| !p.is_empty()) {
         let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
@@ -445,7 +445,7 @@ fn framed(event: &[u8], data: &[u8]) -> Vec<u8> {
 }
 
 /// One indexer's part, by the deadline.
-async fn one(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_root: &str, source: String, started: std::time::Instant, deadline: Instant) -> SearchIndexer {
+pub(crate) async fn one(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_root: &str, source: String, started: std::time::Instant, deadline: Instant) -> SearchIndexer {
     let protocol = if ix.is_usenet() { SearchProtocol::Usenet } else { SearchProtocol::Torrent };
     let mut part = SearchIndexer { id: ix.id, name: ix.name.clone(), protocol, status: SearchStatus::Ok, message: None, retry_after_seconds: None, elapsed_ms: 0, next_offset: None, releases: Vec::new() };
     match tokio::time::timeout_at(deadline, searched(state, ix, query, link_root, source, started, deadline)).await {
