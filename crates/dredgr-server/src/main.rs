@@ -192,7 +192,7 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
         .map_err(|e| e.to_string())??;
     // What the start's reads and writes freed on the store's thread, given back (D-328).
     store.trim();
-    let dredgr_server::store::Start { indexers: stored, indexers_done: done, proxies, proxies_done, sessions, mut statuses, mut uses, settings, api_key: stored_key, prowlarr_link_key } = start;
+    let dredgr_server::store::Start { indexers: stored, indexers_done: done, proxies, proxies_done, sessions, mut statuses, mut uses, settings, api_key: stored_key, prowlarr_link_key, user } = start;
     if !done.is_empty() {
         dredgr_server::log!(Info, "indexers from the config file: {} added, {} changed, {} removed", done.added, done.changed, done.removed);
     }
@@ -207,6 +207,10 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
     dredgr_server::log::set_level(settings.values.log_level);
     let api_key = dredgr_server::settings::api_key(config.api_key.as_deref(), stored_key)?;
     let api_key_given = config.api_key_given().map(|(_, source)| source);
+    // An unreadable user is no user: the GUI then asks for the key and a new login (D-382).
+    let user = user.and_then(|(name, hash)| {
+        dredgr_server::auth::User::from_rows(name, &hash).map_err(|why| dredgr_server::log!(Error, "the GUI's login is not used: {why}; set one again (PUT /dredgr/v1/auth with the API key)")).ok()
+    });
     let values = settings.values.clone();
     let mut kept = sessions.sessions;
     let saver = Saver::new(store.clone());
@@ -234,7 +238,7 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
             (id, Arc::new(Indexer::new(c).validating(validation.clone()).globally(global_proxy.clone()).by(by).saving(&saver, kept.remove(&id), statuses.remove(&id), uses.remove(&id))))
         })
         .collect();
-    let system = System { limits: Default::default(), started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), apps: dredgr_server::transport::Transport::default().validating(validation.clone()).globally(global_proxy.clone()), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default(), sync: Default::default(), syncs: Default::default(), app_status: std::sync::Mutex::new(dredgr_server::sync::status::Apps::new(started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))), clock: Default::default(), api_key_given, proxies: std::sync::Mutex::new(proxies), global_proxy, definitions: Default::default(), launch: Some(launch), restart: Default::default(), prowlarr_links: std::sync::RwLock::new(prowlarr_link_key.as_deref().and_then(dredgr_server::links::ProwlarrLinks::new)), health_seen: Default::default() };
+    let system = System { limits: Default::default(), started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), apps: dredgr_server::transport::Transport::default().validating(validation.clone()).globally(global_proxy.clone()), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default(), sync: Default::default(), syncs: Default::default(), app_status: std::sync::Mutex::new(dredgr_server::sync::status::Apps::new(started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))), clock: Default::default(), api_key_given, proxies: std::sync::Mutex::new(proxies), global_proxy, definitions: Default::default(), launch: Some(launch), restart: Default::default(), prowlarr_links: std::sync::RwLock::new(prowlarr_link_key.as_deref().and_then(dredgr_server::links::ProwlarrLinks::new)), health_seen: Default::default(), auth: dredgr_server::auth::Auth::new(user) };
     let state = Arc::new(State { api_key, deadline: values.deadline().into(), url_base: values.url_base, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links, system });
     // The worker count follows the cores the process may use (its affinity mask), which the
     // one-core bench row checks here (D-115).

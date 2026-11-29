@@ -321,6 +321,7 @@ macro_rules! api_enum {
         pub enum $name:ident {
             $( $(#[doc = $vdoc:literal])* $variant:ident = $word:literal ),* $(,)?
         }
+        $(refused: [$(($rword:literal, $rwhy:literal)),* $(,)?])?
     ) => {
         $(#[doc = $doc])*
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -348,6 +349,7 @@ macro_rules! api_enum {
                 let word = <std::borrow::Cow<'de, str> as serde::Deserialize>::deserialize(d)?;
                 match &*word {
                     $( $word => Ok($name::$variant), )*
+                    $($( $rword => Err(<D::Error as serde::de::Error>::custom($rwhy)), )*)?
                     other => Err(<D::Error as serde::de::Error>::unknown_variant(other, &[$($word),*])),
                 }
             }

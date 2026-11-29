@@ -225,6 +225,19 @@ pub struct ServiceConfig {
     /// set through the API.
     #[serde(default)]
     pub backup_retention_days: Option<u32>,
+    /// How the GUI signs in (V11-b3, D-382): `none` (the default), `forms` or `external`. Left
+    /// out: the default, or the one set through the API.
+    #[serde(default)]
+    pub authentication_method: Option<String>,
+    /// When the login is asked for: `enabled` (the default) or `disabledForLocalAddresses`.
+    #[serde(default)]
+    pub authentication_required: Option<String>,
+    /// Host names a local request may name in `Host` and skip the login: `["nas.lan"]`.
+    #[serde(default)]
+    pub allowed_hosts: Option<Vec<String>>,
+    /// Whether 100.64.0.0/10 counts as local, false by default.
+    #[serde(default)]
+    pub trust_cgnat_ip_addresses: Option<bool>,
     /// The settings the environment and the flags give over the file's ([`Launch`]).
     #[serde(skip)]
     pub given: Vec<(Name, String, crate::settings::Source)>,
@@ -605,6 +618,10 @@ impl std::fmt::Debug for ServiceConfig {
             .field("backup_folder", &self.backup_folder)
             .field("backup_interval_days", &self.backup_interval_days)
             .field("backup_retention_days", &self.backup_retention_days)
+            .field("authentication_method", &self.authentication_method)
+            .field("authentication_required", &self.authentication_required)
+            .field("allowed_hosts", &self.allowed_hosts)
+            .field("trust_cgnat_ip_addresses", &self.trust_cgnat_ip_addresses)
             .field("given", &self.given.iter().map(|(n, t, s)| (n, if *n == Name::GlobalProxy { SET } else { t.as_str() }, s)).collect::<Vec<_>>())
             .finish()
     }
@@ -762,6 +779,10 @@ impl ServiceConfig {
         out.extend(self.backup_folder.clone().map(|f| (Name::BackupFolder, f)));
         out.extend(self.backup_interval_days.map(|d| (Name::BackupIntervalDays, d.to_string())));
         out.extend(self.backup_retention_days.map(|d| (Name::BackupRetentionDays, d.to_string())));
+        out.extend(self.authentication_method.clone().map(|m| (Name::AuthenticationMethod, m)));
+        out.extend(self.authentication_required.clone().map(|r| (Name::AuthenticationRequired, r)));
+        out.extend(self.allowed_hosts.as_ref().map(|h| (Name::AllowedHosts, h.join(","))));
+        out.extend(self.trust_cgnat_ip_addresses.map(|t| (Name::TrustCgnatIpAddresses, t.to_string())));
         out.into_iter().map(|(n, t)| (n, t, crate::settings::Source::File)).chain(self.given.iter().cloned()).collect()
     }
 

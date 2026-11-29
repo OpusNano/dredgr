@@ -402,6 +402,8 @@ pub struct Start {
     pub api_key: Option<String>,
     /// The key of Prowlarr's download links an import brought (D-290).
     pub prowlarr_link_key: Option<String>,
+    /// The GUI's user, as stored: its username and hash text (D-382).
+    pub user: Option<(String, String)>,
 }
 
 /// The start's reads (`main`), also run by a restore on the store it stages, so a backup the
@@ -422,7 +424,8 @@ pub fn read_start(c: &mut Connection, file: &[crate::config::IndexerConfig], fil
     let settings = settings::load(c)?;
     let api_key = settings::api_key(c)?;
     let prowlarr_link_key = settings::prowlarr_link_key(c)?;
-    Ok(Ok(Start { indexers, indexers_done, proxies, proxies_done, sessions, statuses, uses, settings, api_key, prowlarr_link_key }))
+    let user = settings::user(c)?;
+    Ok(Ok(Start { indexers, indexers_done, proxies, proxies_done, sessions, statuses, uses, settings, api_key, prowlarr_link_key, user }))
 }
 
 /// Work queued for the writer thread before senders wait (each job is small; the API awaits its

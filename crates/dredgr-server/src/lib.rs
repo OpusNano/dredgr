@@ -9,6 +9,7 @@
 
 pub mod alloc;
 pub mod api;
+pub mod auth;
 #[cfg(test)]
 mod api_doc;
 pub mod backup;

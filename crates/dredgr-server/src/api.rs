@@ -191,6 +191,8 @@ pub struct System {
     pub prowlarr_links: std::sync::RwLock<Option<crate::links::ProwlarrLinks>>,
     /// The health issues the webhooks were last told of (`crate::webhook`, D-292).
     pub health_seen: std::sync::Mutex<crate::webhook::Seen>,
+    /// The GUI's user and the turns of its password checks (V11-b3, D-382).
+    pub auth: crate::auth::Auth,
 }
 
 impl System {
@@ -213,6 +215,7 @@ impl Default for System {
             started: std::time::SystemTime::now(),
             data_dir: std::path::PathBuf::new(),
             store: None,
+            auth: Default::default(),
             catalogue: Arc::new(crate::catalogue::Catalogue::new(Vec::new())),
             saver: None,
             validation: crate::tls::Shared::default(),
@@ -446,7 +449,13 @@ pub(crate) fn search_key(ix: &Indexer, generic: bool, query: &Query) -> (bool, Q
 }
 
 pub(crate) fn authorized<B>(state: &State, p: &HashMap<String, String>, req: &Request<B>) -> bool {
-    let header = req.headers().get("x-api-key").and_then(|v| v.to_str().ok());
+    key_given(state, p, req.headers())
+}
+
+/// Whether the API key is given: the `apikey` query parameter (names in lower case, `params`)
+/// or the `X-Api-Key` header.
+pub(crate) fn key_given(state: &State, p: &HashMap<String, String>, headers: &hyper::HeaderMap) -> bool {
+    let header = headers.get("x-api-key").and_then(|v| v.to_str().ok());
     let given = p.get("apikey").map(String::as_str).or(header).unwrap_or("");
     constant_time_eq(given.as_bytes(), state.api_key.as_bytes())
 }
@@ -2161,6 +2170,28 @@ mod tests {
         assert!(status == StatusCode::TOO_MANY_REQUESTS && body.contains("Indexer is disabled till"), "{status}: {body}");
         let failed = state.indexer(1).expect("indexer").status(crate::indexer::UnixMs::now());
         assert!(failed.last_failure.as_ref().is_some_and(|(_, why)| why.contains(&format!("cannot connect to the http proxy 127.0.0.3:{closed}"))), "{failed:?}");
+    }
+
+    /// The GUI's login never touches the feeds (V11-b3, D-381): with the method `forms`, a user
+    /// set and the login required, the feeds, `/api/v1`, the grabs and `/ping` answer exactly as
+    /// with no login, the API key alone opening them (and its absence refusing them, as before).
+    #[tokio::test]
+    async fn the_feeds_answer_the_same_under_a_login() {
+        let (base, _) = torznab_site(200, false).await;
+        let (plain, forms) = (torznab_indexer(base.clone(), false), torznab_indexer(base, false));
+        {
+            let mut s = forms.system.settings.lock().expect("settings");
+            s.set(crate::settings::Name::AuthenticationMethod, "forms", crate::settings::Source::Api).expect("forms");
+            s.set(crate::settings::Name::AuthenticationRequired, "enabled", crate::settings::Source::Api).expect("enabled");
+        }
+        let hash = crate::auth::Hash::new("pw").expect("hash");
+        forms.system.auth.set(Some(crate::auth::User { username: "me".into(), hash: Arc::new(hash) }));
+        for uri in ["/ping", "/1/api?t=caps&apikey=k", "/api/v1/indexer/1/newznab?t=caps&apikey=k", "/1/api?t=caps", "/1/api?t=search&q=x", "/api/v1/indexer?apikey=k", "/api/v1/indexer", "/1/download?link=x&apikey=k", "/1/download?link=x"] {
+            assert_eq!(get(&forms, uri).await, get(&plain, uri).await, "{uri}");
+        }
+        let (plain_search, forms_search) = (get(&plain, "/1/api?t=search&q=x&apikey=k").await, get(&forms, "/1/api?t=search&q=x&apikey=k").await);
+        assert_eq!((forms_search.0, plain_search.0), (StatusCode::OK, StatusCode::OK));
+        assert!(forms_search.1.contains("<title>Show S01E01</title>"), "{}", forms_search.1);
     }
 
     /// A Generic Torznab indexer (D-139): its caps are fetched once, when first needed; the same

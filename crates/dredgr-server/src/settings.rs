@@ -31,10 +31,14 @@ pub enum Name {
     BackupFolder,
     BackupIntervalDays,
     BackupRetentionDays,
+    AuthenticationMethod,
+    AuthenticationRequired,
+    AllowedHosts,
+    TrustCgnatIpAddresses,
 }
 
 impl Name {
-    pub const ALL: [Name; 11] = [Name::DeadlineSeconds, Name::CertificateValidation, Name::Listen, Name::UrlBase, Name::GlobalProxy, Name::DefinitionsUrl, Name::HistoryDays, Name::LogLevel, Name::BackupFolder, Name::BackupIntervalDays, Name::BackupRetentionDays];
+    pub const ALL: [Name; 15] = [Name::DeadlineSeconds, Name::CertificateValidation, Name::Listen, Name::UrlBase, Name::GlobalProxy, Name::DefinitionsUrl, Name::HistoryDays, Name::LogLevel, Name::BackupFolder, Name::BackupIntervalDays, Name::BackupRetentionDays, Name::AuthenticationMethod, Name::AuthenticationRequired, Name::AllowedHosts, Name::TrustCgnatIpAddresses];
 
     /// The name in the API and the store.
     pub fn key(self) -> &'static str {
@@ -50,6 +54,10 @@ impl Name {
             Name::BackupFolder => "backupFolder",
             Name::BackupIntervalDays => "backupIntervalDays",
             Name::BackupRetentionDays => "backupRetentionDays",
+            Name::AuthenticationMethod => "authenticationMethod",
+            Name::AuthenticationRequired => "authenticationRequired",
+            Name::AllowedHosts => "allowedHosts",
+            Name::TrustCgnatIpAddresses => "trustCgnatIpAddresses",
         }
     }
 
@@ -67,6 +75,10 @@ impl Name {
             Name::BackupFolder => "backup_folder",
             Name::BackupIntervalDays => "backup_interval_days",
             Name::BackupRetentionDays => "backup_retention_days",
+            Name::AuthenticationMethod => "authentication_method",
+            Name::AuthenticationRequired => "authentication_required",
+            Name::AllowedHosts => "allowed_hosts",
+            Name::TrustCgnatIpAddresses => "trust_cgnat_ip_addresses",
         }
     }
 
@@ -162,6 +174,9 @@ pub const BACKUP_INTERVAL_DAYS: std::ops::RangeInclusive<u32> = 0..=365;
 /// years at most (Prowlarr's own form takes 1 to 90).
 pub const BACKUP_RETENTION_DAYS: std::ops::RangeInclusive<u32> = 1..=3650;
 
+/// The most hosts `allowedHosts` takes.
+pub const ALLOWED_HOSTS_MAX: usize = 100;
+
 /// The settings' values.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Values {
@@ -192,11 +207,21 @@ pub struct Values {
     pub backup_interval_days: u32,
     /// Days a scheduled backup is kept, Prowlarr's 28 by default.
     pub backup_retention_days: u32,
+    /// How the GUI signs in (V11-b3, D-382): no login (the key gate) by default.
+    pub authentication_method: crate::auth::Method,
+    /// When the login is asked for: always by default.
+    pub authentication_required: crate::auth::Required,
+    /// The host names (lower case) a local request may name in `Host` and skip the login
+    /// (with `disabledForLocalAddresses`), besides IP addresses and `localhost`; none by
+    /// default. Their text is the names joined by `,`.
+    pub allowed_hosts: Vec<String>,
+    /// Whether 100.64.0.0/10 (carrier-grade NAT, Tailscale) counts as local; false by default.
+    pub trust_cgnat_ip_addresses: bool,
 }
 
 impl Default for Values {
     fn default() -> Values {
-        Values { deadline_s: 95, certificate_validation: Validation::Enabled, listen: SocketAddr::from(([127, 0, 0, 1], 9696)), url_base: String::new(), global_proxy: None, definitions_url: crate::upstream::DEFAULT_URL.to_string(), history_days: 30, log_level: crate::log::Level::Info, backup_folder: String::new(), backup_interval_days: 7, backup_retention_days: 28 }
+        Values { deadline_s: 95, certificate_validation: Validation::Enabled, listen: SocketAddr::from(([127, 0, 0, 1], 9696)), url_base: String::new(), global_proxy: None, definitions_url: crate::upstream::DEFAULT_URL.to_string(), history_days: 30, log_level: crate::log::Level::Info, backup_folder: String::new(), backup_interval_days: 7, backup_retention_days: 28, authentication_method: crate::auth::Method::None, authentication_required: crate::auth::Required::Enabled, allowed_hosts: Vec::new(), trust_cgnat_ip_addresses: false }
     }
 }
 
@@ -241,6 +266,16 @@ impl Values {
             }
             Name::BackupIntervalDays => self.backup_interval_days = days_in(text, BACKUP_INTERVAL_DAYS)?,
             Name::BackupRetentionDays => self.backup_retention_days = days_in(text, BACKUP_RETENTION_DAYS)?,
+            Name::AuthenticationMethod => self.authentication_method = word(text, "none, forms or external")?,
+            Name::AuthenticationRequired => self.authentication_required = word(text, "enabled or disabledForLocalAddresses")?,
+            Name::AllowedHosts => self.allowed_hosts = allowed_hosts(text)?,
+            Name::TrustCgnatIpAddresses => {
+                self.trust_cgnat_ip_addresses = match text {
+                    "true" => true,
+                    "false" => false,
+                    _ => return Err(format!("{text:?} is neither true nor false")),
+                }
+            }
         }
         Ok(())
     }
@@ -259,6 +294,10 @@ impl Values {
             Name::BackupFolder => self.backup_folder.clone(),
             Name::BackupIntervalDays => self.backup_interval_days.to_string(),
             Name::BackupRetentionDays => self.backup_retention_days.to_string(),
+            Name::AuthenticationMethod => self.authentication_method.word().to_string(),
+            Name::AuthenticationRequired => self.authentication_required.word().to_string(),
+            Name::AllowedHosts => self.allowed_hosts.join(","),
+            Name::TrustCgnatIpAddresses => self.trust_cgnat_ip_addresses.to_string(),
         }
     }
 
@@ -270,6 +309,34 @@ impl Values {
     pub fn deadline(&self) -> std::time::Duration {
         std::time::Duration::from_secs(self.deadline_s)
     }
+}
+
+/// One of an API enum's words (`T`'s own refusal, such as `basic`'s, kept), else `expected`.
+fn word<T: serde::de::DeserializeOwned>(text: &str, expected: &str) -> Result<T, String> {
+    serde_json::from_value(serde_json::Value::String(text.to_string())).map_err(|e| {
+        let e = e.to_string();
+        if e.starts_with("unknown variant") { format!("{text:?} is not {expected}") } else { e }
+    })
+}
+
+/// `allowedHosts`' text: host names joined by `,` (spaces around them dropped, letter case
+/// aside, each once), at most [`ALLOWED_HOSTS_MAX`]; a name is letters, digits, `-` and `.`, as
+/// `Host` names it (no port, no address: an IP address is always taken).
+fn allowed_hosts(text: &str) -> Result<Vec<String>, String> {
+    let mut hosts: Vec<String> = Vec::new();
+    for h in text.split(',').map(str::trim).filter(|h| !h.is_empty()) {
+        let h = h.to_ascii_lowercase();
+        if h.len() > 253 || !h.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'.') || h.starts_with('.') || h.contains("..") {
+            return Err(format!("{h:?} is not a host name (letters, digits, - and ., no port)"));
+        }
+        if !hosts.contains(&h) {
+            hosts.push(h);
+        }
+    }
+    if hosts.len() > ALLOWED_HOSTS_MAX {
+        return Err(format!("{} hosts are more than the {ALLOWED_HOSTS_MAX} taken", hosts.len()));
+    }
+    Ok(hosts)
 }
 
 /// A whole number of days within `range`.
@@ -392,9 +459,9 @@ mod tests {
         let file = vec![(Name::DeadlineSeconds, "30".to_string(), Source::File)];
         let stored = texts(&[("deadlineSeconds", "60"), ("urlBase", "/x"), ("certificateValidation", "disabled")]);
         let s = Settings::resolve(&file, &stored).expect("resolves");
-        assert_eq!(s.values, Values { deadline_s: 30, certificate_validation: Validation::Disabled, listen: "127.0.0.1:9696".parse().unwrap(), url_base: "/x".into(), global_proxy: None, definitions_url: crate::upstream::DEFAULT_URL.into(), history_days: 30, log_level: crate::log::Level::Info, backup_folder: String::new(), backup_interval_days: 7, backup_retention_days: 28 });
+        assert_eq!(s.values, Values { deadline_s: 30, certificate_validation: Validation::Disabled, listen: "127.0.0.1:9696".parse().unwrap(), url_base: "/x".into(), global_proxy: None, definitions_url: crate::upstream::DEFAULT_URL.into(), history_days: 30, log_level: crate::log::Level::Info, backup_folder: String::new(), backup_interval_days: 7, backup_retention_days: 28, ..Values::default() });
         let sources: Vec<Source> = Name::ALL.iter().map(|&n| s.source(n)).collect();
-        assert_eq!(sources, [Source::File, Source::Api, Source::Default, Source::Api, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default]);
+        assert_eq!(sources, [Source::File, Source::Api, Source::Default, Source::Api, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default]);
         // A stored value the file overrides is not even read.
         let s = Settings::resolve(&file, &texts(&[("deadlineSeconds", "nonsense")])).expect("the file's");
         assert_eq!(s.values.deadline_s, 30);
@@ -434,6 +501,15 @@ mod tests {
             (Name::BackupIntervalDays, "365", "365"),
             (Name::BackupRetentionDays, "1", "1"),
             (Name::BackupRetentionDays, "3650", "3650"),
+            (Name::AuthenticationMethod, "forms", "forms"),
+            (Name::AuthenticationMethod, "external", "external"),
+            (Name::AuthenticationMethod, "none", "none"),
+            (Name::AuthenticationRequired, "disabledForLocalAddresses", "disabledForLocalAddresses"),
+            (Name::AuthenticationRequired, "enabled", "enabled"),
+            (Name::AllowedHosts, " NAS.lan, dredgr ,,nas.lan,my-box.example.org", "nas.lan,dredgr,my-box.example.org"),
+            (Name::AllowedHosts, "", ""),
+            (Name::TrustCgnatIpAddresses, "true", "true"),
+            (Name::TrustCgnatIpAddresses, "false", "false"),
         ] {
             v.set(name, text).unwrap_or_else(|e| panic!("{text}: {e}"));
             assert_eq!(v.text(name), read, "{text}");
@@ -484,6 +560,17 @@ mod tests {
             (Name::BackupIntervalDays, "1.5"),
             (Name::BackupRetentionDays, "0"),
             (Name::BackupRetentionDays, "3651"),
+            (Name::AuthenticationMethod, "basic"),
+            (Name::AuthenticationMethod, "Forms"),
+            (Name::AuthenticationMethod, ""),
+            (Name::AuthenticationRequired, "disabled"),
+            (Name::AllowedHosts, "nas.lan:9696"),
+            (Name::AllowedHosts, "http://nas.lan"),
+            (Name::AllowedHosts, "a b"),
+            (Name::AllowedHosts, ".lan"),
+            (Name::AllowedHosts, "a..lan"),
+            (Name::TrustCgnatIpAddresses, "yes"),
+            (Name::TrustCgnatIpAddresses, "True"),
         ] {
             assert!(v.set(name, text).is_err(), "{name:?} {text:?} taken");
         }
@@ -498,6 +585,12 @@ mod tests {
         assert!(stored.starts_with("the store's setting listen: ") && stored.ends_with("set listen in the config file (or DREDGR_LISTEN or --listen), which wins over the store"), "{stored}");
         let unknown = Settings::resolve(&[], &texts(&[("color", "red")])).unwrap_err();
         assert!(unknown.contains("\"color\""), "{unknown}");
+        let basic = Settings::resolve(&[(Name::AuthenticationMethod, "basic".into(), Source::Environment)], &[]).unwrap_err();
+        assert!(basic.starts_with("DREDGR_AUTHENTICATION_METHOD: basic is no longer supported"), "{basic}");
+        let other = Values::default().set(Name::AuthenticationMethod, "Forms").unwrap_err();
+        assert_eq!(other, "\"Forms\" is not none, forms or external");
+        let many = (0..=ALLOWED_HOSTS_MAX).map(|i| format!("h{i}")).collect::<Vec<_>>().join(",");
+        assert!(Values::default().set(Name::AllowedHosts, &many).is_err());
     }
 
     /// Given at start (OP-a3, D-261): a flag over a variable over the file over the store, each

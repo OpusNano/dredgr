@@ -11,6 +11,8 @@ Every path below is under `/dredgr/v1`, after the URL base when one is set (with
 ## Contents
 
 - [System](#routes-system)
+  - [`GET /auth`](#get-auth): How the GUI signs in (no API key needed).
+  - [`PUT /auth`](#put-auth): Set the login method and the user.
   - [`GET /backup`](#get-backup): A backup of dredgr: everything a restore needs, as a zip archive.
   - [`GET /backups`](#get-backups): The backups dredgr made on its schedule, newest first.
   - [`GET /backups/{name}`](#get-backupsname): A backup dredgr made on its schedule, as it was written.
@@ -91,6 +93,39 @@ Every path below is under `/dredgr/v1`, after the URL base when one is set (with
 - [Types](#types)
 
 ## Routes: system
+
+### GET /auth
+
+**How the GUI signs in (no API key needed).**
+
+The login method (`none`, `forms` or `external`), when the login is asked for, and whether one is set, so the GUI knows whether to show its login page or ask for the API key. With the API key it also names the user. The feeds, `/api/v1` and every request with the API key never need a login. Never shows the password or its hash.
+
+Open: no API key needed.
+
+Answers:
+
+- `200`: Success ([Auth](#auth) as `application/json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
+### PUT /auth
+
+**Set the login method and the user.**
+
+Sets what is given and keeps the rest; all or none. The method and `required` are the settings `authenticationMethod` and `authenticationRequired` (also in `GET /settings`). One user: a first one needs a username and a password; then either alone changes it. `forms` is refused while no user is set. Locked out: start dredgr with `DREDGR_AUTHENTICATION_METHOD=external` (or send this with the API key). The answer is `GET /auth`'s.
+
+Body (`application/json`): [AuthInput](#authinput)
+
+Answers:
+
+- `200`: Success ([Auth](#auth) as `application/json`)
+- `400`: The body is not a login, or a value is refused (`basic`, a username or password out of bounds, `forms` without a user, a first user without a password); the detail names it ([Problem](#problem) as `application/problem+json`)
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `409`: The method or `required` is set at start (the config file, a DREDGR_* environment variable or a flag) ([Problem](#problem) as `application/problem+json`)
+- `413`: The body is too large ([Problem](#problem) as `application/problem+json`)
+- `415`: The body is not sent as JSON ([Problem](#problem) as `application/problem+json`)
+- `500`: The password could not be hashed ([Problem](#problem) as `application/problem+json`)
+- `503`: dredgr's store has stopped: nothing can be changed ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
 
 ### GET /backup
 
@@ -1410,6 +1445,26 @@ One app's test, in a test of every app.
 - `reason` (string or null, always present): Why the app does not work with dredgr, when it does not; null when it does.
 - `version` (string or null, always present): The app's version, as it says it; null when it could not be asked.
 
+### Auth
+
+How the GUI signs in. Anyone may read it; the username only with the API key.
+
+- `loginSet` (boolean, always present): Whether a login is set: true under `external` (a reverse proxy signs in), under `forms` once a user is set; false under `none`, and under `forms` with no user yet, when the GUI asks for the API key and then for a login.
+- `method` ([Method](#method), always present)
+- `passwordSet` (boolean, always present): Whether a password is set, for an authorised request (it is never shown); false otherwise.
+- `required` ([Required](#required), always present)
+- `signedIn` (boolean, always present): Whether this request is authorised (by the API key).
+- `username` (string or null, always present): The user's username (lower case), for an authorised request; null otherwise, or when no user is set.
+
+### AuthInput
+
+The login as it should be; what is left out (or null) stays as it is.
+
+- `method` ([Method](#method) or null): `forms` only with a user, set before or in the same request. `basic` is no longer supported (as in Prowlarr).
+- `password` (string or null): 1 to 1024 bytes, no other rule. Hashed (PBKDF2-HMAC-SHA512) before it is kept.
+- `required` ([Required](#required) or null)
+- `username` (string or null): 1 to 256 bytes, no control character and no space at either end; kept in lower case. A first user needs a password with it; a new username alone keeps the password.
+
 ### Captcha
 
 A captcha the site's login page shows, waiting for the user's answer.
@@ -1917,6 +1972,16 @@ A page of the log, newest first.
 - `entries` (array of [LogEntry](#logentry), always present)
 - `next` (string or null, always present): The `before` that asks for the next (older) page; null when no older entry is left.
 
+### Method
+
+How the GUI signs in. The API key opens every route whichever is set.
+
+- `none`: No login: the GUI asks for the API key (its key gate).
+- `forms`: A login page: the username and password set with `PUT /auth`.
+- `external`: A reverse proxy in front of dredgr signs users in; the GUI asks for the API key.
+
+Type: string, one of `none`, `forms`, `external`
+
 ### Preset
 
 A Generic Newznab or Torznab site dredgr knows by name (Prowlarr's presets): where an indexer of it starts. Make one with `kind`, `baseUrl` and `generic.apiPath` as given here and the site's API key; nothing of the preset is kept with it.
@@ -2065,6 +2130,15 @@ What the last ask of the definitions' source since dredgr started did.
 - `failed`: The source could not be asked or answered otherwise (`error` says why); the folder stays as it was.
 
 Type: string, one of `installed`, `unchanged`, `failed`
+
+### Required
+
+When the login is asked for.
+
+- `enabled`: Always.
+- `disabledForLocalAddresses`: Not from a local address (loopback and private ranges; 100.64.0.0/10 only with `trustCgnatIpAddresses`) when `Host` is an IP address, `localhost` or one of `allowedHosts`, and no proxy header is sent.
+
+Type: string, one of `enabled`, `disabledForLocalAddresses`
 
 ### RestoreReport
 
@@ -2221,6 +2295,9 @@ Type: string, one of `ok`, `failed`, `backoff`, `limit`, `disabled`, `timedOut`
 
 Each setting's default, as `Settings` shows the value.
 
+- `allowedHosts` (array of string, always present)
+- `authenticationMethod` ([Method](#method), always present)
+- `authenticationRequired` ([Required](#required), always present)
 - `backupFolder` (string, always present)
 - `backupIntervalDays` (integer, always present)
 - `backupRetentionDays` (integer, always present)
@@ -2231,6 +2308,7 @@ Each setting's default, as `Settings` shows the value.
 - `historyDays` (integer, always present)
 - `listen` (string, always present)
 - `logLevel` ([Level](#level), always present)
+- `trustCgnatIpAddresses` (boolean, always present)
 - `urlBase` (string, always present)
 
 ### SettingInput
@@ -2251,6 +2329,9 @@ One value a select or multi-select setting takes.
 
 Where each setting's value comes from. One the config file sets is changed there only.
 
+- `allowedHosts` ([Source](#source), always present)
+- `authenticationMethod` ([Source](#source), always present)
+- `authenticationRequired` ([Source](#source), always present)
 - `backupFolder` ([Source](#source), always present)
 - `backupIntervalDays` ([Source](#source), always present)
 - `backupRetentionDays` ([Source](#source), always present)
@@ -2261,12 +2342,16 @@ Where each setting's value comes from. One the config file sets is changed there
 - `historyDays` ([Source](#source), always present)
 - `listen` ([Source](#source), always present)
 - `logLevel` ([Source](#source), always present)
+- `trustCgnatIpAddresses` ([Source](#source), always present)
 - `urlBase` ([Source](#source), always present)
 
 ### Settings
 
 The service settings: each value as set, and where it comes from. The deadline and the certificate validation are in use as shown; the address and the URL base take effect at the next start (`listenInUse` and `urlBaseInUse` are the ones in use until then). The API key is never shown, and only the config file sets it.
 
+- `allowedHosts` (array of string, always present): Host names (lower case) a local request may name in `Host` and skip the login with `disabledForLocalAddresses`, besides IP addresses and `localhost`.
+- `authenticationMethod` ([Method](#method), always present): How the GUI signs in; the user is `GET /auth`'s and `PUT /auth`'s.
+- `authenticationRequired` ([Required](#required), always present)
 - `backupFolder` (string, always present): Where scheduled backups are written: empty is `backups` in the data directory; a relative path is relative to the data directory. Each is the archive `GET /backup` sends, under the name it offers (`dredgr_backup_v<version>_<UTC time>.zip`); restore one with `POST /restore` or `dredgr restore <file>`.
 - `backupFolderInUse` (string, always present): The folder scheduled backups are written to, as dredgr resolves `backupFolder`.
 - `backupIntervalDays` (integer, always present): Days between scheduled backups, 7 by default (as Prowlarr's); 0 makes none. dredgr checks once an hour whether one is due: none in the folder made within the interval.
@@ -2281,6 +2366,7 @@ The service settings: each value as set, and where it comes from. The deadline a
 - `listenInUse` (string, always present): The address and port dredgr listens on now.
 - `logLevel` ([Level](#level), always present): How much dredgr logs, to stdout and to `logs/dredgr.txt` in its data directory (1 MiB a file, the 4 before it kept as `dredgr.1.txt` to `dredgr.4.txt`).
 - `sources` ([SettingSources](#settingsources), always present): Where each value comes from.
+- `trustCgnatIpAddresses` (boolean, always present): Whether 100.64.0.0/10 (carrier-grade NAT, Tailscale) counts as local.
 - `urlBase` (string, always present): The path prefix of every route from the next start (`/dredgr` behind a reverse proxy serving dredgr under that path); empty for none.
 - `urlBaseInUse` (string, always present): The path prefix of every route now.
 
@@ -2288,6 +2374,9 @@ The service settings: each value as set, and where it comes from. The deadline a
 
 The settings to change; one left out (or `null`) stays as it is. Back to the default: `DELETE /settings/{name}`.
 
+- `allowedHosts` (array of string or null): Host names: letters, digits, `-` and `.`, no port; at most 100. At once.
+- `authenticationMethod` ([Method](#method) or null): At once. `forms` only once a login is set (`PUT /auth`, which also takes the method).
+- `authenticationRequired` ([Required](#required) or null): At once.
 - `backupFolder` (string or null): A folder (empty: `backups` in the data directory; relative: to the data directory), made when the first backup is written; used from the next hourly check.
 - `backupIntervalDays` (integer or null): Days, 0 (none) to 365; from the next hourly check.
 - `backupRetentionDays` (integer or null): Days, 1 to 3650; from the next hourly check.
@@ -2298,6 +2387,7 @@ The settings to change; one left out (or `null`) stays as it is. Back to the def
 - `historyDays` (integer or null): Days, 0 (keep everything) to 36500; at once (older entries go within the hour).
 - `listen` (string or null): An IP address and a port other than 0 (`0.0.0.0:9696`, `[::]:9696`); at the next start.
 - `logLevel` ([Level](#level) or null): At once.
+- `trustCgnatIpAddresses` (boolean or null): At once.
 - `urlBase` (string or null): Path segments of letters, digits and `-._~` (`/dredgr`; a missing first `/` is added, a last one dropped); empty for none. At the next start.
 
 ### Source

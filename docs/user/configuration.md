@@ -55,6 +55,10 @@ Each can be given in the config file, as a variable or as a flag, or set through
 | Folder of scheduled backups | `backup_folder` | `DREDGR_BACKUP_FOLDER` | `--backup-folder` | `backupFolder` | none | at once |
 | Days between scheduled backups | `backup_interval_days` | `DREDGR_BACKUP_INTERVAL_DAYS` | `--backup-interval-days` | `backupIntervalDays` | `7` | at once |
 | Days a scheduled backup is kept | `backup_retention_days` | `DREDGR_BACKUP_RETENTION_DAYS` | `--backup-retention-days` | `backupRetentionDays` | `28` | at once |
+| How the GUI signs in | `authentication_method` | `DREDGR_AUTHENTICATION_METHOD` | `--authentication-method` | `authenticationMethod` | `none` | at once |
+| When the login is asked for | `authentication_required` | `DREDGR_AUTHENTICATION_REQUIRED` | `--authentication-required` | `authenticationRequired` | `enabled` | at once |
+| Host names a local request may use | `allowed_hosts` | `DREDGR_ALLOWED_HOSTS` | `--allowed-hosts` | `allowedHosts` | none | at once |
+| 100.64.0.0/10 counts as local | `trust_cgnat_ip_addresses` | `DREDGR_TRUST_CGNAT_IP_ADDRESSES` | `--trust-cgnat-ip-addresses` | `trustCgnatIpAddresses` | `false` | at once |
 
 - **listen**: an address and port, `0.0.0.0:9696` for every IPv4 address, `[::]:9696` for every
   address. The default answers this machine only.
@@ -80,6 +84,18 @@ Each can be given in the config file, as a variable or as a flag, or set through
   the data directory. Put it on another disk to survive the loss of this one.
 - **backup_interval_days**: `0` makes none; at most `365`. **backup_retention_days**: `1` to
   `3650`. See [Backups](#backups).
+- **authentication_method**: how dredgr's GUI signs you in: `none` (it asks for the API key),
+  `forms` (a login page, with the username and password set through `PUT /dredgr/v1/auth`) or
+  `external` (a reverse proxy in front of dredgr signs you in; the GUI asks for the API key).
+  Prowlarr's `basic` is no longer supported. The apps' feeds and every request with the API
+  key never need a login. Locked out: start dredgr once with
+  `DREDGR_AUTHENTICATION_METHOD=external`, which brings back the key gate.
+- **authentication_required**: `enabled`, or `disabledForLocalAddresses` (no login from this
+  machine or the LAN, when the GUI is opened by IP address, `localhost` or one of
+  `allowed_hosts`, and not through a proxy).
+- **allowed_hosts**: host names joined by `,` (`nas.lan,dredgr`), in the file a list.
+- **trust_cgnat_ip_addresses**: `true` counts 100.64.0.0/10 (carrier-grade NAT, Tailscale) as
+  local.
 
 ### The config file
 

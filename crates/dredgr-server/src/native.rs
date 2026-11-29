@@ -28,6 +28,7 @@ type Answer = crate::api::Answer;
 type Pending = Pin<Box<dyn Future<Output = Answer> + Send>>;
 
 pub(crate) mod apps;
+mod auth;
 mod backup;
 pub(crate) mod events;
 pub(crate) mod health;
@@ -43,6 +44,7 @@ mod tags;
 pub(crate) mod webhooks;
 
 use apps::{create_app, create_sync_profile, delete_app, delete_sync_profile, get_app, get_sync_profile, list_apps, list_sync_profiles, sync_app, test_app, test_apps, update_app, update_sync_profile};
+use auth::{get_auth, update_auth};
 use backup::{get_backup, get_scheduled_backup, list_backups, restore};
 use events::events;
 use health::health_checks;
@@ -253,6 +255,27 @@ pub static ROUTES: &[Route] = &[
         errors: [
             (404, "No setting has this name."),
             (409, "The setting is set at start (the config file, a DREDGR_* environment variable or a flag)."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
+    },
+    route! {
+        "GET" "/auth" => get_auth -> auth::Auth,
+        id: "getAuth", tag: "system", public: true,
+        summary: "How the GUI signs in (no API key needed).",
+        description: "The login method (`none`, `forms` or `external`), when the login is asked for, and whether one is set, so the GUI knows whether to show its login page or ask for the API key. With the API key it also names the user. The feeds, `/api/v1` and every request with the API key never need a login. Never shows the password or its hash.",
+        errors: [],
+    },
+    route! {
+        "PUT" "/auth" => update_auth(auth::AuthInput) -> auth::Auth,
+        id: "updateAuth", tag: "system", public: false,
+        summary: "Set the login method and the user.",
+        description: "Sets what is given and keeps the rest; all or none. The method and `required` are the settings `authenticationMethod` and `authenticationRequired` (also in `GET /settings`). One user: a first one needs a username and a password; then either alone changes it. `forms` is refused while no user is set. Locked out: start dredgr with `DREDGR_AUTHENTICATION_METHOD=external` (or send this with the API key). The answer is `GET /auth`'s.",
+        errors: [
+            (400, "The body is not a login, or a value is refused (`basic`, a username or password out of bounds, `forms` without a user, a first user without a password); the detail names it."),
+            (409, "The method or `required` is set at start (the config file, a DREDGR_* environment variable or a flag)."),
+            (413, "The body is too large."),
+            (415, "The body is not sent as JSON."),
+            (500, "The password could not be hashed."),
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
     },
@@ -1499,6 +1522,7 @@ mod tests {
             ("POST", "/tags") => Some(json!({ "label": "New-One" })),
             ("PUT", "/tags/1") => Some(json!({ "label": "renamed" })),
             ("PATCH", "/settings") => Some(json!({ "deadlineSeconds": 30, "urlBase": "x", "listen": null })),
+            ("PUT", "/auth") => Some(json!({ "required": "enabled", "username": "me", "password": "pw" })),
             ("POST", "/apps") => Some(json!({ "name": "Radarr", "kind": "radarr", "apiKey": "radarr-SECRET", "tags": [2], "syncLevel": "disabled", "baseUrl": "http://127.0.0.1:9" })),
             ("PUT", "/apps/1?forceSave=true") => Some(json!({ "name": "Sonarr 4", "kind": "sonarr", "syncLevel": "addOnly", "baseUrl": "http://127.0.0.1:9", "animeSyncCategories": [] })),
             ("POST", "/proxies?forceSave=true") => Some(json!({ "name": "Office", "kind": "http", "host": "[::1]", "port": 3128, "username": "u", "password": "p-SECRET", "tags": [2] })),
@@ -2266,6 +2290,95 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// The GUI's login (V11-b3, D-382): anyone reads how it signs in, the username only with
+    /// the key; `PUT /auth` refuses `basic`, `forms` without a user, a first user without a
+    /// password and values out of bounds, changing nothing; a user set is kept in the store
+    /// (lower case, hashed) and checked; nothing secret is in an answer or the log.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn the_login_is_set_and_kept_and_never_shown() {
+        use crate::settings::{Name, Settings, Source};
+        let fx = Stored::new("", "auth").await;
+        let s = &fx.state;
+        let doc = document("");
+        let mut tail = crate::log::tail();
+        let refused = |doc: &Value, got: &Got, status: StatusCode, why: &str| {
+            assert_problem(doc, got, status, why);
+            let detail = got.body["detail"].as_str().unwrap_or("");
+            assert!(detail.contains(why) && (detail.starts_with("The body is not") || detail.ends_with("Nothing was changed.")), "{why}: {detail}");
+        };
+        let open = json!({ "method": "none", "required": "enabled", "loginSet": false, "signedIn": false, "username": null, "passwordSet": false });
+        let got = ask(s, "GET", "/dredgr/v1/auth", None).await;
+        assert_eq!((got.status, got.body.clone()), (StatusCode::OK, open.clone()));
+        let got = ask(s, "GET", "/dredgr/v1/auth", Some("k/y+1")).await;
+        assert_eq!(got.body, json!({ "method": "none", "required": "enabled", "loginSet": false, "signedIn": true, "username": null, "passwordSet": false }));
+        let got = send(s, "PUT", "/dredgr/v1/auth", None, Some(("application/json", json!({ "method": "external" }).to_string()))).await;
+        assert_eq!(got.status, StatusCode::UNAUTHORIZED, "a change needs the key");
+
+        for (body, why) in [
+            (json!({ "method": "forms" }), "forms needs a login"),
+            (json!({ "method": "basic", "username": "me", "password": "pw" }), "basic is no longer supported"),
+            (json!({ "username": "me" }), "a first login needs both"),
+            (json!({ "password": "pw" }), "a first login needs both"),
+            (json!({ "username": " me", "password": "pw" }), "username: "),
+            (json!({ "username": "me", "password": "" }), "password: a password is 1 to 1024 bytes"),
+            (json!({ "username": "me", "password": "x".repeat(1025) }), "password: a password is 1 to 1024 bytes"),
+            (json!({ "required": "always" }), "always"),
+        ] {
+            let got = send_json(s, "PUT", "/dredgr/v1/auth", body.clone()).await;
+            refused(&doc, &got, StatusCode::BAD_REQUEST, why);
+        }
+        let got = send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "authenticationMethod": "forms" })).await;
+        refused(&doc, &got, StatusCode::BAD_REQUEST, "forms needs a login");
+        assert_eq!(ask(s, "GET", "/dredgr/v1/auth", None).await.body, open, "nothing changed");
+        assert_eq!(fx.store.call(|c| crate::store::settings::user(c)).await.expect("user"), None);
+
+        let got = send_json(s, "PUT", "/dredgr/v1/auth", json!({ "method": "forms", "required": "disabledForLocalAddresses", "username": "Admin", "password": "s3cret-PW" })).await;
+        assert_eq!((got.status, got.body.clone()), (StatusCode::OK, json!({ "method": "forms", "required": "disabledForLocalAddresses", "loginSet": true, "signedIn": true, "username": "admin", "passwordSet": true })));
+        let got = ask(s, "GET", "/dredgr/v1/auth", None).await;
+        assert_eq!(got.body, json!({ "method": "forms", "required": "disabledForLocalAddresses", "loginSet": true, "signedIn": false, "username": null, "passwordSet": false }), "no username without the key");
+        let (name, hash) = fx.store.call(|c| crate::store::settings::user(c)).await.expect("user").expect("stored");
+        assert_eq!(name, "admin");
+        let stored = crate::auth::Hash::parse(&hash).expect("a hash");
+        assert!(hash.starts_with("pbkdf2-sha512$210000$") && stored.verify("s3cret-PW") && !hash.contains("s3cret"));
+        assert!(s.system.auth.check("ADMIN", "s3cret-PW").await.is_some());
+        let rows = fx.store.call(|c| crate::store::settings::load(c)).await.expect("rows");
+        assert!(rows.contains(&("authenticationMethod".into(), "forms".into())) && !rows.iter().any(|(n, _)| n.starts_with("authU") || n.starts_with("authP")), "{rows:?}");
+        let settings = ask(s, "GET", "/dredgr/v1/settings", Some("k/y+1")).await.body;
+        assert_eq!((settings["authenticationMethod"].clone(), settings["sources"]["authenticationMethod"].clone(), settings["authenticationRequired"].clone()), (json!("forms"), json!("api"), json!("disabledForLocalAddresses")));
+
+        // Either half alone changes it; the other stays.
+        let got = send_json(s, "PUT", "/dredgr/v1/auth", json!({ "password": "n3w-PW" })).await;
+        assert_eq!((got.status, got.body["username"].clone()), (StatusCode::OK, json!("admin")));
+        assert!(s.system.auth.check("admin", "s3cret-PW").await.is_none() && s.system.auth.check("admin", "n3w-PW").await.is_some());
+        let got = send_json(s, "PUT", "/dredgr/v1/auth", json!({ "username": "Root" })).await;
+        assert_eq!(got.body["username"], "root");
+        assert!(s.system.auth.check("root", "n3w-PW").await.is_some() && s.system.auth.check("admin", "n3w-PW").await.is_none());
+        let got = send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "authenticationMethod": "external", "allowedHosts": ["NAS.lan"], "trustCgnatIpAddresses": true })).await;
+        assert_eq!((got.status, got.body["allowedHosts"].clone(), got.body["trustCgnatIpAddresses"].clone()), (StatusCode::OK, json!(["nas.lan"]), json!(true)));
+        assert_eq!(ask(s, "GET", "/dredgr/v1/auth", None).await.body["loginSet"], true, "external: a proxy signs in");
+
+        // Set at start: the start's (409), the user still settable.
+        let env = vec![(Name::AuthenticationMethod, "external".to_string(), Source::Environment)];
+        *s.system.settings.lock().expect("lock") = Settings::resolve(&env, &[]).expect("env");
+        let got = send_json(s, "PUT", "/dredgr/v1/auth", json!({ "method": "forms", "password": "other-PW" })).await;
+        refused(&doc, &got, StatusCode::CONFLICT, "DREDGR_AUTHENTICATION_METHOD");
+        assert!(s.system.auth.check("root", "n3w-PW").await.is_some(), "nothing changed");
+        assert_eq!(send_json(s, "PUT", "/dredgr/v1/auth", json!({ "password": "other-PW" })).await.status, StatusCode::OK);
+
+        // Nothing secret in the log, the answers or a Debug.
+        let mut lines = Vec::new();
+        while let Ok(next) = tokio::time::timeout(Duration::from_millis(50), tail.next()).await {
+            if let Ok(l) = next {
+                lines.push(l.message.to_string());
+            }
+        }
+        let debug = format!("{:?}", s.system.auth);
+        for secret in ["s3cret", "n3w-PW", "other-PW", &hash[21..40]] {
+            assert!(!lines.iter().any(|l| l.contains(secret)) && !debug.contains(secret) && !settings.to_string().contains(secret), "{secret} shown");
+        }
+        assert!(debug.contains("root"), "{debug}");
+    }
+
     /// The settings (API-d2, D-173): the file's are the file's (409, nothing changed); the others
     /// are checked whole, saved, and the live ones used at once; the address and URL base wait
     /// for the next start, which reads them from the store; the API key is never shown.
@@ -2284,15 +2397,15 @@ mod tests {
         let got = ask(s, "GET", "/dredgr/v1/settings", Some("k/y+1")).await;
         assert_eq!(got.body, json!({
             "deadlineSeconds": 95, "certificateValidation": "disabled", "listen": "127.0.0.1:9696", "urlBase": "",
-            "sources": { "deadlineSeconds": "default", "certificateValidation": "file", "listen": "default", "urlBase": "default", "globalProxy": "default", "definitionsUrl": "default", "historyDays": "default", "logLevel": "default", "backupFolder": "default", "backupIntervalDays": "default", "backupRetentionDays": "default" },
+            "sources": { "deadlineSeconds": "default", "certificateValidation": "file", "listen": "default", "urlBase": "default", "globalProxy": "default", "definitionsUrl": "default", "historyDays": "default", "logLevel": "default", "backupFolder": "default", "backupIntervalDays": "default", "backupRetentionDays": "default", "authenticationMethod": "default", "authenticationRequired": "default", "allowedHosts": "default", "trustCgnatIpAddresses": "default" },
             "defaults": {
                 "deadlineSeconds": 95, "certificateValidation": "enabled", "listen": "127.0.0.1:9696", "urlBase": "", "globalProxy": null,
                 "definitionsUrl": "https://indexers.prowlarr.com/master/12/package.zip", "historyDays": 30, "logLevel": "info",
-                "backupFolder": "", "backupIntervalDays": 7, "backupRetentionDays": 28,
+                "backupFolder": "", "backupIntervalDays": 7, "backupRetentionDays": 28, "authenticationMethod": "none", "authenticationRequired": "enabled", "allowedHosts": [], "trustCgnatIpAddresses": false,
             },
             "listenInUse": "127.0.0.1:9696", "urlBaseInUse": "", "globalProxy": null,
             "definitionsUrl": "https://indexers.prowlarr.com/master/12/package.zip", "historyDays": 30, "logLevel": "info",
-            "backupFolder": "", "backupFolderInUse": s.system.data_dir.join("backups").to_string_lossy(), "backupIntervalDays": 7, "backupRetentionDays": 28,
+            "backupFolder": "", "backupFolderInUse": s.system.data_dir.join("backups").to_string_lossy(), "backupIntervalDays": 7, "backupRetentionDays": 28, "authenticationMethod": "none", "authenticationRequired": "enabled", "allowedHosts": [], "trustCgnatIpAddresses": false,
         }));
         assert!(!got.body.to_string().contains("k/y+1"));
 
@@ -2301,7 +2414,7 @@ mod tests {
         assert_eq!(got.status, StatusCode::OK, "{}", got.body);
         assert_eq!((got.body["deadlineSeconds"].clone(), got.body["listen"].clone(), got.body["urlBase"].clone(), got.body["historyDays"].clone()), (json!(30), json!("0.0.0.0:9697"), json!("/dredgr"), json!(0)));
         assert_eq!((got.body["listenInUse"].clone(), got.body["urlBaseInUse"].clone()), (json!("127.0.0.1:9696"), json!("")));
-        assert_eq!(got.body["sources"], json!({ "deadlineSeconds": "api", "certificateValidation": "file", "listen": "api", "urlBase": "api", "globalProxy": "default", "definitionsUrl": "default", "historyDays": "api", "logLevel": "default", "backupFolder": "api", "backupIntervalDays": "api", "backupRetentionDays": "default" }));
+        assert_eq!(got.body["sources"], json!({ "deadlineSeconds": "api", "certificateValidation": "file", "listen": "api", "urlBase": "api", "globalProxy": "default", "definitionsUrl": "default", "historyDays": "api", "logLevel": "default", "backupFolder": "api", "backupIntervalDays": "api", "backupRetentionDays": "default", "authenticationMethod": "default", "authenticationRequired": "default", "allowedHosts": "default", "trustCgnatIpAddresses": "default" }));
         assert_eq!((got.body["backupFolderInUse"].clone(), got.body["backupIntervalDays"].clone()), (json!(s.system.data_dir.join("elsewhere").to_string_lossy()), json!(1)), "the scheduled backups' folder and interval in use from the next check");
         assert_eq!(s.deadline.get(), Duration::from_secs(30), "in use at once");
         assert_eq!(s.system.settings.lock().expect("lock").values.history_days, 0, "in use at once");

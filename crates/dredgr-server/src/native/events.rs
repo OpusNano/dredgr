@@ -146,6 +146,8 @@ pub(super) fn touched(path: &str) -> &'static [List] {
     use List::*;
     match path.trim_start_matches('/').split('/').next().unwrap_or("") {
         "settings" => &[Settings, Health],
+        // The method and `required` are settings; the user is shown with them (`GET /auth`).
+        "auth" => &[Settings],
         "definition-refresh" | "indexers" => &[Indexers, Health],
         "tags" => &[Tags, Indexers, Apps, Proxies, Webhooks],
         "proxies" => &[Proxies, Health],

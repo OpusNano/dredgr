@@ -58,6 +58,14 @@ api_object! {
         /// Days a scheduled backup is kept, 28 by default (as Prowlarr's); older ones are
         /// removed within the hour, the newest always kept. With backups off, none is removed.
         pub backup_retention_days: u32,
+        /// How the GUI signs in; the user is `GET /auth`'s and `PUT /auth`'s.
+        pub authentication_method: crate::auth::Method,
+        pub authentication_required: crate::auth::Required,
+        /// Host names (lower case) a local request may name in `Host` and skip the login with
+        /// `disabledForLocalAddresses`, besides IP addresses and `localhost`.
+        pub allowed_hosts: Vec<String>,
+        /// Whether 100.64.0.0/10 (carrier-grade NAT, Tailscale) counts as local.
+        pub trust_cgnat_ip_addresses: bool,
     }
 }
 
@@ -124,6 +132,10 @@ api_object! {
         pub backup_folder: Source,
         pub backup_interval_days: Source,
         pub backup_retention_days: Source,
+        pub authentication_method: Source,
+        pub authentication_required: Source,
+        pub allowed_hosts: Source,
+        pub trust_cgnat_ip_addresses: Source,
     }
 }
 
@@ -141,6 +153,10 @@ api_object! {
         pub backup_folder: String,
         pub backup_interval_days: u32,
         pub backup_retention_days: u32,
+        pub authentication_method: crate::auth::Method,
+        pub authentication_required: crate::auth::Required,
+        pub allowed_hosts: Vec<String>,
+        pub trust_cgnat_ip_addresses: bool,
     }
 }
 
@@ -159,6 +175,10 @@ fn defaults() -> SettingDefaults {
         backup_folder: d.backup_folder,
         backup_interval_days: d.backup_interval_days,
         backup_retention_days: d.backup_retention_days,
+        authentication_method: d.authentication_method,
+        authentication_required: d.authentication_required,
+        allowed_hosts: d.allowed_hosts,
+        trust_cgnat_ip_addresses: d.trust_cgnat_ip_addresses,
     }
 }
 
@@ -192,6 +212,14 @@ api_input! {
         pub backup_interval_days: Option<u32>,
         /// Days, 1 to 3650; from the next hourly check.
         pub backup_retention_days: Option<u32>,
+        /// At once. `forms` only once a login is set (`PUT /auth`, which also takes the method).
+        pub authentication_method: Option<crate::auth::Method>,
+        /// At once.
+        pub authentication_required: Option<crate::auth::Required>,
+        /// Host names: letters, digits, `-` and `.`, no port; at most 100. At once.
+        pub allowed_hosts: Option<Vec<String>>,
+        /// At once.
+        pub trust_cgnat_ip_addresses: Option<bool>,
     }
 }
 
@@ -204,7 +232,7 @@ fn view(call: &Call) -> Settings {
         certificate_validation: v.certificate_validation,
         listen: v.listen.to_string(),
         url_base: v.url_base.clone(),
-        sources: SettingSources { deadline_seconds: s.source(Name::DeadlineSeconds), certificate_validation: s.source(Name::CertificateValidation), listen: s.source(Name::Listen), url_base: s.source(Name::UrlBase), global_proxy: s.source(Name::GlobalProxy), definitions_url: s.source(Name::DefinitionsUrl), history_days: s.source(Name::HistoryDays), log_level: s.source(Name::LogLevel), backup_folder: s.source(Name::BackupFolder), backup_interval_days: s.source(Name::BackupIntervalDays), backup_retention_days: s.source(Name::BackupRetentionDays) },
+        sources: SettingSources { deadline_seconds: s.source(Name::DeadlineSeconds), certificate_validation: s.source(Name::CertificateValidation), listen: s.source(Name::Listen), url_base: s.source(Name::UrlBase), global_proxy: s.source(Name::GlobalProxy), definitions_url: s.source(Name::DefinitionsUrl), history_days: s.source(Name::HistoryDays), log_level: s.source(Name::LogLevel), backup_folder: s.source(Name::BackupFolder), backup_interval_days: s.source(Name::BackupIntervalDays), backup_retention_days: s.source(Name::BackupRetentionDays), authentication_method: s.source(Name::AuthenticationMethod), authentication_required: s.source(Name::AuthenticationRequired), allowed_hosts: s.source(Name::AllowedHosts), trust_cgnat_ip_addresses: s.source(Name::TrustCgnatIpAddresses) },
         defaults: defaults(),
         listen_in_use: sys.listen.to_string(),
         url_base_in_use: call.state.url_base.clone(),
@@ -216,6 +244,10 @@ fn view(call: &Call) -> Settings {
         backup_folder_in_use: v.backup_dir(&sys.data_dir).to_string_lossy().into_owned(),
         backup_interval_days: v.backup_interval_days,
         backup_retention_days: v.backup_retention_days,
+        authentication_method: v.authentication_method,
+        authentication_required: v.authentication_required,
+        allowed_hosts: v.allowed_hosts.clone(),
+        trust_cgnat_ip_addresses: v.trust_cgnat_ip_addresses,
     }
 }
 
@@ -246,14 +278,18 @@ pub(super) async fn get_settings(call: Call) -> Result<Settings, Problem> {
     Ok(view(&call))
 }
 
-/// Save `changes` (by name: a value, or None for the default) to the store, then put them in
-/// effect. Under the edit lock, the settings already checked against the ones in effect.
-async fn apply(call: &Call, changes: Vec<(Name, Option<String>)>) -> Result<(), Problem> {
+/// Save `changes` (by name: a value, or None for the default) and `user`, when given, to the
+/// store in one transaction, then put them in effect. Under the edit lock, the settings already
+/// checked against the ones in effect.
+pub(super) async fn apply(call: &Call, changes: Vec<(Name, Option<String>)>, user: Option<crate::auth::User>) -> Result<(), Problem> {
     let store = match &call.state.system.store {
         Some(s) if s.running() => s.clone(),
         _ => return Err(Problem::new(StatusCode::SERVICE_UNAVAILABLE, "The store has stopped: nothing can be changed. dredgr's log says why; restart dredgr.")),
     };
-    let rows: Vec<(&'static str, Option<String>)> = changes.iter().map(|(n, v)| (n.key(), v.clone())).collect();
+    let mut rows: Vec<(&'static str, Option<String>)> = changes.iter().map(|(n, v)| (n.key(), v.clone())).collect();
+    if let Some(u) = &user {
+        rows.extend(crate::store::settings::user_rows(Some((u.username.clone(), u.hash.text()))));
+    }
     if let Err(e) = store.call(move |c| crate::store::settings::save(c, &rows)).await {
         crate::log!(Error, "settings in the store: {e}");
         return Err(Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store refused the work; dredgr's log says why. Nothing was changed."));
@@ -274,6 +310,10 @@ async fn apply(call: &Call, changes: Vec<(Name, Option<String>)>) -> Result<(), 
     sys.global_proxy.set(s.values.global_proxy.clone());
     crate::log::set_level(s.values.log_level);
     drop(s);
+    if let Some(u) = user {
+        sys.auth.set(Some(u));
+        crate::log!(Info, "the GUI's login (username or password) changed through the API");
+    }
     if !names.is_empty() {
         crate::log!(Info, "settings changed through the API: {}", names.join(", "));
     }
@@ -286,9 +326,17 @@ async fn apply(call: &Call, changes: Vec<(Name, Option<String>)>) -> Result<(), 
     Ok(())
 }
 
+/// 400 when the method would be `forms` with no user to sign in as (D-382).
+pub(super) fn login_needed(method: crate::auth::Method, user: Option<&crate::auth::User>) -> Result<(), Problem> {
+    if method == crate::auth::Method::Forms && user.is_none() {
+        return Err(Problem::new(StatusCode::BAD_REQUEST, "authenticationMethod: forms needs a login to sign in with: set a username and a password (PUT /dredgr/v1/auth takes them with the method). Nothing was changed."));
+    }
+    Ok(())
+}
+
 /// 409 for settings given at start (the config file, the environment, a flag), each named as
 /// it was given.
-fn fixed_at_start(set: &crate::settings::Settings, names: &[Name]) -> Result<(), Problem> {
+pub(super) fn fixed_at_start(set: &crate::settings::Settings, names: &[Name]) -> Result<(), Problem> {
     let fixed: Vec<String> = names.iter().filter(|&&n| set.source(n).fixed()).map(|&n| n.given_as(set.source(n))).collect();
     if fixed.is_empty() {
         return Ok(());
@@ -311,6 +359,10 @@ pub(super) async fn update_settings(call: Call, input: SettingsInput) -> Result<
         (Name::BackupFolder, input.backup_folder),
         (Name::BackupIntervalDays, input.backup_interval_days.map(|d| d.to_string())),
         (Name::BackupRetentionDays, input.backup_retention_days.map(|d| d.to_string())),
+        (Name::AuthenticationMethod, input.authentication_method.map(|m| m.word().to_string())),
+        (Name::AuthenticationRequired, input.authentication_required.map(|r| r.word().to_string())),
+        (Name::AllowedHosts, input.allowed_hosts.map(|h| h.join(","))),
+        (Name::TrustCgnatIpAddresses, input.trust_cgnat_ip_addresses.map(|t| t.to_string())),
     ];
     let given: Vec<(Name, String)> = given.into_iter().filter_map(|(n, v)| v.map(|v| (n, v))).collect();
     let mut changes = Vec::with_capacity(given.len());
@@ -322,9 +374,12 @@ pub(super) async fn update_settings(call: Call, input: SettingsInput) -> Result<
             // Saved as it is used (`dredgr` as `/dredgr`).
             changes.push((name, Some(check.values.text(name))));
         }
+        if changes.iter().any(|(n, _)| *n == Name::AuthenticationMethod) {
+            login_needed(check.values.authentication_method, call.state.system.auth.user().as_ref())?;
+        }
     }
     if !changes.is_empty() {
-        apply(&call, changes).await?;
+        apply(&call, changes, None).await?;
     }
     Ok(view(&call))
 }
@@ -337,6 +392,6 @@ pub(super) async fn reset_setting(call: Call) -> Result<Settings, Problem> {
     };
     let _edit = call.state.system.edit.lock().await;
     fixed_at_start(&call.state.system.settings.lock().expect("settings lock"), &[name])?;
-    apply(&call, vec![(name, None)]).await?;
+    apply(&call, vec![(name, None)], None).await?;
     Ok(view(&call))
 }

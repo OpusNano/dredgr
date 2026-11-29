@@ -380,6 +380,88 @@
         ],
         "type": "object"
       },
+      "Auth": {
+        "description": "How the GUI signs in. Anyone may read it; the username only with the API key.",
+        "properties": {
+          "loginSet": {
+            "description": "Whether a login is set: true under `external` (a reverse proxy signs in), under `forms` once a user is set; false under `none`, and under `forms` with no user yet, when the GUI asks for the API key and then for a login.",
+            "type": "boolean"
+          },
+          "method": {
+            "$ref": "#/components/schemas/Method"
+          },
+          "passwordSet": {
+            "description": "Whether a password is set, for an authorised request (it is never shown); false otherwise.",
+            "type": "boolean"
+          },
+          "required": {
+            "$ref": "#/components/schemas/Required"
+          },
+          "signedIn": {
+            "description": "Whether this request is authorised (by the API key).",
+            "type": "boolean"
+          },
+          "username": {
+            "description": "The user's username (lower case), for an authorised request; null otherwise, or when no user is set.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "method",
+          "required",
+          "loginSet",
+          "signedIn",
+          "username",
+          "passwordSet"
+        ],
+        "type": "object"
+      },
+      "AuthInput": {
+        "additionalProperties": false,
+        "description": "The login as it should be; what is left out (or null) stays as it is.",
+        "properties": {
+          "method": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Method"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`forms` only with a user, set before or in the same request. `basic` is no longer supported (as in Prowlarr)."
+          },
+          "password": {
+            "description": "1 to 1024 bytes, no other rule. Hashed (PBKDF2-HMAC-SHA512) before it is kept.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "required": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Required"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "username": {
+            "description": "1 to 256 bytes, no control character and no space at either end; kept in lower case. A first user needs a password with it; a new username alone keeps the password.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
       "Captcha": {
         "description": "A captcha the site's login page shows, waiting for the user's answer.",
         "properties": {
@@ -2288,6 +2370,15 @@
         ],
         "type": "object"
       },
+      "Method": {
+        "description": "How the GUI signs in. The API key opens every route whichever is set.\n\n- `none`: No login: the GUI asks for the API key (its key gate).\n- `forms`: A login page: the username and password set with `PUT /auth`.\n- `external`: A reverse proxy in front of dredgr signs users in; the GUI asks for the API key.",
+        "enum": [
+          "none",
+          "forms",
+          "external"
+        ],
+        "type": "string"
+      },
       "Preset": {
         "description": "A Generic Newznab or Torznab site dredgr knows by name (Prowlarr's presets): where an indexer of it starts. Make one with `kind`, `baseUrl` and `generic.apiPath` as given here and the site's API key; nothing of the preset is kept with it.",
         "properties": {
@@ -2748,6 +2839,14 @@
           "installed",
           "unchanged",
           "failed"
+        ],
+        "type": "string"
+      },
+      "Required": {
+        "description": "When the login is asked for.\n\n- `enabled`: Always.\n- `disabledForLocalAddresses`: Not from a local address (loopback and private ranges; 100.64.0.0/10 only with `trustCgnatIpAddresses`) when `Host` is an IP address, `localhost` or one of `allowedHosts`, and no proxy header is sent.",
+        "enum": [
+          "enabled",
+          "disabledForLocalAddresses"
         ],
         "type": "string"
       },
@@ -3358,6 +3457,18 @@
       "SettingDefaults": {
         "description": "Each setting's default, as `Settings` shows the value.",
         "properties": {
+          "allowedHosts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "authenticationMethod": {
+            "$ref": "#/components/schemas/Method"
+          },
+          "authenticationRequired": {
+            "$ref": "#/components/schemas/Required"
+          },
           "backupFolder": {
             "type": "string"
           },
@@ -3403,6 +3514,9 @@
           "logLevel": {
             "$ref": "#/components/schemas/Level"
           },
+          "trustCgnatIpAddresses": {
+            "type": "boolean"
+          },
           "urlBase": {
             "type": "string"
           }
@@ -3418,7 +3532,11 @@
           "logLevel",
           "backupFolder",
           "backupIntervalDays",
-          "backupRetentionDays"
+          "backupRetentionDays",
+          "authenticationMethod",
+          "authenticationRequired",
+          "allowedHosts",
+          "trustCgnatIpAddresses"
         ],
         "type": "object"
       },
@@ -3464,6 +3582,15 @@
       "SettingSources": {
         "description": "Where each setting's value comes from. One the config file sets is changed there only.",
         "properties": {
+          "allowedHosts": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "authenticationMethod": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "authenticationRequired": {
+            "$ref": "#/components/schemas/Source"
+          },
           "backupFolder": {
             "$ref": "#/components/schemas/Source"
           },
@@ -3494,6 +3621,9 @@
           "logLevel": {
             "$ref": "#/components/schemas/Source"
           },
+          "trustCgnatIpAddresses": {
+            "$ref": "#/components/schemas/Source"
+          },
           "urlBase": {
             "$ref": "#/components/schemas/Source"
           }
@@ -3509,13 +3639,31 @@
           "logLevel",
           "backupFolder",
           "backupIntervalDays",
-          "backupRetentionDays"
+          "backupRetentionDays",
+          "authenticationMethod",
+          "authenticationRequired",
+          "allowedHosts",
+          "trustCgnatIpAddresses"
         ],
         "type": "object"
       },
       "Settings": {
         "description": "The service settings: each value as set, and where it comes from. The deadline and the certificate validation are in use as shown; the address and the URL base take effect at the next start (`listenInUse` and `urlBaseInUse` are the ones in use until then). The API key is never shown, and only the config file sets it.",
         "properties": {
+          "allowedHosts": {
+            "description": "Host names (lower case) a local request may name in `Host` and skip the login with `disabledForLocalAddresses`, besides IP addresses and `localhost`.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "authenticationMethod": {
+            "$ref": "#/components/schemas/Method",
+            "description": "How the GUI signs in; the user is `GET /auth`'s and `PUT /auth`'s."
+          },
+          "authenticationRequired": {
+            "$ref": "#/components/schemas/Required"
+          },
           "backupFolder": {
             "description": "Where scheduled backups are written: empty is `backups` in the data directory; a relative path is relative to the data directory. Each is the archive `GET /backup` sends, under the name it offers (`dredgr_backup_v<version>_<UTC time>.zip`); restore one with `POST /restore` or `dredgr restore <file>`.",
             "type": "string"
@@ -3586,6 +3734,10 @@
             "$ref": "#/components/schemas/SettingSources",
             "description": "Where each value comes from."
           },
+          "trustCgnatIpAddresses": {
+            "description": "Whether 100.64.0.0/10 (carrier-grade NAT, Tailscale) counts as local.",
+            "type": "boolean"
+          },
           "urlBase": {
             "description": "The path prefix of every route from the next start (`/dredgr` behind a reverse proxy serving dredgr under that path); empty for none.",
             "type": "string"
@@ -3611,7 +3763,11 @@
           "backupFolder",
           "backupFolderInUse",
           "backupIntervalDays",
-          "backupRetentionDays"
+          "backupRetentionDays",
+          "authenticationMethod",
+          "authenticationRequired",
+          "allowedHosts",
+          "trustCgnatIpAddresses"
         ],
         "type": "object"
       },
@@ -3619,6 +3775,38 @@
         "additionalProperties": false,
         "description": "The settings to change; one left out (or `null`) stays as it is. Back to the default: `DELETE /settings/{name}`.",
         "properties": {
+          "allowedHosts": {
+            "description": "Host names: letters, digits, `-` and `.`, no port; at most 100. At once.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "authenticationMethod": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Method"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "At once. `forms` only once a login is set (`PUT /auth`, which also takes the method)."
+          },
+          "authenticationRequired": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Required"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "At once."
+          },
           "backupFolder": {
             "description": "A folder (empty: `backups` in the data directory; relative: to the data directory), made when the first backup is written; used from the next hourly check.",
             "type": [
@@ -3708,6 +3896,13 @@
               }
             ],
             "description": "At once."
+          },
+          "trustCgnatIpAddresses": {
+            "description": "At once.",
+            "type": [
+              "boolean",
+              "null"
+            ]
           },
           "urlBase": {
             "description": "Path segments of letters, digits and `-._~` (`/dredgr`; a missing first `/` is added, a last one dropped); empty for none. At the next start.",
@@ -5148,6 +5343,149 @@
         "summary": "Test every app now, all at once.",
         "tags": [
           "apps"
+        ]
+      }
+    },
+    "/auth": {
+      "get": {
+        "description": "The login method (`none`, `forms` or `external`), when the login is asked for, and whether one is set, so the GUI knows whether to show its login page or ask for the API key. With the API key it also names the user. The feeds, `/api/v1` and every request with the API key never need a login. Never shows the password or its hash.",
+        "operationId": "getAuth",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Auth"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "security": [],
+        "summary": "How the GUI signs in (no API key needed).",
+        "tags": [
+          "system"
+        ]
+      },
+      "put": {
+        "description": "Sets what is given and keeps the rest; all or none. The method and `required` are the settings `authenticationMethod` and `authenticationRequired` (also in `GET /settings`). One user: a first one needs a username and a password; then either alone changes it. `forms` is refused while no user is set. Locked out: start dredgr with `DREDGR_AUTHENTICATION_METHOD=external` (or send this with the API key). The answer is `GET /auth`'s.",
+        "operationId": "updateAuth",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Auth"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not a login, or a value is refused (`basic`, a username or password out of bounds, `forms` without a user, a first user without a password); the detail names it."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The method or `required` is set at start (the config file, a DREDGR_* environment variable or a flag)."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is too large."
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not sent as JSON."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The password could not be hashed."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: nothing can be changed."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Set the login method and the user.",
+        "tags": [
+          "system"
         ]
       }
     },
