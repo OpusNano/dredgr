@@ -7,7 +7,8 @@ V1 list, nothing moved to V1.x, built in the order of "Next" in `docs/PROGRESS.m
 to Later (D-158 (5)). The GUI and every "With the GUI" item come after v1 and are not built,
 designed or started until the owner has discussed them (owner, 2026-11-16, D-158 (10)).**
 **2026-11-28 (D-345): the GUI landed** (`gui/`, built on its own branch by the owner's decision,
-U-1; served by dredgr itself). "With the GUI" items still wait for the owner.
+U-1; served by dredgr itself). "With the GUI" items still wait for the owner; discussed: the
+Backups screen and the add form's option defaults (D-397, V12-f2, V12-e2).
 **2026-11-19 (D-309): v1 is tagged** (`v1` on `9a501f40`: the 6 h-soaked `c73b8edb` plus a
 `docs/PROGRESS.md` edit, no code between). Rows marked "after v1" (D-283 onwards) are later. The inventory of what Prowlarr does comes from
 `docs/research/prowlarr-surface.md`.
@@ -93,11 +94,12 @@ indexers working in the apps, and lose nothing they rely on daily.
 | Feature | Proposed | Notes |
 |---|---|---|
 | Single binary, embedded SQLite, no external services | V1 | Built (D-265): `cargo xtask package`, the binary needing only the system's C library (glibc 2.34 or later), its debug info in a separate file. Not static: a static glibc build crashed on another system's name-service modules, and one restricted to `/etc/hosts` and DNS drops `.local` names (D-265 (2)); arm64 (glibc) built and packaged too (D-307); musl builds: `docs/AFTER-V1.md` |
+| Release archives and a container image (amd64, arm64), with build provenance | V1.x | Planned for v1.2 (owner, 2026-11-29, D-397, V12-v): the repo's `Dockerfile` (static musl, `FROM scratch`, non-root) and a release workflow on a `v*` tag (archives, `SHA256SUMS`, attestations, GitHub Release, `ghcr.io/opusnano/dredgr`), with an arm64 test job; runs only once the repo is public |
 | Configuration by file and environment variables | V1 | |
 | API key authentication | V1 | |
 | Import from an existing Prowlarr (indexers with ids, credentials, apps, profiles, tags, proxies, API key) | V1 | Confirmed (P1); definition indexers' unexpired login sessions too (D-270), and AvistaZ's family's token (D-303): no new login, no captcha, after the switch |
 | Backup and restore through the API | V1 | Built (D-259): `GET /dredgr/v1/backup`, `POST /dredgr/v1/restore` (dredgr starts again with it), `dredgr restore` with dredgr stopped; deflated after v1 (D-304) |
-| Scheduled backups | V1.x | Built after v1 (D-283): `backupIntervalDays` (7), `backupRetentionDays` (28), `backupFolder` (`backups/` in the data directory); Prowlarr's interval and retention imported |
+| Scheduled backups | V1.x | Built after v1 (D-283): `backupIntervalDays` (7), `backupRetentionDays` (28), `backupFolder` (`backups/` in the data directory); Prowlarr's interval and retention imported; listed, served and deleted through the API, a failed one a health issue (V12-f), the GUI's Backups screen (V12-f2; owner, D-397): planned for v1.2 |
 | Built-in TLS | Not planned (D-393) | A non-goal, also for the public release (owner, 2026-11-29): a reverse proxy does certificates, renewal (ACME), HTTP/2 and headers better; dredgr serves HTTP on the LAN or behind one (`docs/user/install.md`, "HTTPS and reverse proxies"); a Prowlarr import with `EnableSsl` says so. Revisit only on sustained user demand |
 | Login forms, "disabled for local addresses", external auth modes | V1.1 | **Built** (V11-b3, D-382 to D-387; owner, 2026-11-29, D-381): the server's login, sessions and CSRF, the local rule and slowed failures, the import, the GUI's sign-in and its Sign-in settings. Forms, External, "disabled for local addresses" (with allowed hosts and CGNAT); Basic becomes Forms, as in Prowlarr; the user is imported from a Prowlarr backup. The API key's access is unchanged |
 | Notifications: webhook for health events | V1.x | Built after v1 (D-292): `/webhooks` (POST or PUT, Basic credentials, errors and optionally warnings, issue and restore), Prowlarr's bodies and rule; Prowlarr's Webhook notifications imported (D-293); grab events with tags (D-296) |
