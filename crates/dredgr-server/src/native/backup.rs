@@ -117,6 +117,11 @@ api_object! {
         /// put back (one it holds is kept: the newer download).
         pub upstream_definitions: u32,
         pub config_file: RestoredConfigFile,
+        /// The URL base dredgr answers under once started again (the backup's, unless the
+        /// config file, the environment or a flag sets it); empty for none.
+        pub url_base: String,
+        /// The address and port it listens on then, by the same rule.
+        pub listen: String,
     }
 }
 
@@ -153,7 +158,7 @@ fn report(s: Staged) -> RestoreReport {
         ConfigFile::Absent => RestoredConfigFile::Absent,
         ConfigFile::NoneInUse => RestoredConfigFile::NoneInUse,
     };
-    RestoreReport { made: s.made, made_by: s.made_by, indexers: count(s.indexers), apps: count(s.apps), tags: count(s.tags), proxies: count(s.proxies), link_key: s.link_key, custom_definitions: count(s.custom_definitions), upstream_definitions: count(s.upstream_definitions), config_file }
+    RestoreReport { made: s.made, made_by: s.made_by, indexers: count(s.indexers), apps: count(s.apps), tags: count(s.tags), proxies: count(s.proxies), link_key: s.link_key, custom_definitions: count(s.custom_definitions), upstream_definitions: count(s.upstream_definitions), config_file, url_base: s.url_base, listen: s.listen.to_string() }
 }
 
 /// The configuration the next start reads, read now: the config file as it is now, the

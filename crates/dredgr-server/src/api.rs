@@ -749,7 +749,13 @@ async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>, keye
     if let Some(refused) = ix.over_limit(Use::Grab, state.now()) {
         return over_limit(&refused);
     }
-    let (answer, counted) = grab(state, &ix, link).await;
+    let (mut answer, counted) = grab(state, &ix, link).await;
+    // The file named for a browser that saves it (the GUI's Download): the release's title, as
+    // Prowlarr names it (observed in every recorded grab); the apps name it themselves.
+    let file = answer.headers().get(CONTENT_TYPE).is_some_and(|ct| ct == "application/x-bittorrent" || ct == "application/x-nzb");
+    if file && let Some(v) = p.get("file").filter(|f| !f.is_empty()).and_then(|f| disposition(f, if ix.is_usenet() { ".nzb" } else { ".torrent" })) {
+        answer.headers_mut().insert(hyper::header::CONTENT_DISPOSITION, v);
+    }
     // Every grab let through counts, of a file or a magnet, a failed one too (assumed), dated
     // when it ended; not one dredgr cannot run, nor one refused for the back-off. The history
     // has the same ones.
@@ -776,6 +782,38 @@ async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>, keye
         });
     }
     answer
+}
+
+/// `attachment` with the file name `title` and `extension` (RFC 6266): `filename` as ASCII (any
+/// other character `_`; quoted unless a token), `filename*` the whole name in UTF-8 (RFC 5987).
+fn disposition(title: &str, extension: &str) -> Option<HeaderValue> {
+    const HEX: &[u8; 16] = b"0123456789ABCDEF";
+    let name = format!("{title}{extension}");
+    let ascii: String = name.chars().map(|c| if c.is_ascii() && !c.is_ascii_control() { c } else { '_' }).collect();
+    let token = ascii.bytes().all(|b| b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b));
+    let mut v = String::with_capacity(name.len() * 2 + 40);
+    v.push_str("attachment; filename=");
+    if token {
+        v.push_str(&ascii);
+    } else {
+        v.push('"');
+        for c in ascii.chars() {
+            if c == '"' || c == '\\' {
+                v.push('\\');
+            }
+            v.push(c);
+        }
+        v.push('"');
+    }
+    v.push_str("; filename*=UTF-8''");
+    for b in name.bytes() {
+        if b.is_ascii_alphanumeric() || b"!#$&+-.^_`|~".contains(&b) {
+            v.push(b as char);
+        } else {
+            v.extend(['%', HEX[usize::from(b >> 4)] as char, HEX[usize::from(b & 15)] as char]);
+        }
+    }
+    HeaderValue::from_str(&v).ok()
 }
 
 /// Who asked for a grab: the history's `source` (D-257), the webhook event's (Prowlarr's rule)
@@ -2146,7 +2184,23 @@ mod tests {
         let r = download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await;
         assert_eq!(r.status(), StatusCode::OK);
         assert_eq!(r.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok()), Some("application/x-bittorrent"));
+        assert_eq!(r.headers().get(hyper::header::CONTENT_DISPOSITION), None, "no file name without `file`");
         assert_eq!(counts[2].load(SeqCst), 1, "the grab reached the site");
+        // With the feed's `file` (the title), the file is named for a browser.
+        let r = download(&state, 1, &HashMap::from([("link".to_string(), token.to_string()), ("file".to_string(), "Show S01E01".to_string())])).await;
+        assert_eq!(r.headers().get(hyper::header::CONTENT_DISPOSITION).and_then(|v| v.to_str().ok()), Some("attachment; filename=\"Show S01E01.torrent\"; filename*=UTF-8''Show%20S01E01.torrent"));
+    }
+
+    /// A grab's file name as Prowlarr writes it (every value recorded by `cargo xt compare`:
+    /// torrentrss, redacted, rutracker): a token bare, else quoted; anything not ASCII `_` in
+    /// `filename`, whole in `filename*`.
+    #[test]
+    fn a_grab_is_named_as_prowlarr_names_it() {
+        let named = |t: &str| disposition(t, ".torrent").and_then(|v| v.to_str().ok().map(str::to_string));
+        assert_eq!(named("Some.Show.S01E01.720p.HDTV.x264-GRP").as_deref(), Some("attachment; filename=Some.Show.S01E01.720p.HDTV.x264-GRP.torrent; filename*=UTF-8''Some.Show.S01E01.720p.HDTV.x264-GRP.torrent"));
+        assert_eq!(named("Caf\u{e9} & <Sp\u{e9}cial> \"Quoted\"\u{a0}S01E01").as_deref(), Some("attachment; filename=\"Caf_ & <Sp_cial> \\\"Quoted\\\"_S01E01.torrent\"; filename*=UTF-8''Caf%C3%A9%20&%20%3CSp%C3%A9cial%3E%20%22Quoted%22%C2%A0S01E01.torrent"));
+        assert_eq!(named("Some Book: Part 2 by Author One, Author Two [ENG]").as_deref(), Some("attachment; filename=\"Some Book: Part 2 by Author One, Author Two [ENG].torrent\"; filename*=UTF-8''Some%20Book%3A%20Part%202%20by%20Author%20One%2C%20Author%20Two%20%5BENG%5D.torrent"));
+        assert_eq!(named("\u{414}\u{44e}\u{43d}\u{430} / Dune (2021)").as_deref(), Some("attachment; filename=\"____ / Dune (2021).torrent\"; filename*=UTF-8''%D0%94%D1%8E%D0%BD%D0%B0%20%2F%20Dune%20%282021%29.torrent"));
     }
 
     /// `maxage` (D-302): the server drops releases published longer ago than that many days, for

@@ -67,9 +67,10 @@ function build(el, signal, hooks, tags, w) {
       h("p", {class: "field-hint muted", id: `wh-${k}-hint`}, hint))));
   const ev = k => events.querySelector(`#wh-${k}`);
   const user = field("wh-user", optional("User name"), input("wh-user", {class: "input mono", value: w?.username ?? ""}), "Sent as Basic authentication, with the password.");
-  // The API does not say whether one is saved (an ask): no "Set" badge as a proxy's or an app's.
-  const s = secretInput("wh-pass", "password", {});
-  const pass = field("wh-pass", optional("Password"), s.control, w ? "Never shown. Leave it empty to keep the saved one, if it has one." : null, s.row);
+  const saved = !!w?.passwordSet;
+  const s = secretInput("wh-pass", "password", saved ? {placeholder: "Saved: type to replace it"} : {});
+  const pass = field("wh-pass", saved ? [optional("Password"), " ", h("span", {class: "tag secret-state"}, "Set")] : optional("Password"), s.control,
+    saved ? "Never shown. Leave it empty to keep the saved one." : null, s.row);
   const tagPart = tags ? tagPicker("wh", tags, w ? w.tags : [], "With tags, only the grabs of indexers sharing one are sent; health events always are.") : null;
   const submit = h("button", {type: "submit", class: "btn primary", id: "wh-save"}, "Save");
   const status = h("p", {class: "add-status muted set-said", role: "status"});

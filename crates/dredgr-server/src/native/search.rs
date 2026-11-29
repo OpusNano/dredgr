@@ -6,8 +6,8 @@
 //! is named with what became of it: "no results" from a broken indexer is never silent.
 //!
 //! Two framings of the same parts: JSON (`{"indexers":[...]}`, the parts in the order they
-//! came), or server-sent events when the client accepts `text/event-stream` (an `indexer`
-//! event per part, then `end`).
+//! came), or server-sent events when the client accepts `text/event-stream` (`start` naming
+//! every indexer to be searched, an `indexer` event per part, then `end`).
 
 use std::sync::Arc;
 use std::time::{Duration, UNIX_EPOCH};
@@ -118,6 +118,9 @@ api_object! {
         pub grabs: Option<u64>,
         pub seeders: Option<u64>,
         pub leechers: Option<u64>,
+        /// Seeders and leechers together, as the feed's Torznab `peers` (a site may give it
+        /// without `leechers`, a Torznab feed often does).
+        pub peers: Option<u64>,
         /// When the release was published.
         pub publish_date: DateTime,
         /// The share of the download counted against the account's ratio (0 is freeleech).
@@ -180,6 +183,24 @@ api_object! {
     /// came.
     pub struct SearchAnswer {
         pub indexers: Vec<SearchIndexer>,
+    }
+}
+
+api_object! {
+    /// The first event of an aggregate search's stream (`start`): who is searched, before any
+    /// part; each sends one `indexer` event.
+    pub struct SearchStart {
+        /// Every indexer searched, in id order.
+        pub indexers: Vec<SearchStartIndexer>,
+    }
+}
+
+api_object! {
+    /// An indexer an aggregate search asks (or skips, saying why in its part).
+    pub struct SearchStartIndexer {
+        /// The indexer's id.
+        pub id: u32,
+        pub name: String,
     }
 }
 
@@ -291,6 +312,9 @@ fn chosen(state: &State, ids: &[i64]) -> Result<Vec<Arc<Indexer>>, String> {
 /// Documented as the JSON answer it writes.
 impl Schema for Search {
     fn schema(c: &mut crate::openapi::Components) -> serde_json::Value {
+        // The stream's events' data, documented as components.
+        <SearchStart as Schema>::schema(c);
+        <SearchEnd as Schema>::schema(c);
         <SearchAnswer as Schema>::schema(c)
     }
 }
@@ -320,6 +344,12 @@ impl Search {
         let started = std::time::Instant::now();
         let deadline = Instant::now() + self.state.deadline.get();
         let mut parts = tokio::task::JoinSet::new();
+        if self.events {
+            let start = SearchStart { indexers: self.indexers.iter().map(|ix| SearchStartIndexer { id: ix.id, name: ix.name.clone() }).collect() };
+            if tx.send(Bytes::from(framed(b"start", &serde_json::to_vec(&start).unwrap_or_default()))).await.is_err() {
+                return;
+            }
+        }
         for ix in self.indexers {
             let (state, query, link_root, source) = (Arc::clone(&self.state), self.query.clone(), self.link_root.clone(), self.source.clone());
             parts.spawn(async move {
@@ -478,6 +508,7 @@ fn release(r: &ReleaseRef<'_>, links: &mut crate::links::FeedLinks<'_>, usenet: 
         grabs: r.grabs,
         seeders: r.seeders,
         leechers: r.leechers,
+        peers: r.peers(),
         publish_date: DateTime(published),
         download_volume_factor: r.download_volume_factor,
         upload_volume_factor: r.upload_volume_factor,
@@ -641,7 +672,11 @@ mod tests {
         }
         let (status, ct, pieces) = ask(&s, "query=one", true).await;
         assert_eq!((status, ct.as_str()), (StatusCode::OK, "text/event-stream"));
-        let ev = events(&pieces);
+        let mut ev = events(&pieces);
+        // First who is searched, before any site has answered.
+        let (start, data, when) = ev.remove(0);
+        assert_eq!((start.as_str(), data), ("start", serde_json::json!({ "indexers": [{ "id": 1, "name": "ix1" }, { "id": 2, "name": "ix2" }, { "id": 3, "name": "ix3" }] })));
+        assert!(when < Duration::from_millis(300), "the start after {when:?}");
         let names: Vec<(&str, Option<u64>, &str)> = ev.iter().map(|(n, d, _)| (n.as_str(), d["id"].as_u64(), d["status"].as_str().unwrap_or(""))).collect();
         assert_eq!(names, [("indexer", Some(1), "ok"), ("indexer", Some(2), "ok"), ("indexer", Some(3), "timedOut"), ("end", None, "")]);
         let at = |i: usize| ev[i].2;
@@ -749,7 +784,7 @@ mod tests {
         c.write_all(b"GET /b/dredgr/v1/search?query=a&apikey=k HTTP/1.1\r\nHost: x\r\nAccept: text/event-stream\r\nConnection: close\r\n\r\n").await.expect("write");
         let mut first = Vec::new();
         let mut buf = [0u8; 8192];
-        while !String::from_utf8_lossy(&first).contains("\n\n") {
+        while !String::from_utf8_lossy(&first).contains("event: indexer\n") {
             let n = c.read(&mut buf).await.expect("read");
             assert!(n > 0, "closed before the first event: {}", String::from_utf8_lossy(&first));
             first.extend_from_slice(&buf[..n]);
@@ -758,7 +793,8 @@ mod tests {
         let first = String::from_utf8_lossy(&first).to_ascii_lowercase();
         assert!(took < Duration::from_millis(600), "the first event after {took:?}");
         assert!(first.contains("transfer-encoding: chunked\r\n") && !first.contains("content-length"), "{first}");
-        assert!(first.contains("event: indexer\ndata: {\"id\":1,"), "{first}");
+        let start = first.find("event: start\ndata: {\"indexers\":[{\"id\":1,\"name\":\"ix1\"},{\"id\":2,\"name\":\"ix2\"}]}\n\n");
+        assert!(start.is_some_and(|at| first.find("event: indexer\ndata: {\"id\":1,").is_some_and(|part| at < part)), "{first}");
         let mut rest = String::new();
         c.read_to_string(&mut rest).await.expect("read");
         assert!(rest.contains("\"id\":2,") && rest.contains("event: end\n"), "{rest}");

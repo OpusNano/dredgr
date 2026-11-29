@@ -2021,11 +2021,13 @@ What a staged restore brings; dredgr starts again with it once this answer is se
 - `customDefinitions` (integer, always present): Custom definitions restored (those in the data directory now are replaced).
 - `indexers` (integer, always present): The restored store's indexers, with the config file's written to it as at every start (the backup's file indexers the file no longer lists gone).
 - `linkKey` (boolean, always present): Whether the backup brought the download-link key: links the apps hold from before keep working.
+- `listen` (string, always present): The address and port it listens on then, by the same rule.
 - `made` (string, always present): When the backup was made, as it says.
 - `madeBy` (string, always present): The version of dredgr that made it.
 - `proxies` (integer, always present): Its proxies and FlareSolverrs, the config file's as at every start.
 - `tags` (integer, always present): Its tags.
 - `upstreamDefinitions` (integer, always present): Downloaded definitions the backup's indexers run on that the data directory lacked, put back (one it holds is kept: the newer download).
+- `urlBase` (string, always present): The URL base dredgr answers under once started again (the backup's, unless the config file, the environment or a flag sets it); empty for none.
 
 ### RestoredConfigFile
 
@@ -2052,6 +2054,13 @@ Type: string, one of `feed`, `search`
 An aggregate search's answer as JSON: every indexer searched, in the order their parts came.
 
 - `indexers` (array of [SearchIndexer](#searchindexer), always present)
+
+### SearchEnd
+
+The last event of an aggregate search's stream (`end`): every part has been sent.
+
+- `indexers` (integer, always present): How many indexers were searched (as many `indexer` events came before).
+- `releases` (integer, always present): How many releases they found together.
 
 ### SearchIndexer
 
@@ -2102,6 +2111,7 @@ One release an indexer found.
 - `magnetUrl` (string or null, always present): The release's magnet link, when the site gives one.
 - `minimumRatio` (number or null, always present)
 - `minimumSeedTime` (integer or null, always present): Seconds the site asks the release to be seeded.
+- `peers` (integer or null, always present): Seeders and leechers together, as the feed's Torznab `peers` (a site may give it without `leechers`, a Torznab feed often does).
 - `posterUrl` (string or null, always present)
 - `publishDate` (string (date-time), always present): When the release was published.
 - `publisher` (string or null, always present)
@@ -2118,6 +2128,19 @@ One release an indexer found.
 - `uploadVolumeFactor` (number or null, always present): The share of the upload counted.
 - `year` (integer or null, always present)
 
+### SearchStart
+
+The first event of an aggregate search's stream (`start`): who is searched, before any part; each sends one `indexer` event.
+
+- `indexers` (array of [SearchStartIndexer](#searchstartindexer), always present): Every indexer searched, in id order.
+
+### SearchStartIndexer
+
+An indexer an aggregate search asks (or skips, saying why in its part).
+
+- `id` (integer, always present): The indexer's id.
+- `name` (string, always present)
+
 ### SearchStatus
 
 What became of the search on one indexer.
@@ -2130,6 +2153,22 @@ What became of the search on one indexer.
 - `timedOut`: No answer within dredgr's deadline (`deadlineSeconds`); the search goes on in the background and its outcome is kept as an app's would be.
 
 Type: string, one of `ok`, `failed`, `backoff`, `limit`, `disabled`, `timedOut`
+
+### SettingDefaults
+
+Each setting's default, as `Settings` shows the value.
+
+- `backupFolder` (string, always present)
+- `backupIntervalDays` (integer, always present)
+- `backupRetentionDays` (integer, always present)
+- `certificateValidation` ([Validation](#validation), always present)
+- `deadlineSeconds` (integer, always present)
+- `definitionsUrl` (string, always present)
+- `globalProxy` ([GlobalProxy](#globalproxy) or null, always present)
+- `historyDays` (integer, always present)
+- `listen` (string, always present)
+- `logLevel` ([Level](#level), always present)
+- `urlBase` (string, always present)
 
 ### SettingInput
 
@@ -2171,6 +2210,7 @@ The service settings: each value as set, and where it comes from. The deadline a
 - `backupRetentionDays` (integer, always present): Days a scheduled backup is kept, 28 by default (as Prowlarr's); older ones are removed within the hour, the newest always kept. With backups off, none is removed.
 - `certificateValidation` ([Validation](#validation), always present)
 - `deadlineSeconds` (integer, always present): How long a feed request, a grab or a test may take, in seconds, before dredgr answers with a failure. The apps stop waiting after 100 s, so a deadline under that lets them hear of the failure. A request keeps the deadline it started with.
+- `defaults` ([SettingDefaults](#settingdefaults), always present): The value each setting has when nothing sets it: what `DELETE /settings/{name}` brings back.
 - `definitionsUrl` (string, always present): Where the upstream definitions are downloaded from, every 24 h: a zip archive of `<id>.yml` files (Prowlarr's `package.zip` by default); empty: none are downloaded.
 - `globalProxy` ([GlobalProxy](#globalproxy) or null, always present): The global proxy, in use as shown; null: none.
 - `historyDays` (integer, always present): How many days of history are kept (`/history`), 30 by default; 0 keeps everything. Older entries go within the hour.
@@ -2374,6 +2414,7 @@ Where dredgr sends its health and grab events: a JSON body in the shape of Prowl
 - `onGrab` (boolean, always present): Sent `Grab` events: the release's title as the app's link names it, the indexer's name, who grabbed it (`source`, from the request's `User-Agent`) and from where (`host`: the name the client's address resolves back to, else the address).
 - `onHealthIssue` (boolean, always present): Sent `Health` events: errors, and warnings when `includeHealthWarnings`.
 - `onHealthRestored` (boolean, always present): Sent `HealthRestored` events, under the same rule for their level.
+- `passwordSet` (boolean, always present): Whether a password is set (it is never shown).
 - `tags` (array of integer, always present): Its tags, by id (`/tags`): with any, only the grabs of indexers sharing one of them are sent; health events always are.
 - `url` (string, always present): Where it is sent, as it is (`http://` or `https://`).
 - `username` (string, always present): The user name of its Basic authentication; empty for none. The password is never shown.

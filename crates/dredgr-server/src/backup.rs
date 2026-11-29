@@ -374,6 +374,10 @@ pub struct Staged {
     /// Downloaded definitions its indexers run on that the data directory lacks now.
     pub upstream_definitions: usize,
     pub config_file: ConfigFile,
+    /// The URL base and the address the next start uses: the backup's settings under what the
+    /// config file, the environment and the flags set.
+    pub url_base: String,
+    pub listen: std::net::SocketAddr,
 }
 
 /// The configuration the next start reads (none in tests that start without one: then only
@@ -515,15 +519,16 @@ async fn stage_in(zip: Bytes, data_dir: &Path, stage: &Path, next: Option<Next>,
         (Some(_), Some(Next { bytes: None, .. })) => ConfigFile::NoneInUse,
         (Some(_), _) => ConfigFile::Differs,
     };
+    let given = next.as_ref().map(|n| n.config.settings()).unwrap_or_default();
+    let settings = crate::settings::Settings::resolve(&given, &start.settings).map_err(Refused::WouldNotStart)?;
     if let Some(n) = &next {
-        crate::settings::Settings::resolve(&n.config.settings(), &start.settings).map_err(Refused::WouldNotStart)?;
         crate::settings::api_key(n.config.api_key.as_deref(), start.api_key.clone()).map_err(Refused::WouldNotStart)?;
     }
     let ready = stage.join(READY);
     write_private(&ready, now_s.to_string().as_bytes()).map_err(io(&ready))?;
     sync_dir(stage);
     sync_dir(data_dir);
-    Ok(Staged { made, made_by, indexers: start.indexers.len(), apps, tags, proxies: start.proxies.len(), link_key: key.is_some(), custom_definitions, upstream_definitions, config_file })
+    Ok(Staged { made, made_by, indexers: start.indexers.len(), apps, tags, proxies: start.proxies.len(), link_key: key.is_some(), custom_definitions, upstream_definitions, config_file, url_base: settings.values.url_base, listen: settings.values.listen })
 }
 
 /// `<data dir>/definitions/` as the store's definition paths begin with it.

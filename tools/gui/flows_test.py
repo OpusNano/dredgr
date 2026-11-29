@@ -2932,7 +2932,7 @@ class Flows(unittest.TestCase):
         p.wait_for_selector("#set-said:has-text('URL base: saved.')")
         self.assertEqual(p.text_content("#set-urlBase-now"), "In use until the next start: none")
         self.assertEqual(p.text_content("#set-said"), "URL base: saved. URL base: from the next start of dredgr.")
-        self.assertEqual(p.text_content("#set-urlBase-source"), "Changed from its default.Reset")
+        self.assertEqual(p.text_content("#set-urlBase-source"), "Changed from its default: empty.Reset")
 
         # A reset: that setting alone, a value typed in another row kept.
         sent.clear()
@@ -3204,6 +3204,8 @@ class Flows(unittest.TestCase):
         p.click("dialog[open] button[value=yes]")
         p.wait_for_selector("#bk-report:has-text('Restored, at another address')", timeout=30_000)
         self.assertIn("URL base", p.text_content("#bk-report"))
+        # Linked where it answers now (the report's urlBase).
+        self.assertTrue(p.locator("#bk-report a[href$='/prowlarr/']").count() == 1, p.inner_html("#bk-report"))
         self.assertEqual(p.locator("#bk-again").count(), 0)
         self.assertEqual(self.errors, [])
 

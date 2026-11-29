@@ -37,6 +37,8 @@ api_object! {
         /// The user name of its Basic authentication; empty for none. The password is never
         /// shown.
         pub username: String,
+        /// Whether a password is set (it is never shown).
+        pub password_set: bool,
         /// Sent `Health` events: errors, and warnings when `includeHealthWarnings`.
         pub on_health_issue: bool,
         /// Sent `HealthRestored` events, under the same rule for their level.
@@ -103,6 +105,7 @@ fn shown(w: stored::Webhook) -> Webhook {
         url: w.url,
         method: if w.put { WebhookMethod::Put } else { WebhookMethod::Post },
         username: w.username,
+        password_set: !w.password.is_empty(),
         on_health_issue: w.on_health_issue,
         on_health_restored: w.on_health_restored,
         include_health_warnings: w.include_health_warnings,

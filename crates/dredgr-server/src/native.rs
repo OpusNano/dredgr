@@ -445,7 +445,7 @@ pub static ROUTES: &[Route] = &[
     route! {
         "GET" "/search" => search -> search::Search,
         id: "search", tag: "search", public: false,
-        events: "Sent when the request's `Accept` names `text/event-stream`: one `indexer` event per indexer as its part is there (its data a `SearchIndexer`, as JSON on one line), then one `end` event (its data a `SearchEnd`), then the stream closes.",
+        events: "Sent when the request's `Accept` names `text/event-stream`: first one `start` event naming every indexer searched (its data a `SearchStart`), then one `indexer` event per indexer as its part is there (its data a `SearchIndexer`, as JSON on one line), then one `end` event (its data a `SearchEnd`), then the stream closes.",
         summary: "Search many indexers at once, each part sent as it is there.",
         description: "Searches every indexer named (every one switched on when none is) at once, each as an app's feed request would search it: an indexer in back-off or at its query limit is not asked, identical searches share one request to the site, and every query let through counts against the indexer's limit. Each indexer's part (its releases, or why it has none) is sent the moment it is there, in the order they come: with `Accept: text/event-stream` as server-sent events, otherwise as one JSON object written as the parts come. The whole search ends at dredgr's deadline (`deadlineSeconds`); an indexer that has not answered by then is listed as `timedOut`. Every indexer searched is listed, also when it failed or was skipped.",
         query: [
@@ -1900,7 +1900,9 @@ mod tests {
         assert_eq!((name.as_str(), &ready["missed"]), ("ready", &json!(false)), "{ready}");
         let age = |ready: &Value, list: &str| ready["ages"].as_array().expect("ages").iter().find(|a| a["list"] == list).and_then(|a| a["ms"].as_u64()).expect("each list's age");
         assert_eq!(ready["ages"].as_array().map(Vec::len), Some(crate::events::List::ALL.len()), "{ready}");
-        // A change through the API, at once; a tag's names what holds tags too.
+        // A change through the API, at once; a tag's names what holds tags too. Ages are whole
+        // milliseconds: the change made in a later one than the hub's start, so it reads newer.
+        std::thread::sleep(Duration::from_millis(3));
         let got = send_json(s, "POST", "/dredgr/v1/tags", json!({"label": "fresh"})).await;
         assert_eq!(got.status, StatusCode::CREATED, "{}", got.body);
         let first = std::time::Instant::now();
@@ -2066,6 +2068,11 @@ mod tests {
         assert_eq!(got.body, json!({
             "deadlineSeconds": 95, "certificateValidation": "disabled", "listen": "127.0.0.1:9696", "urlBase": "",
             "sources": { "deadlineSeconds": "default", "certificateValidation": "file", "listen": "default", "urlBase": "default", "globalProxy": "default", "definitionsUrl": "default", "historyDays": "default", "logLevel": "default", "backupFolder": "default", "backupIntervalDays": "default", "backupRetentionDays": "default" },
+            "defaults": {
+                "deadlineSeconds": 95, "certificateValidation": "enabled", "listen": "127.0.0.1:9696", "urlBase": "", "globalProxy": null,
+                "definitionsUrl": "https://indexers.prowlarr.com/master/12/package.zip", "historyDays": 30, "logLevel": "info",
+                "backupFolder": "", "backupIntervalDays": 7, "backupRetentionDays": 28,
+            },
             "listenInUse": "127.0.0.1:9696", "urlBaseInUse": "", "globalProxy": null,
             "definitionsUrl": "https://indexers.prowlarr.com/master/12/package.zip", "historyDays": 30, "logLevel": "info",
             "backupFolder": "", "backupFolderInUse": s.system.data_dir.join("backups").to_string_lossy(), "backupIntervalDays": 7, "backupRetentionDays": 28,
@@ -2599,7 +2606,7 @@ mod tests {
         let url = |p: &str| format!("http://127.0.0.1:{port}{p}");
         let all = send_json(s, "POST", "/dredgr/v1/webhooks", json!({ "name": "all", "url": url("/all?k=1"), "includeHealthWarnings": true })).await;
         assert_eq!(all.status, StatusCode::CREATED, "{}", all.body);
-        assert_eq!(all.body, json!({ "id": 1, "name": "all", "url": url("/all?k=1"), "method": "POST", "username": "", "onHealthIssue": true, "onHealthRestored": true, "includeHealthWarnings": true, "onGrab": false, "tags": [] }));
+        assert_eq!(all.body, json!({ "id": 1, "name": "all", "url": url("/all?k=1"), "method": "POST", "username": "", "passwordSet": false, "onHealthIssue": true, "onHealthRestored": true, "includeHealthWarnings": true, "onGrab": false, "tags": [] }));
         let test = json!({ "applicationUrl": "", "eventType": "Test", "instanceName": "dredgr" });
         let sent = take();
         assert_eq!(sent.iter().map(|r| (r.0.as_str(), r.1.as_str(), &r.3)).collect::<Vec<_>>(), [("POST", "/all?k=1", &test)]);
@@ -2607,7 +2614,7 @@ mod tests {
         assert_eq!((h("content-type"), h("accept"), h("authorization")), (Some("application/json"), Some("application/json"), None));
         let errors = send_json(s, "POST", "/dredgr/v1/webhooks", json!({ "name": "errors", "url": url("/err"), "method": "PUT", "username": "hookuser", "password": "hookpass" })).await;
         assert_eq!(errors.status, StatusCode::CREATED, "{}", errors.body);
-        assert!(errors.body.get("password").is_none() && errors.body["includeHealthWarnings"] == false, "{}", errors.body);
+        assert!(errors.body.get("password").is_none() && errors.body["passwordSet"] == true && errors.body["includeHealthWarnings"] == false, "{}", errors.body);
         let sent = take();
         // Prowlarr's header for the same user and password (golden `webhook/webhook.json`).
         assert_eq!((sent[0].0.as_str(), sent[0].2.iter().find(|h| h.0 == "authorization").map(|h| h.1.as_str())), ("PUT", Some("Basic aG9va3VzZXI6aG9va3Bhc3M=")));
@@ -2630,7 +2637,7 @@ mod tests {
         assert_eq!(got, json!([failing.clone()]));
         // A change keeps the password unless given.
         let changed = send_json(s, "PUT", "/dredgr/v1/webhooks/2", json!({ "name": "errors", "url": url("/err"), "method": "PUT", "username": "hookuser" })).await;
-        assert_eq!(changed.status, StatusCode::OK, "{}", changed.body);
+        assert_eq!((changed.status, changed.body["passwordSet"].clone()), (StatusCode::OK, json!(true)), "{}", changed.body);
         assert_eq!(take().last().and_then(|r| r.2.iter().find(|h| h.0 == "authorization").map(|h| h.1.clone())).as_deref(), Some("Basic aG9va3VzZXI6aG9va3Bhc3M="));
 
         // An indexer whose VIP expires in 3 days: a warning, not sent in the grace.
@@ -4479,7 +4486,7 @@ mod tests {
         let api: Vec<IndexerConfig> = from.stored().await.into_iter().filter(|i| i.source == crate::config::Source::Api).collect();
         assert_eq!(
             restored.body,
-            json!({ "made": restored.body["made"], "madeBy": env!("CARGO_PKG_VERSION"), "indexers": api.len(), "apps": 1, "tags": 2, "proxies": 1, "linkKey": true, "customDefinitions": 1, "upstreamDefinitions": 0, "configFile": "absent" })
+            json!({ "made": restored.body["made"], "madeBy": env!("CARGO_PKG_VERSION"), "indexers": api.len(), "apps": 1, "tags": 2, "proxies": 1, "linkKey": true, "customDefinitions": 1, "upstreamDefinitions": 0, "configFile": "absent", "urlBase": "", "listen": "127.0.0.1:9696" })
         );
         tokio::time::timeout(Duration::from_secs(5), to.state.system.restart.notified()).await.expect("the restart rung once the answer was sent");
 

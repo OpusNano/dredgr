@@ -73,6 +73,14 @@ export function settingsForm(start, sections, id, onSaved, save_) {
     f.addEventListener("input", () => fill(status)); // what it said is of the form before
   }
 
+  // A row's default as the row shows a value (GET /settings' `defaults`), after a colon.
+  function byDefault(r) {
+    const d = s.defaults?.[r.name];
+    if (d == null) return null;
+    const shown = r.choices ? r.choices[d]?.[0] ?? String(d) : r.unit ? `${d} ${r.unit}` : d === "" ? "empty" : h("bdi", {class: r.mono ? "mono" : null}, d);
+    return [": ", shown];
+  }
+
   function row(r, typed) {
     const src = s.sources?.[r.name] || "default";
     const locked = !!SOURCE[src] || !has("PATCH /settings");
@@ -84,7 +92,7 @@ export function settingsForm(start, sections, id, onSaved, save_) {
     const reset = src === "api" && has("DELETE /settings/{name}") ? h("button", {type: "button", class: "set-reset", id: `${rid}-reset`}, "Reset") : null;
     reset?.addEventListener("click", () => resetOne(r, reset));
     const source = SOURCE[src] ? h("p", {class: "set-source", id: `${rid}-source`}, icon("off"), h("span", null, `Set by ${SOURCE[src]}: change it there, then restart dredgr.`))
-      : reset ? h("p", {class: "set-source", id: `${rid}-source`}, h("span", null, "Changed from its default."), reset) : null;
+      : reset ? h("p", {class: "set-source", id: `${rid}-source`}, h("span", null, "Changed from its default", byDefault(r), "."), reset) : null;
     // What is in use: until the next start when it differs, or (`always`) where the value leads.
     const now = r.inUse && (r.always || s[r.inUse] !== value(r)) ? h("p", {class: "set-source", id: `${rid}-now`}, r.always ? null : icon("notice"),
       h("span", null, r.always || "In use until the next start", ": ", h("bdi", {class: "mono"}, s[r.inUse] || "none"))) : null;

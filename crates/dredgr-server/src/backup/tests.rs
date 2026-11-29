@@ -73,7 +73,8 @@ async fn backed_up(a: &Path) -> Vec<u8> {
             c.execute_batch(
                 "INSERT INTO indexer (id, name, kind, base_url, api_path, source) VALUES (9, 'tz', 'torznab', 'http://t.example/', '/api', 'api');
                 INSERT INTO tag (id, label) VALUES (5, 'held');
-                INSERT INTO setting (name, value) VALUES ('apiKey', 'from-the-backup');",
+                INSERT INTO setting (name, value) VALUES ('apiKey', 'from-the-backup');
+                INSERT INTO setting (name, value) VALUES ('urlBase', '/old');",
             )
         })
         .await
@@ -147,7 +148,10 @@ async fn a_backup_restores_into_another_data_directory() {
     put(&crate::upstream::dir(&b).join("x.yml"), b"id: x (downloaded since)");
 
     let staged = stage(z.clone().into(), &b, Some(config(&b, "")), 1_800_000_000).await.expect("staged");
-    assert_eq!(staged, Staged { made: "2025-11-18T12:34:56Z".into(), made_by: env!("CARGO_PKG_VERSION").into(), indexers: 3, apps: 0, tags: 1, proxies: 0, link_key: true, custom_definitions: 1, upstream_definitions: 0, config_file: ConfigFile::Differs });
+    assert_eq!(staged, Staged { made: "2025-11-18T12:34:56Z".into(), made_by: env!("CARGO_PKG_VERSION").into(), indexers: 3, apps: 0, tags: 1, proxies: 0, link_key: true, custom_definitions: 1, upstream_definitions: 0, config_file: ConfigFile::Differs, url_base: "/old".into(), listen: "127.0.0.1:9696".parse().expect("addr") });
+    // Where the next start answers: what the config file sets wins over the backup's.
+    let moved = stage(z.clone().into(), &b, Some(config(&b, r#", "listen": "0.0.0.0:9797", "url_base": "/new""#)), 1_800_000_000).await.expect("staged");
+    assert_eq!((moved.url_base.as_str(), moved.listen.to_string().as_str()), ("/new", "0.0.0.0:9797"));
     assert!(b.join("restore/ready").exists());
     // Nothing is replaced until the start.
     assert_eq!(std::fs::read(b.join("link.key")).expect("key"), [1; crate::links::KEY_LEN]);

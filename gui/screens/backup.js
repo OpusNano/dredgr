@@ -217,13 +217,27 @@ const CONFIG = {
   noneInUse: "dredgr runs without a config file: the backup's copy is in the archive only.",
 };
 
+const at = url => h("a", {href: url}, h("bdi", {class: "mono"}, url));
+
+// Not answering here: the restored dredgr's address when its port differs from this page's (the report's
+// `listen`: this page's host at that port, its URL base), else its log.
+function slow(r) {
+  const port = /:(\d+)$/.exec(r?.listen || "")?.[1];
+  const here = location.port || (location.protocol === "https:" ? "443" : "80");
+  if (!port || port === here) return "dredgr has not answered for two minutes since the restore: its log says why. This page goes on once it answers.";
+  const u = new URL(`${r.urlBase}/`, location.origin);
+  u.port = port;
+  return ["dredgr has not answered here for two minutes since the restore: the backup has it listen on ", h("bdi", {class: "mono"}, r.listen),
+    ", so it may answer at ", at(u.href), ". This page goes on once it answers."];
+}
+
 function report() {
   const {file, phase, report: r} = job;
   const status = phase === "sending" ? ["Restoring…", "notice", ["Checking and staging ", h("bdi", null, file.name), ` (${size(file.size)})…`]]
     : phase === "restarting" ? ["Starting again…", "notice", "dredgr is starting again with the backup. This page goes on once it answers."]
     : phase === "back" ? ["Restored", "ok", ["dredgr started again with the backup ", job.at ? clock(job.at) : null, "."]]
-    : phase === "moved" ? ["Restored, at another address", "warning", "dredgr started again with the backup, whose URL base differs from this page's: open dredgr under the backup's URL base."]
-    : ["Not back yet", "warning", "dredgr has not answered for two minutes since the restore: the backup may give it another address (Listen on), or its log says why. This page goes on once it answers."];
+    : phase === "moved" ? ["Restored, at another address", "warning", ["dredgr started again with the backup, under its URL base: ", at(new URL(`${r.urlBase}/`, location.origin).href), "."]]
+    : ["Not back yet", "warning", slow(r)];
   const done = phase === "back";
   const warn = phase === "slow" || phase === "moved";
   const again = h("button", {type: "button", class: "btn", id: "bk-again"}, "Restore another");

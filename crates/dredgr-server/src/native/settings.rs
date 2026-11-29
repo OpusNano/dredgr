@@ -27,6 +27,9 @@ api_object! {
         pub url_base: String,
         /// Where each value comes from.
         pub sources: SettingSources,
+        /// The value each setting has when nothing sets it: what `DELETE /settings/{name}`
+        /// brings back.
+        pub defaults: SettingDefaults,
         /// The address and port dredgr listens on now.
         pub listen_in_use: String,
         /// The path prefix of every route now.
@@ -122,6 +125,41 @@ api_object! {
     }
 }
 
+api_object! {
+    /// Each setting's default, as `Settings` shows the value.
+    pub struct SettingDefaults {
+        pub deadline_seconds: u64,
+        pub certificate_validation: Validation,
+        pub listen: String,
+        pub url_base: String,
+        pub global_proxy: Option<GlobalProxy>,
+        pub definitions_url: String,
+        pub history_days: u32,
+        pub log_level: crate::log::Level,
+        pub backup_folder: String,
+        pub backup_interval_days: u32,
+        pub backup_retention_days: u32,
+    }
+}
+
+/// [`SettingDefaults`] from the defaults themselves, so the two cannot differ.
+fn defaults() -> SettingDefaults {
+    let d = crate::settings::Values::default();
+    SettingDefaults {
+        deadline_seconds: d.deadline_s,
+        certificate_validation: d.certificate_validation,
+        listen: d.listen.to_string(),
+        url_base: d.url_base,
+        global_proxy: d.global_proxy.as_ref().map(shown),
+        definitions_url: d.definitions_url,
+        history_days: d.history_days,
+        log_level: d.log_level,
+        backup_folder: d.backup_folder,
+        backup_interval_days: d.backup_interval_days,
+        backup_retention_days: d.backup_retention_days,
+    }
+}
+
 api_input! {
     /// The settings to change; one left out (or `null`) stays as it is. Back to the default:
     /// `DELETE /settings/{name}`.
@@ -165,12 +203,10 @@ fn view(call: &Call) -> Settings {
         listen: v.listen.to_string(),
         url_base: v.url_base.clone(),
         sources: SettingSources { deadline_seconds: s.source(Name::DeadlineSeconds), certificate_validation: s.source(Name::CertificateValidation), listen: s.source(Name::Listen), url_base: s.source(Name::UrlBase), global_proxy: s.source(Name::GlobalProxy), definitions_url: s.source(Name::DefinitionsUrl), history_days: s.source(Name::HistoryDays), log_level: s.source(Name::LogLevel), backup_folder: s.source(Name::BackupFolder), backup_interval_days: s.source(Name::BackupIntervalDays), backup_retention_days: s.source(Name::BackupRetentionDays) },
+        defaults: defaults(),
         listen_in_use: sys.listen.to_string(),
         url_base_in_use: call.state.url_base.clone(),
-        global_proxy: v.global_proxy.as_ref().map(|g| {
-            let p = &*g.proxy;
-            GlobalProxy { kind: super::proxies::ProxyKind::of(p.kind), host: p.host.clone(), port: p.port, username: p.username.clone(), password_set: !p.password.is_empty(), bypass: g.bypass.clone(), bypass_local: g.bypass_local }
-        }),
+        global_proxy: v.global_proxy.as_ref().map(shown),
         definitions_url: v.definitions_url.clone(),
         history_days: v.history_days,
         log_level: v.log_level,
@@ -179,6 +215,11 @@ fn view(call: &Call) -> Settings {
         backup_interval_days: v.backup_interval_days,
         backup_retention_days: v.backup_retention_days,
     }
+}
+
+fn shown(g: &crate::proxy::Global) -> GlobalProxy {
+    let p = &*g.proxy;
+    GlobalProxy { kind: super::proxies::ProxyKind::of(p.kind), host: p.host.clone(), port: p.port, username: p.username.clone(), password_set: !p.password.is_empty(), bypass: g.bypass.clone(), bypass_local: g.bypass_local }
 }
 
 /// The global proxy `input` describes, as a setting's text; `current` the one set now, whose

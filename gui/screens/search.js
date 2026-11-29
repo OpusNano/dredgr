@@ -1,6 +1,6 @@
 // Search (docs/GUI.md screen 7; G7a, U-29): each indexer's part on screen the moment dredgr sends
 // it: GET /search as server-sent events through fetch (the key as a header, which EventSource cannot
-// send). GET /indexers names who is searched, so the status says who is still awaited.
+// send). Its `start` event names who is searched, so the status says who is still awaited.
 //
 // The URL holds the search (#/search?q=term&in=all|torrent|usenet|{id}&type=tv&season=1&cats=5000&limit=100,
 // then &find=text&from={id}&cat=5040&sort=-size&page=2 narrowing what came, &rel=3.1 the release open); a URL with `q` (empty:
@@ -59,7 +59,7 @@ let ui = null; // the parts of the screen on show
 let want = null; // what the URL asks for
 let run = null; // the search on show
 let again = false; // the Search button asked: search anew even when the URL names the same search
-let indexers = []; // GET /indexers, for the choice and who is awaited
+let indexers = []; // GET /indexers, for the choice
 let sheet = null;
 const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
   href: new URL("../search.css", import.meta.url).href, onload: done, onerror: done})));
@@ -383,23 +383,10 @@ function build(el, signal) {
 
 // ---- a search
 
-// Who is searched, as GET /search picks them: every enabled one, of a protocol, or the one named.
-function awaited(scope) {
-  const usenet = ix => ix.kind === "newznab";
-  const these = /^\d+$/.test(scope) ? indexers.filter(ix => String(ix.id) === scope)
-    : indexers.filter(ix => ix.enable && (scope === "all" || (scope === "usenet") === usenet(ix)));
-  return new Map(these.map(ix => [ix.id, ix.name]));
-}
-
 function begin(s) {
-  const r = {key: keyOf(s), s, q: s.q, in: s.in, at: Date.now(), ms: 0, round: 1, waiting: awaited(s.in), parts: [], rows: [],
+  const r = {key: keyOf(s), s, q: s.q, in: s.in, at: Date.now(), ms: 0, round: 1, waiting: new Map(), parts: [], rows: [],
     byId: new Map(), refs: new Map(), got: new Map(), last: new Map(), cats: new Map(), end: null, problem: null, abort: null};
-  r.total = r.asked = r.waiting.size;
-  if (!r.total && !/^\d+$/.test(s.in)) {
-    r.end = "nothing";
-    return r;
-  }
-  say(`Searching ${plural(r.total, "indexer")}.`);
+  r.total = r.asked = 0;
   ask(r, [params(s)]);
   return r;
 }
@@ -472,7 +459,8 @@ async function stream(r, p) {
           if (line.startsWith("event:")) name = line.slice(6).trim();
           else if (line.startsWith("data:")) data.push(line.slice(5).replace(/^ /, ""));
         }
-        if (name === "indexer") take(r, JSON.parse(data.join("\n")));
+        if (name === "start") started(r, JSON.parse(data.join("\n")));
+        else if (name === "indexer") take(r, JSON.parse(data.join("\n")));
         else if (name === "end") return ended(r);
       }
     }
@@ -489,6 +477,18 @@ async function stream(r, p) {
 function ended(r, bad = null, problem = null) {
   if (bad && !r.bad) [r.bad, r.problem] = [bad, problem];
   if (--r.open === 0) finish(r, r.bad || "done", r.problem);
+}
+
+// Who dredgr searches, before any part: the first round's count; a later round's are those askMore named.
+function started(r, {indexers: these}) {
+  for (const ix of these) r.waiting.set(ix.id, ix.name);
+  if (r.round > 1) return;
+  r.total = r.asked = these.length;
+  r.named = true;
+  if (these.length && r === run) {
+    say(`Searching ${plural(r.total, "indexer")}.`);
+    soon();
+  }
 }
 
 // One indexer's part: its releases appended in the indexer's order, with what sorting needs.
@@ -520,9 +520,10 @@ function take(r, part) {
 }
 
 function finish(r, end, problem = null) {
+  // None to search: every one switched off (or none of the protocol).
+  if (end === "done" && r.round === 1 && !r.total && !/^\d+$/.test(r.in)) end = "nothing";
   r.end = end;
   r.problem = problem;
-  if (end === "done") r.waiting.clear(); // one expected that never came was not searched (dredgr's rules differ)
   r.ms = performance.now() - r.started;
   if (end === "done") {
     kept.delete(r.key);
@@ -583,6 +584,7 @@ function summary(r) {
   const skipped = names("Not asked", by(p => OUTCOME[p.status]?.[3]));
   const late = [...r.waiting.values()];
   const of = `${count(answered)} of ${plural(again ? r.asked : r.total, "indexer")} answered · ${found}`;
+  if (!r.end && !again && !r.named) return ["Searching…", [""]];
   if (!r.end) return [`${again ? "Asking" : "Searching"} ${plural(again ? r.asked : r.total, "indexer")}${again ? " for more" : ""}… ${count(answered)} answered · ${found}`,
     joined([names("Waiting for", late), failed, skipped])];
   if (r.end === "stopped") return [`Stopped after ${secs(r.ms)}: ${of}`, joined([names("Not waited for", late), failed, skipped])];
@@ -802,7 +804,8 @@ function row(x) {
   title.firstChild.title = rel.title;
   const torrent = part.protocol === "torrent";
   const peerText = !torrent || rel.seeders == null ? "—" : count(rel.seeders);
-  if (torrent && rel.leechers != null) peers.title = `${plural(rel.seeders ?? 0, "seeder")}, ${plural(rel.leechers, "leecher")}`;
+  const leech = leechers(rel);
+  if (torrent && leech != null) peers.title = `${plural(rel.seeders ?? 0, "seeder")}, ${plural(leech, "leecher")}`;
   const ageCell = x.age == null ? "—" : when(rel.publishDate);
   // Each item kept whole: a line breaks between them, never inside "11 seeders".
   title.lastChild.append(h("bdi", null, part.name), ` · ${nb(bytes(rel.size))} · `, x.age == null ? "—" : when(rel.publishDate),
@@ -813,20 +816,23 @@ function row(x) {
   age.append(ageCell);
   peers.textContent = peerText;
   grabs.textContent = rel.grabs == null ? "—" : count(rel.grabs);
-  actions.append(...grab(rel, torrent, false));
+  actions.append(...grab(rel, false));
   return tr;
 }
 
-// The file through dredgr (as the apps grab it), or the magnet link; copying gives what the apps get.
+// Leechers as the site gives them, else its peers less its seeders (a Torznab feed gives those two).
+const leechers = rel => rel.leechers ?? (rel.peers != null && rel.seeders != null && rel.peers >= rel.seeders ? rel.peers - rel.seeders : null);
+
+// The file through dredgr (as the apps grab it, named by dredgr), or the magnet link; copying gives what the apps get.
 // In a row icons; in the detail with words.
-function grab(rel, torrent, words) {
+function grab(rel, words) {
   const magnet = web(rel.magnetUrl, ["magnet:"]);
   const file = web(rel.downloadUrl);
   const btn = (tag, p, ic, word, label, main) => h(tag, {class: `btn${words ? main ? " primary" : "" : " icon-btn"}`, title: words ? null : label,
     "aria-label": words ? null : label, ...p}, words ? null : icon(ic), words ? h("span", null, word) : null);
   return [
     magnet ? btn("a", {href: magnet}, "download", "Magnet link", "Open the magnet link", true)
-      : file ? btn("a", {href: file, download: `${rel.title}.${torrent ? "torrent" : "nzb"}`}, "download", "Download", "Download", true) : null,
+      : file ? btn("a", {href: file, download: true}, "download", "Download", "Download", true) : null,
     file && COPY ? btn("button", {type: "button", "data-part": "copy", "data-link": file, "data-words": words ? "1" : null}, "copy", "Copy link", "Copy the download link") : null,
   ].filter(Boolean);
 }
@@ -886,7 +892,7 @@ function releaseBody({rel, part}) {
     ["Size", rel.size == null || rel.size < 0 ? null : `${bytes(rel.size)} (${plural(rel.size, "byte")})`],
     // 0 files is what dredgr writes when the site gives no count (a release has at least one).
     ["Files", rel.files ? n(rel.files) : null], ["Grabs", n(rel.grabs)],
-    ["Seeders", torrent ? n(rel.seeders) : null], ["Leechers", torrent ? n(rel.leechers) : null],
+    ["Seeders", torrent ? n(rel.seeders) : null], ["Leechers", torrent ? n(leechers(rel)) : null],
     ["Categories", rel.categories.length ? [...std.map(c => `${categoryName(c)} (${c})`), own.length ? `The site's own: ${own.join(", ")}` : ""]
       .filter(Boolean).flatMap((t, i) => i ? [h("br"), t] : [t]) : null],
     ["Flags", rel.indexerFlags.length ? h("span", {class: "tags"}, rel.indexerFlags.map(f => h("span", {class: "tag"}, f))) : null],
@@ -900,7 +906,7 @@ function releaseBody({rel, part}) {
     ["Poster", poster ? out(poster, "Open the image") : null],
   ];
   return h("div", {class: "detail-body"},
-    h("div", {class: "detail-buttons rel-acts"}, grab(rel, torrent, true), info ? h("a", {class: "btn", href: info, target: "_blank", rel: "noopener noreferrer"}, h("span", null, "Site page")) : null),
+    h("div", {class: "detail-buttons rel-acts"}, grab(rel, true), info ? h("a", {class: "btn", href: info, target: "_blank", rel: "noopener noreferrer"}, h("span", null, "Site page")) : null),
     h("dl", {class: "facts"}, facts.filter(f => f[1] != null).map(([k, v]) => h("div", {class: "fact"}, h("dt", null, k), h("dd", null, v)))),
     rel.description ? h("p", {class: "rel-desc", dir: "auto"}, rel.description) : null);
 }

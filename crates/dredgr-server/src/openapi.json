@@ -2687,6 +2687,10 @@
             "description": "Whether the backup brought the download-link key: links the apps hold from before keep working.",
             "type": "boolean"
           },
+          "listen": {
+            "description": "The address and port it listens on then, by the same rule.",
+            "type": "string"
+          },
           "made": {
             "description": "When the backup was made, as it says.",
             "type": "string"
@@ -2712,6 +2716,10 @@
             "maximum": 4294967295,
             "minimum": 0,
             "type": "integer"
+          },
+          "urlBase": {
+            "description": "The URL base dredgr answers under once started again (the backup's, unless the config file, the environment or a flag sets it); empty for none.",
+            "type": "string"
           }
         },
         "required": [
@@ -2724,7 +2732,9 @@
           "linkKey",
           "customDefinitions",
           "upstreamDefinitions",
-          "configFile"
+          "configFile",
+          "urlBase",
+          "listen"
         ],
         "type": "object"
       },
@@ -2758,6 +2768,28 @@
         },
         "required": [
           "indexers"
+        ],
+        "type": "object"
+      },
+      "SearchEnd": {
+        "description": "The last event of an aggregate search's stream (`end`): every part has been sent.",
+        "properties": {
+          "indexers": {
+            "description": "How many indexers were searched (as many `indexer` events came before).",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "releases": {
+            "description": "How many releases they found together.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "indexers",
+          "releases"
         ],
         "type": "object"
       },
@@ -2991,6 +3023,15 @@
               "null"
             ]
           },
+          "peers": {
+            "description": "Seeders and leechers together, as the feed's Torznab `peers` (a site may give it without `leechers`, a Torznab feed often does).",
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "posterUrl": {
             "type": [
               "string",
@@ -3109,6 +3150,7 @@
           "grabs",
           "seeders",
           "leechers",
+          "peers",
           "publishDate",
           "downloadVolumeFactor",
           "uploadVolumeFactor",
@@ -3138,6 +3180,41 @@
         ],
         "type": "object"
       },
+      "SearchStart": {
+        "description": "The first event of an aggregate search's stream (`start`): who is searched, before any part; each sends one `indexer` event.",
+        "properties": {
+          "indexers": {
+            "description": "Every indexer searched, in id order.",
+            "items": {
+              "$ref": "#/components/schemas/SearchStartIndexer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "indexers"
+        ],
+        "type": "object"
+      },
+      "SearchStartIndexer": {
+        "description": "An indexer an aggregate search asks (or skips, saying why in its part).",
+        "properties": {
+          "id": {
+            "description": "The indexer's id.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
       "SearchStatus": {
         "description": "What became of the search on one indexer.\n\n- `ok`: The indexer answered; its releases are listed (none when it found none).\n- `failed`: The search failed (the site's error, an answer dredgr could not read, a login refused, a definition dredgr cannot run); `message` says why. A failure of the site puts the indexer into back-off, as an app's search would.\n- `backoff`: Not asked: the indexer is in back-off after recent failures; `retryAfterSeconds` says when it is asked again.\n- `limit`: Not asked: the indexer's query limit is reached; `retryAfterSeconds` says when a query is let through again.\n- `disabled`: Not asked: the indexer is switched off (`enable` false). Only an indexer asked for by its id is listed so.\n- `timedOut`: No answer within dredgr's deadline (`deadlineSeconds`); the search goes on in the background and its outcome is kept as an app's would be.",
         "enum": [
@@ -3149,6 +3226,73 @@
           "timedOut"
         ],
         "type": "string"
+      },
+      "SettingDefaults": {
+        "description": "Each setting's default, as `Settings` shows the value.",
+        "properties": {
+          "backupFolder": {
+            "type": "string"
+          },
+          "backupIntervalDays": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "backupRetentionDays": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "certificateValidation": {
+            "$ref": "#/components/schemas/Validation"
+          },
+          "deadlineSeconds": {
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "definitionsUrl": {
+            "type": "string"
+          },
+          "globalProxy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GlobalProxy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "historyDays": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "listen": {
+            "type": "string"
+          },
+          "logLevel": {
+            "$ref": "#/components/schemas/Level"
+          },
+          "urlBase": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "deadlineSeconds",
+          "certificateValidation",
+          "listen",
+          "urlBase",
+          "globalProxy",
+          "definitionsUrl",
+          "historyDays",
+          "logLevel",
+          "backupFolder",
+          "backupIntervalDays",
+          "backupRetentionDays"
+        ],
+        "type": "object"
       },
       "SettingInput": {
         "additionalProperties": false,
@@ -3273,6 +3417,10 @@
             "minimum": 0,
             "type": "integer"
           },
+          "defaults": {
+            "$ref": "#/components/schemas/SettingDefaults",
+            "description": "The value each setting has when nothing sets it: what `DELETE /settings/{name}` brings back."
+          },
           "definitionsUrl": {
             "description": "Where the upstream definitions are downloaded from, every 24 h: a zip archive of `<id>.yml` files (Prowlarr's `package.zip` by default); empty: none are downloaded.",
             "type": "string"
@@ -3325,6 +3473,7 @@
           "listen",
           "urlBase",
           "sources",
+          "defaults",
           "listenInUse",
           "urlBaseInUse",
           "globalProxy",
@@ -4016,6 +4165,10 @@
             "description": "Sent `HealthRestored` events, under the same rule for their level.",
             "type": "boolean"
           },
+          "passwordSet": {
+            "description": "Whether a password is set (it is never shown).",
+            "type": "boolean"
+          },
           "tags": {
             "description": "Its tags, by id (`/tags`): with any, only the grabs of indexers sharing one of them are sent; health events always are.",
             "items": {
@@ -4040,6 +4193,7 @@
           "url",
           "method",
           "username",
+          "passwordSet",
           "onHealthIssue",
           "onHealthRestored",
           "includeHealthWarnings",
@@ -7737,7 +7891,7 @@
               },
               "text/event-stream": {
                 "schema": {
-                  "description": "Sent when the request's `Accept` names `text/event-stream`: one `indexer` event per indexer as its part is there (its data a `SearchIndexer`, as JSON on one line), then one `end` event (its data a `SearchEnd`), then the stream closes.",
+                  "description": "Sent when the request's `Accept` names `text/event-stream`: first one `start` event naming every indexer searched (its data a `SearchStart`), then one `indexer` event per indexer as its part is there (its data a `SearchIndexer`, as JSON on one line), then one `end` event (its data a `SearchEnd`), then the stream closes.",
                   "type": "string"
                 }
               }
