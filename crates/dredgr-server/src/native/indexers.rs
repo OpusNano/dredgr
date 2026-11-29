@@ -714,7 +714,7 @@ pub(super) fn by_id(call: &Call) -> Vec<Arc<crate::indexer::Indexer>> {
 }
 
 /// [`by_id`] from the state alone.
-pub(super) fn indexers_by_id(state: &crate::api::State) -> Vec<Arc<crate::indexer::Indexer>> {
+pub(crate) fn indexers_by_id(state: &crate::api::State) -> Vec<Arc<crate::indexer::Indexer>> {
     state.config.with(|c| {
         // Ids sorted, not the indexers: the sort of `u32` is in the binary already.
         let mut ids: Vec<u32> = c.indexers.keys().copied().collect();
@@ -1604,6 +1604,18 @@ pub(super) async fn test_indexers(call: Call, which: IndexerIds) -> Result<Vec<I
         }
     })
     .await
+}
+
+/// Test every enabled indexer, each as `POST /indexers/{id}/test` does, from the state alone:
+/// Prowlarr's `POST /api/v1/indexer/testall` (`crate::prowlarr_api`, V12-a3), which tests only
+/// the enabled ones. By id; none enabled: none tested.
+pub(crate) async fn test_enabled(state: Arc<crate::api::State>) -> Result<Vec<IndexerTested>, Problem> {
+    let ids: Vec<u32> = indexers_by_id(&state).iter().filter(|ix| ix.cfg.options.enable).map(|ix| ix.id).collect();
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let call = Call { state, params: Vec::new(), query: Default::default(), query_text: String::new(), body: Default::default(), json: false, headers: Default::default(), via: super::Via::Key, peer: None };
+    test_indexers(call, IndexerIds { ids }).await
 }
 
 /// Delete several indexers at once: those the API made, in one write to the store (all or none),

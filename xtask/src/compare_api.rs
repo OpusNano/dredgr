@@ -219,6 +219,76 @@ mod replay {
 
     use crate::rig;
 
+    /// The three sites in one local server, each under `/site/<name>/`, as the mock serves them
+    /// (`site_config`): caps; a search without terms (the indexer's test) answered with releases;
+    /// a search with terms answered too, but by `apifail` with a 500.
+    async fn serve_sites() -> std::net::SocketAddr {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let addr = listener.local_addr().expect("addr");
+        tokio::spawn(async move {
+            loop {
+                let (mut s, _) = listener.accept().await.expect("accept");
+                tokio::spawn(async move {
+                    let mut buf = Vec::new();
+                    let mut chunk = [0u8; 4096];
+                    loop {
+                        while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                            let target = String::from_utf8_lossy(&buf[..end]).split(' ').nth(1).unwrap_or("").to_string();
+                            buf.drain(..end + 4);
+                            let name = target.trim_start_matches("/site/").split('/').next().unwrap_or("").to_string();
+                            let base = format!("http://{addr}/site/{name}/");
+                            let (status, body) = if target.contains("t=caps") {
+                                (200, super::page(super::CAPS))
+                            } else if name == "apifail" && target.contains("q=") {
+                                (500, "internal error".to_string())
+                            } else {
+                                (200, super::torznab_feed(&base, &format!("{base}dl/1.torrent")))
+                            };
+                            let answer = format!("HTTP/1.1 {status} X\r\ncontent-length: {}\r\n\r\n{body}", body.len());
+                            if s.write_all(answer.as_bytes()).await.is_err() {
+                                return;
+                            }
+                        }
+                        match s.read(&mut chunk).await {
+                            Ok(0) | Err(_) => return,
+                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                        }
+                    }
+                });
+            }
+        });
+        addr
+    }
+
+    /// A request to dredgr's own API with the key and a JSON body: its status and body.
+    async fn native(state: &Arc<State>, method: &str, path: &str, body: &Value) -> (u16, Value) {
+        let req = hyper::Request::builder().method(method).uri(path).header("host", "localhost:9696").header("X-Api-Key", "k").header("content-type", "application/json");
+        let answer = api::handle(Arc::clone(state), req.body(Full::new(Bytes::from(body.to_string()))).expect("request")).await;
+        let status = answer.status().as_u16();
+        let bytes = answer.into_body().collect().await.expect("body").to_bytes();
+        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    }
+
+    /// Prowlarr's recorded IndexerResource made comparable with dredgr's: `added` left out (dredgr
+    /// does not keep it), the fields' help texts left out (Prowlarr's form's), a disabled
+    /// indexer's empty `indexerUrls` its address (`verify/EXPLAINED.toml`:
+    /// `prowlarr-api-indexers`).
+    fn comparable(mut want: Value) -> Value {
+        let o = want.as_object_mut().expect("an IndexerResource");
+        o.remove("added");
+        let url = o["fields"].as_array().and_then(|f| f.iter().find(|f| f["name"] == "baseUrl")).map(|f| f["value"].clone()).expect("baseUrl");
+        if o["indexerUrls"] == serde_json::json!([""]) {
+            o.insert("indexerUrls".into(), serde_json::json!([url]));
+        }
+        for f in o.get_mut("fields").and_then(Value::as_array_mut).expect("fields") {
+            let f = f.as_object_mut().expect("a field");
+            f.remove("helpText");
+            f.remove("helpTextWarning");
+        }
+        want
+    }
+
     /// The answer's status, content type's essence and body (JSON, else the text as a string).
     async fn ask(state: &Arc<State>, method: &str, path: &str, auth: &str) -> (u16, Option<String>, Value) {
         let uri = match auth {
@@ -244,6 +314,19 @@ mod replay {
         "appName", "instanceName", "version", "buildTime", "isDebug", "isProduction", "isUserInteractive", "startupPath", "osName", "osVersion", "isNetCore", "isDocker", "isContainerized", "branch", "databaseVersion", "migrationVersion", "runtimeVersion", "runtimeName", "packageUpdateMechanism",
     ];
 
+    /// Seconds since the epoch of `2026-11-29T19:08:36Z` (UTC, as both write them).
+    fn chrono_secs(text: &str) -> i64 {
+        let n = |r: std::ops::Range<usize>| text.get(r).and_then(|v| v.parse::<i64>().ok()).unwrap_or_else(|| panic!("a time: {text}"));
+        let (y, m, d) = (n(0..4), n(5..7), n(8..10));
+        // Days from the civil date (Howard Hinnant's algorithm).
+        let (y, m) = if m <= 2 { (y - 1, m + 9) } else { (y, m - 3) };
+        let era = y.div_euclid(400);
+        let yoe = y - era * 400;
+        let doy = (153 * m + 2) / 5 + d - 1;
+        let days = era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719_468;
+        days * 86_400 + n(11..13) * 3600 + n(14..16) * 60 + n(17..19)
+    }
+
     fn kind(v: &Value) -> &'static str {
         match v {
             Value::Null => "null",
@@ -263,7 +346,13 @@ mod replay {
         let dir = std::env::temp_dir().join(format!("dredgr-api-replay-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let store = dredgr_server::store::Store::open(&dir).expect("store");
-        let system = System { store: Some(store.clone()), saver: Some(dredgr_server::store::Saver::new(store.clone())), data_dir: dir.clone(), ..System::default() };
+        let limits = dredgr_server::transport::Limits { spacing: std::time::Duration::from_millis(20), ..Default::default() };
+        let system = System { store: Some(store.clone()), saver: Some(dredgr_server::store::Saver::new(store.clone())), data_dir: dir.clone(), limits, ..System::default() };
+        let sites = serve_sites().await;
+        // Prowlarr's sites are the mock's; dredgr's this test's.
+        let site = |n: usize| super::site_url(n).trim_end_matches('/').to_string();
+        let local = |n: usize| format!("http://{sites}/site/{}", super::SITES[n].0);
+        let golden: Value = serde_json::from_str(&(0..super::SITES.len()).fold(golden.to_string(), |t, n| t.replace(&site(n), &local(n)))).expect("json");
         let state = Arc::new(State {
             api_key: "k".into(),
             url_base: String::new(),
@@ -281,12 +370,33 @@ mod replay {
             let (want_status, want_ct) = (want["status"].as_u64().expect("status") as u16, want["contentType"].as_str().map(|v| v.split(';').next().unwrap_or("").trim().to_string()));
             let (status, ct, body) = ask(&state, method, path, auth).await;
             let route = path.split('?').next().unwrap_or(path);
-            if !matches!(route, "/ping" | "/api" | "/api/v1/system/status") {
+            // What Prowlarr's routes dredgr does not serve did, done through dredgr's own API.
+            if name == "add a tag" {
+                assert_eq!(native(&state, "POST", "/dredgr/v1/tags", &serde_json::json!({"label": "dash"})).await.0, 201, "{name}");
+            } else if let Some(site) = name.strip_prefix("add ") {
+                let n = super::SITES.iter().position(|s| s.0 == site).expect("a site");
+                let off = site == "apioff";
+                let input = serde_json::json!({"name": site, "kind": "torznab", "baseUrl": local(n), "enable": !off, "tags": if off { vec![1] } else { vec![] }});
+                let (s, b) = native(&state, "POST", "/dredgr/v1/indexers", &input).await;
+                assert_eq!((s, b["id"].as_u64()), (201, step["answer"]["body"]["id"].as_u64()), "{name}: {b}");
+            } else if name == "search, every indexer" {
+                // Until `/api/v1/search` is served (V12-a5): the enabled sites searched as it
+                // searches them, through their feeds.
+                for id in [1, 2] {
+                    let _ = ask(&state, "GET", &format!("/{id}/api?t=search&q=release"), "query").await;
+                }
+            }
+            let served = matches!((method, route), (_, "/ping" | "/api" | "/api/v1/system/status" | "/api/v1/indexerstatus" | "/api/v1/indexer/testall") | ("GET", "/api/v1/indexer"));
+            if !served {
                 // Not served yet (V12-a3 to V12-a5), or never (Prowlarr's tier 3: tags, indexers'
                 // editing, commands; `prowlarr-api-tier-3`).
                 not_served += 1;
                 if auth == "none" {
                     assert_eq!((status, ct, body), (401, None, Value::String(String::new())), "{name}");
+                } else if route == "/api/v1/indexer" {
+                    // A route served for another method: 405, pointing to dredgr's own API.
+                    assert_eq!((status, ct.as_deref()), (405, Some("application/json")), "{name}: {body}");
+                    assert!(body["message"].as_str().is_some_and(|m| m.contains("/dredgr/v1")), "{name}: {body}");
                 } else {
                     assert_eq!((status, ct.as_deref()), (404, Some("application/json")), "{name}: {body}");
                     assert!(body["message"].as_str().is_some_and(|m| m.contains(route)), "{name}: {body}");
@@ -300,6 +410,29 @@ mod replay {
                 continue;
             }
             let want = &want["body"];
+            if route == "/api/v1/indexer" {
+                let want: Vec<Value> = want.as_array().expect("a list").iter().cloned().map(comparable).collect();
+                assert_eq!(body.as_array().map(Vec::len), Some(want.len()), "{name}: {body}");
+                for (got, want) in body.as_array().expect("a list").iter().zip(&want) {
+                    assert_eq!(got, want, "{name}");
+                }
+                continue;
+            }
+            if route == "/api/v1/indexerstatus" {
+                // The times are this run's: the same fields, and the same back-off after the
+                // failure as Prowlarr's.
+                let (got, want) = (body.as_array().expect("a list"), want.as_array().expect("a list"));
+                assert_eq!(got.len(), want.len(), "{name}: {body}");
+                let span = |v: &Value| {
+                    let t = |f: &str| chrono_secs(v[f].as_str().unwrap_or_else(|| panic!("{name}: {f} in {v}")));
+                    (t("disabledTill") - t("mostRecentFailure"), t("mostRecentFailure") - t("initialFailure"))
+                };
+                for (g, w) in got.iter().zip(want) {
+                    assert_eq!(g.as_object().map(|o| o.keys().collect::<Vec<_>>()), w.as_object().map(|o| o.keys().collect::<Vec<_>>()), "{name}: {g} against {w}");
+                    assert_eq!((&g["indexerId"], span(g)), (&w["indexerId"], span(w)), "{name}");
+                }
+                continue;
+            }
             if route != "/api/v1/system/status" {
                 assert_eq!(&body, want, "{name}");
                 continue;
@@ -318,7 +451,7 @@ mod replay {
             }
             assert_eq!(got["version"].as_str(), Some(env!("CARGO_PKG_VERSION")), "{name}: dredgr's version (Homarr shows it)");
         }
-        assert_eq!((compared, compared + not_served), (9, golden["steps"].as_array().map_or(0, Vec::len)));
+        assert_eq!((compared, compared + not_served), (17, golden["steps"].as_array().map_or(0, Vec::len)));
         store.close().await;
         let _ = std::fs::remove_dir_all(&dir);
     }

@@ -19,8 +19,10 @@ use serde_json::json;
 
 use crate::api::{Answer, Reply, State};
 
+mod indexers;
+
 /// The routes served under `/api`, after it, as (method, path).
-const ROUTES: &[(&str, &str)] = &[("GET", ""), ("GET", "/v1/system/status")];
+const ROUTES: &[(&str, &str)] = &[("GET", ""), ("GET", "/v1/system/status"), ("GET", "/v1/indexer"), ("GET", "/v1/indexerstatus"), ("POST", "/v1/indexer/testall")];
 
 /// Answer a request whose path, after the URL base, is `/api` or starts with `/api/`.
 pub(crate) async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) -> Answer {
@@ -41,7 +43,7 @@ pub(crate) async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) ->
     let method = if req.method() == Method::HEAD { Method::GET } else { req.method().clone() };
     if !at.contains(&method.as_str()) {
         let allow = at.join(", ");
-        let mut r = reply(StatusCode::METHOD_NOT_ALLOWED, &json!({ "message": format!("/api{route} answers {allow}, not {}.", req.method()) }));
+        let mut r = reply(StatusCode::METHOD_NOT_ALLOWED, &json!({ "message": format!("/api{route} answers {allow}, not {}: dredgr does not serve Prowlarr's editing routes; its own API is under {}/dredgr/v1 (openapi.json lists it).", req.method(), state.url_base) }));
         if let Ok(v) = HeaderValue::from_str(&allow) {
             r.headers_mut().insert(ALLOW, v);
         }
@@ -51,6 +53,13 @@ pub(crate) async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) ->
     let answer = match route.to_ascii_lowercase().as_str() {
         "" => reply(StatusCode::OK, &json!({ "current": "v1", "deprecated": [] })),
         "/v1/system/status" => reply(StatusCode::OK, &system_status(&state)),
+        "/v1/indexer" => reply(StatusCode::OK, &indexers::list(&state).await),
+        "/v1/indexerstatus" => reply(StatusCode::OK, &indexers::statuses(&state)),
+        "/v1/indexer/testall" => match indexers::test_all(Arc::clone(&state)).await {
+            // As Prowlarr: 400 when one did not pass, with every result.
+            Ok((results, all_ok)) => reply(if all_ok { StatusCode::OK } else { StatusCode::BAD_REQUEST }, &results),
+            Err(p) => reply(StatusCode::from_u16(p.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), &json!({ "message": p.detail })),
+        },
         _ => unreachable!("every route of ROUTES is answered"),
     };
     crate::native::compressed(answer, gzip).await
