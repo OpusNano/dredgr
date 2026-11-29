@@ -12,6 +12,7 @@ Every path below is under `/dredgr/v1`, after the URL base when one is set (with
 
 - [System](#routes-system)
   - [`GET /backup`](#get-backup): A backup of dredgr: everything a restore needs, as a zip archive.
+  - [`GET /events`](#get-events): What changes, as it changes (server-sent events).
   - [`GET /health`](#get-health): Whether dredgr can do its work (no API key needed).
   - [`GET /health/checks`](#get-healthchecks): What keeps dredgr, an indexer or a definition from working.
   - [`GET /logs`](#get-logs): dredgr's log, newest first.
@@ -101,6 +102,23 @@ Answers:
 - `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
 - `500`: The backup could not be made (the data directory could not be read or written); the detail says why ([Problem](#problem) as `application/problem+json`)
 - `503`: dredgr's store has stopped ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
+### GET /events
+
+**What changes, as it changes (server-sent events).**
+
+A stream that stays open and says what changed, so a client reads a list again only when it changed instead of asking every few seconds: `changed` names the lists (`indexers` also when an indexer's status changes, `health` also when an issue comes or goes with time, `history` when a query or grab is recorded), at once and then at most once a second, many changes in one event. `sync` gives each sync of an app as it ends; with `log`, every line of the log as it is written. Events are not kept for a client that is not connected: `ready`, sent first and again when a slow client missed some, means read again what is shown. The stream ends when dredgr starts again (a restore); connect again then.
+
+Parameters:
+
+- `log` (query, [Level](#level)): Follow the log too: each line written at this level or a more severe one, as a `log` event. Left out: no lines (the `logLevel` setting says what is written at all).
+
+Answers:
+
+- `200`: Success (string as `text/event-stream`)
+- `400`: `log` is not a level; the detail says so ([Problem](#problem) as `application/problem+json`)
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
 - other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
 
 ### GET /health
@@ -1326,6 +1344,14 @@ How the app is doing since dredgr started: its back-off, its last failure and it
 - `lastSync` (string (date-time) or null, always present): When dredgr last synced the app (or tried to); null when it has not since it started.
 - `nextSync` (string (date-time) or null, always present): When the schedule syncs the app next, whole (6 hours after its last sync, or after dredgr started); null while its sync level is `disabled`.
 
+### AppSynced
+
+`sync`: an app was synced (automatically, on its schedule, or through the API).
+
+- `appId` (integer, always present)
+- `failure` (string or null, always present): Why it failed, nothing written; null when it worked.
+- `report` ([SyncReport](#syncreport) or null, always present): What the sync wrote; null when it failed.
+
 ### AppTest
 
 What a test of an app found: whether it answers as the app it is said to be, at a version dredgr syncs (Sonarr 3.0.5 and later, Radarr 3.1.1 and later but 4.0.0 to 4.0.3, Lidarr 1.0.2 and later, any Whisparr), takes its API key, and reaches dredgr (the app's own test of an indexer entry at dredgr's test feed, `{dredgrUrl}/0/api`).
@@ -1364,6 +1390,12 @@ The answer to the captcha an indexer's login page shows.
 The captcha waiting for an answer, if any.
 
 - `captcha` ([Captcha](#captcha) or null, always present): The captcha; null when none waits (or, after a fetch, when the login page shows none this time: the next login then sends that page without one).
+
+### Changed
+
+`changed`: these lists changed since the last `changed` (or `ready`); read them again.
+
+- `lists` (array of [List](#list), always present)
 
 ### Definition
 
@@ -1803,6 +1835,29 @@ The window an indexer's query and grab limits count back over from now (rolling,
 
 Type: string, one of `hour`, `day`
 
+### List
+
+A list of the API's that changed: read it again.
+
+- `indexers`: `GET /indexers`: one was made, changed or removed, or its status changed (a failure, a back-off, a site answering again).
+- `apps`: `GET /apps`: one was made, changed or removed, synced or tested.
+- `syncProfiles`: `GET /syncprofiles`.
+- `proxies`: `GET /proxies`.
+- `tags`: `GET /tags`.
+- `webhooks`: `GET /webhooks`: one was made, changed or removed, or sent an event.
+- `settings`: `GET /settings`.
+- `health`: `GET /health/checks`: what the checks find may have changed (looked at again every 15 s while a stream watches, as some issues come with time alone).
+- `history`: `GET /history` and `GET /stats`: a query or a grab was recorded.
+
+Type: string, one of `indexers`, `apps`, `syncProfiles`, `proxies`, `tags`, `webhooks`, `settings`, `health`, `history`
+
+### ListAge
+
+How long ago a list last changed.
+
+- `list` ([List](#list), always present)
+- `ms` (integer, always present): Milliseconds.
+
 ### LogEntry
 
 One entry of the log, as written to its file and to stdout.
@@ -1929,6 +1984,13 @@ What a test of a proxy found.
 - `ok` (boolean, always present): Whether the proxy works: each site it carries was reached through it, or, when it carries none, the proxy itself; a FlareSolverr: it answered `sessions.list` with its status ok.
 - `reason` (string or null, always present): Why it does not work, when it does not (the first site that failed, or the proxy); null when it works.
 - `sites` (array of [ProxySiteTest](#proxysitetest), always present): The sites tried through it, each once: those of the enabled indexers it carries. Empty when it carries none: then only the proxy itself was tried (a connection to it, and SOCKS5's greeting with the credentials). Always empty for a FlareSolverr, whose test opens no page: only its API is asked.
+
+### Ready
+
+`ready`: the stream is there. Changes before it were not announced on it: a client reads again each list it read longer ago than `ages` says the list changed; `missed`: every one.
+
+- `ages` (array of [ListAge](#listage), always present): Each list, with how long ago it last changed (or dredgr started, when it has not since).
+- `missed` (boolean, always present): True when the stream fell behind and events were dropped (not on the first `ready`).
 
 ### RefreshOutcome
 

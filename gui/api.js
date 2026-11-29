@@ -28,6 +28,9 @@ async function problem(res) {
   return {title: res.statusText || `HTTP ${res.status}`, status: res.status, detail: ""};
 }
 
+// live.js's watch(), after the paint: off the first load (D-373).
+export const watch = (...a) => requestAnimationFrame(() => setTimeout(() => import("./live.js").then(m => m.watch(...a))));
+
 const signal = (name, detail) => events.dispatchEvent(new CustomEvent(name, {detail}));
 
 /**

@@ -1,15 +1,15 @@
 // Tags (GUI.md screen 9, U-38): every tag (GET /tags) with what holds it, the detail beside the list
 // (#/tags/{id}): what the tag binds there, by name and linked, a rename, and a delete, which dredgr
 // refuses while anything holds the tag (the button says so first). A tag is added from the toolbar
-// (POST /tags answers the tag already of that label, which is then shown). Read again every 30 s
-// while visible. Styles: proxies.css.
+// (POST /tags answers the tag already of that label, which is then shown). Read again when it
+// changed (live.js). Styles: proxies.css.
 
 import {api} from "../api.js";
 import {h, icon, fill, count, plural, pending} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast, mount} from "../toast.js";
 import {field, say, input} from "../form.js";
-import {poll, rows, ask, describe, styled, EVERY} from "./listing.js";
+import {poll, rows, ask, describe, styled} from "./listing.js";
 
 export const title = "Tags";
 
@@ -52,16 +52,17 @@ export async function render({el, params, signal}) {
   ui = null;
   mount();
   want = parse(params);
+  const asked = Date.now();
   const [got] = await pending(el, Promise.all([load(signal), styled()]), skeleton);
   data = prepare(got);
   build(el, signal);
   draw();
-  poll(signal, async () => {
+  poll(signal, ["tags", "indexers", "apps", "proxies", "webhooks"], async () => {
     const next = await load(signal);
     if (signal.aborted || !ui) return;
     data = prepare(next);
     draw();
-  }, () => data.at, () => busy !== null);
+  }, asked, () => busy !== null);
 }
 
 export function update({params}) {
@@ -364,7 +365,7 @@ export function commands() {
 
 /** Every tag for the palette to find by label; opening one shows its detail. */
 export async function findable(signal) {
-  const tags = data && ui && Date.now() - data.at < EVERY ? data.tags : await api("tags", {signal});
+  const tags = data && ui ? data.tags : await api("tags", {signal});
   return tags.map(t => ({label: "", target: t.label, keywords: "tag", hint: held(t) ? plural(held(t), "holder") : "Unused",
     run: () => { location.hash = href(t.id); }}));
 }

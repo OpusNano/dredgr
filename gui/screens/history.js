@@ -7,10 +7,10 @@
 // filters the API takes (indexer, event, outcome) and the page, #/history/{entryId}?in=3&event=rss
 // &ok=no&before=812. No total and no way to the newer page is given: "Newer" is known only for a
 // page reached through Older this visit (else "Newest"). No sort: a page is a slice of time.
-// The first page is read again every 30 s while the tab shows (no event stream: Known gaps).
+// The first page is read again when a query or grab is recorded (live.js), at most every 5 s, while the tab shows.
 // Stats (stats.js, G8b) is the other view of it: the tabs above both.
 
-import {api} from "../api.js";
+import {api, watch} from "../api.js";
 import {h, icon, fill, when, clock, count, plural, pending} from "../dom.js";
 import {has} from "../openapi.js";
 import {categoryName} from "../categories.js";
@@ -18,7 +18,7 @@ import {categoryName} from "../categories.js";
 export const title = "History";
 
 const PAGE = 50;
-const EVERY = 30_000;
+const EVERY = 5000;
 const EVENTS = {"": "All", query: "Searches", rss: "RSS", grab: "Grabs"};
 const EVENT = {query: "Search", rss: "RSS sync", grab: "Grab"};
 const OUTCOMES = {"": "Any outcome", yes: "Worked", no: "Failed"};
@@ -77,6 +77,7 @@ export async function render({el, params, query, signal}) {
   want = parse(params, query);
   ui = null;
   page = null;
+  const asked = Date.now();
   const ixs = has("GET /indexers") ? api("indexers", {signal}) : Promise.resolve([]);
   const [[list, first]] = await pending(el, Promise.all([Promise.all([ixs, read(want, signal)]), styled()]), skeleton);
   names = new Map(list.map(ix => [ix.id, ix.name]));
@@ -84,7 +85,7 @@ export async function render({el, params, query, signal}) {
   if (first.next !== null) newer.set(`${filters(want)}|${first.next}`, want.before);
   build(el, signal);
   draw();
-  poll(signal);
+  poll(signal, asked);
 }
 
 export function update({params, query}) {
@@ -124,24 +125,12 @@ async function load(quiet = false) {
   draw();
 }
 
-function poll(signal) {
-  let timer = 0, at = Date.now();
-  const run = () => {
-    clearTimeout(timer);
-    if (document.visibilityState === "visible" && !want.before && !page.error) {
-      at = Date.now();
-      page = {...page, key: ""}; // read again even though the URL is the same
-      load(true);
-    }
-    timer = setTimeout(run, EVERY);
-  };
-  timer = setTimeout(run, EVERY);
-  const onVisible = () => { if (document.visibilityState === "visible" && Date.now() - at >= EVERY) run(); };
-  document.addEventListener("visibilitychange", onVisible);
-  signal.addEventListener("abort", () => {
-    clearTimeout(timer);
-    document.removeEventListener("visibilitychange", onVisible);
-  });
+function poll(signal, from) {
+  watch(signal, ["history"], () => {
+    if (want.before || page.error) return; // an older page stays as it is; a failed one waits for the user
+    page = {...page, key: ""}; // read again even though the URL is the same
+    return load(true);
+  }, {least: EVERY, from});
 }
 
 const COLUMNS = [["When", "c-when"], ["Indexer", "c-indexer"], ["Event", "c-event"], ["Request", "c-request"],

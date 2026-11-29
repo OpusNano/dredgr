@@ -2,9 +2,9 @@
 // beside it. Status as Indexers', Sync off, or Not checked: neither synced nor seen failing since
 // dredgr started, and no test seen passing here (the API keeps none: an ask). Sync and Test count
 // for the status: the app is read again after. A sync's report shows in a box under the status once
-// one runs (a sync waits for the app's tests). Read again every 30 s while visible. Sync profiles under it.
+// one runs (a sync waits for the app's tests). Read again when it changed (live.js). Sync profiles under it.
 
-import {api} from "../api.js";
+import {api, watch} from "../api.js";
 import {h, icon, fill, when, clock, count, plural, pending, path} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast, mount} from "../toast.js";
@@ -20,7 +20,6 @@ const STATUS = {
 };
 const BUSY = {test: "Testing…", sync: "Syncing…", delete: "Deleting…"};
 const COLUMNS = [["Name", "c-name"], ["App", "c-app"], ["Status", "c-status"], ["Sync", "c-level"], ["Last sync", "c-sync"], ["Tags", "c-tags"]];
-const EVERY = 30_000;
 const collate = new Intl.Collator("en", {sensitivity: "base", numeric: true}).compare;
 
 const busy = new Map(); // id -> "test" | "sync" | "delete"
@@ -74,10 +73,11 @@ export async function render({el, params, signal}) {
   ui = null;
   mount();
   want = parse(params);
+  const asked = Date.now();
   const [[apps, tags, profiles]] = await pending(el, Promise.all([load(signal), styled()]), skeleton);
   data = prepare(apps, tags, profiles);
   build(el, signal);
-  poll(signal);
+  poll(signal, asked);
   draw();
 }
 
@@ -89,31 +89,20 @@ export function update({params}) {
   return true;
 }
 
-function poll(signal) {
-  let timer = 0;
-  const run = async () => {
-    clearTimeout(timer);
-    if (document.visibilityState === "visible" && !all) {
-      try {
-        const [apps, tags, profiles] = await load(signal);
-        if (signal.aborted || !ui) return;
-        data = prepare(apps.map(a => busy.has(a.id) && data.byId.get(a.id) || a), tags, profiles);
-        draw();
-      } catch (e) {
-        if (e.name === "AbortError") return;
-      }
+// The list read again when dredgr says it changed (made, changed, synced, tested; live.js), once
+// Test all, which shows its own outcomes, has ended.
+function poll(signal, from) {
+  watch(signal, ["apps", "tags", "syncProfiles"], async () => {
+    while (all && !signal.aborted) await new Promise(r => setTimeout(r, 500));
+    try {
+      const [apps, tags, profiles] = await load(signal);
+      if (signal.aborted || !ui) return;
+      data = prepare(apps.map(a => busy.has(a.id) && data.byId.get(a.id) || a), tags, profiles);
+      draw();
+    } catch (e) {
+      if (e.name !== "AbortError") throw e;
     }
-    if (!signal.aborted) timer = setTimeout(run, EVERY);
-  };
-  timer = setTimeout(run, EVERY);
-  const onVisible = () => {
-    if (document.visibilityState === "visible" && Date.now() - data.at >= EVERY) run();
-  };
-  document.addEventListener("visibilitychange", onVisible);
-  signal.addEventListener("abort", () => {
-    clearTimeout(timer);
-    document.removeEventListener("visibilitychange", onVisible);
-  });
+  }, {from});
 }
 
 function table(body) {
@@ -638,7 +627,7 @@ export function commands() {
 
 /** Every app for the palette to find by name or kind; opening one shows its detail. */
 export async function findable(signal) {
-  const apps = data && ui && Date.now() - data.at < EVERY ? data.apps : await api("apps", {signal});
+  const apps = data && ui ? data.apps : await api("apps", {signal});
   return apps.toSorted((x, y) => collate(x.name, y.name)).map(a => {
     const s = STATUS[statusOf(a)];
     return {label: "", target: a.name, keywords: `app ${KIND[a.kind] || a.kind}`, icon: s.icon, tone: s.cls, hint: s.label,

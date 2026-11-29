@@ -355,6 +355,8 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
     // and the store closed, then `main` starts dredgr again.
     drop(listener);
     dredgr_server::log!(Info, "starting again");
+    // The event streams end: their clients connect to the process that follows.
+    state.system.events().close();
     if let Some(saver) = &state.system.saver {
         saver.flush().await;
     }

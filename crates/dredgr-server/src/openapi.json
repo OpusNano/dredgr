@@ -260,6 +260,40 @@
         ],
         "type": "object"
       },
+      "AppSynced": {
+        "description": "`sync`: an app was synced (automatically, on its schedule, or through the API).",
+        "properties": {
+          "appId": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "failure": {
+            "description": "Why it failed, nothing written; null when it worked.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SyncReport"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the sync wrote; null when it failed."
+          }
+        },
+        "required": [
+          "appId",
+          "report",
+          "failure"
+        ],
+        "type": "object"
+      },
       "AppTest": {
         "description": "What a test of an app found: whether it answers as the app it is said to be, at a version dredgr syncs (Sonarr 3.0.5 and later, Radarr 3.1.1 and later but 4.0.0 to 4.0.3, Lidarr 1.0.2 and later, any Whisparr), takes its API key, and reaches dredgr (the app's own test of an indexer entry at dredgr's test feed, `{dredgrUrl}/0/api`).",
         "properties": {
@@ -388,6 +422,21 @@
         },
         "required": [
           "captcha"
+        ],
+        "type": "object"
+      },
+      "Changed": {
+        "description": "`changed`: these lists changed since the last `changed` (or `ready`); read them again.",
+        "properties": {
+          "lists": {
+            "items": {
+              "$ref": "#/components/schemas/List"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "lists"
         ],
         "type": "object"
       },
@@ -2117,6 +2166,40 @@
         ],
         "type": "string"
       },
+      "List": {
+        "description": "A list of the API's that changed: read it again.\n\n- `indexers`: `GET /indexers`: one was made, changed or removed, or its status changed (a failure, a back-off, a site answering again).\n- `apps`: `GET /apps`: one was made, changed or removed, synced or tested.\n- `syncProfiles`: `GET /syncprofiles`.\n- `proxies`: `GET /proxies`.\n- `tags`: `GET /tags`.\n- `webhooks`: `GET /webhooks`: one was made, changed or removed, or sent an event.\n- `settings`: `GET /settings`.\n- `health`: `GET /health/checks`: what the checks find may have changed (looked at again every 15 s while a stream watches, as some issues come with time alone).\n- `history`: `GET /history` and `GET /stats`: a query or a grab was recorded.",
+        "enum": [
+          "indexers",
+          "apps",
+          "syncProfiles",
+          "proxies",
+          "tags",
+          "webhooks",
+          "settings",
+          "health",
+          "history"
+        ],
+        "type": "string"
+      },
+      "ListAge": {
+        "description": "How long ago a list last changed.",
+        "properties": {
+          "list": {
+            "$ref": "#/components/schemas/List"
+          },
+          "ms": {
+            "description": "Milliseconds.",
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "list",
+          "ms"
+        ],
+        "type": "object"
+      },
       "LogEntry": {
         "description": "One entry of the log, as written to its file and to stdout.",
         "properties": {
@@ -2516,6 +2599,27 @@
           "ok",
           "reason",
           "sites"
+        ],
+        "type": "object"
+      },
+      "Ready": {
+        "description": "`ready`: the stream is there. Changes before it were not announced on it: a client reads again each list it read longer ago than `ages` says the list changed; `missed`: every one.",
+        "properties": {
+          "ages": {
+            "description": "Each list, with how long ago it last changed (or dredgr started, when it has not since).",
+            "items": {
+              "$ref": "#/components/schemas/ListAge"
+            },
+            "type": "array"
+          },
+          "missed": {
+            "description": "True when the stream fell behind and events were dropped (not on the first `ready`).",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "missed",
+          "ages"
         ],
         "type": "object"
       },
@@ -5016,6 +5120,70 @@
         "summary": "One definition and the settings it takes.",
         "tags": [
           "definitions"
+        ]
+      }
+    },
+    "/events": {
+      "get": {
+        "description": "A stream that stays open and says what changed, so a client reads a list again only when it changed instead of asking every few seconds: `changed` names the lists (`indexers` also when an indexer's status changes, `health` also when an issue comes or goes with time, `history` when a query or grab is recorded), at once and then at most once a second, many changes in one event. `sync` gives each sync of an app as it ends; with `log`, every line of the log as it is written. Events are not kept for a client that is not connected: `ready`, sent first and again when a slow client missed some, means read again what is shown. The stream ends when dredgr starts again (a restore); connect again then.",
+        "operationId": "watchEvents",
+        "parameters": [
+          {
+            "description": "Follow the log too: each line written at this level or a more severe one, as a `log` event. Left out: no lines (the `logLevel` setting says what is written at all).",
+            "in": "query",
+            "name": "log",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Level"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "description": "Server-sent events, each `data` JSON on one line: `ready` (a `Ready`: how long ago each list changed) first; `changed` (a `Changed`) when lists changed, at once and then at most once a second, several changes in one; `sync` (an `AppSynced`) after each sync of an app; with `log`, `log` (a `LogEntry`) for each line written at that level or a more severe one; a comment line at least every 30 s. Events are not kept: a client that reconnects reads again what it shows.",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`log` is not a level; the detail says so."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "What changes, as it changes (server-sent events).",
+        "tags": [
+          "system"
         ]
       }
     },

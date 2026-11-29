@@ -6,9 +6,9 @@
 //
 // The URL holds it all: #/stats?period=day&event=rss&sort=-p95&page=2. The API answers every
 // indexer at once (no paging; 500 are about 380 KB, Known gaps); the table shows 50 a page, sorted
-// here. Read again every 60 s while the tab shows, the window moved on to now.
+// here. Read again when a query or grab is recorded (live.js), at most every 60 s, while the tab shows, the window moved on to now.
 
-import {api} from "../api.js";
+import {api, watch} from "../api.js";
 import {h, icon, fill, clock, count, plural, pending} from "../dom.js";
 import {has} from "../openapi.js";
 
@@ -67,11 +67,12 @@ function read(period, signal) {
 export async function render({el, query, signal}) {
   want = parse(query);
   ui = null;
+  const asked = Date.now();
   const [stats] = await pending(el, Promise.all([read(want.period, signal), styled()]), skeleton);
   data = {period: want.period, stats, error: null};
   build(el, signal);
   draw();
-  poll(signal);
+  poll(signal, asked);
 }
 
 export function update({query}) {
@@ -107,23 +108,8 @@ async function load(quiet = false) {
   draw();
 }
 
-function poll(signal) {
-  let timer = 0, at = Date.now();
-  const run = () => {
-    clearTimeout(timer);
-    if (document.visibilityState === "visible" && !data.error) {
-      at = Date.now();
-      load(true);
-    }
-    timer = setTimeout(run, EVERY);
-  };
-  timer = setTimeout(run, EVERY);
-  const onVisible = () => { if (document.visibilityState === "visible" && Date.now() - at >= EVERY) run(); };
-  document.addEventListener("visibilitychange", onVisible);
-  signal.addEventListener("abort", () => {
-    clearTimeout(timer);
-    document.removeEventListener("visibilitychange", onVisible);
-  });
+function poll(signal, from) {
+  watch(signal, ["history"], () => data.error ? undefined : load(true), {least: EVERY, from});
 }
 
 // A choice changed: the URL replaced (no history entry each), the first page.

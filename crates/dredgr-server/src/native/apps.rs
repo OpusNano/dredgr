@@ -221,6 +221,12 @@ api_object! {
     }
 }
 
+impl From<sync::run::Report> for SyncReport {
+    fn from(r: sync::run::Report) -> SyncReport {
+        SyncReport { version: r.version, added_indexer_ids: r.added, updated_indexer_ids: r.updated, deleted_indexer_ids: r.deleted, warnings: r.warnings, problems: r.problems }
+    }
+}
+
 fn kind_of(k: sync::AppKind) -> AppKind {
     match k {
         sync::AppKind::Sonarr => AppKind::Sonarr,
@@ -591,7 +597,7 @@ pub(super) async fn sync_app(call: Call) -> Result<SyncReport, Problem> {
     match sync::run::sync(&call.state, id).await {
         Ok(r) => {
             sync::run::log(id, "through the API", &r);
-            Ok(SyncReport { version: r.version, added_indexer_ids: r.added, updated_indexer_ids: r.updated, deleted_indexer_ids: r.deleted, warnings: r.warnings, problems: r.problems })
+            Ok(SyncReport::from(r))
         }
         Err(sync::run::Failed::NoApp) => Err(missing("app", id)),
         Err(sync::run::Failed::Store(e)) => {

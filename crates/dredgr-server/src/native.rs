@@ -29,6 +29,7 @@ type Pending = Pin<Box<dyn Future<Output = Answer> + Send>>;
 
 pub(crate) mod apps;
 mod backup;
+pub(crate) mod events;
 pub(crate) mod health;
 mod history;
 mod import;
@@ -43,6 +44,7 @@ pub(crate) mod webhooks;
 
 use apps::{create_app, create_sync_profile, delete_app, delete_sync_profile, get_app, get_sync_profile, list_apps, list_sync_profiles, sync_app, test_app, test_apps, update_app, update_sync_profile};
 use backup::{get_backup, restore};
+use events::events;
 use health::health_checks;
 use webhooks::{create_webhook, delete_webhook, get_webhook, list_webhooks, test_webhook, update_webhook};
 use history::list_history;
@@ -512,6 +514,18 @@ pub static ROUTES: &[Route] = &[
         summary: "Metrics for Prometheus, in its text format.",
         description: "Since dredgr started, per indexer: its queries, RSS searches and grabs (those that count against its limits, as the history keeps them) by outcome, with a histogram of their times; and at the time of the scrape whether it is switched on, the seconds left in its back-off and whether it is failing. Then the HTTP requests served, memory (resident, the allocator's bytes in use and free) and the start time. A scraper sends the API key as the `apikey` query parameter (Prometheus: `params: { apikey: [...] }`) or in the `X-Api-Key` header.",
         errors: [],
+    },
+    route! {
+        "GET" "/events" => events -> events::Events,
+        id: "watchEvents", tag: "system", public: false,
+        summary: "What changes, as it changes (server-sent events).",
+        description: "A stream that stays open and says what changed, so a client reads a list again only when it changed instead of asking every few seconds: `changed` names the lists (`indexers` also when an indexer's status changes, `health` also when an issue comes or goes with time, `history` when a query or grab is recorded), at once and then at most once a second, many changes in one event. `sync` gives each sync of an app as it ends; with `log`, every line of the log as it is written. Events are not kept for a client that is not connected: `ready`, sent first and again when a slow client missed some, means read again what is shown. The stream ends when dredgr starts again (a restore); connect again then.",
+        query: [
+            ("log", crate::log::Level, "Follow the log too: each line written at this level or a more severe one, as a `log` event. Left out: no lines (the `logLevel` setting says what is written at all)."),
+        ],
+        errors: [
+            (400, "`log` is not a level; the detail says so."),
+        ],
     },
     route! {
         "GET" "/logs" => list_logs -> logs::Logs,
@@ -1048,7 +1062,15 @@ where
         }
         Err(_) => return Problem::new(StatusCode::BAD_REQUEST, "The body could not be read to its end.").answer(),
     };
-    (route.run)(Call { state, params, query, query_text, body, json, headers: head.headers }).await
+    // A change through the API is announced once it is made (D-373).
+    let hub = (route.op.method != "GET").then(|| state.system.events());
+    let answer = (route.run)(Call { state, params, query, query_text, body, json, headers: head.headers }).await;
+    if let Some(hub) = hub
+        && answer.status().is_success()
+    {
+        hub.changed(events::touched(route.op.path));
+    }
+    answer
 }
 
 /// Whether a Content-Type names JSON: `application/json` or a `+json` type, parameters allowed.
@@ -1365,6 +1387,56 @@ mod tests {
         Got { status, content_type, headers, body, bytes }
     }
 
+    /// An event stream as a client reads it (`GET /events`).
+    struct Events {
+        status: StatusCode,
+        content_type: String,
+        body: crate::api::Reply,
+        buf: String,
+    }
+
+    impl Events {
+        async fn open(state: &Arc<State>, uri: &str) -> Events {
+            let req = Request::builder().uri(uri).header("host", "localhost:9696").header("X-Api-Key", "k/y+1").body(Full::new(Bytes::new())).expect("request");
+            let r = serve(Arc::clone(state), req).await;
+            let status = r.status();
+            let content_type = r.headers().get(CONTENT_TYPE).map(|v| v.to_str().expect("text").to_string()).unwrap_or_default();
+            Events { status, content_type, body: r.into_body(), buf: String::new() }
+        }
+
+        /// The next event's name and data (comments skipped); None when the stream ended.
+        async fn next_or_end(&mut self) -> Option<(String, Value)> {
+            loop {
+                if let Some(at) = self.buf.find("\n\n") {
+                    let block: String = self.buf.drain(..at + 2).collect();
+                    if block.starts_with(':') {
+                        continue;
+                    }
+                    let field = |f: &str| block.lines().find_map(|l| l.strip_prefix(f)).map(str::to_string).unwrap_or_default();
+                    return Some((field("event: "), serde_json::from_str(&field("data: ")).expect("data as JSON")));
+                }
+                let frame = tokio::time::timeout(Duration::from_secs(5), self.body.frame()).await.expect("an event within 5 s");
+                let data = frame?.expect("a frame").into_data().expect("data");
+                self.buf.push_str(std::str::from_utf8(&data).expect("UTF-8"));
+            }
+        }
+
+        async fn next(&mut self) -> (String, Value) {
+            self.next_or_end().await.expect("the stream goes on")
+        }
+
+        /// The next `name` event's data, the others before it skipped (the log's lines, which
+        /// other tests write too).
+        async fn named(&mut self, name: &str) -> Value {
+            loop {
+                let (n, data) = self.next().await;
+                if n == name {
+                    return data;
+                }
+            }
+        }
+    }
+
     /// The fixture with a store holding its indexers (the file's written as at start, the
     /// Generic one as the API's) and a session saver, as `main` builds it. Its directory goes at
     /// the end of the test (`Stored::done`).
@@ -1592,6 +1664,16 @@ mod tests {
                 empty.done().await;
                 continue;
             }
+            if r.op.answer_type == "text/event-stream" {
+                // A stream that stays open: its first event, as documented.
+                let mut ev = Events::open(s, &uri).await;
+                assert_eq!((ev.status.as_u16(), ev.content_type.as_str()), (r.op.status, "text/event-stream"), "{uri}");
+                let (name, data) = ev.next().await;
+                assert_eq!(name, "ready", "{uri}");
+                assert_valid(&doc, &json!({"$ref": "#/components/schemas/Ready"}), &data, &uri);
+                assert_problem(&doc, &ask(s, r.op.method, &uri, None).await, StatusCode::UNAUTHORIZED, &uri);
+                continue;
+            }
             assert_eq!(body.is_some(), operation["requestBody"].is_object(), "{uri}: a body exactly where one is documented");
             if let Some(b) = &body {
                 assert_valid(&doc, &operation["requestBody"]["content"]["application/json"]["schema"], b, &format!("{uri} request"));
@@ -1734,6 +1816,148 @@ mod tests {
         // Prowlarr's word for its most is taken as `debug`.
         assert_eq!(words(&ask(&s, "GET", "/dredgr/v1/logs?level=trace", Some("k/y+1")).await.body).len(), 4);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn changes_are_announced_as_they_come() {
+        let fx = Stored::new("", "events").await;
+        let s = &fx.state;
+        let saver = Arc::clone(s.system.saver.as_ref().expect("saver"));
+        let mut ev = Events::open(s, "/dredgr/v1/events").await;
+        assert_eq!((ev.status, ev.content_type.as_str()), (StatusCode::OK, "text/event-stream"));
+        let (name, ready) = ev.next().await;
+        assert_eq!((name.as_str(), &ready["missed"]), ("ready", &json!(false)), "{ready}");
+        let age = |ready: &Value, list: &str| ready["ages"].as_array().expect("ages").iter().find(|a| a["list"] == list).and_then(|a| a["ms"].as_u64()).expect("each list's age");
+        assert_eq!(ready["ages"].as_array().map(Vec::len), Some(crate::events::List::ALL.len()), "{ready}");
+        // A change through the API, at once; a tag's names what holds tags too.
+        let got = send_json(s, "POST", "/dredgr/v1/tags", json!({"label": "fresh"})).await;
+        assert_eq!(got.status, StatusCode::CREATED, "{}", got.body);
+        let first = std::time::Instant::now();
+        assert_eq!(ev.next().await, ("changed".into(), json!({"lists": ["indexers", "apps", "proxies", "tags", "webhooks"]})));
+        // A stream that begins later is told how long ago each list changed: tags just now.
+        std::thread::sleep(Duration::from_millis(20));
+        let mut later = Events::open(s, "/dredgr/v1/events").await;
+        let (_, ready) = later.next().await;
+        assert!(age(&ready, "tags") < age(&ready, "settings"), "{ready}");
+        drop(later);
+        // The changes of the next second in one event, at its end: an indexer's status and a
+        // query recorded, neither through the API.
+        saver.save_status(7, crate::indexer::Backoff::default());
+        saver.save_history(crate::history::Entry {
+            at_ms: 1,
+            indexer: 7,
+            event: crate::history::Event::Query,
+            route: crate::history::Route::Feed,
+            source: "Sonarr".into(),
+            what: crate::history::What::Title("x".into()),
+            successful: true,
+            results: Some(1),
+            elapsed_ms: 1,
+            upstream: crate::history::Upstream::Asked,
+            error: None,
+            status: None,
+            answer: None,
+        });
+        assert_eq!(ev.next().await, ("changed".into(), json!({"lists": ["indexers", "health", "history"]})));
+        assert!(first.elapsed() >= Duration::from_millis(950), "a second apart: {:?}", first.elapsed());
+        // A sync that failed (the app at a closed port): its outcome, and the apps changed.
+        let got = ask(s, "POST", "/dredgr/v1/apps/1/sync", Some("k/y+1")).await;
+        assert_eq!(got.status, StatusCode::BAD_GATEWAY, "{}", got.body);
+        let synced = ev.named("sync").await;
+        assert_eq!((&synced["appId"], &synced["report"]), (&json!(1), &Value::Null), "{synced}");
+        assert!(synced["failure"].as_str().is_some_and(|f| !f.is_empty()), "{synced}");
+        assert_eq!(ev.next().await, ("changed".into(), json!({"lists": ["apps", "health"]})));
+        // A failed change announces nothing; a refused stream parameter is a 400.
+        assert_eq!(send_json(s, "POST", "/dredgr/v1/tags", json!({"label": ""})).await.status, StatusCode::BAD_REQUEST);
+        assert_eq!(ask(s, "GET", "/dredgr/v1/events?log=loud", Some("k/y+1")).await.status, StatusCode::BAD_REQUEST);
+        // The log, from the level asked: a warning is not an error.
+        let mut logged = Events::open(s, "/dredgr/v1/events?log=error").await;
+        assert_eq!(logged.next().await.0, "ready");
+        crate::log!(Warn, "events test: a warning, not followed at error");
+        crate::log!(Error, "events test: followed\nover two lines");
+        loop {
+            let line = logged.named("log").await;
+            let message = line["message"].as_str().expect("message");
+            assert_ne!(message, "events test: a warning, not followed at error");
+            if message.starts_with("events test:") {
+                assert_eq!((message, &line["level"]), ("events test: followed\nover two lines", &json!("error")));
+                break;
+            }
+        }
+        // A restart ends every stream.
+        s.system.events().close();
+        assert_eq!(ev.next_or_end().await, None);
+        assert_eq!(logged.next_or_end().await, None);
+        fx.done().await;
+    }
+
+    #[tokio::test]
+    async fn health_that_changes_alone_is_announced_at_the_next_look() {
+        let fx = Stored::new("", "events-health").await;
+        let s = &fx.state;
+        let mut ev = Events::open(s, "/dredgr/v1/events").await;
+        assert_eq!(ev.next().await.0, "ready");
+        // The first look notes the issues: the stream read them when it began.
+        crate::webhook::tick(s).await;
+        let before = crate::native::health::issues(s).await.expect("issues");
+        // A change no route made and none announced: every indexer gone from the snapshot.
+        for id in s.config.with(|c| c.indexers.keys().copied().collect::<Vec<_>>()) {
+            crate::native::indexers::swap(s, id, None);
+        }
+        assert_ne!(crate::native::health::issues(s).await.expect("issues"), before, "the issues changed");
+        crate::webhook::tick(s).await;
+        assert_eq!(ev.next().await, ("changed".into(), json!({"lists": ["health"]})));
+        // Looked at again with nothing new: nothing sent (a closed hub ends the stream next).
+        crate::webhook::tick(s).await;
+        s.system.events().close();
+        assert_eq!(ev.next_or_end().await, None);
+        fx.done().await;
+    }
+
+    #[tokio::test]
+    async fn a_stream_goes_with_its_client() {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let fx = Stored::new("", "events-tcp").await;
+        let s = Arc::clone(&fx.state);
+        let hub = s.system.events();
+        let listener = crate::api::listen("127.0.0.1:0".parse().expect("addr")).expect("listen");
+        let addr = listener.local_addr().expect("addr");
+        let server = tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.expect("accept");
+            crate::api::serve_connection(s, stream, Duration::from_secs(5)).await;
+        });
+        let mut c = tokio::net::TcpStream::connect(addr).await.expect("connect");
+        c.write_all(b"GET /dredgr/v1/events HTTP/1.1\r\nHost: x\r\nX-Api-Key: k/y+1\r\n\r\n").await.expect("write");
+        let mut got = Vec::new();
+        let mut buf = [0u8; 4096];
+        while !String::from_utf8_lossy(&got).contains("event: ready\ndata: {\"missed\":false,") || !String::from_utf8_lossy(&got).contains("]}\n\n") {
+            let n = c.read(&mut buf).await.expect("read");
+            assert!(n > 0, "closed before ready: {}", String::from_utf8_lossy(&got));
+            got.extend_from_slice(&buf[..n]);
+        }
+        let head = String::from_utf8_lossy(&got).to_ascii_lowercase();
+        assert!(head.contains("transfer-encoding: chunked\r\n") && head.contains("cache-control: no-store\r\n"), "{head}");
+        assert!(hub.watched());
+        // Gone: met at the next thing written (here a change; else the 30 s comment).
+        drop(c);
+        hub.changed(&[crate::events::List::Tags]);
+        tokio::time::timeout(Duration::from_secs(5), server).await.expect("the connection ended").expect("server");
+        // Its task ends on its own: the connection's end closed what it wrote into.
+        for _ in 0..500 {
+            if !hub.watched() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        assert!(!hub.watched(), "the stream let go of the hub");
+        fx.done().await;
+    }
+
+    #[test]
+    fn every_change_through_the_api_is_announced() {
+        for r in ROUTES.iter().filter(|r| r.op.method != "GET") {
+            assert!(!events::touched(r.op.path).is_empty(), "{} {}: names no list it changes", r.op.method, r.op.path);
+        }
     }
 
     #[tokio::test]

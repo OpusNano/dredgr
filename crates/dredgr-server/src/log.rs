@@ -16,11 +16,14 @@
 //! - The folder and the files are the owner's alone, as the store (lines name indexers and
 //!   sites; secrets are redacted where they are written, `Indexer::redact`).
 //! - A file that cannot be written is let go after one line on stdout saying why; stdout goes on.
+//! - While someone follows the log ([`tail`]: `GET /events?log=`, D-373), each line is also
+//!   handed to them; with nobody following, that costs one relaxed load.
 
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::atomic::{AtomicU8, AtomicUsize, Ordering};
+use std::sync::{Arc, OnceLock};
 
 pub mod read;
 
@@ -82,6 +85,55 @@ static LEVEL: AtomicU8 = AtomicU8::new(Level::Info as u8);
 
 static FILE: Mutex<Option<Sink>> = Mutex::new(None);
 
+/// The lines handed to those following the log, and how many follow ([`tail`]).
+static TAIL: OnceLock<tokio::sync::broadcast::Sender<Line>> = OnceLock::new();
+static FOLLOWING: AtomicUsize = AtomicUsize::new(0);
+
+/// Lines kept for a follower that has not taken them yet; one further behind is told so
+/// (`RecvError::Lagged`) and reads the log again.
+const TAIL_WAITING: usize = 256;
+
+/// A line as handed to those following the log.
+#[derive(Clone, Debug)]
+pub struct Line {
+    pub at_ms: i64,
+    pub level: Level,
+    /// The message, its lines separated by `\n` (not indented, as `GET /logs` gives it).
+    pub message: Arc<str>,
+}
+
+/// Follow the log from now on: every line written while the [`Tail`] lives.
+pub fn tail() -> Tail {
+    let rx = TAIL.get_or_init(|| tokio::sync::broadcast::channel(TAIL_WAITING).0).subscribe();
+    FOLLOWING.fetch_add(1, Ordering::Relaxed);
+    Tail { rx }
+}
+
+/// The lines written since [`tail`]; following ends when it is dropped.
+pub struct Tail {
+    rx: tokio::sync::broadcast::Receiver<Line>,
+}
+
+impl Tail {
+    /// The next line; `Err(n)` when `n` lines were missed (this follower fell behind).
+    pub async fn next(&mut self) -> Result<Line, u64> {
+        loop {
+            match self.rx.recv().await {
+                Ok(line) => return Ok(line),
+                Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => return Err(n),
+                // The sender is a static: never closed. Waited on for ever, as no line comes.
+                Err(tokio::sync::broadcast::error::RecvError::Closed) => std::future::pending::<()>().await,
+            }
+        }
+    }
+}
+
+impl Drop for Tail {
+    fn drop(&mut self) {
+        FOLLOWING.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
 /// The folder of the log files in `data_dir`.
 pub fn dir(data_dir: &Path) -> PathBuf {
     data_dir.join("logs")
@@ -138,6 +190,16 @@ pub fn write(level: Level, message: std::fmt::Arguments<'_>) {
     {
         stdout(&self::line(now.as_millis() as i64, Level::Error, format_args!("the log file in {}: {e}; lines go to stdout only from now on", sink.dir.display())));
         *file = None;
+    }
+    // Under the lock too: followers get the lines in the file's order.
+    if FOLLOWING.load(Ordering::Relaxed) > 0
+        && let Some(tx) = TAIL.get()
+    {
+        let mut text = std::fmt::format(message);
+        while text.ends_with('\n') {
+            text.pop();
+        }
+        let _ = tx.send(Line { at_ms: now.as_millis() as i64, level, message: text.into() });
     }
 }
 

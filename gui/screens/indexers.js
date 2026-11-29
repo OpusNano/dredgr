@@ -13,8 +13,8 @@
 // A change sends only the value it changes (PATCH, D-370: dredgr keeps the rest as it has them),
 // shows at once and is rolled back with dredgr's problem when it fails. dredgr
 // tests an indexer it enables (a failed test refuses it: "Enable anyway" saves it untested); a
-// priority is saved untested (it is not the site's business). The list is read again every 30 s
-// while the tab shows; a row with a change under way keeps what this page sent.
+// priority is saved untested (it is not the site's business). The list is read again when it
+// changed (live.js); a row with a change under way keeps what this page sent.
 //
 // Bulk actions (G2c, U-10): rows are ticked by their checkbox (a shift-click ticks the range from
 // the last one, `x` the row holding the focus, the header's box the page, the bar every match);
@@ -24,7 +24,7 @@
 // definition is verified (GET /definitions, read when a detail first needs it: about 0.9 MB).
 // A captcha waiting (G4e, U-21): "Answer the captcha" in the status, the dialog in captcha.js.
 
-import {api, ApiError} from "../api.js";
+import {api, ApiError, watch} from "../api.js";
 import {h, icon, fill, when, clock, count, plural, pending, path} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast, mount} from "../toast.js";
@@ -53,7 +53,6 @@ const COLUMNS = [ // key, header, class (widths and the container queries that h
   ["failure", "Last failure", "c-failure"],
 ];
 const SORTS = new Set(COLUMNS.map(c => c[0]));
-const EVERY = 30_000; // the list read again while the tab shows (no event stream: GUI.md, Known gaps)
 // What runs on an indexer: one change at a time (enable, disable, priority, delete), and tests.
 const busy = new Map(); // id -> "enable" | "disable" | "priority" | "delete"
 const testing = new Set();
@@ -199,10 +198,11 @@ export async function render({el, params, query, signal}) {
     captchas.set(cap, has("POST /indexers/{id}/captcha/answer") && {used: true});
     history.replaceState({...history.state, captcha: null}, "");
   }
+  const asked = Date.now();
   const [indexers, tags, profiles] = await pending(el, load(signal), () => skeleton());
   data = prepare(indexers, tags, profiles, data);
   build(el, signal);
-  poll(signal);
+  poll(signal, asked);
   // A link to one indexer opens the page it is on (the page asked for, if it is there).
   if (want.id !== null) {
     const at = visible().shown.findIndex(r => r.ix.id === want.id);
@@ -222,33 +222,19 @@ export function update({params, query}) {
   return true;
 }
 
-// The list read again every 30 s while the tab shows, and at once when it shows again after that.
-// Failures are the shell's to show (dredgr not answering: its strip); the next round tries again.
-function poll(signal) {
-  let timer = 0;
-  const run = async () => {
-    clearTimeout(timer);
-    if (document.visibilityState === "visible") {
-      try {
-        const [indexers, tags, profiles] = await load(signal);
-        if (signal.aborted || !ui) return;
-        data = prepare(indexers, tags, profiles, data);
-        draw();
-      } catch (e) {
-        if (e.name === "AbortError") return;
-      }
+// The list read again when dredgr says it changed (an indexer made, changed, removed, its status;
+// live.js), once the tab shows. Failures are the shell's to show (dredgr not answering: its strip).
+function poll(signal, from) {
+  watch(signal, ["indexers", "tags", "syncProfiles"], async () => {
+    try {
+      const [indexers, tags, profiles] = await load(signal);
+      if (signal.aborted || !ui) return;
+      data = prepare(indexers, tags, profiles, data);
+      draw();
+    } catch (e) {
+      if (e.name !== "AbortError") throw e;
     }
-    if (!signal.aborted) timer = setTimeout(run, EVERY);
-  };
-  timer = setTimeout(run, EVERY);
-  const onVisible = () => {
-    if (document.visibilityState === "visible" && Date.now() - data.at >= EVERY) run();
-  };
-  document.addEventListener("visibilitychange", onVisible);
-  signal.addEventListener("abort", () => {
-    clearTimeout(timer);
-    document.removeEventListener("visibilitychange", onVisible);
-  });
+  }, {from});
 }
 
 // The skeleton: the toolbar and a table of the final layout, without data (no shift when it comes).
@@ -1446,7 +1432,7 @@ export function commands() {
 /** Every indexer for the palette to find by name, definition or tag; opening one shows its detail. */
 export async function findable(signal) {
   let rows = data?.rows;
-  if (!rows || !ui || Date.now() - data.at >= EVERY) {
+  if (!rows || !ui) {
     const [indexers, tags] = await Promise.all([api("indexers", {signal}), has("GET /tags") ? api("tags", {signal}) : []]);
     rows = prepare(indexers, tags, [], null).rows;
   }

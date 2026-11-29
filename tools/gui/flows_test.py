@@ -17,7 +17,7 @@ G0f, U-7), in the `gui` namespace's Chromium against the `imported` scenario, se
   anyway" saves it untested; a test from a row's menu says its result in a note, from the detail
   in the detail; a priority out of range is refused in place, one in range saved; delete asks
   first (Cancel keeps it), then the row goes and the focus lands on its neighbour; the menu works
-  by keyboard; the list follows a change made elsewhere at the next read (30 s, clock run on).
+  by keyboard; the list follows a change made elsewhere as dredgr announces it (GET /events).
 - Bulk actions (G2c, U-10): a tick shows the bar; shift ticks a range, `x` the focused row, the
   header the page, "Select all" every match; a filter keeps only the ticks it shows; Escape clears;
   disable and enable over ticked rows (a refused enable named, "anyway" saves it untested); the
@@ -152,8 +152,7 @@ class Flows(unittest.TestCase):
         self.assertTrue(p.is_hidden(".conn"))
         fixture("down")
         try:
-            # The next health read (every 30 s, or when the tab shows again) finds nobody.
-            p.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+            # The event stream, cut, cannot be opened again (2 s on): that is how the GUI learns it.
             p.wait_for_selector(".conn:not([hidden])")
             self.assertIn("not answering", p.text_content(".conn"))
             self.assertEqual(p.get_attribute(".conn", "role"), "alert")
@@ -453,7 +452,7 @@ class Flows(unittest.TestCase):
         sent = p.evaluate("async ix => (await import(new URL('input.js', document.baseURI))).inputOf(ix)", ix)
         self.assertEqual(dredgr("PUT", "indexers/5?forceSave=true", sent)[0], 200)
         self.assertEqual(p.text_content("tr[data-id='5'] .c-priority"), "25")
-        p.clock.run_for(31_000)
+        p.clock.run_for(1_000)  # announced at once; the read waits only for the page's timers
         p.wait_for_selector("tr[data-id='5'] .c-priority:text-is('3')")
         self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.id"), "5")  # focus kept
         self.assertEqual(self.errors, [])
@@ -1819,7 +1818,7 @@ class Flows(unittest.TestCase):
     def test_health(self):
         """G6a (U-28): one health read on load, shared with the header's indicator; the counts as the
         lists word them, each a link to its filtered list (none: no link); the list follows a change
-        at the next read with the focus kept; on `failing`, each issue's link leads to its subject."""
+        once announced, with the focus kept; on `failing`, each issue's link leads to its subject."""
         self.fresh()
         p = self.page()
         reads = []
@@ -1839,18 +1838,18 @@ class Flows(unittest.TestCase):
         self.assertEqual(row("apps", "Not checked").get_attribute("href"), "#/apps")
         self.assertIn("· 11", p.text_content("#glance-indexers"))
 
-        # A change made elsewhere shows at the next read; the focused link keeps the focus.
+        # A change made elsewhere shows once announced (GET /events); the focused link keeps the focus.
         row("indexers", "OK").focus()
         _, ix = dredgr("GET", "indexers/5")
         self.assertTrue(ix["enable"])
         ix["enable"] = False
         sent = p.evaluate("async ix => (await import(new URL('input.js', document.baseURI))).inputOf(ix)", ix)
         self.assertEqual(dredgr("PUT", "indexers/5", sent)[0], 200)
-        p.clock.run_for(31_000)
+        p.clock.run_for(1_000)
         p.wait_for_selector("[aria-labelledby=glance-indexers] .tally-row:has-text('Disabled') .n:text-is('2')")
         self.assertEqual(row("indexers", "OK").locator(".n").text_content(), "9")
         self.assertEqual(p.evaluate("document.activeElement.getAttribute('href')"), "#/indexers?status=ok")
-        self.assertEqual(len(reads), 2)  # the indicator's own timer waits on the screen's reads
+        self.assertEqual(len(reads), 2)  # on Health the indicator leaves the read to the page
         p.click("[aria-labelledby=glance-indexers] .tally-row:has-text('Disabled')")
         p.wait_for_selector(READY + "[data-screen=indexers]")
         self.assertEqual(sorted(p.locator("tbody tr").evaluate_all("rows => rows.map(r => r.dataset.id)")), sorted(
@@ -2312,7 +2311,7 @@ class Flows(unittest.TestCase):
         shows the site's answer and its links; Escape closes it (the focus back on its row), Back
         opens it again; an entry off the page is read alone, a missing one "Not found". Paged (the
         API's `limit` lowered to 5 on the way): Older and Newer by the cursors seen, "Newest" after a
-        reload; page 1 read again every 30 s, a new entry on top with the focus kept."""
+        reload; page 1 read again when an entry is recorded, a new entry on top with the focus kept."""
         self.fresh()
         fixture("up", "failing")
         _, got = dredgr("GET", "history?limit=50")
@@ -2415,12 +2414,13 @@ class Flows(unittest.TestCase):
         self.assertEqual(q.text_content(".pager a.btn:first-child"), "Newer")  # to the newest: the page before is not known
         self.assertEqual(q.get_attribute(".pager a.btn:first-child", "href"), "#/history")
 
-        # Page 1 read again every 30 s: a new entry on top, the focused row keeps the focus.
+        # Page 1 read again when an entry is recorded (at most every 5 s): a new entry on top, the
+        # focused row keeps the focus.
         q.click(".pager a.btn:first-child")
         self.until(lambda: rows() == [14, 13, 12, 11, 10], "page 1")
         q.focus("tr[data-id='12'] .row-link")
         self.feed_entry(1, "poll")
-        q.clock.run_for(31_000)
+        q.clock.run_for(6_000)
         self.until(lambda: rows() == [15, 14, 13, 12, 11], "the new entry on top")
         self.assertEqual(q.evaluate("document.activeElement.closest('tr')?.dataset.id"), "12")
         self.assertEqual(self.errors, [])

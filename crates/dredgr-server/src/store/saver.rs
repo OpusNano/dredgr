@@ -70,16 +70,23 @@ pub struct Saver {
     queued: AtomicBool,
     /// The metrics endpoint's counters, fed by the history entries this saver writes (D-258).
     metrics: crate::metrics::Metrics,
+    /// Where the changes saved here (and the process's others) are announced (D-373).
+    events: crate::events::Hub,
 }
 
 impl Saver {
     pub fn new(store: Store) -> Arc<Saver> {
-        Arc::new(Saver { store, pending: Mutex::new(Pending::default()), spare: Mutex::new(Pending::default()), queued: AtomicBool::new(false), metrics: Default::default() })
+        Arc::new(Saver { store, pending: Mutex::new(Pending::default()), spare: Mutex::new(Pending::default()), queued: AtomicBool::new(false), metrics: Default::default(), events: Default::default() })
     }
 
     /// The counters of the history entries handed to the store so far (`crate::metrics`).
     pub fn metrics(&self) -> &crate::metrics::Metrics {
         &self.metrics
+    }
+
+    /// The process's announcements of what changed (`GET /events`).
+    pub fn events(&self) -> &crate::events::Hub {
+        &self.events
     }
 
     /// The history buffers the entries waiting now are packed into (a test of their reuse).
@@ -104,6 +111,8 @@ impl Saver {
     pub fn save_status(self: &Arc<Self>, id: u32, backoff: Backoff) {
         self.pending().statuses.insert(id, backoff);
         self.queue();
+        // `GET /indexers` reads the status from the indexer, not the store: there now.
+        self.events.changed(&[crate::events::List::Indexers, crate::events::List::Health]);
     }
 
     /// Save a use counted against an indexer's limits. Never waits for the store, and queues no
@@ -130,6 +139,8 @@ impl Saver {
         if waiting >= HISTORY_BATCH {
             self.queue();
         }
+        // `GET /history` and `/stats` write what waits first.
+        self.events.changed(&[crate::events::List::History]);
     }
 
     /// Queue a write job if none is queued and something is pending. Also called by the idle

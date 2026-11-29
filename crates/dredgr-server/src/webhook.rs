@@ -40,6 +40,8 @@ pub struct Seen {
     hooks: Vec<Webhook>,
     failing: Vec<(u32, String)>,
     read: Option<(u64, std::sync::Arc<[Webhook]>)>,
+    /// A digest of the issues last announced to the event streams (`GET /events`, D-373).
+    announced: Option<u64>,
 }
 
 /// Every webhook, by id: the list last read while no webhook was written since, else read from
@@ -72,9 +74,12 @@ fn known_at(state: &State, at: u64) -> Option<std::sync::Arc<[Webhook]>> {
 /// known of a webhook until dredgr sends to it.
 pub fn record(state: &State, id: u32, outcome: &Result<(), String>) {
     let mut seen = state.system.health_seen.lock().expect("health seen lock");
-    seen.failing.retain(|f| f.0 != id);
+    let before = seen.failing.iter().position(|f| f.0 == id).map(|i| seen.failing.remove(i));
     if let Err(why) = outcome {
         seen.failing.push((id, why.clone()));
+    }
+    if before.as_ref().map(|f| &f.1) != outcome.as_ref().err() {
+        state.system.events().changed(&[crate::events::List::Webhooks, crate::events::List::Health]);
     }
 }
 
@@ -187,8 +192,13 @@ pub async fn send(state: &State, w: &Webhook, body: &Value) -> Result<(), String
 /// Look at the issues once and send what changed, when a webhook wants health events and the
 /// grace is over: run by `main` every [`EVERY`].
 pub async fn tick(state: &State) {
+    let hub = state.system.events();
+    let watched = hub.watched();
     let started = state.system.started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
     if state.now() - started < GRACE_S {
+        if watched {
+            announce(state, &hub).await;
+        }
         return;
     }
     let read = all(state).await;
@@ -204,9 +214,15 @@ pub async fn tick(state: &State) {
         seen.hooks.clone()
     };
     if hooks.is_empty() {
+        if watched {
+            announce(state, &hub).await;
+        }
         return;
     }
     let Ok(issues) = crate::native::health::issues(state).await else { return };
+    if watched {
+        announced(state, &hub, &issues);
+    }
     let events = state.system.health_seen.lock().expect("health seen lock").changes(&issues);
     for e in &events {
         let body = e.body();
@@ -219,6 +235,27 @@ pub async fn tick(state: &State) {
                 Err(why) => crate::log!(Warn, "webhook {} ({}): {what} not sent: {why}", w.id, w.name),
             }
         }
+    }
+}
+
+/// Tell the event streams when the issues differ from those last told: some come and go with
+/// time alone (an indexer failing for long, a VIP's end coming), with no change to announce them.
+async fn announce(state: &State, hub: &crate::events::Hub) {
+    if let Ok(issues) = crate::native::health::issues(state).await {
+        announced(state, hub, &issues);
+    }
+}
+
+fn announced(state: &State, hub: &crate::events::Hub, issues: &[crate::native::health::HealthIssue]) {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    serde_json::to_vec(issues).unwrap_or_default().hash(&mut h);
+    let digest = h.finish();
+    let mut seen = state.system.health_seen.lock().expect("health seen lock");
+    // The first look only notes them: a stream read them when it began.
+    if seen.announced.replace(digest).is_some_and(|d| d != digest) {
+        drop(seen);
+        hub.changed(&[crate::events::List::Health]);
     }
 }
 

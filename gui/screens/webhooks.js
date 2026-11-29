@@ -3,8 +3,8 @@
 // sent, a test, edit and delete. The form is webhook-form.js (#/settings/webhooks/add, .../edit/{id}),
 // loaded by settings.js in this one's place.
 // Status: the health check `webhooksFailing` names the failing ones (its sentence gives each one's
-// why, as Proxies'); a test passed shows only on this page (the API keeps none). Read again every
-// 30 s while visible. The list and detail are Proxies' (proxies.css).
+// why, as Proxies'); a test passed shows only on this page (the API keeps none). Read again when
+// it changed (live.js). The list and detail are Proxies' (proxies.css).
 
 import {api} from "../api.js";
 import {h, icon, fill, clock, pending} from "../dom.js";
@@ -71,18 +71,19 @@ function parse(params) {
 export async function render({el, params, signal}) {
   ui = null;
   want = parse(params);
+  const asked = Date.now();
   const [[hooks, tags], issues] = await pending(el, Promise.all([load(signal), readIssues(signal), styled()]), skeleton);
   data = prepare(hooks, tags, data?.failing || new Map());
   failing(issues);
   build(el, signal);
   draw();
-  poll(signal, async () => {
+  poll(signal, ["webhooks", "tags", "health"], async () => {
     const [[w, t], issues] = await Promise.all([load(signal), readIssues(signal)]);
     if (signal.aborted || !ui) return;
     data = prepare(w.map(x => busy.has(x.id) && data.byId.get(x.id) || x), t, data.failing);
     failing(issues);
     draw();
-  }, () => data.at);
+  }, asked);
 }
 
 export function update({params}) {

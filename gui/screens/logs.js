@@ -1,12 +1,14 @@
 // Logs (GUI.md screen 11, U-40; D-372): dredgr's log, newest first (GET /logs, 100 a page, Older
 // adding the next), filtered by level (#/logs?level=warn: that level and the ones above it), and
 // where it is written (GET /system/status's logFile, the 4 older files, standard output) with
-// the level setting (GET /settings: the level and where it is set). Refresh reads the newest
-// again (no event stream yet: Known gaps). Styles: system.css (Health's).
+// the level setting (GET /settings: the level and where it is set). New entries come on top as
+// they are written (live.js's follow; at most LIVE shown, then Older waits for a Refresh); Refresh
+// reads the newest again. Styles: system.css (Health's).
 
 import {api} from "../api.js";
 import {h, icon, fill, path, pending} from "../dom.js";
 import {has} from "../openapi.js";
+import {follow} from "../live.js";
 
 export const title = "Logs";
 
@@ -24,6 +26,7 @@ const TAG = {error: "Error", warn: "Warning", info: "Info", debug: "Debug"};
 const SOURCE = {file: "the config file", environment: "a DREDGR_* environment variable", flag: "a command-line flag"};
 const COPY = !!navigator.clipboard && window.isSecureContext;
 const PAGE = 100;
+const LIVE = 1000;
 
 export async function render({el, query, signal}) {
   const level = Object.hasOwn(SHOWN, query.get("level")) ? query.get("level") : "";
@@ -97,6 +100,15 @@ function log(level, page, signal) {
     return b;
   }));
   let next = null;
+  let reading = 0, held = []; // entries written while the newest are read: added after, if newer
+  const add = e => {
+    list.prepend(entry(e));
+    note.hidden = true;
+    if (list.childElementCount <= LIVE) return;
+    while (list.childElementCount > LIVE) list.lastElementChild.remove();
+    next = null; // what Older would read on from is gone: Refresh first
+    older.hidden = true;
+  };
   const show = (got, more) => {
     if (got.error) {
       note.hidden = false;
@@ -116,17 +128,28 @@ function log(level, page, signal) {
   };
   const busy = async (button, before, more) => {
     button.disabled = true;
+    if (!more) reading++;
     try {
-      show(await read(level, before, signal), more);
+      const got = await read(level, before, signal);
+      show(got, more);
+      if (!more && !got.error) {
+        // Those of the page's newest millisecond are told apart by their text.
+        const top = got.entries[0], same = new Set(got.entries.filter(x => x.at === top?.at).map(x => x.message));
+        for (const e of held) if (!top || e.at > top.at || (e.at === top.at && !same.has(e.message))) add(e);
+      }
     } catch (e) {
       if (!signal.aborted) show({error: e}, more);
     } finally {
       button.disabled = false;
+      if (!more && !--reading) held = [];
     }
   };
   older.addEventListener("click", () => busy(older, next, true));
   refresh.addEventListener("click", () => busy(refresh, null, false));
   if (page) show(page, false);
+  if (page && !page.error && has("GET /events")) {
+    follow(signal, level || "debug", e => reading ? held.push(e) : add(e), () => busy(refresh, null, false));
+  }
   return h("section", {class: "panel log", "aria-labelledby": "log-title", "aria-busy": page ? null : "true"},
     h("h2", {id: "log-title", class: "panel-title"}, "Log"),
     h("div", {class: "toolbar log-bar"}, filter, refresh),

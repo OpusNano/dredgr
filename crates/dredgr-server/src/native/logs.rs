@@ -25,6 +25,15 @@ api_object! {
 #[derive(Clone, Debug, PartialEq, serde::Serialize)]
 pub struct Written(String);
 
+impl Written {
+    /// `at_ms` (milliseconds since 1970) as the file writes it.
+    pub(super) fn at(at_ms: i64) -> Written {
+        let mut at = String::with_capacity(24);
+        crate::log::push_time(&mut at, at_ms);
+        Written(at)
+    }
+}
+
 impl Schema for Written {
     fn schema(_: &mut Components) -> serde_json::Value {
         serde_json::json!({ "type": "string", "format": "date-time", "description": "When it was written: RFC 3339 in UTC to the millisecond (`2026-11-18T12:34:56.789Z`), as in the file." })
@@ -68,14 +77,6 @@ pub(super) async fn list_logs(call: Call) -> Result<Logs, Problem> {
         }
         Err(e) => return Err(Problem::new(StatusCode::INTERNAL_SERVER_ERROR, format!("Reading the log failed: {e}."))),
     };
-    let entries = page.entries.into_iter().map(|e| LogEntry {
-        at: Written({
-            let mut at = String::with_capacity(24);
-            crate::log::push_time(&mut at, e.at_ms);
-            at
-        }),
-        level: e.level,
-        message: e.message,
-    });
+    let entries = page.entries.into_iter().map(|e| LogEntry { at: Written::at(e.at_ms), level: e.level, message: e.message });
     Ok(Logs { entries: entries.collect(), next: page.next.map(Cursor::text) })
 }

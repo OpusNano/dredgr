@@ -4,14 +4,14 @@
 // a test (each site reached through it), edit and delete. The form is proxy-form.js (#/proxies/add,
 // #/proxies/add/flaresolverr, #/proxies/edit/{id}). Status: the health check `proxiesFailing` names
 // the failing ones; nothing else is known of a proxy until it is used, and the API keeps no test, so
-// a test passed shows only on this page. Read again every 30 s while visible. Styles: proxies.css.
+// a test passed shows only on this page. Read again when it changed (live.js). Styles: proxies.css.
 
 import {api} from "../api.js";
 import {h, icon, fill, clock, count, plural, pending, path} from "../dom.js";
 import {has} from "../openapi.js";
 import {read as readHealth} from "../health.js";
 import {toast, mount} from "../toast.js";
-import {poll, rows, ask, describe, styled, why, EVERY} from "./listing.js";
+import {poll, rows, ask, describe, styled, why} from "./listing.js";
 
 export const title = "Proxies";
 export const KIND = {http: "HTTP", socks4: "SOCKS4", socks5: "SOCKS5", flaresolverr: "FlareSolverr"};
@@ -94,18 +94,19 @@ export async function render(ctx) {
   const {el, params, signal} = ctx;
   mount();
   want = parse(params);
+  const asked = Date.now();
   const [[proxies, tags, ixs]] = await pending(el, Promise.all([load(signal), styled()]), skeleton);
   data = prepare(proxies, tags, ixs, data?.failing || new Map());
   build(el, signal);
   draw();
   health(signal);
-  poll(signal, async () => {
+  poll(signal, ["proxies", "tags", "indexers", "health"], async () => {
     const [p, t, i] = await load(signal);
     if (signal.aborted || !ui) return;
     data = prepare(p.map(x => busy.has(x.id) && data.byId.get(x.id) || x), t, i, data.failing);
     draw();
     health(signal);
-  }, () => data.at);
+  }, asked);
 }
 
 export function update({params}) {
@@ -430,7 +431,7 @@ export function commands() {
 
 /** Every proxy for the palette to find by name or kind; opening one shows its detail. */
 export async function findable(signal) {
-  const list = data && ui && Date.now() - data.at < EVERY ? data.proxies : await api("proxies", {signal});
+  const list = data && ui ? data.proxies : await api("proxies", {signal});
   return list.map(p => ({label: "", target: p.name, keywords: `proxy ${KIND[p.kind] || p.kind}`, hint: KIND[p.kind] || p.kind,
     run: () => { location.hash = href(p.id); }}));
 }

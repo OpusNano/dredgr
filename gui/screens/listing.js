@@ -1,33 +1,23 @@
 // What the Proxies and Tags screens share (GUI.md screen 9, U-38), as Apps does it (apps-list.js):
-// their styles (proxies.css), the read again every 30 s while the tab is visible, a row's whole
+// their styles (proxies.css), the read again when what they show changed (live.js), a row's whole
 // width opening its detail and Escape closing it, the question before a delete, an API failure in words.
 
 import {h} from "../dom.js";
+import {watch} from "../api.js";
 
-export const EVERY = 30_000;
 let sheet = null;
 export const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
   href: new URL("../proxies.css", import.meta.url).href, onload: done, onerror: done})));
 
 export const describe = e => e.kind === "unreachable" ? "dredgr is not answering." : e.problem?.detail || e.problem?.title || String(e.message || e);
 
-/** `run()` every 30 s while the page is visible (`hold()` true skips one), and when it becomes visible after 30 s. */
-export function poll(signal, run, at, hold) {
-  let timer = 0;
-  const go = async () => {
-    clearTimeout(timer);
-    if (document.visibilityState === "visible" && !hold?.()) {
-      try { await run(); } catch (e) { /* the shell says when dredgr does not answer */ }
-    }
-    if (!signal.aborted) timer = setTimeout(go, EVERY);
-  };
-  timer = setTimeout(go, EVERY);
-  const onVisible = () => { if (document.visibilityState === "visible" && Date.now() - at() >= EVERY) go(); };
-  document.addEventListener("visibilitychange", onVisible);
-  signal.addEventListener("abort", () => {
-    clearTimeout(timer);
-    document.removeEventListener("visibilitychange", onVisible);
-  });
+/** `run()` when one of `lists` changed since `from` (when the data shown was asked for), while the page is visible;
+ * while `hold()` is true (the user's own change under way) it waits for it. */
+export function poll(signal, lists, run, from, hold) {
+  watch(signal, lists, async () => {
+    while (hold?.() && !signal.aborted) await new Promise(r => setTimeout(r, 500));
+    if (!signal.aborted) await run();
+  }, {from});
 }
 
 /** A row's whole width follows its link; Escape (no dialog or popover open) runs `close` while `open()`. */

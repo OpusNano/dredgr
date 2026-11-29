@@ -299,6 +299,7 @@ fn tested(state: &Arc<State>, id: u32, outcome: &Result<String, String>) {
         }
         Err(why) => health(state).failed(id, now, why.clone(), crate::indexer::in_grace(now)),
     }
+    state.system.events().changed(&[crate::events::List::Apps, crate::events::List::Health]);
 }
 
 /// dredgr's indexers as the planner needs them, by id; those whose categories cannot be known
@@ -365,6 +366,13 @@ fn indexer_id(id: u64) -> u32 {
 
 /// Sync the stored app `id`: one sync at a time (`System::sync`).
 pub async fn sync(state: &State, id: u32) -> Result<Report, Failed> {
+    let outcome = sync_now(state, id).await;
+    crate::native::events::synced(&state.system.events(), id, &outcome);
+    outcome
+}
+
+/// [`sync`], unannounced.
+async fn sync_now(state: &State, id: u32) -> Result<Report, Failed> {
     let _one = state.system.sync.lock().await;
     let (app, profiles, known) = read(state, move |c| Ok((stored::app(c, id)?, stored::profiles(c)?, stored::entries(c, id)?))).await?;
     let app = app.ok_or(Failed::NoApp)?;

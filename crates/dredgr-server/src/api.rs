@@ -194,6 +194,12 @@ pub struct System {
 }
 
 impl System {
+    /// Where what changed is announced (`GET /events`, D-373): the saver's; a process with no
+    /// store (tests) has one nobody else announces on.
+    pub fn events(&self) -> crate::events::Hub {
+        self.saver.as_ref().map(|s| s.events().clone()).unwrap_or_default()
+    }
+
     /// The proxy and FlareSolverr that carry the indexer `cfg` now (D-209, D-223).
     pub fn carriage_for(&self, cfg: &crate::config::IndexerConfig) -> crate::proxy::Carriage {
         self.proxies.lock().expect("proxies lock").carriage(cfg.id, &cfg.tags)

@@ -2,17 +2,16 @@
 // checks find (read and drawn through health.js, so the header's indicator says the same), the
 // indexers and apps at a glance (counted as their screens word a status; each count leads to them)
 // and what runs (GET /system/status). All read at once and drawn once (nothing moves as answers
-// arrive); again every 30 s while the tab shows, the focus kept on the link that had it.
+// arrive); again when what it shows changed (live.js), once the tab shows, the focus kept on the link that had it.
 // Styles: system.css.
 
-import {api} from "../api.js";
+import {api, watch} from "../api.js";
 import {h, icon, fill, when, count, plural, pending, path} from "../dom.js";
 import {has} from "../openapi.js";
 import {read, issueList} from "../health.js";
 
 export const title = "Health";
 
-const EVERY = 30_000;
 let sheet = null;
 const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
   href: new URL("../system.css", import.meta.url).href, onload: done, onerror: done})));
@@ -38,25 +37,12 @@ function load(signal) {
 }
 
 export async function render({el, signal}) {
+  const from = Date.now();
   const [data] = await pending(el, Promise.all([load(signal), styled()]), skeleton);
   draw(el, data);
-  let at = Date.now(), timer = 0;
-  const again = () => {
-    clearTimeout(timer);
-    if (document.visibilityState === "visible") {
-      at = Date.now();
-      // A failure: the shell and the indicator say why; the last answer stays.
-      load(signal).then(d => signal.aborted || draw(el, d), () => {});
-    }
-    timer = setTimeout(again, EVERY);
-  };
-  timer = setTimeout(again, EVERY);
-  const onVisible = () => { if (document.visibilityState === "visible" && Date.now() - at >= EVERY) again(); };
-  document.addEventListener("visibilitychange", onVisible);
-  signal.addEventListener("abort", () => {
-    clearTimeout(timer);
-    document.removeEventListener("visibilitychange", onVisible);
-  });
+  // Read again when what it counts changed (live.js). A failure: the shell and the indicator say
+  // why; the last answer stays.
+  watch(signal, ["health", "indexers", "apps"], () => load(signal).then(d => signal.aborted || draw(el, d), () => {}), {from});
 }
 
 function draw(el, [s, issues, indexers, apps]) {

@@ -3,13 +3,12 @@
 // pressed, the issues themselves in a popover under it (over the screen, which does not move; Esc
 // or a click elsewhere closes it); on Health, the page's own list instead. It sits in a box of fixed size at the header's end, so its
 // answer moves nothing (CLS 0). While dredgr does not answer it says "Offline" on every screen.
-// Read again every 30 s while the tab is visible, and at once when it becomes visible again (no
-// event stream yet: Known gaps). The Health screen uses read() and issueList() too.
+// Read again when dredgr says the checks may find something else (live.js), once the tab shows.
+// The Health screen uses read() and issueList() too.
 
-import {api} from "./api.js";
+import {api, watch} from "./api.js";
 import {h, icon, fill, plural} from "./dom.js";
 
-const EVERY = 30_000;
 const LEVELS = {error: "Error", warning: "Warning", notice: "Notice"};
 const ORDER = ["error", "warning", "notice"];
 
@@ -55,8 +54,8 @@ export function healthIndicator() {
   });
   let issues = null;
   let offline = false;
-  let timer = 0;
   let stopped = false;
+  const end = new AbortController();
 
   const title = text => h("h2", {id: "health-title", class: "health-title"}, text);
 
@@ -93,29 +92,25 @@ export function healthIndicator() {
     fill(panel, title(`Health: ${said}`), issueList(issues));
   }
 
-  // `auto` (timer, shell): none when a read began < 5 s ago (Health's: one read per 30 s, not two).
+  // `auto` (the shell's first read): none when one began < 5 s ago (Health's own, at its start).
   async function poll(auto) {
-    clearTimeout(timer);
-    if (stopped) return;
-    if (document.visibilityState === "visible" && !(auto === true && Date.now() - readAt < 5000)) {
-      try {
-        return void await read(); // set() schedules the next
-      } catch (e) {
-        // unreachable and unauthorized are the shell's to show; a problem leaves the last answer
-      }
+    if (stopped || document.visibilityState !== "visible" || (auto === true && Date.now() - readAt < 5000)) return;
+    try {
+      await read();
+    } catch (e) {
+      // unreachable and unauthorized are the shell's to show; a problem leaves the last answer
     }
-    if (!stopped) timer = setTimeout(poll, EVERY, true);
   }
 
-  const onVisible = () => { if (document.visibilityState === "visible") poll(); };
-  document.addEventListener("visibilitychange", onVisible);
+  let watching = false; // read again when they changed, from the shell's first read on (after the screen's data)
   const me = live = {
     slot, panel, poll,
     set(x) {
       issues = x;
       render();
-      clearTimeout(timer);
-      if (!stopped) timer = setTimeout(poll, EVERY, true);
+      // On Health the page reads them, and sets this too.
+      if (!watching) watch(end.signal, ["health"], () => document.getElementById("sys-issues") || poll(), {from: readAt});
+      watching = true;
     },
     /** dredgr not answering (true) or answering again (false). */
     offline(on) {
@@ -125,8 +120,7 @@ export function healthIndicator() {
     stop() {
       if (live === me) live = null;
       stopped = true;
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVisible);
+      end.abort();
     },
   };
   return me;
