@@ -46,7 +46,7 @@ use health::health_checks;
 use webhooks::{create_webhook, delete_webhook, get_webhook, list_webhooks, test_webhook, update_webhook};
 use history::list_history;
 use import::import_backup;
-use indexers::{answer_captcha, create_indexer, delete_indexer, fetch_captcha, get_captcha, get_definition, get_definition_refresh, refresh_definitions, get_indexer, list_definition_files, list_definitions, list_indexers, list_presets, test_indexer, update_indexer};
+use indexers::{answer_captcha, create_indexer, delete_indexer, fetch_captcha, get_captcha, get_definition, get_definition_refresh, refresh_definitions, get_indexer, list_definition_files, list_definitions, list_indexers, list_presets, patch_indexer, test_indexer, update_indexer};
 use proxies::{create_proxy, delete_proxy, get_proxy, list_proxies, test_proxy, update_proxy};
 use search::search;
 use settings::{get_settings, reset_setting, update_settings};
@@ -331,6 +331,22 @@ pub static ROUTES: &[Route] = &[
             (400, "The body is not an indexer, a value is not one the indexer takes, or a native tracker's test failed; the detail names it."),
             (404, "No indexer has this id."),
             (409, "The config file lists this indexer, another indexer has this name, or another request changed the indexer while a native tracker's test ran."),
+            (413, "The body is too large."),
+            (415, "The body is not sent as JSON."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
+    },
+    route! {
+        "PATCH" "/indexers/{id}" => patch_indexer(indexers::IndexerPatch) -> indexers::Indexer,
+        id: "patchIndexer", tag: "indexers", public: false,
+        summary: "Change some of an indexer's values.",
+        description: "Changes only the values the body gives (a JSON merge patch, RFC 7396, sent as `application/merge-patch+json` or `application/json`) and keeps the others, as the indexer is when the change is made: a change another client made meanwhile is kept. `settings` names only the settings that change. Then as `PUT /indexers/{id}`: unless the patch changes nothing, an indexer that is enabled is tested first and not saved when the test fails, unless `forceSave` is true; when anything changed, every app not disabled is synced in the background. The answer is the indexer as `GET /indexers/{id}` shows it.",
+        params: [("id", u32, "The indexer's id, as in its feed's URL (`/{id}/api`).")],
+        query: [("forceSave", bool, "Save the indexer without testing it (Prowlarr refuses one whose test fails even so). Left out: false.")],
+        errors: [
+            (400, "The body is not a patch of an indexer, a value is not one the indexer takes, or its test failed; the detail names it."),
+            (404, "No indexer has this id."),
+            (409, "The config file lists this indexer, another indexer has this name, or other requests changed the indexer while this one tested or applied it."),
             (413, "The body is too large."),
             (415, "The body is not sent as JSON."),
             (503, "dredgr's store has stopped: nothing can be changed."),
@@ -1202,10 +1218,11 @@ mod tests {
         // Saved without its test (the app at a closed port; the sync after it fails there).
         let path = if method == "PUT" && path == "/apps/1" { format!("{path}?forceSave=true") } else { path };
         // Saved without their test (no site behind the definition's link or at the closed port).
-        let path = if (method == "POST" && path == "/indexers") || (method == "PUT" && path == "/indexers/7") { format!("{path}?forceSave=true") } else { path };
+        let path = if (method == "POST" && path == "/indexers") || (method == "PUT" && path == "/indexers/7") || (method == "PATCH" && path == "/indexers/7") { format!("{path}?forceSave=true") } else { path };
         let body = match (method, path.as_str()) {
             ("POST", "/indexers?forceSave=true") => Some(json!({ "name": "made", "kind": "definition", "definition": "dredgrprobejson", "settings": [{ "name": "mode", "value": "failfield" }, { "name": "word", "value": "w-SECRET" }], "tags": [2], "syncProfileId": 1 })),
             ("PUT", "/indexers/7?forceSave=true") => Some(json!({ "name": "tz changed", "kind": "torznab", "baseUrl": "http://127.0.0.1:9/tz2/", "generic": { "apiPath": "/torznab/api" } })),
+            ("PATCH", "/indexers/7?forceSave=true") => Some(json!({ "priority": 10, "torrent": { "minimumSeeders": 3 } })),
             // The captcha's id is the one the fetch before it gave (the route test puts it in).
             ("POST", "/indexers/3/captcha/answer") => Some(json!({ "captchaId": "", "answer": "XK7P2" })),
             ("POST", "/tags") => Some(json!({ "label": "New-One" })),
@@ -2549,6 +2566,93 @@ mod tests {
         assert_eq!(again.body["id"], 13, "{}", again.body);
         let feed = crate::api::handle(Arc::clone(s), Request::builder().uri("/10/api?t=caps&apikey=k%2Fy%2B1").body(http_body_util::Empty::<Bytes>::new()).expect("request")).await;
         assert_eq!(feed.status(), StatusCode::NOT_FOUND);
+        fx.done().await;
+    }
+
+    /// A patch (U-9, D-370) changes only what it gives: settings it does not name keep their
+    /// values (a secret too), null takes the default, objects merge; an empty patch changes
+    /// nothing; a change made while the patch waits is kept; bad patches change nothing.
+    #[tokio::test]
+    async fn a_patch_changes_only_what_it_gives() {
+        let fx = Stored::new("", "patch").await;
+        let s = &fx.state;
+        let doc = document("");
+        let patch = |id: u32, body: Value| async move { send_json(s, "PATCH", &format!("/dredgr/v1/indexers/{id}?forceSave=true"), body).await };
+        let made = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", json!({
+            "name": "patched", "kind": "definition", "definition": "dredgrprobejson", "tags": [2],
+            "settings": [{ "name": "word", "value": "w-SECRET" }, { "name": "mode", "value": "failfield" }, { "name": "flag", "value": "false" }],
+        }))
+        .await;
+        assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
+        let before = s.indexer(10).expect("served");
+
+        // Nothing given: nothing changes, nothing is rebuilt (nor tested, without forceSave).
+        let same = send_json(s, "PATCH", "/dredgr/v1/indexers/10", json!({})).await;
+        assert_eq!((same.status, &same.body), (StatusCode::OK, &made.body));
+        assert!(Arc::ptr_eq(&s.indexer(10).expect("served"), &before), "an empty patch rebuilds nothing");
+
+        // One setting named: the others kept, the secret too (a PUT sets the select back).
+        let got = patch(10, json!({ "settings": [{ "name": "flag", "value": "true" }], "priority": 10 })).await;
+        assert_eq!(got.status, StatusCode::OK, "{}", got.body);
+        assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Indexer" }), &got.body, "patched");
+        let now = s.indexer(10).expect("served");
+        assert_eq!(now.cfg.settings, [("flag".to_string(), "true".to_string()), ("word".into(), "w-SECRET".into()), ("mode".into(), "failfield".into())]);
+        assert_eq!((now.cfg.options.priority, &now.cfg.tags[..], now.name.as_str()), (10, &[2][..], "patched"));
+        assert_eq!(fx.stored().await.last(), Some(&now.cfg));
+        let got = patch(10, json!({ "settings": [{ "name": "word", "value": null }, { "name": "mode", "value": "main" }] })).await;
+        assert_eq!(got.status, StatusCode::OK, "{}", got.body);
+        assert_eq!(s.indexer(10).expect("served").cfg.settings, [("flag".to_string(), "true".to_string()), ("word".into(), "w-SECRET".into()), ("mode".into(), "main".into())]);
+
+        // Null: the default, as left out of a PUT; objects merge member by member.
+        assert_eq!(patch(10, json!({ "priority": null, "tags": null })).await.body["priority"], 25);
+        assert_eq!(s.indexer(10).expect("served").cfg.tags, Vec::<u32>::new());
+        assert_eq!(patch(10, json!({ "torrent": { "minimumSeeders": 3 } })).await.status, StatusCode::OK);
+        let got = patch(10, json!({ "torrent": { "seedRatio": 1.5 } })).await;
+        assert_eq!((&got.body["torrent"]["minimumSeeders"], &got.body["torrent"]["seedRatio"]), (&json!(3), &json!(1.5)), "{}", got.body);
+        let got = patch(10, json!({ "torrent": null, "name": "patched 2" })).await;
+        assert_eq!((&got.body["torrent"]["minimumSeeders"], &got.body["name"]), (&Value::Null, &json!("patched 2")), "{}", got.body);
+
+        // A Generic site: its path, parameters and key kept unless given.
+        let nz = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", json!({ "name": "nz", "kind": "newznab", "baseUrl": "https://nz.example", "generic": { "apiPath": "/nz/api", "apiKey": "nzk3y-SECRET" }, "requestTimeoutSeconds": 15 })).await;
+        assert_eq!(nz.status, StatusCode::CREATED, "{}", nz.body);
+        let got = patch(11, json!({ "generic": { "additionalParameters": "&extended=1" }, "enable": false })).await;
+        assert_eq!((&got.body["generic"], &got.body["requestTimeoutSeconds"], &got.body["enable"]), (&json!({ "apiPath": "/nz/api", "apiKeySet": true, "additionalParameters": "&extended=1" }), &json!(15), &json!(false)), "{}", got.body);
+        assert_eq!(s.indexer(11).expect("nz").cfg.newznab.as_ref().and_then(|g| g.api_key.as_deref()), Some("nzk3y-SECRET"));
+        assert_eq!(patch(11, json!({ "generic": { "apiKey": "" } })).await.body["generic"]["apiKeySet"], false);
+
+        // Another change while the patch waits for the edit lock: the patch goes over it.
+        let edit = s.system.edit.lock().await;
+        let task = tokio::spawn({
+            let s = Arc::clone(s);
+            async move { send_json(&s, "PATCH", "/dredgr/v1/indexers/11?forceSave=true", json!({ "priority": 5 })).await }
+        });
+        for _ in 0..20 {
+            tokio::task::yield_now().await;
+        }
+        let old = s.indexer(11).expect("nz");
+        let mut cfg = old.cfg.clone();
+        cfg.name = "nz renamed".into();
+        crate::native::indexers::swap(s, 11, Some(crate::native::indexers::build(s, cfg, Some(&old))));
+        drop(edit);
+        let got = task.await.expect("patch");
+        assert_eq!((got.status, &got.body["name"], &got.body["priority"]), (StatusCode::OK, &json!("nz renamed"), &json!(5)), "{}", got.body);
+
+        // Refused, nothing written: a misspelt or unknown member, a kind, a body not an object,
+        // an unknown or file indexer, a body not JSON.
+        let stored = fx.stored().await;
+        for (body, word) in [(json!({ "priorty": 3 }), "priorty"), (json!({ "kind": "torznab" }), "kind"), (json!([1]), "body"), (json!({ "priority": 0 }), "priority"), (json!({ "settings": [{ "name": "nope", "value": "1" }] }), "nope")] {
+            let got = patch(10, body.clone()).await;
+            assert_problem(&doc, &got, StatusCode::BAD_REQUEST, &body.to_string());
+            assert!(got.body["detail"].as_str().expect("detail").contains(word), "{body}: {}", got.body);
+        }
+        assert_problem(&doc, &patch(99, json!({})).await, StatusCode::NOT_FOUND, "unknown");
+        assert_problem(&doc, &patch(1, json!({ "priority": 3 })).await, StatusCode::CONFLICT, "the file's");
+        assert_problem(&doc, &patch(11, json!({ "name": "PATCHED 2" })).await, StatusCode::CONFLICT, "name taken");
+        let text = send(s, "PATCH", "/dredgr/v1/indexers/10", Some("k/y+1"), Some(("text/plain", "{}".into()))).await;
+        assert_problem(&doc, &text, StatusCode::UNSUPPORTED_MEDIA_TYPE, "not JSON");
+        let merge = send(s, "PATCH", "/dredgr/v1/indexers/10?forceSave=true", Some("k/y+1"), Some(("application/merge-patch+json", r#"{"priority":7}"#.into()))).await;
+        assert_eq!((merge.status, &merge.body["priority"]), (StatusCode::OK, &json!(7)), "{}", merge.body);
+        assert_eq!(fx.stored().await.len(), stored.len());
         fx.done().await;
     }
 

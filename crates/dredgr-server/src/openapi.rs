@@ -33,6 +33,11 @@ impl Components {
         }
         json!({ "$ref": format!("#/components/schemas/{name}") })
     }
+
+    /// The schema of the component `name`, once built.
+    pub fn built(&self, name: &str) -> Option<&Value> {
+        self.schemas.get(name)
+    }
 }
 
 /// A type the API sends (or, later, takes), described as a JSON Schema (draft 2020-12, the

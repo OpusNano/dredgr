@@ -10,8 +10,8 @@
 // selection are links (Back goes back). Either way update() redraws from the data already read.
 //
 // Actions (G2b, U-9), from a row's menu or the detail: enable or disable, test, priority, delete.
-// A change reads the indexer afresh and sends it whole (PUT takes every value; what is left out
-// takes its default), shows at once and is rolled back with dredgr's problem when it fails. dredgr
+// A change sends only the value it changes (PATCH, D-370: dredgr keeps the rest as it has them),
+// shows at once and is rolled back with dredgr's problem when it fails. dredgr
 // tests an indexer it enables (a failed test refuses it: "Enable anyway" saves it untested); a
 // priority is saved untested (it is not the site's business). The list is read again every 30 s
 // while the tab shows; a row with a change under way keeps what this page sent.
@@ -28,7 +28,6 @@ import {api} from "../api.js";
 import {h, icon, fill, when, clock, count, plural, pending, path} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast, mount} from "../toast.js";
-import {inputOf} from "../input.js";
 
 export const title = "Indexers";
 
@@ -434,7 +433,7 @@ function rowMenu() {
       const why = file ? "Listed in the config file: change it there." : busy.has(which) ? "A change is being saved." : "";
       fill(el,
         // Reads, the state's change, the delete: each after a line.
-        has("PUT /indexers/{id}") ? item(file ? "Settings" : "Edit", () => { location.hash = `#/edit/${which}`; }) : null,
+        has("PATCH /indexers/{id}") ? item(file ? "Settings" : "Edit", () => { location.hash = `#/edit/${which}`; }) : null,
         item(testing.has(which) ? "Testing…" : "Test", () => runTest(which), testing.has(which), "A test runs."),
         has("GET /search") ? item("Search", () => { location.hash = `#/search?in=${which}`; }) : null,
         h("div", {role: "separator", class: "menu-sep"}),
@@ -690,10 +689,10 @@ function bulkBar() {
     for (const r of ui.shown) picked.add(r.ix.id);
     showPicks();
   });
-  const PUT = "PUT /indexers/{id}";
+  const PATCH = "PATCH /indexers/{id}";
   const ACTIONS = [
-    ["enable", "Enable", PUT], ["disable", "Disable", PUT], ["test", "Test", "POST /indexers/{id}/test"],
-    ["priority", "Priority…", PUT], ["tags", "Tags…", PUT], ["delete", "Delete…", "DELETE /indexers/{id}"],
+    ["enable", "Enable", PATCH], ["disable", "Disable", PATCH], ["test", "Test", "POST /indexers/{id}/test"],
+    ["priority", "Priority…", PATCH], ["tags", "Tags…", PATCH], ["delete", "Delete…", "DELETE /indexers/{id}"],
   ];
   const buttons = ACTIONS.filter(a => has(a[2])).map(([key, text]) => {
     const b = h("button", {type: "button", class: `btn bulk-btn${key === "delete" ? " danger-outline" : ""}`, "data-bulk": key}, text);
@@ -781,7 +780,7 @@ function panel(id) {
     if (ix && toggle.getAttribute("aria-disabled") !== "true") setEnable(id, !ix.enable);
   });
   const test = h("button", {type: "button", class: "btn", id: "ix-test"});
-  const edit = has("PUT /indexers/{id}") ? h("a", {class: "btn", id: "ix-edit", href: `#/edit/${id}`}) : null;
+  const edit = has("PATCH /indexers/{id}") ? h("a", {class: "btn", id: "ix-edit", href: `#/edit/${id}`}) : null;
   test.addEventListener("click", () => { if (!testing.has(id)) runTest(id); });
   // Search this indexer alone (screen 7, G7b).
   const find = has("GET /search") ? h("a", {class: "btn icon-btn", id: "ix-search", href: `#/search?in=${id}`,
@@ -1043,8 +1042,8 @@ function home(id, part) {
 }
 
 /**
- * Changes indexer `id` by `patch` ({enable: false}, or a function of the indexer giving one): shown
- * at once, then sent whole over what dredgr has now; rolled back on failure, `failed(e)` then says
+ * Changes indexer `id` by `patch` ({enable: false}, or a function of the indexer giving one, read
+ * afresh first): shown at once, then sent as a PATCH; rolled back on failure, `failed(e)` then says
  * why. "saved", "failed", "gone" (deleted elsewhere: said in a note unless `quiet`) or "busy".
  */
 export async function change(id, patch, {what, force = false, failed, quiet = false}) {
@@ -1058,8 +1057,8 @@ export async function change(id, patch, {what, force = false, failed, quiet = fa
   if (what === "enable") redraw();
   else put({...before, ...of(before)});
   try {
-    const now = await api(`indexers/${id}`);
-    const saved = await api(`indexers/${id}`, {method: "PUT", body: {...inputOf(now), ...of(now)}, query: force ? {forceSave: "true"} : null});
+    const body = typeof patch === "function" ? patch(await api(`indexers/${id}`)) : patch;
+    const saved = await api(`indexers/${id}`, {method: "PATCH", body, query: force ? {forceSave: "true"} : null});
     busy.delete(id);
     put(saved);
     return "saved";
@@ -1290,11 +1289,11 @@ export function commands() {
     const on = (label, more) => ({label, target: ix.name, keywords: "indexer", ...more});
     if (captchaWaits(r)) out.push(on("Answer the captcha of", {after: "…", keywords: "login image", run: () => answer(ix.id)}));
     if (has("POST /indexers/{id}/test") && !testing.has(ix.id)) out.push(on("Test", {run: () => runTest(ix.id)}));
-    if (has("PUT /indexers/{id}")) {
+    if (has("PATCH /indexers/{id}")) {
       out.push(on(ix.source === "file" ? "Show the settings of" : "Edit", {keywords: "change settings",
         run: () => { location.hash = `#/edit/${ix.id}`; }}));
     }
-    if (has("PUT /indexers/{id}") && free) {
+    if (has("PATCH /indexers/{id}") && free) {
       out.push(on(ix.enable ? "Disable" : "Enable", {run: () => setEnable(ix.id, !ix.enable)}));
       out.push(on("Change the priority of", {run: () => { if (p.prio.isConnected) { p.prio.focus(); p.prio.select(); } }}));
     }

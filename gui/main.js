@@ -44,7 +44,7 @@ const SCREENS = [
   {route: "add", label: "Add indexer", op: "POST /indexers", nav: false, parent: "indexers",
     load: () => import("./screens/add.js")},
   // Not in the navigation: an indexer's detail, its row menu and the palette lead here (G4d).
-  {route: "edit", label: "Edit indexer", op: "PUT /indexers/{id}", nav: false, parent: "indexers",
+  {route: "edit", label: "Edit indexer", op: "PATCH /indexers/{id}", nav: false, parent: "indexers",
     load: () => import("./screens/edit.js")},
 ];
 const listed = () => SCREENS.filter(s => s.nav !== false && openapi.has(s.op));

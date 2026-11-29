@@ -5,8 +5,8 @@
 //
 // A new one: Save sends POST /indexers; only what differs from dredgr's default is sent. Editing:
 // the form filled from GET /indexers/{id}; secrets show as set (empty keeps them, typed replaces
-// them, "Remove" empties one that may be empty); Save sends PUT /indexers/{id} with the indexer as
-// it is (input.js) and the form's values over it, and only when something changed. dredgr tests an
+// them, "Remove" empties one that may be empty); Save sends PATCH /indexers/{id} with only what the
+// form changed (input.js, D-370), and only when something changed. dredgr tests an
 // enabled indexer first and refuses it when the test fails; which 400 is a failed test and which a
 // bad value only the text tells (GUI.md, API asks), so after a 400 to an enabled indexer "Save
 // without testing" is offered (forceSave). A 409 is the name (or, editing, what its detail says).
@@ -18,7 +18,7 @@ import {h, icon, fill, count, pending} from "../dom.js";
 import {has} from "../openapi.js";
 import {LEVELS, levelTitle} from "../levels.js";
 import {field, say, input, optional, secretInput, ask, checkAsLeft, focusBad} from "../form.js";
-import {inputOf, same} from "../input.js";
+import {inputOf, patchOf, same} from "../input.js";
 import {options} from "./options.js";
 import {GENERIC, PRIVACY, collate, langName, readPresets, readDefinition, nav} from "./add.js";
 
@@ -520,7 +520,7 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
       body = ix ? {...inputOf(ix), ...bodyOf(), enable: on} : {...bodyOf(), enable: on};
       // Only a real change is saved (a save tests the site and syncs the apps).
       if (ix && !force && same(body, inputOf(ix))) return finish(ix, `Nothing changed in ${ix.name}.`);
-      const saved = await api(ix ? `indexers/${ix.id}` : "indexers", {method: ix ? "PUT" : "POST", body, query: force ? {forceSave: "true"} : null});
+      const saved = await api(ix ? `indexers/${ix.id}` : "indexers", {method: ix ? "PATCH" : "POST", body: ix ? patchOf(inputOf(ix), body) : body, query: force ? {forceSave: "true"} : null});
       const verb = ix ? "Saved" : "Added";
       // Refused for a captcha: saved untested, now the site's image (captcha.js) over the detail, the
       // dialog saying what was saved (a note would wait under it).

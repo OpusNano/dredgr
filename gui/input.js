@@ -1,12 +1,7 @@
-// An indexer as PUT /indexers/{id} takes it (G2b, U-9; its own module since G4d, U-20): Indexers'
-// one-value changes and the edit form (screens/indexer-form.js) both start from it, so a property
-// the form does not show is sent back as it is, never left to its default.
+// An indexer as PUT /indexers/{id} takes it (G2b, U-9, U-20); the edit form (indexer-form.js) sends
+// only what it changed (PATCH, D-370), so another client's change meanwhile is kept.
 
-/**
- * The indexer `ix` (GET /indexers/{id}) as PUT /indexers/{id} takes it, every value as it is:
- * secrets left out (null keeps them), the rest as shown. tools/gui/flows_test.py proves it sends
- * every property IndexerInput has and that a round trip changes nothing.
- */
+/** `ix` (GET /indexers/{id}) as PUT takes it, secrets left out (kept); flows_test.py: complete, round trips. */
 export function inputOf(ix) {
   const own = ix.kind === "definition" || ix.kind === "native";
   const t = ix.torrent;
@@ -21,6 +16,24 @@ export function inputOf(ix) {
     queryLimit: ix.queryLimit, grabLimit: ix.grabLimit, limitsUnit: ix.limitsUnit, redirect: ix.redirect,
     vipExpiration: ix.vipExpiration ?? null,
   };
+}
+
+/** The merge patch making input `was` into `now`: what differs, objects by member, settings by name. */
+export function patchOf(was, now) {
+  const out = {}, obj = v => v && typeof v === "object" && !Array.isArray(v);
+  for (const [k, b] of Object.entries(now)) {
+    const a = was[k];
+    if (same(a, b)) continue;
+    if (k === "settings" && b) {
+      const c = b.filter(s => !same(s, a?.find(o => o.name === s.name)));
+      if (c.length) out[k] = c;
+    } else if (obj(a) && obj(b)) {
+      const m = patchOf(a, b);
+      for (const x in a) if (!(x in b) && a[x] !== null) m[x] = null;
+      if (Object.keys(m).length) out[k] = m;
+    } else out[k] = b;
+  }
+  return out;
 }
 
 /** Whether two JSON values are the same (the order of an object's keys aside). */

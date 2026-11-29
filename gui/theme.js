@@ -23,7 +23,6 @@ try {
   if (mod === "edit") files.push("screens/indexer-form.js", "screens/add.js");
   if (form) files.push("form.js", "screens/options.js", "input.js");
   if (mod === "add" || mod === "edit") files.push("levels.js");
-  if (mod === "indexers") files.push("input.js");
   // The notes: Indexers and Import show them from the start; a form reads them once used (U-20).
   if (mod === "indexers" || mod === "import" || mod === "apps") files.push("toast.js");
   if (mod === "apps") files.push("categories.js", "apps.css");

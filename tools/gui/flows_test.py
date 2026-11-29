@@ -1097,15 +1097,14 @@ class Flows(unittest.TestCase):
     def test_edit_indexer(self):
         """G4d (U-20): editing. The form filled from the indexer, secrets shown as set (empty keeps,
         Remove empties one that may be empty, a required one cannot be removed); only a real change
-        sent, as the indexer whole with the change over it; leaving with changes asks (Cancel, the
+        sent, as a PATCH of what changed (D-370); leaving with changes asks (Cancel, the
         navigation, Back), saving or leaving unchanged does not; a config-file indexer read only."""
         self.fresh()
         p = self.page()
         sent = []
         p.on("request", lambda r: sent.append((r.method, r.url.split("/dredgr/v1/")[1].split("?")[0], json.loads(r.post_data or "null")))
-             if r.method in ("PUT", "POST") else None)
-        put = lambda: [x[2] for x in sent if x[0] == "PUT"]  # noqa: E731
-        inputs = lambda ix: p.evaluate("async ix => (await import(new URL('input.js', document.baseURI))).inputOf(ix)", ix)  # noqa: E731
+             if r.method in ("PUT", "PATCH", "POST") else None)
+        put = lambda: [x[2] for x in sent if x[0] == "PATCH"]  # noqa: E731
 
         # A Generic site, from its detail: filled, the key set and not shown; unchanged, nothing sent.
         p.goto(self.base + "#/indexers/5")  # TV feed
@@ -1123,7 +1122,7 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(".toast:has-text('Nothing changed in TV feed.')")
         self.assertEqual(sent, [])
 
-        # A change: the indexer whole with the change over it; the key kept (not sent).
+        # A change: only what changed (the parameters removed: null); the key kept (not sent).
         p.goto(self.base + "#/edit/5")
         p.wait_for_selector(READY + " #add-save")
         p.fill("#opt-priority", "9")
@@ -1133,9 +1132,8 @@ class Flows(unittest.TestCase):
         p.click("#add-save")
         p.wait_for_selector(READY + " #ix-detail-title:has-text('TV feed')")
         p.wait_for_selector(".toast:has-text('Saved TV feed.')")
-        want = {**inputs(tv), "priority": 9, "tags": [], "enable": False,
-                "generic": {"apiPath": "/api", "additionalParameters": None}}
-        self.assertEqual(put(), [want])
+        self.assertEqual(put(), [{"priority": 9, "tags": [], "enable": False, "generic": {"additionalParameters": None}}])
+        self.assertFalse([x for x in sent if x[0] == "PUT"])
         _, now = dredgr("GET", "indexers/5")
         self.assertEqual((now["priority"], now["tags"], now["enable"], now["generic"]),
                          (9, [], False, {"apiPath": "/api", "apiKeySet": True, "additionalParameters": None}))
@@ -1152,10 +1150,10 @@ class Flows(unittest.TestCase):
         p.click("#add-key ~ button:has-text('Remove')")
         p.click("#add-save")
         p.wait_for_selector(READY + " #ix-detail-title:has-text('TV feed')")
-        self.assertEqual(put()[-1]["generic"], {"apiPath": "/api", "apiKey": "", "additionalParameters": None})
+        self.assertEqual(put()[-1], {"generic": {"apiKey": ""}})
         self.assertFalse(dredgr("GET", "indexers/5")[1]["generic"]["apiKeySet"])
 
-        # A definition: its settings in the indexer's order, the secret cookie kept (null), a select changed.
+        # A definition: only the select changed is sent, the other settings kept by dredgr.
         _, city = dredgr("GET", "indexers/3")  # 13City
         p.goto(self.base + "#/edit/3")
         p.wait_for_selector(READY + " #add-save")
@@ -1168,9 +1166,7 @@ class Flows(unittest.TestCase):
         p.uncheck("#add-enable")
         p.click("#add-save")
         p.wait_for_selector(READY + " #ix-detail-title:has-text('13City')")
-        self.assertEqual(put()[-1], {**inputs(city), "enable": False, "settings": [
-            {"name": "cookie", "value": None}, {"name": "freeleech", "value": "false"},
-            {"name": "sort", "value": "7"}, {"name": "type", "value": "desc"}]})
+        self.assertEqual(put()[-1], {"enable": False, "settings": [{"name": "sort", "value": "7"}]})
         self.assertEqual([(x["name"], x["set"], x["value"]) for x in dredgr("GET", "indexers/3")[1]["settings"]],
                          [("cookie", True, None), ("freeleech", True, "false"), ("sort", True, "7"), ("type", True, "desc")])
 
@@ -1186,8 +1182,7 @@ class Flows(unittest.TestCase):
         p.uncheck("#add-enable")
         p.click("#add-save")
         p.wait_for_selector(READY + " #ix-detail-title:has-text('PassThePopcorn')")
-        settings = {x["name"]: x["value"] for x in put()[-1]["settings"]}
-        self.assertEqual((settings["apiUser"], settings["apiKey"]), ("otheruser", None))
+        self.assertEqual(put()[-1], {"enable": False, "settings": [{"name": "apiUser", "value": "otheruser"}]})
         self.assertTrue([x for x in dredgr("GET", "indexers/8")[1]["settings"] if x["name"] == "apiKey"][0]["set"])
 
         # A taken name refused in place, nothing sent; leaving with a change asks.

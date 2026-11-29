@@ -1596,6 +1596,156 @@
         ],
         "type": "string"
       },
+      "IndexerPatch": {
+        "additionalProperties": false,
+        "description": "Some of an indexer's values to change, as a JSON merge patch (RFC 7396) of the indexer as `IndexerInput` gives it: a property left out keeps its value; null sets it as `PUT` leaving it out does (its default; a secret keeps its value); `generic` and `torrent` are merged property by property the same way. `settings` names only the settings that change, each once (a null value keeps it); the others keep their values.",
+        "properties": {
+          "baseUrl": {
+            "description": "The site's address (`http://` or `https://`, no user name, query or fragment). For `definition` and `native`, left out for the definition's first link; required for the others.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "definition": {
+            "description": "For `definition` and `native`: the id `/definitions` lists (of that kind). Null otherwise.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "enable": {
+            "description": "Whether the indexer is used; left out: true.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "generic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GenericInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For `torznab` and `newznab`: the site's own settings (left out: `/api`, no key, no additional parameters). Null for `definition`."
+          },
+          "grabLimit": {
+            "description": "At most this many grabs in the last `limitsUnit` (1 to 2147483647); left out: no limit.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/IndexerKind",
+            "description": "How dredgr searches the site; an indexer's kind cannot change."
+          },
+          "limitsUnit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LimitsUnit"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The window both limits count back over; left out: `day`."
+          },
+          "name": {
+            "description": "What to call it; no other indexer may have the same name (letter case aside).",
+            "type": "string"
+          },
+          "priority": {
+            "description": "The priority the apps are given for it, 1 (the first choice) to 50; left out: 25.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "queryLimit": {
+            "description": "At most this many queries in the last `limitsUnit` (1 to 2147483647); left out: no limit.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "redirect": {
+            "description": "Whether a grab sends the app straight to the site's link; left out: true for `newznab` (which cannot have it false), false for the rest. Kept but without effect for `definition`.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "requestTimeoutSeconds": {
+            "description": "A fixed limit on each request to the site, in seconds (1 to 86400), instead of the one learned from its answers; left out for none.",
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "settings": {
+            "description": "For `definition` and `native`: the settings to set, each named once; settings left out have the definition's default, but secrets left out keep their value; a native tracker's required settings must have a value that is not only spaces. Null or empty for the other kinds.",
+            "items": {
+              "$ref": "#/components/schemas/SettingInput"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "syncProfileId": {
+            "description": "The sync profile that says which of the apps' searches it serves (`/syncprofiles`); left out for the default profile (1).",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "tags": {
+            "description": "The tags it holds, by id (`/tags`); each must exist. Left out for none.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "torrent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TorrentOptionsInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For torrent indexers (`definition`, `torznab`): what the apps are told about its releases; left out for none set. Null or left out for `newznab`."
+          },
+          "vipExpiration": {
+            "description": "The day the user's VIP standing at the site expires, `YYYY-MM-DD`; left out or empty: none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "IndexerSetting": {
         "description": "One setting of an indexer, as configured.",
         "properties": {
@@ -5222,6 +5372,138 @@
           }
         },
         "summary": "One indexer.",
+        "tags": [
+          "indexers"
+        ]
+      },
+      "patch": {
+        "description": "Changes only the values the body gives (a JSON merge patch, RFC 7396, sent as `application/merge-patch+json` or `application/json`) and keeps the others, as the indexer is when the change is made: a change another client made meanwhile is kept. `settings` names only the settings that change. Then as `PUT /indexers/{id}`: unless the patch changes nothing, an indexer that is enabled is tested first and not saved when the test fails, unless `forceSave` is true; when anything changed, every app not disabled is synced in the background. The answer is the indexer as `GET /indexers/{id}` shows it.",
+        "operationId": "patchIndexer",
+        "parameters": [
+          {
+            "description": "The indexer's id, as in its feed's URL (`/{id}/api`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Save the indexer without testing it (Prowlarr refuses one whose test fails even so). Left out: false.",
+            "in": "query",
+            "name": "forceSave",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IndexerPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Indexer"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not a patch of an indexer, a value is not one the indexer takes, or its test failed; the detail names it."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No indexer has this id."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The config file lists this indexer, another indexer has this name, or other requests changed the indexer while this one tested or applied it."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is too large."
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not sent as JSON."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: nothing can be changed."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Change some of an indexer's values.",
         "tags": [
           "indexers"
         ]

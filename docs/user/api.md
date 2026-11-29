@@ -26,6 +26,7 @@ Every path below is under `/dredgr/v1`, after the URL base when one is set (with
   - [`POST /indexers`](#post-indexers): Add an indexer.
   - [`GET /indexers/{id}`](#get-indexersid): One indexer.
   - [`PUT /indexers/{id}`](#put-indexersid): Change an indexer.
+  - [`PATCH /indexers/{id}`](#patch-indexersid): Change some of an indexer's values.
   - [`DELETE /indexers/{id}`](#delete-indexersid): Delete an indexer.
   - [`GET /indexers/{id}/captcha`](#get-indexersidcaptcha): The captcha waiting for an answer.
   - [`POST /indexers/{id}/captcha`](#post-indexersidcaptcha): Fetch the site's login page and its captcha now.
@@ -304,6 +305,31 @@ Answers:
 - `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
 - `404`: No indexer has this id ([Problem](#problem) as `application/problem+json`)
 - `409`: The config file lists this indexer, another indexer has this name, or another request changed the indexer while a native tracker's test ran ([Problem](#problem) as `application/problem+json`)
+- `413`: The body is too large ([Problem](#problem) as `application/problem+json`)
+- `415`: The body is not sent as JSON ([Problem](#problem) as `application/problem+json`)
+- `503`: dredgr's store has stopped: nothing can be changed ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
+### PATCH /indexers/{id}
+
+**Change some of an indexer's values.**
+
+Changes only the values the body gives (a JSON merge patch, RFC 7396, sent as `application/merge-patch+json` or `application/json`) and keeps the others, as the indexer is when the change is made: a change another client made meanwhile is kept. `settings` names only the settings that change. Then as `PUT /indexers/{id}`: unless the patch changes nothing, an indexer that is enabled is tested first and not saved when the test fails, unless `forceSave` is true; when anything changed, every app not disabled is synced in the background. The answer is the indexer as `GET /indexers/{id}` shows it.
+
+Parameters:
+
+- `id` (path, integer, required): The indexer's id, as in its feed's URL (`/{id}/api`).
+- `forceSave` (query, boolean): Save the indexer without testing it (Prowlarr refuses one whose test fails even so). Left out: false.
+
+Body (`application/json`): [IndexerPatch](#indexerpatch)
+
+Answers:
+
+- `200`: Success ([Indexer](#indexer) as `application/json`)
+- `400`: The body is not a patch of an indexer, a value is not one the indexer takes, or its test failed; the detail names it ([Problem](#problem) as `application/problem+json`)
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `404`: No indexer has this id ([Problem](#problem) as `application/problem+json`)
+- `409`: The config file lists this indexer, another indexer has this name, or other requests changed the indexer while this one tested or applied it ([Problem](#problem) as `application/problem+json`)
 - `413`: The body is too large ([Problem](#problem) as `application/problem+json`)
 - `415`: The body is not sent as JSON ([Problem](#problem) as `application/problem+json`)
 - `503`: dredgr's store has stopped: nothing can be changed ([Problem](#problem) as `application/problem+json`)
@@ -1566,6 +1592,28 @@ How dredgr searches the site.
 - `native`: A tracker dredgr runs from its own code (AvistaZ, PassThePopcorn and the others `/definitions` lists of this kind), verified against Prowlarr only.
 
 Type: string, one of `definition`, `torznab`, `newznab`, `native`
+
+### IndexerPatch
+
+Some of an indexer's values to change, as a JSON merge patch (RFC 7396) of the indexer as `IndexerInput` gives it: a property left out keeps its value; null sets it as `PUT` leaving it out does (its default; a secret keeps its value); `generic` and `torrent` are merged property by property the same way. `settings` names only the settings that change, each once (a null value keeps it); the others keep their values.
+
+- `baseUrl` (string or null): The site's address (`http://` or `https://`, no user name, query or fragment). For `definition` and `native`, left out for the definition's first link; required for the others.
+- `definition` (string or null): For `definition` and `native`: the id `/definitions` lists (of that kind). Null otherwise.
+- `enable` (boolean or null): Whether the indexer is used; left out: true.
+- `generic` ([GenericInput](#genericinput) or null): For `torznab` and `newznab`: the site's own settings (left out: `/api`, no key, no additional parameters). Null for `definition`.
+- `grabLimit` (integer or null): At most this many grabs in the last `limitsUnit` (1 to 2147483647); left out: no limit.
+- `kind` ([IndexerKind](#indexerkind)): How dredgr searches the site; an indexer's kind cannot change.
+- `limitsUnit` ([LimitsUnit](#limitsunit) or null): The window both limits count back over; left out: `day`.
+- `name` (string): What to call it; no other indexer may have the same name (letter case aside).
+- `priority` (integer or null): The priority the apps are given for it, 1 (the first choice) to 50; left out: 25.
+- `queryLimit` (integer or null): At most this many queries in the last `limitsUnit` (1 to 2147483647); left out: no limit.
+- `redirect` (boolean or null): Whether a grab sends the app straight to the site's link; left out: true for `newznab` (which cannot have it false), false for the rest. Kept but without effect for `definition`.
+- `requestTimeoutSeconds` (integer or null): A fixed limit on each request to the site, in seconds (1 to 86400), instead of the one learned from its answers; left out for none.
+- `settings` (array of [SettingInput](#settinginput) or null): For `definition` and `native`: the settings to set, each named once; settings left out have the definition's default, but secrets left out keep their value; a native tracker's required settings must have a value that is not only spaces. Null or empty for the other kinds.
+- `syncProfileId` (integer or null): The sync profile that says which of the apps' searches it serves (`/syncprofiles`); left out for the default profile (1).
+- `tags` (array of integer or null): The tags it holds, by id (`/tags`); each must exist. Left out for none.
+- `torrent` ([TorrentOptionsInput](#torrentoptionsinput) or null): For torrent indexers (`definition`, `torznab`): what the apps are told about its releases; left out for none set. Null or left out for `newznab`.
+- `vipExpiration` (string or null): The day the user's VIP standing at the site expires, `YYYY-MM-DD`; left out or empty: none.
 
 ### IndexerSetting
 

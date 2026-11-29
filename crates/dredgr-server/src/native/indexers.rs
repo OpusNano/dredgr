@@ -876,7 +876,9 @@ pub(crate) fn base_url_problem(url: &str) -> Option<&'static str> {
 /// digest either, D-161). The importer (`crate::import::plan`) checks Prowlarr's indexers with it
 /// too.
 #[inline(never)]
-pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, summary: Option<&Summary>, taken: &dyn Fn(&str) -> bool) -> Result<IndexerConfig, Problem> {
+/// The indexer `input` describes, changing `current` when given. `keep`: settings the input does
+/// not name keep their value in `current` (a patch), not only the secrets.
+pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, summary: Option<&Summary>, taken: &dyn Fn(&str) -> bool, keep: bool) -> Result<IndexerConfig, Problem> {
     let name = input.name.trim();
     if name.is_empty() || name.chars().any(char::is_control) {
         return Err(bad("name: give the indexer a name, without control characters."));
@@ -931,7 +933,7 @@ pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, s
         let s = summary.ok_or_else(|| bad("definition: give the id of a definition `/definitions` lists."))?;
         cfg.base_url = base_url(s.links.first())?;
         cfg.definition = Some(s.path.clone());
-        cfg.settings = settings(input.settings.as_deref().unwrap_or_default(), current.map_or(&[][..], |c| &c.settings), s)?;
+        cfg.settings = settings(input.settings.as_deref().unwrap_or_default(), current.map_or(&[][..], |c| &c.settings), s, keep)?;
         return Ok(cfg);
     }
     if input.kind == IndexerKind::Native {
@@ -957,7 +959,7 @@ pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, s
         if cfg.usenet() && cfg.options.has_torrent_options() {
             return Err(bad("torrent: a Usenet indexer's releases are nzb files: these are for torrent indexers only; leave them out."));
         }
-        cfg.settings = native_settings(input.settings.as_deref().unwrap_or_default(), current.map_or(&[][..], |c| &c.settings), spec)?;
+        cfg.settings = native_settings(input.settings.as_deref().unwrap_or_default(), current.map_or(&[][..], |c| &c.settings), spec, keep)?;
         // The tracker's own check: its required settings (all named at once).
         dredgr_native::Native::new(spec.id, &cfg.base_url, &cfg.settings).map_err(|e| bad(format!("settings: {e}.")))?;
         return Ok(cfg);
@@ -995,9 +997,9 @@ pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, s
 /// A definition indexer's settings from the request, checked against the definition and in its
 /// order: names it declares (not its `info` texts), each once; a checkbox `true` or `false`; a
 /// select one of its options; a multi-select options joined by commas. A secret left out, and
-/// any setting sent as null, keeps the value in `held`. A select whose default is not among its
-/// options must be set.
-fn settings(given: &[SettingInput], held: &[(String, String)], s: &Summary) -> Result<Vec<(String, String)>, Problem> {
+/// any setting sent as null, keeps the value in `held`, as does any setting left out when `keep`
+/// (a patch). A select whose default is not among its options must be set.
+fn settings(given: &[SettingInput], held: &[(String, String)], s: &Summary, keep: bool) -> Result<Vec<(String, String)>, Problem> {
     for (i, g) in given.iter().enumerate() {
         let Some(d) = s.settings.iter().find(|d| d.name == g.name) else {
             return Err(bad(format!("settings: {:?} is not a setting of the definition {}.", g.name, s.id)));
@@ -1015,7 +1017,7 @@ fn settings(given: &[SettingInput], held: &[(String, String)], s: &Summary) -> R
         let value = match given.iter().find(|g| g.name == d.name) {
             Some(SettingInput { value: Some(v), .. }) => Some(v.clone()),
             Some(SettingInput { value: None, .. }) => held_value(&d.name),
-            None if s.is_secret(&d.name) => held_value(&d.name),
+            None if keep || s.is_secret(&d.name) => held_value(&d.name),
             None => None,
         };
         let options = || d.options.iter().map(|(o, _)| format!("{o:?}")).collect::<Vec<_>>().join(", ");
@@ -1039,8 +1041,9 @@ fn settings(given: &[SettingInput], held: &[(String, String)], s: &Summary) -> R
 
 /// A native tracker's settings from the request, in its schema's order: names it has, each once;
 /// a checkbox `true` or `false`; a multi-select options joined by commas. A secret left out, and any setting sent as null, keeps the
-/// value in `held`; the required ones are checked by the tracker ([`dredgr_native::Native::new`]).
-fn native_settings(given: &[SettingInput], held: &[(String, String)], spec: &dredgr_native::Spec) -> Result<Vec<(String, String)>, Problem> {
+/// value in `held` (any setting left out too when `keep`, a patch); the required ones are checked
+/// by the tracker ([`dredgr_native::Native::new`]).
+fn native_settings(given: &[SettingInput], held: &[(String, String)], spec: &dredgr_native::Spec, keep: bool) -> Result<Vec<(String, String)>, Problem> {
     for (i, g) in given.iter().enumerate() {
         if !spec.settings.iter().any(|s| s.name == g.name) {
             let names = spec.settings.iter().map(|s| s.name).collect::<Vec<_>>().join(", ");
@@ -1056,7 +1059,7 @@ fn native_settings(given: &[SettingInput], held: &[(String, String)], spec: &dre
         let value = match given.iter().find(|g| g.name == s.name) {
             Some(SettingInput { value: Some(v), .. }) => Some(v.clone()),
             Some(SettingInput { value: None, .. }) => held_value(s.name),
-            None if s.secret() => held_value(s.name),
+            None if keep || s.secret() => held_value(s.name),
             None => None,
         };
         let value = match (s.kind, value) {
@@ -1182,11 +1185,96 @@ fn changeable(call: &Call) -> Result<Arc<crate::indexer::Indexer>, Problem> {
 }
 
 pub(super) async fn create_indexer(call: Call, input: IndexerInput) -> Result<Indexer, Problem> {
-    save(call, input, false).await
+    save(call, Body::Whole(input), false).await
 }
 
 pub(super) async fn update_indexer(call: Call, input: IndexerInput) -> Result<Indexer, Problem> {
-    save(call, input, true).await
+    save(call, Body::Whole(input), true).await
+}
+
+pub(super) async fn patch_indexer(call: Call, patch: IndexerPatch) -> Result<Indexer, Problem> {
+    save(call, Body::Patch(patch), true).await
+}
+
+/// Some of an indexer's values to change (U-9, D-370): a JSON merge patch (RFC 7396) over the
+/// indexer as an [`IndexerInput`] gives it, `settings` merged by name.
+#[derive(serde::Deserialize, Debug, Clone, PartialEq)]
+#[serde(transparent)]
+pub struct IndexerPatch(pub serde_json::Map<String, serde_json::Value>);
+
+impl crate::openapi::Schema for IndexerPatch {
+    fn schema(c: &mut crate::openapi::Components) -> serde_json::Value {
+        <IndexerInput as crate::openapi::Schema>::schema(c);
+        c.component("IndexerPatch", |c| {
+            let properties = c.built("IndexerInput").map_or(serde_json::Value::Null, |s| s["properties"].clone());
+            serde_json::json!({
+                "type": "object", "properties": properties, "additionalProperties": false,
+                "description": "Some of an indexer's values to change, as a JSON merge patch (RFC 7396) of the indexer as `IndexerInput` gives it: a property left out keeps its value; null sets it as `PUT` leaving it out does (its default; a secret keeps its value); `generic` and `torrent` are merged property by property the same way. `settings` names only the settings that change, each once (a null value keeps it); the others keep their values.",
+            })
+        })
+    }
+}
+
+impl IndexerPatch {
+    /// The whole input the patch makes of the indexer `c`: `c` as an input (its secrets left out,
+    /// so kept), the patch merged over it but for `settings`, which are the patch's alone (the
+    /// others are kept by [`configure`]'s `keep`).
+    fn over(&self, c: &IndexerConfig) -> Result<IndexerInput, Problem> {
+        let mut patch = self.0.clone();
+        let settings = patch.remove("settings");
+        let mut whole = input_of(c);
+        merge(&mut whole, &serde_json::Value::Object(patch));
+        if let Some(s) = settings.filter(|s| !s.is_null()) {
+            whole["settings"] = s;
+        }
+        serde_json::from_value(whole).map_err(|e| bad(format!("The body is not what this route takes: {e}.")))
+    }
+}
+
+/// The indexer `c` as an [`IndexerInput`] (JSON) that [`configure`] makes `c` of again, without
+/// its settings and its API key (kept when left out).
+fn input_of(c: &IndexerConfig) -> serde_json::Value {
+    let o = &c.options;
+    let mut v = serde_json::json!({
+        "name": c.name, "kind": kind_of(c).word(),
+        "definition": c.definition.as_ref().and_then(|p| p.file_stem()).map(|s| s.to_string_lossy().into_owned()).or_else(|| c.native.clone()),
+        "baseUrl": c.base_url, "requestTimeoutSeconds": c.request_timeout_s, "tags": c.tags, "syncProfileId": c.sync_profile,
+        "enable": o.enable, "priority": o.priority, "queryLimit": o.query_limit, "grabLimit": o.grab_limit,
+        "limitsUnit": LimitsUnit::from(o.limits_unit).word(), "redirect": o.redirect, "vipExpiration": o.vip_expiration,
+    });
+    if o.has_torrent_options() {
+        v["torrent"] = serde_json::json!({ "minimumSeeders": o.minimum_seeders, "seedRatio": o.seed_ratio, "seedTimeMinutes": o.seed_time_minutes, "packSeedTimeMinutes": o.pack_seed_time_minutes, "preferMagnetUrl": o.prefer_magnet_url });
+    }
+    if let Some((g, _)) = c.generic() {
+        v["generic"] = serde_json::json!({ "apiPath": g.api_path, "additionalParameters": g.additional_parameters });
+    }
+    v
+}
+
+/// RFC 7396: `patch` merged into `target`; null removes a member, an object merges into one.
+fn merge(target: &mut serde_json::Value, patch: &serde_json::Value) {
+    let serde_json::Value::Object(p) = patch else {
+        *target = patch.clone();
+        return;
+    };
+    if !target.is_object() {
+        *target = serde_json::Value::Object(serde_json::Map::new());
+    }
+    if let serde_json::Value::Object(t) = target {
+        for (k, v) in p {
+            if v.is_null() {
+                t.remove(k);
+            } else {
+                merge(t.entry(k.clone()).or_insert(serde_json::Value::Null), v);
+            }
+        }
+    }
+}
+
+/// What a request gives of the indexer: all of it (`POST`, `PUT`) or a patch over it (`PATCH`).
+enum Body {
+    Whole(IndexerInput),
+    Patch(IndexerPatch),
 }
 
 /// Make an indexer, or change the one the path names: checked, written to the store, then
@@ -1195,20 +1283,40 @@ pub(super) async fn update_indexer(call: Call, input: IndexerInput) -> Result<In
 /// (NT-a2b, D-282, as Prowlarr tests every enabled indexer it saves), outside the edit lock: on an
 /// indexer of its own that saves nothing, whose session (a login's cookies, a native tracker's
 /// token) and back-off the saved one takes over. A site that answers with no releases worked
-/// (P9); one whose login shows a captcha is refused with the way to answer it.
-async fn save(call: Call, input: IndexerInput, change: bool) -> Result<Indexer, Problem> {
+/// (P9); one whose login shows a captcha is refused with the way to answer it. A patch applies
+/// over the indexer as it is; when another change came first, over that one instead.
+async fn save(call: Call, body: Body, change: bool) -> Result<Indexer, Problem> {
     let force = call.flag("forceSave")?;
     let store = store_of(&call)?;
-    let summary = definition_for(&call, &input, change).await?;
-    let mut edit = call.state.system.edit.lock().await;
-    // A refresh removes the files its source dropped that no indexer uses, under the lock
-    // (D-231): one read before it may be gone now.
-    if let Some(s) = summary.as_ref().filter(|s| !s.path.is_file()) {
-        return Err(bad(format!("definition: {:?} was removed by a refresh of the definitions just now (its source holds it no more).", s.id)));
-    }
-    // Looked up under the lock: the indexer as the last change left it.
-    let old = if change { Some(changeable(&call)?) } else { None };
-    let configured = |old: Option<&Arc<crate::indexer::Indexer>>| configure(&input, old.map(|o| &o.cfg), summary.as_deref(), &|n| name_taken(&call, old.map(|o| o.id), n));
+    let mut raced = 0;
+    let (input, summary, mut edit, old) = loop {
+        let (input, base) = match &body {
+            Body::Whole(input) => (std::borrow::Cow::Borrowed(input), None),
+            Body::Patch(patch) => {
+                let base = changeable(&call)?;
+                (std::borrow::Cow::Owned(patch.over(&base.cfg)?), Some(base))
+            }
+        };
+        let summary = definition_for(&call, &input, change).await?;
+        let edit = call.state.system.edit.lock().await;
+        // A refresh removes the files its source dropped that no indexer uses, under the lock
+        // (D-231): one read before it may be gone now.
+        if let Some(s) = summary.as_ref().filter(|s| !s.path.is_file()) {
+            return Err(bad(format!("definition: {:?} was removed by a refresh of the definitions just now (its source holds it no more).", s.id)));
+        }
+        // Looked up under the lock: the indexer as the last change left it.
+        let old = if change { Some(changeable(&call)?) } else { None };
+        if base.as_ref().zip(old.as_ref()).is_some_and(|(b, o)| !Arc::ptr_eq(b, o)) {
+            raced += 1;
+            if raced < 3 {
+                continue;
+            }
+            return Err(Problem::new(StatusCode::CONFLICT, "The indexer was changed by other requests three times while this one applied its patch: nothing was saved. Send the change again."));
+        }
+        break (input, summary, edit, old);
+    };
+    let keep = matches!(body, Body::Patch(_));
+    let configured = |old: Option<&Arc<crate::indexer::Indexer>>| configure(&input, old.map(|o| &o.cfg), summary.as_deref(), &|n| name_taken(&call, old.map(|o| o.id), n), keep);
     let mut cfg = configured(old.as_ref())?;
     if let Some(old) = old.as_ref().filter(|o| o.cfg == cfg) {
         // Nothing changes: the indexer keeps running as it is (compiled, its caps, connections).
