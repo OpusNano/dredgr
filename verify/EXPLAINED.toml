@@ -8,6 +8,41 @@
 # else is appended at the end of the file, as before. The two then merge without a conflict.
 
 [[difference]]
+what = "myanonamouse-out-of-range: a MyAnonamouse torrent whose seeders, files or times completed are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
+prowlarr = "writes the negative count as it is (seeders -3 with peers 1) and the sum cast to a signed 32-bit number (peers -294967296 for 2000000000 and 2000000000; verify/golden/.../native/myanonamouse.json: `seeders-neg`, `peers-sum`)"
+dredgr = "writes a count below 0 as 0 and the sum as it is (peers 4000000000); peers is never below 0"
+reason = "No torrent has fewer than no seeders, and a negative sum is an overflow in Prowlarr's addition, not a value; as TorrentDay and the others. D-B13."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `seeders-neg`, `peers-sum`)"
+
+[[difference]]
+what = "myanonamouse-class: MyAnonamouse's user data (`jsonLoad.php`, which says whether the user is a VIP) answered with an error, a page or JSON that is not an object"
+prowlarr = "fails the search whose torrents it was asked for, so the add's test fails too (verify/golden/.../native/myanonamouse.json: `class-403`, `class-500`, `class-html`, `class-list`: add 400)"
+dredgr = "answers the search, its torrents read as for a user who is no VIP (a VIP freeleech not free, the conservative reading), and asks again on the next search instead of keeping that for an hour"
+reason = "The search's answer is the site's and is right; the user's class only decides one factor of VIP freeleech torrents. Failing every search, and backing the indexer off, for a lookup on the side loses the user every release. D-B13."
+compared = "xtask compare_native::replay (DIFFERENT_ADDS: `class-403`, `class-500`, `class-html`, `class-list`)"
+
+[[difference]]
+what = "myanonamouse-author-info: a MyAnonamouse torrent whose `author_info` is not a JSON object of names in a text (`[]`, a list, plain text, an object instead of a text, a name that is an object)"
+prowlarr = "fails the whole search (verify/golden/.../native/myanonamouse.json: `author-empty-list`, `author-list`, `author-not-json`, `author-object`, `author-nested`: 429)"
+dredgr = "reads the torrent without authors: its title without ` by ..`"
+reason = "The authors are only added to the title; a torrent without them is still right, and `[]` is how PHP writes an empty list of authors. Every release of the page kept. D-B13."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: the `author-*` groups above); dredgr-native myanonamouse::tests"
+
+[[difference]]
+what = "myanonamouse-cookie-setting: a MyAnonamouse `mam_id` setting with spaces around it, or pasted as `mam_id=<value>`"
+prowlarr = "sends it as written: the spaces make the cookie no cookie (none sent), `mam_id=mam_id=..` is not the session; the site refuses both and the add fails (verify/golden/.../native/myanonamouse.json: `cookie-spaces`, `cookie-named`: add 400)"
+dredgr = "sends the value trimmed and without the `mam_id=` the user pasted with it"
+reason = "Both are the user's session id pasted from the browser as it shows it; no `mam_id` has spaces or starts with its own name. D-B13."
+compared = "xtask compare_native::replay (DIFFERENT_ADDS: `cookie-spaces`, `cookie-named`); dredgr-native myanonamouse::tests"
+
+[[difference]]
+what = "myanonamouse-json-type: a MyAnonamouse answer whose `Content-Type` names JSON in other letters (`Application/JSON`)"
+prowlarr = "fails the search: it looks for `application/json` in lower case (verify/golden/.../native/myanonamouse.json: `json-upper`: 429)"
+dredgr = "reads the answer as JSON"
+reason = "Media types are not case-sensitive (RFC 9110 8.3.1); the answer is the site's JSON. D-B13."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `json-upper`)"
+
+[[difference]]
 what = "headphones-plus-term: a `+` in a Headphones VIP search's term (`AC+DC`)"
 prowlarr = "sent as the text `%20` (`q=AC%2520DC`), which the site searches for literally (verify/golden/.../native/headphones.json: `modes-a` `q-plus`, `q-special`)"
 dredgr = "sent as a space (`q=AC+DC`), as Prowlarr's code means it"

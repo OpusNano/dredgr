@@ -48,6 +48,13 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
 /// [`LEFT_OUT_WHERE_PROWLARR_FAILS`].)
 const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("myanonamouse", "json-upper", "keyword", 429, 200, 3, "EXPLAINED myanonamouse-json-type: `Application/JSON` read as JSON; Prowlarr fails the search"),
+    ("myanonamouse", "json-upper", "after", 429, 200, 3, "EXPLAINED myanonamouse-json-type: `Application/JSON` read as JSON; Prowlarr fails the search: no back-off after it"),
+    ("myanonamouse", "author-empty-list", "author-empty-list", 429, 200, 3, "EXPLAINED myanonamouse-author-info: an `author_info` that is no object of names read as no author; Prowlarr fails the search"),
+    ("myanonamouse", "author-not-json", "author-not-json", 429, 200, 3, "EXPLAINED myanonamouse-author-info: an `author_info` that is no object of names read as no author; Prowlarr fails the search"),
+    ("myanonamouse", "author-object", "author-object", 429, 200, 3, "EXPLAINED myanonamouse-author-info: an `author_info` that is no object of names read as no author; Prowlarr fails the search"),
+    ("myanonamouse", "author-list", "author-list", 429, 200, 3, "EXPLAINED myanonamouse-author-info: an `author_info` that is no object of names read as no author; Prowlarr fails the search"),
+    ("myanonamouse", "author-nested", "author-nested", 429, 200, 3, "EXPLAINED myanonamouse-author-info: an `author_info` that is no object of names read as no author; Prowlarr fails the search"),
     ("headphones", "modes-a", "q-plus", 200, 200, 3, "EXPLAINED headphones-plus-term: a `+` sent as a space; Prowlarr sends `%20` text"),
     ("headphones", "modes-a", "q-special", 200, 200, 3, "EXPLAINED headphones-plus-term: a `+` sent as a space; Prowlarr sends `%20` text"),
     ("headphones", "e401", "keyword", 429, 429, 0, "EXPLAINED headphones-401-once: a 401 asked once; Prowlarr asks twice"),
@@ -87,6 +94,8 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
 /// group, case, attributes, why). The attributes must differ; the rest is compared.
 const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("myanonamouse", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED myanonamouse-out-of-range: seeders below 0 written as 0; Prowlarr writes -3"),
+    ("myanonamouse", "peers-sum", "peers-sum", &["attr:peers"], "EXPLAINED myanonamouse-out-of-range: the sum past 32 bits as it is; Prowlarr writes its overflow"),
     ("headphones", "title-astral", "keyword", &["title", "description"], "EXPLAINED headphones-astral-title: an emoji kept; Prowlarr drops it"),
     ("headphones", "guid-missing", "keyword", &["guid"], "EXPLAINED headphones-stable-guid: the download link as the guid; Prowlarr's is random"),
     ("headphones", "cat-twice", "keyword", &["category", "order"], "EXPLAINED headphones-generic-reader: a category given twice written once; Prowlarr writes it twice"),
@@ -216,6 +225,30 @@ const DIFFERENT_GROUPS: &[(&str, &str, &str)] = &[("ptp", "charset", "EXPLAINED 
 /// other clocked groups).
 const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     // ship-b (D-344): half B's trackers.
+    ("myanonamouse", "data-null-row", "keyword", 1, true),
+    ("myanonamouse", "c-row-bad", "limited", 2, true),
+    ("myanonamouse", "id-float", "id-float", 2, false),
+    ("myanonamouse", "id-text", "id-text", 2, false),
+    ("myanonamouse", "id-big", "id-big", 2, false),
+    ("myanonamouse", "id-null", "id-null", 2, false),
+    ("myanonamouse", "title-object", "title-object", 2, false),
+    ("myanonamouse", "vip-string", "vip-string", 2, false),
+    ("myanonamouse", "vip-null", "vip-null", 2, false),
+    ("myanonamouse", "vip-text", "vip-text", 2, false),
+    ("myanonamouse", "free-string-zero", "free-string-zero", 2, false),
+    ("myanonamouse", "cat-list", "cat-list", 2, false),
+    ("myanonamouse", "added-missing", "added-missing", 2, false),
+    ("myanonamouse", "added-iso", "added-iso", 2, false),
+    ("myanonamouse", "added-zone", "added-zone", 2, false),
+    ("myanonamouse", "added-short", "added-short", 2, false),
+    ("myanonamouse", "added-date", "added-date", 2, false),
+    ("myanonamouse", "added-number", "added-number", 2, false),
+    ("myanonamouse", "added-spaces", "added-spaces", 2, false),
+    ("myanonamouse", "completed-null", "completed-null", 2, false),
+    ("myanonamouse", "completed-text", "completed-text", 2, false),
+    ("myanonamouse", "seeders-big", "seeders-big", 2, false),
+    ("myanonamouse", "seeders-empty", "seeders-empty", 2, false),
+    ("myanonamouse", "size-null", "size-null", 2, false),
     ("nzbindex", "row-null", "keyword", 1, true),
     ("nzbindex", "row-number", "keyword", 1, true),
     ("nzbindex", "id-number-big", "id-number-big", 2, false),
@@ -577,6 +610,13 @@ const MAGNET_GRABS_IN_BACKOFF: &[(&str, &str)] = &[
     ("subsplease", "EXPLAINED magnet-in-backoff: a magnet grabbed while the indexer is backed off is handed out; Prowlarr answers 429"),
 ];
 
+/// Trackers whose add is asked by the clock of the group's first timed step (ship-b, D-B13):
+/// MyAnonamouse keeps the user's class an hour by it, from the add's test on.
+const ADD_AT_FIRST_TIMED_STEP: &[&str] = &[
+    // ship-b (D-344): half B's trackers.
+    "myanonamouse",
+];
+
 /// Grabs of an item whose link Prowlarr's server does not serve (the recording keeps it as
 /// written, D-B9): (tracker, group, Prowlarr's link, the status dredgr's grab answers, why).
 const DIFFERENT_LINKS: &[(&str, &str, &str, u16, &str)] = &[
@@ -608,6 +648,12 @@ const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
 /// was given.
 const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("myanonamouse", "cookie-spaces", 400, 201, "EXPLAINED myanonamouse-cookie-setting: the `mam_id` sent trimmed and without its name; Prowlarr sends it as pasted and the site refuses it"),
+    ("myanonamouse", "cookie-named", 400, 201, "EXPLAINED myanonamouse-cookie-setting: the `mam_id` sent trimmed and without its name; Prowlarr sends it as pasted and the site refuses it"),
+    ("myanonamouse", "class-403", 400, 201, "EXPLAINED myanonamouse-class: the user's data failing, the search answered as for a user who is no VIP; Prowlarr fails the add"),
+    ("myanonamouse", "class-500", 400, 201, "EXPLAINED myanonamouse-class: the user's data failing, the search answered as for a user who is no VIP; Prowlarr fails the add"),
+    ("myanonamouse", "class-html", 400, 201, "EXPLAINED myanonamouse-class: the user's data failing, the search answered as for a user who is no VIP; Prowlarr fails the add"),
+    ("myanonamouse", "class-list", 400, 201, "EXPLAINED myanonamouse-class: the user's data failing, the search answered as for a user who is no VIP; Prowlarr fails the add"),
     ("headphones", "add-401", 400, 400, "EXPLAINED headphones-401-once: the add's 401 asked once; Prowlarr asks twice"),
     ("nzbindex", "add-unquoted", 400, 201, "EXPLAINED native-add-empty: the site's only collection has no quoted name, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("shazbat", "login-no-cookie", 400, 201, "EXPLAINED native-add-empty: a login that sets no cookie, the latest releases after it the login page without releases; Prowlarr refuses the add, dredgr saves it (P9)"),
@@ -1207,6 +1253,14 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         if s["skipped"] == true || s["missing"] == true {
             continue;
         }
+        // ship-b (D-B13): the add of a tracker that keeps something by the clock asked when
+        // Prowlarr's was, just before the group's first timed step (the clocked phase's clock
+        // runs ahead of the real one).
+        if matches!(step, Step::Add { .. }) && ADD_AT_FIRST_TIMED_STEP.contains(&t.name)
+            && let Some(at) = steps.iter().find_map(|x| x["at"].as_i64())
+        {
+            state.system.clock.set(at - 2);
+        }
         // An add whose outcome differs on purpose: its requests are not compared.
         let mut declared_add = false;
         match step {
@@ -1654,6 +1708,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         }
         let login_path = match t.name {
             // ship-b (D-344): half B's trackers.
+            "myanonamouse" => "-",
             "headphones" => "-",
             "nzbindex" => "-",
             "shazbat" => "login",

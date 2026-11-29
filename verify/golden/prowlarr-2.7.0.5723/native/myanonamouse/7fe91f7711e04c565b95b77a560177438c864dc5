@@ -1,0 +1,1 @@
+<!DOCTYPE html><html><head><title>MyAnonamouse :: Login</title></head><body><form action="/takelogin.php" method="post"><input name="email"><input name="password" type="password"></form></body></html>
