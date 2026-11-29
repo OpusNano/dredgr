@@ -1215,7 +1215,7 @@ mod tests {
                 indexer(5, "AB", "AnimeBytes", json!({"username": "me", "passkey": "p".repeat(48), "freeleechOnly": false, "excludeRaw": true, "excludeHentai": false, "searchByYear": false, "enableSonarrCompatibility": true, "useFilenameForSingleEpisodes": false, "addJapaneseTitle": true, "addRomajiTitle": true, "addAlternativeTitle": false, "baseSettings": {"queryLimit": null}})),
                 indexer(17, "AB2", "AnimeBytes", json!({"username": "me", "passkey": "p".repeat(31)})),
                 // A tracker Prowlarr runs with its own code that dredgr has not.
-                indexer(18, "GGn", "GazelleGames", json!({"apiKey": "k"})),
+                indexer(18, "BinS", "BinSearch", json!({})),
                 // As Prowlarr stores it (`apiUser`, where its schema says `aPIUser`; golden
                 // `native/ptp.json`, `stored_settings`).
                 indexer(6, "PTP", "PassThePopcorn", json!({"apiUser": "me", "apiKey": "k3y", "freeleechOnly": false, "goldenPopcornOnly": true, "baseSettings": {"queryLimit": 150, "limitsUnit": 1}})),
@@ -1292,7 +1292,7 @@ mod tests {
         let read = native_settings(&json!({"username": "me", "password": ["secretpart"], "pid": 7}), spec, &mut changes);
         assert_eq!(read.iter().map(|s| (s.name.as_str(), s.value.as_deref())).collect::<Vec<_>>(), [("pid", Some("7")), ("username", Some("me"))]);
         assert_eq!(changes, ["setting \"password\": a value is not what it takes: left unset"]);
-        assert!(notes_of(&p, "indexer 18 (GGn)")[0].1.contains("dredgr has none for it yet"));
+        assert!(notes_of(&p, "indexer 18 (BinS)")[0].1.contains("dredgr has none for it yet"));
         let ab = p.indexers.iter().find(|i| i.id == 5).expect("AnimeBytes taken");
         assert_eq!((ab.native.as_deref(), ab.base_url.as_str()), (Some("animebytes"), "https://animebytes.tv/"));
         assert!(ab.settings.iter().any(|(k, v)| k == "excludeRaw" && v == "true") && ab.settings.iter().any(|(k, v)| k == "addAlternativeTitle" && v == "false"), "{:?}", ab.settings);
