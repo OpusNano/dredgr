@@ -416,7 +416,7 @@ function definitionForm(el, names, shared, it, signal, ix = null) {
     return out;
   };
 
-  const opts = options({kind: def.kind, tags: shared.tags, profiles: shared.profiles, ix});
+  const opts = options({kind: def.kind, tags: shared.tags, profiles: shared.profiles, ix, offer: def});
   fields.push(opts.box);
   checks.push(...opts.checks);
   const v = def.verification;

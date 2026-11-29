@@ -1052,6 +1052,32 @@ class Flows(unittest.TestCase):
         self.assertEqual(posts[-1][1]["settings"], [{"name": "defaultReleaseSize", "value": "1.5"}])
         self.assertEqual(self.errors, [])
 
+    def test_add_offered_limits(self):
+        """V12-e2 (D-404): a definition's offered limits (/definitions, D-403) pre-filled and shown;
+        sent unless emptied; none for a definition without one."""
+        self.fresh()
+        p = self.page()
+        posts = []
+        p.on("request", lambda r: posts.append(json.loads(r.post_data or "null"))
+             if r.method == "POST" and r.url.split("?")[0].endswith("/indexers") else None)
+        p.goto(self.base + "#/add/native/torrentscsv")
+        p.wait_for_selector(READY + " #add-save")
+        self.assertEqual([p.input_value("#opt-query"), p.input_value("#opt-unit")], ["", "day"])
+        self.assertFalse(p.is_visible("#opt-query"))  # "More options" closed
+        p.goto(self.base + "#/add/native/ptp")
+        p.wait_for_selector(READY + " #add-title:has-text('PassThePopcorn')")
+        self.assertEqual([p.input_value("#opt-query"), p.input_value("#opt-grab"), p.input_value("#opt-unit")], ["150", "", "hour"])
+        self.assertTrue(p.is_visible("#opt-query"))
+        self.assertIn("site's own limit", p.text_content("#opt-limits-hint"))
+        settings = p.locator(".add-settings input:not([type=checkbox])")
+        settings.nth(0).fill("flowuser")
+        settings.nth(1).fill("flowkey")
+        p.uncheck("#add-enable")  # saved untested: the mock has no PassThePopcorn
+        p.click("#add-save")
+        p.wait_for_selector(READY + " #ix-detail-title:has-text('PassThePopcorn')")
+        self.assertEqual([posts[-1].get("queryLimit"), posts[-1].get("limitsUnit"), "grabLimit" in posts[-1]], [150, "hour", False])
+        self.assertEqual(self.errors, [])
+
     def test_add_options(self):
         """G4c (U-19): the options every kind shares. Each refused in place (one under "More options"
         opens it), nothing sent; a tag typed and not added is made with the save; only what differs

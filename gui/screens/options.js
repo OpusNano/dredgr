@@ -8,7 +8,9 @@
 // a definition's or native's grabs always go through dredgr: `supportsRedirect`), the torrent
 // options (not for Newznab) and the VIP expiry. Each is checked in place against IndexerInput's
 // range; `body()` gives only what differs from dredgr's default (a new indexer: what is left out
-// takes it), `body(true)` every value (PUT replaces the whole indexer).
+// takes it), `body(true)` every value (PUT replaces the whole indexer). A new indexer of a definition
+// starts with the limits /definitions offers for it (PassThePopcorn's 150 queries an hour, D-403):
+// sent unless the user empties them, as an add that leaves them out has none.
 
 import {h, fill, count} from "../dom.js";
 import {field, input, optional, wholeProblem, whole, tagPicker} from "../form.js";
@@ -34,12 +36,16 @@ const check = (id, label, attrs) => {
 /**
  * The options' part of a form for an indexer of `kind`. `tags` and `profiles` are /tags and
  * /syncprofiles (null when not read: that choice is not offered); `ix` the indexer to edit, or none
- * for a new one. Returns {box, checks, prepare, body}: `checks` as the form's ([field, why]), `prepare()`
+ * for a new one; `offer` the definition's offered limits for a new one (its queryLimit, grabLimit,
+ * limitsUnit). Returns {box, checks, prepare, body}: `checks` as the form's ([field, why]), `prepare()`
  * makes the new tags (before the save; throws the API's error), `body(all)` the options to send.
  */
-export function options({kind, tags, profiles, ix = null}) {
+export function options({kind, tags, profiles, ix = null, offer = null}) {
   const usenet = kind === "newznab";
-  const now = ix ? {...ix, torrent: ix.torrent || DEFAULTS.torrent} : DEFAULTS;
+  const offered = !ix && (offer?.queryLimit ?? offer?.grabLimit ?? null) !== null;
+  const now = ix ? {...ix, torrent: ix.torrent || DEFAULTS.torrent}
+    : offered ? {...DEFAULTS, queryLimit: offer.queryLimit ?? null, grabLimit: offer.grabLimit ?? null, limitsUnit: offer.limitsUnit || "day"}
+    : DEFAULTS;
   const checks = [];
   const number = (id, label, value, hint, min, max, short = true) => {
     const fld = field(id, label, input(id, {inputmode: "numeric", class: short ? "input short" : "input", value: value ?? ""}), hint);
@@ -77,7 +83,8 @@ export function options({kind, tags, profiles, ix = null}) {
   const limits = h("fieldset", {class: "field multi opt-group", "aria-describedby": "opt-limits-hint"},
     h("legend", {class: "label"}, "Limits"),
     h("p", {class: "field-hint muted", id: "opt-limits-hint"},
-      "Past a limit dredgr tells the apps to wait, without asking the site, until the window frees up. Empty: no limit."),
+      "Past a limit dredgr tells the apps to wait, without asking the site, until the window frees up. Empty: no limit."
+        + (offered ? " Filled in with the site's own limit." : "")),
     h("div", {class: "opt-grid"}, query.box, grab.box,
       h("div", {class: "field"}, h("label", {class: "label", for: "opt-unit"}, "Counted over the last"), unit)));
 
