@@ -1185,11 +1185,11 @@ fn changeable(call: &Call) -> Result<Arc<crate::indexer::Indexer>, Problem> {
 }
 
 pub(super) async fn create_indexer(call: Call, input: IndexerInput) -> Result<Indexer, Problem> {
-    save(call, Body::Whole(input), false).await
+    save(call, Body::Whole(Box::new(input)), false).await
 }
 
 pub(super) async fn update_indexer(call: Call, input: IndexerInput) -> Result<Indexer, Problem> {
-    save(call, Body::Whole(input), true).await
+    save(call, Body::Whole(Box::new(input)), true).await
 }
 
 pub(super) async fn patch_indexer(call: Call, patch: IndexerPatch) -> Result<Indexer, Problem> {
@@ -1273,7 +1273,7 @@ fn merge(target: &mut serde_json::Value, patch: &serde_json::Value) {
 
 /// What a request gives of the indexer: all of it (`POST`, `PUT`) or a patch over it (`PATCH`).
 enum Body {
-    Whole(IndexerInput),
+    Whole(Box<IndexerInput>),
     Patch(IndexerPatch),
 }
 
@@ -1291,7 +1291,7 @@ async fn save(call: Call, body: Body, change: bool) -> Result<Indexer, Problem> 
     let mut raced = 0;
     let (input, summary, mut edit, old) = loop {
         let (input, base) = match &body {
-            Body::Whole(input) => (std::borrow::Cow::Borrowed(input), None),
+            Body::Whole(input) => (std::borrow::Cow::Borrowed(&**input), None),
             Body::Patch(patch) => {
                 let base = changeable(&call)?;
                 (std::borrow::Cow::Owned(patch.over(&base.cfg)?), Some(base))
