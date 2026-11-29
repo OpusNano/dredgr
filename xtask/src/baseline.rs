@@ -892,6 +892,11 @@ fn overhead_rows(cs: &mut [Ctx], rows: &[(&str, &str)], kind: &str, samples: usi
                 });
             }
             extra["rest_p50"] = split_rounds["rest_p50"].clone();
+            // The slowest 1% (D-412): which search of the row, the first of its round or not, and
+            // when, in seconds from the row's first search (the idle sweep runs every 15 s).
+            let t0 = samples.iter().map(|s| s.1.sent_us).min().unwrap_or(0);
+            let at = samples.iter().enumerate().map(|(i, (_, r, first, _))| json!({"search": i, "first_of_round": first, "at_s": ((r.sent_us - t0) as f64 / 1e5).round() / 10.0}));
+            extra["tail"] = slowest(splits.iter().copied().zip(timings.iter().copied()).zip(at).map(|((s, t), a)| (s, t, a)).collect());
             c.run.dist("B", id, label, "ms", &overheads, extra);
         }
     }
@@ -1178,6 +1183,9 @@ struct FanOut {
     fleet: Fleet,
     overheads: Vec<f64>,
     healthy: Vec<(Option<String>, Split)>,
+    /// Each healthy sample's burst (counted from the first measured one), place and kind, in
+    /// `healthy`'s order: where the tail comes from (D-412).
+    origin: Vec<(usize, usize, &'static str)>,
     by_kind: BTreeMap<&'static str, Vec<f64>>,
     walls: Vec<f64>,
     hung_outcomes: HashMap<String, usize>,
@@ -1232,6 +1240,7 @@ fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>
                 fleet,
                 overheads: Vec::new(),
                 healthy: Vec::new(),
+                origin: Vec::new(),
                 by_kind: BTreeMap::new(),
                 walls: Vec::new(),
                 hung_outcomes: HashMap::new(),
@@ -1339,6 +1348,7 @@ fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>
                     f.by_coding.entry(coding(place).unwrap_or("plain")).or_default().push((s.total - s.upstream, reply.header("server-timing").map(str::to_string)));
                 }
                 f.healthy.push((reply.header("server-timing").map(str::to_string), s));
+                f.origin.push((burst - warmup, place, ix.kind));
             }
         }
     }
@@ -1412,9 +1422,45 @@ fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>
         }
         let (timings, splits): (Vec<Option<&str>>, Vec<Split>) = f.healthy.iter().map(|(t, s)| (t.as_deref(), *s)).unzip();
         stage_times(&mut extra, &timings, &splits, true);
+        tail(&mut extra, &f, bursts);
         c.run.dist("D", id, label, "ms", &f.overheads, extra);
         c.run.dist("D", &format!("{id}w"), &format!("{label}: time until the last healthy answer"), "ms", &f.walls, Value::Null);
     }
+}
+
+/// Where a fan-out's tail comes from (D-412): each measured burst's slowest overhead, and the
+/// slowest 1% of the samples (`slowest`) with their burst, place and kind.
+fn tail(extra: &mut Value, f: &FanOut, bursts: usize) {
+    let mut max = vec![0.0f64; bursts];
+    for ((_, s), (b, _, _)) in f.healthy.iter().zip(&f.origin) {
+        max[*b] = max[*b].max(s.total - s.upstream);
+    }
+    extra["max_by_burst"] = json!(max.iter().map(|&m| (m * 100.0).round() / 100.0).collect::<Vec<_>>());
+    let samples = f.healthy.iter().zip(&f.origin).map(|((t, s), &(burst, place, kind))| (*s, t.as_deref(), json!({"burst": burst, "place": place, "kind": kind})));
+    extra["tail"] = slowest(samples.collect());
+}
+
+/// The slowest 1% of a row's samples (those at or above its p99, D-412), each with what says
+/// where it was taken and the split of its time: `before` (the client's request until the site
+/// has it), `head_minus_site` (the site's answer until dredgr has its head), `engine`, `feed`,
+/// `after` (the site's answer sent until the client has dredgr's) and `outside_handler`.
+fn slowest(mut samples: Vec<(Split, Option<&str>, Value)>) -> Value {
+    let r = |v: f64| (v * 100.0).round() / 100.0;
+    let n = samples.len().div_ceil(100);
+    samples.sort_by(|a, b| (b.0.total - b.0.upstream).total_cmp(&(a.0.total - a.0.upstream)));
+    let worst: Vec<Value> = samples
+        .into_iter()
+        .take(n)
+        .map(|(s, t, mut at)| {
+            let m = t.map(server_timing).unwrap_or_default();
+            let ms = |n: &str| m.get(n).copied().unwrap_or(0.0);
+            for (k, v) in [("overhead", s.total - s.upstream), ("before", s.before), ("after", s.after), ("head_minus_site", ms("head") - s.upstream), ("engine", ms("engine")), ("feed", ms("feed")), ("queue", ms("queue")), ("outside_handler", s.total - ms("total"))] {
+                at[k] = json!(r(v));
+            }
+            at
+        })
+        .collect();
+    json!(worst)
 }
 
 /// Client threads that live across bursts: each takes one URL per burst and answers it.
@@ -1887,10 +1933,11 @@ const BENCH_NOTE: &str = "`cargo xtask bench`: the bench scenarios against `dred
 /// BENCH_NO_LOG=1: rows printed, not appended.
 pub fn bench(which: &str) -> bool {
     let mut b_only = false;
+    let main_only = which == "d1";
     // A row of its own start alone: D6 or D7.
     let mut alone: Option<&str> = None;
     let systems: &[System] = match which {
-        "" | "dredgr" => &[System::Dredgr],
+        "" | "dredgr" | "d1" => &[System::Dredgr],
         "b" => {
             b_only = true;
             &[System::Dredgr]
@@ -1906,7 +1953,7 @@ pub fn bench(which: &str) -> bool {
         "prowlarr" => &[System::Prowlarr],
         "both" => &[System::Prowlarr, System::Dredgr],
         other => {
-            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), a2, a3, b3, b6, b7, b8, c2, d5, d6, d7, d8, d8t, d8v, d9, e, f2, h1, h1dl, px, tls, z, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, b6-prowlarr, b7-prowlarr, b8-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, d8t-prowlarr, d8v-prowlarr, d9-prowlarr, e-prowlarr, f2-prowlarr, h1-prowlarr, h1dl-prowlarr, px-prowlarr, tls-prowlarr, s, z or z-prowlarr");
+            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), d1 (the main start alone), a2, a3, b3, b6, b7, b8, c2, d5, d6, d7, d8, d8t, d8v, d9, e, f2, h1, h1dl, px, tls, z, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, b6-prowlarr, b7-prowlarr, b8-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, d8t-prowlarr, d8v-prowlarr, d9-prowlarr, e-prowlarr, f2-prowlarr, h1-prowlarr, h1dl-prowlarr, px-prowlarr, tls-prowlarr, s, z or z-prowlarr");
             return false;
         }
     };
@@ -1920,6 +1967,7 @@ pub fn bench(which: &str) -> bool {
     };
     let note = if std::env::var("BENCH_PROBE").is_ok_and(|v| v == "1") { format!("{note} Probe run (BENCH_PROBE=1): /proc read around every B search.") } else { note };
     let note = if b_only { format!("{note} B rows only (`cargo xtask bench b`), for working on the local overhead; G1 as usual.") } else { note };
+    let note = if main_only { format!("{note} The main start alone (`cargo xtask bench d1`): its rows through D2, X, D4 and G2, without the restarts and the starts of their own (D-412).") } else { note };
     let note = match alone {
         Some("a2") => format!("{note} A2 and its G row only (`cargo xtask bench {which}`), on a start with 250 JSON and 250 HTML indexers, each of a definition of its own. dredgr's A0-500 and A2 starts reuse the store its first start wrote (nothing written); A0-500-fresh and A2-fresh start on an empty data directory each time (the store created, all 500 rows written)."),
         Some("a3") => format!("{note} A0, A1, A3, A3-ping and A3-caps only (`cargo xtask bench {which}`): ten warm starts, then ten with the system's files dropped from the page cache, on the bench's 76 indexers."),
@@ -1995,8 +2043,8 @@ pub fn bench(which: &str) -> bool {
             }
         } else {
             let ctx = Ctx::setup(system, BENCH, sut[0].1, &chrono_free_date());
-            let runs = run_systems(vec![ctx], if b_only { Part::B } else { Part::All });
-            if b_only { runs } else { with_own_starts(runs, &sut) }
+            let runs = run_systems(vec![ctx], if b_only { Part::B } else if main_only { Part::Main } else { Part::All });
+            if b_only || main_only { runs } else { with_own_starts(runs, &sut) }
         };
         let previous = crate::summary::load_log(&rig::root().join("bench/log.jsonl"));
         for run in &runs {
@@ -2070,6 +2118,7 @@ pub fn ab(args: &[String]) -> bool {
     let what = match part {
         Part::All => "the bench scenarios".to_string(),
         Part::B => "G1 and the B rows".to_string(),
+        Part::Main => unreachable!("not an A/B part"),
         Part::B3 => "B3, B3-first, B3-paged and B3-restart, on a start with 30 Generic Torznab indexers each (`ab A B b3`)".to_string(),
         Part::B6 => "B6 alone, on a start with 30 native PassThePopcorn indexers each (`ab A B b6`)".to_string(),
         Part::B7 => "B7 alone, on a start with 30 native AvistaZ indexers each (`ab A B b7`)".to_string(),
@@ -4649,6 +4698,10 @@ fn with_own_starts(mut runs: Vec<Run>, systems: &[(System, Option<&Build>)]) -> 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Part {
     All,
+    /// The main start's rows through D2, X and D4 and G2, without the restarts (A0, A1, A3) and the
+    /// rows of their own starts (`cargo xtask bench d1`, D-412: D1 and B1 in their usual places,
+    /// about 4 min).
+    Main,
     /// G1 and the B rows.
     B,
     /// G1 and D1 alone, with two bursts of warm-up and `AB_BURSTS` bursts (default 40), for an
@@ -4824,6 +4877,9 @@ fn run_systems(mut cs: Vec<Ctx>, part: Part) -> Vec<Run> {
     for c in cs.iter_mut() {
         let (rss, peak) = rig::memory_kb(c.sut.proc.pid());
         c.run.value("G", "G2", "peak resident memory over the whole run", "MB", peak as f64 / 1024.0, json!({"resident_at_end_mb": (rss as f64 / 1024.0).round()}));
+    }
+    if part == Part::Main {
+        return cs.into_iter().map(|c| c.run).collect();
     }
 
     // The last JSON indexer takes part in no failure scenario. An indexer in back-off answers

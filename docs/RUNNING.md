@@ -131,6 +131,9 @@ cargo xtask bench            # dredgr only, about 5 min; prints it beside the la
                              # and each scenario's wall time as it goes; H1 after B2, F2 after F1;
                              # A3 (cold starts) after A1; ends with D5 (429 sites), D6 (200
                              # indexers), D7 (one core) and A2 (500 indexers)
+cargo xtask bench d1         # the main start alone, through D2, X, D4 and G2 (about 4 min): B1, B2, D1
+                             # in their usual places; D rows give `max_by_burst` and `tail`, B rows
+                             # `tail` (the slowest 1% with their stage split, D-412)
 cargo xtask bench a2         # only A2, A0-500, G1-500: ten starts with 500 indexers, each of its
                              # own definition (about 16 s; `a2-prowlarr`: Prowlarr, 95 s; D-135);
                              # dredgr also A2-fresh, A0-500-fresh: ten on an empty data dir (D-162)
