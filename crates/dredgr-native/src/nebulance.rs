@@ -243,9 +243,9 @@ fn parse(body: &[u8]) -> Result<Answer, serde_json::Error> {
 }
 
 /// A torrent's release and peers; none when the requested categories drop it. A torrent Prowlarr
-/// cannot convert ([`SearchError::Row`]: no release name, category or date, a date or IMDb id it
-/// cannot read, no file list, no title, a relative link) is left out (P11, D-287; Prowlarr fails
-/// the search).
+/// cannot convert ([`SearchError::Row`]: a value of the wrong kind, no release name, category or
+/// date, a date or IMDb id it cannot read, no file list, no title, a relative link) is left out
+/// (P11, D-287, D-408; Prowlarr fails the search).
 fn torrent(t: &Nebulance, r: Result<Torrent, String>, requested: &[u32]) -> Result<Option<(Release, Option<u64>)>, SearchError> {
     let r = r.map_err(SearchError::Row)?;
     let rls = r.rls_name.ok_or_else(|| SearchError::Row("a torrent without its release name".into()))?;
