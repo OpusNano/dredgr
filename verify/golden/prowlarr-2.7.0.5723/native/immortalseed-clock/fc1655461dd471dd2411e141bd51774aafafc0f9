@@ -1,0 +1,1 @@
+<!DOCTYPE html><html><head><title>ImmortalSeed :: Login</title></head><body><form method="post" action="takelogin.php"><input type="text" name="username"><input type="password" name="password"><input type="submit" value="Login"></form><a href="recover.php">Recover</a></body></html>

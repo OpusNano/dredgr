@@ -63,6 +63,7 @@ mod pixelhd;
 mod scenehd;
 mod speedapp;
 mod norbits;
+mod immortalseed;
 mod torrentbytes;
 mod xspeeds;
 mod torrentday;
@@ -171,6 +172,7 @@ pub const TRACKERS: &[Tracker] = &[
     speedapp::RETROFLIX,
     norbits::TRACKER,
     alpharatio::TRACKER,
+    immortalseed::TRACKER,
 ];
 
 /// Trackers recorded whose dredgr side is not built yet: `compare native` records them with the

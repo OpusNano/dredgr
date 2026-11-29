@@ -960,10 +960,10 @@ reason = "A page that is not the search's answer even with a new session is a fa
 compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); dredgr-native libble::tests::pages_that_are_not_answers_fail"
 
 [[difference]]
-what = "libble-no-login-on-failure: a Libble search answered 429 or 5xx"
-prowlarr = "logs in again (the page has no `logout.php`) and asks once more, then fails (verify/golden/.../native/libble-clock.json: `c-429`, `c-429-after`, `c-503`: the failed request, the login, `index.php`, the request again)"
+what = "libble-no-login-on-failure: a Libble or ImmortalSeed (D-363) search answered 429 or 5xx"
+prowlarr = "logs in again (the page has no `logout.php`) and asks once more, then fails (verify/golden/.../native/libble-clock.json and immortalseed-clock.json: `c-429`, `c-429-after`, `c-503`: the failed request, the login, `index.php`, the request again)"
 dredgr = "fails the search without logging in"
-reason = "A rate limit or an outage is not a session ended: logging in again doubles the requests to a site that asked for fewer, and the second answer is the same failure. D-348."
+reason = "A rate limit or an outage is not a session ended: logging in again doubles the requests to a site that asked for fewer, and the second answer is the same failure. D-348, D-363."
 compared = "xtask compare_native::replay (`searches` with `any_turns_away`: the failed run before Prowlarr's login is its turn-away; statuses and back-off equal)"
 
 [[difference]]
@@ -1196,3 +1196,17 @@ prowlarr = "fails the whole search (it reads the cell's first node, which is not
 dredgr = "answers the release with its snatches not known (no `grabs` attribute) and the other rows"
 reason = "The torrent is on the tracker and every other field of it reads; a count the site left blank is unknown, not a reason to lose the release or the page. D-361."
 compared = "xtask compare_native::replay (DIFFERENT_STATUS: `grabs-blank`); dredgr-native norbits::tests::rows_are_read_as_observed"
+
+[[difference]]
+what = "immortalseed-not-a-results-page: an ImmortalSeed search answered, right after a fresh login, with a page without `logout.php` (the site's sign of a logged-in page) and without the results table: a 403 or maintenance page, the login page, an empty body, JSON"
+prowlarr = "logs in again and reads the page it then gets as no releases: 200 without items, no back-off, and the same login on every search while it lasts (verify/golden/.../native/immortalseed.json: `e403`, `logged-out`, `maintenance`, `empty-body`, `json`, `redirect-login`; immortalseed-clock.json: `c-403`)"
+dredgr = "fails the search, naming the page; the indexer backs off and its health says why"
+reason = "A page that is not the search's answer, right after the login that should have made it one, is a failure: answering no releases tells the apps the tracker has nothing, and they keep asking a site that is down or refusing the account. As TorrentBytes', RevolutionTT's and NorBits' (D-355, D-356, D-361)."
+compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); dredgr-native immortalseed::tests::pages_that_are_not_answers_fail"
+
+[[difference]]
+what = "immortalseed-links: an ImmortalSeed row whose details or download link is relative (`details.php?id=..`, `/details.php?id=..`, `download.php?id=..`), or that has no download link"
+prowlarr = "gives a relative details link as it is (no address), fails the whole search on a relative download link (500, \"Invalid URI\"), and gives a row without a download link with no file (verify/golden/.../native/immortalseed.json: `details-relative`, `details-rooted`, `download-relative`, `download-none`)"
+dredgr = "reads the links against the site's address, as a browser on the page does; a row without a download link is left out"
+reason = "The links name the torrent on the site; a relative link given to an app is no link, one page's relative file is no reason to lose the other releases, and a release without a file cannot be grabbed: the app grabs, fails and backs the indexer off. As TorrentBytes' and NorBits' links (D-355, D-361)."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: guid, comments; DIFFERENT_STATUS: `download-relative`; FEWER_ITEMS: `download-none`); xtask compare_native::immortalseed::tests; dredgr-native immortalseed::tests::rows_are_read_as_observed"

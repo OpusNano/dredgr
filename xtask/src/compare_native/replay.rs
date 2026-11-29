@@ -74,6 +74,7 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     ("norbits", "grabs-blank", "grabs-blank", 429, 200, 8, "EXPLAINED norbits-blank-snatches: an empty snatches cell read as a count not known; Prowlarr fails the search"),
     ("alpharatio", "s-gt-text", "s-gt-text", 429, 200, 1, "EXPLAINED dicmusic-group-time: `yesterday` read as yesterday; Prowlarr fails the search"),
     ("alpharatio", "s-gt-ago", "s-gt-ago", 429, 200, 1, "EXPLAINED dicmusic-group-time: `2 hours ago` read; Prowlarr fails the search"),
+    ("immortalseed", "download-relative", "download-relative", 500, 200, 8, "EXPLAINED immortalseed-links: a relative download link read against the site's address; Prowlarr fails the search on it"),
 ];
 
 /// Searches whose items differ from Prowlarr's in these attributes only, on purpose: (tracker,
@@ -166,6 +167,8 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("alpharatio", "leech-sum", "leech-sum", &["attr:peers"], "EXPLAINED dicmusic-out-of-range: dredgr writes the sum above 2^31"),
     ("alpharatio", "cover-upper", "cover-upper", &["attr:coverurl"], "EXPLAINED dicmusic-cover: dredgr takes `HTTPS://..` as the link it is, Prowlarr joins it to the site's address"),
     ("alpharatio", "cover-spaced", "cover-spaced", &["attr:coverurl"], "EXPLAINED dicmusic-cover: dredgr drops the spaces before ` https://..`, Prowlarr joins it to the site's address"),
+    ("immortalseed", "details-relative", "details-relative", &["guid", "comments"], "EXPLAINED immortalseed-links: a relative details link read against the site's address; Prowlarr gives it as it is"),
+    ("immortalseed", "details-rooted", "details-rooted", &["guid", "comments"], "EXPLAINED immortalseed-links: a rooted details link read against the site's address; Prowlarr gives it as it is"),
 ];
 
 /// Searches whose items come in another order than Prowlarr's on purpose, a declared field
@@ -220,6 +223,7 @@ const FEWER_ITEMS: &[(&str, &str, &str, usize, &str)] = &[
     ("revolutiontt", "download-no-href", "download-no-href", 0, "EXPLAINED revolutiontt-no-download-link: no file to give; Prowlarr links the home page"),
     ("pixelhd", "download-none", "download-none", 0, "EXPLAINED pixelhd-download-link: no file to give; Prowlarr links the site's address"),
     ("norbits", "download-none", "download-none", 0, "EXPLAINED norbits-links: no file to give; Prowlarr links the site's address"),
+    ("immortalseed", "download-none", "download-none", 0, "EXPLAINED immortalseed-links: no file to give; Prowlarr gives the release without a download link"),
 ];
 
 /// Adds both refuse, in other words on purpose: (tracker, group, why).
@@ -612,6 +616,19 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("alpharatio", "time-number", "time-number", 5, false),
     ("alpharatio", "time-text", "time-text", 5, false),
     ("alpharatio", "time-zero", "time-zero", 5, false),
+    ("immortalseed", "cat-none", "cat-none", 7, false),
+    ("immortalseed", "cat-text-only", "cat-text-only", 7, false),
+    ("immortalseed", "cat-no-arg", "cat-no-arg", 7, false),
+    ("immortalseed", "cat-second-link", "cat-second-link", 7, false),
+    ("immortalseed", "date-hour-13", "date-hour-13", 7, false),
+    ("immortalseed", "date-feb-30", "date-feb-30", 7, false),
+    ("immortalseed", "date-no-div", "date-no-div", 7, false),
+    ("immortalseed", "date-last-not-div", "date-last-not-div", 7, false),
+    ("immortalseed", "seeders-big", "seeders-big", 7, false),
+    ("immortalseed", "grabs-big", "grabs-big", 7, false),
+    ("immortalseed", "row-short", "row-short", 8, false),
+    ("immortalseed", "nested-table", "nested-table", 8, false),
+    ("immortalseed", "c-date-bad", "limited", 2, true),
 ];
 
 /// Searches dredgr fails where Prowlarr answers no releases, on purpose: (tracker, group, case,
@@ -682,6 +699,13 @@ const FAILED_WHERE_PROWLARR_EMPTY: &[(&str, &str, &str, &str)] = &[
     ("norbits", "empty-body", "keyword", "EXPLAINED norbits-not-a-results-page: an empty page right after a fresh login"),
     ("norbits", "json", "keyword", "EXPLAINED norbits-not-a-results-page: a JSON answer right after a fresh login"),
     ("norbits", "c-403", "limited", "EXPLAINED norbits-not-a-results-page: a 403 page without `logout.php` or the results"),
+    ("immortalseed", "e403", "keyword", "EXPLAINED immortalseed-not-a-results-page: a 403 page without `logout.php` or the results right after a fresh login"),
+    ("immortalseed", "redirect-login", "keyword", "EXPLAINED immortalseed-not-a-results-page: the login page a redirect leads to, right after a fresh login"),
+    ("immortalseed", "logged-out", "keyword", "EXPLAINED immortalseed-not-a-results-page: the login page right after a fresh login"),
+    ("immortalseed", "maintenance", "keyword", "EXPLAINED immortalseed-not-a-results-page: a maintenance page right after a fresh login"),
+    ("immortalseed", "empty-body", "keyword", "EXPLAINED immortalseed-not-a-results-page: an empty page right after a fresh login"),
+    ("immortalseed", "json", "keyword", "EXPLAINED immortalseed-not-a-results-page: a JSON answer right after a fresh login"),
+    ("immortalseed", "c-403", "limited", "EXPLAINED immortalseed-not-a-results-page: a 403 page without `logout.php` or the results"),
 ];
 
 /// Grabs answered with another status than Prowlarr's on purpose: (tracker, group, Prowlarr's
@@ -1211,6 +1235,10 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
     let mut diffs = Vec::new();
     let mut last_feed = String::new();
     let mut last_query: Option<String> = None;
+    // How far apart the `Retry-After`s may be: [`CLOCK_SLACK`], and the time Prowlarr's clock
+    // ran on through the failed search the back-off began at (ImmortalSeed's 5 s spacing: three
+    // 503s, a login and the request again, 29 s), dredgr's standing.
+    let mut retry_slack = CLOCK_SLACK;
     let (mut their_logins, mut our_logins) = (0usize, 0usize);
     // Prowlarr's indexer id and dredgr's, once added.
     let mut ids: Option<(u64, u64)> = None;
@@ -1380,8 +1408,11 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                     continue;
                 }
                 let theirs_retry = their_retry_after(s);
-                if retry_after.is_some() != theirs_retry.is_some() || (clocked && theirs_retry.zip(retry_after).is_some_and(|(p, d)| (p - d).abs() > CLOCK_SLACK)) {
+                if retry_after.is_some() != theirs_retry.is_some() || (clocked && theirs_retry.zip(retry_after).is_some_and(|(p, d)| (p - d).abs() > retry_slack)) {
                     diffs.push(format!("{label}: Retry-After: prowlarr {theirs_retry:?} | dredgr {retry_after:?}"));
+                }
+                if s["status"] != 200 && !s["upstream"].as_array().is_none_or(Vec::is_empty) {
+                    retry_slack = CLOCK_SLACK + (s["ms"].as_i64().unwrap_or(0) + 999) / 1000;
                 }
                 if status == 200 {
                     let mut theirs: Vec<Item> = s["items"].as_array().expect("items").iter().map(|i| i.as_object().expect("item").iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string())).collect()).collect();
@@ -1446,7 +1477,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                     diffs.push(format!("{label}: status: prowlarr {} | dredgr {status}", s["status"]));
                 } else if status != 200 {
                     // In back-off: "disabled till <time>", the time each side's own.
-                    if theirs_retry.is_none() || retry_after.is_none() || theirs_retry.zip(retry_after).is_some_and(|(p, d)| (p - d).abs() > CLOCK_SLACK) {
+                    if theirs_retry.is_none() || retry_after.is_none() || theirs_retry.zip(retry_after).is_some_and(|(p, d)| (p - d).abs() > retry_slack) {
                         diffs.push(format!("{label}: Retry-After: prowlarr {theirs_retry:?} | dredgr {retry_after:?}"));
                     }
                     if !ours.contains(&format!("code=\"{status}\"")) || !ours.contains("due to recent failures") {
@@ -1472,7 +1503,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                 let gone_declared = s["status"] == 410 && status == 404;
                 if u64::from(status) != s["status"].as_u64().expect("status") && !gone_declared {
                     diffs.push(format!("{label}: status: prowlarr {} | dredgr {status}: {}", s["status"], String::from_utf8_lossy(&body).chars().take(200).collect::<String>()));
-                } else if retry_after.is_some() != theirs_retry.is_some() || theirs_retry.zip(retry_after).is_some_and(|(p, d)| (p - d).abs() > CLOCK_SLACK) {
+                } else if retry_after.is_some() != theirs_retry.is_some() || theirs_retry.zip(retry_after).is_some_and(|(p, d)| (p - d).abs() > retry_slack) {
                     diffs.push(format!("{label}: Retry-After: prowlarr {theirs_retry:?} | dredgr {retry_after:?}"));
                 } else if status == 200 {
                     let theirs = std::fs::read(golden_dir().join(s["body_file"].as_str().expect("body_file"))).expect("grabbed file");
@@ -1517,8 +1548,8 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         // group named `wrong-creds` (Gazelle's two signs; Prowlarr's from its recorded body).
         let bad_credentials = |answer: &str| answer.contains("\"bad credentials\"") || answer.contains("\"groupName\":\"wrong-creds\"");
         let their_answer = |u: &Value| u["body_file"].as_str().and_then(|f| std::fs::read(golden_dir().join(f)).ok()).is_some_and(|b| bad_credentials(&String::from_utf8_lossy(&b)));
-        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes" | "revolutiontt" | "norbits"));
-        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes" | "revolutiontt" | "norbits"));
+        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes" | "revolutiontt" | "norbits" | "immortalseed"));
+        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes" | "revolutiontt" | "norbits" | "immortalseed"));
         if theirs != ours && !declared_add {
             diffs.push(format!("{label}: the site's requests:\n    prowlarr {theirs:?}\n    dredgr   {ours:?}"));
         }
@@ -1629,6 +1660,8 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
             "speedapp" | "retroflix" => "api/login|api/login2",
             // The home page (the empty path), the login page, then the form.
             "norbits" => "|login.php|takelogin.php",
+            // The form alone, its redirects followed.
+            "immortalseed" => "takelogin.php",
             // No login: a path no request has.
             "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" | "redacted" | "orpheus" | "bithdtv" | "pixelhd" | "scenehd" => "-",
             other => panic!("{other}: its login path"),
