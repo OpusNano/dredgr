@@ -169,6 +169,12 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("alpharatio", "cover-spaced", "cover-spaced", &["attr:coverurl"], "EXPLAINED dicmusic-cover: dredgr drops the spaces before ` https://..`, Prowlarr joins it to the site's address"),
     ("immortalseed", "details-relative", "details-relative", &["guid", "comments"], "EXPLAINED immortalseed-links: a relative details link read against the site's address; Prowlarr gives it as it is"),
     ("immortalseed", "details-rooted", "details-rooted", &["guid", "comments"], "EXPLAINED immortalseed-links: a rooted details link read against the site's address; Prowlarr gives it as it is"),
+    ("torrentsyndikat", "seed-neg", "seed-neg", &["attr:seeders"], "EXPLAINED torrentsyndikat-out-of-range: dredgr writes a negative count as 0"),
+    ("torrentsyndikat", "snatch-neg", "snatch-neg", &["attr:grabs"], "EXPLAINED torrentsyndikat-out-of-range: dredgr writes a negative count as 0"),
+    ("torrentsyndikat", "leech-sum", "leech-sum", &["attr:peers"], "EXPLAINED torrentsyndikat-out-of-range: dredgr writes the sum above 2^31"),
+    ("torrentsyndikat", "imdb-neg", "imdb-neg", &["attr:imdb", "order"], "EXPLAINED torrentsyndikat-out-of-range: dredgr writes no negative IMDb id"),
+    ("torrentsyndikat", "tmdb-neg", "tmdb-neg", &["attr:tmdbid", "order"], "EXPLAINED torrentsyndikat-out-of-range: dredgr writes no negative TMDb id"),
+    ("torrentsyndikat", "poster-absolute", "poster-absolute", &["attr:coverurl"], "EXPLAINED torrentsyndikat-links: an absolute poster link kept; Prowlarr writes it after the site's address"),
 ];
 
 /// Searches whose items come in another order than Prowlarr's on purpose, a declared field
@@ -227,6 +233,8 @@ const FEWER_ITEMS: &[(&str, &str, &str, usize, &str)] = &[
     ("pretome", "download-none", "download-none", 0, "EXPLAINED pretome-links: no file to give; Prowlarr gives the site's address as the file"),
     ("pretome", "download-rooted", "download-rooted", 0, "EXPLAINED pretome-links: a rooted download link is none Prowlarr reads, so no file to give; Prowlarr gives the site's address as the file"),
     ("pretome", "download-absolute", "download-absolute", 0, "EXPLAINED pretome-links: no relative download link, so no file to give; Prowlarr gives the site's address as the file"),
+    ("torrentsyndikat", "id-null", "id-null", 0, "EXPLAINED torrentsyndikat-links: a torrent without an id; Prowlarr gives links without one"),
+    ("torrentsyndikat", "id-missing", "id-missing", 0, "EXPLAINED torrentsyndikat-links: a torrent without an id; Prowlarr gives links without one"),
 ];
 
 /// Adds both refuse, in other words on purpose: (tracker, group, why).
@@ -643,6 +651,28 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("pretome", "row-short", "row-short", 8, false),
     ("pretome", "th-cells", "th-cells", 7, false),
     ("pretome", "c-date-bad", "limited", 2, true),
+    ("torrentsyndikat", "cat-null", "cat-null", 2, false),
+    ("torrentsyndikat", "cat-word", "cat-word", 2, false),
+    ("torrentsyndikat", "added-null", "added-null", 2, false),
+    ("torrentsyndikat", "added-date", "added-date", 2, false),
+    ("torrentsyndikat", "added-ms", "added-ms", 2, false),
+    ("torrentsyndikat", "added-huge", "added-huge", 2, false),
+    ("torrentsyndikat", "size-null", "size-null", 2, false),
+    ("torrentsyndikat", "files-null", "files-null", 2, false),
+    ("torrentsyndikat", "files-big", "files-big", 2, false),
+    ("torrentsyndikat", "seed-null", "seed-null", 2, false),
+    ("torrentsyndikat", "seed-big", "seed-big", 2, false),
+    ("torrentsyndikat", "leech-null", "leech-null", 2, false),
+    ("torrentsyndikat", "snatch-null", "snatch-null", 2, false),
+    ("torrentsyndikat", "imdb-text", "imdb-text", 2, false),
+    ("torrentsyndikat", "imdb-big", "imdb-big", 2, false),
+    ("torrentsyndikat", "imdb-blank", "imdb-blank", 2, false),
+    ("torrentsyndikat", "year-word", "year-word", 2, false),
+    ("torrentsyndikat", "pid-text", "pid-text", 2, false),
+    ("torrentsyndikat", "genres-text", "genres-text", 2, false),
+    ("torrentsyndikat", "genres-object", "genres-object", 2, false),
+    ("torrentsyndikat", "rows-null-item", "keyword", 1, true),
+    ("torrentsyndikat", "rows-number-item", "keyword", 1, true),
 ];
 
 /// Searches dredgr fails where Prowlarr answers no releases, on purpose: (tracker, group, case,
@@ -763,6 +793,7 @@ const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
 const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
     ("*", "force-fails", 400, 201, "EXPLAINED native-force-save: Prowlarr refuses an add whose test fails even with forceSave; dredgr saves it untested"),
     ("*", "add-empty", 400, 201, "EXPLAINED native-add-empty: Prowlarr refuses an add whose test finds no releases; dredgr saves it (P9)"),
+    ("torrentsyndikat", "types-unknown", 201, 400, "EXPLAINED native-select-options: Prowlarr saves a release type the site does not have and searches with it; dredgr refuses it (its searches not asked)"),
     ("*", "add-sort-bad", 201, 400, "EXPLAINED native-select-options: Prowlarr saves a select's value that is none of its options; dredgr refuses it"),
     ("torrentrss", "bom", 400, 201, "EXPLAINED torrentrss-text: Prowlarr refuses a feed that starts with a byte order mark as not XML; dredgr reads it"),
     ("greatposterwall", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
@@ -1266,6 +1297,8 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
     let (mut their_logins, mut our_logins) = (0usize, 0usize);
     // Prowlarr's indexer id and dredgr's, once added.
     let mut ids: Option<(u64, u64)> = None;
+    // dredgr refused the add on purpose where Prowlarr saved it (DIFFERENT_ADDS).
+    let mut refused_on_purpose = false;
     let steps = rec["steps"].as_array().expect("steps");
     assert_eq!(steps.len(), table.steps.len(), "{}: the golden is of another table", table.name);
     for (step, s) in table.steps.iter().zip(steps) {
@@ -1324,6 +1357,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                 let forced_saved = force && status == 201 && (theirs == 201 || theirs == 400 && errors.iter().all(|e| e["propertyName"].as_str().is_none_or(str::is_empty)));
                 if let Some((_, _, want_theirs, want_ours, why)) = DIFFERENT_ADDS.iter().find(|(tr, g, ..)| (*tr == "*" || *tr == t.name) && *g == table.name) {
                     declared_add = true;
+                    refused_on_purpose = status != 201;
                     if (theirs, status) != (*want_theirs, *want_ours) {
                         diffs.push(format!("{label}: declared ({why}) but prowlarr {theirs} | dredgr {status}"));
                     }
@@ -1375,7 +1409,11 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                 }
             }
             Step::Search { case, .. } => {
-                let (theirs_id, ours_id) = ids.unwrap_or_else(|| panic!("{label}: a search before the add"));
+                let Some((theirs_id, ours_id)) = ids else {
+                    // After an add dredgr refuses on purpose (DIFFERENT_ADDS), nothing to ask.
+                    assert!(refused_on_purpose, "{label}: a search before the add");
+                    continue;
+                };
                 let query = s["query"].as_str().expect("query").replace("{APIKEY}", "k").replacen(&format!("/{theirs_id}/"), &format!("/{ours_id}/"), 1);
                 // Prowlarr's searches were 6.1 s apart: one identical to the last would share its
                 // result here (D-022) unless it waits out the spacing too.
@@ -1689,7 +1727,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
             // The login page (its cookies), then the form, its redirects followed.
             "pretome" => "login.php|takelogin.php",
             // No login: a path no request has.
-            "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" | "redacted" | "orpheus" | "bithdtv" | "pixelhd" | "scenehd" => "-",
+            "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" | "redacted" | "orpheus" | "bithdtv" | "pixelhd" | "scenehd" | "torrentsyndikat" => "-",
             other => panic!("{other}: its login path"),
         };
         let table = phase.groups(t);

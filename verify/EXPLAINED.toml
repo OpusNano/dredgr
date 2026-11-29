@@ -638,7 +638,7 @@ reason = "The site's count is the right answer; a negative count is an overflow 
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:files of `files-big`, attr:grabs of `times-big`, attr:peers of `leechers-sum`, the rest equal); dredgr-native filelist::tests"
 
 [[difference]]
-what = "native-select-options: adding or changing a native tracker with a select setting whose value is none of its options (IPTorrents' sort order 9; its options are 0 to 5)"
+what = "native-select-options: adding or changing a native tracker with a select setting whose value is none of its options (IPTorrents' sort order 9; its options are 0 to 5; TorrentSyndikat's release type 7, its options 1 to 3, `types-unknown`, D-365)"
 prowlarr = "saves it (201; verify/golden/.../native/iptorrents.json: `add-sort-bad`), and then searches in the site's default order"
 dredgr = "refuses it (400, the setting and its options named); the importer leaves such a value of a Prowlarr backup unset (the default order) and reports it"
 reason = "A value no option names is a mistake of the caller; saying so at once is the right answer, and searches are the same as Prowlarr's for every value it offers. As dredgr's API treats a definition's select. D-247."
@@ -1224,3 +1224,18 @@ prowlarr = "gives the release the site's address as its file (`https://pretome.i
 dredgr = "leaves the row out (counted in `indexersLeavingRowsOut`)"
 reason = "The site's home page given as a release's file cannot be grabbed: the app grabs, fails and backs the indexer off. As ImmortalSeed's and TorrentBytes' rows without a file (D-355, D-363)."
 compared = "xtask compare_native::replay (FEWER_ITEMS: `download-none`, `download-rooted`, `download-absolute`); dredgr-native pretome::tests::rows_are_read_as_observed"
+
+[[difference]]
+what = "torrentsyndikat-out-of-range: a TorrentSyndikat torrent whose seeders or snatches are below 0, whose seeders and leechers add up beyond 2,147,483,647, or whose IMDb or TMDb id is below 0"
+prowlarr = "writes the negative count as it is, the sum cast to a signed 32-bit number, and the negative id as it is (`-0000005`, `-278`) (verify/golden/.../native/torrentsyndikat.json: `seed-neg`, `snatch-neg`, `leech-sum`, `imdb-neg`, `tmdb-neg`)"
+dredgr = "writes a count below 0 as 0, the sum as it is, and no id for one below 0; peers is never below 0"
+reason = "No torrent has fewer than no seeders, a negative sum is an overflow in Prowlarr's addition, and no title has a negative id: an app matching by it finds nothing or the wrong title. As SceneHD's (D-358). D-365."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `seed-neg`, `snatch-neg`, `leech-sum`, `imdb-neg`, `tmdb-neg`); dredgr-native torrentsyndikat::tests::rows_are_read_as_observed"
+
+[[difference]]
+what = "torrentsyndikat-links: a TorrentSyndikat torrent without an id (null or missing), or with an absolute poster link"
+prowlarr = "gives the torrent without an id the links `details.php?id=` and `download.php?id=&apikey=..` (no torrent), and writes an absolute poster after the site's address, its first character dropped (`https://torrent-syndikat.org/ttps://..`) (verify/golden/.../native/torrentsyndikat.json: `id-null`, `id-missing`, `poster-absolute`)"
+dredgr = "leaves the torrent without an id out (counted in `indexersLeavingRowsOut`) and keeps an absolute poster link as it is"
+reason = "A file link without the torrent's id cannot be grabbed: the app grabs, fails and backs the indexer off. A poster written after the site's address is no picture. Rooted posters (the site's own form) are read as Prowlarr reads them. As PreToMe's rows without a file (D-364). D-365."
+compared = "xtask compare_native::replay (FEWER_ITEMS: `id-null`, `id-missing`; DIFFERENT_FIELDS: `poster-absolute`); dredgr-native torrentsyndikat::tests::rows_are_read_as_observed"
+

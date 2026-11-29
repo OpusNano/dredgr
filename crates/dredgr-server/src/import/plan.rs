@@ -1325,13 +1325,16 @@ mod tests {
                 indexer(44, "IS", "ImmortalSeed", json!({"baseUrl": "https://immortalseed.me/", "username": "me", "password": "pw", "freeleechOnly": true, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
                 // As Prowlarr stores it (golden `native/pretome.json`, `stored_settings`).
                 indexer(45, "PTM", "PreToMe", json!({"baseUrl": "https://pretome.info/", "username": "me", "password": "pw", "pin": "1234", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
+                // As Prowlarr stores it (golden `native/torrentsyndikat.json`, `stored_settings`):
+                // the release types a list of numbers, kept in the user's order.
+                indexer(46, "TS", "TorrentSyndikat", json!({"baseUrl": "https://torrent-syndikat.org/", "apiKey": "dredgr-fake-ts-key-0001", "productsOnly": true, "releaseTypes": [3, 1], "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
             ],
             apps: vec![PApp { id: 1, name: "Sonarr".into(), implementation: "Sonarr".into(), config_contract: String::new(), settings: json!({"baseUrl": "http://sonarr:8989", "apiKey": "sk", "syncCategories": [5000]}), sync_level: 2, tags: vec![] }],
             mappings: vec![Mapping { indexer_id: 1, app_id: 1, remote_indexer_id: 40, remote_indexer_name: None }],
             ..backup()
         };
         let p = plan(&backup, |_| None, 100_000);
-        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45]);
+        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46]);
         let az = &p.indexers[0];
         assert_eq!((az.native.as_deref(), az.base_url.as_str(), az.definition.as_deref()), (Some("avistaz"), "https://avistaz.to/", None));
         assert_eq!(az.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("pid".into(), "p1d".into()), ("freeleechOnly".into(), "true".into())]);
@@ -1435,6 +1438,10 @@ mod tests {
         assert_eq!((ptm.native.as_deref(), ptm.base_url.as_str()), (Some("pretome"), "https://pretome.info/"));
         assert_eq!(ptm.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("pin".into(), "1234".into())]);
         assert!(notes_of(&p, "indexer 45 (PTM)").is_empty(), "{:?}", p.notes);
+        let ts = p.indexers.iter().find(|i| i.id == 46).expect("TorrentSyndikat taken");
+        assert_eq!((ts.native.as_deref(), ts.base_url.as_str()), (Some("torrentsyndikat"), "https://torrent-syndikat.org/"));
+        assert_eq!(ts.settings, [("apiKey".to_string(), "dredgr-fake-ts-key-0001".to_string()), ("productsOnly".into(), "true".into()), ("releaseTypes".into(), "3,1".into())]);
+        assert!(notes_of(&p, "indexer 46 (TS)").is_empty(), "{:?}", p.notes);
         assert!(notes_of(&p, "indexer 40 (SPA)").is_empty() && notes_of(&p, "indexer 41 (RFX)").is_empty(), "{:?}", p.notes);
         assert!(notes_of(&p, "indexer 22 (NBL)").is_empty(), "{:?}", p.notes);
         let ipt = p.indexers.iter().find(|i| i.id == 13).expect("IPTorrents taken");

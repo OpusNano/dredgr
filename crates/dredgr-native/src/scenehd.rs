@@ -139,13 +139,7 @@ impl SceneHd {
     /// of their UTF-8, the rest kept (a passkey is 32 hex digits, which no escaping changes).
     fn download(&self, id: i64) -> String {
         let mut url = format!("{}download.php?id={id}&passkey=", self.base);
-        for b in self.passkey.trim_end().bytes() {
-            if b.is_ascii_alphanumeric() || b"-._~:/?#[]@!$&'()*+,;=%".contains(&b) {
-                url.push(char::from(b));
-            } else {
-                let _ = write!(url, "%{b:02X}");
-            }
-        }
+        push_uri_escaped(&mut url, self.passkey.trim_end());
         url
     }
 
@@ -347,8 +341,21 @@ pub(crate) fn kind(v: &Value) -> &'static str {
     }
 }
 
+/// Text added to a link as .NET's `Uri` escapes it: characters a URI cannot hold as `%XX` of
+/// their UTF-8, the rest kept (SceneHD's passkey, TorrentSyndikat's API key; the caller drops
+/// white space at the link's end, as `Uri` does).
+pub(crate) fn push_uri_escaped(url: &mut String, text: &str) {
+    for b in text.bytes() {
+        if b.is_ascii_alphanumeric() || b"-._~:/?#[]@!$&'()*+,;=%".contains(&b) {
+            url.push(char::from(b));
+        } else {
+            let _ = write!(url, "%{b:02X}");
+        }
+    }
+}
+
 /// A number as .NET writes it (`2019`, `1.5`; `11.0` is `11`).
-fn number_text(n: &serde_json::Number) -> String {
+pub(crate) fn number_text(n: &serde_json::Number) -> String {
     match n.as_f64() {
         Some(f) if n.is_f64() && f.fract() == 0.0 && f.abs() < 1e15 => format!("{}", f as i64),
         _ => n.to_string(),
