@@ -114,7 +114,7 @@ fn agent(source: &str) -> String {
 
 fn mean(tallies: &[&Tally]) -> u64 {
     let (n, sum) = tallies.iter().map(|t| t.worked_ms()).fold((0, 0), |(n, s), (m, t)| (n + m, s + t));
-    if n == 0 { 0 } else { (sum + n / 2) / n }
+    (sum + n / 2).checked_div(n).unwrap_or(0)
 }
 
 /// `GET /api/v1/indexerstats`: the history from `startDate` (all kept when left out) to `endDate`
