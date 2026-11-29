@@ -1,6 +1,6 @@
 //! The Gazelle base itself (Prowlarr 2.7.0.5723's `Gazelle/GazelleBase.cs`,
 //! `GazelleRequestGenerator.cs` and `GazelleParser.cs`, read as data, the custom-code rule): the
-//! address every site on it asks (Secret Cinema, DICMusic, BrokenStones), when a failed answer
+//! address every site on it asks (Secret Cinema, DICMusic, BrokenStones, AlphaRatio), when a failed answer
 //! ends the session, and the base's own reader, which DICMusic uses as it is (NT2-c10, D-343)
 //! and BrokenStones too (D-347). The runs (login by form or a cookie, the turned-away retry, grabs) are
 //! [`GreatPosterWall`]'s.
@@ -9,7 +9,8 @@
 //!   [&filter_cat[n]=1..]`, then a movie's `cataloguenumber` (its IMDb id beside the term) or a
 //!   music search's `artistname` (not `VA`), `groupname` and `recordlabel` (no year). The term
 //!   sanitized, dots as spaces; a mode the caps lack asks as a basic search with its term. No
-//!   pages.
+//!   pages but AlphaRatio's: after the categories its `freetorrent=1`, `scene=0` and
+//!   `page=offset/limit+1` (D-362).
 //! - Answer ([`read`]): `GazelleApi.cs`'s types (Redacted's readers, [`crate::redacted`]). A
 //!   status other than 200 or a type other than JSON fails, and ends the session but for a 429
 //!   or 5xx (the parser drops its cookies); a `status` other than `success` or no `response` is
@@ -31,7 +32,7 @@ use dredgr_engine::date::{Clock, Timestamp, UTC};
 use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Outcome, Query, Response, SearchError, SearchType};
 
-use crate::greatposterwall::{GreatPosterWall, TokenUse, refused};
+use crate::greatposterwall::{GreatPosterWall, Kind, TokenUse, refused};
 use crate::newton::{Item, ListOf, Newton};
 use crate::redacted::{Answer, Flags, GroupInfo, Torrent, counts, dated_group_time, details_at, group_info};
 use crate::{Rows, push_pair, term};
@@ -56,6 +57,18 @@ pub(crate) fn search_url(t: &GreatPosterWall, q: &Query) -> Option<String> {
     }
     for c in t.caps.map.tracker_categories(&q.categories) {
         push_pair(&mut url, &format!("filter_cat[{c}]"), "1");
+    }
+    if t.kind == Kind::AlphaRatio {
+        // AlphaRatio's own: its two settings, and the page from the offset and the limit.
+        if t.freeleech {
+            push_pair(&mut url, "freetorrent", "1");
+        }
+        if t.exclude_scene {
+            push_pair(&mut url, "scene", "0");
+        }
+        if let (Some(limit), Some(offset)) = (q.limit.filter(|&l| l > 0), q.offset.filter(|&o| o > 0)) {
+            push_pair(&mut url, "page", &(offset / limit + 1).to_string());
+        }
     }
     fn given(v: &Option<String>) -> Option<&str> {
         v.as_deref().filter(|v| !v.trim().is_empty())

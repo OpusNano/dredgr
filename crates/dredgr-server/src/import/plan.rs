@@ -1319,13 +1319,15 @@ mod tests {
                 indexer(41, "RFX", "RetroFlix", json!({"baseUrl": "https://retroflix.club/", "email": "u@example.test", "password": "p", "apiKey": null, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
                 // As Prowlarr stores it (golden `native/norbits.json`, `stored_settings`).
                 indexer(42, "NB", "NorBits", json!({"baseUrl": "https://norbits.net/", "username": "me", "password": "pw", "useFullSearch": true, "freeLeechOnly": false, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
+                // As Prowlarr stores it (golden `native/alpharatio.json`, `stored_settings`).
+                indexer(43, "AR", "AlphaRatio", json!({"baseUrl": "https://alpharatio.cc/", "username": "me", "password": "pw", "useFreeleechToken": 1, "freeleechOnly": true, "excludeScene": false, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}})),
             ],
             apps: vec![PApp { id: 1, name: "Sonarr".into(), implementation: "Sonarr".into(), config_contract: String::new(), settings: json!({"baseUrl": "http://sonarr:8989", "apiKey": "sk", "syncCategories": [5000]}), sync_level: 2, tags: vec![] }],
             mappings: vec![Mapping { indexer_id: 1, app_id: 1, remote_indexer_id: 40, remote_indexer_name: None }],
             ..backup()
         };
         let p = plan(&backup, |_| None, 100_000);
-        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 35, 36, 37, 38, 39, 40, 41, 42]);
+        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 35, 36, 37, 38, 39, 40, 41, 42, 43]);
         let az = &p.indexers[0];
         assert_eq!((az.native.as_deref(), az.base_url.as_str(), az.definition.as_deref()), (Some("avistaz"), "https://avistaz.to/", None));
         assert_eq!(az.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("pid".into(), "p1d".into()), ("freeleechOnly".into(), "true".into())]);
@@ -1417,6 +1419,10 @@ mod tests {
         assert_eq!((nb.native.as_deref(), nb.base_url.as_str()), (Some("norbits"), "https://norbits.net/"));
         assert_eq!(nb.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("useFullSearch".into(), "true".into()), ("freeLeechOnly".into(), "false".into())]);
         assert!(notes_of(&p, "indexer 42 (NB)").is_empty(), "{:?}", p.notes);
+        let ar = p.indexers.iter().find(|i| i.id == 43).expect("AlphaRatio taken");
+        assert_eq!((ar.native.as_deref(), ar.base_url.as_str()), (Some("alpharatio"), "https://alpharatio.cc/"));
+        assert_eq!(ar.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("useFreeleechToken".into(), "1".into()), ("freeleechOnly".into(), "true".into()), ("excludeScene".into(), "false".into())]);
+        assert!(notes_of(&p, "indexer 43 (AR)").is_empty(), "{:?}", p.notes);
         assert!(notes_of(&p, "indexer 40 (SPA)").is_empty() && notes_of(&p, "indexer 41 (RFX)").is_empty(), "{:?}", p.notes);
         assert!(notes_of(&p, "indexer 22 (NBL)").is_empty(), "{:?}", p.notes);
         let ipt = p.indexers.iter().find(|i| i.id == 13).expect("IPTorrents taken");

@@ -72,6 +72,8 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     ("speedapp", "tags-bad", "tags-bad", 429, 200, 3, "EXPLAINED speedapp-unused-fields: `tags` not read; Prowlarr fails the search"),
     ("speedapp", "season-text", "season-text", 429, 200, 3, "EXPLAINED speedapp-unused-fields: `season` not read; Prowlarr fails the search"),
     ("norbits", "grabs-blank", "grabs-blank", 429, 200, 8, "EXPLAINED norbits-blank-snatches: an empty snatches cell read as a count not known; Prowlarr fails the search"),
+    ("alpharatio", "s-gt-text", "s-gt-text", 429, 200, 1, "EXPLAINED dicmusic-group-time: `yesterday` read as yesterday; Prowlarr fails the search"),
+    ("alpharatio", "s-gt-ago", "s-gt-ago", 429, 200, 1, "EXPLAINED dicmusic-group-time: `2 hours ago` read; Prowlarr fails the search"),
 ];
 
 /// Searches whose items differ from Prowlarr's in these attributes only, on purpose: (tracker,
@@ -160,6 +162,10 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("speedapp", "dvf-missing", "dvf-missing", &["attr:downloadvolumefactor", "attr:tag", "order"], "EXPLAINED speedapp-missing-factors: a missing factor is 1, no freeleech"),
     ("speedapp", "uvf-null", "uvf-null", &["attr:uploadvolumefactor", "attr:tag", "order"], "EXPLAINED speedapp-missing-factors: a null factor is 1, not neutral leech"),
     ("norbits", "details-absolute", "details-absolute", &["guid", "comments"], "EXPLAINED norbits-links: an absolute details link kept; Prowlarr puts the site's address before it"),
+    ("alpharatio", "seed-neg", "seed-neg", &["attr:seeders"], "EXPLAINED dicmusic-out-of-range: dredgr writes a negative count as 0"),
+    ("alpharatio", "leech-sum", "leech-sum", &["attr:peers"], "EXPLAINED dicmusic-out-of-range: dredgr writes the sum above 2^31"),
+    ("alpharatio", "cover-upper", "cover-upper", &["attr:coverurl"], "EXPLAINED dicmusic-cover: dredgr takes `HTTPS://..` as the link it is, Prowlarr joins it to the site's address"),
+    ("alpharatio", "cover-spaced", "cover-spaced", &["attr:coverurl"], "EXPLAINED dicmusic-cover: dredgr drops the spaces before ` https://..`, Prowlarr joins it to the site's address"),
 ];
 
 /// Searches whose items come in another order than Prowlarr's on purpose, a declared field
@@ -595,6 +601,17 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("norbits", "row-short", "row-short", 8, false),
     ("norbits", "nested-table", "nested-table", 8, false),
     ("norbits", "c-date-bad", "limited", 2, true),
+    ("alpharatio", "flag-text", "flag-text", 5, false),
+    ("alpharatio", "id-big", "id-big", 5, false),
+    ("alpharatio", "leech-big", "leech-big", 5, false),
+    ("alpharatio", "missing", "missing", 5, false),
+    ("alpharatio", "seed-float", "seed-float", 5, false),
+    ("alpharatio", "seed-null", "seed-null", 5, false),
+    ("alpharatio", "size-float", "size-float", 5, false),
+    ("alpharatio", "size-null", "size-null", 5, false),
+    ("alpharatio", "time-number", "time-number", 5, false),
+    ("alpharatio", "time-text", "time-text", 5, false),
+    ("alpharatio", "time-zero", "time-zero", 5, false),
 ];
 
 /// Searches dredgr fails where Prowlarr answers no releases, on purpose: (tracker, group, case,
@@ -686,6 +703,10 @@ const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
     ("brokenstones", "token-enough", 500, 200, "EXPLAINED dicmusic-token-retry: not enough tokens; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
     ("brokenstones", "token-large", 500, 200, "EXPLAINED dicmusic-token-retry: too large for a token; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
     ("brokenstones", "token-here", 500, 200, "EXPLAINED dicmusic-token-retry: tokens cannot be used here; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
+    ("alpharatio", "token-preferred", 500, 200, "EXPLAINED dicmusic-token-retry: no token left; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
+    ("alpharatio", "token-enough", 500, 200, "EXPLAINED dicmusic-token-retry: not enough tokens; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
+    ("alpharatio", "token-large", 500, 200, "EXPLAINED dicmusic-token-retry: too large for a token; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
+    ("alpharatio", "token-here", 500, 200, "EXPLAINED dicmusic-token-retry: tokens cannot be used here; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
 ];
 
 /// Adds answered with another status than Prowlarr's on purpose: (tracker, `*` for any, group,
@@ -703,6 +724,7 @@ const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
     ("dicmusic", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("mteamtp", "add-adult-only", 400, 201, "EXPLAINED native-add-empty: the test, a basic search without categories, asks only for the normal torrents, of which there are none; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("brokenstones", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
+    ("alpharatio", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
 ];
 
 /// A request the local site got.
@@ -1597,7 +1619,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         }
         let login_path = match t.name {
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
-            "greatposterwall" | "secretcinema" | "dicmusic" | "brokenstones" | "libble" | "hdtorrents" => "login.php",
+            "greatposterwall" | "secretcinema" | "dicmusic" | "brokenstones" | "alpharatio" | "libble" | "hdtorrents" => "login.php",
             "speedcd" => "checkpoint/API|checkpoint/",
             // The landing page, then the form (a GET of the first is the login's page).
             "xspeeds" | "revolutiontt" => "login.php|takelogin.php",

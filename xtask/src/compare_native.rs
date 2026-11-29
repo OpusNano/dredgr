@@ -36,6 +36,7 @@ use crate::corpus::hex;
 use crate::http;
 use crate::rig;
 
+mod alpharatio;
 mod animebytes;
 mod animez;
 mod avistaz;
@@ -169,6 +170,7 @@ pub const TRACKERS: &[Tracker] = &[
     speedapp::TRACKER,
     speedapp::RETROFLIX,
     norbits::TRACKER,
+    alpharatio::TRACKER,
 ];
 
 /// Trackers recorded whose dredgr side is not built yet: `compare native` records them with the

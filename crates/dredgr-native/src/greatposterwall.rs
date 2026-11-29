@@ -24,10 +24,10 @@
 //!   page saying no token can be spent asks again without `usetoken` (EXPLAINED
 //!   `greatposterwall-token-retry`).
 //!
-//! Secret Cinema, DICMusic and BrokenStones log in and ask the same way and run on these runs
+//! Secret Cinema, DICMusic, BrokenStones and AlphaRatio log in and ask the same way and run on these runs
 //! too ([`Kind`]): the address and session rules are the Gazelle base's (`gazelle.rs`), the
 //! answer Secret Cinema's own (`secretcinema.rs`, D-341) or the base's (DICMusic, D-343;
-//! BrokenStones, D-347).
+//! BrokenStones, D-347; AlphaRatio).
 
 use std::time::Duration;
 
@@ -100,6 +100,7 @@ pub(crate) enum Kind {
     SecretCinema,
     DicMusic,
     BrokenStones,
+    AlphaRatio,
 }
 
 impl Kind {
@@ -109,6 +110,7 @@ impl Kind {
             Kind::SecretCinema => &crate::secretcinema::SPEC,
             Kind::DicMusic => &crate::dicmusic::SPEC,
             Kind::BrokenStones => &crate::brokenstones::SPEC,
+            Kind::AlphaRatio => &crate::alpharatio::SPEC,
         }
     }
 }
@@ -132,7 +134,9 @@ pub struct GreatPosterWall {
     /// The cookie setting's values, kept out of logs.
     cookie_values: Vec<String>,
     pub(crate) tokens: TokenUse,
-    freeleech: bool,
+    pub(crate) freeleech: bool,
+    /// AlphaRatio's `excludeScene`: `scene=0` asked.
+    pub(crate) exclude_scene: bool,
     pub(crate) caps: Caps,
 }
 
@@ -176,17 +180,23 @@ impl GreatPosterWall {
             Kind::SecretCinema => crate::secretcinema::caps(),
             Kind::DicMusic => crate::dicmusic::caps(),
             Kind::BrokenStones => crate::brokenstones::caps(),
+            Kind::AlphaRatio => crate::alpharatio::caps(),
         };
         let tokens = match get("useFreeleechToken").trim() {
             "1" => TokenUse::Preferred,
             "2" => TokenUse::Required,
             _ => TokenUse::Never,
         };
-        Ok(GreatPosterWall { kind, base, username: get("username").to_string(), password: get("password").to_string(), cookie, cookie_values, tokens, freeleech: get("freeleechOnly") == "true", caps })
+        Ok(GreatPosterWall { kind, base, username: get("username").to_string(), password: get("password").to_string(), cookie, cookie_values, tokens, freeleech: get("freeleechOnly") == "true", exclude_scene: get("excludeScene") == "true", caps })
     }
 
     pub(crate) fn spec(&self) -> &'static Spec {
         self.kind.spec()
+    }
+
+    /// The time between two requests to the site (Prowlarr's `RateLimit`: AlphaRatio's 3 s).
+    pub(crate) fn spacing(&self) -> Duration {
+        if self.kind == Kind::AlphaRatio { crate::alpharatio::SPACING } else { SPACING }
     }
 
     pub(crate) fn secrets(&self) -> Vec<&str> {
@@ -356,7 +366,7 @@ impl SearchRun<'_> {
                         (read, ends)
                     }
                     Kind::SecretCinema => (crate::secretcinema::read(self.t, url, &resp, &self.categories), crate::gazelle::ends_session(&resp)),
-                    Kind::DicMusic | Kind::BrokenStones => (crate::gazelle::read(self.t, url, &resp, &self.categories, &self.clock), crate::gazelle::ends_session(&resp)),
+                    Kind::DicMusic | Kind::BrokenStones | Kind::AlphaRatio => (crate::gazelle::read(self.t, url, &resp, &self.categories, &self.clock), crate::gazelle::ends_session(&resp)),
                 };
                 if ends {
                     self.session.clear();

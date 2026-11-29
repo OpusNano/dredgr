@@ -210,7 +210,7 @@ pub(super) fn few(s: &Site) -> Vec<Value> {
 }
 
 /// `n` groups of two torrents each, a minute apart: more than one page of 50.
-fn many(s: &Site, n: u32) -> Vec<Value> {
+pub(super) fn many(s: &Site, n: u32) -> Vec<Value> {
     (0..n)
         .map(|i| {
             let t = |k: u32| torrent(s, 10_000 + i * 2 + k, "WEB", "FLAC", "Lossless", &format!("2026-11-{:02} {:02}:{:02}:00", 1 + i / 60, (i % 60) / 3, (i * 2 + k) % 60));

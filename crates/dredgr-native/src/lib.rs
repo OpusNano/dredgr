@@ -27,6 +27,7 @@ use dredgr_engine::newznab::Caps;
 use dredgr_engine::release::Releases;
 use dredgr_engine::search::{Outcome, Query, Response, Run, SearchError, Step, Unread};
 
+pub mod alpharatio;
 pub mod animebytes;
 pub mod avistaz;
 pub mod beyondhd;
@@ -175,6 +176,7 @@ pub const TRACKERS: &[&Spec] = &[
     &speedapp::SPEEDAPP.spec,
     &speedapp::RETROFLIX.spec,
     &norbits::SPEC,
+    &alpharatio::SPEC,
 ];
 
 /// The tracker of that id.
@@ -201,10 +203,10 @@ pub fn stored_session(implementation: &str, stored: &serde_json::Value) -> Optio
 
 /// Whether a native tracker's login session is its cookies, which Prowlarr keeps in the
 /// indexer's status row as it keeps a definition's (observed GreatPosterWall `login`, `stored`:
-/// `status_cookies`; Secret Cinema's, DICMusic's, BrokenStones', Libble's, HD-Torrents', Speed.CD's, XSpeeds', TorrentBytes' and RevolutionTT's the same, D-341, D-343): an import takes
+/// `status_cookies`; Secret Cinema's, DICMusic's, BrokenStones', Libble's, HD-Torrents', Speed.CD's, XSpeeds', TorrentBytes', RevolutionTT's, NorBits' and AlphaRatio's the same, D-341, D-343): an import takes
 /// them as it takes a definition's (D-270).
 pub fn session_is_cookies(id: &str) -> bool {
-    id == greatposterwall::SPEC.id || id == secretcinema::SPEC.id || id == dicmusic::SPEC.id || id == brokenstones::SPEC.id || id == libble::SPEC.id || id == hdtorrents::SPEC.id || id == speedcd::SPEC.id || id == xspeeds::SPEC.id || id == torrentbytes::SPEC.id || id == revolutiontt::SPEC.id || id == norbits::SPEC.id
+    id == greatposterwall::SPEC.id || id == secretcinema::SPEC.id || id == dicmusic::SPEC.id || id == brokenstones::SPEC.id || id == libble::SPEC.id || id == hdtorrents::SPEC.id || id == speedcd::SPEC.id || id == xspeeds::SPEC.id || id == torrentbytes::SPEC.id || id == revolutiontt::SPEC.id || id == norbits::SPEC.id || id == alpharatio::SPEC.id
 }
 
 /// A configured native tracker: its settings read and checked, its caps built.
@@ -234,7 +236,7 @@ pub enum Native {
     Nebulance(nebulance::Nebulance),
     /// M-Team - TP.
     MTeamTp(mteamtp::MTeamTp),
-    /// GreatPosterWall, Secret Cinema, DICMusic and BrokenStones (one login by form, D-341, D-343).
+    /// GreatPosterWall, Secret Cinema, DICMusic, BrokenStones and AlphaRatio (one login by form, D-341, D-343).
     GreatPosterWall(greatposterwall::GreatPosterWall),
     /// Redacted and Orpheus.
     Redacted(redacted::Redacted),
@@ -365,6 +367,9 @@ impl Native {
         if spec.id == brokenstones::SPEC.id {
             return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::BrokenStones, base, get).map(Native::GreatPosterWall);
         }
+        if spec.id == alpharatio::SPEC.id {
+            return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::AlphaRatio, base, get).map(Native::GreatPosterWall);
+        }
         if spec.id == libble::SPEC.id {
             return Ok(Native::Libble(libble::Libble::new(base, get)));
         }
@@ -484,7 +489,7 @@ impl Native {
             Native::TorrentRss(_) => torrentrss::SPACING,
             Native::Nebulance(_) => nebulance::SPACING,
             Native::MTeamTp(_) => mteamtp::SPACING,
-            Native::GreatPosterWall(_) => greatposterwall::SPACING,
+            Native::GreatPosterWall(t) => t.spacing(),
             Native::Redacted(_) => redacted::SPACING,
             Native::Libble(_) => libble::SPACING,
             Native::HdTorrents(_) => hdtorrents::SPACING,
