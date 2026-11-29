@@ -204,3 +204,122 @@ pub fn run() -> bool {
     println!("\nProwlarr's answers are in {}", dir.display());
     true
 }
+
+/// The recording replayed against dredgr's routes (V12-a2 to V12-a5, D-396): each step asked of
+/// dredgr as it was of Prowlarr (the key where it was sent), the answers compared route by route.
+/// A route not served yet answers the router's 404 (401 without the key, as every `/api` route).
+#[cfg(test)]
+mod replay {
+    use std::sync::Arc;
+
+    use dredgr_server::api::{self, Snapshot, State, System};
+    use http_body_util::{BodyExt as _, Full};
+    use hyper::body::Bytes;
+    use serde_json::Value;
+
+    use crate::rig;
+
+    /// The answer's status, content type's essence and body (JSON, else the text as a string).
+    async fn ask(state: &Arc<State>, method: &str, path: &str, auth: &str) -> (u16, Option<String>, Value) {
+        let uri = match auth {
+            "query" => format!("{path}{}apikey=k", if path.contains('?') { '&' } else { '?' }),
+            _ => path.to_string(),
+        };
+        let mut req = hyper::Request::builder().method(method).uri(uri).header("host", "localhost:9696");
+        if auth == "header" {
+            req = req.header("X-Api-Key", "k");
+        }
+        let answer = api::handle(Arc::clone(state), req.body(Full::new(Bytes::new())).expect("request")).await;
+        let status = answer.status().as_u16();
+        let ct = answer.headers().get("content-type").and_then(|v| v.to_str().ok()).map(|v| v.split(';').next().unwrap_or("").trim().to_string());
+        let bytes = answer.into_body().collect().await.expect("body").to_bytes();
+        let text = String::from_utf8_lossy(&bytes).into_owned();
+        (status, ct, serde_json::from_str(&text).unwrap_or(Value::String(text)))
+    }
+
+    /// The SystemResource fields whose values are dredgr's own (`verify/EXPLAINED.toml`:
+    /// `prowlarr-api-system-status`) or the machine's (os, container, terminal): of the same JSON
+    /// type as Prowlarr's. Every other field has Prowlarr's value.
+    const STATUS_OWN: [&str; 19] = [
+        "appName", "instanceName", "version", "buildTime", "isDebug", "isProduction", "isUserInteractive", "startupPath", "osName", "osVersion", "isNetCore", "isDocker", "isContainerized", "branch", "databaseVersion", "migrationVersion", "runtimeVersion", "runtimeName", "packageUpdateMechanism",
+    ];
+
+    fn kind(v: &Value) -> &'static str {
+        match v {
+            Value::Null => "null",
+            Value::Bool(_) => "bool",
+            Value::Number(_) => "number",
+            Value::String(_) => "string",
+            Value::Array(_) => "array",
+            Value::Object(_) => "object",
+        }
+    }
+
+    #[tokio::test]
+    async fn prowlarrs_api_answers_as_recorded() {
+        let version = rig::pin("PROWLARR_VERSION");
+        let path = rig::root().join(format!("verify/golden/prowlarr-{version}/api/api.json"));
+        let golden: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare api`", path.display()))).expect("json");
+        let dir = std::env::temp_dir().join(format!("dredgr-api-replay-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let store = dredgr_server::store::Store::open(&dir).expect("store");
+        let system = System { store: Some(store.clone()), saver: Some(dredgr_server::store::Saver::new(store.clone())), data_dir: dir.clone(), ..System::default() };
+        let state = Arc::new(State {
+            api_key: "k".into(),
+            url_base: String::new(),
+            deadline: std::time::Duration::from_secs(5).into(),
+            config: dredgr_server::store::Current::new(Snapshot { indexers: Default::default() }),
+            hosts: Default::default(),
+            zone: dredgr_server::tz::LocalZone::utc(),
+            links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
+            system,
+        });
+        let (mut compared, mut not_served) = (0, 0);
+        for step in golden["steps"].as_array().expect("steps") {
+            let (name, method, path, auth) = (step["step"].as_str().expect("step"), step["method"].as_str().expect("method"), step["path"].as_str().expect("path"), step["auth"].as_str().expect("auth"));
+            let want = &step["answer"];
+            let (want_status, want_ct) = (want["status"].as_u64().expect("status") as u16, want["contentType"].as_str().map(|v| v.split(';').next().unwrap_or("").trim().to_string()));
+            let (status, ct, body) = ask(&state, method, path, auth).await;
+            let route = path.split('?').next().unwrap_or(path);
+            if !matches!(route, "/ping" | "/api" | "/api/v1/system/status") {
+                // Not served yet (V12-a3 to V12-a5), or never (Prowlarr's tier 3: tags, indexers'
+                // editing, commands; `prowlarr-api-tier-3`).
+                not_served += 1;
+                if auth == "none" {
+                    assert_eq!((status, ct, body), (401, None, Value::String(String::new())), "{name}");
+                } else {
+                    assert_eq!((status, ct.as_deref()), (404, Some("application/json")), "{name}: {body}");
+                    assert!(body["message"].as_str().is_some_and(|m| m.contains(route)), "{name}: {body}");
+                }
+                continue;
+            }
+            compared += 1;
+            assert_eq!((status, &ct), (want_status, &want_ct), "{name}: {body}");
+            if method == "HEAD" || status != 200 {
+                assert!(status == 200 || body == Value::String(String::new()), "{name}: an empty body, as Prowlarr's: {body}");
+                continue;
+            }
+            let want = &want["body"];
+            if route != "/api/v1/system/status" {
+                assert_eq!(&body, want, "{name}");
+                continue;
+            }
+            let (got, want) = (body.as_object().expect("an object"), want.as_object().expect("an object"));
+            assert_eq!(got.keys().collect::<Vec<_>>(), want.keys().collect::<Vec<_>>(), "{name}: Prowlarr's fields, no others");
+            for (field, w) in want {
+                let g = &got[field];
+                if STATUS_OWN.contains(&field.as_str()) || field == "startTime" {
+                    assert_eq!(kind(g), kind(w), "{name}: {field} {g} against {w}");
+                } else if field == "appData" {
+                    assert_eq!(g.as_str(), Some(dir.display().to_string().as_str()), "{name}: {field}");
+                } else {
+                    assert_eq!(g, w, "{name}: {field}");
+                }
+            }
+            assert_eq!(got["version"].as_str(), Some(env!("CARGO_PKG_VERSION")), "{name}: dredgr's version (Homarr shows it)");
+        }
+        assert_eq!((compared, compared + not_served), (9, golden["steps"].as_array().map_or(0, Vec::len)));
+        store.close().await;
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

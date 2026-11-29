@@ -1282,7 +1282,7 @@ const GZIP_OFF_WORKERS: usize = 32 << 10;
 /// `answer` gzipped when it is JSON, whole, at least [`GZIP_MIN`] bytes and the client takes gzip;
 /// every JSON answer says it varies by `Accept-Encoding`. Streams (the search's parts, `/events`),
 /// files and archives are sent as they are.
-async fn compressed(mut answer: Answer, gzip: bool) -> Answer {
+pub(crate) async fn compressed(mut answer: Answer, gzip: bool) -> Answer {
     let json = answer.headers().get(CONTENT_TYPE).is_some_and(|v| v == "application/json" || v == "application/problem+json");
     if !json {
         return answer;

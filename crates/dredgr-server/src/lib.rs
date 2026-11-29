@@ -32,6 +32,7 @@ pub mod links;
 pub mod metrics;
 pub mod presets;
 pub mod proxy;
+mod prowlarr_api;
 pub mod native;
 pub mod settings;
 pub mod solver;

@@ -1,5 +1,6 @@
 //! The HTTP routes the *arr apps use, at Prowlarr's paths: `/{id}/api` and
-//! `/api/v1/indexer/{id}/newznab` for caps and searches, `/{id}/download` for grabs, and `/ping`.
+//! `/api/v1/indexer/{id}/newznab` for caps and searches, `/{id}/download` for grabs, and `/ping`;
+//! the rest of `/api` is Prowlarr's REST API (`crate::prowlarr_api`).
 //!
 //! Answers follow Prowlarr 2.7.0's, captured in `verify/golden/prowlarr-<version>/feed/`
 //! (`contract-*.json`): 401 with an empty body for a wrong or missing API key, 404 for an unknown
@@ -536,6 +537,12 @@ where
         [id, "api"] => (*id, "api"),
         ["api", "v1", "indexer", id, "newznab"] => (*id, "api"),
         [id, "download"] => (*id, "download"),
+        // Prowlarr's own API (tier 2, D-396), never the GUI's; boxed as the native API is.
+        ["api", ..] => {
+            let path = path.to_string();
+            let prowlarr: std::pin::Pin<Box<dyn std::future::Future<Output = Answer> + Send + '_>> = Box::pin(crate::prowlarr_api::handle(state, req, &path));
+            return prowlarr.await;
+        }
         // Only here: what no route takes may be the GUI (D-345); the feeds and grabs never look.
         _ => return crate::gui::serve(&req, &state.url_base, path),
     };
@@ -2219,6 +2226,37 @@ mod tests {
         let (plain_search, forms_search) = (get(&plain, "/1/api?t=search&q=x&apikey=k").await, get(&forms, "/1/api?t=search&q=x&apikey=k").await);
         assert_eq!((forms_search.0, plain_search.0), (StatusCode::OK, StatusCode::OK));
         assert!(forms_search.1.contains("<title>Show S01E01</title>"), "{}", forms_search.1);
+    }
+
+    /// Prowlarr's REST API (D-396) under the URL base: the key first (401 with an empty body, also
+    /// for a route not served), a JSON 404 naming what is served, a 405 naming the methods, HEAD
+    /// and a trailing slash taken; the feed's route under `/api/v1` is still the feed's.
+    #[tokio::test]
+    async fn prowlarrs_api_routes_under_the_url_base() {
+        use http_body_util::BodyExt as _;
+        let mut s = torznab_indexer("http://127.0.0.1:9/".into(), false);
+        Arc::get_mut(&mut s).expect("one owner").url_base = "/dredgr".into();
+        assert_eq!(get(&s, "/dredgr/api/v1/tag").await, (StatusCode::UNAUTHORIZED, String::new()));
+        assert_eq!(get(&s, "/dredgr/api/v1/system/status?apikey=wrong").await, (StatusCode::UNAUTHORIZED, String::new()));
+        let (status, body) = get(&s, "/dredgr/api/v1/system/status/?apikey=k").await;
+        let v: serde_json::Value = serde_json::from_str(&body).expect("JSON");
+        assert_eq!((status, v["urlBase"].as_str(), v["appName"].as_str()), (StatusCode::OK, Some("/dredgr"), Some("dredgr")), "{body}");
+        let (status, body) = get_with(&s, "/dredgr/api/v1/tag", &[("x-api-key", "k")]).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        assert!(body.contains("/api/v1/tag") && body.contains("GET /api/v1/system/status") && body.contains("/dredgr/dredgr/v1"), "{body}");
+        assert_eq!(get(&s, "/api/v1/system/status?apikey=k").await.0, StatusCode::NOT_FOUND, "outside the URL base");
+        let (status, body) = get(&s, "/dredgr/api/v1/indexer/1/newznab?apikey=k").await;
+        assert!(status == StatusCode::BAD_REQUEST && body.contains("Missing parameter (t)"), "the feed: {status} {body}");
+        for (method, uri, want) in [("HEAD", "/dredgr/api", StatusCode::OK), ("HEAD", "/dredgr/ping", StatusCode::OK), ("POST", "/dredgr/api/v1/system/status", StatusCode::METHOD_NOT_ALLOWED)] {
+            let req = Request::builder().method(method).uri(uri).header("x-api-key", "k").body(http_body_util::Empty::<Bytes>::new()).expect("request");
+            let r = handle(Arc::clone(&s), req).await;
+            assert_eq!(r.status(), want, "{method} {uri}");
+            if want == StatusCode::METHOD_NOT_ALLOWED {
+                assert_eq!(r.headers().get("allow").and_then(|v| v.to_str().ok()), Some("GET"));
+                let body = r.into_body().collect().await.expect("body").to_bytes();
+                assert!(String::from_utf8_lossy(&body).contains("answers GET, not POST"));
+            }
+        }
     }
 
     /// A Generic Torznab indexer (D-139): its caps are fetched once, when first needed; the same

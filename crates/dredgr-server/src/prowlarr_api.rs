@@ -1,0 +1,154 @@
+//! Prowlarr's own REST API, its read-mostly part (tier 2: FEATURES P3, V12-a, D-395, D-396), so
+//! that tools reading Prowlarr's API (dashboards such as Homarr and Homepage, mobile apps) work
+//! with dredgr: `/api` and the routes under `/api/v1` in Prowlarr's shapes, from the same data as
+//! dredgr's own API (`crate::native`). The feed (`/api/v1/indexer/{id}/newznab`) is not here: it
+//! is on the search path (`crate::api`).
+//!
+//! As Prowlarr: the API key in the `X-Api-Key` header or the `apikey` query parameter, asked
+//! before anything else, a 401 with an empty body without it (never a login's cookie or the local
+//! rule: those open only the GUI's API, D-381, D-384); JSON in camelCase, values dredgr does not
+//! have left out as Prowlarr leaves out its nulls. A route of Prowlarr's that dredgr does not
+//! serve (its providers' editing, tier 3, out of scope) is a JSON 404 naming those it does.
+
+use std::sync::Arc;
+
+use hyper::header::{ALLOW, CONTENT_TYPE, HeaderValue};
+use hyper::{Method, Request, Response, StatusCode};
+use serde::Serialize;
+use serde_json::json;
+
+use crate::api::{Answer, Reply, State};
+
+/// The routes served under `/api`, after it, as (method, path).
+const ROUTES: &[(&str, &str)] = &[("GET", ""), ("GET", "/v1/system/status")];
+
+/// Answer a request whose path, after the URL base, is `/api` or starts with `/api/`.
+pub(crate) async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) -> Answer {
+    let p = crate::api::params(req.uri().query());
+    if !crate::api::key_given(&state, &p, req.headers()) {
+        let mut r = Response::new(Reply::whole(""));
+        *r.status_mut() = StatusCode::UNAUTHORIZED;
+        return r;
+    }
+    let route = path.strip_prefix("/api").unwrap_or(path).trim_end_matches('/');
+    let at: Vec<&str> = ROUTES.iter().filter(|(_, r)| r.eq_ignore_ascii_case(route)).map(|(m, _)| *m).collect();
+    if at.is_empty() {
+        let served: Vec<String> = ROUTES.iter().map(|(m, r)| format!("{m} /api{r}")).collect();
+        let message = format!("dredgr does not serve /api{route}. Of Prowlarr's API it serves {}; its own API is under {}/dredgr/v1 (openapi.json lists it).", served.join(", "), state.url_base);
+        return reply(StatusCode::NOT_FOUND, &json!({ "message": message }));
+    }
+    // HEAD is GET without the body, which hyper leaves out of the answer.
+    let method = if req.method() == Method::HEAD { Method::GET } else { req.method().clone() };
+    if !at.contains(&method.as_str()) {
+        let allow = at.join(", ");
+        let mut r = reply(StatusCode::METHOD_NOT_ALLOWED, &json!({ "message": format!("/api{route} answers {allow}, not {}.", req.method()) }));
+        if let Ok(v) = HeaderValue::from_str(&allow) {
+            r.headers_mut().insert(ALLOW, v);
+        }
+        return r;
+    }
+    let gzip = crate::gui::accepts_gzip(req.headers());
+    let answer = match route.to_ascii_lowercase().as_str() {
+        "" => reply(StatusCode::OK, &json!({ "current": "v1", "deprecated": [] })),
+        "/v1/system/status" => reply(StatusCode::OK, &system_status(&state)),
+        _ => unreachable!("every route of ROUTES is answered"),
+    };
+    crate::native::compressed(answer, gzip).await
+}
+
+/// `value` as a JSON answer.
+fn reply(status: StatusCode, value: &impl Serialize) -> Answer {
+    let mut r = Response::new(Reply::whole(serde_json::to_vec(value).unwrap_or_default()));
+    *r.status_mut() = status;
+    r.headers_mut().insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    r
+}
+
+/// Prowlarr's SystemResource with dredgr's values: what runs, where and since when. The values
+/// that name the program are dredgr's own (`verify/EXPLAINED.toml`: `prowlarr-api-system-status`).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SystemResource {
+    app_name: &'static str,
+    instance_name: &'static str,
+    version: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    build_time: Option<crate::openapi::DateTime>,
+    is_debug: bool,
+    is_production: bool,
+    is_admin: bool,
+    is_user_interactive: bool,
+    startup_path: String,
+    app_data: String,
+    os_name: String,
+    os_version: String,
+    is_net_core: bool,
+    is_linux: bool,
+    is_osx: bool,
+    is_windows: bool,
+    is_docker: bool,
+    is_containerized: bool,
+    mode: &'static str,
+    branch: &'static str,
+    database_type: &'static str,
+    database_version: &'static str,
+    authentication: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    migration_version: Option<usize>,
+    url_base: String,
+    runtime_version: &'static str,
+    runtime_name: &'static str,
+    start_time: crate::openapi::DateTime,
+    package_update_mechanism: &'static str,
+}
+
+fn system_status(state: &State) -> SystemResource {
+    let exe = std::env::current_exe().ok();
+    let (os_name, os_version) = os_release();
+    let debug = cfg!(debug_assertions);
+    let docker = std::path::Path::new("/.dockerenv").exists();
+    SystemResource {
+        app_name: "dredgr",
+        instance_name: "dredgr",
+        version: env!("CARGO_PKG_VERSION"),
+        // When the binary was written, as near to its build as dredgr can tell.
+        build_time: exe.as_ref().and_then(|e| std::fs::metadata(e).and_then(|m| m.modified()).ok()).map(crate::openapi::DateTime),
+        is_debug: debug,
+        is_production: !debug,
+        is_admin: false,
+        is_user_interactive: std::io::IsTerminal::is_terminal(&std::io::stdin()),
+        startup_path: exe.as_ref().and_then(|e| e.parent()).map(|d| d.display().to_string()).unwrap_or_default(),
+        app_data: state.system.data_dir.display().to_string(),
+        os_name,
+        os_version,
+        is_net_core: false,
+        is_linux: cfg!(target_os = "linux"),
+        is_osx: cfg!(target_os = "macos"),
+        is_windows: cfg!(target_os = "windows"),
+        is_docker: docker,
+        is_containerized: docker || std::path::Path::new("/run/.containerenv").exists(),
+        mode: "console",
+        branch: "main",
+        database_type: "sqLite",
+        database_version: rusqlite::version(),
+        authentication: state.system.settings.lock().expect("settings lock").values.authentication_method.word(),
+        migration_version: state.system.store.is_some().then_some(crate::store::MIGRATIONS.len()),
+        url_base: state.url_base.clone(),
+        runtime_version: env!("DREDGR_RUSTC_VERSION"),
+        runtime_name: "rust",
+        start_time: crate::openapi::DateTime(state.system.started),
+        package_update_mechanism: "external",
+    }
+}
+
+/// The distribution's id and version from `/etc/os-release` (`ubuntu`, `26.04`), as Prowlarr
+/// names them; elsewhere the operating system's name, its version left empty.
+fn os_release() -> (String, String) {
+    let text = std::fs::read_to_string("/etc/os-release").or_else(|_| std::fs::read_to_string("/usr/lib/os-release")).unwrap_or_default();
+    let field = |name: &str| text.lines().find_map(|l| l.strip_prefix(name)?.strip_prefix('=')).map(|v| v.trim().trim_matches('"').to_string());
+    match field("ID") {
+        Some(id) if !id.is_empty() => (id, field("VERSION_ID").unwrap_or_default()),
+        _ => (std::env::consts::OS.into(), String::new()),
+    }
+}
+

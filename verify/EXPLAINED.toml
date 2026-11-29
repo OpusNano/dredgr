@@ -1609,3 +1609,17 @@ prowlarr = "signs in with it (D-381)"
 dredgr = "does not import it: the import report says a login must be set, the method is kept, and the GUI asks for one (the API key opens it until then); a salted PBKDF2 row is imported and rehashed at its first sign-in"
 reason = "An unsalted SHA-256 is guessed fast; carrying it would keep the weakest login alive. Setting a new one takes a minute. D-385."
 compared = "dredgr-server import::plan::tests::the_sign_in_as_prowlarr_holds_it; xtask compare_backup plan_replay (the recorded salted row), compare imported (`signIn`)"
+
+[[difference]]
+what = "prowlarr-api-system-status: `GET /api/v1/system/status`, Prowlarr's SystemResource"
+prowlarr = "names itself: appName and instanceName `Prowlarr`, its version, branch `master`, runtime `netcore` 8.0 (isNetCore true), its build time, its database migration (44) and SQLite version, packageUpdateMechanism `builtIn` (verify/golden/.../api/api.json: `status`)"
+dredgr = "the same fields, no others, each of Prowlarr's JSON type, with dredgr's values: appName and instanceName `dredgr`, dredgr's version, branch `main`, runtimeName `rust` with the compiler's version (isNetCore false), buildTime the binary's modification time, its own store's migration count and bundled SQLite's version, packageUpdateMechanism `external` (dredgr does not update itself), isDebug for a debug build; os, container and terminal as the machine says; authentication, URL base, data folder and start time as Prowlarr's"
+reason = "A dashboard shows what runs; naming dredgr as Prowlarr would mislead the user and any tool that checks the version. Every field is kept, so a client that reads one finds it. D-396."
+compared = "xtask compare_api::replay::prowlarrs_api_answers_as_recorded (`status`, `status, key in the query`, `status, at the end`: Prowlarr's fields exactly, these by type, the rest by value)"
+
+[[difference]]
+what = "prowlarr-api-tier-3: the routes of Prowlarr's `/api/v1` beyond the read-mostly tier 2 (tags, indexers' add and edit, commands, apps, download clients, settings)"
+prowlarr = "serves them (verify/golden/.../api/api.json: `add a tag`, `add apiok`, `run the health check`)"
+dredgr = "answers 404 with a JSON `message` naming the routes of Prowlarr's it serves and its own API (`/dredgr/v1`, documented in openapi.json), after the API key as every `/api` route (401 with an empty body without it, as Prowlarr's)"
+reason = "Scope (FEATURES P3): tier 2 is what dashboards and mobile apps read; editing goes through dredgr's own API, where it is checked and documented; imitating Prowlarr's editing doubles that surface for no client known to need it. D-396."
+compared = "xtask compare_api::replay::prowlarrs_api_answers_as_recorded (every step of a route not served: 404 with the key, 401 without); dredgr-server api::tests::prowlarrs_api_routes_under_the_url_base"

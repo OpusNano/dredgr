@@ -13,6 +13,16 @@ use std::fmt::Write as _;
 fn main() {
     gui();
     coverage();
+    rustc();
+}
+
+/// The compiler's version (`1.92.0`), which Prowlarr's status names as its runtime's
+/// (`prowlarr_api.rs`); a new compiler rebuilds everything, this script's run too.
+fn rustc() {
+    let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".into());
+    let out = std::process::Command::new(rustc).arg("--version").output().ok().and_then(|o| String::from_utf8(o.stdout).ok()).unwrap_or_default();
+    let version = out.split_whitespace().nth(1).unwrap_or("");
+    println!("cargo::rustc-env=DREDGR_RUSTC_VERSION={version}");
 }
 
 fn coverage() {
