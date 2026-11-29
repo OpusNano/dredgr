@@ -8,6 +8,20 @@
 # else is appended at the end of the file, as before. The two then merge without a conflict.
 
 [[difference]]
+what = "gazellegames-passkey: the GazelleGames passkey the file links carry, asked at `api.php?request=quick_user`"
+prowlarr = "asks it in every test and writes it into the settings only when the test is the add's (a test of a saved indexer changes nothing, so a passkey reset at the site keeps failing every grab until the indexer is added again); a passkey with spaces around sent as `%20<passkey>` (verify/golden/.../native/gazellegames.json: `passkey-reset`, `user-passkey-spaces`)"
+dredgr = "keeps the passkey of the last test in the indexer's session (an import takes Prowlarr's stored one), trimmed; asks it before a search or grab when none is kept (an indexer saved with `forceSave`), and fails that search or grab when the site does not give it; a 5xx answer to it asked three times, as every request of a search (Prowlarr: once)"
+reason = "The site's passkey is the user's current one; a test after a reset must mend the links, and a link with a stale or empty passkey can only fail at the site. D-B14."
+compared = "xtask compare_native::replay (DIFFERENT_GRABS: `passkey-reset`, `user-passkey-spaces`); dredgr-native gazellegames::tests"
+
+[[difference]]
+what = "gazellegames-out-of-range: a GazelleGames torrent whose size, seeders or files are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
+prowlarr = "writes the negative value as it is (size -5, seeders -3 with peers -1) and the sum cast to a signed 32-bit number (verify/golden/.../native/gazellegames.json: `size-neg`, `seed-neg`, `leech-sum`)"
+dredgr = "writes a value below 0 as 0 and the sum as it is; peers is never below 0"
+reason = "No torrent has fewer than no bytes or seeders, and a negative sum is an overflow in Prowlarr's addition, not a value; as MyAnonamouse and the others. D-B14."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `size-neg`, `seed-neg`, `leech-sum`)"
+
+[[difference]]
 what = "myanonamouse-out-of-range: a MyAnonamouse torrent whose seeders, files or times completed are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
 prowlarr = "writes the negative count as it is (seeders -3 with peers 1) and the sum cast to a signed 32-bit number (peers -294967296 for 2000000000 and 2000000000; verify/golden/.../native/myanonamouse.json: `seeders-neg`, `peers-sum`)"
 dredgr = "writes a count below 0 as 0 and the sum as it is (peers 4000000000); peers is never below 0"

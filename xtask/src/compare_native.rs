@@ -37,6 +37,7 @@ use crate::http;
 use crate::rig;
 
 // Half B (ship-b, D-344) adds its trackers' modules here, at the start.
+mod gazellegames;
 mod myanonamouse;
 mod headphones;
 mod nzbindex;
@@ -136,6 +137,7 @@ impl Phase {
 /// batch's (D-331).
 pub const TRACKERS: &[Tracker] = &[
     // Half B (ship-b, D-344) adds its trackers here, at the start; half A at the end.
+    gazellegames::TRACKER,
     myanonamouse::TRACKER,
     headphones::TRACKER,
     nzbindex::TRACKER,

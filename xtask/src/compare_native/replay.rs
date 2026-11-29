@@ -94,6 +94,9 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
 /// group, case, attributes, why). The attributes must differ; the rest is compared.
 const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("gazellegames", "size-neg", "size-neg", &["size", "enclosure"], "EXPLAINED gazellegames-out-of-range: a size below 0 written as 0; Prowlarr writes -5"),
+    ("gazellegames", "seed-neg", "seed-neg", &["attr:seeders", "attr:peers"], "EXPLAINED gazellegames-out-of-range: seeders below 0 written as 0, peers never below 0; Prowlarr writes -3 and -1"),
+    ("gazellegames", "leech-sum", "leech-sum", &["attr:peers"], "EXPLAINED gazellegames-out-of-range: the sum past 32 bits as it is; Prowlarr writes its overflow"),
     ("myanonamouse", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED myanonamouse-out-of-range: seeders below 0 written as 0; Prowlarr writes -3"),
     ("myanonamouse", "peers-sum", "peers-sum", &["attr:peers"], "EXPLAINED myanonamouse-out-of-range: the sum past 32 bits as it is; Prowlarr writes its overflow"),
     ("headphones", "title-astral", "keyword", &["title", "description"], "EXPLAINED headphones-astral-title: an emoji kept; Prowlarr drops it"),
@@ -225,6 +228,20 @@ const DIFFERENT_GROUPS: &[(&str, &str, &str)] = &[("ptp", "charset", "EXPLAINED 
 /// other clocked groups).
 const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     // ship-b (D-344): half B's trackers.
+    ("gazellegames", "time-text", "time-text", 1, false),
+    ("gazellegames", "time-number", "time-number", 1, false),
+    ("gazellegames", "time-zero", "time-zero", 1, false),
+    ("gazellegames", "size-text", "size-text", 1, false),
+    ("gazellegames", "size-null", "size-null", 1, false),
+    ("gazellegames", "size-float", "size-float", 1, false),
+    ("gazellegames", "size-big", "size-big", 1, false),
+    ("gazellegames", "leech-big", "leech-big", 1, false),
+    ("gazellegames", "scene-bool", "scene-bool", 1, false),
+    ("gazellegames", "type-null", "type-null", 1, false),
+    ("gazellegames", "missing", "missing", 1, false),
+    ("gazellegames", "group-key-text", "group-key-text", 2, false),
+    ("gazellegames", "group-null", "group-null", 2, false),
+    ("gazellegames", "group-list", "group-list", 2, false),
     ("myanonamouse", "data-null-row", "keyword", 1, true),
     ("myanonamouse", "c-row-bad", "limited", 2, true),
     ("myanonamouse", "id-float", "id-float", 2, false),
@@ -629,6 +646,8 @@ const DIFFERENT_LINKS: &[(&str, &str, &str, u16, &str)] = &[
 /// indexer off for its failure and dredgr does not, so the rest of the group is left uncompared.
 const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("gazellegames", "passkey-reset", 500, 200, "EXPLAINED gazellegames-passkey: the test after a passkey reset at the site keeps the new passkey; Prowlarr's links keep the add's, the site refuses it and Prowlarr backs off"),
+    ("gazellegames", "user-passkey-spaces", 500, 200, "EXPLAINED gazellegames-passkey: the passkey kept trimmed; Prowlarr sends `%20<passkey>`, the site refuses it and Prowlarr backs off"),
     ("anidex", "grab-magnet-only", 500, 301, "EXPLAINED anidex-magnet-only: a row with a magnet and no `/dl/` link; dredgr hands out the magnet, Prowlarr fetches the site's page, fails the grab and backs off"),
     ("mteamtp", "file-magnet", 500, 301, "EXPLAINED mteamtp-magnet: the file's link redirects to a magnet link; dredgr hands it out, Prowlarr fails the grab and backs off"),
     ("redacted", "token-none-left", 500, 200, "EXPLAINED redacted-token-retry: no token left; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
@@ -648,6 +667,7 @@ const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
 /// was given.
 const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
     // ship-b (D-344): half B's trackers.
+    ("gazellegames", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search with its failure object, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("myanonamouse", "cookie-spaces", 400, 201, "EXPLAINED myanonamouse-cookie-setting: the `mam_id` sent trimmed and without its name; Prowlarr sends it as pasted and the site refuses it"),
     ("myanonamouse", "cookie-named", 400, 201, "EXPLAINED myanonamouse-cookie-setting: the `mam_id` sent trimmed and without its name; Prowlarr sends it as pasted and the site refuses it"),
     ("myanonamouse", "class-403", 400, 201, "EXPLAINED myanonamouse-class: the user's data failing, the search answered as for a user who is no VIP; Prowlarr fails the add"),
@@ -1085,6 +1105,11 @@ fn without_call_id(body: &str) -> String {
 /// again on a 5xx; dredgr's test, a search, asks a 5xx three times as every search.
 fn their_upstream(t: &Tracker, step: &Step, s: &Value) -> Vec<Value> {
     let mut theirs = s["upstream"].as_array().cloned().unwrap_or_default();
+    // ship-b (D-B14): GazelleGames' user data answered 5xx, which Prowlarr asks once and dredgr
+    // three times as every request of a search (EXPLAINED `gazellegames-passkey`).
+    if t.name == "gazellegames" && theirs.iter().any(|u| u["uri"].as_str().is_some_and(|x| x.ends_with("request=quick_user")) && u["status"].as_u64().is_some_and(|c| c >= 500)) {
+        return theirs.iter().flat_map(|u| if u["status"].as_u64().is_some_and(|c| c >= 500) { vec![u.clone(); 1 + dredgr_server::transport::RETRIES_5XX as usize] } else { vec![u.clone()] }).collect();
+    }
     if t.name != "torrentrss" || !matches!(step, Step::Add { .. } | Step::Retry | Step::ForceIfRefused) {
         return theirs;
     }
@@ -1708,6 +1733,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         }
         let login_path = match t.name {
             // ship-b (D-344): half B's trackers.
+            "gazellegames" => "-",
             "myanonamouse" => "-",
             "headphones" => "-",
             "nzbindex" => "-",
