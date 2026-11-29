@@ -252,48 +252,59 @@ pub(crate) struct Each<T>(pub(crate) Result<T, String>);
 
 impl<'de, T: Row> serde::Deserialize<'de> for Each<T> {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let Both(row, why) = Both::<T>::deserialize(d)?;
+        Ok(Each(why.map(|()| row)))
+    }
+}
+
+/// One row read apart, kept with why it is left out (the type's default for one not an object):
+/// for a row whose own rows are counted when it is left out (an AnimeBytes group's torrents).
+pub(crate) struct Both<T>(pub(crate) T, pub(crate) Result<(), String>);
+
+impl<'de, T: Row> serde::Deserialize<'de> for Both<T> {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         struct V<T>(std::marker::PhantomData<T>);
         impl<T: Row> V<T> {
-            fn not_object<E>(what: &str) -> Result<Each<T>, E> {
-                Ok(Each(Err(format!("{} is not an object, {what}", T::WHAT))))
+            fn not_object<E>(what: &str) -> Result<Both<T>, E> {
+                Ok(Both(T::default(), Err(format!("{} is not an object, {what}", T::WHAT))))
             }
         }
         impl<'de, T: Row> Visitor<'de> for V<T> {
-            type Value = Each<T>;
+            type Value = Both<T>;
             fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
                 f.write_str("a JSON value")
             }
-            fn visit_unit<E>(self) -> Result<Each<T>, E> {
+            fn visit_unit<E>(self) -> Result<Both<T>, E> {
                 Self::not_object("null")
             }
-            fn visit_none<E>(self) -> Result<Each<T>, E> {
+            fn visit_none<E>(self) -> Result<Both<T>, E> {
                 Self::not_object("null")
             }
-            fn visit_i64<E>(self, _: i64) -> Result<Each<T>, E> {
+            fn visit_i64<E>(self, _: i64) -> Result<Both<T>, E> {
                 Self::not_object("a number")
             }
-            fn visit_u64<E>(self, _: u64) -> Result<Each<T>, E> {
+            fn visit_u64<E>(self, _: u64) -> Result<Both<T>, E> {
                 Self::not_object("a number")
             }
-            fn visit_f64<E>(self, _: f64) -> Result<Each<T>, E> {
+            fn visit_f64<E>(self, _: f64) -> Result<Both<T>, E> {
                 Self::not_object("a number")
             }
-            fn visit_bool<E>(self, _: bool) -> Result<Each<T>, E> {
+            fn visit_bool<E>(self, _: bool) -> Result<Both<T>, E> {
                 Self::not_object("a boolean")
             }
-            fn visit_str<E>(self, _: &str) -> Result<Each<T>, E> {
+            fn visit_str<E>(self, _: &str) -> Result<Both<T>, E> {
                 Self::not_object("a text")
             }
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Each<T>, A::Error> {
+            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Both<T>, A::Error> {
                 while a.next_element::<IgnoredAny>()?.is_some() {}
                 Self::not_object("a list")
             }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Each<T>, A::Error> {
+            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Both<T>, A::Error> {
                 let (mut row, mut wrong) = (T::default(), Wrong::default());
                 while let Some(k) = key(&mut a)? {
                     row.field(&k, &mut a, &mut wrong)?;
                 }
-                Ok(Each(wrong.end(row).map_err(|Kind(why)| why)))
+                Ok(Both(row, wrong.end(()).map_err(|Kind(why)| why)))
             }
         }
         d.deserialize_any(V(std::marker::PhantomData))
@@ -372,5 +383,106 @@ impl<'de, T: Row> serde::Deserialize<'de> for Nested<T> {
             Nested(Err(Kind(format!("{} is not an object, {what}", T::WHAT))))
         }
         d.deserialize_any(V(std::marker::PhantomData))
+    }
+}
+
+/// A list of rows inside a row (an AnimeBytes group's torrents), each read apart ([`Each`]), or
+/// null (none); anything else is a value of the wrong kind, the outer row's ([`Wrong::take`]).
+pub(crate) struct NestedList<T>(pub(crate) Result<Option<Vec<Result<T, String>>>, Kind>);
+
+impl<'de, T: Row> serde::Deserialize<'de> for NestedList<T> {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V<T>(std::marker::PhantomData<T>);
+        impl<'de, T: Row> Visitor<'de> for V<T> {
+            type Value = NestedList<T>;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("a JSON value")
+            }
+            fn visit_unit<E>(self) -> Result<NestedList<T>, E> {
+                Ok(NestedList(Ok(None)))
+            }
+            fn visit_none<E>(self) -> Result<NestedList<T>, E> {
+                Ok(NestedList(Ok(None)))
+            }
+            fn visit_i64<E>(self, _: i64) -> Result<NestedList<T>, E> {
+                Ok(not_list::<T>("a number"))
+            }
+            fn visit_u64<E>(self, _: u64) -> Result<NestedList<T>, E> {
+                Ok(not_list::<T>("a number"))
+            }
+            fn visit_f64<E>(self, _: f64) -> Result<NestedList<T>, E> {
+                Ok(not_list::<T>("a number"))
+            }
+            fn visit_bool<E>(self, _: bool) -> Result<NestedList<T>, E> {
+                Ok(not_list::<T>("a boolean"))
+            }
+            fn visit_str<E>(self, _: &str) -> Result<NestedList<T>, E> {
+                Ok(not_list::<T>("a text"))
+            }
+            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<NestedList<T>, A::Error> {
+                while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
+                Ok(not_list::<T>("an object"))
+            }
+            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<NestedList<T>, A::Error> {
+                let mut out = Vec::with_capacity(a.size_hint().unwrap_or(0).min(256));
+                while let Some(Each(t)) = a.next_element::<Each<T>>()? {
+                    out.push(t);
+                }
+                Ok(NestedList(Ok(Some(out))))
+            }
+        }
+        fn not_list<T: Row>(what: &str) -> NestedList<T> {
+            NestedList(Err(Kind(format!("a list of {}s is not a list, {what}", T::WHAT.trim_start_matches("a ").trim_start_matches("an ")))))
+        }
+        d.deserialize_any(V(std::marker::PhantomData))
+    }
+}
+
+/// A list of texts (or nulls), or null; anything else is a value of the wrong kind, kept so the
+/// row around it is left out and the list reads on.
+pub(crate) struct Texts(pub(crate) Result<Option<Vec<Option<String>>>, Kind>);
+
+impl<'de> serde::Deserialize<'de> for Texts {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> Visitor<'de> for V {
+            type Value = Texts;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("a list of texts")
+            }
+            fn visit_unit<E>(self) -> Result<Texts, E> {
+                Ok(Texts(Ok(None)))
+            }
+            fn visit_bool<E>(self, _: bool) -> Result<Texts, E> {
+                Ok(not_list())
+            }
+            fn visit_i64<E>(self, _: i64) -> Result<Texts, E> {
+                Ok(not_list())
+            }
+            fn visit_u64<E>(self, _: u64) -> Result<Texts, E> {
+                Ok(not_list())
+            }
+            fn visit_f64<E>(self, _: f64) -> Result<Texts, E> {
+                Ok(not_list())
+            }
+            fn visit_str<E>(self, _: &str) -> Result<Texts, E> {
+                Ok(not_list())
+            }
+            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Texts, A::Error> {
+                while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
+                Ok(not_list())
+            }
+            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Texts, A::Error> {
+                let (mut out, mut w) = (Vec::new(), Wrong::default());
+                while let Some(x) = a.next_element::<Strict>()? {
+                    out.push(w.take(x.text("a list's item")));
+                }
+                Ok(Texts(w.end(Some(out))))
+            }
+        }
+        fn not_list() -> Texts {
+            Texts(Err(Kind("a list of texts is not a list".into())))
+        }
+        d.deserialize_any(V)
     }
 }

@@ -11,7 +11,9 @@
 //!   answered from it meanwhile, by every indexer, as Prowlarr's per-implementation cache does
 //!   (observed `kept`, `test-fails`: the add's test answers the next RSS search and test).
 //! - Answer: a JSON object read as System.Text.Json reads it into Prowlarr's classes
-//!   ([`Answer`]); `Error` fails the search, `Matches` 0 is no releases.
+//!   ([`Answer`]); `Error` fails the search, `Matches` 0 is no releases. A group or torrent with
+//!   a value of the wrong kind is left out (a group with each of its torrents), the rest read
+//!   (P11, V12-g4; Prowlarr fails the search).
 //! - Releases: a group's names (its series name, else its full name decoded; the Japanese,
 //!   Romaji and alternative titles as set) each make a title with the torrent's properties, and
 //!   a single file (subtitles and the like aside) one by its name; newest first; once per guid;
@@ -33,7 +35,7 @@ use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchErr
 use serde::de::{self, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::iptorrents::MAX_REDIRECTS;
-use crate::strict::{Strict, key};
+use crate::strict::{Both, Kind, Nested, NestedList, Row, Strict, Texts, Wrong, key};
 use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
@@ -452,8 +454,17 @@ fn read(t: &AnimeBytes, resp: &Response) -> Result<Read, SearchError> {
     let groups = answer.groups.ok_or_else(|| SearchError::Response("`Groups` is null".into()))?;
     let mut items = Vec::new();
     let mut rows = Rows::default();
-    for g in &groups {
-        group_items(t, g, &mut items, &mut rows)?;
+    for Both(g, why) in &groups {
+        match why {
+            Ok(()) => group_items(t, g, &mut items, &mut rows)?,
+            // A group that cannot be read leaves out each torrent it holds (one, when none
+            // could be counted).
+            Err(why) => {
+                for _ in 0..g.torrents.as_ref().map_or(1, |t| t.len().max(1)) {
+                    rows.count::<()>(Err(SearchError::Row(why.clone())))?;
+                }
+            }
+        }
     }
     let unread = rows.finish()?;
     // Newest first, a stable sort (two torrents of one date keep the site's order).
@@ -525,6 +536,13 @@ fn group_items(t: &AnimeBytes, g: &Group, items: &mut Vec<Item>, rows: &mut Rows
         return Ok(());
     };
     for tor in torrents {
+        let tor = match tor {
+            Ok(tor) => tor,
+            Err(why) => {
+                rows.count::<()>(Err(SearchError::Row(why.clone())))?;
+                continue;
+            }
+        };
         let from = items.len();
         // The torrent's items added to `items`.
         let read = (|| -> Result<(), SearchError> {
@@ -879,7 +897,8 @@ fn upload_time(text: Option<&str>) -> Result<Timestamp, SearchError> {
 #[derive(Default)]
 struct Answer {
     matches: i32,
-    groups: Option<Vec<Group>>,
+    /// Each group read apart, with why it is left out (all its torrents with it, V12-g4).
+    groups: Option<Vec<Both<Group>>>,
     error: Option<String>,
 }
 
@@ -892,9 +911,10 @@ struct Group {
     series: Option<String>,
     year: Option<i32>,
     /// `SynonymnsV2`: names and values, keys with their case (a dictionary's).
-    synonyms: Option<Vec<(String, Option<String>)>>,
+    synonyms: Option<Names>,
     description: Option<String>,
-    torrents: Option<Vec<Torrent>>,
+    /// Each torrent read apart: its fields, or why it is left out.
+    torrents: Option<Vec<Result<Torrent, String>>>,
 }
 
 /// `AnimeBytesTorrent`; `EditionData`'s title only; a file's name only (its size checked).
@@ -949,79 +969,99 @@ object!(Answer, "the API's answer", |a, k, out| {
     }
 });
 
-object!(Group, "a group", |a, k, out| {
-    match k.as_str() {
-        "id" => {
-            a.next_value::<Strict>()?.int64::<A::Error>(&k)?;
+impl Row for Group {
+    const WHAT: &'static str = "a group";
+    // Every field Prowlarr's class converts, `ID`, `Image` and `Tags` checked only: a value it
+    // cannot convert leaves the group out with its torrents (Prowlarr fails the search).
+    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, w: &mut Wrong) -> Result<(), A::Error> {
+        let g = self;
+        let text = |v: Strict| v.text::<Kind>(k);
+        match k {
+            "id" => w.take(a.next_value::<Strict>()?.int64::<Kind>(k).map(drop)),
+            "categoryname" => g.category = w.take(text(a.next_value()?)),
+            "fullname" => g.full_name = w.take(text(a.next_value()?)),
+            "groupname" => g.group_name = w.take(text(a.next_value()?)),
+            "seriesname" => g.series = w.take(text(a.next_value()?)),
+            "year" => g.year = w.take(year_value(a.next_value()?)),
+            "image" => w.take(text(a.next_value()?).map(drop)),
+            "synonymnsv2" => g.synonyms = w.take(a.next_value::<Synonyms>()?.0),
+            "description" => g.description = w.take(text(a.next_value()?)),
+            "tags" => w.take(a.next_value::<Texts>()?.0.map(drop)),
+            "torrents" => g.torrents = w.take(a.next_value::<NestedList<Torrent>>()?.0),
+            _ => {
+                a.next_value::<IgnoredAny>()?;
+            }
         }
-        "categoryname" => out.category = a.next_value::<Strict>()?.text(&k)?,
-        "fullname" => out.full_name = a.next_value::<Strict>()?.text(&k)?,
-        "groupname" => out.group_name = a.next_value::<Strict>()?.text(&k)?,
-        "seriesname" => out.series = a.next_value::<Strict>()?.text(&k)?,
-        "year" => out.year = year_value(a.next_value::<Strict>()?)?,
-        "image" => {
-            a.next_value::<Strict>()?.text::<A::Error>(&k)?;
-        }
-        "synonymnsv2" => out.synonyms = a.next_value::<Option<Synonyms>>()?.map(|s| s.0),
-        "description" => out.description = a.next_value::<Strict>()?.text(&k)?,
-        "tags" => {
-            a.next_value::<Option<Texts>>()?;
-        }
-        "torrents" => out.torrents = a.next_value()?,
-        _ => {
-            a.next_value::<IgnoredAny>()?;
-        }
+        Ok(())
     }
-});
+}
 
-object!(Torrent, "a torrent", |a, k, out| {
-    match k.as_str() {
-        "id" => out.id = a.next_value::<Strict>()?.int64(&k)?,
-        "editiondata" => out.edition = a.next_value::<Option<Edition>>()?.and_then(|e| e.0),
-        "rawdownmultiplier" => out.down = a.next_value::<Strict>()?.double(&k)?,
-        "rawupmultiplier" => out.up = a.next_value::<Strict>()?.double(&k)?,
-        "link" => out.link = a.next_value::<Strict>()?.text(&k)?,
-        "property" => out.property = a.next_value::<Strict>()?.text(&k)?,
-        "snatched" => out.snatched = a.next_value::<Strict>()?.int32(&k)?,
-        "seeders" => out.seeders = a.next_value::<Strict>()?.int32(&k)?,
-        "leechers" => out.leechers = a.next_value::<Strict>()?.int32(&k)?,
-        "size" => out.size = a.next_value::<Strict>()?.int64(&k)?,
-        "filecount" => out.file_count = a.next_value::<Strict>()?.int32(&k)?,
-        "filelist" => out.files = a.next_value::<Option<Vec<File>>>()?.map(|f| f.into_iter().map(|f| f.0).collect()),
-        "uploadtime" => out.upload = a.next_value::<Strict>()?.text(&k)?,
-        _ => {
-            a.next_value::<IgnoredAny>()?;
+impl Row for Torrent {
+    const WHAT: &'static str = "a torrent";
+    // A value Prowlarr cannot convert leaves the torrent out (Prowlarr fails the search).
+    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, w: &mut Wrong) -> Result<(), A::Error> {
+        let t = self;
+        let text = |v: Strict| v.text::<Kind>(k);
+        let int32 = |v: Strict| v.int32::<Kind>(k);
+        match k {
+            "id" => t.id = w.take(a.next_value::<Strict>()?.int64(k)),
+            "editiondata" => t.edition = w.take(a.next_value::<Nested<Edition>>()?.0).and_then(|e| e.0),
+            "rawdownmultiplier" => t.down = w.take(a.next_value::<Strict>()?.double(k)),
+            "rawupmultiplier" => t.up = w.take(a.next_value::<Strict>()?.double(k)),
+            "link" => t.link = w.take(text(a.next_value()?)),
+            "property" => t.property = w.take(text(a.next_value()?)),
+            "snatched" => t.snatched = w.take(int32(a.next_value()?)),
+            "seeders" => t.seeders = w.take(int32(a.next_value()?)),
+            "leechers" => t.leechers = w.take(int32(a.next_value()?)),
+            "size" => t.size = w.take(a.next_value::<Strict>()?.int64(k)),
+            "filecount" => t.file_count = w.take(int32(a.next_value()?)),
+            "filelist" => {
+                // A file of the wrong kind is the torrent's.
+                let files = a.next_value::<NestedList<File>>()?.0.and_then(|l| l.map(|l| l.into_iter().map(|f| f.map(|f| f.0).map_err(Kind)).collect()).transpose());
+                t.files = w.take(files);
+            }
+            "uploadtime" => t.upload = w.take(text(a.next_value()?)),
+            _ => {
+                a.next_value::<IgnoredAny>()?;
+            }
         }
+        Ok(())
     }
-});
+}
 
 /// `AnimeBytesEditionData`: its title.
 #[derive(Default)]
 struct Edition(Option<String>);
 
-object!(Edition, "an edition", |a, k, out| {
-    if k == "editiontitle" {
-        out.0 = a.next_value::<Strict>()?.text(&k)?;
-    } else {
-        a.next_value::<IgnoredAny>()?;
+impl Row for Edition {
+    const WHAT: &'static str = "an edition";
+    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, w: &mut Wrong) -> Result<(), A::Error> {
+        if k == "editiontitle" {
+            self.0 = w.take(a.next_value::<Strict>()?.text(k));
+        } else {
+            a.next_value::<IgnoredAny>()?;
+        }
+        Ok(())
     }
-});
+}
 
 /// `AnimeBytesFile`: its name (its size checked).
 #[derive(Default)]
 struct File(Option<String>);
 
-object!(File, "a file", |a, k, out| {
-    match k.as_str() {
-        "filename" => out.0 = a.next_value::<Strict>()?.text(&k)?,
-        "size" => {
-            a.next_value::<Strict>()?.int64::<A::Error>(&k)?;
+impl Row for File {
+    const WHAT: &'static str = "a file";
+    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, w: &mut Wrong) -> Result<(), A::Error> {
+        match k {
+            "filename" => self.0 = w.take(a.next_value::<Strict>()?.text(k)),
+            "size" => w.take(a.next_value::<Strict>()?.int64::<Kind>(k).map(drop)),
+            _ => {
+                a.next_value::<IgnoredAny>()?;
+            }
         }
-        _ => {
-            a.next_value::<IgnoredAny>()?;
-        }
+        Ok(())
     }
-});
+}
 
 /// A group's year: a whole number, or a text of one (Prowlarr's `AllowReadingFromString`:
 /// `year-number`, `rows`); an empty text, a fraction or other text fail (`year-empty`,
@@ -1040,9 +1080,12 @@ fn year_value<E: de::Error>(v: Strict) -> Result<Option<i32>, E> {
     }
 }
 
-/// `SynonymnsV2`: an object of texts (a list fails, `synonyms-list`; a number value fails,
-/// `synonyms-number`).
-struct Synonyms(Vec<(String, Option<String>)>);
+/// `SynonymnsV2`: an object of texts, or null; a list or a number value is of the wrong kind
+/// (`synonyms-list`, `synonyms-number`), the group's.
+struct Synonyms(Result<Option<Names>, Kind>);
+
+/// Names and their values, keys with their case (a dictionary's).
+type Names = Vec<(String, Option<String>)>;
 
 impl<'de> serde::Deserialize<'de> for Synonyms {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
@@ -1050,43 +1093,46 @@ impl<'de> serde::Deserialize<'de> for Synonyms {
         impl<'de> Visitor<'de> for V {
             type Value = Synonyms;
             fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("an object of texts")
+                f.write_str("a JSON value")
+            }
+            fn visit_unit<E>(self) -> Result<Synonyms, E> {
+                Ok(Synonyms(Ok(None)))
+            }
+            fn visit_bool<E>(self, _: bool) -> Result<Synonyms, E> {
+                Ok(not_object())
+            }
+            fn visit_i64<E>(self, _: i64) -> Result<Synonyms, E> {
+                Ok(not_object())
+            }
+            fn visit_u64<E>(self, _: u64) -> Result<Synonyms, E> {
+                Ok(not_object())
+            }
+            fn visit_f64<E>(self, _: f64) -> Result<Synonyms, E> {
+                Ok(not_object())
+            }
+            fn visit_str<E>(self, _: &str) -> Result<Synonyms, E> {
+                Ok(not_object())
+            }
+            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Synonyms, A::Error> {
+                while a.next_element::<IgnoredAny>()?.is_some() {}
+                Ok(not_object())
             }
             fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Synonyms, A::Error> {
-                let mut out: Vec<(String, Option<String>)> = Vec::new();
+                let (mut out, mut w): (Names, Wrong) = (Vec::new(), Wrong::default());
                 while let Some(k) = a.next_key::<String>()? {
-                    let v = a.next_value::<Strict>()?.text(&k)?;
+                    let v = w.take(a.next_value::<Strict>()?.text(&k));
                     match out.iter_mut().find(|(x, _)| *x == k) {
                         Some(slot) => slot.1 = v,
                         None => out.push((k, v)),
                     }
                 }
-                Ok(Synonyms(out))
+                Ok(Synonyms(w.end(Some(out))))
             }
         }
-        d.deserialize_map(V)
-    }
-}
-
-/// A list of texts (`Tags`), checked only.
-struct Texts;
-
-impl<'de> serde::Deserialize<'de> for Texts {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Texts;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a list of texts")
-            }
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Texts, A::Error> {
-                while let Some(v) = a.next_element::<Strict>()? {
-                    v.text::<A::Error>("Tags")?;
-                }
-                Ok(Texts)
-            }
+        fn not_object() -> Synonyms {
+            Synonyms(Err(Kind("`SynonymnsV2` is not an object of texts".into())))
         }
-        d.deserialize_seq(V)
+        d.deserialize_any(V)
     }
 }
 
@@ -1211,5 +1257,58 @@ mod tests {
         let Step::Done(Ok(kept)) = t.search(&q, clock).step() else { panic!("kept") };
         assert_eq!((first.releases.len(), first.unread.as_ref().map(|u| u.rows)), (2, Some(1)));
         assert_eq!(kept, first);
+
+        // A torrent with a value of the wrong kind (Prowlarr fails the search) is left out, the
+        // next one read: its own fields, its edition's, its files'.
+        let show = |torrents: &str| group(r#""Show""#, torrents);
+        for (extra, why) in [
+            (r#","ID":"7""#, "`id`"),
+            (r#","Seeders":null"#, "`seeders`"),
+            (r#","RawDownMultiplier":"1""#, "`rawdownmultiplier`"),
+            (r#","Link":5"#, "`link`"),
+            (r#","EditionData":[]"#, "an edition is not an object, a list"),
+            (r#","EditionData":{"EditionTitle":2}"#, "`editiontitle`"),
+            (r#","FileList":{}"#, "a list of files is not a list, an object"),
+            (r#","FileList":[{"filename":"a.mkv","size":"1"}]"#, "`size`"),
+            (r#","FileList":[3]"#, "a file is not an object, a number"),
+        ] {
+            let r = read(&t, &answer(&[show(&format!("[{},{}]", torrent(1, extra), torrent(2, "")))])).expect(extra);
+            let u = r.unread.as_ref().expect(extra);
+            assert_eq!((torrents_of(&r), u.rows), (vec!["2".to_string(), "2".into()], 1), "{extra}");
+            assert!(u.first.starts_with("row 0: ") && u.first.contains(why), "{extra}: {}", u.first);
+        }
+        let r = read(&t, &answer(&[show(&format!("[null,{}]", torrent(2, "")))])).expect("null torrent");
+        assert_eq!(r.unread.map(|u| u.first), Some("row 0: a torrent is not an object, null".into()));
+
+        // A group with a value of the wrong kind is left out with each of its torrents, the next
+        // group read; one not an object, or whose torrents are no list, counts as one.
+        let two = format!("[{},{}]", torrent(1, ""), torrent(3, ""));
+        let bad_group = |field: &str| format!(r#"{{"ID":1,"CategoryName":"Anime","GroupName":"TV Series","SeriesName":"Bad","Year":2020,{field},"Torrents":{two}}}"#);
+        for (field, why) in [
+            (r#""Year":"abc""#, "`Year`"),
+            (r#""Year":2020.5"#, "`Year`"),
+            (r#""SynonymnsV2":[]"#, "`SynonymnsV2`"),
+            (r#""SynonymnsV2":{"Japanese":1}"#, "`Japanese`"),
+            (r#""Description":3"#, "`description`"),
+            (r#""Tags":"anime""#, "a list of texts"),
+            (r#""Tags":[1]"#, "a list's item"),
+            (r#""ID":null"#, "`id`"),
+        ] {
+            let r = read(&t, &answer(&[bad_group(field), show(&format!("[{}]", torrent(2, "")))])).expect(field);
+            let u = r.unread.as_ref().expect(field);
+            assert_eq!((torrents_of(&r), u.rows), (vec!["2".to_string(), "2".into()], 2), "{field}");
+            assert!(u.first.starts_with("row 0: ") && u.first.contains(why), "{field}: {}", u.first);
+        }
+        for (g, why) in [("7".to_string(), "a group is not an object, a number"), (group(r#""Bad""#, r#"{"a":1}"#), "a list of torrents is not a list, an object")] {
+            let r = read(&t, &answer(&[g, show(&format!("[{}]", torrent(2, "")))])).expect(why);
+            assert_eq!((torrents_of(&r).len(), r.unread.map(|u| (u.rows, u.first))), (2, Some((1, format!("row 0: {why}")))));
+        }
+        // Every torrent left out still fails the search; the answer's own shape, and broken
+        // JSON, fail it whole.
+        assert!(matches!(read(&t, &answer(&[bad_group(r#""Year":"abc""#)])), Err(SearchError::Row(_))));
+        let raw = |body: &str| Response { status: 200, headers: vec![("content-type".into(), "application/json".into())], body: body.as_bytes().to_vec() };
+        for body in [r#"{"Matches":1,"Groups":{}}"#, r#"{"Matches":"1","Groups":[]}"#, r#"{"Matches":1,"Groups":[{"Year":"#] {
+            assert!(matches!(read(&t, &raw(body)), Err(SearchError::Response(_))), "{body}");
+        }
     }
 }

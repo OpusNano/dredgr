@@ -31,7 +31,7 @@ use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchErr
 use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::lenient::parse_int32;
-use crate::strict::{Each, Kind, Row, Strict, Wrong, key};
+use crate::strict::{Each, Row, Strict, Texts, Wrong, key};
 use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[Setting {
@@ -441,55 +441,6 @@ struct Torrent {
 impl Default for Torrent {
     fn default() -> Self {
         Torrent { rls_name: None, cat: None, size: 0, seed: 0, leech: 0, snatch: 0, download: None, file_list: Some(0), group_name: None, group_id: 0, imdb_id: None, tvmaze_id: None, rls_utc: None, tags: Some(Vec::new()) }
-    }
-}
-
-/// A list of texts (or nulls), or null; anything else is a value of the wrong kind, kept so the
-/// torrent around it is left out and the list reads on.
-struct Texts(Result<Option<Vec<Option<String>>>, Kind>);
-
-impl<'de> serde::Deserialize<'de> for Texts {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Texts;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a list of texts")
-            }
-            fn visit_unit<E>(self) -> Result<Texts, E> {
-                Ok(Texts(Ok(None)))
-            }
-            fn visit_bool<E>(self, _: bool) -> Result<Texts, E> {
-                Ok(not_list())
-            }
-            fn visit_i64<E>(self, _: i64) -> Result<Texts, E> {
-                Ok(not_list())
-            }
-            fn visit_u64<E>(self, _: u64) -> Result<Texts, E> {
-                Ok(not_list())
-            }
-            fn visit_f64<E>(self, _: f64) -> Result<Texts, E> {
-                Ok(not_list())
-            }
-            fn visit_str<E>(self, _: &str) -> Result<Texts, E> {
-                Ok(not_list())
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Texts, A::Error> {
-                while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
-                Ok(not_list())
-            }
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Texts, A::Error> {
-                let (mut out, mut w) = (Vec::new(), Wrong::default());
-                while let Some(x) = a.next_element::<Strict>()? {
-                    out.push(w.take(x.text("a list's item")));
-                }
-                Ok(Texts(w.end(Some(out))))
-            }
-        }
-        fn not_list() -> Texts {
-            Texts(Err(Kind("a list of texts is not a list".into())))
-        }
-        d.deserialize_any(V)
     }
 }
 
