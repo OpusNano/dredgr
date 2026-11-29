@@ -10,7 +10,9 @@
 //!   for JSON; the categories only in an RSS search; the page from the offset and limit.
 //! - Answer: `{"TotalResults": "..", "Movies": [films]}`, each film with its `Torrents`; numbers
 //!   are texts. 403 is the site's query limit, 429 its request limit (with "We are not a TV
-//!   indexer": a refused search).
+//!   indexer": a refused search). A film or torrent that cannot be read, a value of a kind the
+//!   API does not send too, is left out (`rows-left-out`; a film's: all of its torrents); the
+//!   answer's own fields or `Movies` of another kind fail it.
 //! - Rows: one release per torrent, the film's category, year, IMDb id, tags and cover; the
 //!   freeleech kind as factors; golden and approved as flags.
 
@@ -415,12 +417,12 @@ impl<'de> Object<'de> for Torrent<'de> {
     }
 }
 
-fn bad(name: &str, v: &Value) -> SearchError {
-    SearchError::Response(format!("`{name}` is not what the API sends: {v}"))
+fn bad(name: &str, v: &Value) -> String {
+    format!("`{name}` is not what the API sends: {v}")
 }
 
 /// Every field present in `values` is of its kind in `fields`, checked in the list's order.
-fn check(values: &[Option<Field<'_>>], fields: &[(&str, Kind)]) -> Result<(), SearchError> {
+fn check(values: &[Option<Field<'_>>], fields: &[(&str, Kind)]) -> Result<(), String> {
     for (v, &(name, kind)) in values.iter().zip(fields) {
         let Some(v) = v else { continue };
         let ok = match (kind, v) {
@@ -436,40 +438,30 @@ fn check(values: &[Option<Field<'_>>], fields: &[(&str, Kind)]) -> Result<(), Se
     Ok(())
 }
 
-/// The answer's shape: every film and torrent an object, every field of its kind.
+/// The answer's own shape: its fields of their kind, `Movies` a list. Anything else fails the
+/// answer (Prowlarr's too).
 fn check_page(page: &Page<'_>) -> Result<(), SearchError> {
-    check(&page.f, PAGE_FIELDS)?;
-    let films = match &page.movies {
-        None | Some(List::Null) => return Ok(()),
-        Some(List::Items(f)) => f,
-        Some(List::Other(v)) => return Err(SearchError::Response(format!("`Movies` is not a list: {v}"))),
-    };
-    for film in films {
-        let f = match film {
-            Obj::Is(f) => f,
-            Obj::Other(v) => return Err(SearchError::Response(format!("a film that is not an object: {v}"))),
-        };
-        check(&f.f, FILM_FIELDS)?;
-        match &f.tags {
-            None | Some(List::Null) => {}
-            Some(List::Items(tags)) if tags.iter().all(|t| matches!(t, Field::Text(_) | Field::Null)) => {}
-            Some(List::Items(tags)) => return Err(bad("Tags", &Value::Array(tags.iter().map(Field::to_value).collect()))),
-            Some(List::Other(v)) => return Err(bad("Tags", v)),
-        }
-        match &f.torrents {
-            None | Some(List::Null) => {}
-            Some(List::Items(ts)) => {
-                for t in ts {
-                    match t {
-                        Obj::Is(t) => check(&t.f, TORRENT_FIELDS)?,
-                        Obj::Other(v) => return Err(SearchError::Response(format!("a torrent that is not an object: {v}"))),
-                    }
-                }
-            }
-            Some(List::Other(v)) => return Err(SearchError::Response(format!("`Torrents` is not a list: {v}"))),
-        }
+    check(&page.f, PAGE_FIELDS).map_err(SearchError::Response)?;
+    match &page.movies {
+        Some(List::Other(v)) => Err(SearchError::Response(format!("`Movies` is not a list: {v}"))),
+        _ => Ok(()),
     }
-    Ok(())
+}
+
+/// A film's own shape: its fields of their kind, `Tags` texts, `Torrents` a list. A film that
+/// fails is left out with all of its torrents (P11, V12-g; Prowlarr fails the answer).
+fn check_film(f: &Film<'_>) -> Result<(), String> {
+    check(&f.f, FILM_FIELDS)?;
+    match &f.tags {
+        None | Some(List::Null) => {}
+        Some(List::Items(tags)) if tags.iter().all(|t| matches!(t, Field::Text(_) | Field::Null)) => {}
+        Some(List::Items(tags)) => return Err(bad("Tags", &Value::Array(tags.iter().map(Field::to_value).collect()))),
+        Some(List::Other(v)) => return Err(bad("Tags", v)),
+    }
+    match &f.torrents {
+        Some(List::Other(v)) => Err(format!("`Torrents` is not a list: {v}")),
+        _ => Ok(()),
+    }
 }
 
 /// A text field (its kind checked before): none when absent or null.
@@ -538,7 +530,23 @@ fn read(map: &CategoryMap, resp: &Response, clock: &Clock<'_>, requested: &[u32]
     // Each torrent read or left out (D-287); a film without its torrents left out as one.
     let mut tally = Rows::default();
     for film in films {
-        let Obj::Is(f) = film else { unreachable!("checked") };
+        let f = match film {
+            Obj::Is(f) => f,
+            Obj::Other(v) => {
+                tally.count::<()>(Err(SearchError::Row(format!("a film that is not an object: {v}"))))?;
+                continue;
+            }
+        };
+        if let Err(why) = check_film(f) {
+            let n = match &f.torrents {
+                Some(List::Items(ts)) => ts.len().max(1),
+                _ => 1,
+            };
+            for _ in 0..n {
+                tally.count::<()>(Err(SearchError::Row(why.clone())))?;
+            }
+            continue;
+        }
         let Some(List::Items(torrents)) = &f.torrents else {
             tally.count::<()>(Err(SearchError::Row("a film without its torrents".into())))?;
             continue;
@@ -566,10 +574,18 @@ fn read(map: &CategoryMap, resp: &Response, clock: &Clock<'_>, requested: &[u32]
             None => r.poster = None,
         }
         for t in torrents {
-            let Obj::Is(t) = t else { unreachable!("checked") };
-            let t = &t.f;
+            let t = match t {
+                Obj::Is(t) => &t.f,
+                Obj::Other(v) => {
+                    tally.count::<()>(Err(SearchError::Row(format!("a torrent that is not an object: {v}"))))?;
+                    continue;
+                }
+            };
             // The torrent written into `r`, and its peers; none when it is dropped.
             let read = (|| -> Result<Option<Option<u64>>, SearchError> {
+                // A value of a kind the API does not send leaves out the torrent (P11, V12-g;
+                // Prowlarr: the search), even one the freeleech filter would drop.
+                check(t, TORRENT_FIELDS).map_err(SearchError::Row)?;
                 // Read as Prowlarr reads it: the freeleech filter first, then each value in turn
                 // (a value that cannot be read fails the torrent; Prowlarr: the search).
                 let (dvf, uvf) = match text(t, FREELEECH) {
@@ -728,12 +744,18 @@ mod tests {
         };
         assert_eq!(err(r#"{"Page":1,"TotalResults":2}"#), "`TotalResults` is not what the API sends: 2");
         assert_eq!(err(r#"{"TotalResults":"1","Movies":{"b":1,"a":[2.5]}}"#), r#"`Movies` is not a list: {"a":[2.5],"b":1}"#);
-        assert_eq!(err(r#"{"TotalResults":"1","Movies":[{"Tags":["a",null,7]}]}"#), r#"`Tags` is not what the API sends: ["a",null,7]"#);
-        assert_eq!(err(r#"{"TotalResults":"1","Movies":[{"Tags":"a","Year":1}]}"#), "`Year` is not what the API sends: 1");
-        assert_eq!(err(r#"{"TotalResults":"1","Movies":[{"Torrents":[{"Id":2147483648}]}]}"#), "`Id` is not what the API sends: 2147483648");
-        assert_eq!(err(r#"{"TotalResults":"1","Movies":[{"Torrents":[{"Id":1,"Scene":"no"}]}]}"#), r#"`Scene` is not what the API sends: "no""#);
-        assert_eq!(err(r#"{"TotalResults":"1","Movies":[{"Torrents":[[1]]}]}"#), "a torrent that is not an object: [1]");
-        assert_eq!(err(r#"{"TotalResults":"1","Movies":[null]}"#), "a film that is not an object: null");
+        // A film's or torrent's: left out, here the answer's only one (V12-g).
+        let row = |body: &str| match read_page(&t, &json(200, "application/json", body), &[]) {
+            Err(SearchError::Row(m)) => m,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(row(r#"{"TotalResults":"1","Movies":[{"Tags":["a",null,7]}]}"#), r#"`Tags` is not what the API sends: ["a",null,7]"#);
+        assert_eq!(row(r#"{"TotalResults":"1","Movies":[{"Tags":"a","Year":1}]}"#), "`Year` is not what the API sends: 1");
+        assert_eq!(row(r#"{"TotalResults":"1","Movies":[{"Torrents":{"Id":1}}]}"#), r#"`Torrents` is not a list: {"Id":1}"#);
+        assert_eq!(row(r#"{"TotalResults":"1","Movies":[{"Torrents":[{"Id":2147483648}]}]}"#), "`Id` is not what the API sends: 2147483648");
+        assert_eq!(row(r#"{"TotalResults":"1","Movies":[{"Torrents":[{"Id":1,"Scene":"no"}]}]}"#), r#"`Scene` is not what the API sends: "no""#);
+        assert_eq!(row(r#"{"TotalResults":"1","Movies":[{"Torrents":[[1]]}]}"#), "a torrent that is not an object: [1]");
+        assert_eq!(row(r#"{"TotalResults":"1","Movies":[null]}"#), "a film that is not an object: null");
         assert_eq!(err("[]"), "the answer is not an object");
         let value_error = |body: &[u8]| format!("not the API's JSON: {}", serde_json::from_slice::<Value>(body).expect_err("not JSON"));
         for body in [r#"{"TotalResults":"1",}"#, "{\"TotalResults\":\"\u{1}\"}", r#"{"a":"\ud800"}"#, r#"{"a":1} {}"#] {
@@ -803,5 +825,14 @@ mod tests {
         assert_eq!(got.releases.iter().map(|r| r.title().to_string()).collect::<Vec<_>>(), ["R2"]);
         assert_eq!(got.unread, Some(Unread { rows: 2, first: "row 0: a film without its torrents".into() }));
         assert!(matches!(answer(&[film(&format!("[{}]", torrent(1, r#","UploadTime":"yesterday""#)))]), Err(SearchError::Row(m)) if m.contains("yesterday")));
+        // A value of the wrong kind (V12-g): a torrent's leaves out that torrent, even one the
+        // freeleech filter would drop; a film's, all of its torrents. The others are kept.
+        let wrong = film(&format!("[{},{},{}]", torrent(1, r#","Seeders":7"#), torrent(2, r#","Size":{"a":1}"#), torrent(3, "")));
+        let got = answer(&[wrong, film(&format!("[{},{}]", torrent(4, ""), torrent(5, ""))).replace(r#""Year":"2006""#, r#""Year":2006"#), film(&format!("[{}]", torrent(6, "")))]).expect("read");
+        assert_eq!(got.releases.iter().map(|r| r.title().to_string()).collect::<Vec<_>>(), ["R3", "R6"]);
+        assert_eq!(got.unread, Some(Unread { rows: 4, first: "row 0: `Seeders` is not what the API sends: 7".into() }));
+        let free = ptp(true, false);
+        let only_free = read(&free.caps.map, &json(200, "application/json", &page(&[torrent(1, r#","Seeders":7"#), torrent(2, r#","FreeleechType":"Freeleech""#)], "")), &clock, &[], true, &free.base).expect("read");
+        assert_eq!((only_free.releases.len(), only_free.unread.map(|u| u.rows)), (1, Some(1)));
     }
 }
