@@ -14,7 +14,7 @@ api_object! {
     pub struct Stats {
         /// The start of the time summed; null when every entry kept is summed.
         pub since: Option<DateTime>,
-        /// The end of the time summed (not included).
+        /// The end of the time summed (not included); when not asked, just after now.
         pub until: DateTime,
         /// Every indexer with an entry in that time, by id.
         pub indexers: Vec<IndexerStats>,
@@ -88,7 +88,8 @@ pub(super) async fn stats(call: Call) -> Result<Stats, Problem> {
     let bad = |detail: String| Problem::new(StatusCode::BAD_REQUEST, detail);
     let indexers = super::search::numbers::<u32>(&call.query_text, "indexerIds").map_err(bad)?;
     let since = moment(&call, "since")?;
-    let until = moment(&call, "until")?.unwrap_or_else(|| call.state.now_ms().0);
+    // Without one, every entry until now, one that ended in this millisecond too (V12-a4).
+    let until = moment(&call, "until")?.unwrap_or_else(|| call.state.now_ms().0 + 1);
     if since.is_some_and(|s| s >= until) {
         return Err(Problem::new(StatusCode::BAD_REQUEST, "since: it must be before until (now when left out)."));
     }

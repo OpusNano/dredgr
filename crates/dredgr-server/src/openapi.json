@@ -4062,7 +4062,7 @@
             "type": "array"
           },
           "until": {
-            "description": "The end of the time summed (not included).",
+            "description": "The end of the time summed (not included); when not asked, just after now.",
             "format": "date-time",
             "type": "string"
           }

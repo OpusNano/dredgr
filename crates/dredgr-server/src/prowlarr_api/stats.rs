@@ -130,7 +130,9 @@ pub(super) async fn indexer_stats(state: &State, query: Option<&str>) -> Result<
         Some(v) => date(v).map(Some).ok_or_else(|| (400, invalid(name, v))),
     };
     let since = moment("startDate")?;
-    let until = moment("endDate")?.unwrap_or_else(|| state.now_ms().0);
+    // Without an end, every entry until now, one that ended in this millisecond too (the
+    // summary's end is not included).
+    let until = moment("endDate")?.unwrap_or_else(|| state.now_ms().0 + 1);
     let bad = |v| (400, v);
     let ids = list(&p, "indexers", |s| s.parse::<u32>().ok()).map_err(bad)?;
     let protocols = list(&p, "protocols", |s| ["torrent", "usenet"].into_iter().find(|w| w.eq_ignore_ascii_case(s))).map_err(bad)?;

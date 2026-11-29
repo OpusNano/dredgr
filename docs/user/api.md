@@ -2485,7 +2485,7 @@ The history summed: by indexer, by indexer and app, and by app, over the time as
 - `indexers` (array of [IndexerStats](#indexerstats), always present): Every indexer with an entry in that time, by id.
 - `since` (string (date-time) or null, always present): The start of the time summed; null when every entry kept is summed.
 - `sources` (array of [SourceStats](#sourcestats), always present): Every app (by its `User-Agent`'s product, as the history's `source`) with an entry in that time, over the indexers summed, by name.
-- `until` (string (date-time), always present): The end of the time summed (not included).
+- `until` (string (date-time), always present): The end of the time summed (not included); when not asked, just after now.
 
 ### SyncLevel
 
