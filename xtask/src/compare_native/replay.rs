@@ -75,6 +75,7 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     ("alpharatio", "s-gt-text", "s-gt-text", 429, 200, 1, "EXPLAINED dicmusic-group-time: `yesterday` read as yesterday; Prowlarr fails the search"),
     ("alpharatio", "s-gt-ago", "s-gt-ago", 429, 200, 1, "EXPLAINED dicmusic-group-time: `2 hours ago` read; Prowlarr fails the search"),
     ("immortalseed", "download-relative", "download-relative", 500, 200, 8, "EXPLAINED immortalseed-links: a relative download link read against the site's address; Prowlarr fails the search on it"),
+    ("uniotaku", "login", "renewed", 429, 200, 3, "EXPLAINED uniotaku-session-ended: the site ended the session; dredgr logs in again, Prowlarr reads the login page and fails"),
 ];
 
 /// Searches whose items differ from Prowlarr's in these attributes only, on purpose: (tracker,
@@ -175,6 +176,8 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("torrentsyndikat", "imdb-neg", "imdb-neg", &["attr:imdb", "order"], "EXPLAINED torrentsyndikat-out-of-range: dredgr writes no negative IMDb id"),
     ("torrentsyndikat", "tmdb-neg", "tmdb-neg", &["attr:tmdbid", "order"], "EXPLAINED torrentsyndikat-out-of-range: dredgr writes no negative TMDb id"),
     ("torrentsyndikat", "poster-absolute", "poster-absolute", &["attr:coverurl"], "EXPLAINED torrentsyndikat-links: an absolute poster link kept; Prowlarr writes it after the site's address"),
+    ("uniotaku", "seeders-neg", "seeders-neg", &["attr:seeders", "attr:peers"], "EXPLAINED uniotaku-out-of-range: dredgr writes a negative count as 0"),
+    ("uniotaku", "counts-sum-big", "counts-sum-big", &["attr:peers"], "EXPLAINED uniotaku-out-of-range: dredgr writes the sum above 2^31"),
 ];
 
 /// Searches whose items come in another order than Prowlarr's on purpose, a declared field
@@ -235,6 +238,15 @@ const FEWER_ITEMS: &[(&str, &str, &str, usize, &str)] = &[
     ("pretome", "download-absolute", "download-absolute", 0, "EXPLAINED pretome-links: no relative download link, so no file to give; Prowlarr gives the site's address as the file"),
     ("torrentsyndikat", "id-null", "id-null", 0, "EXPLAINED torrentsyndikat-links: a torrent without an id; Prowlarr gives links without one"),
     ("torrentsyndikat", "id-missing", "id-missing", 0, "EXPLAINED torrentsyndikat-links: a torrent without an id; Prowlarr gives links without one"),
+    ("uniotaku", "details-none", "details-none", 0, "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
+    ("uniotaku", "details-rooted", "details-rooted", 0, "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
+    ("uniotaku", "details-absolute", "details-absolute", 0, "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
+    ("uniotaku", "details-upper", "details-upper", 0, "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
+    ("uniotaku", "details-null", "details-null", 0, "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
+    ("uniotaku", "details-number", "details-number", 0, "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
+    ("uniotaku", "no-title-group", "no-title-group", 0, "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
+    ("uniotaku", "title-blank", "title-blank", 0, "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
+    ("uniotaku", "two-no-link", "two-no-link", 0, "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
 ];
 
 /// Adds both refuse, in other words on purpose: (tracker, group, why).
@@ -673,6 +685,27 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("torrentsyndikat", "genres-object", "genres-object", 2, false),
     ("torrentsyndikat", "rows-null-item", "keyword", 1, true),
     ("torrentsyndikat", "rows-number-item", "keyword", 1, true),
+    ("uniotaku", "group-missing", "group-missing", 12, false),
+    ("uniotaku", "seeders-text", "seeders-text", 12, false),
+    ("uniotaku", "seeders-blank", "seeders-blank", 12, false),
+    ("uniotaku", "seeders-null", "seeders-null", 12, false),
+    ("uniotaku", "seeders-float", "seeders-float", 12, false),
+    ("uniotaku", "seeders-big", "seeders-big", 12, false),
+    ("uniotaku", "seeders-commas", "seeders-commas", 12, false),
+    ("uniotaku", "seeders-html", "seeders-html", 12, false),
+    ("uniotaku", "leechers-null", "leechers-null", 12, false),
+    ("uniotaku", "leechers-text", "leechers-text", 12, false),
+    ("uniotaku", "grabs-null", "grabs-null", 12, false),
+    ("uniotaku", "grabs-text", "grabs-text", 12, false),
+    ("uniotaku", "size-null", "size-null", 12, false),
+    ("uniotaku", "cells-seven", "cells-seven", 12, false),
+    ("uniotaku", "cells-six", "cells-six", 12, false),
+    ("uniotaku", "cells-three", "cells-three", 12, false),
+    ("uniotaku", "cells-two", "cells-two", 12, false),
+    ("uniotaku", "row-null", "row-null", 13, false),
+    ("uniotaku", "row-object", "row-object", 13, false),
+    ("uniotaku", "row-text", "row-text", 13, false),
+    ("uniotaku", "row-empty", "row-empty", 13, false),
 ];
 
 /// Searches dredgr fails where Prowlarr answers no releases, on purpose: (tracker, group, case,
@@ -785,6 +818,8 @@ const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
     ("alpharatio", "token-enough", 500, 200, "EXPLAINED dicmusic-token-retry: not enough tokens; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
     ("alpharatio", "token-large", 500, 200, "EXPLAINED dicmusic-token-retry: too large for a token; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
     ("alpharatio", "token-here", 500, 200, "EXPLAINED dicmusic-token-retry: tokens cannot be used here; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
+    ("uniotaku", "login", 429, 200, "EXPLAINED uniotaku-session-ended: dredgr's indexer not backed off by the search before (logged in again), Prowlarr's held"),
+    ("uniotaku", "grab-magnet", 500, 301, "EXPLAINED uniotaku-magnet: the download link redirects to a magnet link; dredgr hands it out, Prowlarr fails the grab and backs off"),
 ];
 
 /// Adds answered with another status than Prowlarr's on purpose: (tracker, `*` for any, group,
@@ -1034,7 +1069,7 @@ fn their_retry_after(s: &Value) -> Option<i64> {
 /// requests right before a login, however answered, are the turned-away ones: a 200 page
 /// logged out, and Prowlarr's failed answers (429, 5xx) it logs in again after (EXPLAINED
 /// `libble-no-login-on-failure`).
-fn searches<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, Option<&'a str>, u16, &'a str, bool)>, login: &str, prowlarr: bool, any_turns_away: bool) -> Vec<String> {
+fn searches<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, Option<&'a str>, u16, &'a str, bool)>, login: &str, prowlarr: bool, any_turns_away: bool, login_followed: bool) -> Vec<String> {
     // A login of several steps names each path, `|` between (Speed.CD's two POSTs).
     let is_login = |method: &str, uri: &str| method == "POST" && login.split('|').any(|l| uri.trim_start_matches('/') == l);
     let all: Vec<_> = upstream.collect();
@@ -1049,7 +1084,9 @@ fn searches<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, Option<&'a str
             following = redirected;
             continue;
         }
-        following = any_turns_away && is_login(method, uri) && redirected;
+        // (UniOtaku's login answers 302 with the cookies and is not followed: the next GET is
+        // the search, `login_followed` false.)
+        following = any_turns_away && login_followed && is_login(method, uri) && redirected;
         let was_after = std::mem::replace(&mut after_login, is_login(method, uri));
         // With `any_turns_away`, the login page fetched right before the login (Prowlarr's
         // Libble follows a search's redirect to it, then logs in) is the login's, as is the
@@ -1610,8 +1647,8 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         // group named `wrong-creds` (Gazelle's two signs; Prowlarr's from its recorded body).
         let bad_credentials = |answer: &str| answer.contains("\"bad credentials\"") || answer.contains("\"groupName\":\"wrong-creds\"");
         let their_answer = |u: &Value| u["body_file"].as_str().and_then(|f| std::fs::read(golden_dir().join(f)).ok()).is_some_and(|b| bad_credentials(&String::from_utf8_lossy(&b)));
-        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes" | "revolutiontt" | "norbits" | "immortalseed" | "pretome"));
-        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes" | "revolutiontt" | "norbits" | "immortalseed" | "pretome"));
+        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes" | "revolutiontt" | "norbits" | "immortalseed" | "pretome" | "uniotaku"), t.name != "uniotaku");
+        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes" | "revolutiontt" | "norbits" | "immortalseed" | "pretome" | "uniotaku"), t.name != "uniotaku");
         if theirs != ours && !declared_add {
             diffs.push(format!("{label}: the site's requests:\n    prowlarr {theirs:?}\n    dredgr   {ours:?}"));
         }
@@ -1726,6 +1763,8 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
             "immortalseed" => "takelogin.php",
             // The login page (its cookies), then the form, its redirects followed.
             "pretome" => "login.php|takelogin.php",
+            // The form (and the login page Prowlarr reaches by following a search's redirect).
+            "uniotaku" => "account-login.php",
             // No login: a path no request has.
             "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes" | "torrentrss" | "nebulance" | "mteamtp" | "redacted" | "orpheus" | "bithdtv" | "pixelhd" | "scenehd" | "torrentsyndikat" => "-",
             other => panic!("{other}: its login path"),

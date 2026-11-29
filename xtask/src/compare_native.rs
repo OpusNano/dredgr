@@ -66,6 +66,7 @@ mod norbits;
 mod immortalseed;
 mod pretome;
 mod torrentsyndikat;
+mod uniotaku;
 mod torrentbytes;
 mod xspeeds;
 mod torrentday;
@@ -177,6 +178,7 @@ pub const TRACKERS: &[Tracker] = &[
     immortalseed::TRACKER,
     pretome::TRACKER,
     torrentsyndikat::TRACKER,
+    uniotaku::TRACKER,
 ];
 
 /// Trackers recorded whose dredgr side is not built yet: `compare native` records them with the

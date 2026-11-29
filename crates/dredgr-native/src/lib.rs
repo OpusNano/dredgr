@@ -50,6 +50,7 @@ pub mod speedapp;
 pub mod norbits;
 pub mod immortalseed;
 pub mod pretome;
+pub mod uniotaku;
 pub mod torrentsyndikat;
 pub mod iptorrents;
 pub mod libble;
@@ -182,6 +183,7 @@ pub const TRACKERS: &[&Spec] = &[
     &alpharatio::SPEC,
     &immortalseed::SPEC,
     &pretome::SPEC,
+    &uniotaku::SPEC,
     &torrentsyndikat::SPEC,
 ];
 
@@ -209,10 +211,10 @@ pub fn stored_session(implementation: &str, stored: &serde_json::Value) -> Optio
 
 /// Whether a native tracker's login session is its cookies, which Prowlarr keeps in the
 /// indexer's status row as it keeps a definition's (observed GreatPosterWall `login`, `stored`:
-/// `status_cookies`; Secret Cinema's, DICMusic's, BrokenStones', Libble's, HD-Torrents', Speed.CD's, XSpeeds', TorrentBytes', RevolutionTT's, NorBits', AlphaRatio's, ImmortalSeed's and PreToMe's the same, D-341, D-343): an import takes
+/// `status_cookies`; Secret Cinema's, DICMusic's, BrokenStones', Libble's, HD-Torrents', Speed.CD's, XSpeeds', TorrentBytes', RevolutionTT's, NorBits', AlphaRatio's, ImmortalSeed's, PreToMe's and UniOtaku's the same, D-341, D-343): an import takes
 /// them as it takes a definition's (D-270).
 pub fn session_is_cookies(id: &str) -> bool {
-    id == greatposterwall::SPEC.id || id == secretcinema::SPEC.id || id == dicmusic::SPEC.id || id == brokenstones::SPEC.id || id == libble::SPEC.id || id == hdtorrents::SPEC.id || id == speedcd::SPEC.id || id == xspeeds::SPEC.id || id == torrentbytes::SPEC.id || id == revolutiontt::SPEC.id || id == norbits::SPEC.id || id == alpharatio::SPEC.id || id == immortalseed::SPEC.id || id == pretome::SPEC.id
+    id == greatposterwall::SPEC.id || id == secretcinema::SPEC.id || id == dicmusic::SPEC.id || id == brokenstones::SPEC.id || id == libble::SPEC.id || id == hdtorrents::SPEC.id || id == speedcd::SPEC.id || id == xspeeds::SPEC.id || id == torrentbytes::SPEC.id || id == revolutiontt::SPEC.id || id == norbits::SPEC.id || id == alpharatio::SPEC.id || id == immortalseed::SPEC.id || id == pretome::SPEC.id || id == uniotaku::SPEC.id
 }
 
 /// A configured native tracker: its settings read and checked, its caps built.
@@ -272,6 +274,8 @@ pub enum Native {
     ImmortalSeed(immortalseed::ImmortalSeed),
     /// PreToMe (a form login with a pin, HTML pages).
     PreToMe(pretome::PreToMe),
+    /// UniOtaku (a form login, JSON answers of HTML cells, files behind the details page).
+    Uniotaku(uniotaku::Uniotaku),
 }
 
 impl Native {
@@ -426,6 +430,9 @@ impl Native {
         if spec.id == pretome::SPEC.id {
             return Ok(Native::PreToMe(pretome::PreToMe::new(base, get)));
         }
+        if spec.id == uniotaku::SPEC.id {
+            return Ok(Native::Uniotaku(uniotaku::Uniotaku::new(base, get)));
+        }
         match avistaz::MEMBERS.iter().find(|m| m.spec.id == spec.id) {
             Some(member) => Ok(Native::AvistaZ(avistaz::AvistaZ::new(member, base, get))),
             None => unreachable!("every tracker of TRACKERS is built here"),
@@ -462,6 +469,7 @@ impl Native {
             Native::NorBits(_) => &norbits::SPEC,
             Native::ImmortalSeed(_) => &immortalseed::SPEC,
             Native::PreToMe(_) => &pretome::SPEC,
+            Native::Uniotaku(_) => &uniotaku::SPEC,
         }
     }
 
@@ -496,6 +504,7 @@ impl Native {
             Native::NorBits(t) => &t.caps,
             Native::ImmortalSeed(t) => &t.caps,
             Native::PreToMe(t) => &t.caps,
+            Native::Uniotaku(t) => &t.caps,
         }
     }
 
@@ -531,6 +540,7 @@ impl Native {
             Native::NorBits(_) => norbits::SPACING,
             Native::ImmortalSeed(_) => immortalseed::SPACING,
             Native::PreToMe(_) => pretome::SPACING,
+            Native::Uniotaku(_) => uniotaku::SPACING,
         }
     }
 
@@ -565,6 +575,7 @@ impl Native {
             Native::NorBits(t) => &t.base,
             Native::ImmortalSeed(t) => &t.base,
             Native::PreToMe(t) => &t.base,
+            Native::Uniotaku(t) => &t.base,
         }
     }
 
@@ -599,6 +610,7 @@ impl Native {
             Native::NorBits(t) => t.secrets(),
             Native::ImmortalSeed(t) => t.secrets(),
             Native::PreToMe(t) => t.secrets(),
+            Native::Uniotaku(t) => t.secrets(),
         }
     }
 
@@ -633,6 +645,7 @@ impl Native {
             Native::NorBits(t) => NativeRun(Inner::NorBits(t.search(session, query, clock))),
             Native::ImmortalSeed(t) => NativeRun(Inner::ImmortalSeed(t.search(session, query, clock))),
             Native::PreToMe(t) => NativeRun(Inner::PreToMe(t.search(session, query, clock))),
+            Native::Uniotaku(t) => NativeRun(Inner::Uniotaku(t.search(session, query, clock))),
         }
     }
 
@@ -686,6 +699,7 @@ impl Native {
             Native::NorBits(t) => Some(NativeRun(Inner::NorBitsGrab(t.grab(session, link)))),
             Native::ImmortalSeed(t) => Some(NativeRun(Inner::ImmortalSeedGrab(t.grab(session, link)))),
             Native::PreToMe(t) => Some(NativeRun(Inner::PreToMeGrab(t.grab(session, link)))),
+            Native::Uniotaku(t) => Some(NativeRun(Inner::UniotakuGrab(t.grab(session, link)))),
         }
     }
 }
@@ -761,6 +775,8 @@ pub(crate) enum Inner<'a> {
     ImmortalSeedGrab(xspeeds::GrabRun<'a>),
     PreToMe(pretome::SearchRun<'a>),
     PreToMeGrab(xspeeds::GrabRun<'a>),
+    Uniotaku(uniotaku::SearchRun<'a>),
+    UniotakuGrab(uniotaku::GrabRun<'a>),
 }
 
 impl NativeRun<'_> {
@@ -807,6 +823,7 @@ impl NativeRun<'_> {
             Inner::NorBits(_) | Inner::NorBitsGrab(_) => "NorBits",
             Inner::ImmortalSeed(_) | Inner::ImmortalSeedGrab(_) => "ImmortalSeed",
             Inner::PreToMe(_) | Inner::PreToMeGrab(_) => "PreToMe",
+            Inner::Uniotaku(_) | Inner::UniotakuGrab(_) => "UniOtaku",
         }
     }
 }
@@ -877,6 +894,8 @@ macro_rules! each {
             Inner::ImmortalSeedGrab($r) => $call,
             Inner::PreToMe($r) => $call,
             Inner::PreToMeGrab($r) => $call,
+            Inner::Uniotaku($r) => $call,
+            Inner::UniotakuGrab($r) => $call,
         }
     };
 }
@@ -904,7 +923,8 @@ impl Run for NativeRun<'_> {
             Inner::NorBits(r) => r.login_due(),
             Inner::ImmortalSeed(r) => r.login_due(),
             Inner::PreToMe(r) => r.login_due(),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::BitHdtv(..) | Inner::BitHdtvGrab(..) | Inner::PixelHd(..) | Inner::PixelHdGrab(..) | Inner::SceneHd(..) | Inner::TorrentSyndikat(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) | Inner::GreatPosterWallGrab(..) | Inner::LibbleGrab(..) | Inner::HdTorrentsGrab(..) | Inner::SpeedCdGrab(..) | Inner::XSpeedsGrab(..) | Inner::TorrentBytesGrab(..) | Inner::RevolutionTtGrab(..) | Inner::NorBitsGrab(..) | Inner::ImmortalSeedGrab(..) | Inner::PreToMeGrab(..) | Inner::Redacted(..) | Inner::RedactedGrab(..) => false,
+            Inner::Uniotaku(r) => r.login_due(),
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::BitHdtv(..) | Inner::BitHdtvGrab(..) | Inner::PixelHd(..) | Inner::PixelHdGrab(..) | Inner::SceneHd(..) | Inner::TorrentSyndikat(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) | Inner::GreatPosterWallGrab(..) | Inner::LibbleGrab(..) | Inner::HdTorrentsGrab(..) | Inner::SpeedCdGrab(..) | Inner::XSpeedsGrab(..) | Inner::TorrentBytesGrab(..) | Inner::RevolutionTtGrab(..) | Inner::NorBitsGrab(..) | Inner::ImmortalSeedGrab(..) | Inner::PreToMeGrab(..) | Inner::UniotakuGrab(..) | Inner::Redacted(..) | Inner::RedactedGrab(..) => false,
         }
     }
     fn logging_in(&self) -> bool {
@@ -923,7 +943,8 @@ impl Run for NativeRun<'_> {
             Inner::NorBits(r) => r.logging_in(),
             Inner::ImmortalSeed(r) => r.logging_in(),
             Inner::PreToMe(r) => r.logging_in(),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::BitHdtv(..) | Inner::BitHdtvGrab(..) | Inner::PixelHd(..) | Inner::PixelHdGrab(..) | Inner::SceneHd(..) | Inner::TorrentSyndikat(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) | Inner::GreatPosterWallGrab(..) | Inner::LibbleGrab(..) | Inner::HdTorrentsGrab(..) | Inner::SpeedCdGrab(..) | Inner::XSpeedsGrab(..) | Inner::TorrentBytesGrab(..) | Inner::RevolutionTtGrab(..) | Inner::NorBitsGrab(..) | Inner::ImmortalSeedGrab(..) | Inner::PreToMeGrab(..) | Inner::Redacted(..) | Inner::RedactedGrab(..) => false,
+            Inner::Uniotaku(r) => r.logging_in(),
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::BitHdtv(..) | Inner::BitHdtvGrab(..) | Inner::PixelHd(..) | Inner::PixelHdGrab(..) | Inner::SceneHd(..) | Inner::TorrentSyndikat(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) | Inner::GreatPosterWallGrab(..) | Inner::LibbleGrab(..) | Inner::HdTorrentsGrab(..) | Inner::SpeedCdGrab(..) | Inner::XSpeedsGrab(..) | Inner::TorrentBytesGrab(..) | Inner::RevolutionTtGrab(..) | Inner::NorBitsGrab(..) | Inner::ImmortalSeedGrab(..) | Inner::PreToMeGrab(..) | Inner::UniotakuGrab(..) | Inner::Redacted(..) | Inner::RedactedGrab(..) => false,
         }
     }
     fn adopt_session(&mut self, session: Session) {
@@ -942,7 +963,8 @@ impl Run for NativeRun<'_> {
             Inner::NorBits(r) => r.adopt_session(session),
             Inner::ImmortalSeed(r) => r.adopt_session(session),
             Inner::PreToMe(r) => r.adopt_session(session),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::BitHdtv(..) | Inner::BitHdtvGrab(..) | Inner::PixelHd(..) | Inner::PixelHdGrab(..) | Inner::SceneHd(..) | Inner::TorrentSyndikat(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) | Inner::GreatPosterWallGrab(..) | Inner::LibbleGrab(..) | Inner::HdTorrentsGrab(..) | Inner::SpeedCdGrab(..) | Inner::XSpeedsGrab(..) | Inner::TorrentBytesGrab(..) | Inner::RevolutionTtGrab(..) | Inner::NorBitsGrab(..) | Inner::ImmortalSeedGrab(..) | Inner::PreToMeGrab(..) | Inner::Redacted(..) | Inner::RedactedGrab(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::Uniotaku(r) => r.adopt_session(session),
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::BitHdtv(..) | Inner::BitHdtvGrab(..) | Inner::PixelHd(..) | Inner::PixelHdGrab(..) | Inner::SceneHd(..) | Inner::TorrentSyndikat(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) | Inner::GreatPosterWallGrab(..) | Inner::LibbleGrab(..) | Inner::HdTorrentsGrab(..) | Inner::SpeedCdGrab(..) | Inner::XSpeedsGrab(..) | Inner::TorrentBytesGrab(..) | Inner::RevolutionTtGrab(..) | Inner::NorBitsGrab(..) | Inner::ImmortalSeedGrab(..) | Inner::PreToMeGrab(..) | Inner::UniotakuGrab(..) | Inner::Redacted(..) | Inner::RedactedGrab(..) => panic!("{}: no login to adopt", self.name()),
         }
     }
     fn session(&self) -> &Session {
@@ -971,6 +993,8 @@ impl Run for NativeRun<'_> {
             Inner::NorBitsGrab(r) => r.session(),
             Inner::ImmortalSeedGrab(r) => r.session(),
             Inner::PreToMeGrab(r) => r.session(),
+            Inner::Uniotaku(r) => r.session(),
+            Inner::UniotakuGrab(r) => r.session(),
             Inner::Ptp(_, s) | Inner::PtpGrab(_, s) | Inner::Btn(_, s) | Inner::HdBits(_, s) | Inner::BeyondHd(_, s) | Inner::FileList(_, s) | Inner::IpTorrents(_, s) | Inner::IpTorrentsGrab(_, s) | Inner::TorrentDay(_, s) | Inner::TorrentDayGrab(_, s) | Inner::BitHdtv(_, s) | Inner::BitHdtvGrab(_, s) | Inner::PixelHd(_, s) | Inner::PixelHdGrab(_, s) | Inner::SceneHd(_, s) | Inner::TorrentSyndikat(_, s) | Inner::AnimeBytes(_, s) | Inner::TorrentRss(_, s) | Inner::TorrentRssGrab(_, s) | Inner::Nebulance(_, s) | Inner::MTeamTp(_, s) | Inner::MTeamTpGrab(_, s) | Inner::Redacted(_, s) | Inner::RedactedGrab(_, s) => s,
         }
     }

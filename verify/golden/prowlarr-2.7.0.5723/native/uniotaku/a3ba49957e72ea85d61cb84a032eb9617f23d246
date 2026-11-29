@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<error code="500" description="HTTP request failed: [404:NotFound] [GET] at [http://127.11.8.113:18100/torrents-details.php?id=1001]" />

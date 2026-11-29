@@ -547,7 +547,7 @@ reason = "A changed definition upstream is usually a fix for a site that changed
 compared = "dredgr-server upstream::tests::an_indexer_takes_its_changed_definition; xtask compare_upstream::replay::the_recorded_timeline_through_dredgr (version 2 searched right after the refresh), tests::running_indexers_keep_the_old_definition_while_used (Prowlarr's rule)"
 
 [[difference]]
-what = "native-login-first: a native tracker's search when dredgr holds no token or session for it (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; GreatPosterWall's login by form, D-335: Prowlarr searches without a session, is redirected to the login page, logs in and searches again; Secret Cinema's, D-341, DICMusic's, D-343, BrokenStones', D-347, AlphaRatio's, D-362, and Libble's, D-348, whose add's session Prowlarr does not keep, so its first search after the add does the same where dredgr's uses the add's; the SpeedApp family, SpeedApp.io and RetroFlix, as AvistaZ's, D-359)"
+what = "native-login-first: a native tracker's search when dredgr holds no token or session for it (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; GreatPosterWall's login by form, D-335: Prowlarr searches without a session, is redirected to the login page, logs in and searches again; Secret Cinema's, D-341, DICMusic's, D-343, BrokenStones', D-347, AlphaRatio's, D-362, UniOtaku's, D-366, and Libble's, D-348, whose add's session Prowlarr does not keep, so its first search after the add does the same where dredgr's uses the add's; the SpeedApp family, SpeedApp.io and RetroFlix, as AvistaZ's, D-359)"
 prowlarr = "searches with a bare `Authorization: Bearer`, is turned away (401), logs in and searches again: four requests for an add (whose token it does not keep), two more for a search after a restart without a stored token (verify/golden/.../native/avistaz.json: every add, `auth-notoken`); after a login that failed (429, 401) it sends the token the site already turned away once more, to be turned away again before it logs in (native/avistaz-clock.json: `c-login-429`, `c-login-401`)"
 dredgr = "logs in first and searches with the token: two requests; a token the site turned away is dropped, so after a failed login the next search logs in first too; a login answered without a token fails at once instead of searching with a bare `Bearer`"
 reason = "The site is asked less (C4) and the user's account sends no request the site is sure to refuse; every search dredgr sends carries the token of the indexer's last login, as Prowlarr's do once logged in. D-236."
@@ -561,7 +561,7 @@ reason = "One rule for every search: a passing 5xx is as likely after a login as
 compared = "xtask compare_native::replay::every_group_answers_as_prowlarr (Prowlarr's GET right after a login answered 5xx counts three times, as does XSpeeds' login page answered 5xx)"
 
 [[difference]]
-what = "native-force-save: adding or changing a native tracker with `forceSave` when its test would fail (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; PassThePopcorn, D-241; a Torrent RSS Feed Prowlarr refuses, D-299; GreatPosterWall, D-335: `cookie-and-creds`, `login-*`; Redacted, D-337: `key-wrong-force`; Orpheus, D-339: `key-wrong-force`; Secret Cinema, D-341: `login-wrong-force`, `login-*`; DICMusic, D-343: `cookie-and-creds`, `login-wrong-force`, `login-*`; BrokenStones, D-347: `login-wrong-force`, `login-*`; AlphaRatio, D-362: `login-wrong-force`, `login-*`; Libble, D-348: `login-wrong-force`, `login-*`)"
+what = "native-force-save: adding or changing a native tracker with `forceSave` when its test would fail (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; PassThePopcorn, D-241; a Torrent RSS Feed Prowlarr refuses, D-299; GreatPosterWall, D-335: `cookie-and-creds`, `login-*`; Redacted, D-337: `key-wrong-force`; Orpheus, D-339: `key-wrong-force`; Secret Cinema, D-341: `login-wrong-force`, `login-*`; DICMusic, D-343: `cookie-and-creds`, `login-wrong-force`, `login-*`; BrokenStones, D-347: `login-wrong-force`, `login-*`; AlphaRatio, D-362: `login-wrong-force`, `login-*`; Libble, D-348: `login-wrong-force`, `login-*`; UniOtaku, D-366: `login-wrong-force`, `login-*`)"
 prowlarr = "tests it anyway and refuses it (400, the test's error), `forceSave` or not; a disabled one is saved untested (verify/golden/.../native/avistaz.json and ptp.json: `force-fails`)"
 dredgr = "saves it untested (`POST /dredgr/v1/indexers?forceSave=true`), as dredgr's `forceSave` does for apps and proxies; without it, tests and refuses as Prowlarr"
 reason = "The user asked for it by name: a tracker in maintenance can be set up now and serve when it is back, without the disable-then-enable detour Prowlarr needs; a failing search then backs off as any. NT-a2b."
@@ -1239,3 +1239,30 @@ dredgr = "leaves the torrent without an id out (counted in `indexersLeavingRowsO
 reason = "A file link without the torrent's id cannot be grabbed: the app grabs, fails and backs the indexer off. A poster written after the site's address is no picture. Rooted posters (the site's own form) are read as Prowlarr reads them. As PreToMe's rows without a file (D-364). D-365."
 compared = "xtask compare_native::replay (FEWER_ITEMS: `id-null`, `id-missing`; DIFFERENT_FIELDS: `poster-absolute`); dredgr-native torrentsyndikat::tests::rows_are_read_as_observed"
 
+[[difference]]
+what = "uniotaku-session-ended: a UniOtaku search redirected to the login page (or answered with something that is not the site's JSON) while the indexer holds the session's `uid` and `pass` cookies, the site having ended the session"
+prowlarr = "follows the redirect, finds the cookies it sent and logs in only when the answer's cookies lack `uid` or `pass`, so it reads the login page as the answer: the search fails and the indexer backs off, the same on every search until its stored cookies expire after 30 days (verify/golden/.../native/uniotaku.json: `login` `renewed`, its grab and test; uniotaku-clock.json: `c-login-wrong`)"
+dredgr = "logs in again and asks once more, once per search; after that login a redirect or an answer that is not the site's JSON fails the search"
+reason = "A session the site ended is the usual case of a tracker's login (a password change, a logout elsewhere, the site's own expiry); answering every search with a failure for up to 30 days leaves the user without results from a working account. As PreToMe's and the other form logins' (D-364). D-366."
+compared = "xtask compare_native::replay (`login`, `c-login-wrong`); dredgr-native uniotaku::tests::sessions_end_and_log_in_again"
+
+[[difference]]
+what = "uniotaku-no-name: a UniOtaku row without a details link Prowlarr's parser reads (`a[href^=\"torrents-details.php?id=\"]`: none, rooted, absolute, another case, a cell that is not a text) or whose link has no name"
+prowlarr = "answers a release titled by the group alone (` [SubGrp]`), its guid, details and download links the site's address when there is no link (verify/golden/.../native/uniotaku.json: `details-none`, `details-rooted`, `details-absolute`, `details-upper`, `details-null`, `details-number`, `no-title-group`, `title-blank`)"
+dredgr = "leaves the row out (counted in `indexersLeavingRowsOut`)"
+reason = "A release without its name cannot be matched by any app, and one whose link is the site's home page grabs a page, not a torrent: the app fails the grab and backs the indexer off. As TorrentSyndikat's torrents without an id (D-365). D-366."
+compared = "xtask compare_native::replay (FEWER_ITEMS); dredgr-native uniotaku::tests::rows_are_read_as_observed"
+
+[[difference]]
+what = "uniotaku-out-of-range: a UniOtaku row whose seeders or leechers are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
+prowlarr = "writes the negative count as it is and the sum cast to a signed 32-bit number (verify/golden/.../native/uniotaku.json: `seeders-neg`, `counts-sum-big`)"
+dredgr = "writes a count below 0 as 0 and the sum as it is; peers is never below 0"
+reason = "No torrent has fewer than no seeders, and a negative sum is an overflow in Prowlarr's addition. As TorrentSyndikat's (D-365). D-366."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `seeders-neg`, `counts-sum-big`); dredgr-native uniotaku::tests::rows_are_read_as_observed"
+
+[[difference]]
+what = "uniotaku-magnet: a UniOtaku grab whose download link (from the torrent's details page) redirects to a magnet link"
+prowlarr = "fails the grab (500) and backs the indexer off (verify/golden/.../native/uniotaku.json: `grab-magnet`)"
+dredgr = "hands the magnet link to the app, as for every other tracker's grab that redirects to one; no back-off"
+reason = "The site gave the torrent: the app can use the magnet, and backing the indexer off for a grab that worked holds back its searches. As M-Team's (`mteamtp-magnet`). D-366."
+compared = "xtask compare_native::replay (DIFFERENT_GRABS: `grab-magnet`)"

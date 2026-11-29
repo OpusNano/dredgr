@@ -1,0 +1,5141 @@
+{
+  "clock_offset_s": 5055,
+  "digest": "66387201ce17d6d7a574f7a49d76a060c6acb890",
+  "groups": [
+    {
+      "base": "http://127.12.82.17:18100/",
+      "host": "127.12.82.17",
+      "name": "c-403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 1,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 6522,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5070,
+                      "name": "TV/Anime",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5050,
+                      "name": "TV/Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100028,
+                  "name": "Anime",
+                  "subCategories": []
+                },
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2020,
+                      "name": "Movies/Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100047,
+                  "name": "Filme",
+                  "subCategories": []
+                },
+                {
+                  "id": 100048,
+                  "name": "OVA",
+                  "subCategories": []
+                },
+                {
+                  "id": 7000,
+                  "name": "Books",
+                  "subCategories": [
+                    {
+                      "id": 7030,
+                      "name": "Books/Comics",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100049,
+                  "name": "Mangá",
+                  "subCategories": []
+                },
+                {
+                  "id": 100050,
+                  "name": "Dorama",
+                  "subCategories": []
+                },
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": []
+                },
+                {
+                  "id": 100051,
+                  "name": "OST",
+                  "subCategories": []
+                },
+                {
+                  "id": 100052,
+                  "name": "Anime Completo",
+                  "subCategories": []
+                },
+                {
+                  "id": 100053,
+                  "name": "Mangá Completo",
+                  "subCategories": []
+                },
+                {
+                  "id": 100054,
+                  "name": "Dorama Completo",
+                  "subCategories": []
+                },
+                {
+                  "id": 6000,
+                  "name": "XXX",
+                  "subCategories": [
+                    {
+                      "id": 6070,
+                      "name": "XXX/Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100055,
+                  "name": "Hentai",
+                  "subCategories": []
+                },
+                {
+                  "id": 100056,
+                  "name": "H Doujinshi",
+                  "subCategories": []
+                },
+                {
+                  "id": 100057,
+                  "name": "Tokusatsu",
+                  "subCategories": []
+                },
+                {
+                  "id": 100058,
+                  "name": "Live Action",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.82.17:18100/"
+              ],
+              [
+                "username",
+                "dredgr-user"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "semiPrivate",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=&search[regex]=false"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/0db17dd5cbf3d8f61d314f3eabf63ec074ad5c73",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/account-login.php?returnto=%2F"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0015&manter=1",
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.82.17:18100/"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/account-login.php"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/2189dbf00098c305fe15fceb19d5f8cb90d083b1",
+              "content_type": "application/json; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "uid=4242; pass=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=&search[regex]=false"
+            }
+          ]
+        },
+        {
+          "at": 1795920535,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100028",
+              "comments": "http://127.12.82.17:18100/torrents-details.php?id=1001",
+              "description": "",
+              "enclosure": "length=1342177280 type=application/x-bittorrent",
+              "guid": "http://127.12.82.17:18100/torrents-details.php?id=1001",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-403",
+              "pubDate": "Sun, 29 Nov 2026 03:48:01 +0100",
+              "size": "1342177280",
+              "title": "Some Anime - 01 [1080p] [SubGrp]"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:uploadvolumefactor": "1",
+              "category": "2020,100047",
+              "comments": "http://127.12.82.17:18100/torrents-details.php?id=1002",
+              "description": "",
+              "enclosure": "length=4692251770 type=application/x-bittorrent",
+              "guid": "http://127.12.82.17:18100/torrents-details.php?id=1002",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-403",
+              "pubDate": "Sun, 29 Nov 2026 03:47:01 +0100",
+              "size": "4692251770",
+              "title": "Some Anime Film (2020) [BD 1080p]"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100048",
+              "comments": "http://127.12.82.17:18100/torrents-details.php?id=1003",
+              "description": "",
+              "enclosure": "length=1342177280 type=application/x-bittorrent",
+              "guid": "http://127.12.82.17:18100/torrents-details.php?id=1003",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-403",
+              "pubDate": "Sun, 29 Nov 2026 03:46:01 +0100",
+              "size": "1342177280",
+              "title": "Some Anime OVA [720p] [SubGrp]"
+            }
+          ],
+          "ms": 6380,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Some+Anime&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/0db17dd5cbf3d8f61d314f3eabf63ec074ad5c73",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/account-login.php?returnto=%2F"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0015&manter=1",
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.82.17:18100/"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/account-login.php"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/2189dbf00098c305fe15fceb19d5f8cb90d083b1",
+              "content_type": "application/json; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "uid=4242; pass=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795920543,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/29/2026 03:50:03 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-29T02:50:03Z",
+            "initialFailure": "2026-11-29T02:49:03Z",
+            "mostRecentFailure": "2026-11-29T02:49:03Z"
+          },
+          "items": null,
+          "ms": 496,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Some+Anime&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/ed3f8ac849db4af7d62282503f29109701b3ecd7",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "uid=4242; pass=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 403,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            }
+          ]
+        },
+        {
+          "at": 1795920545,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/29/2026 03:50:03 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-29T02:50:03Z",
+            "initialFailure": "2026-11-29T02:49:03Z",
+            "mostRecentFailure": "2026-11-29T02:49:03Z"
+          },
+          "items": null,
+          "ms": 304,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Some+Anime&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/29/2026 03:50:03 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-29T02:50:03Z",
+            "initialFailure": "2026-11-29T02:49:03Z",
+            "mostRecentFailure": "2026-11-29T02:49:03Z"
+          },
+          "ms": 312,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "uniotaku-clock/0628b9fc5104070ef7ccd41e9666a9c967ca8fd3",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-29T02:50:03Z",
+            "initialFailure": "2026-11-29T02:49:03Z",
+            "mostRecentFailure": "2026-11-29T02:49:03Z"
+          },
+          "item": 0,
+          "ms": 306,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3504,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795920608,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:49 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100028",
+              "comments": "http://127.12.82.17:18100/torrents-details.php?id=1001",
+              "description": "",
+              "enclosure": "length=1342177280 type=application/x-bittorrent",
+              "guid": "http://127.12.82.17:18100/torrents-details.php?id=1001",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-403",
+              "pubDate": "Sun, 29 Nov 2026 03:49:08 +0100",
+              "size": "1342177280",
+              "title": "Some Anime - 01 [1080p] [SubGrp]"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:uploadvolumefactor": "1",
+              "category": "2020,100047",
+              "comments": "http://127.12.82.17:18100/torrents-details.php?id=1002",
+              "description": "",
+              "enclosure": "length=4692251770 type=application/x-bittorrent",
+              "guid": "http://127.12.82.17:18100/torrents-details.php?id=1002",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-403",
+              "pubDate": "Sun, 29 Nov 2026 03:48:08 +0100",
+              "size": "4692251770",
+              "title": "Some Anime Film (2020) [BD 1080p]"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100048",
+              "comments": "http://127.12.82.17:18100/torrents-details.php?id=1003",
+              "description": "",
+              "enclosure": "length=1342177280 type=application/x-bittorrent",
+              "guid": "http://127.12.82.17:18100/torrents-details.php?id=1003",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-403",
+              "pubDate": "Sun, 29 Nov 2026 03:47:08 +0100",
+              "size": "1342177280",
+              "title": "Some Anime OVA [720p] [SubGrp]"
+            }
+          ],
+          "ms": 341,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Some+Anime&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/2189dbf00098c305fe15fceb19d5f8cb90d083b1",
+              "content_type": "application/json; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "uid=4242; pass=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.162.63:18100/",
+      "host": "127.12.162.63",
+      "name": "c-429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 2,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 6340,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5070,
+                      "name": "TV/Anime",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5050,
+                      "name": "TV/Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100028,
+                  "name": "Anime",
+                  "subCategories": []
+                },
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2020,
+                      "name": "Movies/Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100047,
+                  "name": "Filme",
+                  "subCategories": []
+                },
+                {
+                  "id": 100048,
+                  "name": "OVA",
+                  "subCategories": []
+                },
+                {
+                  "id": 7000,
+                  "name": "Books",
+                  "subCategories": [
+                    {
+                      "id": 7030,
+                      "name": "Books/Comics",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100049,
+                  "name": "Mangá",
+                  "subCategories": []
+                },
+                {
+                  "id": 100050,
+                  "name": "Dorama",
+                  "subCategories": []
+                },
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": []
+                },
+                {
+                  "id": 100051,
+                  "name": "OST",
+                  "subCategories": []
+                },
+                {
+                  "id": 100052,
+                  "name": "Anime Completo",
+                  "subCategories": []
+                },
+                {
+                  "id": 100053,
+                  "name": "Mangá Completo",
+                  "subCategories": []
+                },
+                {
+                  "id": 100054,
+                  "name": "Dorama Completo",
+                  "subCategories": []
+                },
+                {
+                  "id": 6000,
+                  "name": "XXX",
+                  "subCategories": [
+                    {
+                      "id": 6070,
+                      "name": "XXX/Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100055,
+                  "name": "Hentai",
+                  "subCategories": []
+                },
+                {
+                  "id": 100056,
+                  "name": "H Doujinshi",
+                  "subCategories": []
+                },
+                {
+                  "id": 100057,
+                  "name": "Tokusatsu",
+                  "subCategories": []
+                },
+                {
+                  "id": 100058,
+                  "name": "Live Action",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.162.63:18100/"
+              ],
+              [
+                "username",
+                "dredgr-user"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "semiPrivate",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=&search[regex]=false"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/0db17dd5cbf3d8f61d314f3eabf63ec074ad5c73",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/account-login.php?returnto=%2F"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0015&manter=1",
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.162.63:18100/"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/account-login.php"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/2189dbf00098c305fe15fceb19d5f8cb90d083b1",
+              "content_type": "application/json; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "uid=4242; pass=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=&search[regex]=false"
+            }
+          ]
+        },
+        {
+          "at": 1795920618,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:49 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100028",
+              "comments": "http://127.12.162.63:18100/torrents-details.php?id=1001",
+              "description": "",
+              "enclosure": "length=1342177280 type=application/x-bittorrent",
+              "guid": "http://127.12.162.63:18100/torrents-details.php?id=1001",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-429",
+              "pubDate": "Sun, 29 Nov 2026 03:49:24 +0100",
+              "size": "1342177280",
+              "title": "Some Anime - 01 [1080p] [SubGrp]"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:uploadvolumefactor": "1",
+              "category": "2020,100047",
+              "comments": "http://127.12.162.63:18100/torrents-details.php?id=1002",
+              "description": "",
+              "enclosure": "length=4692251770 type=application/x-bittorrent",
+              "guid": "http://127.12.162.63:18100/torrents-details.php?id=1002",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-429",
+              "pubDate": "Sun, 29 Nov 2026 03:48:24 +0100",
+              "size": "4692251770",
+              "title": "Some Anime Film (2020) [BD 1080p]"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100048",
+              "comments": "http://127.12.162.63:18100/torrents-details.php?id=1003",
+              "description": "",
+              "enclosure": "length=1342177280 type=application/x-bittorrent",
+              "guid": "http://127.12.162.63:18100/torrents-details.php?id=1003",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-429",
+              "pubDate": "Sun, 29 Nov 2026 03:47:24 +0100",
+              "size": "1342177280",
+              "title": "Some Anime OVA [720p] [SubGrp]"
+            }
+          ],
+          "ms": 6482,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Some+Anime&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/0db17dd5cbf3d8f61d314f3eabf63ec074ad5c73",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/account-login.php?returnto=%2F"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0015&manter=1",
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.162.63:18100/"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/account-login.php"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/2189dbf00098c305fe15fceb19d5f8cb90d083b1",
+              "content_type": "application/json; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "uid=4242; pass=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795920626,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/29/2026 04:50:26 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:49 GMT"
+            ],
+            [
+              "retry-after",
+              "3600"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-11-29T03:50:26Z",
+            "initialFailure": "2026-11-29T02:50:26Z",
+            "mostRecentFailure": "2026-11-29T02:50:26Z"
+          },
+          "items": null,
+          "ms": 505,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Some+Anime&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/86f6d0a204340a98b381413a0a2959b3c73b1819",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "uid=4242; pass=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 429,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            }
+          ]
+        },
+        {
+          "at": 1795920628,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/29/2026 04:50:26 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:49 GMT"
+            ],
+            [
+              "retry-after",
+              "3598"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-11-29T03:50:26Z",
+            "initialFailure": "2026-11-29T02:50:26Z",
+            "mostRecentFailure": "2026-11-29T02:50:26Z"
+          },
+          "items": null,
+          "ms": 314,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Some+Anime&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/29/2026 04:50:26 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:49 GMT"
+            ],
+            [
+              "retry-after",
+              "3596"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-11-29T03:50:26Z",
+            "initialFailure": "2026-11-29T02:50:26Z",
+            "mostRecentFailure": "2026-11-29T02:50:26Z"
+          },
+          "ms": 308,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "uniotaku-clock/bec66bdf67e51c2d56cd0098d735c83aefdc8ed3",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:49 GMT"
+            ],
+            [
+              "retry-after",
+              "3595"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-11-29T03:50:26Z",
+            "initialFailure": "2026-11-29T02:50:26Z",
+            "mostRecentFailure": "2026-11-29T02:50:26Z"
+          },
+          "item": 0,
+          "ms": 303,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 2501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795924230,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:23:42 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100028",
+              "comments": "http://127.12.162.63:18100/torrents-details.php?id=1001",
+              "description": "",
+              "enclosure": "length=1342177280 type=application/x-bittorrent",
+              "guid": "http://127.12.162.63:18100/torrents-details.php?id=1001",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-429",
+              "pubDate": "Sun, 29 Nov 2026 04:49:30 +0100",
+              "size": "1342177280",
+              "title": "Some Anime - 01 [1080p] [SubGrp]"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:uploadvolumefactor": "1",
+              "category": "2020,100047",
+              "comments": "http://127.12.162.63:18100/torrents-details.php?id=1002",
+              "description": "",
+              "enclosure": "length=4692251770 type=application/x-bittorrent",
+              "guid": "http://127.12.162.63:18100/torrents-details.php?id=1002",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-429",
+              "pubDate": "Sun, 29 Nov 2026 04:48:30 +0100",
+              "size": "4692251770",
+              "title": "Some Anime Film (2020) [BD 1080p]"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100048",
+              "comments": "http://127.12.162.63:18100/torrents-details.php?id=1003",
+              "description": "",
+              "enclosure": "length=1342177280 type=application/x-bittorrent",
+              "guid": "http://127.12.162.63:18100/torrents-details.php?id=1003",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-429",
+              "pubDate": "Sun, 29 Nov 2026 04:47:30 +0100",
+              "size": "1342177280",
+              "title": "Some Anime OVA [720p] [SubGrp]"
+            }
+          ],
+          "ms": 327,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Some+Anime&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/2189dbf00098c305fe15fceb19d5f8cb90d083b1",
+              "content_type": "application/json; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "uid=4242; pass=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.51.69:18100/",
+      "host": "127.12.51.69",
+      "name": "c-429-after",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 3,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 6324,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5070,
+                      "name": "TV/Anime",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5050,
+                      "name": "TV/Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100028,
+                  "name": "Anime",
+                  "subCategories": []
+                },
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2020,
+                      "name": "Movies/Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100047,
+                  "name": "Filme",
+                  "subCategories": []
+                },
+                {
+                  "id": 100048,
+                  "name": "OVA",
+                  "subCategories": []
+                },
+                {
+                  "id": 7000,
+                  "name": "Books",
+                  "subCategories": [
+                    {
+                      "id": 7030,
+                      "name": "Books/Comics",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100049,
+                  "name": "Mangá",
+                  "subCategories": []
+                },
+                {
+                  "id": 100050,
+                  "name": "Dorama",
+                  "subCategories": []
+                },
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": []
+                },
+                {
+                  "id": 100051,
+                  "name": "OST",
+                  "subCategories": []
+                },
+                {
+                  "id": 100052,
+                  "name": "Anime Completo",
+                  "subCategories": []
+                },
+                {
+                  "id": 100053,
+                  "name": "Mangá Completo",
+                  "subCategories": []
+                },
+                {
+                  "id": 100054,
+                  "name": "Dorama Completo",
+                  "subCategories": []
+                },
+                {
+                  "id": 6000,
+                  "name": "XXX",
+                  "subCategories": [
+                    {
+                      "id": 6070,
+                      "name": "XXX/Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100055,
+                  "name": "Hentai",
+                  "subCategories": []
+                },
+                {
+                  "id": 100056,
+                  "name": "H Doujinshi",
+                  "subCategories": []
+                },
+                {
+                  "id": 100057,
+                  "name": "Tokusatsu",
+                  "subCategories": []
+                },
+                {
+                  "id": 100058,
+                  "name": "Live Action",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.51.69:18100/"
+              ],
+              [
+                "username",
+                "dredgr-user"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "semiPrivate",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=&search[regex]=false"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/0db17dd5cbf3d8f61d314f3eabf63ec074ad5c73",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/account-login.php?returnto=%2F"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0015&manter=1",
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.51.69:18100/"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/account-login.php"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/2189dbf00098c305fe15fceb19d5f8cb90d083b1",
+              "content_type": "application/json; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "uid=4242; pass=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=&search[regex]=false"
+            }
+          ]
+        },
+        {
+          "at": 1795924240,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:23:42 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100028",
+              "comments": "http://127.12.51.69:18100/torrents-details.php?id=1001",
+              "description": "",
+              "enclosure": "length=1342177280 type=application/x-bittorrent",
+              "guid": "http://127.12.51.69:18100/torrents-details.php?id=1001",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-429-after",
+              "pubDate": "Sun, 29 Nov 2026 04:49:46 +0100",
+              "size": "1342177280",
+              "title": "Some Anime - 01 [1080p] [SubGrp]"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:uploadvolumefactor": "1",
+              "category": "2020,100047",
+              "comments": "http://127.12.51.69:18100/torrents-details.php?id=1002",
+              "description": "",
+              "enclosure": "length=4692251770 type=application/x-bittorrent",
+              "guid": "http://127.12.51.69:18100/torrents-details.php?id=1002",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-429-after",
+              "pubDate": "Sun, 29 Nov 2026 04:48:46 +0100",
+              "size": "4692251770",
+              "title": "Some Anime Film (2020) [BD 1080p]"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100048",
+              "comments": "http://127.12.51.69:18100/torrents-details.php?id=1003",
+              "description": "",
+              "enclosure": "length=1342177280 type=application/x-bittorrent",
+              "guid": "http://127.12.51.69:18100/torrents-details.php?id=1003",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-429-after",
+              "pubDate": "Sun, 29 Nov 2026 04:47:46 +0100",
+              "size": "1342177280",
+              "title": "Some Anime OVA [720p] [SubGrp]"
+            }
+          ],
+          "ms": 6503,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Some+Anime&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/0db17dd5cbf3d8f61d314f3eabf63ec074ad5c73",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/account-login.php?returnto=%2F"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0015&manter=1",
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.51.69:18100/"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/account-login.php"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/2189dbf00098c305fe15fceb19d5f8cb90d083b1",
+              "content_type": "application/json; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "uid=4242; pass=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795924248,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/29/2026 04:55:48 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:23:42 GMT"
+            ],
+            [
+              "retry-after",
+              "300"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-29T03:55:48Z",
+            "initialFailure": "2026-11-29T03:50:48Z",
+            "mostRecentFailure": "2026-11-29T03:50:48Z"
+          },
+          "items": null,
+          "ms": 485,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Some+Anime&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/86f6d0a204340a98b381413a0a2959b3c73b1819",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "uid=4242; pass=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "120"
+                ]
+              ],
+              "status": 429,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            }
+          ]
+        },
+        {
+          "at": 1795924250,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/29/2026 04:55:48 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:23:42 GMT"
+            ],
+            [
+              "retry-after",
+              "298"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-29T03:55:48Z",
+            "initialFailure": "2026-11-29T03:50:48Z",
+            "mostRecentFailure": "2026-11-29T03:50:48Z"
+          },
+          "items": null,
+          "ms": 305,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Some+Anime&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/29/2026 04:55:48 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:23:42 GMT"
+            ],
+            [
+              "retry-after",
+              "296"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-29T03:55:48Z",
+            "initialFailure": "2026-11-29T03:50:48Z",
+            "mostRecentFailure": "2026-11-29T03:50:48Z"
+          },
+          "ms": 303,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "uniotaku-clock/693430b780df5cbaa3752feda43353163b9a396a",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:23:42 GMT"
+            ],
+            [
+              "retry-after",
+              "295"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-29T03:55:48Z",
+            "initialFailure": "2026-11-29T03:50:48Z",
+            "mostRecentFailure": "2026-11-29T03:50:48Z"
+          },
+          "item": 0,
+          "ms": 306,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795924553,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:34 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100028",
+              "comments": "http://127.12.51.69:18100/torrents-details.php?id=1001",
+              "description": "",
+              "enclosure": "length=1342177280 type=application/x-bittorrent",
+              "guid": "http://127.12.51.69:18100/torrents-details.php?id=1001",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-429-after",
+              "pubDate": "Sun, 29 Nov 2026 04:54:53 +0100",
+              "size": "1342177280",
+              "title": "Some Anime - 01 [1080p] [SubGrp]"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:uploadvolumefactor": "1",
+              "category": "2020,100047",
+              "comments": "http://127.12.51.69:18100/torrents-details.php?id=1002",
+              "description": "",
+              "enclosure": "length=4692251770 type=application/x-bittorrent",
+              "guid": "http://127.12.51.69:18100/torrents-details.php?id=1002",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-429-after",
+              "pubDate": "Sun, 29 Nov 2026 04:53:53 +0100",
+              "size": "4692251770",
+              "title": "Some Anime Film (2020) [BD 1080p]"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100048",
+              "comments": "http://127.12.51.69:18100/torrents-details.php?id=1003",
+              "description": "",
+              "enclosure": "length=1342177280 type=application/x-bittorrent",
+              "guid": "http://127.12.51.69:18100/torrents-details.php?id=1003",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-429-after",
+              "pubDate": "Sun, 29 Nov 2026 04:52:53 +0100",
+              "size": "1342177280",
+              "title": "Some Anime OVA [720p] [SubGrp]"
+            }
+          ],
+          "ms": 336,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Some+Anime&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/2189dbf00098c305fe15fceb19d5f8cb90d083b1",
+              "content_type": "application/json; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "uid=4242; pass=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.5.230:18100/",
+      "host": "127.12.5.230",
+      "name": "c-503",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 4,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 6322,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5070,
+                      "name": "TV/Anime",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5050,
+                      "name": "TV/Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100028,
+                  "name": "Anime",
+                  "subCategories": []
+                },
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2020,
+                      "name": "Movies/Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100047,
+                  "name": "Filme",
+                  "subCategories": []
+                },
+                {
+                  "id": 100048,
+                  "name": "OVA",
+                  "subCategories": []
+                },
+                {
+                  "id": 7000,
+                  "name": "Books",
+                  "subCategories": [
+                    {
+                      "id": 7030,
+                      "name": "Books/Comics",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100049,
+                  "name": "Mangá",
+                  "subCategories": []
+                },
+                {
+                  "id": 100050,
+                  "name": "Dorama",
+                  "subCategories": []
+                },
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": []
+                },
+                {
+                  "id": 100051,
+                  "name": "OST",
+                  "subCategories": []
+                },
+                {
+                  "id": 100052,
+                  "name": "Anime Completo",
+                  "subCategories": []
+                },
+                {
+                  "id": 100053,
+                  "name": "Mangá Completo",
+                  "subCategories": []
+                },
+                {
+                  "id": 100054,
+                  "name": "Dorama Completo",
+                  "subCategories": []
+                },
+                {
+                  "id": 6000,
+                  "name": "XXX",
+                  "subCategories": [
+                    {
+                      "id": 6070,
+                      "name": "XXX/Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100055,
+                  "name": "Hentai",
+                  "subCategories": []
+                },
+                {
+                  "id": 100056,
+                  "name": "H Doujinshi",
+                  "subCategories": []
+                },
+                {
+                  "id": 100057,
+                  "name": "Tokusatsu",
+                  "subCategories": []
+                },
+                {
+                  "id": 100058,
+                  "name": "Live Action",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.5.230:18100/"
+              ],
+              [
+                "username",
+                "dredgr-user"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "semiPrivate",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=&search[regex]=false"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/0db17dd5cbf3d8f61d314f3eabf63ec074ad5c73",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/account-login.php?returnto=%2F"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0015&manter=1",
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.5.230:18100/"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/account-login.php"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/2189dbf00098c305fe15fceb19d5f8cb90d083b1",
+              "content_type": "application/json; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "uid=4242; pass=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=&search[regex]=false"
+            }
+          ]
+        },
+        {
+          "at": 1795924562,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:34 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100028",
+              "comments": "http://127.12.5.230:18100/torrents-details.php?id=1001",
+              "description": "",
+              "enclosure": "length=1342177280 type=application/x-bittorrent",
+              "guid": "http://127.12.5.230:18100/torrents-details.php?id=1001",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-503",
+              "pubDate": "Sun, 29 Nov 2026 04:55:08 +0100",
+              "size": "1342177280",
+              "title": "Some Anime - 01 [1080p] [SubGrp]"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:uploadvolumefactor": "1",
+              "category": "2020,100047",
+              "comments": "http://127.12.5.230:18100/torrents-details.php?id=1002",
+              "description": "",
+              "enclosure": "length=4692251770 type=application/x-bittorrent",
+              "guid": "http://127.12.5.230:18100/torrents-details.php?id=1002",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-503",
+              "pubDate": "Sun, 29 Nov 2026 04:54:08 +0100",
+              "size": "4692251770",
+              "title": "Some Anime Film (2020) [BD 1080p]"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100048",
+              "comments": "http://127.12.5.230:18100/torrents-details.php?id=1003",
+              "description": "",
+              "enclosure": "length=1342177280 type=application/x-bittorrent",
+              "guid": "http://127.12.5.230:18100/torrents-details.php?id=1003",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-503",
+              "pubDate": "Sun, 29 Nov 2026 04:53:08 +0100",
+              "size": "1342177280",
+              "title": "Some Anime OVA [720p] [SubGrp]"
+            }
+          ],
+          "ms": 6505,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Some+Anime&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/0db17dd5cbf3d8f61d314f3eabf63ec074ad5c73",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/account-login.php?returnto=%2F"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0015&manter=1",
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.5.230:18100/"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/account-login.php"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/2189dbf00098c305fe15fceb19d5f8cb90d083b1",
+              "content_type": "application/json; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "uid=4242; pass=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795924570,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/29/2026 04:57:16 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:34 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-29T03:57:16Z",
+            "initialFailure": "2026-11-29T03:56:16Z",
+            "mostRecentFailure": "2026-11-29T03:56:16Z"
+          },
+          "items": null,
+          "ms": 6297,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Some+Anime&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/47007d41aef8ca05f7b99adfc674c618d77385b2",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "uid=4242; pass=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/47007d41aef8ca05f7b99adfc674c618d77385b2",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "uid=4242; pass=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/47007d41aef8ca05f7b99adfc674c618d77385b2",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "uid=4242; pass=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            }
+          ]
+        },
+        {
+          "at": 1795924578,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/29/2026 04:57:16 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:34 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-29T03:57:16Z",
+            "initialFailure": "2026-11-29T03:56:16Z",
+            "mostRecentFailure": "2026-11-29T03:56:16Z"
+          },
+          "items": null,
+          "ms": 303,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Some+Anime&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/29/2026 04:57:16 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:34 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-29T03:57:16Z",
+            "initialFailure": "2026-11-29T03:56:16Z",
+            "mostRecentFailure": "2026-11-29T03:56:16Z"
+          },
+          "ms": 303,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "uniotaku-clock/6a8366ed329ebb93628b5a81f2484661ba5dedf1",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:34 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-29T03:57:16Z",
+            "initialFailure": "2026-11-29T03:56:16Z",
+            "mostRecentFailure": "2026-11-29T03:56:16Z"
+          },
+          "item": 0,
+          "ms": 303,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 2501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795924640,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:27 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100028",
+              "comments": "http://127.12.5.230:18100/torrents-details.php?id=1001",
+              "description": "",
+              "enclosure": "length=1342177280 type=application/x-bittorrent",
+              "guid": "http://127.12.5.230:18100/torrents-details.php?id=1001",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-503",
+              "pubDate": "Sun, 29 Nov 2026 04:56:20 +0100",
+              "size": "1342177280",
+              "title": "Some Anime - 01 [1080p] [SubGrp]"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:uploadvolumefactor": "1",
+              "category": "2020,100047",
+              "comments": "http://127.12.5.230:18100/torrents-details.php?id=1002",
+              "description": "",
+              "enclosure": "length=4692251770 type=application/x-bittorrent",
+              "guid": "http://127.12.5.230:18100/torrents-details.php?id=1002",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-503",
+              "pubDate": "Sun, 29 Nov 2026 04:55:20 +0100",
+              "size": "4692251770",
+              "title": "Some Anime Film (2020) [BD 1080p]"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100048",
+              "comments": "http://127.12.5.230:18100/torrents-details.php?id=1003",
+              "description": "",
+              "enclosure": "length=1342177280 type=application/x-bittorrent",
+              "guid": "http://127.12.5.230:18100/torrents-details.php?id=1003",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-503",
+              "pubDate": "Sun, 29 Nov 2026 04:54:20 +0100",
+              "size": "1342177280",
+              "title": "Some Anime OVA [720p] [SubGrp]"
+            }
+          ],
+          "ms": 326,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Some+Anime&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/2189dbf00098c305fe15fceb19d5f8cb90d083b1",
+              "content_type": "application/json; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "uid=4242; pass=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.166.249:18100/",
+      "host": "127.12.166.249",
+      "name": "c-login-wrong",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 5,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 6314,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5070,
+                      "name": "TV/Anime",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5050,
+                      "name": "TV/Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100028,
+                  "name": "Anime",
+                  "subCategories": []
+                },
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2020,
+                      "name": "Movies/Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100047,
+                  "name": "Filme",
+                  "subCategories": []
+                },
+                {
+                  "id": 100048,
+                  "name": "OVA",
+                  "subCategories": []
+                },
+                {
+                  "id": 7000,
+                  "name": "Books",
+                  "subCategories": [
+                    {
+                      "id": 7030,
+                      "name": "Books/Comics",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100049,
+                  "name": "Mangá",
+                  "subCategories": []
+                },
+                {
+                  "id": 100050,
+                  "name": "Dorama",
+                  "subCategories": []
+                },
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": []
+                },
+                {
+                  "id": 100051,
+                  "name": "OST",
+                  "subCategories": []
+                },
+                {
+                  "id": 100052,
+                  "name": "Anime Completo",
+                  "subCategories": []
+                },
+                {
+                  "id": 100053,
+                  "name": "Mangá Completo",
+                  "subCategories": []
+                },
+                {
+                  "id": 100054,
+                  "name": "Dorama Completo",
+                  "subCategories": []
+                },
+                {
+                  "id": 6000,
+                  "name": "XXX",
+                  "subCategories": [
+                    {
+                      "id": 6070,
+                      "name": "XXX/Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100055,
+                  "name": "Hentai",
+                  "subCategories": []
+                },
+                {
+                  "id": 100056,
+                  "name": "H Doujinshi",
+                  "subCategories": []
+                },
+                {
+                  "id": 100057,
+                  "name": "Tokusatsu",
+                  "subCategories": []
+                },
+                {
+                  "id": 100058,
+                  "name": "Live Action",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.166.249:18100/"
+              ],
+              [
+                "username",
+                "dredgr-user"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "semiPrivate",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=&search[regex]=false"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/0db17dd5cbf3d8f61d314f3eabf63ec074ad5c73",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/account-login.php?returnto=%2F"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0015&manter=1",
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.166.249:18100/"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/account-login.php"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/2189dbf00098c305fe15fceb19d5f8cb90d083b1",
+              "content_type": "application/json; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "uid=4242; pass=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=&search[regex]=false"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795924650,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/29/2026 04:58:34 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:27 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-29T03:58:34Z",
+            "initialFailure": "2026-11-29T03:57:34Z",
+            "mostRecentFailure": "2026-11-29T03:57:34Z"
+          },
+          "items": null,
+          "ms": 4532,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Some+Anime&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/0db17dd5cbf3d8f61d314f3eabf63ec074ad5c73",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/account-login.php?returnto=%2F"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0015&manter=1",
+              "body_file": "uniotaku-clock/08c3a259f8fc6062cfd31b4592fd9b34d124e691",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.166.249:18100/"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/account-login.php"
+            }
+          ]
+        },
+        {
+          "at": 1795924656,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/29/2026 04:58:34 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:27 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-29T03:58:34Z",
+            "initialFailure": "2026-11-29T03:57:34Z",
+            "mostRecentFailure": "2026-11-29T03:57:34Z"
+          },
+          "items": null,
+          "ms": 305,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Some+Anime&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/29/2026 04:58:34 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:27 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-29T03:58:34Z",
+            "initialFailure": "2026-11-29T03:57:34Z",
+            "mostRecentFailure": "2026-11-29T03:57:34Z"
+          },
+          "ms": 302,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795924719,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:30:21 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100028",
+              "comments": "http://127.12.166.249:18100/torrents-details.php?id=1001",
+              "description": "",
+              "enclosure": "length=1342177280 type=application/x-bittorrent",
+              "guid": "http://127.12.166.249:18100/torrents-details.php?id=1001",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-login-wrong",
+              "pubDate": "Sun, 29 Nov 2026 04:57:45 +0100",
+              "size": "1342177280",
+              "title": "Some Anime - 01 [1080p] [SubGrp]"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:uploadvolumefactor": "1",
+              "category": "2020,100047",
+              "comments": "http://127.12.166.249:18100/torrents-details.php?id=1002",
+              "description": "",
+              "enclosure": "length=4692251770 type=application/x-bittorrent",
+              "guid": "http://127.12.166.249:18100/torrents-details.php?id=1002",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-login-wrong",
+              "pubDate": "Sun, 29 Nov 2026 04:56:45 +0100",
+              "size": "4692251770",
+              "title": "Some Anime Film (2020) [BD 1080p]"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100048",
+              "comments": "http://127.12.166.249:18100/torrents-details.php?id=1003",
+              "description": "",
+              "enclosure": "length=1342177280 type=application/x-bittorrent",
+              "guid": "http://127.12.166.249:18100/torrents-details.php?id=1003",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-login-wrong",
+              "pubDate": "Sun, 29 Nov 2026 04:55:45 +0100",
+              "size": "1342177280",
+              "title": "Some Anime OVA [720p] [SubGrp]"
+            }
+          ],
+          "ms": 6338,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Some+Anime&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/0db17dd5cbf3d8f61d314f3eabf63ec074ad5c73",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/account-login.php?returnto=%2F"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0015&manter=1",
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.166.249:18100/"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/account-login.php"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/2189dbf00098c305fe15fceb19d5f8cb90d083b1",
+              "content_type": "application/json; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "uid=4242; pass=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.118.12:18100/",
+      "host": "127.12.118.12",
+      "name": "c-not-json",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 6,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 6319,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5070,
+                      "name": "TV/Anime",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5050,
+                      "name": "TV/Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100028,
+                  "name": "Anime",
+                  "subCategories": []
+                },
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2020,
+                      "name": "Movies/Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100047,
+                  "name": "Filme",
+                  "subCategories": []
+                },
+                {
+                  "id": 100048,
+                  "name": "OVA",
+                  "subCategories": []
+                },
+                {
+                  "id": 7000,
+                  "name": "Books",
+                  "subCategories": [
+                    {
+                      "id": 7030,
+                      "name": "Books/Comics",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100049,
+                  "name": "Mangá",
+                  "subCategories": []
+                },
+                {
+                  "id": 100050,
+                  "name": "Dorama",
+                  "subCategories": []
+                },
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": []
+                },
+                {
+                  "id": 100051,
+                  "name": "OST",
+                  "subCategories": []
+                },
+                {
+                  "id": 100052,
+                  "name": "Anime Completo",
+                  "subCategories": []
+                },
+                {
+                  "id": 100053,
+                  "name": "Mangá Completo",
+                  "subCategories": []
+                },
+                {
+                  "id": 100054,
+                  "name": "Dorama Completo",
+                  "subCategories": []
+                },
+                {
+                  "id": 6000,
+                  "name": "XXX",
+                  "subCategories": [
+                    {
+                      "id": 6070,
+                      "name": "XXX/Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100055,
+                  "name": "Hentai",
+                  "subCategories": []
+                },
+                {
+                  "id": 100056,
+                  "name": "H Doujinshi",
+                  "subCategories": []
+                },
+                {
+                  "id": 100057,
+                  "name": "Tokusatsu",
+                  "subCategories": []
+                },
+                {
+                  "id": 100058,
+                  "name": "Live Action",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.118.12:18100/"
+              ],
+              [
+                "username",
+                "dredgr-user"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "semiPrivate",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=&search[regex]=false"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/0db17dd5cbf3d8f61d314f3eabf63ec074ad5c73",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/account-login.php?returnto=%2F"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0015&manter=1",
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.118.12:18100/"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/account-login.php"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/2189dbf00098c305fe15fceb19d5f8cb90d083b1",
+              "content_type": "application/json; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "uid=4242; pass=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=&search[regex]=false"
+            }
+          ]
+        },
+        {
+          "at": 1795924734,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:30:21 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100028",
+              "comments": "http://127.12.118.12:18100/torrents-details.php?id=1001",
+              "description": "",
+              "enclosure": "length=1342177280 type=application/x-bittorrent",
+              "guid": "http://127.12.118.12:18100/torrents-details.php?id=1001",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-not-json",
+              "pubDate": "Sun, 29 Nov 2026 04:58:01 +0100",
+              "size": "1342177280",
+              "title": "Some Anime - 01 [1080p] [SubGrp]"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:uploadvolumefactor": "1",
+              "category": "2020,100047",
+              "comments": "http://127.12.118.12:18100/torrents-details.php?id=1002",
+              "description": "",
+              "enclosure": "length=4692251770 type=application/x-bittorrent",
+              "guid": "http://127.12.118.12:18100/torrents-details.php?id=1002",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-not-json",
+              "pubDate": "Sun, 29 Nov 2026 04:57:01 +0100",
+              "size": "4692251770",
+              "title": "Some Anime Film (2020) [BD 1080p]"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100048",
+              "comments": "http://127.12.118.12:18100/torrents-details.php?id=1003",
+              "description": "",
+              "enclosure": "length=1342177280 type=application/x-bittorrent",
+              "guid": "http://127.12.118.12:18100/torrents-details.php?id=1003",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-not-json",
+              "pubDate": "Sun, 29 Nov 2026 04:56:01 +0100",
+              "size": "1342177280",
+              "title": "Some Anime OVA [720p] [SubGrp]"
+            }
+          ],
+          "ms": 6502,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "query": "/6/api?t=search&q=Some+Anime&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/0db17dd5cbf3d8f61d314f3eabf63ec074ad5c73",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/account-login.php?returnto=%2F"
+            },
+            {
+              "body": "username=dredgr-user&password=dredgr-pass-fake-0000-0015&manter=1",
+              "body_file": "uniotaku-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "referer",
+                  "http://127.12.118.12:18100/"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/account-login.php"
+            },
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/2189dbf00098c305fe15fceb19d5f8cb90d083b1",
+              "content_type": "application/json; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "uid=4242; pass=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795924742,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/29/2026 05:00:03 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:30:21 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-29T04:00:03Z",
+            "initialFailure": "2026-11-29T03:59:03Z",
+            "mostRecentFailure": "2026-11-29T03:59:03Z"
+          },
+          "items": null,
+          "ms": 497,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "query": "/6/api?t=search&q=Some+Anime&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/7b650fc4ea99d71d8a2abd3c072a6ddab9db5a66",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "uid=4242; pass=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            }
+          ]
+        },
+        {
+          "at": 1795924744,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/29/2026 05:00:03 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:30:21 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-29T04:00:03Z",
+            "initialFailure": "2026-11-29T03:59:03Z",
+            "mostRecentFailure": "2026-11-29T03:59:03Z"
+          },
+          "items": null,
+          "ms": 304,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "query": "/6/api?t=search&q=Some+Anime&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/29/2026 05:00:03 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:30:21 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-29T04:00:03Z",
+            "initialFailure": "2026-11-29T03:59:03Z",
+            "mostRecentFailure": "2026-11-29T03:59:03Z"
+          },
+          "ms": 304,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "uniotaku-clock/21d51b728fc442fe7eb27fe234fe5d9b743ab709",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:30:21 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-29T04:00:03Z",
+            "initialFailure": "2026-11-29T03:59:03Z",
+            "mostRecentFailure": "2026-11-29T03:59:03Z"
+          },
+          "item": 0,
+          "ms": 302,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3502,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795924808,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:31:14 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100028",
+              "comments": "http://127.12.118.12:18100/torrents-details.php?id=1001",
+              "description": "",
+              "enclosure": "length=1342177280 type=application/x-bittorrent",
+              "guid": "http://127.12.118.12:18100/torrents-details.php?id=1001",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-not-json",
+              "pubDate": "Sun, 29 Nov 2026 04:59:08 +0100",
+              "size": "1342177280",
+              "title": "Some Anime - 01 [1080p] [SubGrp]"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:uploadvolumefactor": "1",
+              "category": "2020,100047",
+              "comments": "http://127.12.118.12:18100/torrents-details.php?id=1002",
+              "description": "",
+              "enclosure": "length=4692251770 type=application/x-bittorrent",
+              "guid": "http://127.12.118.12:18100/torrents-details.php?id=1002",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-not-json",
+              "pubDate": "Sun, 29 Nov 2026 04:58:08 +0100",
+              "size": "4692251770",
+              "title": "Some Anime Film (2020) [BD 1080p]"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:minimumratio": "0.7",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100048",
+              "comments": "http://127.12.118.12:18100/torrents-details.php?id=1003",
+              "description": "",
+              "enclosure": "length=1342177280 type=application/x-bittorrent",
+              "guid": "http://127.12.118.12:18100/torrents-details.php?id=1003",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=semi-private uniotaku-c-not-json",
+              "pubDate": "Sun, 29 Nov 2026 04:57:08 +0100",
+              "size": "1342177280",
+              "title": "Some Anime OVA [720p] [SubGrp]"
+            }
+          ],
+          "ms": 334,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "query": "/6/api?t=search&q=Some+Anime&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "uniotaku-clock/2189dbf00098c305fe15fceb19d5f8cb90d083b1",
+              "content_type": "application/json; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "uid=4242; pass=dredgr-session-fake-0001"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]=%25Some%25Anime%25&search[regex]=false"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "implementation": "Uniotaku",
+  "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            },
+            {
+              "id": 5050,
+              "name": "TV/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100028,
+          "name": "Anime",
+          "subCategories": []
+        },
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2020,
+              "name": "Movies/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100047,
+          "name": "Filme",
+          "subCategories": []
+        },
+        {
+          "id": 100048,
+          "name": "OVA",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7030,
+              "name": "Books/Comics",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100049,
+          "name": "Mangá",
+          "subCategories": []
+        },
+        {
+          "id": 100050,
+          "name": "Dorama",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": []
+        },
+        {
+          "id": 100051,
+          "name": "OST",
+          "subCategories": []
+        },
+        {
+          "id": 100052,
+          "name": "Anime Completo",
+          "subCategories": []
+        },
+        {
+          "id": 100053,
+          "name": "Mangá Completo",
+          "subCategories": []
+        },
+        {
+          "id": 100054,
+          "name": "Dorama Completo",
+          "subCategories": []
+        },
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": [
+            {
+              "id": 6070,
+              "name": "XXX/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100055,
+          "name": "Hentai",
+          "subCategories": []
+        },
+        {
+          "id": 100056,
+          "name": "H Doujinshi",
+          "subCategories": []
+        },
+        {
+          "id": 100057,
+          "name": "Tokusatsu",
+          "subCategories": []
+        },
+        {
+          "id": 100058,
+          "name": "Live Action",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "UniotakuSettings",
+    "definitionName": "UniOtaku",
+    "description": "UniOtaku is a BRAZILIAN Semi-Private Torrent Tracker for ANIME",
+    "downloadClientId": 0,
+    "enable": false,
+    "encoding": "Unicode (UTF-8)",
+    "fields": [
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 0,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": false,
+        "helpText": "Site Username",
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 1,
+        "privacy": "userName",
+        "type": "textbox",
+        "value": ""
+      },
+      {
+        "advanced": false,
+        "helpText": "Site Password",
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 2,
+        "privacy": "password",
+        "type": "password",
+        "value": ""
+      },
+      {
+        "advanced": false,
+        "helpText": "Search Freeleech torrents only",
+        "isFloat": false,
+        "label": "Freeleech Only",
+        "name": "freeleechOnly",
+        "order": 3,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 4,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 6,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 10,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 11,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      }
+    ],
+    "implementation": "Uniotaku",
+    "implementationName": "UniOtaku",
+    "indexerUrls": [
+      "https://tracker.uniotaku.com/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#uniotaku",
+    "language": "pt-BR",
+    "legacyUrls": [],
+    "name": "UniOtaku",
+    "presets": [],
+    "priority": 25,
+    "privacy": "semiPrivate",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "uniotaku",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "stored_settings": [
+    "baseSettings",
+    "baseUrl",
+    "freeleechOnly",
+    "password",
+    "torrentBaseSettings",
+    "username"
+  ],
+  "tracker": "uniotaku"
+}
