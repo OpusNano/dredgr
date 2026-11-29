@@ -286,6 +286,9 @@ cargo xt compare          # dredgr's engine and feed writer against Prowlarr on 
                              # case); COMPARE_ENC_FIT=1: the encoding probe's `fit` mode (D-122)
 cargo xt compare tags     # Prowlarr's tag API (/api/v1/tag, tags on an indexer), ~1 min (D-172);
                              # rewrites verify/golden/.../tags/tags.json, replayed by `cargo test`
+cargo xt compare api      # Prowlarr's REST API tier 2 (ping, status, health, indexer list and
+                             # status, stats, search, testall), three mock sites (~1 min; D-395);
+                             # rewrites verify/golden/.../api/api.json
 cargo xt compare vip      # Prowlarr's VIP expiry: values taken, health checks at clock points
                              # (~4 min, stepped clock, D-291); rewrites verify/golden/.../vip/vip.json,
                              # replayed by `cargo test` (native::tests::vip_checks_as_prowlarr)
