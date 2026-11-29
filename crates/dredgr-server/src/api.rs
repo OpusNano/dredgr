@@ -194,6 +194,8 @@ pub struct System {
     pub health_seen: std::sync::Mutex<crate::webhook::Seen>,
     /// The GUI's user and the turns of its password checks (V11-b3, D-382).
     pub auth: crate::auth::Auth,
+    /// The scheduled backups' last run and failure (V12-f, D-405).
+    pub backups: crate::backup::scheduled::Schedule,
 }
 
 impl System {
@@ -237,6 +239,7 @@ impl Default for System {
             restart: tokio::sync::Notify::new(),
             prowlarr_links: Default::default(),
             health_seen: Default::default(),
+            backups: Default::default(),
         }
     }
 }
@@ -537,6 +540,12 @@ where
         [id, "api"] => (*id, "api"),
         ["api", "v1", "indexer", id, "newznab"] => (*id, "api"),
         [id, "download"] => (*id, "download"),
+        // A backup's file where Prowlarr's backup list points (V12-f, D-405).
+        ["backup", "scheduled", name] => {
+            let name = name.to_string();
+            let file: std::pin::Pin<Box<dyn std::future::Future<Output = Answer> + Send + '_>> = Box::pin(crate::prowlarr_api::backups::file(state, req, &name));
+            return file.await;
+        }
         // Prowlarr's own API (tier 2, D-396), never the GUI's; boxed as the native API is.
         ["api", ..] => {
             let path = path.to_string();

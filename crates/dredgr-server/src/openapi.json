@@ -494,6 +494,68 @@
         "required": [],
         "type": "object"
       },
+      "BackupSchedule": {
+        "description": "The schedule of the backups (`backupIntervalDays`, `backupRetentionDays`, `backupFolder` in `GET /settings`) and how its last run went.",
+        "properties": {
+          "failure": {
+            "description": "Why the last run failed, null when it worked: a backup that could not be made or written, expired ones that could not be removed, a folder that cannot be read. The health check `backupFailing` reports it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "folder": {
+            "description": "The folder in use.",
+            "type": "string"
+          },
+          "intervalDays": {
+            "description": "A backup every this many days; 0: none are made (those in the folder are kept).",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "lastBackup": {
+            "description": "When the newest backup in the folder was made, as its name says; null for none (or a folder that cannot be read: `failure` says why).",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastRun": {
+            "description": "When dredgr last checked whether one was due, or made one on request (it checks once an hour, first at start); null when it has not since it started.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextDue": {
+            "description": "When the next backup is due: the newest's time plus the interval (the start's time when the folder holds none); the hourly check makes it within the hour after. Null with the interval 0.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "retentionDays": {
+            "description": "Backups older than this many days are removed, the newest always kept.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "intervalDays",
+          "retentionDays",
+          "folder",
+          "lastBackup",
+          "lastRun",
+          "failure",
+          "nextDue"
+        ],
+        "type": "object"
+      },
       "Captcha": {
         "description": "A captcha the site's login page shows, waiting for the user's answer.",
         "properties": {
@@ -1084,7 +1146,7 @@
         "type": "object"
       },
       "HealthCheck": {
-        "description": "Which check found the issue.\n\n- `storeStopped`: dredgr's store has stopped: nothing that changes is saved (indexers, sessions).\n- `indexerDefinitionUnusable`: Indexers whose definition file is missing or refused by dredgr's loader: they cannot search at all.\n- `noIndexersEnabled`: Every indexer is switched off (`enable` false): searches find nothing.\n- `indexersFailingLong`: Indexers failing for 6 hours or more: their last request to the site failed, and none has worked since. Indexers switched off are left out (their back-off is kept, and still holds when they are switched on again).\n- `indexersFailing`: Indexers failing: their last request to the site failed, and none has worked since. While one is in back-off, its searches are answered at once with the back-off notice the apps understand; its `status` says why it failed.\n- `proxiesFailing`: Proxies failing (PX-a3b, D-219): the last connection dredgr made through each failed at the proxy (no connection to it, no answer in time, credentials refused, an answer that is not its protocol), and none has worked through it since. The global proxy is named too. A site a working proxy cannot reach is that indexer's failure, not the proxy's. Seen on the connections the indexers and apps make anyway, never tested for the check; nothing is known of a proxy after a start until dredgr uses it. A FlareSolverr (PX-b3, D-224): its last call or test found it failing (not asked, no answer in its own time, an answer that is not FlareSolverr's, or an error to its test), and it has not answered as FlareSolverr since; a challenge it answered it cannot pass is that indexer's failure.\n- `indexersVipExpired`: Indexers whose VIP (`vipExpiration`) has expired: the day it expires is today or before, in dredgr's host's zone (Prowlarr's rule, D-291). Searches may find less, or the site may limit the account. Indexers switched off are left out.\n- `indexersVipExpiring`: Indexers whose VIP expires within a week: the day it expires is one of the next 7.\n- `indexersLeavingRowsOut`: Indexers whose last search that worked left out rows of the site's answer that could not be read (a field that is not optional found nothing, a value that cannot be read), answering the rest; a page none of whose rows can be read fails the search instead. Often the definition (for a native tracker, dredgr's reader of the site's answer) no longer fits part of the site; dredgr's log names the row and why. Cleared by a search that reads every row; not kept across starts.\n- `appsFailingLong`: Apps failing for 6 hours or more: their last sync or test failed, and none has worked since.\n- `appsFailing`: Apps failing: their last sync or test failed, and none has worked since. While one is in back-off, the automatic syncs leave it alone; its `status` says why it failed.\n- `webhooksFailing`: Webhooks failing (D-294): the last sending of an event or test to each failed (no connection, no answer in time, an answer other than 2xx), and none has worked since; the events that failed are not sent again. An error when every webhook that wants events is failing. Not kept across starts.\n- `definitionsRefused`: Files in the definition folders that dredgr's loader refuses: not offered (`/definition-files` says why).",
+        "description": "Which check found the issue.\n\n- `storeStopped`: dredgr's store has stopped: nothing that changes is saved (indexers, sessions).\n- `indexerDefinitionUnusable`: Indexers whose definition file is missing or refused by dredgr's loader: they cannot search at all.\n- `noIndexersEnabled`: Every indexer is switched off (`enable` false): searches find nothing.\n- `indexersFailingLong`: Indexers failing for 6 hours or more: their last request to the site failed, and none has worked since. Indexers switched off are left out (their back-off is kept, and still holds when they are switched on again).\n- `indexersFailing`: Indexers failing: their last request to the site failed, and none has worked since. While one is in back-off, its searches are answered at once with the back-off notice the apps understand; its `status` says why it failed.\n- `proxiesFailing`: Proxies failing (PX-a3b, D-219): the last connection dredgr made through each failed at the proxy (no connection to it, no answer in time, credentials refused, an answer that is not its protocol), and none has worked through it since. The global proxy is named too. A site a working proxy cannot reach is that indexer's failure, not the proxy's. Seen on the connections the indexers and apps make anyway, never tested for the check; nothing is known of a proxy after a start until dredgr uses it. A FlareSolverr (PX-b3, D-224): its last call or test found it failing (not asked, no answer in its own time, an answer that is not FlareSolverr's, or an error to its test), and it has not answered as FlareSolverr since; a challenge it answered it cannot pass is that indexer's failure.\n- `indexersVipExpired`: Indexers whose VIP (`vipExpiration`) has expired: the day it expires is today or before, in dredgr's host's zone (Prowlarr's rule, D-291). Searches may find less, or the site may limit the account. Indexers switched off are left out.\n- `indexersVipExpiring`: Indexers whose VIP expires within a week: the day it expires is one of the next 7.\n- `indexersLeavingRowsOut`: Indexers whose last search that worked left out rows of the site's answer that could not be read (a field that is not optional found nothing, a value that cannot be read), answering the rest; a page none of whose rows can be read fails the search instead. Often the definition (for a native tracker, dredgr's reader of the site's answer) no longer fits part of the site; dredgr's log names the row and why. Cleared by a search that reads every row; not kept across starts.\n- `appsFailingLong`: Apps failing for 6 hours or more: their last sync or test failed, and none has worked since.\n- `appsFailing`: Apps failing: their last sync or test failed, and none has worked since. While one is in back-off, the automatic syncs leave it alone; its `status` says why it failed.\n- `webhooksFailing`: Webhooks failing (D-294): the last sending of an event or test to each failed (no connection, no answer in time, an answer other than 2xx), and none has worked since; the events that failed are not sent again. An error when every webhook that wants events is failing. Not kept across starts.\n- `backupFailing`: The last scheduled backup failed (V12-f, D-405): it could not be made or written to the folder in use, or expired ones could not be removed; the message says why. dredgr tries again within the hour; cleared once a check or a backup made on request (`POST /backups`) works. Not kept across starts. Prowlarr has no such check.\n- `definitionsRefused`: Files in the definition folders that dredgr's loader refuses: not offered (`/definition-files` says why).",
         "enum": [
           "storeStopped",
           "indexerDefinitionUnusable",
@@ -1098,6 +1160,7 @@
           "appsFailingLong",
           "appsFailing",
           "webhooksFailing",
+          "backupFailing",
           "definitionsRefused"
         ],
         "type": "string"
@@ -2348,7 +2411,7 @@
         "type": "string"
       },
       "List": {
-        "description": "A list of the API's that changed: read it again.\n\n- `indexers`: `GET /indexers`: one was made, changed or removed, or its status changed (a failure, a back-off, a site answering again).\n- `apps`: `GET /apps`: one was made, changed or removed, synced or tested.\n- `syncProfiles`: `GET /syncprofiles`.\n- `proxies`: `GET /proxies`.\n- `tags`: `GET /tags`.\n- `webhooks`: `GET /webhooks`: one was made, changed or removed, or sent an event.\n- `settings`: `GET /settings`.\n- `health`: `GET /health/checks`: what the checks find may have changed (looked at again every 15 s while a stream watches, as some issues come with time alone).\n- `history`: `GET /history` and `GET /stats`: a query or a grab was recorded.",
+        "description": "A list of the API's that changed: read it again.\n\n- `indexers`: `GET /indexers`: one was made, changed or removed, or its status changed (a failure, a back-off, a site answering again).\n- `apps`: `GET /apps`: one was made, changed or removed, synced or tested.\n- `syncProfiles`: `GET /syncprofiles`.\n- `proxies`: `GET /proxies`.\n- `tags`: `GET /tags`.\n- `webhooks`: `GET /webhooks`: one was made, changed or removed, or sent an event.\n- `settings`: `GET /settings`.\n- `health`: `GET /health/checks`: what the checks find may have changed (looked at again every 15 s while a stream watches, as some issues come with time alone).\n- `history`: `GET /history` and `GET /stats`: a query or a grab was recorded.\n- `backups`: `GET /backups` and `GET /backups/schedule`: a backup was made or removed, or the schedule's hourly check ran (V12-f, D-405).",
         "enum": [
           "indexers",
           "apps",
@@ -2358,7 +2421,8 @@
           "webhooks",
           "settings",
           "health",
-          "history"
+          "history",
+          "backups"
         ],
         "type": "string"
       },
@@ -5939,9 +6003,175 @@
         "tags": [
           "system"
         ]
+      },
+      "post": {
+        "description": "Writes a backup, the archive `GET /backup` sends, to the folder in use as the schedule does, also when none is due or the schedule is off (`backupIntervalDays` 0), and answers it as `GET /backups` lists it. It counts as the schedule's last backup (the next is due an interval after it), as Prowlarr's Backup Now moves its schedule; with the schedule on, the backups past their retention are then removed, the newest kept. One made in the same second as another replaces it. It works: the health check `backupFailing` ends.",
+        "operationId": "makeBackup",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduledBackup"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The backup could not be made or written (the folder cannot be made or written, the disk is full); the detail says why, and the health check `backupFailing` reports it."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Make a backup now, into the backups' folder.",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/backups/schedule": {
+      "get": {
+        "description": "The settings that make it (`backupIntervalDays`, `backupRetentionDays`, the folder in use), the newest backup, when dredgr last checked (once an hour, first at start) and why that failed, and when the next backup is due.",
+        "operationId": "getBackupSchedule",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupSchedule"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "The backups' schedule and how its last run went.",
+        "tags": [
+          "system"
+        ]
       }
     },
     "/backups/{name}": {
+      "delete": {
+        "description": "Removes the file `GET /backups` lists under this name; only such a name is taken, never a path, and no other file in the folder is touched.",
+        "operationId": "deleteScheduledBackup",
+        "parameters": [
+          {
+            "description": "The backup's file name, as `GET /backups` gives it.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done; nothing to send."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No backup in the folder in use has this name."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The file could not be removed; the detail says why."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Delete a backup in the backups' folder.",
+        "tags": [
+          "system"
+        ]
+      },
       "get": {
         "description": "The file, as `GET /backups` lists it: a backup as `GET /backup` sends one, made when its name says. `POST /restore` takes it. It holds every credential dredgr held then.",
         "operationId": "getScheduledBackup",
@@ -6019,6 +6249,119 @@
           }
         },
         "summary": "A backup dredgr made on its schedule, as it was written.",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/backups/{name}/restore": {
+      "post": {
+        "description": "As `POST /restore` with the file `GET /backups/{name}` sends as the body: checked first, staged, and dredgr starts again with it once this answer is sent; nothing is changed when it is refused.",
+        "operationId": "restoreScheduledBackup",
+        "parameters": [
+          {
+            "description": "The backup's file name, as `GET /backups` gives it.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreReport"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The file is not a dredgr backup, or one this dredgr cannot take; the detail says why. Nothing was changed."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No backup in the folder in use has this name."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr would not start with this backup and the config file as they are; the detail says why. Nothing was changed."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The file is larger than a restore through the API reads: restore from the command line."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The folder could not be read or the data directory written; the detail says why. Nothing was changed."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Make dredgr what a backup in the backups' folder holds, then start again.",
         "tags": [
           "system"
         ]

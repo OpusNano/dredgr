@@ -19,12 +19,40 @@ use serde_json::json;
 
 use crate::api::{Answer, Reply, State};
 
+pub(crate) mod backups;
 mod indexers;
 mod search;
 mod stats;
 
-/// The routes served under `/api`, after it, as (method, path).
-const ROUTES: &[(&str, &str)] = &[("GET", ""), ("GET", "/v1/system/status"), ("GET", "/v1/indexer"), ("GET", "/v1/indexerstatus"), ("POST", "/v1/indexer/testall"), ("GET", "/v1/health"), ("GET", "/v1/indexerstats"), ("GET", "/v1/search"), ("POST", "/v1/search")];
+/// The routes served under `/api`, after it, as (method, path); `{id}` takes one segment.
+const ROUTES: &[(&str, &str)] = &[
+    ("GET", ""),
+    ("GET", "/v1/system/status"),
+    ("GET", "/v1/indexer"),
+    ("GET", "/v1/indexerstatus"),
+    ("POST", "/v1/indexer/testall"),
+    ("GET", "/v1/health"),
+    ("GET", "/v1/indexerstats"),
+    ("GET", "/v1/search"),
+    ("POST", "/v1/search"),
+    ("GET", "/v1/system/backup"),
+    ("DELETE", "/v1/system/backup/{id}"),
+    ("POST", "/v1/system/backup/restore/{id}"),
+];
+
+/// Whether `route` is `pattern` (ASCII case aside), and the segment its `{id}` takes.
+fn fits<'a>(pattern: &str, route: &'a str) -> Option<Option<&'a str>> {
+    let (mut p, mut r) = (pattern.split('/'), route.split('/'));
+    let mut id = None;
+    loop {
+        match (p.next(), r.next()) {
+            (None, None) => return Some(id),
+            (Some("{id}"), Some(seg)) if !seg.is_empty() => id = Some(seg),
+            (Some(a), Some(b)) if a.eq_ignore_ascii_case(b) => {}
+            _ => return None,
+        }
+    }
+}
 
 /// Answer a request whose path, after the URL base, is `/api` or starts with `/api/`.
 pub(crate) async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) -> Answer {
@@ -35,7 +63,8 @@ pub(crate) async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) ->
         return r;
     }
     let route = path.strip_prefix("/api").unwrap_or(path).trim_end_matches('/');
-    let at: Vec<&str> = ROUTES.iter().filter(|(_, r)| r.eq_ignore_ascii_case(route)).map(|(m, _)| *m).collect();
+    let found: Vec<(&str, &str, Option<&str>)> = ROUTES.iter().filter_map(|(m, r)| fits(r, route).map(|id| (*m, *r, id))).collect();
+    let at: Vec<&str> = found.iter().map(|f| f.0).collect();
     if at.is_empty() {
         let served: Vec<String> = ROUTES.iter().map(|(m, r)| format!("{m} /api{r}")).collect();
         let message = format!("dredgr does not serve /api{route}. Of Prowlarr's API it serves {}; its own API is under {}/dredgr/v1 (openapi.json lists it).", served.join(", "), state.url_base);
@@ -52,7 +81,8 @@ pub(crate) async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) ->
         return r;
     }
     let gzip = crate::gui::accepts_gzip(req.headers());
-    let answer = match route.to_ascii_lowercase().as_str() {
+    let (pattern, id) = found.iter().find(|f| f.0 == method.as_str()).map(|f| (f.1, f.2.unwrap_or_default())).unwrap_or_default();
+    let answer = match pattern {
         "" => reply(StatusCode::OK, &json!({ "current": "v1", "deprecated": [] })),
         "/v1/system/status" => reply(StatusCode::OK, &system_status(&state)),
         "/v1/indexer" => reply(StatusCode::OK, &indexers::list(&state).await),
@@ -75,6 +105,10 @@ pub(crate) async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) ->
             Ok(releases) => reply(StatusCode::OK, &releases),
             Err((status, body)) => reply(StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), &body),
         },
+        "/v1/system/backup" => backups::list(&state).await,
+        "/v1/system/backup/{id}" => backups::delete(&state, id).await,
+        // Not compressed: its answer starts dredgr again once sent.
+        "/v1/system/backup/restore/{id}" => return backups::restore(state, id).await,
         _ => unreachable!("every route of ROUTES is answered"),
     };
     crate::native::compressed(answer, gzip).await

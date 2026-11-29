@@ -144,6 +144,10 @@ pub(crate) fn synced(hub: &Hub, app_id: u32, outcome: &Result<crate::sync::run::
 /// shows on whatever holds it; a restore or an import changes everything.
 pub(super) fn touched(path: &str) -> &'static [List] {
     use List::*;
+    // `/backups/{name}/restore` too.
+    if path.ends_with("/restore") {
+        return &List::ALL;
+    }
     match path.trim_start_matches('/').split('/').next().unwrap_or("") {
         "settings" => &[Settings, Health],
         // The method and `required` are settings; the user is shown with them (`GET /auth`).
@@ -154,6 +158,7 @@ pub(super) fn touched(path: &str) -> &'static [List] {
         "apps" | "apptests" => &[Apps, Health],
         "syncprofiles" => &[SyncProfiles, Apps],
         "webhooks" => &[Webhooks, Health],
+        "backups" => &[Backups, Health],
         "restore" | "import" => &List::ALL,
         _ => &[],
     }

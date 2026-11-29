@@ -37,11 +37,14 @@ crate::openapi::api_enum! {
         Health = "health",
         /// `GET /history` and `GET /stats`: a query or a grab was recorded.
         History = "history",
+        /// `GET /backups` and `GET /backups/schedule`: a backup was made or removed, or the
+        /// schedule's hourly check ran (V12-f, D-405).
+        Backups = "backups",
     }
 }
 
 impl List {
-    pub const ALL: [List; 9] = [List::Indexers, List::Apps, List::SyncProfiles, List::Proxies, List::Tags, List::Webhooks, List::Settings, List::Health, List::History];
+    pub const ALL: [List; 10] = [List::Indexers, List::Apps, List::SyncProfiles, List::Proxies, List::Tags, List::Webhooks, List::Settings, List::Health, List::History, List::Backups];
 
     fn bit(self) -> u32 {
         1 << self as u32

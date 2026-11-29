@@ -289,6 +289,8 @@ cargo xt compare tags     # Prowlarr's tag API (/api/v1/tag, tags on an indexer)
 cargo xt compare api      # Prowlarr's REST API tier 2 (ping, status, health, indexer list and
                              # status, stats, search, testall), three mock sites (~1 min; D-395);
                              # rewrites verify/golden/.../api/api.json
+cargo xt compare backuproutes  # Prowlarr's System, Backup routes (list, file, delete, restore;
+                             # ~20 s, D-405); rewrites verify/golden/.../api/backups.json
 cargo xt compare vip      # Prowlarr's VIP expiry: values taken, health checks at clock points
                              # (~4 min, stepped clock, D-291); rewrites verify/golden/.../vip/vip.json,
                              # replayed by `cargo test` (native::tests::vip_checks_as_prowlarr)

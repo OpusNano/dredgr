@@ -17,7 +17,11 @@ Every path below is under `/dredgr/v1`, after the URL base when one is set (with
   - [`POST /auth/logout`](#post-authlogout): Sign out of the GUI.
   - [`GET /backup`](#get-backup): A backup of dredgr: everything a restore needs, as a zip archive.
   - [`GET /backups`](#get-backups): The backups dredgr made on its schedule, newest first.
+  - [`POST /backups`](#post-backups): Make a backup now, into the backups' folder.
+  - [`GET /backups/schedule`](#get-backupsschedule): The backups' schedule and how its last run went.
   - [`GET /backups/{name}`](#get-backupsname): A backup dredgr made on its schedule, as it was written.
+  - [`DELETE /backups/{name}`](#delete-backupsname): Delete a backup in the backups' folder.
+  - [`POST /backups/{name}/restore`](#post-backupsnamerestore): Make dredgr what a backup in the backups' folder holds, then start again.
   - [`GET /events`](#get-events): What changes, as it changes (server-sent events).
   - [`GET /health`](#get-health): Whether dredgr can do its work (no API key needed).
   - [`GET /health/checks`](#get-healthchecks): What keeps dredgr, an indexer or a definition from working.
@@ -197,6 +201,32 @@ Answers:
 - `500`: The folder could not be read; the detail says why ([Problem](#problem) as `application/problem+json`)
 - other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
 
+### POST /backups
+
+**Make a backup now, into the backups' folder.**
+
+Writes a backup, the archive `GET /backup` sends, to the folder in use as the schedule does, also when none is due or the schedule is off (`backupIntervalDays` 0), and answers it as `GET /backups` lists it. It counts as the schedule's last backup (the next is due an interval after it), as Prowlarr's Backup Now moves its schedule; with the schedule on, the backups past their retention are then removed, the newest kept. One made in the same second as another replaces it. It works: the health check `backupFailing` ends.
+
+Answers:
+
+- `201`: Created ([ScheduledBackup](#scheduledbackup) as `application/json`)
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `500`: The backup could not be made or written (the folder cannot be made or written, the disk is full); the detail says why, and the health check `backupFailing` reports it ([Problem](#problem) as `application/problem+json`)
+- `503`: dredgr's store has stopped ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
+### GET /backups/schedule
+
+**The backups' schedule and how its last run went.**
+
+The settings that make it (`backupIntervalDays`, `backupRetentionDays`, the folder in use), the newest backup, when dredgr last checked (once an hour, first at start) and why that failed, and when the next backup is due.
+
+Answers:
+
+- `200`: Success ([BackupSchedule](#backupschedule) as `application/json`)
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
 ### GET /backups/{name}
 
 **A backup dredgr made on its schedule, as it was written.**
@@ -214,6 +244,46 @@ Answers:
 - `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
 - `404`: No backup in the folder in use has this name ([Problem](#problem) as `application/problem+json`)
 - `500`: The folder or the file could not be read; the detail says why ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
+### DELETE /backups/{name}
+
+**Delete a backup in the backups' folder.**
+
+Removes the file `GET /backups` lists under this name; only such a name is taken, never a path, and no other file in the folder is touched.
+
+Parameters:
+
+- `name` (path, string, required): The backup's file name, as `GET /backups` gives it.
+
+Answers:
+
+- `204`: Done; nothing to send.
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `404`: No backup in the folder in use has this name ([Problem](#problem) as `application/problem+json`)
+- `500`: The file could not be removed; the detail says why ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
+### POST /backups/{name}/restore
+
+**Make dredgr what a backup in the backups' folder holds, then start again.**
+
+As `POST /restore` with the file `GET /backups/{name}` sends as the body: checked first, staged, and dredgr starts again with it once this answer is sent; nothing is changed when it is refused.
+
+Parameters:
+
+- `name` (path, string, required): The backup's file name, as `GET /backups` gives it.
+
+Answers:
+
+- `200`: Success ([RestoreReport](#restorereport) as `application/json`)
+- `400`: The file is not a dredgr backup, or one this dredgr cannot take; the detail says why. Nothing was changed ([Problem](#problem) as `application/problem+json`)
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `404`: No backup in the folder in use has this name ([Problem](#problem) as `application/problem+json`)
+- `409`: dredgr would not start with this backup and the config file as they are; the detail says why. Nothing was changed ([Problem](#problem) as `application/problem+json`)
+- `413`: The file is larger than a restore through the API reads: restore from the command line ([Problem](#problem) as `application/problem+json`)
+- `500`: The folder could not be read or the data directory written; the detail says why. Nothing was changed ([Problem](#problem) as `application/problem+json`)
+- `503`: dredgr's store has stopped ([Problem](#problem) as `application/problem+json`)
 - other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
 
 ### GET /events
@@ -1511,6 +1581,18 @@ The login as it should be; what is left out (or null) stays as it is.
 - `trustCgnatIpAddresses` (boolean or null): The setting `trustCgnatIpAddresses`: whether 100.64.0.0/10 counts as local (also in `PATCH /settings`).
 - `username` (string or null): 1 to 256 bytes, no control character and no space at either end; kept in lower case. A first user needs a password with it; a new username alone keeps the password.
 
+### BackupSchedule
+
+The schedule of the backups (`backupIntervalDays`, `backupRetentionDays`, `backupFolder` in `GET /settings`) and how its last run went.
+
+- `failure` (string or null, always present): Why the last run failed, null when it worked: a backup that could not be made or written, expired ones that could not be removed, a folder that cannot be read. The health check `backupFailing` reports it.
+- `folder` (string, always present): The folder in use.
+- `intervalDays` (integer, always present): A backup every this many days; 0: none are made (those in the folder are kept).
+- `lastBackup` (string (date-time) or null, always present): When the newest backup in the folder was made, as its name says; null for none (or a folder that cannot be read: `failure` says why).
+- `lastRun` (string (date-time) or null, always present): When dredgr last checked whether one was due, or made one on request (it checks once an hour, first at start); null when it has not since it started.
+- `nextDue` (string (date-time) or null, always present): When the next backup is due: the newest's time plus the interval (the start's time when the folder holds none); the hourly check makes it within the hour after. Null with the interval 0.
+- `retentionDays` (integer, always present): Backups older than this many days are removed, the newest always kept.
+
 ### Captcha
 
 A captcha the site's login page shows, waiting for the user's answer.
@@ -1687,9 +1769,10 @@ Which check found the issue.
 - `appsFailingLong`: Apps failing for 6 hours or more: their last sync or test failed, and none has worked since.
 - `appsFailing`: Apps failing: their last sync or test failed, and none has worked since. While one is in back-off, the automatic syncs leave it alone; its `status` says why it failed.
 - `webhooksFailing`: Webhooks failing (D-294): the last sending of an event or test to each failed (no connection, no answer in time, an answer other than 2xx), and none has worked since; the events that failed are not sent again. An error when every webhook that wants events is failing. Not kept across starts.
+- `backupFailing`: The last scheduled backup failed (V12-f, D-405): it could not be made or written to the folder in use, or expired ones could not be removed; the message says why. dredgr tries again within the hour; cleared once a check or a backup made on request (`POST /backups`) works. Not kept across starts. Prowlarr has no such check.
 - `definitionsRefused`: Files in the definition folders that dredgr's loader refuses: not offered (`/definition-files` says why).
 
-Type: string, one of `storeStopped`, `indexerDefinitionUnusable`, `noIndexersEnabled`, `indexersFailingLong`, `indexersFailing`, `proxiesFailing`, `indexersVipExpired`, `indexersVipExpiring`, `indexersLeavingRowsOut`, `appsFailingLong`, `appsFailing`, `webhooksFailing`, `definitionsRefused`
+Type: string, one of `storeStopped`, `indexerDefinitionUnusable`, `noIndexersEnabled`, `indexersFailingLong`, `indexersFailing`, `proxiesFailing`, `indexersVipExpired`, `indexersVipExpiring`, `indexersLeavingRowsOut`, `appsFailingLong`, `appsFailing`, `webhooksFailing`, `backupFailing`, `definitionsRefused`
 
 ### HealthIssue
 
@@ -1996,8 +2079,9 @@ A list of the API's that changed: read it again.
 - `settings`: `GET /settings`.
 - `health`: `GET /health/checks`: what the checks find may have changed (looked at again every 15 s while a stream watches, as some issues come with time alone).
 - `history`: `GET /history` and `GET /stats`: a query or a grab was recorded.
+- `backups`: `GET /backups` and `GET /backups/schedule`: a backup was made or removed, or the schedule's hourly check ran (V12-f, D-405).
 
-Type: string, one of `indexers`, `apps`, `syncProfiles`, `proxies`, `tags`, `webhooks`, `settings`, `health`, `history`
+Type: string, one of `indexers`, `apps`, `syncProfiles`, `proxies`, `tags`, `webhooks`, `settings`, `health`, `history`, `backups`
 
 ### ListAge
 

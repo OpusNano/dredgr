@@ -70,6 +70,11 @@ api_enum! {
         /// the events that failed are not sent again. An error when every webhook that wants
         /// events is failing. Not kept across starts.
         WebhooksFailing = "webhooksFailing",
+        /// The last scheduled backup failed (V12-f, D-405): it could not be made or written to
+        /// the folder in use, or expired ones could not be removed; the message says why. dredgr
+        /// tries again within the hour; cleared once a check or a backup made on request
+        /// (`POST /backups`) works. Not kept across starts. Prowlarr has no such check.
+        BackupFailing = "backupFailing",
         /// Files in the definition folders that dredgr's loader refuses: not offered
         /// (`/definition-files` says why).
         DefinitionsRefused = "definitionsRefused",
@@ -186,6 +191,10 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
     proxies(state, &mut issues);
     apps(state, &mut issues).await;
     webhooks(state, &mut issues).await;
+    if let Some((_, why)) = state.system.backups.runs().failed {
+        let message = format!("The last scheduled backup failed: {why}. dredgr tries again within the hour.");
+        issues.push(issue(HealthCheck::BackupFailing, HealthLevel::Warning, message, Vec::new(), Vec::new()));
+    }
     if !refused.is_empty() {
         let message = format!("Definition files dredgr's loader refuses, so they are not offered: {}.", refused.join(", "));
         issues.push(issue(HealthCheck::DefinitionsRefused, HealthLevel::Notice, message, Vec::new(), refused));

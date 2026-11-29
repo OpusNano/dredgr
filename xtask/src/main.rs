@@ -17,6 +17,7 @@ mod compare_newznab;
 mod compare_ladder;
 mod compare_restart;
 mod compare_api;
+mod compare_backuproutes;
 mod compare_appdown;
 mod compare_backup;
 mod compare_imported;
@@ -123,6 +124,7 @@ fn main() -> std::process::ExitCode {
                 Some("restart") => compare_restart::run(),
                 Some("tags") => compare_tags::run(),
                 Some("api") => compare_api::run(),
+                Some("backuproutes") => compare_backuproutes::run(),
                 Some("sync") => compare_sync::run(),
                 Some("syncmore") => compare_syncmore::run(),
                 Some("arrversion") => compare_arrversion::run(),

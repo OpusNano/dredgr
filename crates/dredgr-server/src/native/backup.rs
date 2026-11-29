@@ -92,8 +92,8 @@ api_object! {
 }
 
 /// The scheduled backups' folder in use.
-fn scheduled_dir(call: &Call) -> std::path::PathBuf {
-    let sys = &call.state.system;
+fn scheduled_dir(state: &crate::api::State) -> std::path::PathBuf {
+    let sys = &state.system;
     sys.settings.lock().expect("settings lock").values.backup_dir(&sys.data_dir)
 }
 
@@ -119,16 +119,121 @@ fn unreadable(dir: &std::path::Path, e: std::io::Error) -> Problem {
 }
 
 pub(super) async fn list_backups(call: Call) -> Result<Vec<ScheduledBackup>, Problem> {
-    let dir = scheduled_dir(&call);
+    listed(&call.state).await
+}
+
+/// The backups in the folder in use, newest first (also Prowlarr's `system/backup`).
+pub(crate) async fn listed(state: &crate::api::State) -> Result<Vec<ScheduledBackup>, Problem> {
+    let dir = scheduled_dir(state);
     tokio::task::spawn_blocking(move || scheduled(&dir).map_err(|e| unreadable(&dir, e))).await.map_err(|e| Problem::new(StatusCode::INTERNAL_SERVER_ERROR, format!("Listing the backups panicked: {e}.")))?
+}
+
+fn failed(e: String) -> Problem {
+    crate::log!(Error, "backup: {e}");
+    Problem::new(StatusCode::INTERNAL_SERVER_ERROR, format!("The backup failed: {e}."))
+}
+
+pub(super) async fn make_backup(call: Call) -> Result<ScheduledBackup, Problem> {
+    super::indexers::store_of(&call)?;
+    let (name, removed) = backup::scheduled::make_now(&call.state).await.map_err(failed)?;
+    crate::log!(Info, "backup made on request: {name}");
+    if !removed.is_empty() {
+        crate::log!(Info, "scheduled backups past their retention removed: {}", removed.join(", "));
+    }
+    let made = listed(&call.state).await?.into_iter().find(|b| b.name == name);
+    made.ok_or_else(|| Problem::new(StatusCode::INTERNAL_SERVER_ERROR, format!("The backup {name} was written but is gone from the folder.")))
+}
+
+pub(super) async fn delete_scheduled_backup(call: Call) -> Result<super::NoContent, Problem> {
+    let name = call.param("name");
+    match delete(&call.state, name).await? {
+        true => Ok(super::NoContent),
+        false => Err(Problem::new(StatusCode::NOT_FOUND, format!("No scheduled backup is named {name:?}."))),
+    }
+}
+
+/// A listed backup removed (also Prowlarr's `DELETE system/backup/{id}`): false when the folder
+/// lists none of this name.
+pub(crate) async fn delete(state: &crate::api::State, name: &str) -> Result<bool, Problem> {
+    let removed = backup::scheduled::remove(state, name).await.map_err(|e| {
+        crate::log!(Error, "removing the backup {name}: {e}");
+        Problem::new(StatusCode::INTERNAL_SERVER_ERROR, format!("The backup could not be removed: {e}."))
+    })?;
+    if removed {
+        crate::log!(Info, "backup removed on request: {name}");
+    }
+    Ok(removed)
+}
+
+api_object! {
+    /// The schedule of the backups (`backupIntervalDays`, `backupRetentionDays`, `backupFolder`
+    /// in `GET /settings`) and how its last run went.
+    pub struct BackupSchedule {
+        /// A backup every this many days; 0: none are made (those in the folder are kept).
+        pub interval_days: u32,
+        /// Backups older than this many days are removed, the newest always kept.
+        pub retention_days: u32,
+        /// The folder in use.
+        pub folder: String,
+        /// When the newest backup in the folder was made, as its name says; null for none
+        /// (or a folder that cannot be read: `failure` says why).
+        pub last_backup: Option<DateTime>,
+        /// When dredgr last checked whether one was due, or made one on request (it checks
+        /// once an hour, first at start); null when it has not since it started.
+        pub last_run: Option<DateTime>,
+        /// Why the last run failed, null when it worked: a backup that could not be made or
+        /// written, expired ones that could not be removed, a folder that cannot be read. The
+        /// health check `backupFailing` reports it.
+        pub failure: Option<String>,
+        /// When the next backup is due: the newest's time plus the interval (the start's
+        /// time when the folder holds none); the hourly check makes it within the hour after.
+        /// Null with the interval 0.
+        pub next_due: Option<DateTime>,
+    }
+}
+
+fn at_s(s: i64) -> DateTime {
+    DateTime(std::time::UNIX_EPOCH + std::time::Duration::from_secs(s.max(0) as u64))
+}
+
+pub(super) async fn backup_schedule(call: Call) -> Result<BackupSchedule, Problem> {
+    let state = &call.state;
+    let dir = scheduled_dir(state);
+    let (interval_days, retention_days) = {
+        let s = state.system.settings.lock().expect("settings lock");
+        (s.values.backup_interval_days, s.values.backup_retention_days)
+    };
+    let runs = state.system.backups.runs();
+    let at = dir.clone();
+    let newest = tokio::task::spawn_blocking(move || backup::scheduled::list(&at).map(|(l, _)| l.last().map(|b| b.1))).await.map_err(|e| Problem::new(StatusCode::INTERNAL_SERVER_ERROR, format!("Listing the backups panicked: {e}.")))?;
+    let (newest, unread) = match newest {
+        Ok(n) => (n, None),
+        Err(e) => (None, Some(format!("{}: {e}", dir.display()))),
+    };
+    let started_s = state.system.started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
+    let next_due = (interval_days > 0).then(|| at_s(newest.map_or(started_s, |n| n + i64::from(interval_days) * 86_400)));
+    Ok(BackupSchedule {
+        interval_days,
+        retention_days,
+        folder: dir.display().to_string(),
+        last_backup: newest.map(at_s),
+        last_run: runs.ran_s.map(at_s),
+        failure: runs.failed.map(|f| f.1).or(unread),
+        next_due,
+    })
 }
 
 /// Bytes read from a backup's file at a time.
 const PIECE: usize = 64 * 1024;
 
 pub(super) async fn get_scheduled_backup(call: Call) -> Result<BackupFile, Problem> {
-    let dir = scheduled_dir(&call);
-    let name = call.param("name").to_string();
+    send_listed(&call.state, call.param("name")).await
+}
+
+/// A listed backup's file as written (also Prowlarr's `/backup/scheduled/{name}`).
+pub(crate) async fn send_listed(state: &crate::api::State, name: &str) -> Result<BackupFile, Problem> {
+    let dir = scheduled_dir(state);
+    let name = name.to_string();
     let missing = || Problem::new(StatusCode::NOT_FOUND, format!("No scheduled backup is named {name:?}."));
     // Only a name the folder lists: never a path out of it.
     let (listed, _) = backup::scheduled::list(&dir).map_err(|e| unreadable(&dir, e))?;
@@ -257,8 +362,53 @@ fn next(launch: &crate::config::Launch) -> Result<backup::Next, Refused> {
 
 pub(super) async fn restore(call: Call) -> Result<Restarting, Problem> {
     super::indexers::store_of(&call)?;
-    let state = Arc::clone(&call.state);
-    let body = call.body.clone();
+    let (report, sent) = restore_bytes(Arc::clone(&call.state), call.body.clone()).await?;
+    Ok(Restarting { report, sent })
+}
+
+pub(super) async fn restore_scheduled_backup(call: Call) -> Result<Restarting, Problem> {
+    super::indexers::store_of(&call)?;
+    let name = call.param("name");
+    let Some(body) = read_listed(&call.state, name).await? else {
+        return Err(Problem::new(StatusCode::NOT_FOUND, format!("No scheduled backup is named {name:?}.")));
+    };
+    let (report, sent) = restore_bytes(Arc::clone(&call.state), body).await?;
+    Ok(Restarting { report, sent })
+}
+
+/// A listed backup's file read whole, as `POST /restore` reads its body (at most its limit);
+/// none when the folder lists no backup of this name.
+pub(crate) async fn read_listed(state: &crate::api::State, name: &str) -> Result<Option<Bytes>, Problem> {
+    let dir = scheduled_dir(state);
+    let name = name.to_string();
+    tokio::task::spawn_blocking(move || {
+        let (listed, _) = backup::scheduled::list(&dir).map_err(|e| unreadable(&dir, e))?;
+        if !listed.iter().any(|(n, _)| *n == name) {
+            return Ok(None);
+        }
+        let path = dir.join(&name);
+        let size = match std::fs::metadata(&path) {
+            Ok(m) => m.len(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(unreadable(&dir, e)),
+        };
+        if size > backup::BODY_LIMIT as u64 {
+            return Err(Problem::new(StatusCode::PAYLOAD_TOO_LARGE, format!("The backup {name} is {size} bytes, more than the {} a restore through the API reads: restore it from the command line.", backup::BODY_LIMIT)));
+        }
+        match std::fs::read(&path) {
+            Ok(b) => Ok(Some(Bytes::from(b))),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(unreadable(&dir, e)),
+        }
+    })
+    .await
+    .map_err(|e| Problem::new(StatusCode::INTERNAL_SERVER_ERROR, format!("Reading the backup panicked: {e}.")))?
+}
+
+/// `body`, a backup, staged; dredgr starts again with it once the answer is sent, which the
+/// caller tells through the sender it gets (dropping it starts dredgr again at once). The
+/// store must be running (the caller's check).
+pub(crate) async fn restore_bytes(state: Arc<crate::api::State>, body: Bytes) -> Result<(RestoreReport, tokio::sync::oneshot::Sender<()>), Problem> {
     let (told, answer) = tokio::sync::oneshot::channel();
     tokio::spawn(async move {
         let sys = &state.system;
@@ -285,7 +435,7 @@ pub(super) async fn restore(call: Call) -> Result<Restarting, Problem> {
         std::future::pending::<()>().await;
     });
     match answer.await {
-        Ok(Ok((staged, sent))) => Ok(Restarting { report: report(staged), sent }),
+        Ok(Ok((staged, sent))) => Ok((report(staged), sent)),
         Ok(Err(refused)) => {
             let status = match refused {
                 Refused::Unreadable(_) => StatusCode::BAD_REQUEST,

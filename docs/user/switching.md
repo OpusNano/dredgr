@@ -64,9 +64,13 @@ in Prowlarr's shapes:
 - `GET /api/v1/health`, `GET /api/v1/indexerstats`
 - `GET /api/v1/search` (`query`, with Prowlarr's `{ImdbId:tt0111161}` tokens; `type`,
   `indexerIds`, `categories`, `limit`, `offset`)
+- `GET /api/v1/system/backup` (the backups' folder), `DELETE /api/v1/system/backup/{id}`,
+  `POST /api/v1/system/backup/restore/{id}` (dredgr starts again with it by itself), and each
+  backup's file at the `path` the list gives (with the API key)
 
 Not served: sending a release to a download client (`POST /api/v1/search`; dredgr has none, the
-release's `downloadUrl` gets the file), and adding or editing indexers, apps and settings through
+release's `downloadUrl` gets the file), restoring an uploaded backup through Prowlarr's form
+(`POST /dredgr/v1/restore` takes the archive), and adding or editing indexers, apps and settings through
 Prowlarr's routes: use dredgr's own API (`/dredgr/v1`, described at `/dredgr/v1/openapi.json`)
 or its web interface.
 

@@ -29,7 +29,7 @@ type Pending = Pin<Box<dyn Future<Output = Answer> + Send>>;
 
 pub(crate) mod apps;
 mod auth;
-mod backup;
+pub(crate) mod backup;
 pub(crate) mod events;
 pub(crate) mod health;
 mod history;
@@ -45,7 +45,7 @@ pub(crate) mod webhooks;
 
 use apps::{create_app, create_sync_profile, delete_app, delete_sync_profile, get_app, get_sync_profile, list_apps, list_sync_profiles, sync_app, test_app, test_apps, update_app, update_sync_profile};
 use auth::{get_auth, login, logout, update_auth};
-use backup::{get_backup, get_scheduled_backup, list_backups, restore};
+use backup::{backup_schedule, delete_scheduled_backup, get_backup, get_scheduled_backup, list_backups, make_backup, restore, restore_scheduled_backup};
 use events::events;
 use health::health_checks;
 use webhooks::{create_webhook, delete_webhook, get_webhook, list_webhooks, test_webhook, update_webhook};
@@ -952,6 +952,43 @@ pub static ROUTES: &[Route] = &[
         params: [("name", String, "The backup's file name, as `GET /backups` gives it.")],
         headers: [("Content-Disposition", "`attachment; filename=\"<name>\"`.")],
         errors: [(404, "No backup in the folder in use has this name."), (500, "The folder or the file could not be read; the detail says why.")],
+    },
+    route! {
+        "POST" "/backups" => make_backup -> backup::ScheduledBackup, 201,
+        id: "makeBackup", tag: "system", public: false,
+        summary: "Make a backup now, into the backups' folder.",
+        description: "Writes a backup, the archive `GET /backup` sends, to the folder in use as the schedule does, also when none is due or the schedule is off (`backupIntervalDays` 0), and answers it as `GET /backups` lists it. It counts as the schedule's last backup (the next is due an interval after it), as Prowlarr's Backup Now moves its schedule; with the schedule on, the backups past their retention are then removed, the newest kept. One made in the same second as another replaces it. It works: the health check `backupFailing` ends.",
+        errors: [(500, "The backup could not be made or written (the folder cannot be made or written, the disk is full); the detail says why, and the health check `backupFailing` reports it."), (503, "dredgr's store has stopped.")],
+    },
+    route! {
+        "GET" "/backups/schedule" => backup_schedule -> backup::BackupSchedule,
+        id: "getBackupSchedule", tag: "system", public: false,
+        summary: "The backups' schedule and how its last run went.",
+        description: "The settings that make it (`backupIntervalDays`, `backupRetentionDays`, the folder in use), the newest backup, when dredgr last checked (once an hour, first at start) and why that failed, and when the next backup is due.",
+        errors: [],
+    },
+    route! {
+        "DELETE" "/backups/{name}" => delete_scheduled_backup -> NoContent, 204,
+        id: "deleteScheduledBackup", tag: "system", public: false,
+        summary: "Delete a backup in the backups' folder.",
+        description: "Removes the file `GET /backups` lists under this name; only such a name is taken, never a path, and no other file in the folder is touched.",
+        params: [("name", String, "The backup's file name, as `GET /backups` gives it.")],
+        errors: [(404, "No backup in the folder in use has this name."), (500, "The file could not be removed; the detail says why.")],
+    },
+    route! {
+        "POST" "/backups/{name}/restore" => restore_scheduled_backup -> backup::Restarting,
+        id: "restoreScheduledBackup", tag: "system", public: false,
+        summary: "Make dredgr what a backup in the backups' folder holds, then start again.",
+        description: "As `POST /restore` with the file `GET /backups/{name}` sends as the body: checked first, staged, and dredgr starts again with it once this answer is sent; nothing is changed when it is refused.",
+        params: [("name", String, "The backup's file name, as `GET /backups` gives it.")],
+        errors: [
+            (400, "The file is not a dredgr backup, or one this dredgr cannot take; the detail says why. Nothing was changed."),
+            (404, "No backup in the folder in use has this name."),
+            (409, "dredgr would not start with this backup and the config file as they are; the detail says why. Nothing was changed."),
+            (413, "The file is larger than a restore through the API reads: restore from the command line."),
+            (500, "The folder could not be read or the data directory written; the detail says why. Nothing was changed."),
+            (503, "dredgr's store has stopped."),
+        ],
     },
     route! {
         "POST" "/restore" => restore -> backup::Restarting,
@@ -2069,6 +2106,20 @@ mod tests {
                 let empty = Stored::empty("every-raw").await;
                 let file = if path == "/restore" { ask(s, "GET", &format!("/base{PREFIX}/backup"), Some("k/y+1")).await.bytes } else { backup() };
                 let got = send_bytes(&empty.state, r.op.method, &format!("{PREFIX}{path}"), Some("k/y+1"), Some((content_type, file))).await;
+                assert_eq!((got.status.as_u16(), got.content_type.as_str()), (r.op.status, "application/json"), "{uri}: {}", got.body);
+                assert_valid(&doc, &operation["responses"][r.op.status.to_string()]["content"]["application/json"]["schema"], &got.body, &uri);
+                assert_problem(&doc, &ask(&empty.state, r.op.method, &format!("{PREFIX}{path}"), None).await, StatusCode::UNAUTHORIZED, &uri);
+                empty.done().await;
+                continue;
+            }
+            if r.op.path == "/backups/{name}/restore" {
+                // A restore keeps the edit lock until dredgr starts again: into a dredgr holding
+                // nothing, this fixture's backup in its folder under the example's name.
+                let empty = Stored::empty("every-listed").await;
+                let folder = empty.state.system.data_dir.join(crate::backup::scheduled::FOLDER);
+                std::fs::create_dir_all(&folder).expect("backups");
+                std::fs::write(folder.join(EVERY_BACKUP), ask(s, "GET", &format!("/base{PREFIX}/backup"), Some("k/y+1")).await.bytes).expect("a backup");
+                let got = ask(&empty.state, r.op.method, &format!("{PREFIX}{path}"), Some("k/y+1")).await;
                 assert_eq!((got.status.as_u16(), got.content_type.as_str()), (r.op.status, "application/json"), "{uri}: {}", got.body);
                 assert_valid(&doc, &operation["responses"][r.op.status.to_string()]["content"]["application/json"]["schema"], &got.body, &uri);
                 assert_problem(&doc, &ask(&empty.state, r.op.method, &format!("{PREFIX}{path}"), None).await, StatusCode::UNAUTHORIZED, &uri);
@@ -5426,6 +5477,91 @@ mod tests {
         assert_eq!(restored.body["apps"], 1);
         to.store.close().await;
         let _ = std::fs::remove_dir_all(&to.dir);
+        fx.done().await;
+    }
+
+    /// V12-f (D-405): the backups' folder through the API. A backup made on request is written
+    /// to the folder, listed, counts as the schedule's last; `GET /backups/schedule` says so; one
+    /// deleted is gone, other files untouched; no name but a listed backup's is taken (paths out
+    /// of the folder refused, native and Prowlarr's routes); a failing folder is the health
+    /// issue `backupFailing` and the schedule's `failure` until a check works; a listed backup
+    /// restores and dredgr starts again.
+    #[tokio::test]
+    async fn the_backups_folder_through_the_api() {
+        use crate::backup::scheduled;
+        const DAY: i64 = 86_400;
+        let fx = Stored::new("", "backupsapi").await;
+        let s = &fx.state;
+        let t0 = 1_796_000_000;
+        s.system.clock.set(t0);
+        let dir = fx.dir.join("backups");
+        let at = |t: i64| serde_json::to_value(crate::openapi::DateTime(std::time::UNIX_EPOCH + std::time::Duration::from_secs(t as u64))).expect("time");
+        let schedule = ask(s, "GET", "/dredgr/v1/backups/schedule", Some("k/y+1")).await;
+        let start = s.system.started.duration_since(std::time::UNIX_EPOCH).expect("time").as_secs() as i64;
+        assert_eq!((schedule.status, schedule.body), (StatusCode::OK, json!({ "intervalDays": 7, "retentionDays": 28, "folder": dir.display().to_string(), "lastBackup": null, "lastRun": null, "failure": null, "nextDue": at(start) })));
+
+        let made = ask(s, "POST", "/dredgr/v1/backups", Some("k/y+1")).await;
+        assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
+        let name = crate::backup::Archive::name_at(t0);
+        assert_eq!((&made.body["name"], &made.body["made"]), (&json!(name), &at(t0)));
+        assert_eq!(made.body["size"], std::fs::metadata(dir.join(&name)).expect("written").len());
+        assert_eq!(ask(s, "GET", "/dredgr/v1/backups", Some("k/y+1")).await.body, json!([made.body]));
+        // It is the schedule's last: the next is due an interval later, the check writes none.
+        s.system.clock.set(t0 + DAY);
+        assert_eq!(scheduled::check(s).await.expect("check"), scheduled::Done::default());
+        let schedule = ask(s, "GET", "/dredgr/v1/backups/schedule", Some("k/y+1")).await.body;
+        assert_eq!((&schedule["lastBackup"], &schedule["lastRun"], &schedule["failure"], &schedule["nextDue"]), (&at(t0), &at(t0 + DAY), &Value::Null, &at(t0 + 7 * DAY)));
+
+        // Only a listed backup's name: never another file, nor a path out of the folder.
+        std::fs::write(dir.join("notes.txt"), "x").expect("file");
+        std::fs::write(fx.dir.join("outside.zip"), "x").expect("file");
+        for bad in ["notes.txt", "..%2Foutside.zip", "..%2F..%2Fbackupsapi%2Foutside.zip", "%2E%2E%2Fdredgr.db", &format!("{name}%00")] {
+            assert_eq!(ask(s, "DELETE", &format!("/dredgr/v1/backups/{bad}"), Some("k/y+1")).await.status, StatusCode::NOT_FOUND, "{bad}");
+            assert_eq!(ask(s, "POST", &format!("/dredgr/v1/backups/{bad}/restore"), Some("k/y+1")).await.status, StatusCode::NOT_FOUND, "{bad}");
+            let prowlarr = send_with(s, "GET", &format!("/backup/scheduled/{bad}"), &[("x-api-key", "k/y+1")], None).await;
+            assert_eq!(prowlarr.status, StatusCode::NOT_FOUND, "{bad}");
+        }
+        assert!(dir.join("notes.txt").exists() && fx.dir.join("outside.zip").exists() && fx.dir.join("dredgr.db").exists());
+        // Prowlarr's routes: the file with the key only; listed with an id that deletes it.
+        assert_eq!(send_with(s, "GET", &format!("/backup/scheduled/{name}"), &[], None).await.status, StatusCode::UNAUTHORIZED);
+        let file = send_with(s, "GET", &format!("/backup/scheduled/{name}?apikey=k%2Fy%2B1"), &[], None).await;
+        assert_eq!((file.status, file.bytes), (StatusCode::OK, std::fs::read(dir.join(&name)).expect("backup").into()));
+        let listed = send_with(s, "GET", "/api/v1/system/backup", &[("x-api-key", "k/y+1")], None).await.body;
+        assert_eq!((&listed[0]["name"], &listed[0]["path"], &listed[0]["type"]), (&json!(name), &json!(format!("/backup/scheduled/{name}")), &json!("scheduled")));
+
+        // A second, then the first deleted.
+        s.system.clock.set(t0 + 2 * DAY);
+        let second = ask(s, "POST", "/dredgr/v1/backups", Some("k/y+1")).await.body["name"].as_str().expect("name").to_string();
+        assert_eq!(ask(s, "DELETE", &format!("/dredgr/v1/backups/{name}"), Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
+        assert!(!dir.join(&name).exists() && dir.join(&second).exists() && dir.join("notes.txt").exists());
+        assert_eq!(ask(s, "DELETE", &format!("/dredgr/v1/backups/{name}"), Some("k/y+1")).await.status, StatusCode::NOT_FOUND);
+
+        // A folder that cannot be made: the health issue and the schedule's failure, until a
+        // check works again.
+        std::fs::write(fx.dir.join("blocked"), "a file").expect("file");
+        assert_eq!(send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "backupFolder": "blocked/backups" })).await.status, StatusCode::OK);
+        s.system.clock.set(t0 + 3 * DAY);
+        let why = scheduled::check(s).await.expect_err("the folder cannot be made");
+        assert!(why.contains("blocked"), "{why}");
+        let checks = ask(s, "GET", "/dredgr/v1/health/checks", Some("k/y+1")).await.body;
+        let issue = checks.as_array().and_then(|a| a.iter().find(|c| c["check"] == "backupFailing")).cloned().unwrap_or_else(|| panic!("{checks}"));
+        assert_eq!(issue["level"], "warning");
+        assert!(issue["message"].as_str().is_some_and(|m| m.contains(&why)), "{issue}");
+        let schedule = ask(s, "GET", "/dredgr/v1/backups/schedule", Some("k/y+1")).await.body;
+        assert_eq!((&schedule["failure"], &schedule["lastRun"]), (&json!(why), &at(t0 + 3 * DAY)));
+        let refused = ask(s, "POST", "/dredgr/v1/backups", Some("k/y+1")).await;
+        assert_eq!(refused.status, StatusCode::INTERNAL_SERVER_ERROR, "{}", refused.body);
+        assert_eq!(send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "backupFolder": "" })).await.status, StatusCode::OK);
+        scheduled::check(s).await.expect("check");
+        let checks = ask(s, "GET", "/dredgr/v1/health/checks", Some("k/y+1")).await.body;
+        assert!(!checks.as_array().expect("checks").iter().any(|c| c["check"] == "backupFailing"), "{checks}");
+        assert_eq!(ask(s, "GET", "/dredgr/v1/backups/schedule", Some("k/y+1")).await.body["failure"], Value::Null);
+
+        // A listed backup restores, and dredgr starts again once the answer is sent.
+        let restored = ask(s, "POST", &format!("/dredgr/v1/backups/{second}/restore"), Some("k/y+1")).await;
+        assert_eq!(restored.status, StatusCode::OK, "{}", restored.body);
+        assert_eq!(restored.body["madeBy"], env!("CARGO_PKG_VERSION"));
+        tokio::time::timeout(std::time::Duration::from_secs(10), s.system.restart.notified()).await.expect("dredgr starts again");
         fx.done().await;
     }
 

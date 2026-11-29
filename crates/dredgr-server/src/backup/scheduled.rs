@@ -100,58 +100,171 @@ pub struct Done {
     pub removed: Vec<String>,
 }
 
+/// The schedule's state in this process (V12-f, D-405): what the last run found, for `GET
+/// /backups/schedule` and the health check `backupFailing`; not kept across starts (the folder
+/// is the record of what was made).
+#[derive(Default)]
+pub struct Schedule {
+    runs: std::sync::Mutex<Runs>,
+    /// Held by a check and by a backup made on request from listing the folder to the last
+    /// removal: two never write the same `.partial` or remove what the other counts.
+    busy: tokio::sync::Mutex<()>,
+}
+
+/// What the last run found.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct Runs {
+    /// When the last check or backup made on request ran (UTC seconds).
+    pub ran_s: Option<i64>,
+    /// Why the last one failed, and when: a scheduled backup (or one made on request) that
+    /// could not be made, or expired ones that could not be removed. None once one works.
+    pub failed: Option<(i64, String)>,
+}
+
+impl Schedule {
+    pub fn runs(&self) -> Runs {
+        self.runs.lock().expect("backup runs lock").clone()
+    }
+
+    fn ran<T>(&self, now_s: i64, result: &Result<T, String>) {
+        let mut r = self.runs.lock().expect("backup runs lock");
+        r.ran_s = Some(now_s);
+        r.failed = result.as_ref().err().map(|e| (now_s, e.clone()));
+    }
+}
+
+/// A run recorded, and announced (`GET /events`: the backups and the health checks).
+fn ran<T>(state: &crate::api::State, result: &Result<T, String>) {
+    state.system.backups.ran(state.now_ms().0 / 1000, result);
+    state.system.events().changed(&[crate::events::List::Backups, crate::events::List::Health]);
+}
+
+fn io(p: &Path) -> impl Fn(std::io::Error) -> String {
+    let p = p.to_path_buf();
+    move |e: std::io::Error| format!("{}: {e}", p.display())
+}
+
+/// The folder in use, the interval and the retention, as the settings stand.
+fn settings(state: &crate::api::State) -> (PathBuf, u32, u32) {
+    let sys = &state.system;
+    let s = sys.settings.lock().expect("settings lock");
+    (s.values.backup_dir(&sys.data_dir), s.values.backup_interval_days, s.values.backup_retention_days)
+}
+
 /// One check: a backup written to the folder the settings name if one is due, then the expired
 /// ones removed. With backups off (interval 0) nothing is written or removed: the backups
-/// there are the only ones left. A failure is the caller's to log; the next check tries again.
+/// there are the only ones left. A failure is the caller's to log and stays in [`Schedule`]
+/// (the health check) until a check or a backup made on request works; the next check tries
+/// again.
 pub async fn check(state: &crate::api::State) -> Result<Done, String> {
     let sys = &state.system;
-    let (dir, interval, retention) = {
-        let s = sys.settings.lock().expect("settings lock");
-        (s.values.backup_dir(&sys.data_dir), s.values.backup_interval_days, s.values.backup_retention_days)
-    };
+    let _busy = sys.backups.busy.lock().await;
+    let result = checked(state).await;
+    ran(state, &result);
+    result
+}
+
+async fn checked(state: &crate::api::State) -> Result<Done, String> {
+    let (dir, interval, retention) = settings(state);
     if interval == 0 {
         return Ok(Done::default());
     }
-    let Some(store) = sys.store.as_ref().filter(|s| s.running()) else {
-        return Err("the store has stopped".into());
-    };
-    let io = |p: &Path| {
-        let p = p.to_path_buf();
-        move |e: std::io::Error| format!("{}: {e}", p.display())
-    };
-    let (backups, partials) = list(&dir).map_err(io(&dir))?;
-    for p in partials {
-        let p = dir.join(p);
-        std::fs::remove_file(&p).map_err(io(&p))?;
-    }
+    let (backups, _) = tidy(&dir)?;
     let now_s = state.now_ms().0 / 1000;
     let mut done = Done::default();
     if due(&backups, now_s, interval) {
-        create_private_dir(&dir).map_err(io(&dir))?;
-        let archive = {
-            let _edit = sys.edit.lock().await;
-            super::make(store, sys.saver.as_ref(), &sys.data_dir, sys.launch.as_ref().and_then(|l| l.config.as_deref()), now_s).await?
-        };
-        let path = dir.join(&archive.name);
-        let at = path.clone();
-        tokio::task::spawn_blocking(move || write_file(archive, &at)).await.map_err(|e| format!("the backup panicked: {e}"))??;
-        done.written = Some(path);
-        // The backup's buffers (the store's copy, the indexers read, the archive and its
-        // encoder: ~1 MB and ~5,000 blocks on the bench's store) were freed on the store's and a
-        // blocking thread's heaps, which searches do not reuse: given back now, not at the next
-        // quiet spell (the first one at start kept RSS 1 MB higher through the bench, D-319).
-        crate::alloc::trim();
-        store.trim();
+        done.written = Some(write_one(state, &dir, now_s).await?);
     }
+    done.removed = remove_expired(&dir, now_s, retention)?;
+    Ok(done)
+}
+
+/// A backup made now, on request (`POST /backups`), whether one is due or not and also with
+/// the schedule off: written to the folder in use as a scheduled one is, under the name `GET
+/// /backup` gives (one made in the same second is replaced). It counts as the schedule's last
+/// backup, as Prowlarr's "Backup Now" moves its task's last run (recorded, D-405); then, the
+/// schedule on, the expired ones are removed. Its name and the backups removed.
+pub async fn make_now(state: &crate::api::State) -> Result<(String, Vec<String>), String> {
+    let sys = &state.system;
+    let _busy = sys.backups.busy.lock().await;
+    let result = async {
+        let (dir, interval, retention) = settings(state);
+        tidy(&dir)?;
+        let now_s = state.now_ms().0 / 1000;
+        let path = write_one(state, &dir, now_s).await?;
+        let removed = if interval == 0 { Vec::new() } else { remove_expired(&dir, now_s, retention)? };
+        Ok((path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), removed))
+    }
+    .await;
+    ran(state, &result);
+    result
+}
+
+/// A listed backup removed from the folder in use (`DELETE /backups/{name}`): only a name the
+/// folder lists, never a path out of it. False: none has the name.
+pub async fn remove(state: &crate::api::State, name: &str) -> Result<bool, String> {
+    let _busy = state.system.backups.busy.lock().await;
+    let (dir, _, _) = settings(state);
     let (backups, _) = list(&dir).map_err(io(&dir))?;
+    if !backups.iter().any(|(n, _)| n == name) {
+        return Ok(false);
+    }
+    let p = dir.join(name);
+    match std::fs::remove_file(&p) {
+        Ok(()) => {
+            super::sync_dir(&dir);
+            Ok(true)
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(io(&p)(e)),
+    }
+}
+
+/// The folder's backups, the `.partial` files a crash left removed first.
+fn tidy(dir: &Path) -> Result<(Listed, Vec<String>), String> {
+    let (backups, partials) = list(dir).map_err(io(dir))?;
+    for p in &partials {
+        let p = dir.join(p);
+        std::fs::remove_file(&p).map_err(io(&p))?;
+    }
+    Ok((backups, partials))
+}
+
+/// A backup made at `now_s` written to `dir` (made owner-only if new); its path.
+async fn write_one(state: &crate::api::State, dir: &Path, now_s: i64) -> Result<PathBuf, String> {
+    let sys = &state.system;
+    let Some(store) = sys.store.as_ref().filter(|s| s.running()) else {
+        return Err("the store has stopped".into());
+    };
+    create_private_dir(dir).map_err(io(dir))?;
+    let archive = {
+        let _edit = sys.edit.lock().await;
+        super::make(store, sys.saver.as_ref(), &sys.data_dir, sys.launch.as_ref().and_then(|l| l.config.as_deref()), now_s).await?
+    };
+    let path = dir.join(&archive.name);
+    let at = path.clone();
+    tokio::task::spawn_blocking(move || write_file(archive, &at)).await.map_err(|e| format!("the backup panicked: {e}"))??;
+    // The backup's buffers (the store's copy, the indexers read, the archive and its
+    // encoder: ~1 MB and ~5,000 blocks on the bench's store) were freed on the store's and a
+    // blocking thread's heaps, which searches do not reuse: given back now, not at the next
+    // quiet spell (the first one at start kept RSS 1 MB higher through the bench, D-319).
+    crate::alloc::trim();
+    store.trim();
+    Ok(path)
+}
+
+/// The backups past the retention removed, the newest kept; their names.
+fn remove_expired(dir: &Path, now_s: i64, retention: u32) -> Result<Vec<String>, String> {
+    let (backups, _) = list(dir).map_err(io(dir))?;
+    let mut removed = Vec::new();
     for name in expired(&backups, now_s, retention) {
         let p = dir.join(&name);
         match std::fs::remove_file(&p) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(io(&p)(e)),
-            _ => done.removed.push(name),
+            _ => removed.push(name),
         }
     }
-    Ok(done)
+    Ok(removed)
 }
 
 /// `archive` written to `path` through `<path>.partial`: synced, then renamed.
