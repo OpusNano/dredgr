@@ -97,7 +97,7 @@ OUT = ROOT / ".rig/gui/shots"
 OPENAPI = ROOT / "crates/dredgr-server/src/openapi.json"
 STATE = ROOT / ".rig/gui"
 DREDGR = ("127.0.0.1", 9696)
-SCENARIOS = ("empty", "imported", "stress", "failing", "apps", "down")
+SCENARIOS = ("empty", "imported", "stress", "failing", "apps", "login", "down")
 # dredgr's routes after the URL base (crates/dredgr-server/src/api.rs `handle`): the native API, the
 # health ping, an indexer's feed (`/{id}/api`, `/api/v1/indexer/{id}/newznab`) and its grabs
 # (`/{id}/download`); what none of them takes is the GUI (src/gui.rs). Any segment counts as an id.
@@ -110,7 +110,7 @@ VIEWPORTS = {"desktop": {"viewport": {"width": 1440, "height": 900}},
              "mobile": {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True}}
 THEMES = ("light", "dark")
 FIRST_LOAD = 50 * 1024
-WHOLE_GUI = 225 * 1024  # U-51 (220 since U-39, 190 since U-34)
+WHOLE_GUI = 235 * 1024  # D-386 (225 since U-51, 220 since U-39, 190 since U-34)
 INP_MS = 100
 # The 4x CPU runs per screen, a budget held by their median: one run of the same page swings by a third
 # under the emulated throttle (64 to 152 ms for one click, U-11), so one run alone is no verdict.

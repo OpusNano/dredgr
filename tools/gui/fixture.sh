@@ -20,6 +20,6 @@ case "${1:-}" in
     cargo build -q --release -p dredgr-mock
     tools/gui/ns.sh up >/dev/null ;;
   down|status|sse) ;;
-  *) echo "usage: tools/gui/fixture.sh up <empty|imported|stress|failing|apps> | down | status | sse" >&2; exit 2 ;;
+  *) echo "usage: tools/gui/fixture.sh up <empty|imported|stress|failing|apps|login> | down | status | sse" >&2; exit 2 ;;
 esac
 exec rig/in.sh python3 -I tools/gui/fixture.py "$@"

@@ -22,9 +22,9 @@ import warm  # noqa: E402
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 # Every GET of openapi.json, each judged: does it make dredgr ask a site or keep something? Only
 # /search does (shots.SITE_GETS). A GET added to the API fails here until it is judged.
-GETS = {"/apps", "/apps/{id}", "/backup", "/definition-files", "/definition-refresh", "/definitions",
-        "/definitions/{id}", "/health", "/health/checks", "/history", "/indexers", "/indexers/{id}",
-        "/indexers/{id}/captcha", "/metrics", "/openapi.json", "/presets", "/proxies", "/proxies/{id}",
+GETS = {"/apps", "/apps/{id}", "/auth", "/backup", "/backups", "/backups/{name}", "/definition-files", "/definition-refresh", "/definitions",
+        "/definitions/{id}", "/events", "/health", "/health/checks", "/history", "/indexers", "/indexers/{id}",
+        "/indexers/{id}/captcha", "/logs", "/metrics", "/openapi.json", "/presets", "/proxies", "/proxies/{id}",
         "/search", "/settings", "/stats", "/syncprofiles", "/syncprofiles/{id}", "/system/status", "/tags",
         "/tags/{id}", "/webhooks", "/webhooks/{id}"}
 

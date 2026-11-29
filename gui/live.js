@@ -23,7 +23,7 @@ function stream(path, signal, {take, cut}) {
     let res = null;
     try {
       res = await fetch(new URL(path, BASE), {headers: {Accept: "text/event-stream", ...headers()}, signal,
-        cache: "no-store", credentials: "omit"});
+        cache: "no-store"});
     } catch (e) {
       // Not answering: the shell says so and tries again itself (no other call may notice now).
       if (!signal?.aborted) events.dispatchEvent(new Event("unreachable"));

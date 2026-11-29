@@ -41,12 +41,14 @@
   "shell": {
    "files": [
     "gui/gate.js",
-    "gui/gate.css"
+    "gui/gate.css",
+    "gui/login.js"
    ],
    "screens": [
     "not-found",
     "gate",
     "gate-*",
+    "login",
     "down",
     "forget-key",
     "menu-open",
@@ -57,6 +59,7 @@
     "test_down_at_load_then_back",
     "test_theme_setting",
     "test_forget_key_then_enter_it",
+    "test_login",
     "test_mobile_menu"
    ]
   },
@@ -535,6 +538,15 @@
    "path": "#/nowhere",
    "scenario": "imported",
    "ready": "#content[data-state=missing]"
+  },
+  {
+   "name": "login",
+   "path": "#/system",
+   "scenario": "login",
+   "storage": {
+    "dredgr.apiKey": ""
+   },
+   "ready": "#login-user"
   },
   {
    "name": "gate",

@@ -316,10 +316,10 @@ def main():
     (small / ".hidden").write_bytes(os.urandom(200_000))
     big = SCRATCH / "big"
     big.mkdir()
-    (big / "a.js").write_bytes(os.urandom(240_000))
+    (big / "a.js").write_bytes(os.urandom(250_000))
     check("gui-size: compressible files under the budget, dot files skipped", shots.gui_size(small)[0] < 1000,
           str(shots.gui_size(small)))
-    check("gui-size: 240 KB of random bytes over the budget", shots.gui_size(big)[0] > shots.WHOLE_GUI)
+    check("gui-size: 250 KB of random bytes over the budget", shots.gui_size(big)[0] > shots.WHOLE_GUI)
     api = shots.OpenApi()
     cases = [("GET", "/dredgr/v1/indexers/5", True), ("PUT", "/dredgr/v1/indexers/5", True),
              ("DELETE", "/dredgr/v1/health", False), ("GET", "/dredgr/v1x/indexers", False),

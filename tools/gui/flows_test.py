@@ -216,6 +216,57 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.evaluate("localStorage.getItem('dredgr.apiKey')"), KEY)
         self.assertEqual(self.errors, [])
 
+    def test_login(self):
+        # V11-b3 (D-386): no login set, so after the key "Set a login"; then signed in with the cookie
+        # (no key kept, changes with the CSRF token), out, in again, and back to the login screen
+        # with "Signed out" when the session ends.
+        self.fresh()
+        self.assertEqual(dredgr("PUT", "auth", {"method": "none"})[0], 200)
+        p = self.page()
+        p.goto(self.base + "#/tags")
+        p.wait_for_selector("#set-user")
+        p.fill("#set-user", "Owner")
+        p.fill("#set-password", "pw-one")
+        p.fill("#set-again", "pw-two")
+        p.press("#set-again", "Enter")
+        p.wait_for_selector(".field-error:has-text('The passwords differ')")
+        p.fill("#set-again", "pw-one")
+        p.press("#set-again", "Enter")
+        p.wait_for_selector(READY)
+        self.assertIsNone(p.evaluate("localStorage.getItem('dredgr.apiKey')"))
+        cookies = {c["name"]: c for c in p.context.cookies()}
+        self.assertTrue(cookies["DredgrAuth"]["httpOnly"])
+        self.assertEqual(cookies["DredgrAuth"]["sameSite"], "Strict")
+        self.assertEqual(cookies["DredgrAuth"]["expires"], -1)  # not "Stay signed in"
+        self.assertEqual(dredgr("GET", "auth")[1]["username"], "owner")
+        # A change through the GUI's own client: the cookie and the CSRF token, no key.
+        made = p.evaluate("""import(document.querySelector('script[type=module]').src.replace(/main\\.js$/, 'api.js'))
+          .then(m => m.api('tags', {method: 'POST', body: {label: 'signedin'}})).then(t => t.label)""")
+        self.assertEqual(made, "signedin")
+        p.click(".side-foot #forget-key")
+        p.wait_for_selector("#login-user")
+        self.assertNotIn("DredgrAuth", {c["name"] for c in p.context.cookies()})
+        p.fill("#login-user", "owner")
+        p.fill("#login-password", "wrong")
+        p.press("#login-password", "Enter")
+        p.wait_for_selector(".field-error:has-text('The username or the password is wrong')")
+        p.fill("#login-password", "pw-one")
+        p.check("#login-stay")
+        p.press("#login-password", "Enter")
+        p.wait_for_selector(READY)
+        self.assertGreater({c["name"]: c for c in p.context.cookies()}["DredgrAuth"]["expires"], time.time() + 6 * 86400)
+        self.assertEqual(p.text_content(".side-foot #forget-key"), "Sign out")
+        # A password changed elsewhere ends the session: the next call's 401 shows the login screen.
+        self.assertEqual(dredgr("PUT", "auth", {"password": "pw-two"})[0], 200)
+        p.goto(self.base + "#/system")
+        p.wait_for_selector("#login-user")
+        self.assertIn("Signed out", p.text_content("#main"))
+        # Prowlarr's sign-in address leads to the same screen.
+        p.goto(self.base + "login?returnUrl=%2F")
+        p.wait_for_selector("#login-user")
+        self.assertTrue(p.url.startswith(self.base) and "login" not in p.url, p.url)
+        self.assertEqual(self.errors, [])
+
     def test_mobile_menu(self):
         p = self.page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
         p.goto(self.base + "#/nowhere")

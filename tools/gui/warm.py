@@ -41,7 +41,7 @@ sys.dont_write_bytecode = True
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 STATE = ROOT / ".rig/gui/warm"
-SCENARIOS = ("empty", "imported", "stress", "failing", "apps")
+SCENARIOS = ("empty", "imported", "stress", "failing", "apps", "login")
 # How long after its fill an instance may still be lent. What a scenario holds changes with time only
 # in its first minute (the 60 s back-offs of dredgr's start grace end, as they do while a fresh
 # scenario's pages run) and then not before the browser's clock (the fill plus 10 minutes, shots.py)

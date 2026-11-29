@@ -54,7 +54,9 @@ RUN = STATE / f"run{'' if NS == 'gui' else '-' + NS}.json"
 FIXTURE_KEY = "guifixture0000000000000000000000"
 BACKUP = ROOT / "verify/golden/prowlarr-2.7.0.5723/import/backup.zip"
 DEFS = ROOT / "vendor/indexers/definitions"
-SCENARIOS = ("empty", "imported", "stress", "failing", "apps")
+SCENARIOS = ("empty", "imported", "stress", "failing", "apps", "login")
+# The login of `login` (not a secret): the GUI's sign-in under the method forms (V11-b3).
+FIXTURE_USER, FIXTURE_PASSWORD = "fixture", "guifixture-password"
 STRESS_INDEXERS = 500
 STRESS_HISTORY = 10_000
 # The real Sonarr of `apps`: its key is set in its config.xml before its first start (not a secret).
@@ -524,7 +526,11 @@ def main():
         t0 = time.monotonic()
         api, mock = bring_up(a.scenario, a.dredgr_port, a.mock_port)
         filled = {"empty": lambda *_: {}, "imported": fill_imported, "stress": fill_stress,
-                  "failing": fill_failing, "apps": fill_apps}[a.scenario](api, mock)
+                  "failing": fill_failing, "apps": fill_apps, "login": lambda *_: {}}[a.scenario](api, mock)
+        # The GUI as before the login screen (D-386): the key gate, under `external` (imported
+        # backups bring Prowlarr's forms); `login` signs in with its user.
+        api.ok("PUT", f"{V1}/auth", {"method": "forms", "username": FIXTURE_USER, "password": FIXTURE_PASSWORD}
+               if a.scenario == "login" else {"method": "external"})
         (STATE / (PREFIX + a.scenario) / "filled.json").write_text(json.dumps(filled, indent=1, ensure_ascii=False) + "\n")
         print(f"fixture: {a.scenario} up in {time.monotonic() - t0:.1f} s: dredgr on 127.0.0.1:{a.dredgr_port} "
               f"(key {FIXTURE_KEY}), mock on 127.0.0.1:{a.mock_port}; {json.dumps(filled, ensure_ascii=False)}")

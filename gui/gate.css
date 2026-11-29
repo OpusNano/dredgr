@@ -1,4 +1,4 @@
-/* The key gate (gate.js): loaded with it, only when it shows (U-48). */
+/* The key gate (gate.js) and the login screens (login.js): loaded with them, only when one shows (U-48). */
 /* Its top fixed: an error grows it downwards; the phone's keyboard stays below. */
 .gate { min-height: 100vh; display: grid; justify-items: center; align-content: start; padding: 12vh var(--s4) var(--s4); background: var(--bg-subtle); }
 .gate-card {
@@ -12,3 +12,4 @@
 .gate-note { display: flex; align-items: flex-start; gap: var(--s2); padding: var(--s2) var(--s3); border-radius: var(--radius); background: var(--warn-bg); }
 .gate-note .icon { margin-top: 0.25em; color: var(--warn); }
 .gate-card .hint { font-size: var(--text-sm); text-align: center; }
+.set-login { display: grid; gap: var(--s3); }

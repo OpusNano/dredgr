@@ -1,4 +1,4 @@
-// The shell (docs/GUI.md screen 1, G0f, U-7): the key gate or the frame (navigation, the screen's
+// The shell (docs/GUI.md screen 1, G0f, U-7): the key gate or login or the frame (navigation, the screen's
 // header with the health indicator, the screen), the router, and the states every screen shares:
 // dredgr not answering, the key refused, a problem loading.
 //
@@ -71,21 +71,11 @@ const describe = e => e instanceof ApiError && e.problem
 
 // ---- the key ----------------------------------------------------------------------------------
 
-async function verify(key) {
-  try {
-    await api("system/status", {key});
-    return null;
-  } catch (e) {
-    return e.kind === "unauthorized" ? "refused" : e.kind === "unreachable" ? "unreachable" : describe(e);
-  }
-}
-
-async function toGate(reason) {
+async function toGate(reason, a) {
   if (gating) return;
   gating = true;
   closeFrame();
-  document.title = "API key · dredgr";
-  await auth.gate(root, verify, reason);
+  await (await import("./login.js")).enter(root, reason, a);
   gating = false;
   focusTitle = false;
   openFrame();
@@ -114,7 +104,7 @@ function themeControl() {
     h("div", {class: "segmented", role: "group", "aria-labelledby": "theme-label"}, buttons));
 }
 
-// "Forget key" asks first: without the key this browser cannot get back in.
+// "Forget key" asks first: without the key this browser cannot get back in. A login's signs out.
 function forgetControl() {
   const dialog = h("dialog", {class: "dialog", "aria-labelledby": "forget-title"},
     h("form", {method: "dialog"},
@@ -128,8 +118,9 @@ function forgetControl() {
     auth.forget();
     toGate();
   });
-  const button = h("button", {type: "button", class: "btn quiet", id: "forget-key"}, h("span", null, "Forget key"));
-  button.addEventListener("click", () => { dialog.returnValue = ""; dialog.showModal(); });
+  const out = auth.usesLogin();
+  const button = h("button", {type: "button", class: "btn quiet", id: "forget-key"}, h("span", null, out ? "Sign out" : "Forget key"));
+  button.addEventListener("click", () => out ? toGate("out") : (dialog.returnValue = "", dialog.showModal()));
   return [button, dialog];
 }
 
@@ -227,7 +218,7 @@ function offer() {
       ...["system", "light", "dark"].filter(t => t !== theme).map(t => ({label: `Theme: ${t[0].toUpperCase() + t.slice(1)}`,
         keywords: t === "system" ? "appearance auto" : "appearance mode",
         run: () => document.querySelector(`[data-theme-value=${t}]`)?.click()})),
-      {label: "Forget key…", keywords: "api key sign out log out", run: () => document.getElementById("forget-key")?.click()},
+      {label: auth.usesLogin() ? "Sign out" : "Forget key…", keywords: "api key sign out log out", run: () => document.getElementById("forget-key")?.click()},
     ]},
   ];
   const finds = screens.filter(s => s.find).map(s => ({name: s.label, load: signal => s.load().then(m => m.findable(signal))}));
@@ -396,5 +387,9 @@ window.addEventListener("hashchange", () => {
 });
 openapi.onChange(() => { if (frame) { renderNav(); if (frame.content.dataset.state === "missing") show(); } });
 
-if (auth.signedIn()) openFrame();
-else toGate();
+const kept = auth.signedIn();
+api("auth", {key: ""}).catch(() => null).then(a => {
+  if (a) auth.told(a);
+  if (auth.signedIn() && a?.loginSet !== false) openFrame();
+  else toGate(kept && "refused", a);
+});

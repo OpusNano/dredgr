@@ -8,6 +8,7 @@
 //!   build's file under a name a browser may keep forever.
 //! - The bare URL base (`/base`) is sent to `/base/` (308): the GUI's relative URLs (its assets,
 //!   `dredgr/v1/`) hold under any URL base from there, so the base is never written into it.
+//!   `{base}/login` (Prowlarr's sign-in page, a bookmark) is sent to `{base}/` too (302).
 //! - gzip when the client takes it (Vary), else the file through dredgr's own inflate: only the
 //!   gzipped bytes are in the binary.
 //! - Every answer carries the GUI's headers ([`HEADERS`]); only GET and HEAD, anything else 404 as
@@ -64,6 +65,15 @@ pub fn serve<B>(req: &Request<B>, url_base: &str, path: &str) -> Answer {
         };
         let mut r = empty(StatusCode::PERMANENT_REDIRECT);
         if let Ok(v) = HeaderValue::from_str(&to) {
+            r.headers_mut().insert(LOCATION, v);
+        }
+        return r;
+    }
+    if path == "/login" || path == "/login/" {
+        // Prowlarr's sign-in page (a bookmark, its `?returnUrl=`): the GUI, which shows the login
+        // screen when one is set (V11-b3). Found, not permanent: the name may mean more later.
+        let mut r = empty(StatusCode::FOUND);
+        if let Ok(v) = HeaderValue::from_str(&format!("{url_base}/")) {
             r.headers_mut().insert(LOCATION, v);
         }
         return r;
@@ -346,6 +356,17 @@ mod tests {
             let (st, _, _) = get(&s, "GET", path, &[]).await;
             assert_eq!(st, StatusCode::NOT_FOUND, "{path}");
         }
+        // Prowlarr's sign-in page leads to the GUI, under the base only.
+        for path in ["/prowlarr/login", "/prowlarr/login/", "/prowlarr/login?returnUrl=%2Findexers"] {
+            let (st, h, _) = get(&s, "GET", path, &[]).await;
+            assert_eq!((st, &h["location"]), (StatusCode::FOUND, &HeaderValue::from_static("/prowlarr/")), "{path}");
+        }
+        for path in ["/login", "/prowlarr/loginx", "/prowlarr/login/x"] {
+            let (st, _, _) = get(&s, "GET", path, &[]).await;
+            assert_eq!(st, StatusCode::NOT_FOUND, "{path}");
+        }
+        let (st, _, _) = get(&s, "POST", "/prowlarr/login", &[]).await;
+        assert_eq!(st, StatusCode::NOT_FOUND);
         // The other routes as before.
         let (st, _, body) = get(&s, "GET", "/prowlarr/ping", &[]).await;
         assert_eq!((st, body.as_slice()), (StatusCode::OK, &b"{\"status\":\"OK\"}"[..]));

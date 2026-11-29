@@ -426,7 +426,7 @@ async function stream(r, p) {
   const {signal} = r.abort;
   let res;
   try {
-    res = await fetch(url, {headers: {Accept: "text/event-stream", ...headers()}, signal, cache: "no-store", credentials: "omit"});
+    res = await fetch(url, {headers: {Accept: "text/event-stream", ...headers()}, signal, cache: "no-store"});
   } catch (e) {
     if (signal.aborted) return;
     tell("unreachable");

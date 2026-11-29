@@ -37,7 +37,7 @@ const signal = (name, detail) => events.dispatchEvent(new CustomEvent(name, {det
 
 /**
  * Calls dredgr: api("system/status"), api("indexers/3", {method: "PUT", body: {...}}).
- * `key` tries a key other than the kept one (the gate) and raises no shell events. A Blob body
+ * `key` tries a key other than the kept one (the gate; "": the kept one) and raises no shell events. A Blob body
  * (a file) is sent as its bytes with `type` as its Content-Type; any other body as JSON. `raw`:
  * the Response, body unread.
  */
@@ -51,7 +51,7 @@ export async function api(path, {method = "GET", body, type, signal: abort, key,
   let res, data;
   try {
     res = await fetch(url, {method, headers: hdr, body: body === undefined ? undefined : raw ? body : JSON.stringify(body),
-      signal: abort, cache: "no-store", credentials: "omit"});
+      signal: abort, cache: "no-store"});
     if (res.ok) data = whole ? res : res.status === 204 ? null
       : (res.headers.get("Content-Type") || "").includes("json") ? await res.json() : await res.text();
   } catch (e) {
