@@ -148,3 +148,19 @@ fn runs_of_lengths_spell_the_lengths() {
     }
     assert_eq!(back, lens);
 }
+
+/// A gzip member as the native API sends it (D-379) reads back whole with another decoder
+/// (flate2's) and with dredgr's own, its CRC and length checked by both.
+#[test]
+fn gzip_members_read_back() {
+    use std::io::Read as _;
+    for data in [Vec::new(), b"{}".to_vec(), mixed(70_000), noise(5_000, 7)] {
+        let member = gzip(&data);
+        assert_eq!(&member[..3], &[0x1f, 0x8b, 8]);
+        let mut back = Vec::new();
+        flate2::read::GzDecoder::new(&member[..]).read_to_end(&mut back).expect("a gzip member");
+        assert_eq!(back, data);
+        let mut h = vec![("content-encoding".to_string(), "gzip".to_string())];
+        assert_eq!(crate::decode::decode(&mut h, member, 1 << 20).expect("ours reads it"), data);
+    }
+}

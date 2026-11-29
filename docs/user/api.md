@@ -4,7 +4,7 @@
 
 dredgr's own API: everything dredgr does.
 
-Every route but the public ones takes the API key, as the feeds do: the `X-Api-Key` header or the `apikey` query parameter. Errors are RFC 9457 problem details (`application/problem+json`).
+Every route but the public ones takes the API key, as the feeds do: the `X-Api-Key` header or the `apikey` query parameter. Errors are RFC 9457 problem details (`application/problem+json`). A JSON answer of 1460 bytes or more is sent gzipped (`Content-Encoding: gzip`) to a client whose `Accept-Encoding` takes gzip.
 
 Every path below is under `/dredgr/v1`, after the URL base when one is set (with `--url-base /x`, `/x/dredgr/v1`). The same API as an OpenAPI 3.1 document, for tools that generate clients: `GET /dredgr/v1/openapi.json`. Version 0.0.0.
 
@@ -218,13 +218,14 @@ Answers:
 
 **This API's description (no API key needed).**
 
-The OpenAPI 3.1 document of every route, generated from the code that serves them. The same for every installation of a version, so it needs no API key.
+The OpenAPI 3.1 document of every route, generated from the code that serves them. The same for every installation of a version, so it needs no API key. Sent with `Cache-Control: no-cache` and an ETag: a request whose `If-None-Match` names it is answered 304 with no body.
 
 Open: no API key needed.
 
 Answers:
 
 - `200`: Success (object as `application/json`)
+  - header `ETag`: The document's tag, another one for the gzipped answer: sent back in `If-None-Match`.
 - other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
 
 ### POST /restore

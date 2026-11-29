@@ -503,7 +503,7 @@ pub fn document(operations: &[&Operation], server: &str, problem: fn(&mut Compon
             "title": "dredgr",
             "version": env!("CARGO_PKG_VERSION"),
             "summary": "dredgr's own API: everything dredgr does.",
-            "description": "Every route but the public ones takes the API key, as the feeds do: the `X-Api-Key` header or the `apikey` query parameter. Errors are RFC 9457 problem details (`application/problem+json`).",
+            "description": "Every route but the public ones takes the API key, as the feeds do: the `X-Api-Key` header or the `apikey` query parameter. Errors are RFC 9457 problem details (`application/problem+json`). A JSON answer of 1460 bytes or more is sent gzipped (`Content-Encoding: gzip`) to a client whose `Accept-Encoding` takes gzip.",
             "license": { "name": "MIT", "identifier": "MIT" },
         },
         "servers": [{ "url": server }],

@@ -68,10 +68,10 @@ pub fn serve<B>(req: &Request<B>, url_base: &str, path: &str) -> Answer {
         }
         return r;
     }
-    let gzip = req.headers().get_all(hyper::header::ACCEPT_ENCODING).iter().any(|v| v.to_str().is_ok_and(takes_gzip));
+    let gzip = accepts_gzip(req.headers());
     if path == "/" {
         let tag = if gzip { format!("\"{HASH}-gz\"") } else { format!("\"{HASH}\"") };
-        let fresh = req.headers().get_all(IF_NONE_MATCH).iter().any(|v| v.to_str().is_ok_and(|v| matches(v, &tag)));
+        let fresh = none_match(req.headers(), &tag);
         let mut r = if fresh { empty(StatusCode::NOT_MODIFIED) } else { file(&INDEX, gzip) };
         let h = r.headers_mut();
         h.insert(CACHE_CONTROL, HeaderValue::from_static("no-cache"));
@@ -125,6 +125,16 @@ fn gui_headers(r: &mut Answer) {
     for (k, v) in HEADERS {
         r.headers_mut().insert(k, HeaderValue::from_static(v));
     }
+}
+
+/// Whether a request takes a gzipped answer (also the native API's, D-379).
+pub(crate) fn accepts_gzip(headers: &hyper::HeaderMap) -> bool {
+    headers.get_all(hyper::header::ACCEPT_ENCODING).iter().any(|v| v.to_str().is_ok_and(takes_gzip))
+}
+
+/// Whether a request's `If-None-Match` names `tag`: the answer is a 304.
+pub(crate) fn none_match(headers: &hyper::HeaderMap, tag: &str) -> bool {
+    headers.get_all(IF_NONE_MATCH).iter().any(|v| v.to_str().is_ok_and(|v| matches(v, tag)))
 }
 
 /// Whether an `Accept-Encoding` value takes gzip (RFC 9110 12.5.3): `gzip`, `x-gzip` or `*`,

@@ -93,6 +93,23 @@ pub fn deflate(data: &[u8]) -> Vec<u8> {
     d.finish()
 }
 
+/// `data` as one gzip member (RFC 1952: no name, no time, the OS unknown), as the native API
+/// sends a JSON answer to a client that takes gzip (D-379).
+pub fn gzip(data: &[u8]) -> Vec<u8> {
+    gzip_member(&deflate(data), crate::decode::crc32(data), data.len())
+}
+
+/// Raw deflate data of `len` bytes whose CRC-32 is `crc` wrapped as one gzip member (RFC 1952).
+pub fn gzip_member(deflated: &[u8], crc: u32, len: usize) -> Vec<u8> {
+    let mut out = Vec::with_capacity(deflated.len() + 18);
+    out.extend_from_slice(&[0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 0xff]);
+    out.extend_from_slice(deflated);
+    out.extend_from_slice(&crc.to_le_bytes());
+    // ISIZE is the length modulo 2^32.
+    out.extend_from_slice(&(len as u32).to_le_bytes());
+    out
+}
+
 impl Deflater {
     pub fn new() -> Deflater {
         Deflater {

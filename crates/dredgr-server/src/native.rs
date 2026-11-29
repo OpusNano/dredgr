@@ -13,7 +13,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use bytes::Bytes;
-use hyper::header::{ALLOW, CONTENT_TYPE, HeaderValue, WWW_AUTHENTICATE};
+use hyper::header::{ALLOW, CACHE_CONTROL, CONTENT_ENCODING, CONTENT_TYPE, ETAG, HeaderValue, VARY, WWW_AUTHENTICATE};
 use hyper::{Method, Request, Response, StatusCode};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -220,7 +220,8 @@ pub static ROUTES: &[Route] = &[
         "GET" "/openapi.json" => openapi -> OpenApiDocument,
         id: "getOpenApi", tag: "system", public: true,
         summary: "This API's description (no API key needed).",
-        description: "The OpenAPI 3.1 document of every route, generated from the code that serves them. The same for every installation of a version, so it needs no API key.",
+        description: "The OpenAPI 3.1 document of every route, generated from the code that serves them. The same for every installation of a version, so it needs no API key. Sent with `Cache-Control: no-cache` and an ETag: a request whose `If-None-Match` names it is answered 304 with no body.",
+        headers: [("ETag", "The document's tag, another one for the gzipped answer: sent back in `If-None-Match`.")],
         errors: [],
     },
     route! {
@@ -1125,6 +1126,7 @@ where
         r.headers_mut().insert(WWW_AUTHENTICATE, HeaderValue::from_static("ApiKey header=\"X-Api-Key\", query=\"apikey\""));
         return r;
     }
+    let gzip = crate::gui::accepts_gzip(req.headers());
     // The body is read only once the key is good, and only up to its limit.
     let json = req.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok()).is_some_and(is_json);
     let (head, body) = req.into_parts();
@@ -1143,6 +1145,43 @@ where
     {
         hub.changed(events::touched(route.op.path));
     }
+    compressed(answer, gzip).await
+}
+
+/// The smallest JSON answer sent gzipped: one under an Ethernet TCP segment goes in one packet
+/// either way (D-379).
+const GZIP_MIN: usize = 1460;
+
+/// A JSON answer this long is gzipped off the runtime's workers: dredgr's encoder takes ~0.3 ms
+/// for 32 KiB of JSON, ~3.7 ms for 345 KB (measured, D-379), time a search's task would wait.
+const GZIP_OFF_WORKERS: usize = 32 << 10;
+
+/// `answer` gzipped when it is JSON, whole, at least [`GZIP_MIN`] bytes and the client takes gzip;
+/// every JSON answer says it varies by `Accept-Encoding`. Streams (the search's parts, `/events`),
+/// files and archives are sent as they are.
+async fn compressed(mut answer: Answer, gzip: bool) -> Answer {
+    let json = answer.headers().get(CONTENT_TYPE).is_some_and(|v| v == "application/json" || v == "application/problem+json");
+    if !json {
+        return answer;
+    }
+    answer.headers_mut().append(VARY, HeaderValue::from_static("accept-encoding"));
+    if !gzip || answer.headers().contains_key(CONTENT_ENCODING) {
+        return answer;
+    }
+    let body = match answer.body() {
+        Reply::Whole(Some(body)) if body.len() >= GZIP_MIN => body.clone(),
+        _ => return answer,
+    };
+    let packed = if body.len() < GZIP_OFF_WORKERS {
+        crate::deflate::gzip(&body)
+    } else {
+        match indexers::blocking(move || crate::deflate::gzip(&body)).await {
+            Ok(packed) => packed,
+            Err(_) => return answer,
+        }
+    };
+    *answer.body_mut() = Reply::whole(packed);
+    answer.headers_mut().insert(CONTENT_ENCODING, HeaderValue::from_static("gzip"));
     answer
 }
 
@@ -1241,14 +1280,36 @@ fn openapi_text() -> Result<String, Problem> {
 /// Where the document names its server, the one place the URL base goes in.
 const OPENAPI_SERVER: &str = "\"servers\": [\n    {\n      \"url\": \"/dredgr/v1\"\n    }\n  ]";
 
-/// The OpenAPI 3.1 document, as JSON text.
-pub struct OpenApiDocument(String);
+/// The OpenAPI 3.1 document: JSON text, the same gzipped, or a 304; each with its ETag.
+pub enum OpenApiDocument {
+    Text(String, String),
+    Gzip(Vec<u8>, String),
+    NotModified(String),
+}
 
 impl Body for OpenApiDocument {
     fn into_answer(self, status: u16) -> Answer {
-        let mut r = Response::new(Reply::whole(self.0));
-        *r.status_mut() = StatusCode::from_u16(status).unwrap_or(StatusCode::OK);
-        r.headers_mut().insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
+        let (body, tag, gzip) = match self {
+            OpenApiDocument::Text(text, tag) => (Some(Bytes::from(text)), tag, false),
+            OpenApiDocument::Gzip(packed, tag) => (Some(Bytes::from(packed)), tag, true),
+            OpenApiDocument::NotModified(tag) => (None, tag, false),
+        };
+        let mut r = Response::new(Reply::whole(body.clone().unwrap_or_default()));
+        *r.status_mut() = if body.is_some() { StatusCode::from_u16(status).unwrap_or(StatusCode::OK) } else { StatusCode::NOT_MODIFIED };
+        let h = r.headers_mut();
+        if body.is_some() {
+            h.insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
+        } else {
+            h.insert(VARY, HeaderValue::from_static("accept-encoding"));
+        }
+        if gzip {
+            h.insert(CONTENT_ENCODING, HeaderValue::from_static("gzip"));
+        }
+        // Asked again each time, answered 304 while the document is the same.
+        h.insert(CACHE_CONTROL, HeaderValue::from_static("no-cache"));
+        if let Ok(v) = HeaderValue::from_str(&tag) {
+            h.insert(ETAG, v);
+        }
         r
     }
 }
@@ -1259,15 +1320,48 @@ impl Schema for OpenApiDocument {
     }
 }
 
-async fn openapi(call: Call) -> Result<OpenApiDocument, Problem> {
+/// The document's text with `base` as its server's URL base.
+fn openapi_with_base(base: &str) -> Result<String, Problem> {
     let text = openapi_text()?;
-    let base = &call.state.url_base;
     if base.is_empty() {
-        return Ok(OpenApiDocument(text));
+        return Ok(text);
     }
     let url = serde_json::to_string(&format!("{base}{PREFIX}")).unwrap_or_default();
     let server = OPENAPI_SERVER.replacen(&format!("\"{PREFIX}\""), &url, 1);
-    Ok(OpenApiDocument(text.replacen(OPENAPI_SERVER, &server, 1)))
+    Ok(text.replacen(OPENAPI_SERVER, &server, 1))
+}
+
+/// The CRC-32 and length of [`openapi_text`], found once: the built-in deflate data is then sent
+/// as it is to a client that takes gzip, wrapped as a gzip member (D-379).
+fn openapi_sum() -> Result<(u32, usize), Problem> {
+    static SUM: std::sync::OnceLock<Option<(u32, usize)>> = std::sync::OnceLock::new();
+    let sum = SUM.get_or_init(|| openapi_text().ok().map(|t| (crate::decode::crc32(t.as_bytes()), t.len())));
+    sum.ok_or_else(|| Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The OpenAPI document built into dredgr does not decode: the binary is damaged."))
+}
+
+/// The document: gzipped when the client takes it, its ETag the text's CRC-32 and length (`-gz`
+/// added when gzipped: RFC 9110 8.8.3, another representation), 304 when `If-None-Match` names it.
+async fn openapi(call: Call) -> Result<OpenApiDocument, Problem> {
+    let gzip = crate::gui::accepts_gzip(&call.headers);
+    let base = &call.state.url_base;
+    // Without a URL base the gzipped answer is the built-in data: no text needed.
+    let text = if base.is_empty() && gzip { None } else { Some(openapi_with_base(base)?) };
+    let (crc, len) = match &text {
+        Some(t) => (crate::decode::crc32(t.as_bytes()), t.len()),
+        None => openapi_sum()?,
+    };
+    let tag = format!("\"{crc:08x}{len:x}{}\"", if gzip { "-gz" } else { "" });
+    if crate::gui::none_match(&call.headers, &tag) {
+        return Ok(OpenApiDocument::NotModified(tag));
+    }
+    Ok(match text {
+        None => OpenApiDocument::Gzip(crate::deflate::gzip_member(OPENAPI_DEFLATED, crc, len), tag),
+        Some(t) if gzip => {
+            let packed = indexers::blocking(move || crate::deflate::gzip(t.as_bytes())).await;
+            OpenApiDocument::Gzip(packed.map_err(|_| Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "Compressing the OpenAPI document failed."))?, tag)
+        }
+        Some(t) => OpenApiDocument::Text(t, tag),
+    })
 }
 
 #[cfg(test)]
@@ -1467,6 +1561,98 @@ mod tests {
             serde_json::from_slice(&bytes).expect("JSON")
         };
         Got { status, content_type, headers, body, bytes }
+    }
+
+    /// A GET with the key and `headers`: its status, headers and body as sent.
+    async fn get_raw(state: &Arc<State>, uri: &str, headers: &[(&str, &str)]) -> (StatusCode, hyper::HeaderMap, Bytes) {
+        let mut req = Request::builder().method("GET").uri(uri).header("host", "localhost:9696").header("X-Api-Key", "k/y+1");
+        for (k, v) in headers {
+            req = req.header(*k, *v);
+        }
+        let r = serve(Arc::clone(state), req.body(Full::new(Bytes::new())).expect("request")).await;
+        let (status, headers) = (r.status(), r.headers().clone());
+        (status, headers, r.into_body().collect().await.expect("body").to_bytes())
+    }
+
+    /// A header's value as text, empty when absent.
+    fn hv(h: &hyper::HeaderMap, name: hyper::header::HeaderName) -> &str {
+        h.get(name).map_or("", |v| v.to_str().expect("text"))
+    }
+
+    /// A gzip member as a client reads it (dredgr's own decoder, its CRC and length checked).
+    fn gunzip(body: &Bytes) -> Bytes {
+        let mut h = vec![("content-encoding".to_string(), "gzip".to_string())];
+        Bytes::from(crate::decode::decode(&mut h, body.to_vec(), 16 << 20).expect("a whole gzip member"))
+    }
+
+    /// JSON answers go gzipped to a client that takes gzip, from [`GZIP_MIN`] bytes on, and say
+    /// they vary by `Accept-Encoding`; the bytes inflated are the identity answer's (D-379).
+    #[tokio::test]
+    async fn json_answers_gzipped_when_taken() {
+        let s = fixture("");
+        // `/definitions` (the rig's folder) is large enough to be gzipped off the workers.
+        let (st, h, plain) = get_raw(&s, "/dredgr/v1/definitions", &[]).await;
+        assert_eq!(st, StatusCode::OK);
+        assert!(plain.len() >= GZIP_OFF_WORKERS, "{} bytes", plain.len());
+        assert!(!h.contains_key(CONTENT_ENCODING));
+        assert_eq!(h[VARY], "accept-encoding");
+        for taken in ["gzip", "br, gzip;q=0.5", "*"] {
+            let (st, h, packed) = get_raw(&s, "/dredgr/v1/definitions", &[("accept-encoding", taken)]).await;
+            assert_eq!((st, hv(&h, CONTENT_ENCODING), hv(&h, VARY), hv(&h, CONTENT_TYPE)), (StatusCode::OK, "gzip", "accept-encoding", "application/json"), "{taken}");
+            assert!(packed.len() * 4 < plain.len(), "{taken}: {} of {} bytes", packed.len(), plain.len());
+            assert_eq!(gunzip(&packed), plain, "{taken}");
+        }
+        for refused in ["gzip;q=0", "br, deflate", "identity"] {
+            let (_, h, body) = get_raw(&s, "/dredgr/v1/definitions", &[("accept-encoding", refused)]).await;
+            assert!(!h.contains_key(CONTENT_ENCODING), "{refused}");
+            assert_eq!(body, plain, "{refused}");
+        }
+        // Gzipped on a worker: between the two limits.
+        let (_, _, plain) = get_raw(&s, "/dredgr/v1/indexers", &[]).await;
+        assert!((GZIP_MIN..GZIP_OFF_WORKERS).contains(&plain.len()), "{} bytes", plain.len());
+        let (_, h, packed) = get_raw(&s, "/dredgr/v1/indexers", &[("accept-encoding", "gzip")]).await;
+        assert_eq!(h[CONTENT_ENCODING], "gzip");
+        assert_eq!(gunzip(&packed), plain);
+        // Small answers and problems as they are, still varying.
+        for uri in ["/dredgr/v1/tags", "/dredgr/v1/indexers/999"] {
+            let (_, h, body) = get_raw(&s, uri, &[("accept-encoding", "gzip")]).await;
+            assert!(body.len() < GZIP_MIN && !h.contains_key(CONTENT_ENCODING), "{uri}");
+            assert_eq!(h[VARY], "accept-encoding", "{uri}");
+        }
+    }
+
+    /// `/openapi.json` gzipped is the built-in deflate data as it is (no URL base) or the text with
+    /// the base gzipped; each representation has its ETag, answered 304 when sent back (D-379).
+    #[tokio::test]
+    async fn the_document_gzipped_with_an_etag() {
+        for base in ["", "/base"] {
+            let s = state(base, System::default());
+            let uri = format!("{base}/dredgr/v1/openapi.json");
+            let (st, h, plain) = get_raw(&s, &uri, &[]).await;
+            assert_eq!(st, StatusCode::OK);
+            assert!(!h.contains_key(CONTENT_ENCODING));
+            assert_eq!((hv(&h, VARY), hv(&h, CACHE_CONTROL)), ("accept-encoding", "no-cache"), "{base}");
+            let tag = h[ETAG].to_str().expect("text").to_string();
+            let (st, h, packed) = get_raw(&s, &uri, &[("accept-encoding", "gzip, br")]).await;
+            assert_eq!((st, hv(&h, CONTENT_ENCODING), hv(&h, VARY)), (StatusCode::OK, "gzip", "accept-encoding"), "{base}");
+            assert_eq!(gunzip(&packed), plain, "{base}");
+            assert!(packed.len() * 5 < plain.len(), "{base}: {} of {} bytes", packed.len(), plain.len());
+            let gz_tag = h[ETAG].to_str().expect("text").to_string();
+            assert_eq!(gz_tag, format!("{}-gz\"", tag.trim_end_matches('"')), "{base}");
+            for (accept, sent, fresh) in [("", &tag, true), ("gzip", &gz_tag, true), ("gzip", &tag, false), ("", &gz_tag, false)] {
+                let inm = format!("W/\"x\", {sent}");
+                let (st, h, body) = get_raw(&s, &uri, &[("accept-encoding", accept), ("if-none-match", &inm)]).await;
+                if fresh {
+                    assert_eq!((st, body.len()), (StatusCode::NOT_MODIFIED, 0), "{base} {accept} {sent}");
+                    assert_eq!((hv(&h, ETAG), hv(&h, VARY)), (sent.as_str(), "accept-encoding"));
+                } else {
+                    assert_eq!(st, StatusCode::OK, "{base} {accept} {sent}");
+                }
+            }
+        }
+        // The tag names the text: another URL base, another tag.
+        let tag = |base: &'static str| async move { get_raw(&state(base, System::default()), &format!("{base}/dredgr/v1/openapi.json"), &[]).await.1[ETAG].clone() };
+        assert_ne!(tag("").await, tag("/base").await);
     }
 
     /// An event stream as a client reads it (`GET /events`).
@@ -1794,7 +1980,8 @@ mod tests {
         assert_eq!(got.body, doc);
         // Any text the configuration may hold, escaped (one a request path could not reach too).
         for base in ["", "/a \"b\\"] {
-            let text = openapi(Call { state: state(base, System::default()), params: Vec::new(), query: Default::default(), query_text: String::new(), body: Bytes::new(), json: false, headers: Default::default() }).await.expect("document").0;
+            let text = openapi(Call { state: state(base, System::default()), params: Vec::new(), query: Default::default(), query_text: String::new(), body: Bytes::new(), json: false, headers: Default::default() }).await.expect("document");
+            let OpenApiDocument::Text(text, _) = text else { panic!("identity without Accept-Encoding") };
             assert_eq!(serde_json::from_str::<Value>(&text).expect("JSON"), document(base), "{base}");
         }
         fx.done().await;
