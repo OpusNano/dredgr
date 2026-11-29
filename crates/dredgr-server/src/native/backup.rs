@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 
 use super::{Body, Call, Problem};
 use crate::backup::{self, ConfigFile, Refused, Staged};
-use crate::openapi::{Components, Schema, api_enum, api_object};
+use crate::openapi::{Components, DateTime, Schema, api_enum, api_object};
 
 /// Pieces of the archive waiting for the client.
 const PIECES_WAITING: usize = 4;
@@ -72,6 +72,92 @@ pub(super) async fn get_backup(call: Call) -> Result<BackupFile, Problem> {
     tokio::task::spawn_blocking(move || {
         if let Err(e) = archive.write(&mut |b| tx.blocking_send(b).is_ok()) {
             crate::log!(Error, "backup: {e}");
+        }
+    });
+    Ok(BackupFile { name, size, pieces })
+}
+
+api_object! {
+    /// A backup dredgr wrote on its schedule, in the folder in use (`backupFolderInUse` in
+    /// `GET /settings`).
+    pub struct ScheduledBackup {
+        /// Its file's name (`dredgr_backup_v<version>_<UTC date>_<UTC time>.zip`): `GET
+        /// /backups/{name}` sends it.
+        pub name: String,
+        /// When it was made, as its name says.
+        pub made: DateTime,
+        /// Its size in bytes.
+        pub size: u64,
+    }
+}
+
+/// The scheduled backups' folder in use.
+fn scheduled_dir(call: &Call) -> std::path::PathBuf {
+    let sys = &call.state.system;
+    sys.settings.lock().expect("settings lock").values.backup_dir(&sys.data_dir)
+}
+
+/// The backups in `dir` (newest first) and their sizes; one gone since the folder was read is
+/// left out.
+fn scheduled(dir: &std::path::Path) -> std::io::Result<Vec<ScheduledBackup>> {
+    let (listed, _) = backup::scheduled::list(dir)?;
+    let mut out = Vec::with_capacity(listed.len());
+    for (name, made) in listed.into_iter().rev() {
+        let size = match std::fs::metadata(dir.join(&name)) {
+            Ok(m) => m.len(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(e) => return Err(e),
+        };
+        out.push(ScheduledBackup { name, made: DateTime(std::time::UNIX_EPOCH + std::time::Duration::from_secs(made.max(0) as u64)), size });
+    }
+    Ok(out)
+}
+
+fn unreadable(dir: &std::path::Path, e: std::io::Error) -> Problem {
+    crate::log!(Error, "the scheduled backups: {}: {e}", dir.display());
+    Problem::new(StatusCode::INTERNAL_SERVER_ERROR, format!("The backups' folder could not be read: {}: {e}.", dir.display()))
+}
+
+pub(super) async fn list_backups(call: Call) -> Result<Vec<ScheduledBackup>, Problem> {
+    let dir = scheduled_dir(&call);
+    tokio::task::spawn_blocking(move || scheduled(&dir).map_err(|e| unreadable(&dir, e))).await.map_err(|e| Problem::new(StatusCode::INTERNAL_SERVER_ERROR, format!("Listing the backups panicked: {e}.")))?
+}
+
+/// Bytes read from a backup's file at a time.
+const PIECE: usize = 64 * 1024;
+
+pub(super) async fn get_scheduled_backup(call: Call) -> Result<BackupFile, Problem> {
+    let dir = scheduled_dir(&call);
+    let name = call.param("name").to_string();
+    let missing = || Problem::new(StatusCode::NOT_FOUND, format!("No scheduled backup is named {name:?}."));
+    // Only a name the folder lists: never a path out of it.
+    let (listed, _) = backup::scheduled::list(&dir).map_err(|e| unreadable(&dir, e))?;
+    if !listed.iter().any(|(n, _)| *n == name) {
+        return Err(missing());
+    }
+    let file = match std::fs::File::open(dir.join(&name)) {
+        Ok(f) => f,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(missing()),
+        Err(e) => return Err(unreadable(&dir, e)),
+    };
+    // The open file is sent whole even if the schedule removes it meanwhile.
+    let size = file.metadata().map_err(|e| unreadable(&dir, e))?.len();
+    let (tx, pieces) = tokio::sync::mpsc::channel(PIECES_WAITING);
+    let shown = name.clone();
+    tokio::task::spawn_blocking(move || {
+        use std::io::Read as _;
+        let (mut file, mut left) = (file, size);
+        while left > 0 {
+            let mut buf = vec![0; PIECE.min(left as usize)];
+            if let Err(e) = file.read_exact(&mut buf) {
+                // The length was sent: the client sees the answer cut short.
+                crate::log!(Error, "sending the backup {shown}: {e}");
+                return;
+            }
+            left -= buf.len() as u64;
+            if tx.blocking_send(Bytes::from(buf)).is_err() {
+                return;
+            }
         }
     });
     Ok(BackupFile { name, size, pieces })

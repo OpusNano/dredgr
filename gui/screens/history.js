@@ -3,10 +3,11 @@
 // came of it, how long it took; for a search that found nothing, the site's last answer (a true
 // "nothing found" told from a login page). Styles: history.css.
 //
-// The server pages it (`before`: the `next` of the page before; 50 a page): the URL holds the
-// filters the API takes (indexer, event, outcome) and the page, #/history/{entryId}?in=3&event=rss
-// &ok=no&before=812. No total and no way to the newer page is given: "Newer" is known only for a
-// page reached through Older this visit (else "Newest"). No sort: a page is a slice of time.
+// The server pages it both ways (`before`: the `next` of the page before, `after`: the `prev` of
+// the page after; 50 a page) and says how many match (`total`): the URL holds the filters the API
+// takes (indexer, event, outcome, app: Stats links an app's entries, `app=` those without a name)
+// and the page, #/history/{entryId}?in=3&event=rss&ok=no&app=Sonarr&before=812 (or after=).
+// No sort: a page is a slice of time.
 // The first page is read again when a query or grab is recorded (live.js), at most every 5 s, while the tab shows.
 // Stats (stats.js, G8b) is the other view of it: the tabs above both.
 
@@ -38,9 +39,8 @@ const styled = () => sheet ||= new Promise(done => document.head.append(h("link"
 let ui = null; // the parts of the screen on show
 let want = null; // what the URL asks for
 let names = new Map(); // indexer id -> name (GET /indexers)
-let page = null; // {key, entries, next} on show
+let page = null; // {key, entries, next, prev, total} on show
 let reading = null; // the page read under way: {key, abort}
-const newer = new Map(); // "filters|before" -> the `before` of the page that gave it as `next` ("": the first)
 const single = new Map(); // entry id -> an entry read alone (a link to one not on the page)
 
 function parse(params, query) {
@@ -52,23 +52,29 @@ function parse(params, query) {
     event: Object.hasOwn(EVENTS, query.get("event")) ? query.get("event") : "",
     ok: Object.hasOwn(OUTCOMES, query.get("ok")) ? query.get("ok") : "",
     before: num("before"),
+    after: query.get("before") ? "" : num("after"),
+    app: query.has("app") ? query.get("app") : null, // "": the entries without a User-Agent
   };
 }
 
 function href(s) {
   const q = new URLSearchParams();
-  for (const k of ["in", "event", "ok", "before"]) if (s[k]) q.set(k, s[k]);
+  for (const k of ["in", "event", "ok"]) if (s[k]) q.set(k, s[k]);
+  if (s.app != null) q.set("app", s.app);
+  for (const k of ["before", "after"]) if (s[k]) q.set(k, s[k]);
   const qs = q.toString();
   return `#/history${s.id === null ? "" : `/${s.id}`}${qs ? `?${qs}` : ""}`;
 }
 
-const filters = s => `${s.in}|${s.event}|${s.ok}`;
-const keyOf = s => `${filters(s)}|${s.before}`;
-const filtered = s => !!(s.in || s.event || s.ok);
+const filters = s => `${s.in}|${s.event}|${s.ok}|${s.app}`;
+const keyOf = s => `${filters(s)}|${s.before}|${s.after}`;
+const filtered = s => !!(s.in || s.event || s.ok) || s.app !== null;
+const NONE = {in: "", event: "", ok: "", app: null};
 
 function read(s, signal) {
-  return api("history", {signal, query: {indexerIds: s.in, events: s.event, successful: s.ok && String(s.ok === "yes"),
-    before: s.before, limit: PAGE}});
+  // api() leaves out empty values: the entries without a source are asked by the path.
+  return api(s.app === "" ? "history?source=" : "history", {signal, query: {indexerIds: s.in, events: s.event,
+    successful: s.ok && String(s.ok === "yes"), source: s.app, before: s.before, after: s.after, limit: PAGE}});
 }
 
 // ---- the screen ----------------------------------------------------------------------------------
@@ -79,10 +85,10 @@ export async function render({el, params, query, signal}) {
   page = null;
   const asked = Date.now();
   const ixs = has("GET /indexers") ? api("indexers", {signal}) : Promise.resolve([]);
-  const [[list, first]] = await pending(el, Promise.all([Promise.all([ixs, read(want, signal)]), styled()]), skeleton);
+  let [[list, first]] = await pending(el, Promise.all([Promise.all([ixs, read(want, signal)]), styled()]), skeleton);
+  if (atTop(first)) first = await read(want, signal);
   names = new Map(list.map(ix => [ix.id, ix.name]));
   page = {key: keyOf(want), ...first};
-  if (first.next !== null) newer.set(`${filters(want)}|${first.next}`, want.before);
   build(el, signal);
   draw();
   poll(signal, asked);
@@ -95,6 +101,15 @@ export function update({params, query}) {
   if (keyOf(want) !== page.key) load();
   draw(was.id !== want.id ? was.id : undefined);
   return true;
+}
+
+// A page read up from `after` with nothing newer is the newest: shown as that page, under its URL
+// (so it is read again as entries come). True when it is short of one and must be read again.
+function atTop(got) {
+  if (!want.after || got.prev !== null) return false;
+  want = {...want, after: ""};
+  history.replaceState(history.state, "", href(want));
+  return got.entries.length < PAGE;
 }
 
 // Reads the page the URL names; the rows on show stay (marked busy) until it comes: nothing jumps.
@@ -110,24 +125,25 @@ async function load(quiet = false) {
   const s = want;
   try {
     const got = await read(s, abort.signal);
-    if (got.next !== null) newer.set(`${filters(s)}|${got.next}`, s.before);
     page = {key, ...got, error: null};
   } catch (e) {
     if (e.name === "AbortError") return;
     if (quiet) return; // a poll: the shell says when dredgr does not answer; the rows stay
-    page = {key, entries: [], next: null, error: e};
+    page = {key, entries: [], next: null, prev: null, total: 0, error: e};
   } finally {
     ui?.signal.removeEventListener("abort", stop);
     if (reading?.abort === abort) reading = null;
   }
   if (!ui || keyOf(want) !== key) return;
+  if (!page.error && atTop(page)) return load(quiet);
+  page.key = keyOf(want);
   ui.table.removeAttribute("aria-busy");
   draw();
 }
 
 function poll(signal, from) {
   watch(signal, ["history"], () => {
-    if (want.before || page.error) return; // an older page stays as it is; a failed one waits for the user
+    if (want.before || want.after || page.error) return; // an older page stays as it is; a failed one waits for the user
     page = {...page, key: ""}; // read again even though the URL is the same
     return load(true);
   }, {least: EVERY, from});
@@ -158,7 +174,7 @@ function segments(label, words, key) {
 
 // A filter changed: the URL replaced (no history entry each), the newest page of the new filters.
 function refine(change) {
-  want = {...want, before: "", ...change};
+  want = {...want, before: "", after: "", ...change};
   history.replaceState(history.state, "", href(want));
   load();
   draw();
@@ -171,6 +187,9 @@ function build(el, signal) {
   indexer.addEventListener("change", () => refine({in: indexer.value}));
   const events = segments("Event", EVENTS, "event");
   const outcomes = segments("Outcome", OUTCOMES, "ok");
+  // The app filter is set by a link (Stats' apps); shown while set, a click clears it.
+  const app = h("button", {type: "button", class: "btn", hidden: true});
+  app.addEventListener("click", () => { refine({app: null}); ui.events[0].focus(); });
   const tbody = h("tbody");
   const tbl = table([]);
   tbl.querySelector("tbody").replaceWith(tbody);
@@ -179,11 +198,11 @@ function build(el, signal) {
   const detail = h("aside", {class: "ix-detail", id: "hist-detail", "aria-labelledby": "hist-detail-title", hidden: true});
   const root = h("div", {class: "ix hist"},
     h("div", {class: "hist-list"}, views(),
-      h("div", {class: "toolbar"}, names.size ? indexer : null, events.el, outcomes.el),
+      h("div", {class: "toolbar"}, names.size ? indexer : null, events.el, outcomes.el, app),
       tbl, none, pager),
     detail);
   el.replaceChildren(root);
-  ui = {root, indexer, events: events.buttons, outcomes: outcomes.buttons, table: tbl, tbody, none, pager, detail, signal, shown: null};
+  ui = {root, indexer, events: events.buttons, outcomes: outcomes.buttons, app, table: tbl, tbody, none, pager, detail, signal, shown: null};
 
   // A row's whole width opens it (its request is the link, for the keyboard and new tabs).
   tbody.addEventListener("click", e => {
@@ -210,6 +229,11 @@ function draw(closed) {
   if (indexer.value !== want.in) indexer.value = names.has(Number(want.in)) ? want.in : "";
   for (const b of events) b.setAttribute("aria-pressed", String(b.dataset.value === want.event));
   for (const b of outcomes) b.setAttribute("aria-pressed", String(b.dataset.value === want.ok));
+  ui.app.hidden = want.app === null;
+  if (want.app !== null) {
+    fill(ui.app, h("span", null, "App: ", want.app ? h("bdi", null, want.app) : "not named"), icon("close"));
+    ui.app.setAttribute("aria-label", `Only ${want.app || "requests without a User-Agent"}: show every app's`);
+  }
   // The page on show is the one asked for, or the last one while it comes.
   const entries = page.entries;
   const f = document.activeElement;
@@ -219,7 +243,7 @@ function draw(closed) {
   // Only the page asked for says "none": while another comes, an empty old one (the filters just
   // cleared) is not "nothing asked yet" (that hid the toolbar and lost the focus put there).
   const current = page.key === keyOf(want);
-  const empty = current && !entries.length && !page.error && !filtered(want) && !want.before;
+  const empty = current && !entries.length && !page.error && !filtered(want) && !want.before && !want.after;
   ui.root.querySelector(".toolbar").hidden = empty;
   ui.table.hidden = !entries.length;
   none.hidden = !!entries.length;
@@ -233,18 +257,18 @@ function draw(closed) {
       has("GET /search") ? h("p", {class: "empty-actions"}, h("a", {class: "btn primary", href: "#/search"}, h("span", null, "Search"))) : null);
   } else if (!entries.length && current) {
     const clear = h("button", {type: "button", class: "btn"}, "Clear filters");
-    clear.addEventListener("click", () => { refine({in: "", event: "", ok: ""}); ui.events[0].focus(); });
-    fill(none, want.before ? [h("h2", null, "No older entries"), h("a", {class: "btn", href: href({...want, before: "", id: null})}, "Newest entries")]
+    clear.addEventListener("click", () => { refine(NONE); ui.events[0].focus(); });
+    // An old link: the entries it named are gone (pruned, their indexer deleted).
+    fill(none, want.before || want.after ? [h("h2", null, want.before ? "No older entries" : "No newer entries"),
+      h("a", {class: "btn", href: href({...want, before: "", after: "", id: null})}, "Newest entries")]
       : [h("h2", null, "No entry matches these filters"), clear]);
   }
-  const back = newer.get(keyOf(want));
-  const link = (s, text, rel) => s === null ? h("span", {class: "btn", "aria-disabled": "true"}, text)
-    : h("a", {class: "btn", href: href({...want, id: null, before: s}), rel}, text);
-  pager.hidden = !want.before && page.next === null;
-  // "Newer" without a known page before this one goes to the newest (U-35: no way back is given).
-  fill(pager, link(!want.before ? null : back ?? "", "Newer", back === undefined ? null : "prev"),
-    link(page.next === null ? null : String(page.next), "Older", "next"), // the buttons first: the times' width moves neither
-    h("span", {class: "muted"}, entries.length ? [clock(entries[0].at), " – ", clock(entries.at(-1).at)] : ""));
+  const link = (to, text, rel) => to === null ? h("span", {class: "btn", "aria-disabled": "true"}, text)
+    : h("a", {class: "btn", href: href({...want, id: null, before: "", after: "", ...to}), rel}, text);
+  pager.hidden = page.next === null && page.prev === null;
+  fill(pager, link(page.prev === null ? null : {after: String(page.prev)}, "Newer", "prev"),
+    link(page.next === null ? null : {before: String(page.next)}, "Older", "next"), // the buttons first: the times' width moves neither
+    h("span", {class: "muted"}, entries.length ? [clock(entries[0].at), " – ", clock(entries.at(-1).at), ` · ${plural(page.total, "entry", "entries")}`] : ""));
   drawDetail(closed);
 }
 
@@ -351,7 +375,7 @@ function body(e) {
       h("span", {class: `status ${cls}`}, icon(ic), h("span", null, word)),
       why ? h("p", {class: "reason", dir: "auto"}, why) : null),
     h("div", {class: "detail-buttons hist-acts"}, fix, again,
-      h("a", {class: "btn", href: href({in: String(e.indexerId), event: "", ok: "", before: "", id: null})}, h("span", null, "This indexer's entries"))),
+      h("a", {class: "btn", href: href({...NONE, in: String(e.indexerId), before: "", after: "", id: null})}, h("span", null, "This indexer's entries"))),
     h("dl", {class: "facts"},
       fact("When", [clock(e.at), " · ", when(e.at)]),
       fact("Indexer", has("GET /indexers") ? h("a", {href: `#/indexers/${e.indexerId}`}, h("bdi", null, nameOf(e.indexerId))) : nameOf(e.indexerId)),
@@ -385,8 +409,8 @@ export function commands() {
   const out = [];
   if (has("GET /stats")) out.push({label: "History stats", keywords: "statistics numbers counts failures times", group: "View", run: () => { location.hash = "#/stats"; }});
   if (want.ok !== "no") out.push({label: "Show failures only", keywords: "failed errors history", group: "View", run: () => refine({ok: "no"})});
-  if (filtered(want)) out.push({label: "Clear the history filters", keywords: "reset all entries", group: "View", run: () => refine({in: "", event: "", ok: ""})});
-  if (want.before) out.push({label: "Newest entries", keywords: "first page latest", group: "View", run: () => { location.hash = href({...want, before: "", id: null}); }});
+  if (filtered(want)) out.push({label: "Clear the history filters", keywords: "reset all entries", group: "View", run: () => refine(NONE)});
+  if (want.before || want.after) out.push({label: "Newest entries", keywords: "first page latest", group: "View", run: () => { location.hash = href({...want, before: "", after: "", id: null}); }});
   if (want.id !== null) out.push({label: "Close the details", keywords: "back", group: "View", run: () => { location.hash = href({...want, id: null}); }});
   return out;
 }

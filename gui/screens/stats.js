@@ -1,7 +1,7 @@
 // Stats (docs/GUI.md screen 8; G8b, U-37): the history summed (GET /stats), one event at a time
 // (searches, RSS syncs, grabs): how many, how many failed, the mean and 95th percentile time of
 // those that worked, over the last day, week, 30 days or everything kept; in all, by app and by
-// indexer. A view of History (the tabs above both): an indexer's count leads to its entries there.
+// indexer. A view of History (the tabs above both): an indexer's or an app's count leads to its entries there.
 // Styles: history.css.
 //
 // The URL holds it all: #/stats?period=day&event=rss&sort=-p95&page=2. The API answers every
@@ -270,15 +270,16 @@ function draw() {
     figure("Indexers used", count(rows.length), `Indexers with a ${one} in ${words}`));
 
   ui.apps.hidden = !apps.length;
+  const entries = has("GET /history");
   fill(ui.appBody, apps.map(a => line(a.source ? h("bdi", null, a.source) : h("span", {class: "muted", title: "Requests without a User-Agent"}, "Not named"),
-    a[member], null, null)));
+    a[member], entries ? {app: a.source} : null, null)));
 
   const pages = Math.ceil(rows.length / PAGE);
   const page = Math.min(want.page, pages);
   const shown = sorted(rows).slice((page - 1) * PAGE, page * PAGE);
   const linked = has("GET /history");
   fill(ui.ixBody, shown.map(r => line(has("GET /indexers") ? h("a", {class: "row-link", href: `#/indexers/${r.id}`, title: r.name}, h("bdi", null, r.name))
-    : h("bdi", {title: r.name}, r.name), r.s, linked ? r : null, r.sources)));
+    : h("bdi", {title: r.name}, r.name), r.s, linked ? {in: r.id} : null, r.sources)));
   ui.pager.hidden = pages < 2;
   const to = (p, text, rel) => p < 1 || p > pages ? h("span", {class: "btn", "aria-disabled": "true"}, text)
     : h("a", {class: "btn", href: href({...want, page: p}), rel}, text);
@@ -287,12 +288,13 @@ function draw() {
     to(page + 1, "Next", "next"));
 }
 
-// A row: its name, the count (to its entries, the apps that asked in the tooltip), the failed share
-// and how many (to the failures), the mean and p95 time.
-function line(name, s, ix, sources) {
+// A row: its name, the count (to its entries in History, `to` the filter naming them: the indexer
+// or the app; the apps that asked in the tooltip), the failed share and how many (to the
+// failures), the mean and p95 time.
+function line(name, s, of, sources) {
   const tip = sources?.filter(a => a[EVENTS[want.event][1]].count)
     .map(a => `${a.source || "Not named"} ${count(a[EVENTS[want.event][1]].count)}`).join(" · ") || null;
-  const to = (q, text, t) => ix ? h("a", {href: `#/history?${new URLSearchParams({in: ix.id, event: want.event, ...q})}`, title: t}, text)
+  const to = (q, text, t) => of ? h("a", {href: `#/history?${new URLSearchParams({...of, event: want.event, ...q})}`, title: t}, text)
     : h("span", {title: t}, text);
   return h("tr", null,
     h("td", {class: "c-name"}, name),

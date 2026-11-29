@@ -112,6 +112,9 @@ pub fn markdown(doc: &Value) -> String {
                 } else {
                     let _ = writeln!(out, "- {code}: {} ({})", indented(what.trim_end_matches('.')), bodies.join(", "));
                 }
+                for (name, h) in r["headers"].as_object().into_iter().flatten() {
+                    let _ = writeln!(out, "  - header `{name}`: {}", indented(h["description"].as_str().unwrap_or("")));
+                }
             }
             out.push('\n');
         }

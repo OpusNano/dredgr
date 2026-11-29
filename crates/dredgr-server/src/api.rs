@@ -2344,7 +2344,7 @@ mod tests {
             ],
             "{page}"
         );
-        assert_eq!(page["next"], json!(null));
+        assert_eq!((page["next"].clone(), page["prev"].clone(), page["total"].clone()), (json!(null), json!(null), json!(7)));
         assert_eq!(
             entries[3]["answer"],
             json!({ "status": 200, "contentType": "application/rss+xml; charset=utf-8", "bytes": 80, "excerpt": "<rss version=\"2.0\"><channel><title>none for <redacted></title></channel></rss>" }),
@@ -2362,11 +2362,22 @@ mod tests {
         assert_eq!(ids_of(&ask("/dredgr/v1/history?apikey=k&events=grab,rss", None).await.1).0, [ids[4], ids[5]]);
         assert_eq!(ids_of(&ask("/dredgr/v1/history?apikey=k&successful=false", None).await.1).0, [ids[0]]);
         assert_eq!(ids_of(&ask("/dredgr/v1/history?apikey=k&indexerIds=2", None).await.1).0, Vec::<i64>::new());
-        let (first, next) = ids_of(&ask("/dredgr/v1/history?apikey=k&limit=4", None).await.1);
-        assert_eq!((first, next.clone()), (ids[..4].to_vec(), json!(ids[3])));
-        let (second, next) = ids_of(&ask(&format!("/dredgr/v1/history?apikey=k&limit=4&before={next}"), None).await.1);
-        assert_eq!((second, next.clone()), (ids[4..].to_vec(), json!(null)), "the last page, not full");
-        for bad in ["events=search", "limit=0", "limit=1001", "before=x", "successful=yes", "indexerIds=a"] {
+        assert_eq!(ids_of(&ask("/dredgr/v1/history?apikey=k&source=Radarr", None).await.1).0, [ids[5]]);
+        assert_eq!(ids_of(&ask("/dredgr/v1/history?apikey=k&source=curl,Radarr", None).await.1).0, [ids[1], ids[5]]);
+        assert_eq!(ids_of(&ask("/dredgr/v1/history?apikey=k&source=radarr", None).await.1).0, Vec::<i64>::new(), "by case, as given");
+        assert!(ids_of(&ask("/dredgr/v1/history?apikey=k&source=", None).await.1).0.contains(&ids[0]), "no User-Agent");
+        // Both ways (U-35): `next` and `prev` only where entries are, `total` over every page.
+        let paged = |page: &str| -> (Vec<i64>, serde_json::Value, serde_json::Value, serde_json::Value) {
+            let v: serde_json::Value = serde_json::from_str(page).expect("JSON");
+            (ids_of(page).0, v["next"].clone(), v["prev"].clone(), v["total"].clone())
+        };
+        let at = |q: String| async move { paged(&ask(&format!("/dredgr/v1/history?apikey=k&{q}"), None).await.1) };
+        assert_eq!(at("limit=4".into()).await, (ids[..4].to_vec(), json!(ids[3]), json!(null), json!(7)));
+        assert_eq!(at(format!("limit=4&before={}", ids[3])).await, (ids[4..].to_vec(), json!(null), json!(ids[4]), json!(7)), "the last page, not full");
+        assert_eq!(at(format!("limit=4&after={}", ids[4])).await, (ids[..4].to_vec(), json!(ids[3]), json!(null), json!(7)), "back to the newest");
+        assert_eq!(at(format!("limit=2&after={}", ids[6])).await, (ids[4..6].to_vec(), json!(ids[5]), json!(ids[4]), json!(7)), "the two just after it");
+        assert_eq!(at(format!("limit=4&before={}&source=Sonarr", ids[3])).await, (vec![ids[4], ids[6]], json!(null), json!(null), json!(2)), "nothing newer of Sonarr's");
+        for bad in ["events=search", "limit=0", "limit=1001", "before=x", "after=x", "before=9&after=1", "successful=yes", "indexerIds=a"] {
             assert_eq!(ask(&format!("/dredgr/v1/history?apikey=k&{bad}"), None).await.0, StatusCode::BAD_REQUEST, "{bad}");
         }
 

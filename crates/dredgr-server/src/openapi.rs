@@ -436,6 +436,9 @@ pub struct Operation {
     /// The query's parameters the route reads, none required: name, schema, description.
     #[cfg(test)]
     pub query: &'static [Param],
+    /// Headers a success carries that a client reads: name, description (a string each).
+    #[cfg(test)]
+    pub headers: &'static [(&'static str, &'static str)],
     /// Error statuses this route itself answers, besides 401 and the general ones, with why.
     #[cfg(test)]
     pub errors: &'static [(u16, &'static str)],
@@ -458,6 +461,9 @@ pub fn document(operations: &[&Operation], server: &str, problem: fn(&mut Compon
         };
         if let Some(events) = op.events {
             success["content"]["text/event-stream"] = json!({ "schema": { "type": "string", "description": events } });
+        }
+        for (name, description) in op.headers {
+            success["headers"][*name] = json!({ "description": description, "schema": { "type": "string" } });
         }
         responses.insert(op.status.to_string(), success);
         if !op.public {

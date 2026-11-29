@@ -16,8 +16,13 @@ api_object! {
     /// A page of the history, newest first.
     pub struct History {
         pub entries: Vec<HistoryEntry>,
-        /// The `before` that asks for the next (older) page; null when this page is the last.
+        /// The `before` that asks for the next (older) page; null when no older entry matches.
         pub next: Option<i64>,
+        /// The `after` that asks for the page before (newer); null when no newer entry matches
+        /// (a page asked without `before` or `after` is the newest).
+        pub prev: Option<i64>,
+        /// The entries that match the filters, on every page.
+        pub total: u64,
     }
 }
 
@@ -114,10 +119,15 @@ pub(super) async fn list_history(call: Call) -> Result<History, Problem> {
         None => None,
         Some(_) => Some(call.flag("successful")?),
     };
-    let before = match call.query.get("before") {
-        None => None,
-        Some(v) => Some(v.parse::<i64>().map_err(|_| bad(format!("before: {v:?} is not an entry's id.")))?),
+    let id = |name: &str| match call.query.get(name) {
+        None => Ok(None),
+        Some(v) => v.parse::<i64>().map(Some).map_err(|_| bad(format!("{name}: {v:?} is not an entry's id."))),
     };
+    let (before, after) = (id("before")?, id("after")?);
+    if before.is_some() && after.is_some() {
+        return Err(bad("before and after: one or the other, not both.".into()));
+    }
+    let sources = sources(&call.query_text);
     let limit = match call.query.get("limit") {
         None => LIMIT_DEFAULT,
         Some(v) => v.parse::<u32>().ok().filter(|n| (1..=LIMIT_MOST).contains(n)).ok_or_else(|| bad(format!("limit: {v:?} is not a whole number from 1 to {LIMIT_MOST}.")))?,
@@ -127,11 +137,31 @@ pub(super) async fn list_history(call: Call) -> Result<History, Problem> {
     if let Some(saver) = &call.state.system.saver {
         saver.flush().await;
     }
-    let filter = Filter { indexers, events, successful, before, since_ms: None, limit };
-    let listed = store.call(move |c| crate::store::history::list(c, &filter)).await.map_err(|e| {
+    let filter = Filter { indexers, events, sources, successful, before, after, since_ms: None, limit };
+    let page = store.call(move |c| crate::store::history::page(c, &filter)).await.map_err(|e| {
         crate::log!(Error, "reading the history: {e}");
         Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store could not read the history; dredgr's log says why.")
     })?;
-    let next = (listed.len() == limit as usize).then(|| listed.last().map(|l| l.id)).flatten();
-    Ok(History { entries: listed.into_iter().map(entry).collect(), next })
+    Ok(History { entries: page.entries.into_iter().map(entry).collect(), next: page.older, prev: page.newer, total: page.total })
+}
+
+/// The `source` parameters: products separated by commas or one per parameter; an empty one
+/// (`source=`) the entries that had none.
+fn sources(query: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for pair in query.split('&').filter(|p| !p.is_empty()) {
+        let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
+        if !crate::api::form_decode(k).eq_ignore_ascii_case("source") {
+            continue;
+        }
+        let v = crate::api::form_decode(v);
+        let v = v.trim();
+        if v.is_empty() {
+            out.push(String::new());
+        } else {
+            out.extend(v.split(',').map(str::trim).filter(|x| !x.is_empty()).map(str::to_string));
+        }
+    }
+    out.dedup();
+    out
 }

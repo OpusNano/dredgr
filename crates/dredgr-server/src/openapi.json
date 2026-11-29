@@ -1029,16 +1029,31 @@
             "type": "array"
           },
           "next": {
-            "description": "The `before` that asks for the next (older) page; null when this page is the last.",
+            "description": "The `before` that asks for the next (older) page; null when no older entry matches.",
             "type": [
               "integer",
               "null"
             ]
+          },
+          "prev": {
+            "description": "The `after` that asks for the page before (newer); null when no newer entry matches (a page asked without `before` or `after` is the newest).",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "total": {
+            "description": "The entries that match the filters, on every page.",
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": "integer"
           }
         },
         "required": [
           "entries",
-          "next"
+          "next",
+          "prev",
+          "total"
         ],
         "type": "object"
       },
@@ -2755,6 +2770,32 @@
           "search"
         ],
         "type": "string"
+      },
+      "ScheduledBackup": {
+        "description": "A backup dredgr wrote on its schedule, in the folder in use (`backupFolderInUse` in `GET /settings`).",
+        "properties": {
+          "made": {
+            "description": "When it was made, as its name says.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its file's name (`dredgr_backup_v<version>_<UTC date>_<UTC time>.zip`): `GET /backups/{name}` sends it.",
+            "type": "string"
+          },
+          "size": {
+            "description": "Its size in bytes.",
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "made",
+          "size"
+        ],
+        "type": "object"
       },
       "SearchAnswer": {
         "description": "An aggregate search's answer as JSON: every indexer searched, in the order their parts came.",
@@ -5020,7 +5061,15 @@
                 }
               }
             },
-            "description": "Success."
+            "description": "Success.",
+            "headers": {
+              "Content-Disposition": {
+                "description": "`attachment; filename=\"dredgr_backup_v<version>_<UTC date>_<UTC time>.zip\"`: the name a scheduled backup made then would have.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -5064,6 +5113,144 @@
           }
         },
         "summary": "A backup of dredgr: everything a restore needs, as a zip archive.",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/backups": {
+      "get": {
+        "description": "Every `backupIntervalDays` days dredgr writes a backup, the archive `GET /backup` sends, to the folder in use (`backupFolderInUse` in `GET /settings`) and removes those older than `backupRetentionDays`, the newest always kept. These are the backups in that folder now, read from their names (other files there are not listed, nor one still being written); the folder absent: none. One is sent by `GET /backups/{name}`.",
+        "operationId": "listBackups",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ScheduledBackup"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The folder could not be read; the detail says why."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "The backups dredgr made on its schedule, newest first.",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/backups/{name}": {
+      "get": {
+        "description": "The file, as `GET /backups` lists it: a backup as `GET /backup` sends one, made when its name says. `POST /restore` takes it. It holds every credential dredgr held then.",
+        "operationId": "getScheduledBackup",
+        "parameters": [
+          {
+            "description": "The backup's file name, as `GET /backups` gives it.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "contentMediaType": "application/zip",
+                  "description": "The backup: a zip archive of `dredgr-backup.json` (dredgr's version, the time, the data directory), `dredgr.db` (the store), `link.key` (the download-link key), `config.json` (the config file), `definitions/custom/*.yml` and the downloaded definitions the indexers run on (`definitions/upstream/*.yml`). It holds every credential dredgr holds.",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success.",
+            "headers": {
+              "Content-Disposition": {
+                "description": "`attachment; filename=\"<name>\"`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No backup in the folder in use has this name."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The folder or the file could not be read; the detail says why."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "A backup dredgr made on its schedule, as it was written.",
         "tags": [
           "system"
         ]
@@ -5468,7 +5655,7 @@
     },
     "/history": {
       "get": {
-        "description": "Every query and grab that counts against an indexer's limits, as it ended: who asked, what, what came of it, how long it took, and for a query that found nothing the site's last answer (to tell a true \"nothing found\" from a login page or a changed layout). Entries are kept for `historyDays` (30 by default), and go with their indexer. Newest first, `limit` at a time; `next` asks for the page after.",
+        "description": "Every query and grab that counts against an indexer's limits, as it ended: who asked, what, what came of it, how long it took, and for a query that found nothing the site's last answer (to tell a true \"nothing found\" from a login page or a changed layout). Entries are kept for `historyDays` (30 by default), and go with their indexer. Newest first, `limit` at a time: `next` asks for the older page, `prev` for the newer one, and `total` says how many match.",
         "operationId": "listHistory",
         "parameters": [
           {
@@ -5499,9 +5686,27 @@
             }
           },
           {
-            "description": "Only the entries older than this id: the `next` of the page before.",
+            "description": "Only the entries of these sources (`Sonarr`: as `source` gives them, by case), separated by commas or one per parameter; an empty one (`source=`) the entries that had none. Left out: every source.",
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the entries older than this id, newest first: the `next` of the page before.",
             "in": "query",
             "name": "before",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Only the entries newer than this id, the `limit` just after it (not the newest), newest first: the `prev` of the page after. Not with `before`.",
+            "in": "query",
+            "name": "after",
             "required": false,
             "schema": {
               "type": "integer"

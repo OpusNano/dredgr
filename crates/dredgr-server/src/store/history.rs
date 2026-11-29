@@ -177,11 +177,61 @@ pub struct Filter {
     /// These events only; all when empty.
     pub events: Vec<Event>,
     pub successful: Option<bool>,
+    /// These sources only (the `User-Agent`'s product; `""` the entries that had none); all
+    /// when empty.
+    pub sources: Vec<String>,
     /// Entries older than this one (by id) only: the next page.
     pub before: Option<i64>,
+    /// Entries newer than this one (by id) only: the page before. Alone (no `before`), the
+    /// `limit` entries just after it, not the newest.
+    pub after: Option<i64>,
     /// Entries that ended at or after this time (Unix milliseconds) only.
     pub since_ms: Option<i64>,
     pub limit: u32,
+}
+
+impl Filter {
+    /// The filters but `before`, `after` and `limit`, as `AND ...` with their values.
+    fn picks(&self) -> (String, Vec<rusqlite::types::Value>) {
+        let (mut sql, mut values) = (String::new(), Vec::new());
+        let mut list_of = |sql: &mut String, column: &str, items: Vec<rusqlite::types::Value>| {
+            if !items.is_empty() {
+                sql.push_str(&format!(" AND {column} IN ({})", vec!["?"; items.len()].join(",")));
+                values.extend(items);
+            }
+        };
+        list_of(&mut sql, "indexer", self.indexers.iter().map(|&i| i64::from(i).into()).collect());
+        list_of(&mut sql, "event", self.events.iter().map(|e| e.word().to_string().into()).collect());
+        list_of(&mut sql, "source", self.sources.iter().map(|s| s.clone().into()).collect());
+        if let Some(s) = self.successful {
+            sql.push_str(" AND successful = ?");
+            values.push(i64::from(s).into());
+        }
+        if let Some(s) = self.since_ms {
+            sql.push_str(" AND at_ms >= ?");
+            values.push(s.into());
+        }
+        (sql, values)
+    }
+
+    /// Whether the page runs up from `after` (only `after` given).
+    fn upward(&self) -> bool {
+        self.after.is_some() && self.before.is_none()
+    }
+}
+
+/// A page of [`list`] and where it stands among all the entries the filter picks.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Page {
+    /// Newest first.
+    pub entries: Vec<Listed>,
+    /// The `before` that asks for the older entries; None when no older one is picked.
+    pub older: Option<i64>,
+    /// The `after` that asks for the newer entries; None when no newer one is picked (a page
+    /// asked without `before` or `after` is the newest).
+    pub newer: Option<i64>,
+    /// Every entry the filter picks, without `before`, `after` and `limit`.
+    pub total: u64,
 }
 
 /// An entry as stored.
@@ -211,29 +261,17 @@ fn word<T: Copy>(all: &[T], word: fn(T) -> &'static str, text: &str) -> rusqlite
 
 /// The entries `filter` picks, newest first, at most `filter.limit`.
 pub fn list(conn: &Connection, filter: &Filter) -> rusqlite::Result<Vec<Listed>> {
-    let mut sql = String::from("SELECT id, at_ms, indexer, event, route, source, query, successful, results, elapsed_ms, upstream, error, status, content_type, bytes, excerpt FROM history WHERE 1");
-    let mut values: Vec<rusqlite::types::Value> = Vec::new();
-    let mut list_of = |sql: &mut String, column: &str, items: Vec<rusqlite::types::Value>| {
-        if !items.is_empty() {
-            sql.push_str(&format!(" AND {column} IN ({})", vec!["?"; items.len()].join(",")));
-            values.extend(items);
-        }
-    };
-    list_of(&mut sql, "indexer", filter.indexers.iter().map(|&i| i64::from(i).into()).collect());
-    list_of(&mut sql, "event", filter.events.iter().map(|e| e.word().to_string().into()).collect());
-    if let Some(s) = filter.successful {
-        sql.push_str(" AND successful = ?");
-        values.push(i64::from(s).into());
-    }
+    let (picks, mut values) = filter.picks();
+    let mut sql = format!("SELECT id, at_ms, indexer, event, route, source, query, successful, results, elapsed_ms, upstream, error, status, content_type, bytes, excerpt FROM history WHERE 1{picks}");
     if let Some(b) = filter.before {
         sql.push_str(" AND id < ?");
         values.push(b.into());
     }
-    if let Some(s) = filter.since_ms {
-        sql.push_str(" AND at_ms >= ?");
-        values.push(s.into());
+    if let Some(a) = filter.after {
+        sql.push_str(" AND id > ?");
+        values.push(a.into());
     }
-    sql.push_str(" ORDER BY id DESC LIMIT ?");
+    sql.push_str(if filter.upward() { " ORDER BY id ASC LIMIT ?" } else { " ORDER BY id DESC LIMIT ?" });
     values.push(i64::from(filter.limit).into());
     let mut q = conn.prepare(&sql)?;
     let rows = q.query_map(params_from_iter(values), |r| {
@@ -256,7 +294,47 @@ pub fn list(conn: &Connection, filter: &Filter) -> rusqlite::Result<Vec<Listed>>
             excerpt: r.get(15)?,
         })
     })?;
-    rows.collect()
+    let mut rows = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+    if filter.upward() {
+        rows.reverse();
+    }
+    Ok(rows)
+}
+
+/// The page `filter` picks ([`list`]), with whether older and newer entries are picked and how
+/// many are in all: one entry more than the page is read in the direction it runs, the other
+/// way is asked, so neither link leads to an empty page.
+pub fn page(conn: &Connection, filter: &Filter) -> rusqlite::Result<Page> {
+    let limit = filter.limit as usize;
+    let mut entries = list(conn, &Filter { limit: filter.limit.saturating_add(1), ..filter.clone() })?;
+    let more = entries.len() > limit;
+    let (picks, values) = filter.picks();
+    let any = |cmp: &str, id: i64| -> rusqlite::Result<bool> {
+        let mut v = values.clone();
+        v.push(id.into());
+        conn.query_row(&format!("SELECT EXISTS (SELECT 1 FROM history WHERE 1{picks} AND id {cmp} ?)"), params_from_iter(v), |r| r.get(0))
+    };
+    let (older, newer) = if filter.upward() {
+        if more {
+            entries.remove(0);
+        }
+        let after = filter.after.unwrap_or_default();
+        // The oldest shown, or (none shown) everything up to `after`.
+        let bound = entries.last().map_or(after.saturating_add(1), |l| l.id);
+        (any("<", bound)?.then_some(bound), more.then(|| entries.first().map(|l| l.id)).flatten())
+    } else {
+        entries.truncate(limit);
+        let newer = match filter.before {
+            None => None,
+            Some(before) => {
+                let bound = entries.first().map_or(before.saturating_sub(1), |l| l.id);
+                any(">", bound)?.then_some(bound)
+            }
+        };
+        (more.then(|| entries.last().map(|l| l.id)).flatten(), newer)
+    };
+    let total = conn.query_row(&format!("SELECT COUNT(*) FROM history WHERE 1{picks}"), params_from_iter(values.clone()), |r| r.get::<_, i64>(0))? as u64;
+    Ok(Page { entries, older, newer, total })
 }
 
 /// One kind of entry's counts and times (HI-a2, D-258).
@@ -444,6 +522,22 @@ mod tests {
         assert_eq!(ids(Filter { since_ms: Some(3_000), limit: 10, ..Filter::default() }), [4_000, 3_000]);
         let first = all(Filter { limit: 2, ..Filter::default() });
         assert_eq!(ids(Filter { before: Some(first[1].id), limit: 2, ..Filter::default() }), [2_000, 1_000], "the next page");
+        // Pages both ways, each saying whether older and newer entries are picked (U-35).
+        let pages = |f: Filter| {
+            let p = rt.block_on(store.call(move |c| page(c, &f))).expect("page");
+            (p.entries.iter().map(|l| l.at_ms).collect::<Vec<_>>(), p.older, p.newer, p.total)
+        };
+        let id = |at: i64| got.iter().find(|l| l.at_ms == at).expect("entry").id;
+        let f = |before: Option<i64>, after: Option<i64>| Filter { before, after, limit: 2, ..Filter::default() };
+        assert_eq!(pages(f(None, None)), (vec![4_000, 3_000], Some(id(3_000)), None, 4), "the newest");
+        assert_eq!(pages(f(Some(id(3_000)), None)), (vec![2_000, 1_000], None, Some(id(2_000)), 4), "a full last page has no older");
+        assert_eq!(pages(f(None, Some(id(1_000)))), (vec![3_000, 2_000], Some(id(2_000)), Some(id(3_000)), 4), "up from the oldest: the two just after it");
+        assert_eq!(pages(f(None, Some(id(2_000)))), (vec![4_000, 3_000], Some(id(3_000)), None, 4), "up to the newest");
+        assert_eq!(pages(f(None, Some(id(4_000)))), (vec![], Some(id(4_000) + 1), None, 4), "nothing newer: older leads to the newest");
+        assert_eq!(pages(f(Some(id(1_000)), None)), (vec![], None, Some(id(1_000) - 1), 4), "nothing older: newer leads to the oldest");
+        assert_eq!(pages(Filter { indexers: vec![1], ..f(Some(id(3_000)), None) }), (vec![1_000], None, Some(id(1_000)), 3), "filtered: the indexer's count");
+        assert_eq!(pages(Filter { sources: vec!["Sonarr".into()], ..f(None, None) }).3, 4);
+        assert_eq!(pages(Filter { sources: vec!["Radarr".into(), String::new()], ..f(None, None) }), (vec![], None, None, 0), "another app, or none");
         // Pruned by age (0 days keeps everything); a deleted indexer's entries go with it.
         prune_old(&store, 0, 1_000 + 86_400_000);
         assert_eq!(ids(Filter { limit: 10, ..Filter::default() }).len(), 4, "0 days: none pruned");

@@ -2308,8 +2308,8 @@ class Flows(unittest.TestCase):
         segment); a row's width opens its detail (the focus on its title), a nothing-found entry
         shows the site's answer and its links; Escape closes it (the focus back on its row), Back
         opens it again; an entry off the page is read alone, a missing one "Not found". Paged (the
-        API's `limit` lowered to 5 on the way): Older and Newer by the cursors seen, "Newest" after a
-        reload; page 1 read again when an entry is recorded, a new entry on top with the focus kept."""
+        API's `limit` lowered to 5 on the way): Older and Newer by the API's `next` and `prev`, also
+        after a reload, the total beside them; Newer up to the top is the newest page (its URL); page 1 read again when an entry is recorded, a new entry on top with the focus kept."""
         self.fresh()
         fixture("up", "failing")
         _, got = dredgr("GET", "history?limit=50")
@@ -2388,7 +2388,7 @@ class Flows(unittest.TestCase):
         p.wait_for_selector("#hist-detail-title:text-is('Not found')")
         self.assertEqual(self.errors, [])
 
-        # Paged by 5: Older and Newer by the cursors seen; a reload knows only "Newest".
+        # Paged by 5: Older and Newer by the API's cursors, a reload too; the top is the newest page.
         q = self.page()
         q.route(re.compile(r"/dredgr/v1/history\?"), lambda r: r.continue_(url=r.request.url.replace("limit=50", "limit=5")))
         q.clock.install()
@@ -2401,21 +2401,24 @@ class Flows(unittest.TestCase):
         q.click(".pager a[rel=next]")
         self.until(lambda: rows() == [9, 8, 7, 6, 5], "page 2")
         self.assertEqual(hash_query(q.url), [("before", "10")])
-        self.assertEqual(q.get_attribute(".pager a[rel=prev]", "href"), "#/history")
+        self.assertEqual(q.get_attribute(".pager a[rel=prev]", "href"), "#/history?after=9")
+        self.assertIn("14 entries", q.text_content(".pager span.muted"))
         q.click(".pager a[rel=next]")
         self.until(lambda: rows() == [4, 3, 2, 1], "page 3")
         self.assertEqual(q.text_content(".pager span[aria-disabled]"), "Older")
         q.click(".pager a[rel=prev]")
         self.until(lambda: rows() == [9, 8, 7, 6, 5], "page 2 again")
+        self.assertEqual(hash_query(q.url), [("after", "4")])
         q.reload()
         q.wait_for_selector(READY + " .hist-table tbody tr")
-        self.assertEqual(q.text_content(".pager a.btn:first-child"), "Newer")  # to the newest: the page before is not known
-        self.assertEqual(q.get_attribute(".pager a.btn:first-child", "href"), "#/history")
+        self.assertEqual(rows(), [9, 8, 7, 6, 5])
+        self.assertEqual(q.get_attribute(".pager a.btn:first-child", "href"), "#/history?after=9")  # the server says
 
         # Page 1 read again when an entry is recorded (at most every 5 s): a new entry on top, the
         # focused row keeps the focus.
         q.click(".pager a.btn:first-child")
         self.until(lambda: rows() == [14, 13, 12, 11, 10], "page 1")
+        self.until(lambda: q.url.endswith("#/history"), "the top is the newest page")
         q.focus("tr[data-id='12'] .row-link")
         self.feed_entry(1, "poll")
         q.clock.run_for(6_000)

@@ -1,8 +1,8 @@
 // Settings, Backups (GUI.md screen 10, U-39; #/settings/backup): a backup made now and saved by the
 // browser (GET /backup, read with the key in its header, never in a link), the scheduled backups'
 // settings, and a restore (POST /restore): asked first (it replaces everything dredgr holds), then
-// its report while dredgr starts again with it, until the new process answers. The API lists no
-// scheduled backup (an ask): the folder they go to is shown.
+// its report while dredgr starts again with it, until the new process answers. The scheduled
+// backups in the folder (GET /backups), newest first, each saved the same way (GET /backups/{name}).
 
 import {api, ApiError} from "../api.js";
 import {h, fill, icon, clock, count, plural} from "../dom.js";
@@ -34,11 +34,13 @@ export async function render({el, signal}) {
     h("div", {class: "form-actions"}, h("button", {type: "button", class: "btn primary", id: "bk-download"}, h("span", null, "Download backup")),
       h("p", {class: "add-status muted set-said", role: "status", id: "bk-status"}))) : null;
   const schedule = s ? scheduleForm(s) : null;
+  const made = has("GET /backups") ? h("section", {class: "set-section", "aria-labelledby": "bk-made-title"}) : null;
   const restore = has("POST /restore") ? h("section", {class: "set-section", "aria-labelledby": "bk-restore-title"}) : null;
-  fill(el, h("div", {class: "set-page"}, tabs("backup"), h("div", {class: "set"}, now, schedule?.el, restore)));
-  ui = {el, restore, signal, schedule: schedule?.el};
+  fill(el, h("div", {class: "set-page"}, tabs("backup"), h("div", {class: "set"}, now, schedule?.el, made, restore)));
+  ui = {el, restore, made, signal, schedule: schedule?.el};
   if (schedule) watch(schedule, signal);
-  now?.querySelector("#bk-download").addEventListener("click", e => download(e.currentTarget));
+  now?.querySelector("#bk-download").addEventListener("click", e => download(e.currentTarget, "backup", "Download backup"));
+  if (made) drawMade();
   if (restore) drawRestore();
   signal.addEventListener("abort", () => { if (ui?.el === el) ui = null; });
 }
@@ -54,6 +56,7 @@ const scheduleForm = s => settingsForm(s, [{title: "Scheduled backups", note: "d
 // After a restore the schedule is the backup's: the form built again from the new process's settings.
 async function reread() {
   const {signal} = ui || {};
+  if (ui?.made) drawMade();
   if (!ui?.schedule) return;
   try {
     const form = scheduleForm(await api("settings", {signal}));
@@ -74,19 +77,45 @@ export function commands() {
   return out;
 }
 
+// ---- the scheduled ones ---------------------------------------------------------------------------
+
+async function drawMade() {
+  const box = ui.made;
+  const head = h("div", {class: "set-section-head"}, h("h2", {id: "bk-made-title"}, "Made on the schedule"));
+  let list;
+  try {
+    list = await api("backups", {signal: ui.signal});
+  } catch (e) {
+    if (e.name === "AbortError" || !box.isConnected) return;
+    return fill(box, head, h("p", {class: "muted", dir: "auto"}, e.kind === "unreachable" ? "dredgr is not answering." : e.problem?.detail || String(e.message || e)));
+  }
+  if (!box.isConnected) return;
+  if (!list.length) return fill(box, head, h("p", {class: "muted"}, "None in the folder yet."));
+  const get = has("GET /backups/{name}");
+  fill(box, head, h("table", {class: "table"},
+    h("thead", null, h("tr", null, h("th", {scope: "col"}, "Made"), h("th", {scope: "col", class: "num"}, "Size"), get ? h("th", {scope: "col"}, h("span", {class: "visually-hidden"}, "Download")) : null)),
+    h("tbody", null, list.map(b => {
+      const button = get ? h("button", {type: "button", class: "btn", title: b.name}, h("span", null, "Download")) : null;
+      button?.addEventListener("click", () => download(button, `backups/${encodeURIComponent(b.name)}`, "Download"));
+      return h("tr", null, h("td", null, clock(b.made)), h("td", {class: "num"}, size(b.size)), get ? h("td", null, button) : null);
+    }))));
+}
+
 // ---- the backup ---------------------------------------------------------------------------------
 
 let saving = false;
 
-async function download(button) {
+// A backup saved by the browser: one made now (`backup`) or a scheduled one (`backups/<name>`).
+async function download(button, path, label) {
   if (saving) return;
   saving = true;
-  const status = document.getElementById("bk-status");
+  const now = path === "backup";
+  const status = now ? document.getElementById("bk-status") : null;
   button.setAttribute("aria-disabled", "true");
-  fill(button, h("span", {class: "spinner", "aria-hidden": "true"}), h("span", null, "Making the backup…"));
+  fill(button, h("span", {class: "spinner", "aria-hidden": "true"}), h("span", null, now ? "Making the backup…" : "Downloading…"));
   fill(status);
   try {
-    const res = await api("backup", {raw: true});
+    const res = await api(path, {raw: true});
     const blob = await res.blob();
     // The name dredgr offers (Content-Disposition), else one of the same kind.
     const offered = /filename="?([^";]+)"?/.exec(res.headers.get("Content-Disposition") || "")?.[1];
@@ -98,15 +127,15 @@ async function download(button) {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
     if (status?.isConnected) said(status, true, "Made ", h("span", {class: "mono"}, name), ` (${size(blob.size)}).`);
-    else toast("Backup made.", {detail: `${name}, ${size(blob.size)}.`});
+    else toast(now ? "Backup made." : "Backup downloaded.", {detail: `${name}, ${size(blob.size)}.`});
   } catch (e) {
     if (e.name === "AbortError" || e.kind === "unauthorized") return;
-    toast("The backup was not made", {tone: "danger", detail: e.kind === "unreachable" ? "dredgr is not answering." : e.problem?.detail || String(e.message || e)});
+    toast(now ? "The backup was not made" : "The backup was not downloaded", {tone: "danger", detail: e.kind === "unreachable" ? "dredgr is not answering." : e.problem?.detail || String(e.message || e)});
   } finally {
     saving = false;
     if (button.isConnected) {
       button.removeAttribute("aria-disabled");
-      fill(button, h("span", null, "Download backup"));
+      fill(button, h("span", null, label));
     }
   }
 }

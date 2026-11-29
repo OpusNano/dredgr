@@ -12,6 +12,8 @@ Every path below is under `/dredgr/v1`, after the URL base when one is set (with
 
 - [System](#routes-system)
   - [`GET /backup`](#get-backup): A backup of dredgr: everything a restore needs, as a zip archive.
+  - [`GET /backups`](#get-backups): The backups dredgr made on its schedule, newest first.
+  - [`GET /backups/{name}`](#get-backupsname): A backup dredgr made on its schedule, as it was written.
   - [`GET /events`](#get-events): What changes, as it changes (server-sent events).
   - [`GET /health`](#get-health): Whether dredgr can do its work (no API key needed).
   - [`GET /health/checks`](#get-healthchecks): What keeps dredgr, an indexer or a definition from working.
@@ -99,9 +101,42 @@ Made now: a consistent copy of the store (indexers with their credentials, apps,
 Answers:
 
 - `200`: Success (string as `application/zip`)
+  - header `Content-Disposition`: `attachment; filename="dredgr_backup_v<version>_<UTC date>_<UTC time>.zip"`: the name a scheduled backup made then would have.
 - `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
 - `500`: The backup could not be made (the data directory could not be read or written); the detail says why ([Problem](#problem) as `application/problem+json`)
 - `503`: dredgr's store has stopped ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
+### GET /backups
+
+**The backups dredgr made on its schedule, newest first.**
+
+Every `backupIntervalDays` days dredgr writes a backup, the archive `GET /backup` sends, to the folder in use (`backupFolderInUse` in `GET /settings`) and removes those older than `backupRetentionDays`, the newest always kept. These are the backups in that folder now, read from their names (other files there are not listed, nor one still being written); the folder absent: none. One is sent by `GET /backups/{name}`.
+
+Answers:
+
+- `200`: Success (array of [ScheduledBackup](#scheduledbackup) as `application/json`)
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `500`: The folder could not be read; the detail says why ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
+### GET /backups/{name}
+
+**A backup dredgr made on its schedule, as it was written.**
+
+The file, as `GET /backups` lists it: a backup as `GET /backup` sends one, made when its name says. `POST /restore` takes it. It holds every credential dredgr held then.
+
+Parameters:
+
+- `name` (path, string, required): The backup's file name, as `GET /backups` gives it.
+
+Answers:
+
+- `200`: Success (string as `application/zip`)
+  - header `Content-Disposition`: `attachment; filename="<name>"`.
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `404`: No backup in the folder in use has this name ([Problem](#problem) as `application/problem+json`)
+- `500`: The folder or the file could not be read; the detail says why ([Problem](#problem) as `application/problem+json`)
 - other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
 
 ### GET /events
@@ -1111,14 +1146,16 @@ Answers:
 
 **What the indexers were asked, newest first.**
 
-Every query and grab that counts against an indexer's limits, as it ended: who asked, what, what came of it, how long it took, and for a query that found nothing the site's last answer (to tell a true "nothing found" from a login page or a changed layout). Entries are kept for `historyDays` (30 by default), and go with their indexer. Newest first, `limit` at a time; `next` asks for the page after.
+Every query and grab that counts against an indexer's limits, as it ended: who asked, what, what came of it, how long it took, and for a query that found nothing the site's last answer (to tell a true "nothing found" from a login page or a changed layout). Entries are kept for `historyDays` (30 by default), and go with their indexer. Newest first, `limit` at a time: `next` asks for the older page, `prev` for the newer one, and `total` says how many match.
 
 Parameters:
 
 - `indexerIds` (query, string): Indexer ids, separated by commas or one per parameter. Left out: every indexer.
 - `events` (query, string): `query`, `rss`, `grab`, separated by commas or one per parameter. Left out: every one.
 - `successful` (query, boolean): Only the entries that worked (`true`) or failed (`false`). Left out: both.
-- `before` (query, integer): Only the entries older than this id: the `next` of the page before.
+- `source` (query, string): Only the entries of these sources (`Sonarr`: as `source` gives them, by case), separated by commas or one per parameter; an empty one (`source=`) the entries that had none. Left out: every source.
+- `before` (query, integer): Only the entries older than this id, newest first: the `next` of the page before.
+- `after` (query, integer): Only the entries newer than this id, the `limit` just after it (not the newest), newest first: the `prev` of the page after. Not with `before`.
 - `limit` (query, integer): Entries in the answer, 1 to 1000; 100 when left out.
 
 Answers:
@@ -1574,7 +1611,9 @@ Type: string, one of `notice`, `warning`, `error`
 A page of the history, newest first.
 
 - `entries` (array of [HistoryEntry](#historyentry), always present)
-- `next` (integer or null, always present): The `before` that asks for the next (older) page; null when this page is the last.
+- `next` (integer or null, always present): The `before` that asks for the next (older) page; null when no older entry matches.
+- `prev` (integer or null, always present): The `after` that asks for the page before (newer); null when no newer entry matches (a page asked without `before` or `after` is the newest).
+- `total` (integer, always present): The entries that match the filters, on every page.
 
 ### HistoryAnswer
 
@@ -2048,6 +2087,14 @@ Which of dredgr's routes asked.
 - `search`: dredgr's own search over many indexers (`/dredgr/v1/search`).
 
 Type: string, one of `feed`, `search`
+
+### ScheduledBackup
+
+A backup dredgr wrote on its schedule, in the folder in use (`backupFolderInUse` in `GET /settings`).
+
+- `made` (string (date-time), always present): When it was made, as its name says.
+- `name` (string, always present): Its file's name (`dredgr_backup_v<version>_<UTC date>_<UTC time>.zip`): `GET /backups/{name}` sends it.
+- `size` (integer, always present): Its size in bytes.
 
 ### SearchAnswer
 

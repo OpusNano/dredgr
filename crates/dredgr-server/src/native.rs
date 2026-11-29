@@ -43,7 +43,7 @@ mod tags;
 pub(crate) mod webhooks;
 
 use apps::{create_app, create_sync_profile, delete_app, delete_sync_profile, get_app, get_sync_profile, list_apps, list_sync_profiles, sync_app, test_app, test_apps, update_app, update_sync_profile};
-use backup::{get_backup, restore};
+use backup::{get_backup, get_scheduled_backup, list_backups, restore};
 use events::events;
 use health::health_checks;
 use webhooks::{create_webhook, delete_webhook, get_webhook, list_webhooks, test_webhook, update_webhook};
@@ -151,6 +151,7 @@ macro_rules! route {
         summary: $summary:literal, description: $description:literal,
         $(params: [$(($pname:literal, $pty:ty, $pdoc:literal)),* $(,)?],)?
         $(query: [$(($qname:literal, $qty:ty, $qdoc:literal)),* $(,)?],)?
+        $(headers: [$(($hname:literal, $hdoc:literal)),* $(,)?],)?
         errors: [$(($estatus:literal, $why:literal)),* $(,)?] $(,)?
     ) => {
         Route {
@@ -181,6 +182,8 @@ macro_rules! route {
                 params: &[$($(($pname, <$pty as Schema>::schema, $pdoc)),*)?],
                 #[cfg(test)]
                 query: &[$($(($qname, <$qty as Schema>::schema, $qdoc)),*)?],
+                #[cfg(test)]
+                headers: &[$($(($hname, $hdoc)),*)?],
                 #[cfg(test)]
                 errors: &[$(($estatus, $why)),*],
             },
@@ -480,12 +483,14 @@ pub static ROUTES: &[Route] = &[
         "GET" "/history" => list_history -> history::History,
         id: "listHistory", tag: "history", public: false,
         summary: "What the indexers were asked, newest first.",
-        description: "Every query and grab that counts against an indexer's limits, as it ended: who asked, what, what came of it, how long it took, and for a query that found nothing the site's last answer (to tell a true \"nothing found\" from a login page or a changed layout). Entries are kept for `historyDays` (30 by default), and go with their indexer. Newest first, `limit` at a time; `next` asks for the page after.",
+        description: "Every query and grab that counts against an indexer's limits, as it ended: who asked, what, what came of it, how long it took, and for a query that found nothing the site's last answer (to tell a true \"nothing found\" from a login page or a changed layout). Entries are kept for `historyDays` (30 by default), and go with their indexer. Newest first, `limit` at a time: `next` asks for the older page, `prev` for the newer one, and `total` says how many match.",
         query: [
             ("indexerIds", String, "Indexer ids, separated by commas or one per parameter. Left out: every indexer."),
             ("events", String, "`query`, `rss`, `grab`, separated by commas or one per parameter. Left out: every one."),
             ("successful", bool, "Only the entries that worked (`true`) or failed (`false`). Left out: both."),
-            ("before", i64, "Only the entries older than this id: the `next` of the page before."),
+            ("source", String, "Only the entries of these sources (`Sonarr`: as `source` gives them, by case), separated by commas or one per parameter; an empty one (`source=`) the entries that had none. Left out: every source."),
+            ("before", i64, "Only the entries older than this id, newest first: the `next` of the page before."),
+            ("after", i64, "Only the entries newer than this id, the `limit` just after it (not the newest), newest first: the `prev` of the page after. Not with `before`."),
             ("limit", u32, "Entries in the answer, 1 to 1000; 100 when left out."),
         ],
         errors: [
@@ -862,7 +867,24 @@ pub static ROUTES: &[Route] = &[
         id: "getBackup", tag: "system", public: false,
         summary: "A backup of dredgr: everything a restore needs, as a zip archive.",
         description: "Made now: a consistent copy of the store (indexers with their credentials, apps, tags, sync profiles, proxies, the settings set through the API, sessions, back-off, history, the limits' counts), with what was waiting to be stored; the download-link key, so the links the apps hold work after a restore; the config file; the custom definitions and the downloaded definitions the indexers run on (one the definitions source has dropped since is in no later download). Sent as it is read, with its length; while the store is copied (a second or so for a large history) changes through the API wait. The archive holds every credential dredgr holds: keep it as safe as the data directory. `POST /restore` takes it back.",
+        headers: [("Content-Disposition", "`attachment; filename=\"dredgr_backup_v<version>_<UTC date>_<UTC time>.zip\"`: the name a scheduled backup made then would have.")],
         errors: [(500, "The backup could not be made (the data directory could not be read or written); the detail says why."), (503, "dredgr's store has stopped.")],
+    },
+    route! {
+        "GET" "/backups" => list_backups -> Vec<backup::ScheduledBackup>,
+        id: "listBackups", tag: "system", public: false,
+        summary: "The backups dredgr made on its schedule, newest first.",
+        description: "Every `backupIntervalDays` days dredgr writes a backup, the archive `GET /backup` sends, to the folder in use (`backupFolderInUse` in `GET /settings`) and removes those older than `backupRetentionDays`, the newest always kept. These are the backups in that folder now, read from their names (other files there are not listed, nor one still being written); the folder absent: none. One is sent by `GET /backups/{name}`.",
+        errors: [(500, "The folder could not be read; the detail says why.")],
+    },
+    route! {
+        "GET" "/backups/{name}" => get_scheduled_backup -> backup::BackupFile,
+        id: "getScheduledBackup", tag: "system", public: false,
+        summary: "A backup dredgr made on its schedule, as it was written.",
+        description: "The file, as `GET /backups` lists it: a backup as `GET /backup` sends one, made when its name says. `POST /restore` takes it. It holds every credential dredgr held then.",
+        params: [("name", String, "The backup's file name, as `GET /backups` gives it.")],
+        headers: [("Content-Disposition", "`attachment; filename=\"<name>\"`.")],
+        errors: [(404, "No backup in the folder in use has this name."), (500, "The folder or the file could not be read; the detail says why.")],
     },
     route! {
         "POST" "/restore" => restore -> backup::Restarting,
@@ -1335,6 +1357,9 @@ mod tests {
     /// A route's path with its parameters filled with values the fixture has, and its body: an
     /// indexer made, the API's indexer (7) changed and deleted, a tag added, the unheld tag (1)
     /// renamed and deleted, in [`ROUTES`]' order.
+    /// A scheduled backup's name, the file the route test puts in the backups' folder.
+    const EVERY_BACKUP: &str = "dredgr_backup_v1.1.0_2026.11.29_10.00.00.zip";
+
     fn example(method: &str, path: &str) -> (String, Option<Value>) {
         // The test action on the file's definition indexer (its site refuses connections).
         let id = if method == "GET" || path.ends_with("/test") { "2" } else { "7" };
@@ -1347,6 +1372,8 @@ mod tests {
             .replace("/indexers/{id}", &format!("/indexers/{id}"))
             .replace("/tags/{id}", "/tags/1")
             .replace("/settings/{name}", "/settings/deadlineSeconds")
+            // The scheduled backup the route test writes.
+            .replace("/backups/{name}", &format!("/backups/{EVERY_BACKUP}"))
             // The app the route test adds (disabled: a sync asks it nothing); app 1 is gone by then.
             .replace("/apps/{id}/test", "/apps/2/test")
             .replace("/apps/{id}/sync", "/apps/2/sync")
@@ -1692,6 +1719,9 @@ mod tests {
         // "Refresh now" asks a closed local port, never the real source (it answers the failure).
         s.system.settings.lock().expect("settings").set(crate::settings::Name::DefinitionsUrl, "http://127.0.0.1:9/package.zip", crate::settings::Source::Api).expect("url");
         let doc = document("/base");
+        let backups = s.system.data_dir.join(crate::backup::scheduled::FOLDER);
+        std::fs::create_dir_all(&backups).expect("backups");
+        std::fs::write(backups.join(EVERY_BACKUP), "PK").expect("a backup");
         // The captcha routes' indexer, on a site of its own, in the snapshot only while they run.
         let site = CaptchaSite::start().await;
         let mut captcha_id = Value::Null;
@@ -4543,6 +4573,23 @@ mod tests {
             n.sort();
             n
         });
+        // Listed and sent through the API (U-39): only the backups, newest first; a name the
+        // folder does not list as a backup is not found, nor a path out of it.
+        let older = crate::backup::Archive::name_at(t0 - 2 * DAY);
+        std::fs::write(dir.join(&older), "older").expect("older");
+        let got = ask(s, "GET", "/dredgr/v1/backups", Some("k/y+1")).await;
+        let made = |at: i64| serde_json::to_value(crate::openapi::DateTime(std::time::UNIX_EPOCH + std::time::Duration::from_secs(at as u64))).expect("time");
+        let size = std::fs::metadata(&first).expect("meta").len();
+        assert_eq!((got.status, got.body), (StatusCode::OK, json!([{ "name": first_name, "made": made(t0), "size": size }, { "name": older, "made": made(t0 - 2 * DAY), "size": 5 }])));
+        let got = ask(s, "GET", &format!("/dredgr/v1/backups/{first_name}"), Some("k/y+1")).await;
+        assert_eq!((got.status, got.content_type.as_str(), got.bytes.len() as u64), (StatusCode::OK, "application/zip", size));
+        assert_eq!(got.bytes, std::fs::read(&first).expect("backup"));
+        assert_eq!(got.headers[hyper::header::CONTENT_DISPOSITION], format!("attachment; filename=\"{first_name}\""));
+        assert_eq!(got.headers[hyper::header::CONTENT_LENGTH], size.to_string());
+        for name in ["notes.txt", "prowlarr_backup_v2.7.0.5723_2026.11.18_13.48.48.zip", &stale, &format!("..%2Fbackups%2F{first_name}"), &format!("{first_name}x")] {
+            assert_eq!(ask(s, "GET", &format!("/dredgr/v1/backups/{name}"), Some("k/y+1")).await.status, StatusCode::NOT_FOUND, "{name}");
+        }
+        std::fs::remove_file(dir.join(&older)).expect("older");
         use std::os::unix::fs::PermissionsExt as _;
         assert_eq!(std::fs::metadata(&first).expect("meta").permissions().mode() & 0o777, 0o600);
         let zip = std::fs::read(&first).expect("backup");

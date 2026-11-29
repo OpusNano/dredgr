@@ -66,7 +66,7 @@ pub fn expired(backups: &Listed, now_s: i64, retention_days: u32) -> Vec<String>
 }
 
 /// The folder's backups, and the `.partial` files a crash left; an absent folder holds none.
-fn list(dir: &Path) -> std::io::Result<(Listed, Vec<String>)> {
+pub fn list(dir: &Path) -> std::io::Result<(Listed, Vec<String>)> {
     let entries = match std::fs::read_dir(dir) {
         Ok(e) => e,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Default::default()),
