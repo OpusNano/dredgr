@@ -12,7 +12,8 @@
 //! - Rows: one release per torrent in the site's order; the title the file name without
 //!   `.torrent` (unless switched off, for XXX and full discs the name); the factors from
 //!   freeleech, category, medium and origin; files at `download.php?id=&passkey=`, fetched as
-//!   linked.
+//!   linked. A torrent Prowlarr cannot convert (a value of the wrong kind, its own or in its
+//!   `imdb` or `tvdb`; not an object) is left out (P11, `rows-left-out`; V12-g3).
 
 use std::fmt;
 use std::time::Duration;
@@ -27,6 +28,7 @@ use serde::de::{self, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::btn::push_json_string;
 use crate::lenient::{Lenient, parse_int32};
+use crate::strict::{Each, Kind, Nested, Row, Wrong, key};
 use crate::{Rows, Setting, SettingKind, Spec, multi_values, push_pair, term};
 
 const CODECS: &[(&str, &str)] = &[("1", "H.264"), ("2", "MPEG-2"), ("3", "VC-1"), ("4", "XviD"), ("5", "HEVC")];
@@ -341,7 +343,7 @@ fn read(t: &HdBits, resp: &Response, clock: &Clock<'_>, requested: &[u32]) -> Re
     let mut out = Releases::default();
     let mut categories = Vec::new();
     let mut rows = Rows::default();
-    for r in &torrents {
+    for r in torrents {
         if let Some(Some((release, peers))) = rows.count(torrent(t, r, clock, requested, &mut categories))? {
             out.push_with_peers(&release, peers);
         }
@@ -350,7 +352,9 @@ fn read(t: &HdBits, resp: &Response, clock: &Clock<'_>, requested: &[u32]) -> Re
 }
 
 /// A torrent's release and peers; none when a filter drops it.
-fn torrent(t: &HdBits, r: &Torrent, clock: &Clock<'_>, requested: &[u32], categories: &mut Vec<u32>) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+fn torrent(t: &HdBits, r: Result<Torrent, String>, clock: &Clock<'_>, requested: &[u32], categories: &mut Vec<u32>) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+    // A torrent with a value of the wrong kind is left out, counted before the freeleech filter.
+    let r = &r.map_err(SearchError::Row)?;
     // Only freeleech, when asked (`filters`).
     if t.freeleech_only && r.freeleech.as_deref() != Some("yes") {
         return Ok(None);
@@ -456,7 +460,7 @@ const STATUS_NAMES: &[&str] = &["Success", "Failure", "SslRequired", "JsonMalfor
 struct Answer {
     status: Option<i64>,
     message: Option<String>,
-    data: Option<Vec<Torrent>>,
+    data: Option<Vec<Result<Torrent, String>>>,
 }
 
 /// A torrent's fields as Prowlarr's class holds them; a missing number is 0.
@@ -481,11 +485,13 @@ struct Torrent {
     tvdb: Option<Tvdb>,
 }
 
+#[derive(Default)]
 struct Imdb {
     id: i32,
     year: Option<i32>,
 }
 
+#[derive(Default)]
 struct Tvdb {
     id: Option<i32>,
 }
@@ -496,11 +502,6 @@ fn status_of<E: de::Error>(v: Lenient) -> Result<Option<i64>, E> {
         Lenient::Text(t) if parse_int32(&t).is_none() => STATUS_NAMES.iter().position(|n| n.eq_ignore_ascii_case(t.trim())).map(|n| Some(n as i64)).ok_or_else(|| E::custom(format!("status {t:?} is not one the API has"))),
         v => v.int32("status").map(|n| n.map(i64::from)),
     }
-}
-
-/// Keys as Prowlarr's reader matches them: without case.
-fn key<'de, A: MapAccess<'de>>(a: &mut A) -> Result<Option<String>, A::Error> {
-    Ok(a.next_key::<std::borrow::Cow<'de, str>>()?.map(|k| k.to_ascii_lowercase()))
 }
 
 impl<'de> serde::Deserialize<'de> for Answer {
@@ -531,8 +532,8 @@ impl<'de> serde::Deserialize<'de> for Answer {
 }
 
 /// `data`: a list of torrents, or none for anything else (observed `data-object`, `data-null`;
-/// a list of other values fails, `data-not-objects`).
-struct Data(Option<Vec<Torrent>>);
+/// an element not an object is a torrent left out, `data-not-objects`).
+struct Data(Option<Vec<Result<Torrent, String>>>);
 
 impl<'de> serde::Deserialize<'de> for Data {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
@@ -544,7 +545,7 @@ impl<'de> serde::Deserialize<'de> for Data {
             }
             fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Data, A::Error> {
                 let mut out = Vec::new();
-                while let Some(t) = a.next_element::<Torrent>()? {
+                while let Some(Each(t)) = a.next_element::<Each<Torrent>>()? {
                     out.push(t);
                 }
                 Ok(Data(Some(out)))
@@ -579,140 +580,146 @@ impl<'de> serde::Deserialize<'de> for Data {
     }
 }
 
-impl<'de> serde::Deserialize<'de> for Torrent {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Torrent;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a torrent object")
+impl Row for Torrent {
+    const WHAT: &'static str = "a torrent";
+    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, w: &mut Wrong) -> Result<(), A::Error> {
+        let t = self;
+        // Every field Prowlarr's class converts, the unused ones too: a value it cannot convert
+        // leaves the torrent out (Prowlarr fails the search); a number it holds cannot be null.
+        let int32 = |v: Lenient| v.present::<Kind>(k)?.int32(k).map(|n| n.unwrap_or(0));
+        let uint32 = |v: Lenient| v.present::<Kind>(k)?.uint32(k).map(|n| n.unwrap_or(0));
+        let int64 = |v: Lenient| v.present::<Kind>(k)?.int64(k).map(|n| n.unwrap_or(0));
+        match k {
+            "imdb" => t.imdb = w.take(a.next_value::<Nested<Imdb>>()?.0),
+            "tvdb" => t.tvdb = w.take(a.next_value::<Nested<Tvdb>>()?.0),
+            // A date is text; a number or `true` fails (`added-number`).
+            "added" => {
+                t.added = w.take(match a.next_value::<Lenient>()?.present::<Kind>(k) {
+                    Ok(Lenient::Text(s)) => Ok(Some(s)),
+                    Ok(_) => Err(Kind("`added` is not a date".into())),
+                    Err(e) => Err(e),
+                });
             }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Torrent, A::Error> {
-                let mut t = Torrent::default();
-                while let Some(k) = key(&mut a)? {
-                    // Every field Prowlarr's class converts, the unused ones too: a value it
-                    // cannot convert fails the search; a number it holds cannot be null.
-                    let int32 = |v: Lenient| -> Result<i32, A::Error> { Ok(v.present(&k)?.int32(&k)?.unwrap_or(0)) };
-                    let uint32 = |v: Lenient| -> Result<u32, A::Error> { Ok(v.present(&k)?.uint32(&k)?.unwrap_or(0)) };
-                    let int64 = |v: Lenient| -> Result<i64, A::Error> { Ok(v.present(&k)?.int64(&k)?.unwrap_or(0)) };
-                    match k.as_str() {
-                        "imdb" => t.imdb = a.next_value::<Option<Imdb>>()?,
-                        "tvdb" => t.tvdb = a.next_value::<Option<Tvdb>>()?,
-                        "added" => {
-                            // A date is text; a number or `true` fails (`added-number`).
-                            t.added = match a.next_value::<Lenient>()?.present(&k)? {
-                                Lenient::Text(s) => Some(s),
-                                _ => return Err(de::Error::custom("`added` is not a date")),
-                            }
-                        }
-                        "id" => t.id = Some(a.next_value::<Lenient>()?.present(&k)?.text(&k)?.unwrap_or_default()),
-                        "hash" => t.hash = a.next_value::<Lenient>()?.text(&k)?,
-                        "name" => t.name = a.next_value::<Lenient>()?.text(&k)?,
-                        "filename" => t.filename = a.next_value::<Lenient>()?.text(&k)?,
-                        "freeleech" => t.freeleech = a.next_value::<Lenient>()?.text(&k)?,
-                        "leechers" => t.leechers = int32(a.next_value()?)?,
-                        "seeders" => t.seeders = int32(a.next_value()?)?,
-                        "type_category" => t.category = int32(a.next_value()?)?,
-                        "type_codec" => {
-                            int32(a.next_value()?)?;
-                        }
-                        "type_medium" => t.medium = int32(a.next_value()?)?,
-                        "type_origin" => t.origin = int32(a.next_value()?)?,
-                        "type_exclusive" => t.exclusive = int32(a.next_value()?)?,
-                        "times_completed" => t.completed = uint32(a.next_value()?)?,
-                        "numfiles" => t.files = uint32(a.next_value()?)?,
-                        "comments" => {
-                            uint32(a.next_value()?)?;
-                        }
-                        "size" => t.size = int64(a.next_value()?)?,
-                        "utadded" => {
-                            int64(a.next_value()?)?;
-                        }
-                        _ => {
-                            a.next_value::<IgnoredAny>()?;
-                        }
-                    }
-                }
-                Ok(t)
+            "id" => t.id = w.take(a.next_value::<Lenient>()?.present::<Kind>(k).and_then(|v| v.text(k)).map(|v| Some(v.unwrap_or_default()))),
+            "hash" => t.hash = w.take(a.next_value::<Lenient>()?.text(k)),
+            "name" => t.name = w.take(a.next_value::<Lenient>()?.text(k)),
+            "filename" => t.filename = w.take(a.next_value::<Lenient>()?.text(k)),
+            "freeleech" => t.freeleech = w.take(a.next_value::<Lenient>()?.text(k)),
+            "leechers" => t.leechers = w.take(int32(a.next_value()?)),
+            "seeders" => t.seeders = w.take(int32(a.next_value()?)),
+            "type_category" => t.category = w.take(int32(a.next_value()?)),
+            "type_codec" => w.take(int32(a.next_value()?).map(drop)),
+            "type_medium" => t.medium = w.take(int32(a.next_value()?)),
+            "type_origin" => t.origin = w.take(int32(a.next_value()?)),
+            "type_exclusive" => t.exclusive = w.take(int32(a.next_value()?)),
+            "times_completed" => t.completed = w.take(uint32(a.next_value()?)),
+            "numfiles" => t.files = w.take(uint32(a.next_value()?)),
+            "comments" => w.take(uint32(a.next_value()?).map(drop)),
+            "size" => t.size = w.take(int64(a.next_value()?)),
+            "utadded" => w.take(int64(a.next_value()?).map(drop)),
+            _ => {
+                a.next_value::<IgnoredAny>()?;
             }
         }
-        d.deserialize_map(V)
+        Ok(())
     }
 }
 
-impl<'de> serde::Deserialize<'de> for Imdb {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Imdb;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("an IMDb object")
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Imdb, A::Error> {
-                let mut i = Imdb { id: 0, year: None };
-                while let Some(k) = key(&mut a)? {
-                    match k.as_str() {
-                        // Not nullable (`imdb-id-null`), a number (`imdb-id-text`).
-                        "id" => i.id = a.next_value::<Lenient>()?.present(&k)?.int32(&k)?.unwrap_or(0),
-                        "year" => i.year = a.next_value::<Lenient>()?.int32(&k)?,
-                        "englishtitle" | "originaltitle" => {
-                            a.next_value::<Lenient>()?.text::<A::Error>(&k)?;
-                        }
-                        // A list of texts or null (`imdb-genres-text`).
-                        "genres" => {
-                            a.next_value::<Option<Vec<Lenient>>>()?.into_iter().flatten().try_for_each(|g| g.text::<A::Error>(&k).map(drop))?;
-                        }
-                        // A number, or a text of one (assumed as Newtonsoft converts it).
-                        "rating" => match a.next_value::<Lenient>()? {
-                            Lenient::None | Lenient::Int(_) => {}
-                            Lenient::Text(t) if t.is_empty() || t.trim().parse::<f64>().is_ok() => {}
-                            _ => return Err(de::Error::custom("`rating` is not a number")),
-                        },
-                        _ => {
-                            a.next_value::<IgnoredAny>()?;
-                        }
-                    }
-                }
-                Ok(i)
+impl Row for Imdb {
+    const WHAT: &'static str = "a torrent's IMDb object";
+    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, w: &mut Wrong) -> Result<(), A::Error> {
+        match k {
+            // Not nullable (`imdb-id-null`), a number (`imdb-id-text`).
+            "id" => self.id = w.take(a.next_value::<Lenient>()?.present::<Kind>(k).and_then(|v| v.int32(k)).map(|n| n.unwrap_or(0))),
+            "year" => self.year = w.take(a.next_value::<Lenient>()?.int32(k)),
+            "englishtitle" | "originaltitle" => w.take(a.next_value::<Lenient>()?.text(k).map(drop)),
+            // A list of texts or null (`imdb-genres-text`).
+            "genres" => w.take(a.next_value::<Genres>()?.0),
+            // A number, or a text of one (assumed as Newtonsoft converts it).
+            "rating" => match a.next_value::<Lenient>()? {
+                Lenient::None | Lenient::Int(_) => {}
+                Lenient::Text(t) if t.is_empty() || t.trim().parse::<f64>().is_ok() => {}
+                _ => w.take::<()>(Err(Kind("`rating` is not a number".into()))),
+            },
+            _ => {
+                a.next_value::<IgnoredAny>()?;
             }
         }
-        d.deserialize_map(V)
+        Ok(())
     }
 }
 
-impl<'de> serde::Deserialize<'de> for Tvdb {
+impl Row for Tvdb {
+    const WHAT: &'static str = "a torrent's TVDb object";
+    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, w: &mut Wrong) -> Result<(), A::Error> {
+        match k {
+            "id" => self.id = w.take(a.next_value::<Lenient>()?.int32(k)),
+            "season" => w.take(a.next_value::<Lenient>()?.int32(k).map(drop)),
+            "episode" => w.take(a.next_value::<Lenient>()?.text(k).map(drop)),
+            _ => {
+                a.next_value::<IgnoredAny>()?;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// IMDb's `genres`: a list of texts or null; anything else (a list holding a list or an object
+/// too) is a value of the wrong kind, kept so the torrent is left out and the list reads on.
+struct Genres(Result<(), Kind>);
+
+impl<'de> serde::Deserialize<'de> for Genres {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         struct V;
         impl<'de> Visitor<'de> for V {
-            type Value = Tvdb;
+            type Value = Genres;
             fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a TVDb object")
+                f.write_str("a list of texts")
             }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Tvdb, A::Error> {
-                let mut t = Tvdb { id: None };
-                while let Some(k) = key(&mut a)? {
-                    match k.as_str() {
-                        "id" => t.id = a.next_value::<Lenient>()?.int32(&k)?,
-                        "season" => {
-                            a.next_value::<Lenient>()?.int32::<A::Error>(&k)?;
-                        }
-                        "episode" => {
-                            a.next_value::<Lenient>()?.text::<A::Error>(&k)?;
-                        }
-                        _ => {
-                            a.next_value::<IgnoredAny>()?;
-                        }
-                    }
+            fn visit_unit<E>(self) -> Result<Genres, E> {
+                Ok(Genres(Ok(())))
+            }
+            fn visit_none<E>(self) -> Result<Genres, E> {
+                Ok(Genres(Ok(())))
+            }
+            fn visit_bool<E>(self, _: bool) -> Result<Genres, E> {
+                Ok(not_list())
+            }
+            fn visit_i64<E>(self, _: i64) -> Result<Genres, E> {
+                Ok(not_list())
+            }
+            fn visit_u64<E>(self, _: u64) -> Result<Genres, E> {
+                Ok(not_list())
+            }
+            fn visit_f64<E>(self, _: f64) -> Result<Genres, E> {
+                Ok(not_list())
+            }
+            fn visit_str<E>(self, _: &str) -> Result<Genres, E> {
+                Ok(not_list())
+            }
+            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Genres, A::Error> {
+                while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
+                Ok(not_list())
+            }
+            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Genres, A::Error> {
+                let mut w = Wrong::default();
+                while let Some(g) = a.next_element::<Lenient>()? {
+                    w.take(g.text("genres").map(drop));
                 }
-                Ok(t)
+                Ok(Genres(w.end(())))
             }
         }
-        d.deserialize_map(V)
+        fn not_list() -> Genres {
+            Genres(Err(Kind("`genres` is not a list".into())))
+        }
+        d.deserialize_any(V)
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use dredgr_engine::search::Unread;
+
     use super::*;
 
     fn hdbits(extra: &[(&str, &str)]) -> HdBits {
@@ -797,6 +804,8 @@ mod tests {
     #[test]
     fn rows_are_read_as_prowlarr_reads_them() {
         let t = hdbits(&[]);
+        let zone = dredgr_engine::date::FixedZone(3600);
+        let clock = Clock { now: Timestamp(0), zone: &zone };
         let titles = |body: &str| read_page(&t, body, &[]).expect("read").into_iter().map(|(n, _)| n).collect::<Vec<_>>();
         assert_eq!(titles(&page(&[torrent(3, ""), torrent(1, r#","type_category":7"#), torrent(2, r#","type_medium":1"#)])), ["F3", "N1", "N2"]);
         assert_eq!(titles(&page(&[torrent(3, r#","filename":"a.TORRENT.b.torrent""#), torrent(4, r#","filename":"  ""#), torrent(5, r#","type_category":9"#), torrent(6, r#","name":null,"filename":null"#)])), ["a.b", "N4"]);
@@ -812,7 +821,14 @@ mod tests {
         }
         for bad in [r#","id":null"#, r#","seeders":"many""#, r#","seeders":null"#, r#","leechers":3000000000"#, r#","times_completed":-1"#, r#","size":"500 MB""#, r#","size":null"#, r#","added":null"#, r#","added":"yesterday""#, r#","added":1762770000"#, r#","utadded":"soon""#, r#","comments":-1"#, r#","type_category":null"#, r#","imdb":{"id":"tt0111161"}"#, r#","imdb":{"id":null}"#, r#","imdb":{"id":1,"genres":"Drama"}"#, r#","imdb":"tt0111161""#, r#","tvdb":{"id":"x"}"#] {
             assert!(read_page(&t, &page(&[torrent(1, bad)]), &[]).is_err(), "{bad}");
+            // A wrong kind leaves out only its torrent (V12-g3; Prowlarr fails the answer).
+            let kept = read(&t, &json("application/json", &page(&[torrent(1, bad), torrent(2, "")])), &clock, &[]).expect(bad);
+            assert_eq!((kept.releases.len(), kept.unread.map(|u| u.rows)), (1, Some(1)), "{bad}");
         }
+        // A torrent not an object is left out alone; broken JSON still fails the answer.
+        let kinds = read(&t, &json("application/json", &page(&["null".into(), torrent(2, ""), "7".into(), "[]".into()])), &clock, &[]).expect("read");
+        assert_eq!((kinds.releases.len(), kinds.unread), (1, Some(Unread { rows: 3, first: "row 0: a torrent is not an object, null".into() })));
+        assert!(read_page(&t, &page(&[torrent(1, r#","imdb":{"id":1"#), torrent(2, "")]), &[]).is_err());
         let no_id = page(&[torrent(1, "")]).replace(r#""id":1,"#, "");
         assert!(read_page(&t, &no_id, &[]).is_err());
     }

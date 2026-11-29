@@ -13,7 +13,9 @@
 //!   `error` or no `result` fails the search; "Call Limit Exceeded" anywhere in it is the site's
 //!   150 calls an hour.
 //! - Rows: one release per torrent, in the object's order; the resolution as the category; files
-//!   at the torrent's `DownloadURL` (the passkey in it), fetched as linked.
+//!   at the torrent's `DownloadURL` (the passkey in it), fetched as linked. A torrent Prowlarr
+//!   cannot convert (a value of the wrong kind, a key no whole number, not an object) is left
+//!   out (P11, `rows-left-out`; V12-g3).
 
 use std::fmt;
 use std::time::Duration;
@@ -24,9 +26,10 @@ use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Method, Query, Request, Response, SearchError, SearchType, Step};
-use serde::de::{self, Deserializer, IgnoredAny, MapAccess, Visitor};
+use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 
 use crate::lenient::{Lenient, parse_int32};
+use crate::strict::{Each, Row, Wrong};
 
 use crate::{Rows, Setting, SettingKind, Spec};
 
@@ -326,7 +329,7 @@ fn read(map: &CategoryMap, resp: &Response, requested: &[u32], base: &str, seen:
     }
     let scheme = if base.starts_with("https:") { "https" } else { "http" };
     let mut categories = Vec::new();
-    for t in &result.torrents {
+    for t in result.torrents {
         if let Some(Some((release, peers))) = rows.count(torrent(map, t, requested, scheme, seen, &mut categories))? {
             out.push_with_peers(&release, peers);
         }
@@ -335,7 +338,9 @@ fn read(map: &CategoryMap, resp: &Response, requested: &[u32], base: &str, seen:
 }
 
 /// A torrent's release and peers; none when a filter drops it or it was taken already.
-fn torrent(map: &CategoryMap, t: &Torrent, requested: &[u32], scheme: &str, seen: &mut Vec<i32>, categories: &mut Vec<u32>) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+fn torrent(map: &CategoryMap, t: Result<Torrent, String>, requested: &[u32], scheme: &str, seen: &mut Vec<i32>, categories: &mut Vec<u32>) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+    // A torrent with a value of the wrong kind, or under a key no whole number, is left out.
+    let t = &t.map_err(SearchError::Row)?;
     let origin = t.origin.as_deref().ok_or_else(|| SearchError::Row("a torrent without its origin".into()))?.to_uppercase();
     let container = t.container.as_deref().ok_or_else(|| SearchError::Row("a torrent without its container".into()))?;
     let release_name = t.release_name.as_deref().ok_or_else(|| SearchError::Row("a torrent without its release name".into()))?;
@@ -454,7 +459,7 @@ struct Answer {
 
 struct ResultBody {
     results: i32,
-    torrents: Vec<Torrent>,
+    torrents: Vec<Result<Torrent, String>>,
 }
 
 /// A torrent's fields as Prowlarr's reader holds them.
@@ -532,8 +537,9 @@ impl<'de> serde::Deserialize<'de> for ResultBody {
 }
 
 /// The torrents' object in its order, each key a whole number; a key given twice keeps its first
-/// place with its last value (observed `key-twice`; a list fails, `torrents-list`).
-struct Torrents(Vec<Torrent>);
+/// place with its last value (observed `key-twice`; a list fails, `torrents-list`). A torrent
+/// not an object, of a value of the wrong kind or under a key no whole number is left out.
+struct Torrents(Vec<Result<Torrent, String>>);
 
 impl<'de> serde::Deserialize<'de> for Torrents {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
@@ -544,12 +550,14 @@ impl<'de> serde::Deserialize<'de> for Torrents {
                 f.write_str("the torrents' object")
             }
             fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Torrents, A::Error> {
-                let mut keys: Vec<i32> = Vec::new();
-                let mut out: Vec<Torrent> = Vec::new();
+                let mut keys: Vec<Option<i32>> = Vec::new();
+                let mut out: Vec<Result<Torrent, String>> = Vec::new();
                 while let Some(k) = a.next_key::<std::borrow::Cow<'de, str>>()? {
-                    let key = parse_int32(&k).ok_or_else(|| de::Error::custom(format!("a torrent's key {k:?} is not a whole number")))?;
-                    let t = a.next_value::<Torrent>()?;
-                    match keys.iter().position(|&x| x == key) {
+                    let Each(t) = a.next_value::<Each<Torrent>>()?;
+                    // A key that is no whole number leaves out its torrent (V12-g3).
+                    let key = parse_int32(&k);
+                    let t = if key.is_some() { t } else { Err(format!("a torrent's key {k:?} is not a whole number")) };
+                    match keys.iter().position(|&x| key.is_some() && x == key) {
                         Some(i) => out[i] = t,
                         None => {
                             keys.push(key);
@@ -564,51 +572,35 @@ impl<'de> serde::Deserialize<'de> for Torrents {
     }
 }
 
-impl<'de> serde::Deserialize<'de> for Torrent {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Torrent;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a torrent object")
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Torrent, A::Error> {
-                let mut t = Torrent::default();
-                while let Some(k) = a.next_key::<std::borrow::Cow<'de, str>>()? {
-                    let v = a.next_value::<Lenient>()?;
-                    // Every field Prowlarr's reader converts, the unused ones too: a value it
-                    // cannot convert fails the search.
-                    match k.to_ascii_lowercase().as_str() {
-                        "torrentid" => t.torrent_id = v.int32(&k)?.unwrap_or(0),
-                        "groupid" => t.group_id = v.int32(&k)?.unwrap_or(0),
-                        "seriesid" => {
-                            v.int32::<A::Error>(&k)?;
-                        }
-                        "snatched" => t.snatched = v.int32(&k)?,
-                        "seeders" => t.seeders = v.int32(&k)?,
-                        "leechers" => t.leechers = v.int32(&k)?,
-                        "size" => t.size = v.int64(&k)?.unwrap_or(0),
-                        "time" => t.time = v.int64(&k)?.unwrap_or(0),
-                        "tvdbid" => t.tvdb = v.int32(&k)?,
-                        "tvrageid" => t.tvrage = v.int32(&k)?,
-                        "category" => t.category = v.text(&k)?,
-                        "container" => t.container = v.text(&k)?,
-                        "resolution" => t.resolution = v.text(&k)?,
-                        "origin" => t.origin = v.text(&k)?,
-                        "releasename" => t.release_name = v.text(&k)?,
-                        "imdbid" => t.imdb = v.text(&k)?,
-                        "infohash" => t.info_hash = v.text(&k)?,
-                        "downloadurl" => t.download_url = v.text(&k)?,
-                        "groupname" | "series" | "seriesbanner" | "seriesposter" | "youtubetrailer" | "source" | "codec" => {
-                            v.text::<A::Error>(&k)?;
-                        }
-                        _ => {}
-                    }
-                }
-                Ok(t)
-            }
+impl Row for Torrent {
+    const WHAT: &'static str = "a torrent";
+    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, w: &mut Wrong) -> Result<(), A::Error> {
+        let (t, v) = (self, a.next_value::<Lenient>()?);
+        // Every field Prowlarr's reader converts, the unused ones too: a value it cannot convert
+        // leaves the torrent out (Prowlarr fails the search).
+        match k {
+            "torrentid" => t.torrent_id = w.take(v.int32(k)).unwrap_or(0),
+            "groupid" => t.group_id = w.take(v.int32(k)).unwrap_or(0),
+            "seriesid" => w.take(v.int32(k).map(drop)),
+            "snatched" => t.snatched = w.take(v.int32(k)),
+            "seeders" => t.seeders = w.take(v.int32(k)),
+            "leechers" => t.leechers = w.take(v.int32(k)),
+            "size" => t.size = w.take(v.int64(k)).unwrap_or(0),
+            "time" => t.time = w.take(v.int64(k)).unwrap_or(0),
+            "tvdbid" => t.tvdb = w.take(v.int32(k)),
+            "tvrageid" => t.tvrage = w.take(v.int32(k)),
+            "category" => t.category = w.take(v.text(k)),
+            "container" => t.container = w.take(v.text(k)),
+            "resolution" => t.resolution = w.take(v.text(k)),
+            "origin" => t.origin = w.take(v.text(k)),
+            "releasename" => t.release_name = w.take(v.text(k)),
+            "imdbid" => t.imdb = w.take(v.text(k)),
+            "infohash" => t.info_hash = w.take(v.text(k)),
+            "downloadurl" => t.download_url = w.take(v.text(k)),
+            "groupname" | "series" | "seriesbanner" | "seriesposter" | "youtubetrailer" | "source" | "codec" => w.take(v.text(k).map(drop)),
+            _ => {}
         }
-        d.deserialize_map(V)
+        Ok(())
     }
 }
 
@@ -692,6 +684,7 @@ mod tests {
     /// Answers and rows (observed, the failing and variant groups).
     #[test]
     fn answers_are_read_as_prowlarr_reads_them() {
+        let t = btn();
         let page = |torrents: &[String], results: &str| format!(r#"{{"id":"x","result":{{"torrents":{{{}}},"results":{results}}}}}"#, torrents.join(","));
         assert_eq!(read_page(&page(&[torrent(3, ""), torrent(1, r#","ReleaseName":"  ""#), torrent(2, "")], r#""9""#), &[]).expect("read"), ["R3", "R2"]);
         assert_eq!(read_page(&page(&[torrent(3, ""), torrent(2, ""), torrent(3, r#","ReleaseName":"again""#)], r#""9""#), &[]).expect("read"), ["again", "R2"]);
@@ -704,12 +697,22 @@ mod tests {
         }
         for bad in [r#","TorrentID":"x1""#, r#","Size":"5.5""#, r#","Snatched":"many""#, r#","TvdbID":"abc""#, r#","Origin":null"#, r#","Container":null"#, r#","Category":null"#, r#","ReleaseName":null"#, r#","DownloadURL":null"#, r#","DownloadURL":"d?id=1""#, r#","Series":{}"#] {
             assert!(read_page(&page(&[torrent(1, bad)], "1"), &[]).is_err(), "{bad}");
+            // A wrong kind leaves out only its torrent (V12-g3; Prowlarr fails the answer).
+            let (mut out, mut rows) = (Releases::default(), Rows::default());
+            read(&t.caps.map, &json("application/json", &page(&[torrent(1, bad), torrent(2, "")], "2")), &[], &t.base, &mut Vec::new(), &mut out, &mut rows).expect(bad);
+            let kept = rows.end(out).expect(bad);
+            assert_eq!((kept.releases.len(), kept.unread.map(|u| u.rows)), (1, Some(1)), "{bad}");
         }
+        // Torrents not objects or under a key no whole number are left out alone.
+        let (mut out, mut rows) = (Releases::default(), Rows::default());
+        let odd = format!(r#"{{"result":{{"torrents":{{"1":null,{},"3":7,"abc":{{}},"4":[]}},"results":"5"}}}}"#, torrent(2, ""));
+        read(&t.caps.map, &json("application/json", &odd), &[], &t.base, &mut Vec::new(), &mut out, &mut rows).expect("read");
+        let kept = rows.end(out).expect("one read");
+        assert_eq!((kept.releases.len(), kept.unread), (1, Some(Unread { rows: 4, first: "row 0: a torrent is not an object, null".into() })));
         for bad in [r#"{"result":{"torrents":[],"results":"0"}}"#, r#"{"result":null}"#, r#"{"id":"x"}"#, r#"{"result":{"results":"1"},"error":{"code":1}}"#, r#"{"result": {"#, r#"{"result":{"torrents":{"abc":{}},"results":"1"}}"#] {
             assert!(read_page(bad, &[]).is_err(), "{bad}");
         }
         assert!(matches!(read_page(r#"{"error":{"message":"Call Limit Exceeded"}}"#, &[]), Err(SearchError::RequestLimit(_))));
-        let t = btn();
         assert!(read(&t.caps.map, &json("text/html; charset=utf-8", "{}"), &[], &t.base, &mut Vec::new(), &mut Releases::default(), &mut Rows::default()).is_err());
         assert!(read(&t.caps.map, &json("text/plain", &page(&[torrent(1, "")], "1")), &[], &t.base, &mut Vec::new(), &mut Releases::default(), &mut Rows::default()).is_ok());
     }

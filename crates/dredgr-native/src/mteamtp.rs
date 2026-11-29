@@ -17,8 +17,8 @@
 //!   than `SUCCESS` fail with the site's message. Rows newest first by the status's date, read
 //!   as UTC+8 in exactly `yyyy-MM-dd HH:mm:ss`; one without a readable date last, dated by the
 //!   search. A torrent of no known category or with a blank name is dropped (as Prowlarr); one
-//!   Prowlarr cannot convert (an id, count or size that is no number, no name, no status) is
-//!   left out (P11, `rows-left-out`).
+//!   Prowlarr cannot convert (an id, count or size that is no number, no name, no status, a
+//!   value of the wrong kind, null) is left out (P11, `rows-left-out`; V12-g3).
 //! - A grab: `POST <link>` (the token, no body), its `data` the file's address, then that file
 //!   with the agent only. A token answered otherwise than 2xx or 429, or an address that is not
 //!   absolute, fails the grab without a back-off (observed `token-401`, `token-500`,
@@ -34,11 +34,11 @@ use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
-use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
+use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 
 use crate::btn::push_json_string;
 use crate::lenient::{parse_int32, parse_int64};
-use crate::strict::{Strict, key};
+use crate::strict::{List, Nested, Row, Strict, Wrong, key};
 use crate::{Rows, Setting, SettingKind, Spec, term};
 
 const SETTINGS: &[Setting] = &[
@@ -338,8 +338,9 @@ fn read(t: &MTeamTp, resp: &Response, requested: &[u32], now: Timestamp, rows: &
 /// A torrent's date key, release and peers; none when it is dropped (no known category, a blank
 /// name, the requested categories). A torrent Prowlarr cannot convert ([`SearchError::Row`]) is
 /// left out (P11, D-287; Prowlarr fails the search on it).
-fn torrent(t: &MTeamTp, r: Option<Torrent>, requested: &[u32], now: Timestamp) -> Result<Option<(i64, Release, u64)>, SearchError> {
-    let r = r.ok_or_else(|| SearchError::Row("a torrent that is null".into()))?;
+fn torrent(t: &MTeamTp, r: Result<Torrent, String>, requested: &[u32], now: Timestamp) -> Result<Option<(i64, Release, u64)>, SearchError> {
+    // A torrent null, not an object or with a value of the wrong kind is left out (V12-g3).
+    let r = r.map_err(SearchError::Row)?;
     // .NET's `int.Parse` and `long.Parse` of the text (spaces around and a sign allowed).
     let unread = |v: &Option<String>, what: &str| {
         SearchError::Row(match v {
@@ -530,7 +531,7 @@ impl GrabRun<'_> {
 /// message.
 #[derive(Default)]
 struct Answer {
-    torrents: Option<Vec<Option<Torrent>>>,
+    torrents: Option<Vec<Result<Torrent, String>>>,
     message: Option<String>,
 }
 
@@ -618,7 +619,7 @@ impl<'de> serde::Deserialize<'de> for Answer {
 
 /// The answer's `data`: an object whose `data` is the list of torrents, or null; anything else
 /// fails (observed `data-list`, `data-data-object`).
-struct Data(Option<Vec<Option<Torrent>>>);
+struct Data(Option<Vec<Result<Torrent, String>>>);
 
 impl<'de> serde::Deserialize<'de> for Data {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
@@ -635,7 +636,7 @@ impl<'de> serde::Deserialize<'de> for Data {
                 let mut torrents = None;
                 while let Some(k) = key(&mut a)? {
                     if k == "data" {
-                        torrents = a.next_value::<Torrents>()?.0;
+                        torrents = a.next_value::<Option<List<Torrent>>>()?.map(|l| l.0);
                     } else {
                         a.next_value::<IgnoredAny>()?;
                     }
@@ -647,101 +648,41 @@ impl<'de> serde::Deserialize<'de> for Data {
     }
 }
 
-/// The list of torrents (each an object or null), or null; anything else fails.
-struct Torrents(Option<Vec<Option<Torrent>>>);
-
-impl<'de> serde::Deserialize<'de> for Torrents {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Torrents;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a list of torrents")
-            }
-            fn visit_unit<E>(self) -> Result<Torrents, E> {
-                Ok(Torrents(None))
-            }
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Torrents, A::Error> {
-                let mut out = Vec::new();
-                while let Some(t) = a.next_element::<Maybe<Torrent>>()? {
-                    out.push(t.0);
-                }
-                Ok(Torrents(Some(out)))
-            }
-        }
-        d.deserialize_any(V)
-    }
-}
-
-/// An object of `T`, or null; anything else fails.
-struct Maybe<T>(Option<T>);
-
-/// Reads an object's fields into `T`.
-trait Fields: Default {
-    const WHAT: &'static str;
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error>;
-}
-
-impl<'de, T: Fields> serde::Deserialize<'de> for Maybe<T> {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V<T>(std::marker::PhantomData<T>);
-        impl<'de, T: Fields> Visitor<'de> for V<T> {
-            type Value = Maybe<T>;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str(T::WHAT)
-            }
-            fn visit_unit<E>(self) -> Result<Maybe<T>, E> {
-                Ok(Maybe(None))
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Maybe<T>, A::Error> {
-                let mut t = T::default();
-                while let Some(k) = key(&mut a)? {
-                    t.field(&k, &mut a)?;
-                }
-                Ok(Maybe(Some(t)))
-            }
-        }
-        d.deserialize_any(V(std::marker::PhantomData))
-    }
-}
-
-impl Fields for Torrent {
-    const WHAT: &'static str = "a torrent object";
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error> {
-        let mut text = |slot: &mut Option<String>| -> Result<(), A::Error> {
-            *slot = a.next_value::<Strict>()?.text(k)?;
-            Ok(())
-        };
-        match k {
-            "id" => text(&mut self.id),
-            "name" => text(&mut self.name),
-            "smalldescr" => text(&mut self.descr),
-            "category" => text(&mut self.category),
-            "numfiles" => text(&mut self.numfiles),
-            "size" => text(&mut self.size),
+impl Row for Torrent {
+    const WHAT: &'static str = "a torrent";
+    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, w: &mut Wrong) -> Result<(), A::Error> {
+        let slot = match k {
+            "id" => &mut self.id,
+            "name" => &mut self.name,
+            "smalldescr" => &mut self.descr,
+            "category" => &mut self.category,
+            "numfiles" => &mut self.numfiles,
+            "size" => &mut self.size,
             // Read by Prowlarr's class, never used: still a text or null.
-            "imdb" => text(&mut None),
+            "imdb" => &mut None,
             "status" => {
-                self.status = a.next_value::<Maybe<Status>>()?.0;
-                Ok(())
+                self.status = w.take(a.next_value::<Nested<Status>>()?.0);
+                return Ok(());
             }
-            _ => a.next_value::<IgnoredAny>().map(|_| ()),
-        }
+            _ => return a.next_value::<IgnoredAny>().map(drop),
+        };
+        *slot = w.take(a.next_value::<Strict>()?.text(k));
+        Ok(())
     }
 }
 
-impl Fields for Status {
+impl Row for Status {
     const WHAT: &'static str = "a torrent's status";
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error> {
+    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, w: &mut Wrong) -> Result<(), A::Error> {
         let slot = match k {
             "createddate" => &mut self.created,
             "discount" => &mut self.discount,
             "timescompleted" => &mut self.times,
             "seeders" => &mut self.seeders,
             "leechers" => &mut self.leechers,
-            _ => return a.next_value::<IgnoredAny>().map(|_| ()),
+            _ => return a.next_value::<IgnoredAny>().map(drop),
         };
-        *slot = a.next_value::<Strict>()?.text(k)?;
+        *slot = w.take(a.next_value::<Strict>()?.text(k));
         Ok(())
     }
 }
@@ -888,9 +829,12 @@ mod tests {
         // Keys without case; a key twice: the last.
         assert_eq!(page(&answer(&[torrent(5101, "x", "419", "2026-11-10 12:34:56", "").to_uppercase()])).expect("read")[0].grabs, Some(140));
         assert_eq!(one(r#","name":"Last""#).title, "Last");
-        // A value of the wrong kind fails the answer (System.Text.Json).
-        for bad in [r#","id":5101"#, r#","name":42"#, r#","smallDescr":5"#, r#","category":419"#, r#","numfiles":3"#, r#","size":1234"#, r#","imdb":7"#, r#","status":"x""#, r#","status":{"seeders":25}"#, r#","status":{"createdDate":1762770000}"#] {
-            assert!(page(&answer(&[torrent(5101, "x", "419", "2026-11-10 12:34:56", bad), torrent(5102, "y", "419", "2026-11-10 12:34:56", "")])).is_err(), "{bad}");
+        // A value of the wrong kind leaves out its torrent (V12-g3; System.Text.Json fails the
+        // answer); a page of only such torrents still fails.
+        for bad in [r#","id":5101"#, r#","name":42"#, r#","smallDescr":5"#, r#","category":419"#, r#","numfiles":3"#, r#","size":1234"#, r#","imdb":7"#, r#","status":"x""#, r#","status":[]"#, r#","status":{"seeders":25}"#, r#","status":{"createdDate":1762770000}"#] {
+            let kept = read_all(&json(&answer(&[torrent(5101, "x", "419", "2026-11-10 12:34:56", bad), torrent(5102, "y", "419", "2026-11-10 12:34:56", "")])), &[]).expect(bad);
+            assert_eq!((kept.releases.len(), kept.unread.map(|u| u.rows)), (1, Some(1)), "{bad}");
+            assert!(matches!(page(&answer(&[torrent(5101, "x", "419", "2026-11-10 12:34:56", bad)])), Err(SearchError::Row(_))), "{bad}");
         }
     }
 
@@ -922,6 +866,9 @@ mod tests {
         // Every torrent unreadable fails the search with the first one's reason.
         assert!(matches!(read_all(&json(&answer(&[t(1, "x", "419", "", r#","status":null"#)])), &[]), Err(SearchError::Row(_))));
         assert!(matches!(read_all(&json(r#"{"data":{"data":[null]}}"#), &[]), Err(SearchError::Row(_))));
+        // A torrent null or not an object is left out alone (V12-g3).
+        let kinds = read_all(&json(&format!(r#"{{"data":{{"data":[null,7,{},"x",[]]}}}}"#, t(1, "Kept", "419", "2026-11-10 12:34:56", ""))), &[]).expect("read");
+        assert_eq!((kinds.releases.len(), kinds.unread), (1, Some(Unread { rows: 4, first: "row 0: a torrent is not an object, null".into() })));
     }
 
     /// The answer's shapes (observed, the failing groups).

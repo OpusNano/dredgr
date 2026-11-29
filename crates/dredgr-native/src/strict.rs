@@ -322,3 +322,55 @@ impl<'de, T: Row> serde::Deserialize<'de> for List<T> {
         d.deserialize_seq(V(std::marker::PhantomData))
     }
 }
+
+/// An object of `T` inside a row (a torrent's `status`, `imdb`), or null (none): its first value
+/// of the wrong kind, or the object not an object, is the row's ([`Wrong::take`]).
+pub(crate) struct Nested<T>(pub(crate) Result<Option<T>, Kind>);
+
+impl<'de, T: Row> serde::Deserialize<'de> for Nested<T> {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V<T>(std::marker::PhantomData<T>);
+        impl<'de, T: Row> Visitor<'de> for V<T> {
+            type Value = Nested<T>;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("a JSON value")
+            }
+            fn visit_unit<E>(self) -> Result<Nested<T>, E> {
+                Ok(Nested(Ok(None)))
+            }
+            fn visit_none<E>(self) -> Result<Nested<T>, E> {
+                Ok(Nested(Ok(None)))
+            }
+            fn visit_i64<E>(self, _: i64) -> Result<Nested<T>, E> {
+                Ok(not_object::<T>("a number"))
+            }
+            fn visit_u64<E>(self, _: u64) -> Result<Nested<T>, E> {
+                Ok(not_object::<T>("a number"))
+            }
+            fn visit_f64<E>(self, _: f64) -> Result<Nested<T>, E> {
+                Ok(not_object::<T>("a number"))
+            }
+            fn visit_bool<E>(self, _: bool) -> Result<Nested<T>, E> {
+                Ok(not_object::<T>("a boolean"))
+            }
+            fn visit_str<E>(self, _: &str) -> Result<Nested<T>, E> {
+                Ok(not_object::<T>("a text"))
+            }
+            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Nested<T>, A::Error> {
+                while a.next_element::<IgnoredAny>()?.is_some() {}
+                Ok(not_object::<T>("a list"))
+            }
+            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Nested<T>, A::Error> {
+                let (mut row, mut wrong) = (T::default(), Wrong::default());
+                while let Some(k) = key(&mut a)? {
+                    row.field(&k, &mut a, &mut wrong)?;
+                }
+                Ok(Nested(wrong.end(Some(row))))
+            }
+        }
+        fn not_object<T: Row>(what: &str) -> Nested<T> {
+            Nested(Err(Kind(format!("{} is not an object, {what}", T::WHAT))))
+        }
+        d.deserialize_any(V(std::marker::PhantomData))
+    }
+}
