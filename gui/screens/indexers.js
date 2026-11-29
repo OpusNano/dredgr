@@ -24,7 +24,7 @@
 // definition is verified (GET /definitions, read when a detail first needs it: about 0.9 MB).
 // A captcha waiting (G4e, U-21): "Answer the captcha" in the status, the dialog in captcha.js.
 
-import {api} from "../api.js";
+import {api, ApiError} from "../api.js";
 import {h, icon, fill, when, clock, count, plural, pending, path} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast, mount} from "../toast.js";
@@ -114,12 +114,17 @@ function prepare(indexers, tags, profiles, old) {
 
 // One indexer as dredgr now has it, in place of the row's (a change saved, rolled back, a test).
 function put(ix) {
+  if (set(ix) && ui) draw();
+}
+
+// put() without the redraw (several rows at once): whether the row was there.
+function set(ix) {
   const r = data?.byId.get(ix.id);
-  if (!r) return;
+  if (!r) return false;
   const n = rowOf(ix, data.labels, Date.now());
   data.rows[data.rows.indexOf(r)] = n;
   data.byId.set(ix.id, n);
-  if (ui) draw();
+  return true;
 }
 
 function drop(id) {
@@ -689,10 +694,10 @@ function bulkBar() {
     for (const r of ui.shown) picked.add(r.ix.id);
     showPicks();
   });
-  const PATCH = "PATCH /indexers/{id}";
+  const PATCH = "PATCH /indexers";
   const ACTIONS = [
-    ["enable", "Enable", PATCH], ["disable", "Disable", PATCH], ["test", "Test", "POST /indexers/{id}/test"],
-    ["priority", "Priority…", PATCH], ["tags", "Tags…", PATCH], ["delete", "Delete…", "DELETE /indexers/{id}"],
+    ["enable", "Enable", PATCH], ["disable", "Disable", PATCH], ["test", "Test", "POST /indexers/test"],
+    ["priority", "Priority…", PATCH], ["tags", "Tags…", PATCH], ["delete", "Delete…", "DELETE /indexers"],
   ];
   const buttons = ACTIONS.filter(a => has(a[2])).map(([key, text]) => {
     const b = h("button", {type: "button", class: `btn bulk-btn${key === "delete" ? " danger-outline" : ""}`, "data-bulk": key}, text);
@@ -1042,23 +1047,21 @@ function home(id, part) {
 }
 
 /**
- * Changes indexer `id` by `patch` ({enable: false}, or a function of the indexer giving one, read
- * afresh first): shown at once, then sent as a PATCH; rolled back on failure, `failed(e)` then says
- * why. "saved", "failed", "gone" (deleted elsewhere: said in a note unless `quiet`) or "busy".
+ * Changes indexer `id` by `patch` ({enable: false}): shown at once, then sent as a PATCH; rolled
+ * back on failure, `failed(e)` then says why. "saved", "failed", "gone" (deleted elsewhere: said in
+ * a note unless `quiet`) or "busy".
  */
-export async function change(id, patch, {what, force = false, failed, quiet = false}) {
+async function change(id, patch, {what, force = false, failed, quiet = false}) {
   const r = data?.byId.get(id);
   if (!r || busy.has(id)) return r ? "busy" : "gone";
   const before = r.ix;
-  const of = ix => typeof patch === "function" ? patch(ix) : patch;
   busy.set(id, what);
   // Shown at once, except an enable: dredgr tests the site first and may refuse it, so until it
   // answers only the switch and the row say it is under way (nothing moves twice).
   if (what === "enable") redraw();
-  else put({...before, ...of(before)});
+  else put({...before, ...patch});
   try {
-    const body = typeof patch === "function" ? patch(await api(`indexers/${id}`)) : patch;
-    const saved = await api(`indexers/${id}`, {method: "PATCH", body, query: force ? {forceSave: "true"} : null});
+    const saved = await api(`indexers/${id}`, {method: "PATCH", body: patch, query: force ? {forceSave: "true"} : null});
     busy.delete(id);
     put(saved);
     return "saved";
@@ -1084,7 +1087,7 @@ function gone(id, quiet) {
 }
 
 /** Enables or disables indexer `id`: {result} as change() gives it, and the failure if one. */
-export async function switchOne(id, on, {force = false, quiet = false} = {}) {
+async function switchOne(id, on, {force = false, quiet = false} = {}) {
   let error = null;
   const result = await change(id, {enable: on}, {what: on ? "enable" : "disable", force, quiet, failed: e => {
     error = e;
@@ -1130,6 +1133,116 @@ export function unpick(ids) {
   for (const id of ids) picked.delete(id);
   showPicks();
 }
+// The ids `go` of `ids` that a bulk call may take (shown, not `taken`), and [id, "gone" | "busy"]
+// for the others.
+function split(ids, taken) {
+  const go = [];
+  const left = [];
+  for (const id of ids) {
+    if (!data?.byId.has(id)) left.push([id, "gone"]);
+    else if (taken.has(id)) left.push([id, "busy"]);
+    else go.push(id);
+  }
+  return {go, left};
+}
+const problemOf = p => new ApiError("problem", p.status, p);
+// Gone elsewhere meanwhile (a bulk call's 404): out of the list, quietly (the run's note counts it).
+function forget(id) {
+  drop(id);
+  picked.delete(id);
+  tests.delete(id);
+}
+
+/**
+ * Changes the indexers `ids` by one change in one call (PATCH /indexers; `body` {enable},
+ * {priority} or {tagsAdded, tagsRemoved}): each shown at once as `show(ix)` gives it (none for an
+ * enable: dredgr tests first), then as dredgr answers, rolled back where refused. Gives
+ * [id, "saved" | "gone" | "busy" | "failed", the ApiError when failed] for each; throws when the
+ * call itself fails (the rows rolled back).
+ */
+export async function changeMany(ids, body, {what, force = false, show = null}) {
+  const {go, left} = split(ids, busy);
+  if (!go.length) return left;
+  const before = new Map(go.map(id => [id, data.byId.get(id).ix]));
+  for (const [id, ix] of before) {
+    busy.set(id, what);
+    if (show) set(show(ix));
+  }
+  redraw();
+  const out = [...left];
+  try {
+    const answer = await api("indexers", {method: "PATCH", body: {ids: go, ...body}, query: force ? {forceSave: "true"} : null});
+    for (const {id, indexer, problem} of answer) {
+      if (!before.has(id)) continue;
+      busy.delete(id);
+      if (indexer) set(indexer);
+      else if (problem.status === 404) forget(id);
+      else set(before.get(id));
+      out.push([id, indexer ? "saved" : problem.status === 404 ? "gone" : "failed", indexer ? null : problemOf(problem)]);
+      // A refused enable leaves no trace in dredgr (its test ran on a copy): kept beside Test.
+      if (what !== "enable") continue;
+      if (indexer) tests.get(id)?.refused && tests.delete(id);
+      else if (problem.status === 400) tests.set(id, {ok: false, refused: true, reason: describe(problemOf(problem)), at: new Date().toISOString()});
+    }
+  } finally {
+    for (const [id, ix] of before) if (busy.delete(id)) set(ix); // not answered: as it was
+    redraw();
+  }
+  return out;
+}
+
+/**
+ * Tests the indexers `ids` in one call (POST /indexers/test): [id, dredgr's TestResult, null] or
+ * [id, null, the ApiError] for each tested or refused (one gone is left out of the list); throws
+ * when the call itself fails.
+ */
+export async function testMany(ids) {
+  const {go} = split(ids, testing);
+  if (!go.length) return [];
+  for (const id of go) testing.add(id);
+  redraw();
+  const out = [];
+  try {
+    const at = new Date().toISOString();
+    for (const {id, test, problem} of await api("indexers/test", {method: "POST", body: {ids: go}})) {
+      testing.delete(id);
+      if (test) {
+        tests.set(id, {...test, at});
+        if (test.captcha || test.ok) captchas.set(id, has("POST /indexers/{id}/captcha/answer") && test.captcha);
+        out.push([id, test, null]);
+      } else if (problem.status === 404) forget(id);
+      else out.push([id, null, problemOf(problem)]);
+    }
+  } finally {
+    for (const id of go) testing.delete(id);
+    redraw();
+  }
+  return out;
+}
+
+/**
+ * Deletes the indexers `ids` in one call (DELETE /indexers): [id, "deleted" | "gone" | "busy" or the
+ * ApiError] for each; the rows go from the list. Throws when the call itself fails.
+ */
+export async function deleteMany(ids) {
+  const {go, left} = split(ids, busy);
+  if (!go.length) return left;
+  for (const id of go) busy.set(id, "delete");
+  redraw();
+  const out = [...left];
+  try {
+    for (const {id, problem} of await api("indexers", {method: "DELETE", body: {ids: go}})) {
+      busy.delete(id);
+      if (!problem || problem.status === 404) forget(id);
+      out.push([id, !problem ? "deleted" : problem.status === 404 ? "gone" : problemOf(problem)]);
+    }
+  } finally {
+    for (const id of go) busy.delete(id);
+    redraw();
+  }
+  return out;
+}
+
 /** The list read again now (after a bulk action: tags, statuses); false if it could not be. */
 export async function reload() {
   try {
@@ -1175,7 +1288,7 @@ async function savePriority(id, input, error) {
  * Tests indexer `id`: {found} (dredgr's TestResult) or {failure} (the call failed), or null when it
  * is gone or a test of it runs. With `reread`, the indexer is read again after it (its status).
  */
-export async function testOne(id, {reread = true, quiet = false} = {}) {
+async function testOne(id, {reread = true, quiet = false} = {}) {
   if (!data?.byId.has(id) || testing.has(id)) return null;
   testing.add(id);
   redraw();
@@ -1226,7 +1339,7 @@ const confirmDelete = (id, back) => loadBulk().then(m => m.confirmDelete(id, bac
  * Deletes indexer `id`: "deleted", "gone" (deleted elsewhere), "busy", or the failure (an ApiError).
  * The row goes from the data; the caller redraws.
  */
-export async function deleteOne(id, {quiet = false} = {}) {
+async function deleteOne(id, {quiet = false} = {}) {
   if (!data?.byId.has(id)) return "gone";
   if (busy.has(id)) return "busy";
   busy.set(id, "delete");

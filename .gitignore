@@ -14,3 +14,4 @@
 
 # Sessions' scratch on disk, emptied by tools/loop.sh after each step (D-200)
 /.scratch/
+__pycache__/

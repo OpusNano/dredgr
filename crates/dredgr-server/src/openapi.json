@@ -1432,6 +1432,91 @@
         ],
         "type": "object"
       },
+      "IndexerChanged": {
+        "description": "What a bulk change did to one indexer.",
+        "properties": {
+          "id": {
+            "description": "The indexer's id, as the request named it.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "indexer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Indexer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The indexer as `GET /indexers/{id}` shows it after the change (as it was when it already was as asked); null when it was not changed."
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Problem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it was not changed, as `PATCH /indexers/{id}` would have answered: 400 its test failed or a value is not one it takes, 404 no indexer has the id, 409 the config file lists it or other requests changed it meanwhile, 500 the store refused. Null when it was changed (or already as asked)."
+          }
+        },
+        "required": [
+          "id",
+          "indexer",
+          "problem"
+        ],
+        "type": "object"
+      },
+      "IndexerDeleted": {
+        "description": "Whether one of several indexers was deleted.",
+        "properties": {
+          "id": {
+            "description": "The indexer's id, as the request named it.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Problem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it was not deleted (404: no indexer has the id; 409: the config file lists it); null when it was."
+          }
+        },
+        "required": [
+          "id",
+          "problem"
+        ],
+        "type": "object"
+      },
+      "IndexerIds": {
+        "additionalProperties": false,
+        "description": "Several indexers named by their ids (`POST /indexers/test`, `DELETE /indexers`).",
+        "properties": {
+          "ids": {
+            "description": "The indexers, each once, at least one.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "type": "object"
+      },
       "IndexerInput": {
         "additionalProperties": false,
         "description": "An indexer as it should be: a new one, or every value of one to change (what is left out takes its default), except secrets, which are written and never shown: a secret setting left out or sent as null, and an API key left out, keep the value the indexer has.",
@@ -1913,6 +1998,104 @@
           "reason",
           "disabledUntil",
           "captcha"
+        ],
+        "type": "object"
+      },
+      "IndexerTested": {
+        "description": "What the test of one of several indexers found.",
+        "properties": {
+          "id": {
+            "description": "The indexer's id, as the request named it.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Problem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it was not tested (404: no indexer has the id); null when it was."
+          },
+          "test": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IndexerTest"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What its test found, as `POST /indexers/{id}/test` answers; null when it was not tested."
+          }
+        },
+        "required": [
+          "id",
+          "test",
+          "problem"
+        ],
+        "type": "object"
+      },
+      "IndexersChange": {
+        "additionalProperties": false,
+        "description": "One change for several indexers (`PATCH /indexers`): each value given is set on every indexer named, the others kept as each indexer has them.",
+        "properties": {
+          "enable": {
+            "description": "Enable (true) or disable (false) them; left out: each keeps its own.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "ids": {
+            "description": "The indexers to change, each once, at least one.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "priority": {
+            "description": "Their priority, 1 (the apps' first choice) to 50; left out: each keeps its own.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "tagsAdded": {
+            "description": "Tags to add to each (ids `/tags` lists); the indexers' other tags are kept.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "tagsRemoved": {
+            "description": "Tags to take off each; the indexers' other tags are kept.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "ids"
         ],
         "type": "object"
       },
@@ -5081,6 +5264,99 @@
       }
     },
     "/indexers": {
+      "delete": {
+        "description": "Deletes each indexer the body names, as `DELETE /indexers/{id}` does, in one write to the store. Answers each indexer in the order named, deleted or why not (one the config file lists, an unknown id): those are left and the others deleted. When any was deleted, every app not disabled is synced once, in the background.",
+        "operationId": "deleteIndexers",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IndexerIds"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IndexerDeleted"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body names no indexer, or one twice."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is too large."
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not sent as JSON."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: nothing can be changed."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Delete several indexers at once.",
+        "tags": [
+          "indexers"
+        ]
+      },
       "get": {
         "description": "The indexers dredgr serves, from the config file and the API, by id. Secret settings are never shown: only whether they are set.",
         "operationId": "listIndexers",
@@ -5120,6 +5396,110 @@
           }
         },
         "summary": "Every configured indexer.",
+        "tags": [
+          "indexers"
+        ]
+      },
+      "patch": {
+        "description": "Sets the values the body gives (enabled, priority, tags added and taken off) on every indexer it names and keeps their other values, each as `PATCH /indexers/{id}` would: as the indexer is when it is changed, and an indexer that is enabled by the change, or stays enabled, is tested first and not changed when its test fails, unless `forceSave` is true. Tests run several at once. Answers each indexer in the order named, with the indexer as it is after or why it was not changed: one refused leaves the others changed. When any changed, every app not disabled is synced once, in the background.",
+        "operationId": "changeIndexers",
+        "parameters": [
+          {
+            "description": "Change the indexers without testing them. Left out: false.",
+            "in": "query",
+            "name": "forceSave",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IndexersChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IndexerChanged"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body names no indexer, one twice, no change, a priority out of range, a tag both added and taken off, or a tag to add that does not exist; the detail names it."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is too large."
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not sent as JSON."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: nothing can be changed."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Change several indexers at once.",
         "tags": [
           "indexers"
         ]
@@ -5231,6 +5611,91 @@
           }
         },
         "summary": "Add an indexer.",
+        "tags": [
+          "indexers"
+        ]
+      }
+    },
+    "/indexers/test": {
+      "post": {
+        "description": "Tests each indexer the body names as `POST /indexers/{id}/test` does, several at once, and answers each in the order named: what its test found, or why it was not tested (an unknown id). Takes as long as the slowest sites do, each up to the search deadline.",
+        "operationId": "testIndexers",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IndexerIds"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IndexerTested"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body names no indexer, or one twice."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is too large."
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not sent as JSON."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Test several indexers now.",
         "tags": [
           "indexers"
         ]

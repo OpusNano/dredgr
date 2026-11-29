@@ -176,6 +176,17 @@ pub fn delete(conn: &mut Connection, id: u32) -> rusqlite::Result<bool> {
     Ok(conn.execute("DELETE FROM indexer WHERE id = ?1 AND source = 'api'", [id])? == 1)
 }
 
+/// [`delete`] of each of `ids` in one transaction: all of them or, when one fails, none. Whether
+/// each was deleted, in order.
+pub fn delete_all(conn: &mut Connection, ids: &[u32]) -> rusqlite::Result<Vec<bool>> {
+    let tx = conn.transaction()?;
+    let mut q = tx.prepare("DELETE FROM indexer WHERE id = ?1 AND source = 'api'")?;
+    let done = ids.iter().map(|id| q.execute([id]).map(|n| n == 1)).collect::<rusqlite::Result<Vec<bool>>>()?;
+    drop(q);
+    tx.commit()?;
+    Ok(done)
+}
+
 /// Every indexer in the store, in id order.
 pub fn load(conn: &Connection) -> rusqlite::Result<Vec<IndexerConfig>> {
     let mut q = conn.prepare(&format!("SELECT {COLUMNS} FROM indexer ORDER BY id"))?;

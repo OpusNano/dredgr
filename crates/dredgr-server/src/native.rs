@@ -46,7 +46,7 @@ use health::health_checks;
 use webhooks::{create_webhook, delete_webhook, get_webhook, list_webhooks, test_webhook, update_webhook};
 use history::list_history;
 use import::import_backup;
-use indexers::{answer_captcha, create_indexer, delete_indexer, fetch_captcha, get_captcha, get_definition, get_definition_refresh, refresh_definitions, get_indexer, list_definition_files, list_definitions, list_indexers, list_presets, patch_indexer, test_indexer, update_indexer};
+use indexers::{answer_captcha, change_indexers, create_indexer, delete_indexer, delete_indexers, test_indexers, fetch_captcha, get_captcha, get_definition, get_definition_refresh, refresh_definitions, get_indexer, list_definition_files, list_definitions, list_indexers, list_presets, patch_indexer, test_indexer, update_indexer};
 use proxies::{create_proxy, delete_proxy, get_proxy, list_proxies, test_proxy, update_proxy};
 use search::search;
 use settings::{get_settings, reset_setting, update_settings};
@@ -362,6 +362,42 @@ pub static ROUTES: &[Route] = &[
             (404, "No indexer has this id."),
             (409, "The config file lists this indexer."),
             (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
+    },
+    route! {
+        "PATCH" "/indexers" => change_indexers(indexers::IndexersChange) -> Vec<indexers::IndexerChanged>,
+        id: "changeIndexers", tag: "indexers", public: false,
+        summary: "Change several indexers at once.",
+        description: "Sets the values the body gives (enabled, priority, tags added and taken off) on every indexer it names and keeps their other values, each as `PATCH /indexers/{id}` would: as the indexer is when it is changed, and an indexer that is enabled by the change, or stays enabled, is tested first and not changed when its test fails, unless `forceSave` is true. Tests run several at once. Answers each indexer in the order named, with the indexer as it is after or why it was not changed: one refused leaves the others changed. When any changed, every app not disabled is synced once, in the background.",
+        query: [("forceSave", bool, "Change the indexers without testing them. Left out: false.")],
+        errors: [
+            (400, "The body names no indexer, one twice, no change, a priority out of range, a tag both added and taken off, or a tag to add that does not exist; the detail names it."),
+            (413, "The body is too large."),
+            (415, "The body is not sent as JSON."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
+    },
+    route! {
+        "DELETE" "/indexers" => delete_indexers(indexers::IndexerIds) -> Vec<indexers::IndexerDeleted>,
+        id: "deleteIndexers", tag: "indexers", public: false,
+        summary: "Delete several indexers at once.",
+        description: "Deletes each indexer the body names, as `DELETE /indexers/{id}` does, in one write to the store. Answers each indexer in the order named, deleted or why not (one the config file lists, an unknown id): those are left and the others deleted. When any was deleted, every app not disabled is synced once, in the background.",
+        errors: [
+            (400, "The body names no indexer, or one twice."),
+            (413, "The body is too large."),
+            (415, "The body is not sent as JSON."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
+    },
+    route! {
+        "POST" "/indexers/test" => test_indexers(indexers::IndexerIds) -> Vec<indexers::IndexerTested>,
+        id: "testIndexers", tag: "indexers", public: false,
+        summary: "Test several indexers now.",
+        description: "Tests each indexer the body names as `POST /indexers/{id}/test` does, several at once, and answers each in the order named: what its test found, or why it was not tested (an unknown id). Takes as long as the slowest sites do, each up to the search deadline.",
+        errors: [
+            (400, "The body names no indexer, or one twice."),
+            (413, "The body is too large."),
+            (415, "The body is not sent as JSON."),
         ],
     },
     route! {
@@ -906,7 +942,8 @@ impl<T: Serialize> Body for Vec<T> {
 
 /// `path`'s parameters if it is a path of `pattern` (`/indexers/{id}`): a `{name}` takes one
 /// whole segment, not empty, percent-decoded (to UTF-8, or the path is not the route's); every
-/// other segment must be equal. [`ROUTES`] holds no two patterns one path could match (tested).
+/// other segment must be equal. Two patterns one path could match differ only where one has a word
+/// and the other a parameter, the word in the same one each time (tested): the router takes it.
 fn matches(pattern: &'static str, path: &str) -> Option<Vec<(&'static str, String)>> {
     let mut params = Vec::new();
     let (mut want, mut got) = (pattern.split('/'), path.split('/'));
@@ -943,6 +980,17 @@ fn percent_decode(s: &str) -> Option<String> {
     String::from_utf8(out).ok()
 }
 
+/// The routes of `path`, with its parameters: those of the one pattern that matches it with the
+/// fewest parameters (a concrete path before a templated one, as OpenAPI 3.1 matches them:
+/// `/indexers/test` before `/indexers/{id}`), each of its methods.
+fn at(path: &str) -> Vec<(&'static Route, Vec<(&'static str, String)>)> {
+    let mut found: Vec<(&Route, Vec<(&'static str, String)>)> = ROUTES.iter().filter_map(|r| matches(r.op.path, path).map(|p| (r, p))).collect();
+    if let Some(fewest) = found.iter().map(|(_, p)| p.len()).min() {
+        found.retain(|(_, p)| p.len() == fewest);
+    }
+    found
+}
+
 /// Answer a request whose path, after the URL base, is `PREFIX` followed by `path`.
 pub async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) -> Answer
 where
@@ -950,14 +998,14 @@ where
     B::Data: Send,
     B::Error: Into<Box<dyn std::error::Error + Send + Sync>>,
 {
-    let at_path: Vec<(&Route, Vec<(&'static str, String)>)> = ROUTES.iter().filter_map(|r| matches(r.op.path, path).map(|p| (r, p))).collect();
+    let at_path = at(path);
     if at_path.is_empty() {
         return Problem::new(StatusCode::NOT_FOUND, format!("No route {PREFIX}{path}; the routes are listed in {PREFIX}/openapi.json.")).answer();
     }
     // HEAD is GET without the body, which hyper leaves out of the answer.
     let method = if req.method() == Method::HEAD { &Method::GET } else { req.method() };
     let Some((route, params)) = at_path.into_iter().find(|(r, _)| r.op.method == method.as_str()) else {
-        let allow = ROUTES.iter().filter(|r| matches(r.op.path, path).is_some()).map(|r| r.op.method).collect::<Vec<_>>().join(", ");
+        let allow = at(path).iter().map(|(r, _)| r.op.method).collect::<Vec<_>>().join(", ");
         let mut r = Problem::new(StatusCode::METHOD_NOT_ALLOWED, format!("{PREFIX}{path} answers {allow}, not {}.", req.method())).answer();
         if let Ok(v) = HeaderValue::from_str(&allow) {
             r.headers_mut().insert(ALLOW, v);
@@ -1218,11 +1266,15 @@ mod tests {
         // Saved without its test (the app at a closed port; the sync after it fails there).
         let path = if method == "PUT" && path == "/apps/1" { format!("{path}?forceSave=true") } else { path };
         // Saved without their test (no site behind the definition's link or at the closed port).
-        let path = if (method == "POST" && path == "/indexers") || (method == "PUT" && path == "/indexers/7") || (method == "PATCH" && path == "/indexers/7") { format!("{path}?forceSave=true") } else { path };
+        let path = if (method == "POST" && path == "/indexers") || (method == "PUT" && path == "/indexers/7") || (method == "PATCH" && path.starts_with("/indexers")) { format!("{path}?forceSave=true") } else { path };
         let body = match (method, path.as_str()) {
             ("POST", "/indexers?forceSave=true") => Some(json!({ "name": "made", "kind": "definition", "definition": "dredgrprobejson", "settings": [{ "name": "mode", "value": "failfield" }, { "name": "word", "value": "w-SECRET" }], "tags": [2], "syncProfileId": 1 })),
             ("PUT", "/indexers/7?forceSave=true") => Some(json!({ "name": "tz changed", "kind": "torznab", "baseUrl": "http://127.0.0.1:9/tz2/", "generic": { "apiPath": "/torznab/api" } })),
             ("PATCH", "/indexers/7?forceSave=true") => Some(json!({ "priority": 10, "torrent": { "minimumSeeders": 3 } })),
+            // The indexer made above changed, the file's refused (409), each answered.
+            ("PATCH", "/indexers?forceSave=true") => Some(json!({ "ids": [10, 2], "priority": 5, "tagsAdded": [2] })),
+            ("DELETE", "/indexers") => Some(json!({ "ids": [10, 2, 99] })),
+            ("POST", "/indexers/test") => Some(json!({ "ids": [2, 99] })),
             // The captcha's id is the one the fetch before it gave (the route test puts it in).
             ("POST", "/indexers/3/captcha/answer") => Some(json!({ "captchaId": "", "answer": "XK7P2" })),
             ("POST", "/tags") => Some(json!({ "label": "New-One" })),
@@ -1794,8 +1846,10 @@ mod tests {
         let _ = std::fs::remove_dir_all(&fx.dir);
     }
 
-    /// No path reaches two different patterns: at some position both are words and differ, or
-    /// they are the same pattern (another method). So the router never has to choose.
+    /// Two patterns one path reaches are the same pattern (another method), or one is the other
+    /// with words for some of its parameters: the router takes the one with the fewest. Never two
+    /// each with a word where the other has a parameter (`/a/{x}`, `/{y}/b`): neither would be
+    /// the path's.
     #[test]
     fn no_two_routes_overlap() {
         for a in ROUTES {
@@ -1803,7 +1857,9 @@ mod tests {
                 let (pa, pb): (Vec<&str>, Vec<&str>) = (a.op.path.split('/').collect(), b.op.path.split('/').collect());
                 let word = |s: &str| !s.starts_with('{');
                 let apart = pa.len() != pb.len() || pa.iter().zip(&pb).any(|(x, y)| word(x) && word(y) && x != y);
-                assert!(apart || a.op.path == b.op.path, "{} and {} reach the same paths", a.op.path, b.op.path);
+                let a_more = pa.iter().zip(&pb).any(|(x, y)| word(x) && !word(y));
+                let b_more = pa.iter().zip(&pb).any(|(x, y)| !word(x) && word(y));
+                assert!(apart || !(a_more && b_more), "{} and {} reach the same paths, neither before the other", a.op.path, b.op.path);
                 assert!(!pa.iter().any(|x| x.is_empty() && !std::ptr::eq(x, &pa[0])), "{}: an empty segment", a.op.path);
             }
             // The document's parameters are the path's, in order.
@@ -2653,6 +2709,111 @@ mod tests {
         let merge = send(s, "PATCH", "/dredgr/v1/indexers/10?forceSave=true", Some("k/y+1"), Some(("application/merge-patch+json", r#"{"priority":7}"#.into()))).await;
         assert_eq!((merge.status, &merge.body["priority"]), (StatusCode::OK, &json!(7)), "{}", merge.body);
         assert_eq!(fx.stored().await.len(), stored.len());
+        fx.done().await;
+    }
+
+    /// Several indexers at once (U-10, D-371): each named answered in order, changed, tested or
+    /// deleted or why not, one refused leaving the others done; bad bodies refused whole, nothing
+    /// written; `/indexers/test` is its own route beside `/indexers/{id}`.
+    #[tokio::test]
+    async fn several_indexers_change_test_and_go_at_once() {
+        let fx = Stored::new("", "bulk").await;
+        let s = &fx.state;
+        let doc = document("");
+        let site = crate::transport::tests::server(|head, _| {
+            let body = if head.contains("t=caps") {
+                "<caps><searching><search available=\"yes\"/></searching><categories><category id=\"5000\" name=\"TV\"/></categories></caps>".to_string()
+            } else {
+                "<rss version=\"2.0\"><channel><item><title>Show S01E01</title><guid>g1</guid><pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate><enclosure url=\"http://127.0.0.1:9/1.torrent\" length=\"5\" type=\"application/x-bittorrent\"/><category>5000</category></item></channel></rss>".to_string()
+            };
+            (200, Vec::new(), body.into_bytes(), Duration::ZERO)
+        })
+        .await;
+        // 10 at a closed port (its test fails), 11 at a site that answers (untagged: the
+        // fixture's tag 2 takes the proxy at a closed port); both disabled.
+        for (name, url, tags) in [("down", "http://127.0.0.1:9/down/".to_string(), json!([2])), ("up", format!("{}/up/", site.trim_end_matches('/')), json!([]))] {
+            let made = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", json!({ "name": name, "kind": "torznab", "baseUrl": url, "generic": { "apiPath": "/api" }, "enable": false, "tags": tags })).await;
+            assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
+        }
+        let bulk = |method: &'static str, path: &'static str, body: Value| async move { send_json(s, method, &format!("/dredgr/v1/indexers{path}"), body).await };
+        let ids = |got: &Got| got.body.as_array().expect("a list").iter().map(|d| d["id"].as_u64().expect("id")).collect::<Vec<_>>();
+        let status = |got: &Got, i: usize| got.body[i]["problem"]["status"].as_u64();
+
+        // Priority and tags on four: the API's changed (other tags kept), the file's 409, an unknown 404.
+        let got = bulk("PATCH", "?forceSave=true", json!({ "ids": [7, 10, 1, 99], "priority": 5, "tagsAdded": [1], "tagsRemoved": [2] })).await;
+        assert_eq!(got.status, StatusCode::OK, "{}", got.body);
+        assert_valid(&doc, &json!({ "type": "array", "items": { "$ref": "#/components/schemas/IndexerChanged" } }), &got.body, "changed");
+        assert_eq!(ids(&got), [7, 10, 1, 99]);
+        assert_eq!((status(&got, 0), status(&got, 1), status(&got, 2), status(&got, 3)), (None, None, Some(409), Some(404)), "{}", got.body);
+        assert_eq!((&got.body[0]["indexer"]["priority"], &got.body[1]["indexer"]["tags"], &got.body[2]["indexer"]), (&json!(5), &json!([1]), &Value::Null));
+        let stored = fx.stored().await;
+        for id in [7, 10] {
+            let ix = s.indexer(id).expect("served");
+            assert_eq!((ix.cfg.options.priority, &ix.cfg.tags[..]), (5, &[1][..]), "{id}");
+            assert!(stored.iter().any(|c| *c == ix.cfg), "{id} stored as served");
+        }
+        assert_eq!(s.indexer(7).expect("tz").cfg.torznab.as_ref().and_then(|g| g.api_key.as_deref()), Some("tzk3y-SECRET"), "the rest kept");
+        // As asked already: answered as it is, nothing rebuilt.
+        let before = s.indexer(7).expect("tz");
+        let got = bulk("PATCH", "", json!({ "ids": [7], "priority": 5, "tagsRemoved": [2] })).await;
+        assert_eq!((got.status, &got.body[0]["indexer"]["priority"], &got.body[0]["problem"]), (StatusCode::OK, &json!(5), &Value::Null), "{}", got.body);
+        assert!(Arc::ptr_eq(&s.indexer(7).expect("tz"), &before));
+        let got = bulk("PATCH", "?forceSave=true", json!({ "ids": [7], "tagsAdded": [2] })).await;
+        assert_eq!(got.body[0]["indexer"]["tags"], json!([1, 2]), "the tag it had kept: {}", got.body);
+
+        // An enable tests each: the site that answers enabled, the one down refused (400), untouched.
+        let got = bulk("PATCH", "", json!({ "ids": [10, 11], "enable": true })).await;
+        assert_eq!((status(&got, 0), status(&got, 1), &got.body[1]["indexer"]["enable"]), (Some(400), None, &json!(true)), "{}", got.body);
+        assert!(got.body[0]["problem"]["detail"].as_str().expect("detail").contains("test failed"), "{}", got.body);
+        assert!(!s.indexer(10).expect("down").cfg.options.enable && s.indexer(11).expect("up").cfg.options.enable);
+        let got = bulk("PATCH", "?forceSave=true", json!({ "ids": [10], "enable": true })).await;
+        assert_eq!((status(&got, 0), &got.body[0]["indexer"]["enable"]), (None, &json!(true)), "{}", got.body);
+
+        // Refused whole, nothing written.
+        let stored = fx.stored().await;
+        for (body, word) in [
+            (json!({ "ids": [], "priority": 3 }), "at least one"),
+            (json!({ "ids": [7, 10, 7], "priority": 3 }), "7 is named twice"),
+            (json!({ "ids": [7] }), "Give a change"),
+            (json!({ "ids": [7], "tagsAdded": [], "tagsRemoved": [] }), "Give a change"),
+            (json!({ "ids": [7], "tagsAdded": [1], "tagsRemoved": [1] }), "in both"),
+            (json!({ "ids": [7], "priority": 0 }), "priority"),
+            (json!({ "ids": [7], "priority": 51 }), "priority"),
+            (json!({ "ids": [7], "tagsAdded": [99] }), "no tag has the id 99"),
+            (json!({ "ids": [7], "name": "x" }), "name"),
+        ] {
+            let got = bulk("PATCH", "?forceSave=true", body.clone()).await;
+            assert_problem(&doc, &got, StatusCode::BAD_REQUEST, &body.to_string());
+            assert!(got.body["detail"].as_str().expect("detail").contains(word), "{body}: {}", got.body);
+        }
+        for method in ["POST", "DELETE"] {
+            let path = if method == "POST" { "/test" } else { "" };
+            assert_problem(&doc, &bulk(method, path, json!({ "ids": [] })).await, StatusCode::BAD_REQUEST, method);
+            assert_problem(&doc, &bulk(method, path, json!({ "ids": [2, 2] })).await, StatusCode::BAD_REQUEST, method);
+        }
+        assert_eq!(fx.stored().await, stored);
+
+        // Tests: each one's finding, an unknown id 404.
+        let got = bulk("POST", "/test", json!({ "ids": [11, 10, 99] })).await;
+        assert_eq!(got.status, StatusCode::OK, "{}", got.body);
+        assert_valid(&doc, &json!({ "type": "array", "items": { "$ref": "#/components/schemas/IndexerTested" } }), &got.body, "tested");
+        assert_eq!((&got.body[0]["test"]["ok"], &got.body[1]["test"]["ok"], status(&got, 2), &got.body[2]["test"]), (&json!(true), &json!(false), Some(404), &Value::Null), "{}", got.body);
+        // The route of its own: the indexer routes' path beside it unchanged.
+        let other = send(s, "GET", "/dredgr/v1/indexers/test", Some("k/y+1"), None).await;
+        assert_problem(&doc, &other, StatusCode::METHOD_NOT_ALLOWED, "GET /indexers/test");
+        assert_eq!(other.headers.get(ALLOW).and_then(|v| v.to_str().ok()), Some("POST"));
+        assert_eq!(send(s, "GET", "/dredgr/v1/indexers/11", Some("k/y+1"), None).await.status, StatusCode::OK);
+
+        // Deletes: the API's gone from the store and the feeds, the file's 409, an unknown 404.
+        let got = bulk("DELETE", "", json!({ "ids": [10, 2, 99, 11] })).await;
+        assert_eq!(got.status, StatusCode::OK, "{}", got.body);
+        assert_valid(&doc, &json!({ "type": "array", "items": { "$ref": "#/components/schemas/IndexerDeleted" } }), &got.body, "deleted");
+        assert_eq!(ids(&got), [10, 2, 99, 11]);
+        assert_eq!((status(&got, 0), status(&got, 1), status(&got, 2), status(&got, 3)), (None, Some(409), Some(404), None), "{}", got.body);
+        assert!(s.indexer(10).is_none() && s.indexer(11).is_none() && s.indexer(2).is_some() && s.indexer(7).is_some());
+        assert_eq!(fx.stored().await.iter().map(|c| c.id).filter(|id| [10, 11].contains(id)).count(), 0);
+        let none = bulk("DELETE", "", json!({ "ids": [10] })).await;
+        assert_eq!((none.status, status(&none, 0)), (StatusCode::OK, Some(404)), "{}", none.body);
         fx.done().await;
     }
 

@@ -1108,10 +1108,10 @@ fn store_failed(e: impl std::fmt::Display) -> Problem {
 /// The definition an input names, read off the runtime's workers: one the folders offer, or, for
 /// a change, the file the indexer runs on now when it names that one (a definition its source
 /// dropped is kept for the indexers that use it, D-231, and they stay changeable).
-async fn definition_for(call: &Call, input: &IndexerInput, change: bool) -> Result<Option<Arc<Summary>>, Problem> {
+async fn definition_for(call: &Call, input: &IndexerInput, at: Option<&str>) -> Result<Option<Arc<Summary>>, Problem> {
     let Some(id) = input.definition.clone().filter(|_| input.kind == IndexerKind::Definition) else { return Ok(None) };
     let catalogue = Arc::clone(&call.state.system.catalogue);
-    let current = change.then(|| call.param("id").parse::<u32>().ok().and_then(|n| call.state.indexer(n))).flatten().and_then(|ix| ix.cfg.definition.clone()).filter(|p| p.file_stem().is_some_and(|s| s.to_str() == Some(id.as_str())));
+    let current = at.and_then(|raw| raw.parse::<u32>().ok()).and_then(|n| call.state.indexer(n)).and_then(|ix| ix.cfg.definition.clone()).filter(|p| p.file_stem().is_some_and(|s| s.to_str() == Some(id.as_str())));
     let found = {
         let id = id.clone();
         blocking(move || catalogue.find(&id).or_else(|| current.and_then(|p| catalogue.describe(&p).ok()))).await?
@@ -1174,9 +1174,9 @@ pub(crate) async fn compile(ix: &crate::indexer::Indexer) {
     }
 }
 
-/// The indexer `id` names, for a change: 404 when there is none, 409 when the config file has it.
-fn changeable(call: &Call) -> Result<Arc<crate::indexer::Indexer>, Problem> {
-    let raw = call.param("id");
+/// The indexer the id `raw` names, for a change: 404 when there is none, 409 when the config file
+/// has it.
+fn changeable(call: &Call, raw: &str) -> Result<Arc<crate::indexer::Indexer>, Problem> {
     let ix = raw.parse::<u32>().ok().filter(|_| !raw.starts_with('+')).and_then(|id| call.state.indexer(id)).ok_or_else(|| Problem::new(StatusCode::NOT_FOUND, format!("No indexer has the id {raw:?}.")))?;
     if ix.cfg.source == Source::File {
         return Err(Problem::new(StatusCode::CONFLICT, format!("Indexer {} is listed in the config file, which is written to dredgr's store at each start: change or remove it there, then restart dredgr.", ix.id)));
@@ -1185,15 +1185,25 @@ fn changeable(call: &Call) -> Result<Arc<crate::indexer::Indexer>, Problem> {
 }
 
 pub(super) async fn create_indexer(call: Call, input: IndexerInput) -> Result<Indexer, Problem> {
-    save(call, Body::Whole(Box::new(input)), false).await
+    saved(&call, Body::Whole(Box::new(input)), None).await
 }
 
 pub(super) async fn update_indexer(call: Call, input: IndexerInput) -> Result<Indexer, Problem> {
-    save(call, Body::Whole(Box::new(input)), true).await
+    saved(&call, Body::Whole(Box::new(input)), Some(call.param("id"))).await
 }
 
 pub(super) async fn patch_indexer(call: Call, patch: IndexerPatch) -> Result<Indexer, Problem> {
-    save(call, Body::Patch(patch), true).await
+    saved(&call, Body::Patch(patch), Some(call.param("id"))).await
+}
+
+/// [`save`], then the apps synced when it changed anything.
+async fn saved(call: &Call, body: Body, at: Option<&str>) -> Result<Indexer, Problem> {
+    let (ix, changed) = save(call, body, at).await?;
+    if changed {
+        // After the compile: the sync reads the categories from the compiled definition.
+        crate::sync::run::soon(&call.state, crate::sync::run::Which::All);
+    }
+    Ok(ix)
 }
 
 /// Some of an indexer's values to change (U-9, D-370): a JSON merge patch (RFC 7396) over the
@@ -1271,10 +1281,12 @@ fn merge(target: &mut serde_json::Value, patch: &serde_json::Value) {
     }
 }
 
-/// What a request gives of the indexer: all of it (`POST`, `PUT`) or a patch over it (`PATCH`).
+/// What a request gives of the indexer: all of it (`POST`, `PUT`), a patch over it (`PATCH`), or
+/// the change of a bulk `PATCH /indexers` (made a patch over each indexer as it is).
 enum Body {
     Whole(Box<IndexerInput>),
     Patch(IndexerPatch),
+    Bulk(Arc<IndexersChange>),
 }
 
 /// Make an indexer, or change the one the path names: checked, written to the store, then
@@ -1284,20 +1296,28 @@ enum Body {
 /// indexer of its own that saves nothing, whose session (a login's cookies, a native tracker's
 /// token) and back-off the saved one takes over. A site that answers with no releases worked
 /// (P9); one whose login shows a captcha is refused with the way to answer it. A patch applies
-/// over the indexer as it is; when another change came first, over that one instead.
-async fn save(call: Call, body: Body, change: bool) -> Result<Indexer, Problem> {
+/// over the indexer as it is; when another change came first, over that one instead. `at`: the id
+/// of the indexer to change (None: a new one). Also gives whether anything changed; the caller
+/// syncs the apps then.
+async fn save(call: &Call, body: Body, at: Option<&str>) -> Result<(Indexer, bool), Problem> {
+    let change = at.is_some();
+    let changeable = || changeable(call, at.unwrap_or_default());
     let force = call.flag("forceSave")?;
-    let store = store_of(&call)?;
+    let store = store_of(call)?;
     let mut raced = 0;
     let (input, summary, mut edit, old) = loop {
         let (input, base) = match &body {
             Body::Whole(input) => (std::borrow::Cow::Borrowed(&**input), None),
             Body::Patch(patch) => {
-                let base = changeable(&call)?;
+                let base = changeable()?;
                 (std::borrow::Cow::Owned(patch.over(&base.cfg)?), Some(base))
             }
+            Body::Bulk(change) => {
+                let base = changeable()?;
+                (std::borrow::Cow::Owned(change.patch(&base.cfg).over(&base.cfg)?), Some(base))
+            }
         };
-        let summary = definition_for(&call, &input, change).await?;
+        let summary = definition_for(call, &input, at).await?;
         let edit = call.state.system.edit.lock().await;
         // A refresh removes the files its source dropped that no indexer uses, under the lock
         // (D-231): one read before it may be gone now.
@@ -1305,7 +1325,7 @@ async fn save(call: Call, body: Body, change: bool) -> Result<Indexer, Problem> 
             return Err(bad(format!("definition: {:?} was removed by a refresh of the definitions just now (its source holds it no more).", s.id)));
         }
         // Looked up under the lock: the indexer as the last change left it.
-        let old = if change { Some(changeable(&call)?) } else { None };
+        let old = if change { Some(changeable()?) } else { None };
         if base.as_ref().zip(old.as_ref()).is_some_and(|(b, o)| !Arc::ptr_eq(b, o)) {
             raced += 1;
             if raced < 3 {
@@ -1315,13 +1335,13 @@ async fn save(call: Call, body: Body, change: bool) -> Result<Indexer, Problem> 
         }
         break (input, summary, edit, old);
     };
-    let keep = matches!(body, Body::Patch(_));
-    let configured = |old: Option<&Arc<crate::indexer::Indexer>>| configure(&input, old.map(|o| &o.cfg), summary.as_deref(), &|n| name_taken(&call, old.map(|o| o.id), n), keep);
+    let keep = !matches!(body, Body::Whole(_));
+    let configured = |old: Option<&Arc<crate::indexer::Indexer>>| configure(&input, old.map(|o| &o.cfg), summary.as_deref(), &|n| name_taken(call, old.map(|o| o.id), n), keep);
     let mut cfg = configured(old.as_ref())?;
     if let Some(old) = old.as_ref().filter(|o| o.cfg == cfg) {
         // Nothing changes: the indexer keeps running as it is (compiled, its caps, connections).
         drop(edit);
-        return Ok(indexer_of(old, summary.as_deref()));
+        return Ok((indexer_of(old, summary.as_deref()), false));
     }
     let tested = if cfg.options.enable && !force {
         let tested = made(&call.state, cfg.clone(), old.as_deref(), false);
@@ -1336,7 +1356,7 @@ async fn save(call: Call, body: Body, change: bool) -> Result<Indexer, Problem> 
             return Err(bad(format!("The indexer's test failed, so it was not saved: {}. Correct it, or send the request again with ?forceSave=true to save it as it is.", tested.redact(&f.message))));
         }
         edit = call.state.system.edit.lock().await;
-        let now = if change { Some(changeable(&call)?) } else { None };
+        let now = if change { Some(changeable()?) } else { None };
         if !now.iter().zip(&old).all(|(a, b)| Arc::ptr_eq(a, b)) {
             return Err(Problem::new(StatusCode::CONFLICT, "The indexer was changed by another request while this one tested it: nothing was saved. Send the change again."));
         }
@@ -1371,15 +1391,13 @@ async fn save(call: Call, body: Body, change: bool) -> Result<Indexer, Problem> 
     drop(edit);
     crate::log!(Info, "indexer {} ({}) {} through the API{}", ix.id, ix.name, if change { "changed" } else { "added" }, if force { " (forceSave)" } else { "" });
     compile(&ix).await;
-    // After the compile: the sync reads the categories from the compiled definition.
-    crate::sync::run::soon(&call.state, crate::sync::run::Which::All);
-    Ok(indexer_of(&ix, summary.as_deref()))
+    Ok((indexer_of(&ix, summary.as_deref()), true))
 }
 
 pub(super) async fn delete_indexer(call: Call) -> Result<NoContent, Problem> {
     let store = store_of(&call)?;
     let _edit = call.state.system.edit.lock().await;
-    let old = changeable(&call)?;
+    let old = changeable(&call, call.param("id"))?;
     let id = old.id;
     if !store.call(move |c| crate::store::indexers::delete(c, id)).await.map_err(store_failed)? {
         return Err(store_failed(format!("indexer {id} is not the API's in the store")));
@@ -1388,6 +1406,226 @@ pub(super) async fn delete_indexer(call: Call) -> Result<NoContent, Problem> {
     crate::log!(Info, "indexer {id} ({}) deleted through the API", old.name);
     crate::sync::run::soon(&call.state, crate::sync::run::Which::All);
     Ok(NoContent)
+}
+
+// ---- several indexers at once (U-10, D-371) --------------------------------------------------------
+
+/// Indexers a bulk route works on at the same time: each test waits on its own site, and the
+/// edit lock keeps the changes themselves one at a time.
+const AT_ONCE: usize = 16;
+
+api_input! {
+    /// One change for several indexers (`PATCH /indexers`): each value given is set on every
+    /// indexer named, the others kept as each indexer has them.
+    pub struct IndexersChange {
+        /// The indexers to change, each once, at least one.
+        pub ids: Vec<u32>,
+        /// Enable (true) or disable (false) them; left out: each keeps its own.
+        pub enable: Option<bool>,
+        /// Their priority, 1 (the apps' first choice) to 50; left out: each keeps its own.
+        pub priority: Option<u32>,
+        /// Tags to add to each (ids `/tags` lists); the indexers' other tags are kept.
+        pub tags_added: Option<Vec<u32>>,
+        /// Tags to take off each; the indexers' other tags are kept.
+        pub tags_removed: Option<Vec<u32>>,
+    }
+}
+
+api_input! {
+    /// Several indexers named by their ids (`POST /indexers/test`, `DELETE /indexers`).
+    pub struct IndexerIds {
+        /// The indexers, each once, at least one.
+        pub ids: Vec<u32>,
+    }
+}
+
+api_object! {
+    /// What a bulk change did to one indexer.
+    pub struct IndexerChanged {
+        /// The indexer's id, as the request named it.
+        pub id: u32,
+        /// The indexer as `GET /indexers/{id}` shows it after the change (as it was when it
+        /// already was as asked); null when it was not changed.
+        pub indexer: Option<Indexer>,
+        /// Why it was not changed, as `PATCH /indexers/{id}` would have answered: 400 its test
+        /// failed or a value is not one it takes, 404 no indexer has the id, 409 the config file
+        /// lists it or other requests changed it meanwhile, 500 the store refused. Null when it
+        /// was changed (or already as asked).
+        pub problem: Option<Problem>,
+    }
+}
+
+api_object! {
+    /// What the test of one of several indexers found.
+    pub struct IndexerTested {
+        /// The indexer's id, as the request named it.
+        pub id: u32,
+        /// What its test found, as `POST /indexers/{id}/test` answers; null when it was not
+        /// tested.
+        pub test: Option<IndexerTest>,
+        /// Why it was not tested (404: no indexer has the id); null when it was.
+        pub problem: Option<Problem>,
+    }
+}
+
+api_object! {
+    /// Whether one of several indexers was deleted.
+    pub struct IndexerDeleted {
+        /// The indexer's id, as the request named it.
+        pub id: u32,
+        /// Why it was not deleted (404: no indexer has the id; 409: the config file lists it);
+        /// null when it was.
+        pub problem: Option<Problem>,
+    }
+}
+
+/// `ids` when they are a list of indexers a bulk route takes: at least one, each once.
+fn bulk_ids(ids: &[u32]) -> Result<(), Problem> {
+    if ids.is_empty() {
+        return Err(bad("ids: name at least one indexer."));
+    }
+    let mut seen = std::collections::HashSet::with_capacity(ids.len());
+    match ids.iter().find(|id| !seen.insert(**id)) {
+        Some(id) => Err(bad(format!("ids: {id} is named twice; name each indexer once."))),
+        None => Ok(()),
+    }
+}
+
+impl IndexersChange {
+    /// The patch this change makes of the indexer `c`: its tags with those added and removed.
+    fn patch(&self, c: &IndexerConfig) -> IndexerPatch {
+        let mut p = serde_json::Map::new();
+        if let Some(on) = self.enable {
+            p.insert("enable".into(), on.into());
+        }
+        if let Some(n) = self.priority {
+            p.insert("priority".into(), n.into());
+        }
+        let (added, removed) = (self.tags_added.as_deref().unwrap_or_default(), self.tags_removed.as_deref().unwrap_or_default());
+        if !added.is_empty() || !removed.is_empty() {
+            let tags: Vec<u32> = c.tags.iter().chain(added).filter(|t| !removed.contains(t)).copied().collect();
+            p.insert("tags".into(), tags.into());
+        }
+        IndexerPatch(p)
+    }
+}
+
+/// `work` for each of `ids`, [`AT_ONCE`] at a time, the answers in the order of `ids`. Each runs
+/// as a task of its own, so one started finishes even when the client goes away.
+async fn each<T, F, W>(call: Call, ids: &[u32], work: W) -> Result<Vec<T>, Problem>
+where
+    T: Send + 'static,
+    F: std::future::Future<Output = T> + Send + 'static,
+    W: Fn(Arc<Call>, u32) -> F,
+{
+    let call = Arc::new(call);
+    let gate = Arc::new(tokio::sync::Semaphore::new(AT_ONCE));
+    let tasks: Vec<_> = ids
+        .iter()
+        .map(|&id| {
+            let (gate, run) = (Arc::clone(&gate), work(Arc::clone(&call), id));
+            tokio::spawn(async move {
+                let _turn = gate.acquire_owned().await;
+                run.await
+            })
+        })
+        .collect();
+    let mut out = Vec::with_capacity(tasks.len());
+    for t in tasks {
+        out.push(t.await.map_err(|e| Problem::new(StatusCode::INTERNAL_SERVER_ERROR, format!("A part of the request failed: {e}. dredgr's log may say more.")))?);
+    }
+    Ok(out)
+}
+
+/// Change several indexers at once (U-10): each as `PATCH /indexers/{id}` with the change (tested
+/// as it would test them, unless `forceSave`), one at a time under the edit lock and their tests
+/// [`AT_ONCE`] at a time; then one sync of the apps for all of them.
+pub(super) async fn change_indexers(call: Call, change: IndexersChange) -> Result<Vec<IndexerChanged>, Problem> {
+    bulk_ids(&change.ids)?;
+    let (added, removed) = (change.tags_added.as_deref().unwrap_or_default(), change.tags_removed.as_deref().unwrap_or_default());
+    if change.enable.is_none() && change.priority.is_none() && added.is_empty() && removed.is_empty() {
+        return Err(bad("Give a change: enable, priority, tagsAdded or tagsRemoved."));
+    }
+    if let Some(t) = added.iter().find(|t| removed.contains(t)) {
+        return Err(bad(format!("tagsAdded, tagsRemoved: tag {t} is in both; name it in one.")));
+    }
+    if let Some(p) = change.priority.and_then(|priority| crate::config::IndexerOptions { priority, ..Default::default() }.problem(false)) {
+        return Err(bad(format!("{}: {}.", p.api, p.why)));
+    }
+    call.flag("forceSave")?;
+    let store = store_of(&call)?;
+    let wanted = added.to_vec();
+    let unknown = store
+        .call(move |c| {
+            for t in wanted {
+                if crate::store::tags::get(c, t)?.is_none() {
+                    return Ok(Some(t));
+                }
+            }
+            Ok(None)
+        })
+        .await
+        .map_err(store_failed)?;
+    if let Some(t) = unknown {
+        return Err(bad(format!("tagsAdded: no tag has the id {t}; `/tags` lists them.")));
+    }
+    let state = Arc::clone(&call.state);
+    let ids = change.ids.clone();
+    let change = Arc::new(change);
+    let done = each(call, &ids, |call, id| {
+        let change = Arc::clone(&change);
+        async move {
+            match save(&call, Body::Bulk(change), Some(&id.to_string())).await {
+                Ok((ix, changed)) => (IndexerChanged { id, indexer: Some(ix), problem: None }, changed),
+                Err(p) => (IndexerChanged { id, indexer: None, problem: Some(p) }, false),
+            }
+        }
+    })
+    .await?;
+    if done.iter().any(|(_, changed)| *changed) {
+        crate::sync::run::soon(&state, crate::sync::run::Which::All);
+    }
+    Ok(done.into_iter().map(|(d, _)| d).collect())
+}
+
+/// Test several indexers at once, each as `POST /indexers/{id}/test` does, [`AT_ONCE`] at a time.
+pub(super) async fn test_indexers(call: Call, which: IndexerIds) -> Result<Vec<IndexerTested>, Problem> {
+    bulk_ids(&which.ids)?;
+    each(call, &which.ids, |call, id| async move {
+        match test_one(&call, &id.to_string()).await {
+            Ok(t) => IndexerTested { id, test: Some(t), problem: None },
+            Err(p) => IndexerTested { id, test: None, problem: Some(p) },
+        }
+    })
+    .await
+}
+
+/// Delete several indexers at once: those the API made, in one write to the store (all or none),
+/// then one sync of the apps. The config file's and unknown ids are answered as not deleted.
+pub(super) async fn delete_indexers(call: Call, which: IndexerIds) -> Result<Vec<IndexerDeleted>, Problem> {
+    bulk_ids(&which.ids)?;
+    let store = store_of(&call)?;
+    let _edit = call.state.system.edit.lock().await;
+    let mut out: Vec<IndexerDeleted> = which.ids.iter().map(|&id| IndexerDeleted { id, problem: changeable(&call, &id.to_string()).err() }).collect();
+    let ids: Vec<u32> = out.iter().filter(|d| d.problem.is_none()).map(|d| d.id).collect();
+    if ids.is_empty() {
+        return Ok(out);
+    }
+    let done = store.call(move |c| crate::store::indexers::delete_all(c, &ids)).await.map_err(store_failed)?;
+    let mut indexers = call.state.config.with(|c| c.indexers.clone());
+    let mut gone = done.into_iter();
+    for d in out.iter_mut().filter(|d| d.problem.is_none()) {
+        if gone.next() == Some(true) {
+            if let Some(ix) = indexers.remove(&d.id) {
+                crate::log!(Info, "indexer {} ({}) deleted through the API", d.id, ix.name);
+            }
+        } else {
+            d.problem = Some(store_failed(format!("indexer {} is not the API's in the store", d.id)));
+        }
+    }
+    call.state.config.replace(crate::api::Snapshot { indexers });
+    crate::sync::run::soon(&call.state, crate::sync::run::Which::All);
+    Ok(out)
 }
 
 api_object! {
@@ -1415,7 +1653,11 @@ api_object! {
 /// on an indexer made anew, so its caps are fetched again first. Works for the config file's
 /// indexers too: a test changes no setting.
 pub(super) async fn test_indexer(call: Call) -> Result<IndexerTest, Problem> {
-    let raw = call.param("id");
+    test_one(&call, call.param("id")).await
+}
+
+/// [`test_indexer`] of the indexer the id `raw` names.
+async fn test_one(call: &Call, raw: &str) -> Result<IndexerTest, Problem> {
     let missing = || Problem::new(StatusCode::NOT_FOUND, format!("No indexer has the id {raw:?}."));
     let id = raw.parse::<u32>().ok().filter(|_| !raw.starts_with('+')).ok_or_else(missing)?;
     let ix = if call.state.indexer(id).is_some_and(|ix| ix.is_generic()) {
@@ -1428,7 +1670,7 @@ pub(super) async fn test_indexer(call: Call) -> Result<IndexerTest, Problem> {
     } else {
         call.state.indexer(id).ok_or_else(missing)?
     };
-    tested(&call, &ix).await
+    tested(call, &ix).await
 }
 
 /// Run the test action on `ix` and say what it found, with the captcha it met.

@@ -1,10 +1,10 @@
 // What the bar of ticked indexers does (docs/GUI.md screen 2; G2c, U-10), loaded with the first
 // tick: enable, disable, test, priority, tags, delete, each over the ticked rows the filters show.
 //
-// The API changes one indexer at a time (an API ask: a bulk change), so a run works on AT_ONCE
-// indexers at once through the same calls as one row's actions (indexers.js): each shown as it
-// goes, the bar counting, Stop starting no more. One note at the end says what was done and what
-// was not, and why (the first reasons by name). Indexers listed in the config file are left as they
+// A run sends dredgr's bulk calls (PATCH /indexers, POST /indexers/test, DELETE /indexers; U-10,
+// D-371) for CHUNK indexers at a time (indexers.js changeMany, testMany, deleteMany): each part
+// shown as it goes, the bar counting, Stop sending no more. One note at the end says what was done
+// and what was not, and why (the first reasons by name). Indexers listed in the config file are left as they
 // are (changed there), and so are those already as asked. An enable is tested by dredgr (D-282):
 // the refused ones can be enabled anyway, untested. Priority and tags are saved untested, as one
 // row's priority: they are not the site's business, and a site down must not keep its old ones.
@@ -13,7 +13,7 @@ import {api} from "../api.js";
 import {h, icon, fill, count, plural} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast} from "../toast.js";
-import {change, switchOne, testOne, deleteOne, indexerOf, nameOf, describe, allTags, learnTag, setRun, isRunning,
+import {changeMany, testMany, deleteMany, indexerOf, nameOf, describe, allTags, learnTag, setRun, isRunning,
   unpick, reload, restFocus, allCount} from "./indexers.js";
 
 // Its styles (bulk.css: the bar and its dialogs), read here so no page reads them before a tick
@@ -21,7 +21,7 @@ import {change, switchOne, testOne, deleteOne, indexerOf, nameOf, describe, allT
 await new Promise(done => document.head.append(h("link", {rel: "stylesheet", href: new URL("../bulk.css", import.meta.url).href,
   onload: done, onerror: done})));
 
-const AT_ONCE = 4; // indexers worked on at the same time: dredgr spaces a site's requests itself
+const CHUNK = 50; // indexers per call: dredgr tests them several at once; the bar counts parts
 const NAMED = 3; // failures named in a note; the rest counted
 
 /** Runs the bar's action `key` over the indexers `ids`; `from` is the button pressed (focus returns there). */
@@ -37,24 +37,28 @@ export async function start(key, ids, from) {
 
 // ---- running and saying what happened -------------------------------------------------------------
 
-// work(id) for each id, AT_ONCE at a time, the bar showing "label n of m"; true when Stop cut it short.
-async function each(label, ids, work) {
+// work(part) for the ids in parts of CHUNK, one after the other, the bar showing "label n of m";
+// true when Stop (or the key refused) cut it short. A part whose call failed: each of its ids in
+// `fails` with the reason.
+async function each(label, ids, work, fails) {
   const run = {label, done: 0, total: ids.length, stop: false};
   setRun(run);
-  let next = 0;
-  const worker = async () => {
-    while (next < ids.length && !run.stop) {
-      await work(ids[next++]);
-      run.done++;
+  try {
+    for (let at = 0; at < ids.length && !run.stop; at += CHUNK) {
+      const part = ids.slice(at, at + CHUNK);
+      try {
+        await work(part);
+      } catch (e) {
+        if (e.kind === "unauthorized") break; // the shell asks for the key; the rest not tried
+        for (const id of part) fails.push([id, describe(e)]);
+      }
+      run.done += part.length;
       setRun(run);
     }
-  };
-  try {
-    await Promise.all(Array.from({length: Math.min(AT_ONCE, ids.length)}, worker));
   } finally {
     setRun(null);
   }
-  return run.stop && run.done < ids.length;
+  return run.done < ids.length;
 }
 
 // Splits the ticked ids into those an action changes and those it leaves: listed in the config file,
@@ -114,14 +118,16 @@ async function switchAll(ids, on, force, back) {
   const fails = [];
   const refused = [];
   let done = 0;
-  const stopped = await each(on ? "Enabling" : "Disabling", go, async id => {
-    const {result, error} = await switchOne(id, on, {force, quiet: true});
-    if (result === "saved") done++;
-    else if (error) {
-      fails.push([id, describe(error)]);
-      if (on && !force && error.status === 400) refused.push(id);
+  const stopped = await each(on ? "Enabling" : "Disabling", go, async part => {
+    for (const [id, result, error] of await changeMany(part, {enable: on}, {what: on ? "enable" : "disable", force,
+      show: on ? null : ix => ({...ix, enable: false})})) {
+      if (result === "saved") done++;
+      else if (error) {
+        fails.push([id, describe(error)]);
+        if (on && !force && error.status === 400) refused.push(id);
+      }
     }
-  });
+  }, fails);
   report({did: on ? "Enabled" : "Disabled", not: on ? "enabled" : "disabled", tried: go.length, done, fails, file, same,
     sameWords: on ? "already enabled" : "already disabled", stopped, back,
     // dredgr tests what it enables and refuses a site that fails it: those saved untested.
@@ -134,12 +140,12 @@ async function testAll(ids, back) {
   const go = ids.filter(id => indexerOf(id));
   let passed = 0;
   const fails = [];
-  const stopped = await each("Testing", go, async id => {
-    const t = await testOne(id, {reread: false, quiet: true});
-    if (!t) return;
-    if (t.found?.ok) passed++;
-    else fails.push([id, t.failure ? describe(t.failure) : t.found.captcha ? "the site's login asks for a captcha" : t.found.reason || "no reason given"]);
-  });
+  const stopped = await each("Testing", go, async part => {
+    for (const [id, found, failure] of await testMany(part)) {
+      if (found?.ok) passed++;
+      else fails.push([id, failure ? describe(failure) : found.captcha ? "the site's login asks for a captcha" : found.reason || "no reason given"]);
+    }
+  }, fails);
   await reload(); // the statuses the tests set
   if (fails.length) {
     toast(`${count(fails.length)} of ${plural(go.length, "indexer")} failed ${fails.length === 1 ? "its" : "their"} test`,
@@ -216,10 +222,12 @@ async function priorityAll(ids, back) {
   const {go, file, same} = sort(ids, ix => ix.priority === n);
   const fails = [];
   let done = 0;
-  const stopped = await each("Saving", go, async id => {
-    const r = await change(id, {priority: n}, {what: "priority", force: true, quiet: true, failed: e => fails.push([id, describe(e)])});
-    if (r === "saved") done++;
-  });
+  const stopped = await each("Saving", go, async part => {
+    for (const [id, r, e] of await changeMany(part, {priority: n}, {what: "priority", force: true, show: ix => ({...ix, priority: n})})) {
+      if (r === "saved") done++;
+      else if (e) fails.push([id, describe(e)]);
+    }
+  }, fails);
   report({did: `Priority ${n} set on`, not: "changed", tried: go.length, done, fails, file, same, sameWords: `already at ${n}`, stopped, back});
   settle(back);
 }
@@ -318,15 +326,19 @@ async function tagsAll(ids, back) {
   }
   const add = changed.filter(o => o.state === "all" && o.id !== null).map(o => o.id);
   const drop = new Set(changed.filter(o => o.state === "none" && o.id !== null).map(o => o.id));
+  // dredgr adds and takes off the tags over each indexer's own as it is then (no read first).
+  const body = {tagsAdded: add, tagsRemoved: [...drop]};
   const next = tags => [...tags.filter(t => !drop.has(t)), ...add.filter(t => !tags.includes(t))];
   const same = (a, b) => a.length === b.length && a.every((t, i) => t === b[i]);
   const {go, file, same: already} = sort(ids, ix => same(next(ix.tags), ix.tags));
   const fails = [];
   let done = 0;
-  const stopped = await each("Saving", go, async id => {
-    const r = await change(id, ix => ({tags: next(ix.tags)}), {what: "tags", force: true, quiet: true, failed: e => fails.push([id, describe(e)])});
-    if (r === "saved") done++;
-  });
+  const stopped = await each("Saving", go, async part => {
+    for (const [id, r, e] of await changeMany(part, body, {what: "tags", force: true, show: ix => ({...ix, tags: next(ix.tags)})})) {
+      if (r === "saved") done++;
+      else if (e) fails.push([id, describe(e)]);
+    }
+  }, fails);
   await reload(); // the tag filter's list and counts
   report({did: "Tags changed on", not: "changed", tried: go.length, done, fails, file, same: already, sameWords: "already tagged so", stopped, back});
   settle(back);
@@ -350,13 +362,13 @@ async function deleteAll(ids, back) {
   if (!yes) return back()?.focus();
   const fails = [];
   let done = 0;
-  const stopped = await each("Deleting", go, async id => {
-    const r = await deleteOne(id, {quiet: true});
-    if (r === "deleted" || r === "gone") done++;
-    else if (r instanceof Error) {
-      if (r.kind !== "unauthorized") fails.push([id, describe(r)]);
-    } else fails.push([id, "another change was being saved"]);
-  });
+  const stopped = await each("Deleting", go, async part => {
+    for (const [id, r] of await deleteMany(part)) {
+      if (r === "deleted" || r === "gone") done++;
+      else if (r instanceof Error) fails.push([id, describe(r)]);
+      else fails.push([id, "another change was being saved"]);
+    }
+  }, fails);
   unpick(go.filter(id => !indexerOf(id)));
   await reload();
   report({did: "Deleted", not: "deleted", tried: go.length, done, fails, file, stopped, back});

@@ -24,6 +24,9 @@ Every path below is under `/dredgr/v1`, after the URL base when one is set (with
 - [Indexers](#routes-indexers)
   - [`GET /indexers`](#get-indexers): Every configured indexer.
   - [`POST /indexers`](#post-indexers): Add an indexer.
+  - [`PATCH /indexers`](#patch-indexers): Change several indexers at once.
+  - [`DELETE /indexers`](#delete-indexers): Delete several indexers at once.
+  - [`POST /indexers/test`](#post-indexerstest): Test several indexers now.
   - [`GET /indexers/{id}`](#get-indexersid): One indexer.
   - [`PUT /indexers/{id}`](#put-indexersid): Change an indexer.
   - [`PATCH /indexers/{id}`](#patch-indexersid): Change some of an indexer's values.
@@ -266,6 +269,63 @@ Answers:
 - `413`: The body is too large ([Problem](#problem) as `application/problem+json`)
 - `415`: The body is not sent as JSON ([Problem](#problem) as `application/problem+json`)
 - `503`: dredgr's store has stopped: nothing can be changed ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
+### PATCH /indexers
+
+**Change several indexers at once.**
+
+Sets the values the body gives (enabled, priority, tags added and taken off) on every indexer it names and keeps their other values, each as `PATCH /indexers/{id}` would: as the indexer is when it is changed, and an indexer that is enabled by the change, or stays enabled, is tested first and not changed when its test fails, unless `forceSave` is true. Tests run several at once. Answers each indexer in the order named, with the indexer as it is after or why it was not changed: one refused leaves the others changed. When any changed, every app not disabled is synced once, in the background.
+
+Parameters:
+
+- `forceSave` (query, boolean): Change the indexers without testing them. Left out: false.
+
+Body (`application/json`): [IndexersChange](#indexerschange)
+
+Answers:
+
+- `200`: Success (array of [IndexerChanged](#indexerchanged) as `application/json`)
+- `400`: The body names no indexer, one twice, no change, a priority out of range, a tag both added and taken off, or a tag to add that does not exist; the detail names it ([Problem](#problem) as `application/problem+json`)
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `413`: The body is too large ([Problem](#problem) as `application/problem+json`)
+- `415`: The body is not sent as JSON ([Problem](#problem) as `application/problem+json`)
+- `503`: dredgr's store has stopped: nothing can be changed ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
+### DELETE /indexers
+
+**Delete several indexers at once.**
+
+Deletes each indexer the body names, as `DELETE /indexers/{id}` does, in one write to the store. Answers each indexer in the order named, deleted or why not (one the config file lists, an unknown id): those are left and the others deleted. When any was deleted, every app not disabled is synced once, in the background.
+
+Body (`application/json`): [IndexerIds](#indexerids)
+
+Answers:
+
+- `200`: Success (array of [IndexerDeleted](#indexerdeleted) as `application/json`)
+- `400`: The body names no indexer, or one twice ([Problem](#problem) as `application/problem+json`)
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `413`: The body is too large ([Problem](#problem) as `application/problem+json`)
+- `415`: The body is not sent as JSON ([Problem](#problem) as `application/problem+json`)
+- `503`: dredgr's store has stopped: nothing can be changed ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
+### POST /indexers/test
+
+**Test several indexers now.**
+
+Tests each indexer the body names as `POST /indexers/{id}/test` does, several at once, and answers each in the order named: what its test found, or why it was not tested (an unknown id). Takes as long as the slowest sites do, each up to the search deadline.
+
+Body (`application/json`): [IndexerIds](#indexerids)
+
+Answers:
+
+- `200`: Success (array of [IndexerTested](#indexertested) as `application/json`)
+- `400`: The body names no indexer, or one twice ([Problem](#problem) as `application/problem+json`)
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `413`: The body is too large ([Problem](#problem) as `application/problem+json`)
+- `415`: The body is not sent as JSON ([Problem](#problem) as `application/problem+json`)
 - other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
 
 ### GET /indexers/{id}
@@ -1560,6 +1620,27 @@ An indexer: a site dredgr searches, with its settings. Its feed is `/{id}/api`.
 - `torrent` ([TorrentOptions](#torrentoptions) or null, always present): For torrent indexers (`definition`, `torznab`): what the apps are told about its releases; null for `newznab`.
 - `vipExpiration` (string or null, always present): The day the user's VIP (or other paid) standing at the site expires, `YYYY-MM-DD` in dredgr's host's zone; null when not set. `/health/checks` warns in the 7 days before (`indexersVipExpiring`) and reports it expired from that day on (`indexersVipExpired`); searches are not changed by it.
 
+### IndexerChanged
+
+What a bulk change did to one indexer.
+
+- `id` (integer, always present): The indexer's id, as the request named it.
+- `indexer` ([Indexer](#indexer) or null, always present): The indexer as `GET /indexers/{id}` shows it after the change (as it was when it already was as asked); null when it was not changed.
+- `problem` ([Problem](#problem) or null, always present): Why it was not changed, as `PATCH /indexers/{id}` would have answered: 400 its test failed or a value is not one it takes, 404 no indexer has the id, 409 the config file lists it or other requests changed it meanwhile, 500 the store refused. Null when it was changed (or already as asked).
+
+### IndexerDeleted
+
+Whether one of several indexers was deleted.
+
+- `id` (integer, always present): The indexer's id, as the request named it.
+- `problem` ([Problem](#problem) or null, always present): Why it was not deleted (404: no indexer has the id; 409: the config file lists it); null when it was.
+
+### IndexerIds
+
+Several indexers named by their ids (`POST /indexers/test`, `DELETE /indexers`).
+
+- `ids` (array of integer, always present): The indexers, each once, at least one.
+
 ### IndexerInput
 
 An indexer as it should be: a new one, or every value of one to change (what is left out takes its default), except secrets, which are written and never shown: a secret setting left out or sent as null, and an API key left out, keep the value the indexer has.
@@ -1662,6 +1743,24 @@ What a test of an indexer found: whether the site answered a search as the apps'
 - `ok` (boolean, always present): Whether the indexer works: the site answered with at least one release.
 - `reason` (string or null, always present): Why the indexer does not work, when it does not; null when it does.
 - `releases` (integer, always present): How many releases the site's answer held.
+
+### IndexerTested
+
+What the test of one of several indexers found.
+
+- `id` (integer, always present): The indexer's id, as the request named it.
+- `problem` ([Problem](#problem) or null, always present): Why it was not tested (404: no indexer has the id); null when it was.
+- `test` ([IndexerTest](#indexertest) or null, always present): What its test found, as `POST /indexers/{id}/test` answers; null when it was not tested.
+
+### IndexersChange
+
+One change for several indexers (`PATCH /indexers`): each value given is set on every indexer named, the others kept as each indexer has them.
+
+- `enable` (boolean or null): Enable (true) or disable (false) them; left out: each keeps its own.
+- `ids` (array of integer, always present): The indexers to change, each once, at least one.
+- `priority` (integer or null): Their priority, 1 (the apps' first choice) to 50; left out: each keeps its own.
+- `tagsAdded` (array of integer or null): Tags to add to each (ids `/tags` lists); the indexers' other tags are kept.
+- `tagsRemoved` (array of integer or null): Tags to take off each; the indexers' other tags are kept.
 
 ### Level
 
