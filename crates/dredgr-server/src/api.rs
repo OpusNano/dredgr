@@ -525,7 +525,7 @@ where
         // which hyper keeps per request (D-101); behind `dyn`, so its code (reading a body,
         // D-165) is not inlined into this function either.
         let rest = rest.to_string();
-        let native: std::pin::Pin<Box<dyn std::future::Future<Output = Answer> + Send + '_>> = Box::pin(crate::native::handle(state, req, &rest));
+        let native: std::pin::Pin<Box<dyn std::future::Future<Output = Answer> + Send + '_>> = Box::pin(crate::native::handle(state, req, &rest, peer));
         return native.await;
     }
     if path == "/ping" {
@@ -2077,13 +2077,18 @@ mod tests {
     }
 
     async fn get_with(state: &Arc<State>, uri: &str, headers: &[(&str, &str)]) -> (StatusCode, String) {
+        get_from(state, uri, headers, None).await
+    }
+
+    /// [`get_with`] from the client address `peer`.
+    async fn get_from(state: &Arc<State>, uri: &str, headers: &[(&str, &str)], peer: Option<std::net::IpAddr>) -> (StatusCode, String) {
         use http_body_util::BodyExt as _;
         let mut req = Request::builder().uri(uri).header("host", "localhost:9696");
         for (k, v) in headers {
             req = req.header(*k, *v);
         }
         let req = req.body(http_body_util::Empty::<Bytes>::new()).expect("request");
-        let r = handle(Arc::clone(state), req).await;
+        let r = handle_from(Arc::clone(state), req, peer).await;
         let status = r.status();
         (status, String::from_utf8(r.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8"))
     }
@@ -2203,6 +2208,14 @@ mod tests {
             assert_eq!(get_with(&forms, uri, &[("cookie", &cookie)]).await, get(&plain, uri).await, "{uri} with a login's cookie");
         }
         assert_eq!(get_with(&forms, "/dredgr/v1/indexers", &[("cookie", &cookie)]).await.0, StatusCode::OK, "the cookie is good for the GUI's API");
+        // Nor does the local rule (D-384): from loopback under `disabledForLocalAddresses`, only
+        // the GUI's API is open without the key.
+        forms.system.settings.lock().expect("settings").set(crate::settings::Name::AuthenticationRequired, "disabledForLocalAddresses", crate::settings::Source::Api).expect("local");
+        let loopback = Some(std::net::IpAddr::from([127, 0, 0, 1]));
+        for uri in ["/ping", "/1/api?t=caps&apikey=k", "/1/api?t=caps", "/1/api?t=search&q=x", "/api/v1/indexer", "/api/v1/indexer?apikey=k", "/1/download?link=x"] {
+            assert_eq!(get_from(&forms, uri, &[], loopback).await, get(&plain, uri).await, "{uri} from loopback");
+        }
+        assert_eq!(get_from(&forms, "/dredgr/v1/indexers", &[], loopback).await.0, StatusCode::OK, "local is good for the GUI's API");
         let (plain_search, forms_search) = (get(&plain, "/1/api?t=search&q=x&apikey=k").await, get(&forms, "/1/api?t=search&q=x&apikey=k").await);
         assert_eq!((forms_search.0, plain_search.0), (StatusCode::OK, StatusCode::OK));
         assert!(forms_search.1.contains("<title>Show S01E01</title>"), "{}", forms_search.1);

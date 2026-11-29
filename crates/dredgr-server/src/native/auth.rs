@@ -8,6 +8,11 @@
 //! The sessions (D-383): `POST /auth/login` opens one (`crate::auth::logins`) and sends its
 //! cookie; [`via`] finds it again for each request to this API (never the feeds), and [`csrf`]
 //! holds a change signed in with it to its CSRF token and to this host's `Origin`.
+//!
+//! Local addresses and slowed failures (D-384): under `disabledForLocalAddresses`, [`via`] lets
+//! a request in as local by `crate::auth::local`'s rule, its changes held to a per-process CSRF
+//! token; a failed login (or a wrong `currentPassword`) is counted per client
+//! (`crate::auth::failures`), and a blocked client gets 429 `too-many-logins` before any hash.
 
 use std::sync::Arc;
 
@@ -30,7 +35,8 @@ api_object! {
         /// `forms` once a user is set; false under `none`, and under `forms` with no user yet,
         /// when the GUI asks for the API key and then for a login.
         pub login_set: bool,
-        /// Whether this request is authorised (by the API key).
+        /// Whether this request is authorised: by the API key, a login's cookie, or as local
+        /// (`disabledForLocalAddresses`).
         pub signed_in: bool,
         /// The user's username (lower case), for an authorised request; null otherwise, or
         /// when no user is set.
@@ -38,9 +44,9 @@ api_object! {
         /// Whether a password is set, for an authorised request (it is never shown); false
         /// otherwise.
         pub password_set: bool,
-        /// For a request signed in with a login: its session's CSRF token, which every change
-        /// (`POST`, `PUT`, `PATCH`, `DELETE`) sends back in the header `X-Dredgr-Csrf`; null
-        /// otherwise (the API key needs none).
+        /// For a request signed in with a login: its session's CSRF token; let in as local: the
+        /// token of this run of dredgr's. Every change (`POST`, `PUT`, `PATCH`, `DELETE`) sends it
+        /// back in the header `X-Dredgr-Csrf`. Null otherwise (the API key needs none).
         pub csrf: Option<String>,
     }
 }
@@ -69,8 +75,8 @@ api_input! {
         pub username: Option<String>,
         /// 1 to 1024 bytes, no other rule. Hashed (PBKDF2-HMAC-SHA512) before it is kept.
         pub password: Option<String>,
-        /// The password as it is: needed when the request is signed in with a login, not with
-        /// the API key.
+        /// The password as it is: needed when the request is signed in with a login or let in as
+        /// local, not with the API key.
         pub current_password: Option<String>,
     }
 }
@@ -108,16 +114,33 @@ fn cookies(headers: &HeaderMap) -> impl Iterator<Item = &str> {
     headers.get_all(COOKIE).iter().filter_map(|v| v.to_str().ok()).flat_map(|v| v.split(';')).filter_map(|pair| pair.trim().split_once('=')).filter(|(name, _)| *name == NAME).map(|(_, value)| value.trim_matches('"'))
 }
 
+/// Whether a request from `peer` with `headers` is let in as local now: under `forms` with a
+/// user and `disabledForLocalAddresses`, by `crate::auth::local`'s rule.
+fn local(state: &State, peer: Option<std::net::IpAddr>, headers: &HeaderMap) -> bool {
+    let rule = {
+        let v = &state.system.settings.lock().expect("settings lock").values;
+        v.authentication_required == Required::DisabledForLocalAddresses && crate::auth::local::counts_as_local(peer, headers, &v.allowed_hosts, v.trust_cgnat_ip_addresses)
+    };
+    rule && sessions_count(state)
+}
+
 /// How the request is signed in: the API key first, then a login session's cookie (only when
-/// the sessions count). A session found used is written through when its last use moved far
-/// enough; one found ended is deleted.
-pub(super) fn via(state: &State, query: &std::collections::HashMap<String, String>, headers: &HeaderMap) -> Via {
+/// the sessions count), then as local. A session found used is written through when its last
+/// use moved far enough; one found ended is deleted.
+pub(super) fn via(state: &State, query: &std::collections::HashMap<String, String>, headers: &HeaderMap, peer: Option<std::net::IpAddr>) -> Via {
     if crate::api::key_given(state, query, headers) {
         return Via::Key;
     }
-    if cookies(headers).next().is_none() || !sessions_count(state) {
-        return Via::Nobody;
+    let by_cookie = if cookies(headers).next().is_some() && sessions_count(state) { session(state, headers) } else { None };
+    match by_cookie {
+        Some(s) => Via::Login(s),
+        None if local(state, peer, headers) => Via::Local,
+        None => Via::Nobody,
     }
+}
+
+/// The session a cookie of the request's opens.
+fn session(state: &State, headers: &HeaderMap) -> Option<Session> {
     let now = state.now();
     for cookie in cookies(headers) {
         match state.system.auth.logins.find(cookie, now) {
@@ -126,7 +149,7 @@ pub(super) fn via(state: &State, query: &std::collections::HashMap<String, Strin
                     let key = session.key;
                     store.submit(move |c| drop(crate::store::logins::touch(c, &key, t)));
                 }
-                return Via::Login(session);
+                return Some(session);
             }
             Found::Ended(key) => {
                 if let Some(store) = &state.system.store {
@@ -136,7 +159,7 @@ pub(super) fn via(state: &State, query: &std::collections::HashMap<String, Strin
             Found::Unknown => {}
         }
     }
-    Via::Nobody
+    None
 }
 
 /// Whether the request's `Origin`, when it sends one, is this host: the `Host` header, or the
@@ -164,11 +187,27 @@ pub(super) fn origin_ok(headers: &HeaderMap) -> bool {
     hosts.any(|h| norm(h) == want)
 }
 
-/// 403 `csrf` unless a change signed in with `session` sends its CSRF token and, when it sends
-/// an `Origin`, this host's.
-pub(super) fn csrf(session: &Session, headers: &HeaderMap) -> Result<(), Problem> {
+/// The CSRF token a change signed in `via` sends: the session's, or the per-process one of a
+/// local request (none when it could not be made: every such change is refused); `Ok(None)`
+/// for the key, which needs none.
+fn token<'a>(state: &'a State, via: &'a Via) -> Result<Option<&'a str>, ()> {
+    match via {
+        Via::Key | Via::Nobody => Ok(None),
+        Via::Login(s) => Ok(Some(&s.csrf)),
+        Via::Local => state.system.auth.local_csrf.as_deref().map(Some).ok_or(()),
+    }
+}
+
+/// 403 `csrf` unless a change signed in with a login or as local sends its CSRF token and,
+/// when it sends an `Origin`, this host's. The key needs neither.
+pub(super) fn csrf(state: &State, via: &Via, headers: &HeaderMap) -> Result<(), Problem> {
+    let want = match token(state, via) {
+        Ok(None) => return Ok(()),
+        Ok(Some(t)) => t,
+        Err(()) => return Err(Problem::of(ProblemType::Csrf, "dredgr has no CSRF token for local requests (its log says why): a change needs the API key or a login. Nothing was changed.")),
+    };
     let given = headers.get("x-dredgr-csrf").map_or(&b""[..], HeaderValue::as_bytes);
-    if !crate::api::constant_time_eq(given, session.csrf.as_bytes()) {
+    if !crate::api::constant_time_eq(given, want.as_bytes()) {
         return Err(Problem::of(ProblemType::Csrf, "A change signed in with the login needs the header X-Dredgr-Csrf with the session's csrf (GET /dredgr/v1/auth gives it). Nothing was changed."));
     }
     if !origin_ok(headers) {
@@ -235,10 +274,7 @@ async fn open(call: &Call, remember: bool) -> Result<(Session, String), Problem>
 
 fn view(call: &Call, via: &Via) -> Auth {
     let authorised = !matches!(via, Via::Nobody);
-    let csrf = match via {
-        Via::Login(s) => Some(s.csrf.to_string()),
-        _ => None,
-    };
+    let csrf = token(&call.state, via).ok().flatten().map(str::to_string);
     let sys = &call.state.system;
     let (method, required) = {
         let s = sys.settings.lock().expect("settings lock");
@@ -268,8 +304,7 @@ pub(super) async fn login(call: Call, input: LoginInput) -> Result<LoggedIn, Pro
         let why = if method == Method::Forms { "no user is set" } else { "the login method is not forms" };
         return Err(Problem::new(StatusCode::BAD_REQUEST, format!("There is no login to sign in with: {why} (GET /dredgr/v1/auth says how dredgr signs in).")));
     }
-    let Some(good) = sys.auth.check(&input.username, &input.password).await else {
-        crate::log!(Warn, "a failed login to the GUI");
+    let Some(good) = checked(&call, &input.username, &input.password).await? else {
         return Err(Problem::of(ProblemType::LoginFailed, "The username or the password is wrong."));
     };
     if let Some(new) = good.upgraded {
@@ -277,6 +312,31 @@ pub(super) async fn login(call: Call, input: LoginInput) -> Result<LoggedIn, Pro
     }
     let (session, cookie) = open(&call, input.remember_me.unwrap_or(false)).await?;
     Ok(LoggedIn { auth: view(&call, &Via::Login(session)), cookie: Some(cookie) })
+}
+
+/// The check of a login (or of a `currentPassword`) in the client's turn (D-384): 429
+/// `too-many-logins` while it is blocked, with no hash computed; a failure counted and logged
+/// naming the client, never the username or the password; a success clearing its count.
+async fn checked(call: &Call, username: &str, password: &str) -> Result<Option<crate::auth::Good>, Problem> {
+    let sys = &call.state.system;
+    let client = crate::auth::local::client(call.peer, &call.headers);
+    let attempt = sys.auth.failures.begin(client, call.state.now_ms().0).map_err(|wait| {
+        let mut p = Problem::of(ProblemType::TooManyLogins, format!("Too many failed logins from here: try again in {wait} s."));
+        p.retry_after = Some(wait);
+        p
+    })?;
+    match sys.auth.check(username, password).await {
+        Some(good) => {
+            attempt.succeeded();
+            Ok(Some(good))
+        }
+        None => {
+            let (n, block) = attempt.failed(call.state.now_ms().0);
+            let then = if block > 0 { format!("; logins from it wait {} s", block / 1000) } else { String::new() };
+            crate::log!(Warn, "a failed login to the GUI from {} ({n} in a row{then})", crate::auth::local::shown(client));
+            Ok(None)
+        }
+    }
 }
 
 /// Keep the stronger hash a good login made of an outdated one (an import's), while the user's
@@ -305,18 +365,17 @@ pub(super) async fn logout(call: Call) -> Result<LoggedIn, Problem> {
     {
         crate::log!(Warn, "a GUI logout in the store (the session ends now, its row at the next start): {e}");
     }
-    let via = if matches!(call.via, Via::Key) { Via::Key } else { Via::Nobody };
+    let via = if let Via::Login(_) = call.via { Via::Nobody } else { call.via.clone() };
     let cookie = set_cookie(&call.state, &call.headers, "", Some(0));
     Ok(LoggedIn { auth: view(&call, &via), cookie: Some(cookie) })
 }
 
 pub(super) async fn update_auth(call: Call, input: AuthInput) -> Result<LoggedIn, Problem> {
     let sys = &call.state.system;
-    if let Via::Login(_) = &call.via {
-        let wrong = || Problem::new(StatusCode::FORBIDDEN, "currentPassword: signed in with the login, a change of it needs the password as it is; it is missing or wrong. Nothing was changed.");
+    if let Via::Login(_) | Via::Local = &call.via {
+        let wrong = || Problem::new(StatusCode::FORBIDDEN, "currentPassword: signed in with the login (or let in as local), a change of it needs the password as it is; it is missing or wrong. Nothing was changed.");
         let (Some(user), Some(given)) = (sys.auth.user(), input.current_password.as_deref()) else { return Err(wrong()) };
-        if sys.auth.check(&user.username, given).await.is_none() {
-            crate::log!(Warn, "a change of the GUI's login with a wrong current password");
+        if checked(&call, &user.username, given).await?.is_none() {
             return Err(wrong());
         }
     }
@@ -366,6 +425,7 @@ pub(super) async fn update_auth(call: Call, input: AuthInput) -> Result<LoggedIn
     }
     let via = match &call.via {
         Via::Login(_) if ended => Via::Nobody,
+        Via::Local if !local(&call.state, call.peer, &call.headers) => Via::Nobody,
         v => v.clone(),
     };
     Ok(LoggedIn { auth: view(&call, &via), cookie: None })

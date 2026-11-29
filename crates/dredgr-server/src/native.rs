@@ -13,7 +13,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use bytes::Bytes;
-use hyper::header::{ALLOW, CACHE_CONTROL, CONTENT_ENCODING, CONTENT_TYPE, ETAG, HeaderValue, SET_COOKIE, VARY, WWW_AUTHENTICATE};
+use hyper::header::{ALLOW, CACHE_CONTROL, CONTENT_ENCODING, CONTENT_TYPE, ETAG, HeaderValue, RETRY_AFTER, SET_COOKIE, VARY, WWW_AUTHENTICATE};
 use hyper::{Method, Request, Response, StatusCode};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -76,14 +76,18 @@ pub struct Call {
     pub headers: hyper::HeaderMap,
     /// How the request is signed in.
     pub via: Via,
+    /// The client's address, when known (a failed login is counted against it, D-384).
+    pub peer: Option<std::net::IpAddr>,
 }
 
 /// How a request is signed in (D-383): with the API key, with a login session's cookie (only
-/// under `forms`, and only for this API), or not at all (a public route).
+/// under `forms`, and only for this API), as local (`disabledForLocalAddresses`, D-384), or not
+/// at all (a public route).
 #[derive(Clone, Debug)]
 pub enum Via {
     Key,
     Login(crate::auth::logins::Session),
+    Local,
     Nobody,
 }
 
@@ -273,14 +277,14 @@ pub static ROUTES: &[Route] = &[
         "GET" "/auth" => get_auth -> auth::Auth,
         id: "getAuth", tag: "system", public: true,
         summary: "How the GUI signs in (no API key needed).",
-        description: "The login method (`none`, `forms` or `external`), when the login is asked for, and whether one is set, so the GUI knows whether to show its login page or ask for the API key. With the API key it also names the user. The feeds, `/api/v1` and every request with the API key never need a login. Never shows the password or its hash.",
+        description: "The login method (`none`, `forms` or `external`), when the login is asked for, and whether one is set, so the GUI knows whether to show its login page or ask for the API key. Signed in (the API key, a login's cookie, or as local) it also names the user. Under `forms` with `disabledForLocalAddresses`, a request to this API is let in as local without a login when it comes from a local address (loopback, the private ranges, link-local, IPv6 unique-local; `100.64.0.0/10` only with `trustCgnatIpAddresses`), sends no `X-Forwarded-For`, `Forwarded` or `X-Real-IP`, and its `Host` is an IP address, `localhost` or one of `allowedHosts`; its changes send `csrf` (a token of this run of dredgr's) in `X-Dredgr-Csrf`. The feeds, `/api/v1` and every request with the API key never need a login. Never shows the password or its hash.",
         errors: [],
     },
     route! {
         "POST" "/auth/login" => login(auth::LoginInput) -> auth::LoggedIn,
         id: "login", tag: "system", public: true,
         summary: "Sign in to the GUI (method `forms`).",
-        description: "Checks the username (any letter case) and password and opens a session: its cookie `DredgrAuth` (`HttpOnly; SameSite=Strict`, the URL base's path, `Secure` behind a proxy that says `https`) lasts 7 days with `rememberMe`, else the browser's session. A session ends at its logout, after 7 days unused, 30 days after its login, at any change of the user, the password or the method, and at a restore. The cookie authorises this API only, never the feeds or `/api/v1`. A change (`POST`, `PUT`, `PATCH`, `DELETE`) signed in with it needs the header `X-Dredgr-Csrf` with the session's `csrf`, given here and by `GET /auth`. The body is JSON only. The answer is `GET /auth`'s as the new session sees it.",
+        description: "Checks the username (any letter case) and password and opens a session: its cookie `DredgrAuth` (`HttpOnly; SameSite=Strict`, the URL base's path, `Secure` behind a proxy that says `https`) lasts 7 days with `rememberMe`, else the browser's session. A session ends at its logout, after 7 days unused, 30 days after its login, at any change of the user, the password or the method, and at a restore. The cookie authorises this API only, never the feeds or `/api/v1`. A change (`POST`, `PUT`, `PATCH`, `DELETE`) signed in with it needs the header `X-Dredgr-Csrf` with the session's `csrf`, given here and by `GET /auth`. The body is JSON only. Failed logins are slowed per client: 3 are free, each further one makes it wait 2^(n-3) s (at most 5 min, 429 `too-many-logins`). The answer is `GET /auth`'s as the new session sees it.",
         headers: [("Set-Cookie", "The session's cookie, `DredgrAuth`.")],
         errors: [
             (400, "The body is not a login, or the method is not `forms` (or no user is set): the detail says which."),
@@ -288,6 +292,7 @@ pub static ROUTES: &[Route] = &[
             (403, "The request's `Origin` is another site's."),
             (413, "The body is too large."),
             (415, "The body is not sent as JSON."),
+            (429, "Too many failed logins from this client (`too-many-logins`): nothing was checked; `Retry-After` gives the seconds to wait."),
             (500, "The password could not be checked, or no session could be made; dredgr's log says why."),
             (503, "dredgr's store has stopped: no session can be kept."),
         ],
@@ -308,10 +313,11 @@ pub static ROUTES: &[Route] = &[
         headers: [("Set-Cookie", "A new `DredgrAuth`, for a request signed in with a login whose change ended its session.")],
         errors: [
             (400, "The body is not a login, or a value is refused (`basic`, a username or password out of bounds, `forms` without a user, a first user without a password); the detail names it."),
-            (403, "Signed in with a login: `currentPassword` is missing or wrong."),
+            (403, "Signed in with a login (or let in as local): `currentPassword` is missing or wrong."),
             (409, "The method or `required` is set at start (the config file, a DREDGR_* environment variable or a flag)."),
             (413, "The body is too large."),
             (415, "The body is not sent as JSON."),
+            (429, "Too many wrong `currentPassword`s from this client (`too-many-logins`): `Retry-After` gives the seconds to wait."),
             (500, "The password could not be hashed."),
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
@@ -993,6 +999,9 @@ api_object! {
         /// For `test-failed` and `captcha`: why the test failed, in the words of the site, app,
         /// proxy or webhook (secrets redacted), without dredgr's advice around it; null otherwise.
         pub reason: Option<String>,
+        /// For `too-many-logins`: the seconds to wait, as the header `Retry-After` says; null
+        /// otherwise.
+        pub retry_after: Option<u64>,
     }
 }
 
@@ -1012,10 +1021,12 @@ pub enum ProblemType {
     /// A change signed in with a login lacked the session's CSRF token, or came from another
     /// site (D-383).
     Csrf,
+    /// A login was refused unchecked: too many failed ones from the client (D-384).
+    TooManyLogins,
 }
 
 impl ProblemType {
-    pub const ALL: [ProblemType; 4] = [ProblemType::TestFailed, ProblemType::Captcha, ProblemType::LoginFailed, ProblemType::Csrf];
+    pub const ALL: [ProblemType; 5] = [ProblemType::TestFailed, ProblemType::Captcha, ProblemType::LoginFailed, ProblemType::Csrf, ProblemType::TooManyLogins];
 
     /// The answer's status.
     pub fn status(self) -> StatusCode {
@@ -1023,6 +1034,7 @@ impl ProblemType {
             ProblemType::TestFailed | ProblemType::Captcha => StatusCode::BAD_REQUEST,
             ProblemType::LoginFailed => StatusCode::UNAUTHORIZED,
             ProblemType::Csrf => StatusCode::FORBIDDEN,
+            ProblemType::TooManyLogins => StatusCode::TOO_MANY_REQUESTS,
         }
     }
 
@@ -1033,6 +1045,7 @@ impl ProblemType {
             ProblemType::Captcha => "captcha",
             ProblemType::LoginFailed => "login-failed",
             ProblemType::Csrf => "csrf",
+            ProblemType::TooManyLogins => "too-many-logins",
         }
     }
 
@@ -1043,6 +1056,7 @@ impl ProblemType {
             ProblemType::Captcha => "The site's login asks for a captcha",
             ProblemType::LoginFailed => "The username or password is wrong",
             ProblemType::Csrf => "The change lacks the session's CSRF token",
+            ProblemType::TooManyLogins => "Too many failed logins",
         }
     }
 
@@ -1053,6 +1067,7 @@ impl ProblemType {
             ProblemType::Captcha => "Status 400. An indexer was not saved because its test met a captcha at the site's login, which only a person can answer; `reason` is the test's failure. Save it with `?forceSave=true`, then fetch the captcha (`POST /indexers/{id}/captcha`) and answer it (`POST /indexers/{id}/captcha/answer`); `captchaWaiting` in its status says one waits.",
             ProblemType::LoginFailed => "Status 401. `POST /auth/login` was sent a username or password that is not the user's; which one is never said. Nothing else changed.",
             ProblemType::Csrf => "Status 403. A `POST`, `PUT`, `PATCH` or `DELETE` signed in with the login's cookie (not the API key) lacked the header `X-Dredgr-Csrf` with the session's `csrf` (`GET /auth` gives it), or its `Origin` was another site's. Nothing was changed. The API key needs neither.",
+            ProblemType::TooManyLogins => "Status 429. Too many logins (or `currentPassword`s) from this client failed: 3 cost nothing, each further one makes it wait 2^(n-3) seconds, at most 5 minutes. The login was not checked. `retryAfter` and the header `Retry-After` give the seconds to wait. A good login clears the count; 15 minutes without a failure forget it. The client is the address (an IPv6 one by its /64), or the one a reverse proxy on dredgr's machine names last in `X-Forwarded-For` (else `Forwarded`).",
         }
     }
 }
@@ -1060,7 +1075,7 @@ impl ProblemType {
 impl Problem {
     /// A problem the HTTP status names (`type` `about:blank`).
     pub fn new(status: StatusCode, detail: impl Into<String>) -> Problem {
-        Problem { r#type: "about:blank".into(), title: status.canonical_reason().unwrap_or("Error").into(), status: status.as_u16(), detail: detail.into(), reason: None }
+        Problem { r#type: "about:blank".into(), title: status.canonical_reason().unwrap_or("Error").into(), status: status.as_u16(), detail: detail.into(), reason: None, retry_after: None }
     }
 
     /// A problem of one of dredgr's problem types, with the test's `reason`.
@@ -1070,12 +1085,16 @@ impl Problem {
 
     /// A problem of one of dredgr's problem types, with no `reason`.
     pub fn of(kind: ProblemType, detail: impl Into<String>) -> Problem {
-        Problem { r#type: format!("{PROBLEM_TYPES}{}", kind.name()), title: kind.title().into(), status: kind.status().as_u16(), detail: detail.into(), reason: None }
+        Problem { r#type: format!("{PROBLEM_TYPES}{}", kind.name()), title: kind.title().into(), status: kind.status().as_u16(), detail: detail.into(), reason: None, retry_after: None }
     }
 
     fn answer(&self) -> Answer {
         let status = StatusCode::from_u16(self.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
-        json_answer(status, "application/problem+json", self)
+        let mut r = json_answer(status, "application/problem+json", self);
+        if let Some(wait) = self.retry_after {
+            r.headers_mut().insert(RETRY_AFTER, HeaderValue::from(wait));
+        }
+        r
     }
 }
 
@@ -1181,8 +1200,8 @@ fn at(path: &str) -> Vec<(&'static Route, Vec<(&'static str, String)>)> {
     found
 }
 
-/// Answer a request whose path, after the URL base, is `PREFIX` followed by `path`.
-pub async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) -> Answer
+/// Answer a request from `peer` whose path, after the URL base, is `PREFIX` followed by `path`.
+pub async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str, peer: Option<std::net::IpAddr>) -> Answer
 where
     B: hyper::body::Body + Send,
     B::Data: Send,
@@ -1204,7 +1223,7 @@ where
     };
     let query = crate::api::params(req.uri().query());
     let query_text = req.uri().query().unwrap_or("").to_string();
-    let via = auth::via(&state, &query, req.headers());
+    let via = auth::via(&state, &query, req.headers(), peer);
     if !route.op.public && matches!(via, Via::Nobody) {
         let mut r = Problem::new(StatusCode::UNAUTHORIZED, "The API key is missing or wrong: send it in the X-Api-Key header or the apikey query parameter.").answer();
         // RFC 9110 15.5.2: a 401 names how to authenticate. No registered scheme fits an API
@@ -1214,10 +1233,9 @@ where
     }
     // A public route needs no token: the login checks the Origin itself, and a browser still
     // holding a session's cookie may sign in again.
-    if let Via::Login(session) = &via
-        && route.op.method != "GET"
+    if route.op.method != "GET"
         && !route.op.public
-        && let Err(p) = auth::csrf(session, req.headers())
+        && let Err(p) = auth::csrf(&state, &via, req.headers())
     {
         return p.answer();
     }
@@ -1239,7 +1257,7 @@ where
     };
     // A change through the API is announced once it is made (D-373).
     let hub = (route.op.method != "GET").then(|| state.system.events());
-    let mut answer = (route.run)(Call { state, params, query, query_text, body, json, headers: head.headers, via }).await;
+    let mut answer = (route.run)(Call { state, params, query, query_text, body, json, headers: head.headers, via, peer }).await;
     if let Some(cookie) = refresh
         && !answer.headers().contains_key(SET_COOKIE)
     {
@@ -1648,6 +1666,11 @@ mod tests {
 
     /// A request with `headers` (no key unless they give it) and `body`.
     async fn send_with(state: &Arc<State>, method: &str, uri: &str, headers: &[(&str, &str)], body: Option<(&str, Bytes)>) -> Got {
+        send_from(state, None, method, uri, headers, body).await
+    }
+
+    /// [`send_with`] from the client address `peer`.
+    async fn send_from(state: &Arc<State>, peer: Option<&str>, method: &str, uri: &str, headers: &[(&str, &str)], body: Option<(&str, Bytes)>) -> Got {
         let mut req = Request::builder().method(method).uri(uri).header("host", "localhost:9696");
         for (k, v) in headers {
             req = req.header(*k, *v);
@@ -1659,7 +1682,8 @@ mod tests {
             }
             None => Full::new(Bytes::new()),
         };
-        let r = serve(Arc::clone(state), req.body(body).expect("request")).await;
+        let peer = peer.map(|p| p.parse().expect("an address"));
+        let r = crate::api::handle_from(Arc::clone(state), req.body(body).expect("request"), peer).await;
         let status = r.status();
         let headers = r.headers().clone();
         let content_type = headers.get(CONTENT_TYPE).map(|v| v.to_str().expect("text").to_string()).unwrap_or_default();
@@ -2096,7 +2120,7 @@ mod tests {
         assert_eq!(got.body, doc);
         // Any text the configuration may hold, escaped (one a request path could not reach too).
         for base in ["", "/a \"b\\"] {
-            let text = openapi(Call { state: state(base, System::default()), params: Vec::new(), query: Default::default(), query_text: String::new(), body: Bytes::new(), json: false, headers: Default::default(), via: Via::Nobody }).await.expect("document");
+            let text = openapi(Call { state: state(base, System::default()), params: Vec::new(), query: Default::default(), query_text: String::new(), body: Bytes::new(), json: false, headers: Default::default(), via: Via::Nobody, peer: None }).await.expect("document");
             let OpenApiDocument::Text(text, _) = text else { panic!("identity without Accept-Encoding") };
             assert_eq!(serde_json::from_str::<Value>(&text).expect("JSON"), document(base), "{base}");
         }
@@ -2412,6 +2436,142 @@ mod tests {
 
     async fn login_rows(fx: &Stored) -> Vec<crate::store::logins::Row> {
         fx.store.call(|c| crate::store::logins::load(c, i64::MIN / 4, 0, 0)).await.expect("rows")
+    }
+
+    /// Local addresses (V11-b3 step 3, D-384): under `forms` with a user and
+    /// `disabledForLocalAddresses`, a request to this API from a local address, with no proxy
+    /// header and a `Host` that is an address, `localhost` or allowed, counts as signed in; its
+    /// changes need the per-process CSRF token (and this host's `Origin`), a change of the login
+    /// its current password. Nothing else lets it in: another address, a proxy header, another
+    /// `Host` (DNS rebinding), CGNAT untrusted, `enabled`, or a method other than `forms`.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn local_addresses_count_as_signed_in_by_the_rule_only() {
+        let fx = Stored::new("", "local").await;
+        let s = &fx.state;
+        let doc = document("");
+        let from = |peer: &'static str, headers: &'static [(&'static str, &'static str)]| async move { send_from(s, Some(peer), "GET", "/dredgr/v1/indexers", headers, None).await.status };
+        assert_eq!(from("127.0.0.1", &[]).await, StatusCode::UNAUTHORIZED, "under none");
+        let set = send_json(s, "PUT", "/dredgr/v1/auth", json!({ "method": "forms", "username": "admin", "password": "pw-1" })).await;
+        assert_eq!(set.status, StatusCode::OK);
+        assert_eq!(from("127.0.0.1", &[]).await, StatusCode::UNAUTHORIZED, "required: enabled");
+        assert_eq!(send_json(s, "PUT", "/dredgr/v1/auth", json!({ "required": "disabledForLocalAddresses" })).await.status, StatusCode::OK);
+        for peer in ["127.0.0.1", "::1", "10.0.0.1", "172.31.255.254", "192.168.1.9", "169.254.0.1", "fe80::1", "fd00::1", "::ffff:192.168.1.9"] {
+            assert_eq!(from(peer, &[]).await, StatusCode::OK, "{peer}");
+        }
+        for peer in ["8.8.8.8", "172.32.0.1", "100.64.0.1", "2001:db8::1", "::ffff:8.8.8.8"] {
+            assert_eq!(from(peer, &[]).await, StatusCode::UNAUTHORIZED, "{peer}");
+        }
+        for proxy in [("x-forwarded-for", "127.0.0.1"), ("forwarded", "for=127.0.0.1"), ("x-real-ip", "127.0.0.1")] {
+            let headers: &'static [(&str, &str)] = Box::leak(Box::new([proxy]));
+            assert_eq!(from("127.0.0.1", headers).await, StatusCode::UNAUTHORIZED, "{proxy:?}");
+        }
+        assert_eq!(send_from(s, None, "GET", "/dredgr/v1/indexers", &[], None).await.status, StatusCode::UNAUTHORIZED, "an unknown peer");
+        // `Host`: the fixture's `localhost:9696` above; a rebound name only once allowed.
+        let rebound = |peer: &'static str| async move {
+            let req = Request::builder().uri("/dredgr/v1/indexers").header("host", "nas.lan:9696").body(Full::new(Bytes::new())).expect("request");
+            crate::api::handle_from(Arc::clone(s), req, Some(peer.parse().expect("address"))).await.status()
+        };
+        assert_eq!(rebound("127.0.0.1").await, StatusCode::UNAUTHORIZED, "DNS rebinding");
+        let got = send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "allowedHosts": ["NAS.lan"], "trustCgnatIpAddresses": true })).await;
+        assert_eq!(got.status, StatusCode::OK, "{}", got.body);
+        assert_eq!((rebound("127.0.0.1").await, rebound("8.8.8.8").await), (StatusCode::OK, StatusCode::UNAUTHORIZED));
+        assert_eq!((from("100.64.0.1", &[]).await, from("100.127.255.255", &[]).await, from("100.128.0.0", &[]).await), (StatusCode::OK, StatusCode::OK, StatusCode::UNAUTHORIZED), "CGNAT trusted");
+
+        // What it is told, and its changes.
+        let auth = send_from(s, Some("127.0.0.1"), "GET", "/dredgr/v1/auth", &[], None).await.body;
+        let token = s.system.auth.local_csrf.as_deref().expect("a token").to_string();
+        assert_eq!((auth["signedIn"].clone(), auth["username"].clone(), auth["csrf"].clone()), (json!(true), json!("admin"), json!(token)));
+        assert_eq!(token.len(), 43);
+        let tag = |headers: &'static [(&'static str, &'static str)]| async move { send_from(s, Some("127.0.0.1"), "POST", "/dredgr/v1/tags", headers, Some(("application/json", Bytes::from(json!({ "label": "x" }).to_string())))).await };
+        assert_kind(&doc, &tag(&[]).await, ProblemType::Csrf, "no token");
+        assert_kind(&doc, &tag(&[("x-dredgr-csrf", "nope")]).await, ProblemType::Csrf, "a wrong token");
+        let good: &'static [(&str, &str)] = Box::leak(Box::new([("x-dredgr-csrf", Box::leak(token.clone().into_boxed_str()) as &str)]));
+        let evil: &'static [(&str, &str)] = Box::leak(Box::new([good[0], ("origin", "http://evil.example")]));
+        assert_kind(&doc, &tag(evil).await, ProblemType::Csrf, "another site");
+        assert_eq!(tag(good).await.status, StatusCode::CREATED);
+        let local_put = |body: Value| async move { send_from(s, Some("127.0.0.1"), "PUT", "/dredgr/v1/auth", good, Some(("application/json", Bytes::from(body.to_string())))).await };
+        assert_problem(&doc, &local_put(json!({ "password": "pw-2" })).await, StatusCode::FORBIDDEN, "currentPassword");
+        let got = local_put(json!({ "required": "enabled", "currentPassword": "pw-1" })).await;
+        assert_eq!((got.status, got.body["signedIn"].clone(), got.body["csrf"].clone()), (StatusCode::OK, json!(false), Value::Null), "its own change ended it: {}", got.body);
+        assert_eq!(from("127.0.0.1", &[]).await, StatusCode::UNAUTHORIZED);
+        assert_eq!(send_json(s, "PUT", "/dredgr/v1/auth", json!({ "required": "disabledForLocalAddresses", "method": "external" })).await.status, StatusCode::OK);
+        assert_eq!(from("127.0.0.1", &[]).await, StatusCode::UNAUTHORIZED, "external: the proxy signs in, the GUI asks for the key");
+        fx.done().await;
+    }
+
+    /// Failed logins slowed per client (V11-b3 step 3, D-384), on a paused clock: 3 are free,
+    /// the fourth blocks 2 s, the fifth 4 s; a blocked client gets 429 `too-many-logins` with
+    /// `Retry-After` even with the right password (nothing is checked), another client does not;
+    /// a good login clears the count. Behind a proxy on this machine the client is the last
+    /// address it names. A wrong `currentPassword` counts too. The log names the client, never
+    /// the username or the password.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn failed_logins_are_slowed_per_client() {
+        let fx = Stored::new("", "slowed").await;
+        let s = &fx.state;
+        let doc = document("");
+        let mut tail = crate::log::tail();
+        let t0 = 1_900_000_000;
+        s.system.clock.set(t0);
+        assert_eq!(send_json(s, "PUT", "/dredgr/v1/auth", json!({ "method": "forms", "username": "admin", "password": "Right-PW" })).await.status, StatusCode::OK);
+        let login = |peer: &'static str, xff: Option<&'static str>, password: &'static str| async move {
+            let headers: Vec<(&str, &str)> = xff.map(|x| ("x-forwarded-for", x)).into_iter().collect();
+            send_from(s, Some(peer), "POST", "/dredgr/v1/auth/login", &headers, Some(("application/json", Bytes::from(json!({ "username": "ADMIN", "password": password }).to_string())))).await
+        };
+        let wait_of = |got: &Got| (got.headers.get(RETRY_AFTER).map(|v| v.to_str().expect("text").to_string()), got.body["retryAfter"].clone());
+        for n in 1..=4 {
+            assert_kind(&doc, &login("203.0.113.9", None, "Wrong-PW").await, ProblemType::LoginFailed, &format!("failure {n}"));
+        }
+        let blocked = login("203.0.113.9", None, "Right-PW").await;
+        assert_kind(&doc, &blocked, ProblemType::TooManyLogins, "blocked, the right password unchecked");
+        assert_eq!(wait_of(&blocked), (Some("2".into()), json!(2)));
+        assert!(blocked.headers.get(SET_COOKIE).is_none());
+        assert_eq!(login("203.0.113.10", None, "Right-PW").await.status, StatusCode::OK, "another client");
+        assert_eq!(login("2001:db8:1:2::5", None, "Wrong-PW").await.status, StatusCode::UNAUTHORIZED);
+        s.system.clock.set(t0 + 1);
+        assert_eq!(wait_of(&login("203.0.113.9", None, "Wrong-PW").await), (Some("1".into()), json!(1)));
+        s.system.clock.set(t0 + 2);
+        assert_kind(&doc, &login("203.0.113.9", None, "Wrong-PW").await, ProblemType::LoginFailed, "failure 5, after the wait");
+        s.system.clock.set(t0 + 5);
+        assert_eq!(wait_of(&login("203.0.113.9", None, "Right-PW").await).1, json!(1), "4 s from the fifth");
+        s.system.clock.set(t0 + 6);
+        let good = login("203.0.113.9", None, "Right-PW").await;
+        assert_eq!(good.status, StatusCode::OK);
+        assert_eq!(s.system.auth.failures.len(), 1, "cleared; the IPv6 /64's stays");
+
+        // Behind a proxy on this machine: the last address it names is the client.
+        for _ in 0..4 {
+            assert_eq!(login("127.0.0.1", Some("198.51.100.7, 192.0.2.1"), "Wrong-PW").await.status, StatusCode::UNAUTHORIZED);
+        }
+        assert_kind(&doc, &login("127.0.0.1", Some("192.0.2.1"), "Right-PW").await, ProblemType::TooManyLogins, "the same client");
+        assert_eq!(login("127.0.0.1", Some("192.0.2.2"), "Right-PW").await.status, StatusCode::OK, "another behind the same proxy");
+        assert_eq!(login("192.0.2.200", Some("192.0.2.1"), "Right-PW").await.status, StatusCode::OK, "a proxy elsewhere is the client itself");
+
+        // A wrong `currentPassword` from a session counts as a failure of its client.
+        let cookie = cookie_of(&good);
+        let csrf = good.body["csrf"].as_str().expect("csrf").to_string();
+        let change = |current: &'static str| {
+            let (cookie, csrf) = (cookie.clone(), csrf.clone());
+            async move { send_from(s, Some("203.0.113.9"), "PUT", "/dredgr/v1/auth", &[("cookie", &cookie), ("x-dredgr-csrf", &csrf)], Some(("application/json", Bytes::from(json!({ "username": "admin", "currentPassword": current }).to_string())))).await }
+        };
+        for _ in 0..4 {
+            assert_eq!(change("Wrong-PW").await.status, StatusCode::FORBIDDEN);
+        }
+        assert_kind(&doc, &change("Right-PW").await, ProblemType::TooManyLogins, "blocked from changing the login too");
+
+        let mut lines = Vec::new();
+        while let Ok(next) = tokio::time::timeout(Duration::from_millis(50), tail.next()).await {
+            if let Ok(l) = next {
+                lines.push(l.message.to_string());
+            }
+        }
+        let failed: Vec<&String> = lines.iter().filter(|l| l.starts_with("a failed login to the GUI from ")).collect();
+        assert!(failed.iter().any(|l| l.contains("from 203.0.113.9 (4 in a row; logins from it wait 2 s)")), "{failed:?}");
+        assert!(failed.iter().any(|l| l.contains("from 2001:db8:1:2::/64 (1 in a row)")) && failed.iter().any(|l| l.contains("from 192.0.2.1 ")), "{failed:?}");
+        for secret in ["Wrong-PW", "Right-PW", "ADMIN"] {
+            assert!(!lines.iter().any(|l| l.contains(secret)), "{secret} in the log");
+        }
+        fx.done().await;
     }
 
     /// The GUI's login sessions (V11-b3 step 2, D-383): a login takes JSON only and this host's

@@ -110,7 +110,7 @@ pub fn key_of(cookie: &str) -> Option<[u8; 32]> {
     digest.as_ref().try_into().ok()
 }
 
-fn random_text() -> std::io::Result<String> {
+pub(crate) fn random_text() -> std::io::Result<String> {
     let mut bytes = [0u8; RANDOM];
     crate::links::random_bytes(&mut bytes)?;
     Ok(crate::links::base64url(&bytes))

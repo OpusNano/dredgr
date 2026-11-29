@@ -10,6 +10,8 @@
 //! blocking thread, at most [`CHECKS_AT_ONCE`] at once; a username that is not the user's is
 //! checked against a dummy hash of the same cost, so the answer takes the same time.
 
+pub mod failures;
+pub mod local;
 pub mod logins;
 
 use std::num::NonZeroU32;
@@ -179,11 +181,16 @@ pub struct Good {
     pub checked: Arc<Hash>,
 }
 
-/// The user as it stands, the turns of the password checks, and the login sessions (D-383).
+/// The user as it stands, the turns of the password checks, the login sessions (D-383), the
+/// failed logins per client and the CSRF token of the requests let in as local (D-384).
 pub struct Auth {
     user: RwLock<Option<User>>,
     turns: tokio::sync::Semaphore,
     pub logins: logins::Logins,
+    pub failures: failures::Failures,
+    /// The CSRF token a change let in as local sends (`GET /auth` gives it), new at each start;
+    /// `None` when no random bytes could be had, and then no such change is taken.
+    pub local_csrf: Option<Arc<str>>,
 }
 
 impl Default for Auth {
@@ -194,13 +201,14 @@ impl Default for Auth {
 
 impl std::fmt::Debug for Auth {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Auth").field("user", &self.user()).field("logins", &self.logins).finish()
+        f.debug_struct("Auth").field("user", &self.user()).field("logins", &self.logins).field("failures", &self.failures).finish_non_exhaustive()
     }
 }
 
 impl Auth {
     pub fn new(user: Option<User>) -> Auth {
-        Auth { user: RwLock::new(user), turns: tokio::sync::Semaphore::new(CHECKS_AT_ONCE), logins: Default::default() }
+        let local_csrf = logins::random_text().map_err(|e| crate::log!(Error, "no CSRF token for local requests (their changes are refused): {e}")).ok().map(Arc::from);
+        Auth { user: RwLock::new(user), turns: tokio::sync::Semaphore::new(CHECKS_AT_ONCE), logins: Default::default(), failures: Default::default(), local_csrf }
     }
 
     /// With the login sessions the store kept.
