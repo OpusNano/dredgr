@@ -6,7 +6,7 @@ import {api} from "../api.js";
 import {h, fill, pending} from "../dom.js";
 import {field, say, input, optional, secretInput, tagPicker, ask, checkAsLeft, focusBad} from "../form.js";
 import {same} from "../input.js";
-import {toast} from "../toast.js";
+import {toast, testReason} from "../toast.js";
 import {has} from "../openapi.js";
 import {urlProblem, problemBox, said} from "./settings.js";
 
@@ -169,12 +169,12 @@ function build(el, signal, hooks, tags, w) {
         say(name, "Another webhook has this name.");
         return name.control.focus();
       }
-      // dredgr's words for a failed test end in what an API client sends next: the reason alone here.
-      const failed = e.status === 400 && /^The webhook's test failed, so it was not saved: ([^]*?)\. Correct it, or send [^]*forceSave/.exec(why);
+      // A failed test (its problem type, D-374): the reason alone, not the words for API clients.
+      const failed = e.type === "test-failed" && testReason(e);
       const anyway = failed ? h("button", {type: "button", class: "btn", id: "wh-anyway"}, "Save without testing") : null;
       anyway?.addEventListener("click", () => save(true));
       problemBox(problem, e.tag ? `Not saved: the tag “${e.tag}” was not made` : e.status === 404 && w ? "Not saved: the webhook is gone"
-        : failed ? "Not saved: the test failed" : "Not saved", e.status === 404 && w ? "It was deleted after this page read it." : failed ? `${failed[1][0].toUpperCase()}${failed[1].slice(1)}.` : why, anyway);
+        : failed ? "Not saved: the test failed" : "Not saved", e.status === 404 && w ? "It was deleted after this page read it." : failed || why, anyway);
       (anyway || submit).focus();
     } finally {
       saving = false;

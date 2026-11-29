@@ -1961,6 +1961,10 @@
       "IndexerStatus": {
         "description": "How the indexer is doing: its back-off and its last failure since dredgr started.",
         "properties": {
+          "captchaWaiting": {
+            "description": "Whether the site's login showed a captcha that waits for a person's answer (`GET /indexers/{id}/captcha` shows it): kept by the last login that met one (a search, a test, a grab, a fetch), false once answered. dredgr cannot log in until then. Always false for an indexer whose login shows no captcha.",
+            "type": "boolean"
+          },
           "disabledUntil": {
             "description": "Until when dredgr leaves the site alone after a failure (searches and caps are answered at once with the back-off notice the apps understand); null when it is not in back-off.",
             "format": "date-time",
@@ -1997,7 +2001,8 @@
           "disabledUntil",
           "failingSince",
           "lastFailure",
-          "lastFailureReason"
+          "lastFailureReason",
+          "captchaWaiting"
         ],
         "type": "object"
       },
@@ -2311,6 +2316,13 @@
             "description": "What went wrong in this case.",
             "type": "string"
           },
+          "reason": {
+            "description": "For `test-failed` and `captcha`: why the test failed, in the words of the site, app, proxy or webhook (secrets redacted), without dredgr's advice around it; null otherwise.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "status": {
             "description": "The HTTP status code of the answer.",
             "maximum": 65535,
@@ -2322,7 +2334,7 @@
             "type": "string"
           },
           "type": {
-            "description": "A URI naming the kind of problem; `about:blank` when the HTTP status says it all.",
+            "description": "A URI naming the kind of problem: `about:blank` when the HTTP status says it all, else one of dredgr's problem types (`x-problemTypes`): `https://github.com/OpusNano/dredgr/blob/main/docs/user/api.md#problem-` and the type's name. A client tells the kinds apart by this, never by the words.",
             "type": "string"
           }
         },
@@ -2330,9 +2342,24 @@
           "type",
           "title",
           "status",
-          "detail"
+          "detail",
+          "reason"
         ],
-        "type": "object"
+        "type": "object",
+        "x-problemTypes": [
+          {
+            "description": "Status 400. An indexer, app, proxy or webhook that is tested before it is saved (or changed, alone or in a bulk change) was not saved because its test failed; `reason` says why, in the words of what was tested. The values may all be right (a site down for a while): the same request with `?forceSave=true` saves it untested.",
+            "name": "test-failed",
+            "title": "The test failed",
+            "type": "https://github.com/OpusNano/dredgr/blob/main/docs/user/api.md#problem-test-failed"
+          },
+          {
+            "description": "Status 400. An indexer was not saved because its test met a captcha at the site's login, which only a person can answer; `reason` is the test's failure. Save it with `?forceSave=true`, then fetch the captcha (`POST /indexers/{id}/captcha`) and answer it (`POST /indexers/{id}/captcha/answer`); `captchaWaiting` in its status says one waits.",
+            "name": "captcha",
+            "title": "The site's login asks for a captcha",
+            "type": "https://github.com/OpusNano/dredgr/blob/main/docs/user/api.md#problem-captcha"
+          }
+        ]
       },
       "Proxy": {
         "description": "A proxy that carries indexers' requests to their sites (searches, logins, grabs, caps), or a FlareSolverr that gets them past the sites' bot checks.",

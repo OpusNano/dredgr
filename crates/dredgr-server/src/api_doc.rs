@@ -134,6 +134,11 @@ pub fn markdown(doc: &Value) -> String {
                 let _ = writeln!(out, "- any other name: {}", type_of(extra));
             }
             out.push('\n');
+            // dredgr's problem types (D-374): each a heading of its own, where its URI lands.
+            for t in s["x-problemTypes"].as_array().into_iter().flatten() {
+                let _ = writeln!(out, "#### Problem: {}\n", t["name"].as_str().unwrap_or(""));
+                let _ = writeln!(out, "`type` `{}`, `title` \"{}\". {}\n", t["type"].as_str().unwrap_or(""), t["title"].as_str().unwrap_or(""), t["description"].as_str().unwrap_or(""));
+            }
         } else {
             let _ = writeln!(out, "Type: {}\n", type_of(s));
         }
@@ -231,7 +236,7 @@ mod tests {
     fn every_operation_and_type_is_there_and_every_link_lands() {
         let doc = crate::native::document("");
         let md = markdown(&doc);
-        let headings: Vec<String> = md.lines().filter_map(|l| l.strip_prefix("### ").or_else(|| l.strip_prefix("## "))).map(anchor).collect();
+        let headings: Vec<String> = md.lines().filter_map(|l| l.strip_prefix("#### ").or_else(|| l.strip_prefix("### ")).or_else(|| l.strip_prefix("## "))).map(anchor).collect();
         let mut unique = headings.clone();
         unique.sort();
         unique.dedup();
@@ -243,6 +248,11 @@ mod tests {
         }
         for name in doc["components"]["schemas"].as_object().unwrap().keys() {
             assert!(headings.contains(&anchor(name)), "type {name} has no heading");
+        }
+        // Every problem type's URI lands on its heading (D-374).
+        for t in crate::native::ProblemType::ALL {
+            assert!(headings.contains(&format!("problem-{}", t.name())), "problem type {} has no heading", t.name());
+            assert!(format!("{}{}", crate::native::PROBLEM_TYPES, t.name()).ends_with(&format!("api.md#problem-{}", t.name())));
         }
         let mut rest = md.as_str();
         while let Some(i) = rest.find("](#") {

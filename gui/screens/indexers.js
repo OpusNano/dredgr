@@ -27,7 +27,7 @@
 import {api, ApiError, watch} from "../api.js";
 import {h, icon, fill, when, clock, count, plural, pending, path} from "../dom.js";
 import {has} from "../openapi.js";
-import {toast, mount} from "../toast.js";
+import {toast, mount, testReason} from "../toast.js";
 
 export const title = "Indexers";
 
@@ -985,22 +985,21 @@ function facts(r) {
 
 // ---- the captcha (G4e) ------------------------------------------------------------------------
 
-// A definition failing for a captcha (only dredgr's reason says so: GUI.md, API asks), asked once
-// per failure (another indexer's GET is a 400).
+// A captcha waiting (`captchaWaiting`, D-374): its image asked once per failure.
 const captcha = () => import("../captcha.js");
 function askCaptcha(ix) {
   const st = ix.status;
-  if (ix.kind !== "definition" || !st.failingSince || asked.get(ix.id) === st.failingSince || !/captcha/i.test(st.lastFailureReason)) return;
-  asked.set(ix.id, st.failingSince);
-  requestAnimationFrame(() => setTimeout(() => captcha().then(m => m.ask(ix.id)))); // after the data's paint
+  if (!st.captchaWaiting || captchas.get(ix.id)?.id || asked.get(ix.id) === String(st.lastFailure)) return;
+  asked.set(ix.id, String(st.lastFailure));
+  requestAnimationFrame(() => setTimeout(() => captcha().then(m => m.ask(ix.id))));
 }
 
-// A captcha waiting, in the row and the detail alike: what captcha.js learnt (null: none waits),
-// until it has asked what dredgr's reason says (askCaptcha's test), so neither changes shape when
-// the answer comes (U-52: the detail's prompt moved what is below it).
-const captchaWaits = r => captchas.has(r.ix.id) ? captchas.get(r.ix.id)
-  : r.ix.kind === "definition" && r.status === "failing" && /captcha/i.test(r.ix.status.lastFailureReason)
-    && has("POST /indexers/{id}/captcha/answer");
+// The status decides, with what captcha.js learnt (the image); `used` (just saved for one) alone.
+const captchaWaits = r => {
+  if (!has("POST /indexers/{id}/captcha/answer")) return false;
+  const known = captchas.get(r.ix.id);
+  return r.ix.status.captchaWaiting ? known || true : known?.used ? known : false;
+};
 
 // What captcha.js learnt ("dredgr:captcha"): a captcha waiting is offered only when it can be answered.
 function learnt({detail: {id, waiting, test}}) {
@@ -1019,10 +1018,9 @@ const answer = id => captcha().then(m => m.answerCaptcha({id, name: nameOf(id), 
 
 // dredgr's own words for a failure: the detail (the note's title already says what failed; the
 // problem's title is mostly the status's phrase, "Bad Request").
+// A refused test: its reason alone (U-46, D-374).
 export const describe = e => e.kind === "unreachable" ? "dredgr is not answering."
-  : reason(e.problem?.detail) || e.problem?.title || String(e.message || e);
-// A refused test's words end in what an API client sends next: the reason alone here (U-46).
-const reason = d => d?.replace(/^The indexer's test failed, so it was not saved: ([^]*?)\. Correct it, or send [^]*forceSave[^]*$/, (_, r) => r[0].toUpperCase() + r.slice(1) + ".");
+  : testReason(e) || e.problem?.detail || e.problem?.title || String(e.message || e);
 export const nameOf = id => data?.byId.get(id)?.ix.name ?? `Indexer ${id}`;
 const redraw = () => { if (ui) draw(); };
 
@@ -1078,7 +1076,7 @@ async function switchOne(id, on, {force = false, quiet = false} = {}) {
   const result = await change(id, {enable: on}, {what: on ? "enable" : "disable", force, quiet, failed: e => {
     error = e;
     // A refused enable leaves no trace in dredgr (its test ran on a copy): kept beside Test.
-    if (on && e.status === 400) tests.set(id, {ok: false, refused: true, reason: describe(e), at: new Date().toISOString()});
+    if (on && e.type) tests.set(id, {ok: false, refused: true, reason: describe(e), at: new Date().toISOString()});
   }});
   if (result === "saved") tests.get(id)?.refused && tests.delete(id);
   redraw();
@@ -1089,8 +1087,8 @@ async function setEnable(id, on, force = false) {
   const name = nameOf(id);
   const {result, error: e} = await switchOne(id, on, {force});
   if (e) toast(`${name} was not ${on ? "enabled" : "disabled"}`, {tone: "danger", detail: describe(e), back: () => home(id, "toggle"),
-    // dredgr tests an indexer it enables and refuses it when the test fails (400): saved untested.
-    action: on && !force && e.status === 400 ? {label: "Enable anyway", run: () => setEnable(id, true, true)} : null});
+    // dredgr tests an indexer it enables and refuses it when the test fails: saved untested.
+    action: on && !force && e.type ? {label: "Enable anyway", run: () => setEnable(id, true, true)} : null});
   return result === "saved";
 }
 
@@ -1168,7 +1166,7 @@ export async function changeMany(ids, body, {what, force = false, show = null}) 
       // A refused enable leaves no trace in dredgr (its test ran on a copy): kept beside Test.
       if (what !== "enable") continue;
       if (indexer) tests.get(id)?.refused && tests.delete(id);
-      else if (problem.status === 400) tests.set(id, {ok: false, refused: true, reason: describe(problemOf(problem)), at: new Date().toISOString()});
+      else if (problemOf(problem).type) tests.set(id, {ok: false, refused: true, reason: describe(problemOf(problem)), at: new Date().toISOString()});
     }
   } finally {
     for (const [id, ix] of before) if (busy.delete(id)) set(ix); // not answered: as it was

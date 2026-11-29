@@ -1782,6 +1782,7 @@ One indexer's entries, summed.
 
 How the indexer is doing: its back-off and its last failure since dredgr started.
 
+- `captchaWaiting` (boolean, always present): Whether the site's login showed a captcha that waits for a person's answer (`GET /indexers/{id}/captcha` shows it): kept by the last login that met one (a search, a test, a grab, a fetch), false once answered. dredgr cannot log in until then. Always false for an indexer whose login shows no captcha.
 - `disabledUntil` (string (date-time) or null, always present): Until when dredgr leaves the site alone after a failure (searches and caps are answered at once with the back-off notice the apps understand); null when it is not in back-off.
 - `failingSince` (string (date-time) or null, always present): The first failure since the site last answered: when it started failing; null while it answers.
 - `lastFailure` (string (date-time) or null, always present): When the site (or the definition) last failed, kept after it answers again; null when it has not failed since dredgr started.
@@ -1902,9 +1903,18 @@ Type: string, one of `public`, `semiPrivate`, `private`
 An error, as RFC 9457 problem details (`application/problem+json`).
 
 - `detail` (string, always present): What went wrong in this case.
+- `reason` (string or null, always present): For `test-failed` and `captcha`: why the test failed, in the words of the site, app, proxy or webhook (secrets redacted), without dredgr's advice around it; null otherwise.
 - `status` (integer, always present): The HTTP status code of the answer.
 - `title` (string, always present): A short summary of the kind of problem (for `about:blank`, the status's reason phrase).
-- `type` (string, always present): A URI naming the kind of problem; `about:blank` when the HTTP status says it all.
+- `type` (string, always present): A URI naming the kind of problem: `about:blank` when the HTTP status says it all, else one of dredgr's problem types (`x-problemTypes`): `https://github.com/OpusNano/dredgr/blob/main/docs/user/api.md#problem-` and the type's name. A client tells the kinds apart by this, never by the words.
+
+#### Problem: test-failed
+
+`type` `https://github.com/OpusNano/dredgr/blob/main/docs/user/api.md#problem-test-failed`, `title` "The test failed". Status 400. An indexer, app, proxy or webhook that is tested before it is saved (or changed, alone or in a bulk change) was not saved because its test failed; `reason` says why, in the words of what was tested. The values may all be right (a site down for a while): the same request with `?forceSave=true` saves it untested.
+
+#### Problem: captcha
+
+`type` `https://github.com/OpusNano/dredgr/blob/main/docs/user/api.md#problem-captcha`, `title` "The site's login asks for a captcha". Status 400. An indexer was not saved because its test met a captcha at the site's login, which only a person can answer; `reason` is the test's failure. Save it with `?forceSave=true`, then fetch the captcha (`POST /indexers/{id}/captcha`) and answer it (`POST /indexers/{id}/captcha/answer`); `captchaWaiting` in its status says one waits.
 
 ### Proxy
 

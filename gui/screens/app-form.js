@@ -7,7 +7,7 @@ import {h, icon, fill, pending} from "../dom.js";
 import {field, say, input, optional, secretInput, tagPicker, ask, checkAsLeft, focusBad} from "../form.js";
 import {same} from "../input.js";
 import {categoryName, categories} from "../categories.js";
-import {toast} from "../toast.js";
+import {toast, testReason} from "../toast.js";
 import {has} from "../openapi.js";
 import {KIND, LEVEL, LEVEL_MEANS} from "./apps.js";
 
@@ -270,15 +270,15 @@ function form(el, signal, apps, tags, a, kind) {
         say(name, e.problem?.detail || "Another app has this name.");
         return name.control.focus();
       }
-      const tested = test && e.status === 400;
-      // dredgr's words for a failed test end in what an API client sends next: the reason alone here.
-      const failed = tested && /^The app's test failed, so it was not saved: ([^]*?)\. Correct it, or send [^]*forceSave/.exec(why);
-      const anyway = tested ? h("button", {type: "button", class: "btn", id: "app-anyway"}, "Save without testing") : null;
+      // A failed test (its problem type, D-374): the reason alone, and a way to save untested; any
+      // other 400 is a value, shown as dredgr says it.
+      const failed = e.type === "test-failed" && testReason(e);
+      const anyway = failed ? h("button", {type: "button", class: "btn", id: "app-anyway"}, "Save without testing") : null;
       anyway?.addEventListener("click", () => save(true));
       fill(problem, icon("error"), h("div", null,
         h("p", {class: "problem-head"}, e.tag ? `Not saved: the tag “${e.tag}” was not made` : e.status === 404 && a ? "Not saved: the app is gone"
-          : failed ? `Not saved: ${app}'s test failed` : tested ? `Not saved: ${app}'s test or a value failed` : "Not saved"),
-        h("p", {class: "problem-detail", dir: "auto"}, e.status === 404 && a ? "It was deleted after this page read it." : failed ? `${failed[1][0].toUpperCase()}${failed[1].slice(1)}.` : why),
+          : failed ? `Not saved: ${app}'s test failed` : "Not saved"),
+        h("p", {class: "problem-detail", dir: "auto"}, e.status === 404 && a ? "It was deleted after this page read it." : failed || why),
         anyway ? h("p", {class: "muted"}, "Without the test, its syncs will show whether dredgr reaches it.") : null,
         anyway ? h("p", {class: "problem-ways"}, anyway) : null));
       (anyway || submit).focus();

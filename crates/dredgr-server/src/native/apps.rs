@@ -10,7 +10,7 @@
 
 use hyper::StatusCode;
 
-use super::{Call, NoContent, Problem};
+use super::{Call, NoContent, Problem, ProblemType};
 use crate::openapi::{DateTime, api_enum, api_input, api_object};
 use crate::store::apps::{self as stored, Error};
 use crate::sync::{self, Profile};
@@ -506,7 +506,7 @@ async fn save_app(call: Call, input: AppInput, change: bool) -> Result<App, Prob
         drop(edit);
         if let Err(why) = sync::run::test(&call.state, &app).await {
             crate::log!(Warn, "app {} not {} through the API: its test failed: {why}", app.name, if change { "changed" } else { "added" });
-            return Err(bad(format!("The app's test failed, so it was not saved: {why}. Correct it, or send the request again with ?forceSave=true to save it as it is.")));
+            return Err(Problem::typed(ProblemType::TestFailed, format!("The app's test failed, so it was not saved: {why}. Correct it, or send the request again with ?forceSave=true to save it as it is."), why));
         }
         let edit = call.state.system.edit.lock().await;
         if change && Some(current_app(&call).await?) != current {

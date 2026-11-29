@@ -540,7 +540,7 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
           h("p", {class: "problem-head"}, e.tag ? `Not saved: the tag “${e.tag}” was not made` : "dredgr is not answering"),
           h("p", {class: "problem-detail"}, `${e.tag ? "dredgr is not answering. " : ""}Nothing was saved; try again once it is back.`)));
         submit.focus();
-      } else (await problems()).show({e, problem, submit, name, ix, body, on, force, save});
+      } else (await problems()).show({e, problem, submit, name, ix, body, save});
     } finally {
       saving = false;
       if (submit.isConnected) {

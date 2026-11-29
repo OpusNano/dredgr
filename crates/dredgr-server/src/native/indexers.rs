@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use hyper::StatusCode;
 
-use super::{Call, NoContent, Problem};
+use super::{Call, NoContent, Problem, ProblemType};
 use crate::catalogue::Summary;
 use crate::config::{IndexerConfig, Source, TorznabConfig};
 use crate::openapi::{DateTime, api_enum, api_input, api_object};
@@ -384,6 +384,11 @@ api_object! {
         pub last_failure: Option<DateTime>,
         /// Why it last failed, its secrets redacted; null with `lastFailure`.
         pub last_failure_reason: Option<String>,
+        /// Whether the site's login showed a captcha that waits for a person's answer (`GET
+        /// /indexers/{id}/captcha` shows it): kept by the last login that met one (a search, a
+        /// test, a grab, a fetch), false once answered. dredgr cannot log in until then. Always
+        /// false for an indexer whose login shows no captcha.
+        pub captcha_waiting: bool,
     }
 }
 
@@ -395,7 +400,7 @@ pub(super) fn at(secs: i64) -> DateTime {
 fn status_of(ix: &crate::indexer::Indexer) -> IndexerStatus {
     let s = ix.status(crate::indexer::UnixMs::now());
     let (last_failure, last_failure_reason) = s.last_failure.map_or((None, None), |(t, why)| (Some(at(t)), Some(why)));
-    IndexerStatus { disabled_until: s.disabled_until.map(at), failing_since: s.failing_since.map(at), last_failure, last_failure_reason }
+    IndexerStatus { disabled_until: s.disabled_until.map(at), failing_since: s.failing_since.map(at), last_failure, last_failure_reason, captcha_waiting: ix.captcha_waits() }
 }
 
 fn definition_of(s: &Summary) -> Definition {
@@ -1351,9 +1356,10 @@ async fn save(call: &Call, body: Body, at: Option<&str>) -> Result<(Indexer, boo
             crate::log!(Warn, "indexer {} not {} through the API: its test failed", cfg.name, if change { "changed" } else { "added" });
             if tested.captcha().is_some() {
                 // The answer belongs to a saved indexer's session (`/indexers/{id}/captcha`).
-                return Err(bad("The indexer's test met a captcha at the site's login, so it was not saved. Send the request again with ?forceSave=true to save it untested, then fetch the captcha with POST /indexers/{id}/captcha and answer it with POST /indexers/{id}/captcha/answer."));
+                return Err(Problem::typed(ProblemType::Captcha, "The indexer's test met a captcha at the site's login, so it was not saved. Send the request again with ?forceSave=true to save it untested, then fetch the captcha with POST /indexers/{id}/captcha and answer it with POST /indexers/{id}/captcha/answer.", tested.redact(&f.message)));
             }
-            return Err(bad(format!("The indexer's test failed, so it was not saved: {}. Correct it, or send the request again with ?forceSave=true to save it as it is.", tested.redact(&f.message))));
+            let why = tested.redact(&f.message);
+            return Err(Problem::typed(ProblemType::TestFailed, format!("The indexer's test failed, so it was not saved: {why}. Correct it, or send the request again with ?forceSave=true to save it as it is."), why));
         }
         edit = call.state.system.edit.lock().await;
         let now = if change { Some(changeable()?) } else { None };

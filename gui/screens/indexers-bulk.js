@@ -124,7 +124,7 @@ async function switchAll(ids, on, force, back) {
       if (result === "saved") done++;
       else if (error) {
         fails.push([id, describe(error)]);
-        if (on && !force && error.status === 400) refused.push(id);
+        if (on && !force && error.type) refused.push(id); // its test refused it (D-374): a value would fail again
       }
     }
   }, fails);

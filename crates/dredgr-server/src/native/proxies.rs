@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 use hyper::StatusCode;
 
-use super::{Call, NoContent, Problem};
+use super::{Call, NoContent, Problem, ProblemType};
 use crate::config::Source;
 use crate::openapi::{api_enum, api_input, api_object};
 use crate::proxy::{Configured, Kind, Proxies, Via};
@@ -433,7 +433,7 @@ async fn save(call: Call, input: ProxyInput, change: bool) -> Result<Proxy, Prob
         let tested = test(&call, &candidate, &all).await;
         if let Some(why) = tested.reason {
             crate::log!(Warn, "proxy {} not {} through the API: its test failed: {why}", p.name, if change { "changed" } else { "added" });
-            return Err(bad(format!("The proxy's test failed, so it was not saved: {why}. Correct it, or send the request again with ?forceSave=true to save it as it is.")));
+            return Err(Problem::typed(ProblemType::TestFailed, format!("The proxy's test failed, so it was not saved: {why}. Correct it, or send the request again with ?forceSave=true to save it as it is."), why));
         }
         let edit = call.state.system.edit.lock().await;
         if let Some(c) = &current

@@ -852,6 +852,11 @@ impl Indexer {
         Captcha::of(&self.session.lock().expect("session lock").session)
     }
 
+    /// Whether a captcha waits in the session ([`Indexer::captcha`] without building it).
+    pub fn captcha_waits(&self) -> bool {
+        self.session.lock().expect("session lock").session.captcha().is_some()
+    }
+
     /// Whether the indexer's login can show a captcha (a definition's `form` login with
     /// `login.captcha`); None until its definition is compiled.
     pub fn takes_captcha(&self) -> Option<bool> {

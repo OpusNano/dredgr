@@ -897,7 +897,9 @@ pub static ROUTES: &[Route] = &[
 api_object! {
     /// An error, as RFC 9457 problem details (`application/problem+json`).
     pub struct Problem {
-        /// A URI naming the kind of problem; `about:blank` when the HTTP status says it all.
+        /// A URI naming the kind of problem: `about:blank` when the HTTP status says it all, else
+        /// one of dredgr's problem types (`x-problemTypes`): `https://github.com/OpusNano/dredgr/blob/main/docs/user/api.md#problem-`
+        /// and the type's name. A client tells the kinds apart by this, never by the words.
         pub r#type: String,
         /// A short summary of the kind of problem (for `about:blank`, the status's reason phrase).
         pub title: String,
@@ -905,13 +907,62 @@ api_object! {
         pub status: u16,
         /// What went wrong in this case.
         pub detail: String,
+        /// For `test-failed` and `captcha`: why the test failed, in the words of the site, app,
+        /// proxy or webhook (secrets redacted), without dredgr's advice around it; null otherwise.
+        pub reason: Option<String>,
+    }
+}
+
+/// The start of every problem type of dredgr's: the name follows, and the URI lands on the type's
+/// words in `docs/user/api.md` (D-374).
+pub const PROBLEM_TYPES: &str = "https://github.com/OpusNano/dredgr/blob/main/docs/user/api.md#problem-";
+
+/// A kind of problem a client acts on by itself (D-374): `type` is [`PROBLEM_TYPES`] and its name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ProblemType {
+    /// A save (or change) was refused because its test failed: `?forceSave=true` saves it all the same.
+    TestFailed,
+    /// An indexer's save was refused because its test met a captcha at the site's login.
+    Captcha,
+}
+
+impl ProblemType {
+    pub const ALL: [ProblemType; 2] = [ProblemType::TestFailed, ProblemType::Captcha];
+
+    /// The name `type` ends with.
+    pub fn name(self) -> &'static str {
+        match self {
+            ProblemType::TestFailed => "test-failed",
+            ProblemType::Captcha => "captcha",
+        }
+    }
+
+    /// The problem's `title`.
+    pub fn title(self) -> &'static str {
+        match self {
+            ProblemType::TestFailed => "The test failed",
+            ProblemType::Captcha => "The site's login asks for a captcha",
+        }
+    }
+
+    /// What it means and what a client can do, for the documents.
+    pub fn meaning(self) -> &'static str {
+        match self {
+            ProblemType::TestFailed => "Status 400. An indexer, app, proxy or webhook that is tested before it is saved (or changed, alone or in a bulk change) was not saved because its test failed; `reason` says why, in the words of what was tested. The values may all be right (a site down for a while): the same request with `?forceSave=true` saves it untested.",
+            ProblemType::Captcha => "Status 400. An indexer was not saved because its test met a captcha at the site's login, which only a person can answer; `reason` is the test's failure. Save it with `?forceSave=true`, then fetch the captcha (`POST /indexers/{id}/captcha`) and answer it (`POST /indexers/{id}/captcha/answer`); `captchaWaiting` in its status says one waits.",
+        }
     }
 }
 
 impl Problem {
     /// A problem the HTTP status names (`type` `about:blank`).
     pub fn new(status: StatusCode, detail: impl Into<String>) -> Problem {
-        Problem { r#type: "about:blank".into(), title: status.canonical_reason().unwrap_or("Error").into(), status: status.as_u16(), detail: detail.into() }
+        Problem { r#type: "about:blank".into(), title: status.canonical_reason().unwrap_or("Error").into(), status: status.as_u16(), detail: detail.into(), reason: None }
+    }
+
+    /// A 400 of one of dredgr's problem types, with the test's `reason`.
+    pub fn typed(kind: ProblemType, detail: impl Into<String>, reason: impl Into<String>) -> Problem {
+        Problem { r#type: format!("{PROBLEM_TYPES}{}", kind.name()), title: kind.title().into(), status: 400, detail: detail.into(), reason: Some(reason.into()) }
     }
 
     fn answer(&self) -> Answer {
@@ -1083,7 +1134,11 @@ fn is_json(content_type: &str) -> bool {
 #[cfg(test)]
 pub fn document(url_base: &str) -> Value {
     let operations: Vec<&Operation> = ROUTES.iter().map(|r| &r.op).collect();
-    crate::openapi::document(&operations, &format!("{url_base}{PREFIX}"), Problem::schema)
+    let mut doc = crate::openapi::document(&operations, &format!("{url_base}{PREFIX}"), Problem::schema);
+    // dredgr's problem types, named and explained where the problem's schema is (D-374).
+    let types: Vec<Value> = ProblemType::ALL.iter().map(|t| json!({ "type": format!("{PROBLEM_TYPES}{}", t.name()), "name": t.name(), "title": t.title(), "description": t.meaning() })).collect();
+    doc["components"]["schemas"]["Problem"]["x-problemTypes"] = Value::Array(types);
+    doc
 }
 
 api_object! {
@@ -1722,6 +1777,22 @@ mod tests {
         assert_eq!(got.body["status"], status.as_u16(), "{what}");
         assert_eq!(got.body["type"], "about:blank", "{what}");
         assert_eq!(got.body["title"], status.canonical_reason().expect("reason"), "{what}");
+        assert_eq!(got.body["reason"], Value::Null, "{what}");
+    }
+
+    /// A 400 of one of dredgr's problem types (D-374): its URI, title and the test's `reason`
+    /// (given back), the detail still saying the way out.
+    fn assert_typed<'a>(doc: &Value, got: &'a Got, kind: ProblemType, what: &str) -> &'a str {
+        assert_eq!(got.status, StatusCode::BAD_REQUEST, "{what}: {}", got.body);
+        assert_eq!(got.content_type, "application/problem+json", "{what}");
+        assert_valid(doc, &json!({ "$ref": "#/components/schemas/Problem" }), &got.body, what);
+        assert_eq!(got.body["status"], 400, "{what}");
+        assert_eq!(got.body["type"], format!("https://github.com/OpusNano/dredgr/blob/main/docs/user/api.md#problem-{}", kind.name()), "{what}");
+        assert_eq!(got.body["title"], kind.title(), "{what}");
+        assert!(got.body["detail"].as_str().is_some_and(|d| d.contains("?forceSave=true")), "{what}: {}", got.body);
+        let reason = got.body["reason"].as_str().unwrap_or_default();
+        assert!(!reason.is_empty() && !reason.contains("forceSave"), "{what}: {}", got.body);
+        reason
     }
 
     #[tokio::test]
@@ -2542,7 +2613,7 @@ mod tests {
         assert_eq!((sent[0].0.as_str(), sent[0].2.iter().find(|h| h.0 == "authorization").map(|h| h.1.as_str())), ("PUT", Some("Basic aG9va3VzZXI6aG9va3Bhc3M=")));
         let down = json!({ "name": "down", "url": url("/down") });
         let refused = send_json(s, "POST", "/dredgr/v1/webhooks", down.clone()).await;
-        assert_problem(&doc, &refused, StatusCode::BAD_REQUEST, "a receiver answering 500");
+        assert_typed(&doc, &refused, ProblemType::TestFailed, "a receiver answering 500");
         assert!(refused.body["detail"].as_str().is_some_and(|d| d.contains("answered 500") && d.contains("forceSave")), "{}", refused.body);
         assert_eq!(send_json(s, "POST", "/dredgr/v1/webhooks?forceSave=true", down).await.status, StatusCode::CREATED);
         for (body, why) in [(json!({ "name": "x", "url": "http://u:p@h/" }), "credentials in the URL"), (json!({ "name": "x", "url": "ftp://h/" }), "not HTTP"), (json!({ "name": "All", "url": url("/") }), "a name taken")] {
@@ -2776,7 +2847,7 @@ mod tests {
                 "enable": true, "priority": 25, "torrent": { "minimumSeeders": null, "seedRatio": null, "seedTimeMinutes": null, "packSeedTimeMinutes": null, "preferMagnetUrl": false },
                 "queryLimit": null, "grabLimit": null, "limitsUnit": "day", "redirect": false, "supportsRedirect": false, "vipExpiration": null,
                 "source": "file",
-                "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null },
+                "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null, "captchaWaiting": false },
             })
         );
         assert_eq!(
@@ -2803,7 +2874,7 @@ mod tests {
         assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Indexer" }), &failed, "indexer 7 failed");
         let time = |t: i64| crate::openapi::DateTime(std::time::UNIX_EPOCH + std::time::Duration::from_secs(t as u64));
         let (at, until) = (serde_json::to_value(time(now)).expect("time"), serde_json::to_value(time(now + 60)).expect("time"));
-        assert_eq!(failed["status"], json!({ "disabledUntil": until, "failingSince": at, "lastFailure": at, "lastFailureReason": "500 for /api?apikey=<redacted>" }));
+        assert_eq!(failed["status"], json!({ "disabledUntil": until, "failingSince": at, "lastFailure": at, "lastFailureReason": "500 for /api?apikey=<redacted>", "captchaWaiting": false }));
     }
 
     #[tokio::test]
@@ -2854,7 +2925,7 @@ mod tests {
                 "enable": true, "priority": 25, "torrent": { "minimumSeeders": null, "seedRatio": null, "seedTimeMinutes": null, "packSeedTimeMinutes": null, "preferMagnetUrl": false },
                 "queryLimit": null, "grabLimit": null, "limitsUnit": "day", "redirect": false, "supportsRedirect": false, "vipExpiration": null,
                 "source": "api",
-                "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null },
+                "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null, "captchaWaiting": false },
             })
         );
         assert_eq!(ask(s, "GET", "/dredgr/v1/indexers/10", Some("k/y+1")).await.body, made.body);
@@ -3050,6 +3121,7 @@ mod tests {
         let got = bulk("PATCH", "", json!({ "ids": [10, 11], "enable": true })).await;
         assert_eq!((status(&got, 0), status(&got, 1), &got.body[1]["indexer"]["enable"]), (Some(400), None, &json!(true)), "{}", got.body);
         assert!(got.body[0]["problem"]["detail"].as_str().expect("detail").contains("test failed"), "{}", got.body);
+        assert_eq!((got.body[0]["problem"]["type"].as_str(), got.body[0]["problem"]["reason"].is_string()), (Some(format!("{PROBLEM_TYPES}test-failed").as_str()), true), "{}", got.body);
         assert!(!s.indexer(10).expect("down").cfg.options.enable && s.indexer(11).expect("up").cfg.options.enable);
         let got = bulk("PATCH", "?forceSave=true", json!({ "ids": [10], "enable": true })).await;
         assert_eq!((status(&got, 0), &got.body[0]["indexer"]["enable"]), (None, &json!(true)), "{}", got.body);
@@ -3450,7 +3522,8 @@ mod tests {
         for (name, url, why) in [("fserr", &erring, "answered 500: Error: Unable to start the browser."), ("fsdown", &down, "could not be asked: ")] {
             let item = json!({ "name": name, "kind": "flaresolverr", "url": url, "tags": [1] });
             let refused = send_json(s, "POST", "/dredgr/v1/proxies", item.clone()).await;
-            assert_problem(&doc, &refused, StatusCode::BAD_REQUEST, name);
+            let reason = assert_typed(&doc, &refused, ProblemType::TestFailed, name);
+            assert!(reason.starts_with(&format!("the FlareSolverr at {url} {why}")), "{reason}");
             assert!(refused.body["detail"].as_str().is_some_and(|d| d.contains(&format!("the FlareSolverr at {url} {why}")) && d.contains("forceSave")), "{}", refused.body);
             let forced = send_json(s, "POST", "/dredgr/v1/proxies?forceSave=true", item).await;
             assert_eq!(forced.status, StatusCode::CREATED, "{}", forced.body);
@@ -3527,7 +3600,7 @@ mod tests {
         // Wrong credentials: tested, refused, not saved; the disabled indexer's site not tried.
         let body = |kind: &str, port: u16, pass: &str| json!({ "name": "vpn", "kind": kind, "host": "127.0.0.3", "port": port, "username": "pu", "password": pass, "tags": [1] });
         let refused = send_json(s, "POST", "/dredgr/v1/proxies", body("socks5", socks_port, "wrong")).await;
-        assert_problem(&doc, &refused, StatusCode::BAD_REQUEST, "wrong password");
+        assert_typed(&doc, &refused, ProblemType::TestFailed, "wrong password");
         let detail = refused.body["detail"].as_str().expect("detail");
         assert!(detail.starts_with(&format!("The proxy's test failed, so it was not saved: {site}: the socks5 proxy 127.0.0.3:{socks_port} refused the credentials.")) && detail.contains("?forceSave=true"), "{detail}");
         assert_eq!(ask(s, "GET", "/dredgr/v1/proxies", Some("k/y+1")).await.body, json!([]));
@@ -3557,7 +3630,7 @@ mod tests {
         assert_eq!(changed.status, StatusCode::OK, "{}", changed.body);
         assert_eq!(http_log.lock().expect("log").clone(), [format!("http HEAD http://127.0.0.1:{site_port}/a/ HTTP/1.1 Basic cHU6cHA=")], "the lowest indexer of the site");
         let wrong = send_json(s, "PUT", "/dredgr/v1/proxies/1", body("http", http_port, "wrong")).await;
-        assert_problem(&doc, &wrong, StatusCode::BAD_REQUEST, "wrong HTTP password");
+        assert_typed(&doc, &wrong, ProblemType::TestFailed, "wrong HTTP password");
         assert!(wrong.body["detail"].as_str().is_some_and(|d| d.contains("the http proxy 127.0.0.3:") && d.contains("refused the credentials (407)")), "{}", wrong.body);
         let forced = send_json(s, "PUT", "/dredgr/v1/proxies/1?forceSave=true", body("http", http_port, "wrong")).await;
         assert_eq!(forced.status, StatusCode::OK, "{}", forced.body);
@@ -3569,7 +3642,7 @@ mod tests {
         let closed = crate::refusing_port();
         let closed_port = closed.local_addr().expect("addr").port();
         let alone = send_json(s, "POST", "/dredgr/v1/proxies", json!({ "name": "alone", "kind": "http", "host": "127.0.0.3", "port": closed_port })).await;
-        assert_problem(&doc, &alone, StatusCode::BAD_REQUEST, "unreachable");
+        assert_typed(&doc, &alone, ProblemType::TestFailed, "unreachable");
         assert!(alone.body["detail"].as_str().is_some_and(|d| d.contains("cannot connect to the http proxy") && d.contains("it carries no enabled indexer")), "{}", alone.body);
         // A missing tag and a taken name are refused before a test (nothing listens there).
         let tag = send_json(s, "POST", "/dredgr/v1/proxies", json!({ "name": "x", "kind": "http", "host": "127.0.0.3", "port": closed_port, "tags": [9] })).await;
@@ -3745,7 +3818,11 @@ mod tests {
         let unmoved = stored().await;
         for (query, says) in [("", "The app's test failed, so it was not saved: GET /api/v3/indexer/schema: connection failed"), ("?forceSave=maybe", "forceSave: \"maybe\" is neither true nor false")] {
             let refused = send_json(s, "PUT", &apps(&format!("/1{query}")), json!({ "name": "Sonarr", "kind": "sonarr", "baseUrl": "http://127.0.0.1:9" })).await;
-            assert_problem(&doc, &refused, StatusCode::BAD_REQUEST, query);
+            if query.is_empty() {
+                assert!(assert_typed(&doc, &refused, ProblemType::TestFailed, "app").starts_with("GET /api/v3/indexer/schema: connection failed"), "{}", refused.body);
+            } else {
+                assert_problem(&doc, &refused, StatusCode::BAD_REQUEST, query);
+            }
             assert!(refused.body["detail"].as_str().expect("detail").starts_with(says), "{}", refused.body);
         }
         assert_eq!(stored().await, unmoved, "a failed test saves nothing");
@@ -4067,12 +4144,13 @@ mod tests {
 
         // Refused: a login the site turns away, a search that fails; the site's words kept.
         let got = send_json(s, "POST", "/dredgr/v1/indexers", def("lp", "wrong-SECRET")).await;
-        assert_problem(&doc, &got, StatusCode::BAD_REQUEST, "refused login");
+        let reason = assert_typed(&doc, &got, ProblemType::TestFailed, "refused login");
         let detail = got.body["detail"].as_str().unwrap_or_default();
+        assert!(reason.contains("Wrong password") && !reason.contains("SECRET") && detail.contains(reason), "{reason}");
         assert!(detail.contains("test failed") && detail.contains("Wrong password") && detail.contains("forceSave") && !detail.contains("SECRET"), "{detail}");
         set("fail");
         let got = send_json(s, "POST", "/dredgr/v1/indexers", def("lp", "s3cret")).await;
-        assert_problem(&doc, &got, StatusCode::BAD_REQUEST, "failing search");
+        assert_typed(&doc, &got, ProblemType::TestFailed, "failing search");
         assert!(got.body["detail"].as_str().unwrap_or_default().contains("500"), "{}", got.body);
         assert!(fx.stored().await.is_empty(), "nothing saved");
         // Untested: forceSave, or disabled.
@@ -4111,13 +4189,13 @@ mod tests {
         broken["baseUrl"] = json!(format!("{site}/lp/?x"));
         assert_eq!(send_json(s, "PUT", &path, broken).await.status, StatusCode::BAD_REQUEST, "a base URL with a query: refused before any test");
         let failing = send_json(s, "PUT", &path, def("lp failing", "s3cret")).await;
-        assert_problem(&doc, &failing, StatusCode::BAD_REQUEST, "a change whose test fails");
+        assert_typed(&doc, &failing, ProblemType::TestFailed, "a change whose test fails");
         assert_eq!(s.indexer(id as u32).expect("served").name, "lp renamed", "not changed");
 
         // A Generic site: its test asks the caps and a search.
         set("fail");
         let tz = |name: &str| json!({ "name": name, "kind": "torznab", "baseUrl": format!("{tz_site}/tz/") });
-        assert_problem(&doc, &send_json(s, "POST", "/dredgr/v1/indexers", tz("tz")).await, StatusCode::BAD_REQUEST, "a failing Generic site");
+        assert_typed(&doc, &send_json(s, "POST", "/dredgr/v1/indexers", tz("tz")).await, ProblemType::TestFailed, "a failing Generic site");
         set("ok");
         tz_asked.lock().expect("asked").clear();
         assert_eq!(send_json(s, "POST", "/dredgr/v1/indexers", tz("tz")).await.status, StatusCode::CREATED);
@@ -4130,7 +4208,7 @@ mod tests {
         let captcha = CaptchaSite::start().await;
         let body = json!({ "name": "cap", "kind": "definition", "definition": "dredgrlogincaptcha", "baseUrl": format!("http://127.0.0.1:{}/site/", captcha.port), "settings": [{ "name": "username", "value": "bob" }, { "name": "password", "value": "s3cret" }] });
         let got = send_json(s, "POST", "/dredgr/v1/indexers", body.clone()).await;
-        assert_problem(&doc, &got, StatusCode::BAD_REQUEST, "captcha");
+        assert!(assert_typed(&doc, &got, ProblemType::Captcha, "captcha").contains("captcha"), "{}", got.body);
         let detail = got.body["detail"].as_str().unwrap_or_default();
         assert!(detail.contains("captcha") && detail.contains("forceSave") && detail.contains("/captcha/answer"), "{detail}");
         let forced = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", body).await;
@@ -4191,13 +4269,14 @@ mod tests {
         // A login the site refuses, a search that fails: not saved, the reason given.
         site.refuse.store(true, SeqCst);
         let got = send_json(s, "POST", "/dredgr/v1/indexers", input(creds.clone())).await;
-        assert_problem(&doc, &got, StatusCode::BAD_REQUEST, "refused login");
+        let reason = assert_typed(&doc, &got, ProblemType::TestFailed, "refused login");
         let detail = got.body["detail"].as_str().unwrap_or_default();
+        assert!(reason.contains("Invalid username or password.") && !reason.contains("SECRET") && detail.contains(reason), "{reason}");
         assert!(detail.contains("test failed") && detail.contains("Invalid username or password.") && detail.contains("forceSave") && !detail.contains("SECRET"), "{detail}");
         site.refuse.store(false, SeqCst);
         site.fail.store(true, SeqCst);
         let got = send_json(s, "POST", "/dredgr/v1/indexers", input(creds.clone())).await;
-        assert_problem(&doc, &got, StatusCode::BAD_REQUEST, "failing search");
+        assert_typed(&doc, &got, ProblemType::TestFailed, "failing search");
         assert!(got.body["detail"].as_str().unwrap_or_default().contains("500"), "{}", got.body);
         assert_eq!((site.logins.load(SeqCst), site.searches.load(SeqCst)), (1, 3), "one login, the failing search asked three times");
         assert!(fx.stored().await.is_empty(), "nothing saved");
@@ -4922,6 +5001,10 @@ mod tests {
         let first = test.body["captcha"]["id"].clone();
         let got = ask(&s, "GET", "/dredgr/v1/indexers/3/captcha", Some("k/y+1")).await;
         assert_eq!(got.body["captcha"], test.body["captcha"]);
+        // The indexer's status says one waits (D-374), as the list does; asking it asks no site.
+        let waiting = |s: Arc<State>| async move { (ask(&s, "GET", "/dredgr/v1/indexers/3", Some("k/y+1")).await.body["status"]["captchaWaiting"].clone(), ask(&s, "GET", "/dredgr/v1/indexers", Some("k/y+1")).await.body.as_array().and_then(|l| l.iter().find(|i| i["id"] == 3)).map(|i| i["status"]["captchaWaiting"].clone())) };
+        assert_eq!(waiting(s.clone()).await, (json!(true), Some(json!(true))));
+        assert!(site.asked().is_empty());
 
         // A fetch replaces it with a new one (page and image): the first's answer is refused
         // unsent, as is an empty answer.
@@ -4945,6 +5028,7 @@ mod tests {
         assert_eq!(wrong.body["ok"], false);
         assert!(wrong.body["reason"].as_str().is_some_and(|r| r.contains("Wrong captcha")), "{}", wrong.body);
         assert_eq!(wrong.body["captcha"], Value::Null);
+        assert_eq!(waiting(s.clone()).await, (json!(false), Some(json!(false))), "used once: none waits");
         assert_eq!(site.asked(), ["/site/api/torrents", "/site/takelogin.php"]);
         let none = send_json(&s, "POST", "/dredgr/v1/indexers/3/captcha/answer", answer(&second, "XK7P2")).await;
         assert_problem(&doc, &none, StatusCode::CONFLICT, "no captcha waiting");

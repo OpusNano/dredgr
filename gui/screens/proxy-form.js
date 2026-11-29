@@ -8,7 +8,7 @@ import {api} from "../api.js";
 import {h, icon, fill, plural, pending} from "../dom.js";
 import {field, say, input, optional, secretInput, tagPicker, ask, checkAsLeft, wholeProblem, whole, focusBad} from "../form.js";
 import {same} from "../input.js";
-import {toast} from "../toast.js";
+import {toast, testReason} from "../toast.js";
 import {has} from "../openapi.js";
 import {KIND, KIND_MEANS} from "./proxies.js";
 
@@ -223,14 +223,14 @@ function build(el, signal, proxies, tags, ixs, p, fs) {
         say(name, "Another proxy has this name.");
         return name.control.focus();
       }
-      // dredgr's words for a failed test end in what an API client sends next: the reason alone here.
-      const failed = e.status === 400 && /^The proxy's test failed, so it was not saved: ([^]*?)\. Correct it, or send [^]*forceSave/.exec(why);
+      // A failed test (its problem type, D-374): the reason alone, not the words for API clients.
+      const failed = e.type === "test-failed" && testReason(e);
       const anyway = failed ? h("button", {type: "button", class: "btn", id: "px-anyway"}, "Save without testing") : null;
       anyway?.addEventListener("click", () => save(true));
       fill(problem, icon("error"), h("div", null,
         h("p", {class: "problem-head"}, e.tag ? `Not saved: the tag “${e.tag}” was not made` : e.status === 404 && p ? "Not saved: the proxy is gone"
           : failed ? "Not saved: the test failed" : "Not saved"),
-        h("p", {class: "problem-detail", dir: "auto"}, e.status === 404 && p ? "It was deleted after this page read it." : failed ? `${failed[1][0].toUpperCase()}${failed[1].slice(1)}.` : why),
+        h("p", {class: "problem-detail", dir: "auto"}, e.status === 404 && p ? "It was deleted after this page read it." : failed || why),
         anyway ? h("p", {class: "muted"}, "Without the test, its indexers will show whether it works.") : null,
         anyway ? h("p", {class: "problem-ways"}, anyway) : null));
       (anyway || submit).focus();

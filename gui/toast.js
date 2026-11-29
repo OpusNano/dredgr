@@ -6,6 +6,9 @@
 
 import {h, icon} from "./dom.js";
 
+// A refused test's own words as a sentence: ApiError.type is test-failed or captcha (D-374).
+export const testReason = e => (e = e?.type && e.problem.reason) && e[0].toUpperCase() + e.slice(1) + (/[.?!]$/.test(e) ? "" : ".");
+
 const LIFE = 6000;
 const MAX = 4;
 let region = null;

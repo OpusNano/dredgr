@@ -18,6 +18,8 @@ export class ApiError extends Error {
     this.status = status;
     this.problem = problem;
   }
+
+  get type() { return /#problem-(.+)/.exec(this.problem?.type)?.[1]; }
 }
 
 async function problem(res) {

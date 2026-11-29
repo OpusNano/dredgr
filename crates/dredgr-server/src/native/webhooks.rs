@@ -5,7 +5,7 @@
 
 use hyper::StatusCode;
 
-use super::{Call, NoContent, Problem};
+use super::{Call, NoContent, Problem, ProblemType};
 use crate::openapi::{api_enum, api_input, api_object};
 use crate::store::webhooks::{self as stored, Error};
 
@@ -249,7 +249,7 @@ async fn save(call: Call, input: WebhookInput, change: bool) -> Result<Webhook, 
     let w = configure(input, was.as_ref())?;
     if !force && let Err(why) = crate::webhook::send(&call.state, &w, &crate::webhook::test_body()).await {
         crate::log!(Warn, "webhook {} not {} through the API: its test failed: {why}", w.name, if change { "changed" } else { "added" });
-        return Err(bad(format!("The webhook's test failed, so it was not saved: {why}. Correct it, or send the request again with ?forceSave=true to save it as it is.")));
+        return Err(Problem::typed(ProblemType::TestFailed, format!("The webhook's test failed, so it was not saved: {why}. Correct it, or send the request again with ?forceSave=true to save it as it is."), why));
     }
     let id = w.id;
     // Sent somewhere else now, untested: what was seen of the old target is not the new one's.
