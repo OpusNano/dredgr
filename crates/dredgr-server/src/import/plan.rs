@@ -294,11 +294,18 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
         };
         let shown = match key.as_str() {
             "EnableSsl" => ssl,
-            "SslPort" | "SslCertPath" | "SslCertPassword" => ssl && !value.is_empty(),
+            // One warning for HTTPS (D-393): the port in EnableSsl's, the certificate and its
+            // password never (their values are never shown).
+            "SslPort" | "SslCertPath" | "SslCertPassword" => false,
             _ => !value.trim().is_empty(),
         };
         if *use_ == TableUse::Reported && shown {
-            note(format!("config.xml {key}"), Outcome::NotImported, (*why).to_string());
+            let why = match xml("SslPort").and_then(|p| p.trim().parse::<u16>().ok()) {
+                Some(port) if key == "EnableSsl" => format!("Prowlarr served HTTPS itself (port {port}); {why}"),
+                _ if key == "EnableSsl" => format!("Prowlarr served HTTPS itself; {why}"),
+                _ => (*why).to_string(),
+            };
+            note(format!("config.xml {key}"), Outcome::NotImported, why);
         }
     }
 
@@ -1636,6 +1643,34 @@ mod tests {
             assert_eq!(level(&p).as_deref(), want, "{v:?}");
             let notes = notes_of(&p, "config.xml LogLevel");
             assert_eq!(notes.first().map(|n| n.0), said, "{v:?}: {notes:?}");
+        }
+    }
+
+    /// D-393: Prowlarr's own HTTPS is one warning, only with `EnableSsl` true: dredgr serves
+    /// plain HTTP, a reverse proxy adds HTTPS (the user docs named); the certificate's path and
+    /// password are never in the report.
+    #[test]
+    fn prowlarr_s_https_is_one_warning_naming_the_proxy() {
+        let def = summary();
+        let planned = |b: &Backup| plan(b, |id| (id == "site").then(|| Arc::clone(&def)), 100_000);
+        let ssl_notes = |p: &Plan| p.notes.iter().filter(|n| n.subject.starts_with("config.xml Ssl") || n.subject == "config.xml EnableSsl").map(|n| (n.subject.clone(), n.outcome, n.why.clone())).collect::<Vec<_>>();
+        let with = |enable: &str, port: &str| {
+            let mut b = backup();
+            b.config_xml.extend([("EnableSsl", enable), ("SslPort", port), ("SslCertPath", "/config/secret-cert.pfx"), ("SslCertPassword", "hunter2-cert-pw")].map(|(k, v)| (k.to_string(), v.to_string())));
+            planned(&b)
+        };
+        for off in ["False", "false", ""] {
+            assert_eq!(ssl_notes(&with(off, "6969")), vec![], "{off:?}");
+        }
+        for (on, port, said) in [("True", "6969", "Prowlarr served HTTPS itself (port 6969); "), ("true", "", "Prowlarr served HTTPS itself; ")] {
+            let p = with(on, port);
+            let notes = ssl_notes(&p);
+            assert_eq!(notes.len(), 1, "{on:?}: {notes:?}");
+            let (subject, outcome, why) = &notes[0];
+            assert_eq!((subject.as_str(), *outcome), ("config.xml EnableSsl", Outcome::NotImported));
+            assert!(why.starts_with(said) && why.contains("plain HTTP") && why.contains("reverse proxy") && why.contains("\"HTTPS and reverse proxies\""), "{why}");
+            let all = format!("{:?}", p.notes);
+            assert!(!all.contains("hunter2-cert-pw") && !all.contains("secret-cert.pfx"), "{all}");
         }
     }
 

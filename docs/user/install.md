@@ -259,10 +259,56 @@ copy or restore a backup made before.
 
 ## HTTPS and reverse proxies
 
-dredgr serves plain HTTP. For HTTPS, or to serve it under a path such as `/dredgr`, put a
-reverse proxy (nginx, Caddy, Traefik) in front and set the URL base to that path
-(`DREDGR_URL_BASE=/dredgr`). dredgr reaches the sites themselves over HTTPS, checking their
-certificates against the system's CA certificates.
+dredgr serves plain HTTP only, by design: a reverse proxy does certificates, their renewal and
+HTTP/2 better, and dredgr holds your trackers' passwords and cookies, so it should not face the
+internet by itself. Keep it on your LAN (the default listens on this machine only), or put a
+reverse proxy with a sign-in in front. Under a path such as `/dredgr`, set the URL base to it
+(`DREDGR_URL_BASE=/dredgr`) and have the proxy pass the path unchanged (no prefix stripping).
+The proxy must not buffer `/dredgr/v1/events` (the GUI's live updates, server-sent events);
+dredgr sends `X-Accel-Buffering: no`, Caddy and Traefik stream it without being told. dredgr
+reaches the sites themselves over HTTPS, checking their certificates against the system's CA
+certificates. The apps on the same machine or network can keep using `http://<host>:9696`.
+
+Caddy (gets and renews the certificate itself):
+
+```caddyfile
+dredgr.example.org {
+	reverse_proxy 127.0.0.1:9696
+}
+# or under a path, with DREDGR_URL_BASE=/dredgr:
+example.org {
+	handle /dredgr* {
+		reverse_proxy 127.0.0.1:9696
+	}
+}
+```
+
+Traefik (labels on the Compose service above; a `websecure` entry point and a `le` certificate
+resolver in Traefik's own configuration):
+
+```yaml
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.dredgr.rule=Host(`dredgr.example.org`)
+      # or under a path, with DREDGR_URL_BASE=/dredgr:
+      # - traefik.http.routers.dredgr.rule=Host(`example.org`) && PathPrefix(`/dredgr`)
+      - traefik.http.routers.dredgr.entrypoints=websecure
+      - traefik.http.routers.dredgr.tls.certresolver=le
+      - traefik.http.services.dredgr.loadbalancer.server.port=9696
+```
+
+nginx (the certificate from certbot or similar):
+
+```nginx
+location /dredgr/ {                      # or "location /" without a URL base
+    proxy_pass http://127.0.0.1:9696;    # no path after the port: the path passes unchanged
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_http_version 1.1;
+    proxy_buffering off;                 # /dredgr/v1/events streams
+}
+```
 
 Signing in behind a proxy: with the method `forms`, the proxy passes `X-Forwarded-Proto: https`
 (or `Forwarded: proto=https`) so that the login's cookie is marked `Secure`, and the host the

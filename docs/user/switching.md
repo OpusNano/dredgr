@@ -86,8 +86,8 @@ The report lists each of these that your Prowlarr held:
 - Trusted networks of the sign-in: dredgr lets in local addresses only (when set so).
 - A password an older Prowlarr kept unsalted: the GUI asks you to set a login (the API key opens
   it until then).
-- HTTPS served by Prowlarr itself: dredgr serves HTTP; put a reverse proxy in front for HTTPS
-  ([install.md](install.md)).
+- HTTPS served by Prowlarr itself (one line, only when Prowlarr had it on): dredgr serves plain
+  HTTP; put a reverse proxy in front for HTTPS ([install.md](install.md#https-and-reverse-proxies)).
 - Prowlarr's custom filters, instance name, update branch.
 - Prowlarr's backup folder, when not its default: a folder on Prowlarr's side; dredgr's are in
   `backups/` in its data directory unless `backup_folder` says otherwise. Prowlarr's backups
