@@ -42,6 +42,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-5xx-asked-again", "native-add-empty", "rows-left-out", "torrentscsv-magnet", "torrentscsv-negative-count", "torrentscsv-peers", "torrentscsv-combining-term"],
     pages: false,
     lengths: &[],
+    query_limit: None,
 };
 
 /// Least time between two requests: Prowlarr's default (TorrentsCSV sets none of its own).

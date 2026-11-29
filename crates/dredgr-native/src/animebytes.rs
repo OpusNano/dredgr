@@ -71,6 +71,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "animebytes-out-of-range"],
     pages: false,
     lengths: &[("passkey", &[32, 48, 56])],
+    query_limit: None,
 };
 
 /// Least time between two requests: AnimeBytes' own (Prowlarr's `RateLimit`).

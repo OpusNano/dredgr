@@ -1658,3 +1658,10 @@ prowlarr = "every selected indexer searched until each answers or times out; a 4
 dredgr = "the indexers searched as dredgr's own aggregate search does, by its deadline (one not done by then left out, as a failed one is in both); the 400 with Prowlarr's `message`, its `description` naming why each selected indexer cannot be asked (switched off, in back-off, at its query limit, no such id; a query limit counted as unavailable); `POST` always the 500, saying dredgr sends nothing to download clients (it keeps no release cache); dredgr's own download links; `sortTitle` the title in lower case; `fileName` the title and `.torrent` or `.nzb`"
 reason = "Download clients are out of scope; a hung site must not hold a dashboard's search longer than an app's; the reasons help where a stack trace does not. D-401."
 compared = "xtask compare_api::replay::prowlarrs_api_answers_as_recorded (`search, *`: every field but the ages (numbers) and the links (grabbed), the 400s' message, the grabs); dredgr-server prowlarr_api::search::tests"
+
+[[difference]]
+what = "definition-info-variants: the text of a definition's `info_cookie`, `info_flaresolverr`, `info_useragent` and `info_category_8000` settings"
+prowlarr = "its schema gives each its own fixed text as the field's value (how to copy a cookie and a user agent, \"Prowlarr requires FlareSolverr\" with a link to Prowlarr's wiki, include 8000 in the apps' sync categories; verify/golden/prowlarr-2.7.0.5723/schema/schema.json)"
+dredgr = "`/definitions` gives the setting's type and no text (`default` null); dredgr's GUI words each for dredgr (`gui/screens/indexer-form.js`: FlareSolverr as a proxy sharing a tag, the category dredgr files the releases under)"
+reason = "Prowlarr's texts name Prowlarr and its wiki; what a user must do differs in dredgr. The definitions give no text for them either. D-403."
+compared = "xtask compare_schema::tests::definition_defaults_as_prowlarr (INFO_VARIANTS: Prowlarr's text present, dredgr's none)"

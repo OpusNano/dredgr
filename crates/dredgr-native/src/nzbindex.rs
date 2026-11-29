@@ -46,6 +46,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-5xx-asked-again", "native-add-empty", "rows-left-out", "nzbindex-limit-zero", "nzbindex-401-once", "nzbindex-negative-files", "nzbindex-combining-term"],
     pages: true,
     lengths: &[],
+    query_limit: None,
 };
 
 /// The setting's name.

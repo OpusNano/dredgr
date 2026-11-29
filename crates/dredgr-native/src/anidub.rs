@@ -49,6 +49,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out", "anidub-relative-link", "anidub-page-redirect", "anidub-failing-list-no-login"],
     pages: false,
     lengths: &[],
+    query_limit: None,
 };
 
 /// Least time between two requests: Prowlarr's default (Anidub sets none of its own), the

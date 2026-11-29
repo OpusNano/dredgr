@@ -63,6 +63,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "torrentsyndikat-out-of-range", "torrentsyndikat-links", "native-select-options"],
     pages: false,
     lengths: &[],
+    query_limit: None,
 };
 
 /// Prowlarr's spacing between requests to the site (its default).

@@ -60,6 +60,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out", "secretcinema-out-of-range", "secretcinema-time-zone", "secretcinema-group-time", "secretcinema-title-name", "secretcinema-token-retry"],
     pages: false,
     lengths: &[],
+    query_limit: None,
 };
 
 /// What the caps offer (the site takes no page size).

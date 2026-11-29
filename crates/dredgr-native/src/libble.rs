@@ -55,6 +55,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-login-first", "native-force-save", "rows-left-out", "dicmusic-out-of-range", "libble-not-a-results-page", "libble-no-login-on-failure", "libble-no-category-icon"],
     pages: true,
     lengths: &[],
+    query_limit: None,
 };
 
 /// Prowlarr's spacing between requests to the site.

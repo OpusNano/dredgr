@@ -62,7 +62,7 @@ pub struct Member {
 }
 
 const fn spec(id: &'static str, name: &'static str, implementation: &'static str, description: &'static str, language: &'static str, links: &'static [&'static str], legacy: &'static [&'static str]) -> Spec {
-    Spec { id, name, implementation, description, language, links, legacy, privacy: Privacy::Private, settings: SETTINGS, compared_with: "2.7.0.5723", declared: DECLARED, pages: true, lengths: &[] }
+    Spec { id, name, implementation, description, language, links, legacy, privacy: Privacy::Private, settings: SETTINGS, compared_with: "2.7.0.5723", declared: DECLARED, pages: true, lengths: &[], query_limit: None }
 }
 
 pub const SPEEDAPP: Member = Member {

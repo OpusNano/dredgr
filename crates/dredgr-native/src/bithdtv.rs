@@ -46,6 +46,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "bithdtv-cookie-refused", "bithdtv-relative-details-link"],
     pages: false,
     lengths: &[],
+    query_limit: None,
 };
 
 /// Prowlarr's spacing between requests to the site (its default).

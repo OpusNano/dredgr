@@ -58,6 +58,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "nebulance-out-of-range"],
     pages: true,
     lengths: &[],
+    query_limit: None,
 };
 
 /// Least time between two requests: Prowlarr's default (Nebulance sets none of its own).

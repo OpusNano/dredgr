@@ -44,6 +44,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out", "dicmusic-out-of-range", "dicmusic-group-time", "dicmusic-cover", "dicmusic-token-retry"],
     pages: true,
     lengths: &[],
+    query_limit: None,
 };
 
 /// Prowlarr's `RateLimit` for it.

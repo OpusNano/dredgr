@@ -50,6 +50,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-login-first", "native-force-save", "rows-left-out", "revolutiontt-not-a-results-page", "revolutiontt-rows", "revolutiontt-links", "revolutiontt-no-download-link", "revolutiontt-counts"],
     pages: false,
     lengths: &[],
+    query_limit: None,
 };
 
 /// Prowlarr's spacing between requests to the site.

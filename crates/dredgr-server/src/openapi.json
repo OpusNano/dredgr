@@ -577,6 +577,15 @@
           "description": {
             "type": "string"
           },
+          "grabLimit": {
+            "description": "The grab limit offered for an indexer of it; null for none (no definition has one).",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "id": {
             "description": "The definition's id: its file's name without `.yml`, or the native tracker's (`avistaz`). An indexer of it names it in `definition`.",
             "type": "string"
@@ -588,6 +597,10 @@
           "language": {
             "description": "The site's language, as the definition gives it (`en-US`).",
             "type": "string"
+          },
+          "limitsUnit": {
+            "$ref": "#/components/schemas/LimitsUnit",
+            "description": "The window `queryLimit` and `grabLimit` are offered for: `hour` with a query limit, otherwise `day`, as an add that leaves `limitsUnit` out has."
           },
           "links": {
             "description": "The site's addresses, the first the usual one.",
@@ -611,6 +624,15 @@
             ],
             "description": "Who may use the site; null when the definition does not say."
           },
+          "queryLimit": {
+            "description": "The query limit offered for an indexer of it, the site's own where Prowlarr's add form pre-fills one (PassThePopcorn, BroadcasTheNet, FileList: 150 an hour); null for none. Offered only: an add that leaves `queryLimit` out has no limit.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "settings": {
             "description": "The settings an indexer of it takes, in the definition's order.",
             "items": {
@@ -631,6 +653,9 @@
           "privacy",
           "links",
           "settings",
+          "queryLimit",
+          "grabLimit",
+          "limitsUnit",
           "verification"
         ],
         "type": "object"

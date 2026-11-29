@@ -30,6 +30,7 @@ mod compare_webhookgrab;
 mod compare_upstream;
 mod compare_legacy;
 mod compare_presets;
+mod compare_schema;
 mod compare_native;
 mod compare_options;
 mod compare_limits;
@@ -134,6 +135,7 @@ fn main() -> std::process::ExitCode {
                 Some("flare") => compare_flare::run(),
                 Some("upstream") => compare_upstream::run(),
                 Some("presets") => compare_presets::run(),
+                Some("schema") => compare_schema::run(),
                 Some("legacy") => compare_legacy::run(),
                 Some("native") => compare_native::run(),
                 Some("vip") => compare_vip::run(),

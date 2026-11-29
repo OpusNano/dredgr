@@ -65,6 +65,7 @@ pub const SPEC: Spec = Spec {
     declared: &["torrentrss-shape-per-answer", "torrentrss-stable-guid", "torrentrss-sizes", "torrentrss-counts", "torrentrss-dates", "torrentrss-text", "torrentrss-html-first", "torrentrss-cookie-secret", "rows-left-out"],
     pages: false,
     lengths: &[],
+    query_limit: None,
 };
 
 /// Least time between two requests: Prowlarr's default.

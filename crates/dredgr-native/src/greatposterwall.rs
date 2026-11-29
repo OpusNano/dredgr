@@ -69,6 +69,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out", "greatposterwall-out-of-range", "greatposterwall-time-zone", "greatposterwall-token-retry"],
     pages: false,
     lengths: &[],
+    query_limit: None,
 };
 
 /// Least time between two requests: Prowlarr's default (the Gazelle base sets none of its own).

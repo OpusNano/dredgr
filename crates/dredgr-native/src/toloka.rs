@@ -56,6 +56,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out", "toloka-failing-list-no-login", "toloka-fuzzy-dates"],
     pages: false,
     lengths: &[],
+    query_limit: None,
 };
 
 /// Least time between two requests: Prowlarr's default (Toloka sets none of its own).

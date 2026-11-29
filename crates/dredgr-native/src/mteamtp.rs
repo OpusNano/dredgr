@@ -60,6 +60,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "mteamtp-out-of-range", "mteamtp-magnet"],
     pages: false,
     lengths: &[],
+    query_limit: None,
 };
 
 /// Least time between two requests: Prowlarr's rate limit for M-Team.

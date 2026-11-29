@@ -140,6 +140,15 @@ api_object! {
         pub links: Vec<String>,
         /// The settings an indexer of it takes, in the definition's order.
         pub settings: Vec<DefinitionSetting>,
+        /// The query limit offered for an indexer of it, the site's own where Prowlarr's add form
+        /// pre-fills one (PassThePopcorn, BroadcasTheNet, FileList: 150 an hour); null for none.
+        /// Offered only: an add that leaves `queryLimit` out has no limit.
+        pub query_limit: Option<u32>,
+        /// The grab limit offered for an indexer of it; null for none (no definition has one).
+        pub grab_limit: Option<u32>,
+        /// The window `queryLimit` and `grabLimit` are offered for: `hour` with a query limit,
+        /// otherwise `day`, as an add that leaves `limitsUnit` out has.
+        pub limits_unit: LimitsUnit,
         pub verification: Verification,
     }
 }
@@ -437,6 +446,10 @@ fn definition_of(s: &Summary) -> Definition {
                 help: None,
             })
             .collect(),
+        // A definition file says nothing of limits: Prowlarr pre-fills none for any.
+        query_limit: None,
+        grab_limit: None,
+        limits_unit: LimitsUnit::Day,
         verification: verification_of(&s.verification),
     }
 }
@@ -483,6 +496,9 @@ fn native_definition(spec: &dredgr_native::Spec) -> Definition {
                 help: Some(d.help.into()),
             })
             .collect(),
+        query_limit: spec.query_limit,
+        grab_limit: None,
+        limits_unit: if spec.query_limit.is_some() { LimitsUnit::Hour } else { LimitsUnit::Day },
         verification: Verification { level: VerificationLevel::ProwlarrOnly, compared_with: Some(spec.compared_with.into()), declared_differences: spec.declared.iter().map(|d| (*d).to_string()).collect(), stopped_by: None },
     }
 }

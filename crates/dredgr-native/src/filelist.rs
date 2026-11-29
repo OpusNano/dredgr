@@ -48,6 +48,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "filelist-negative-values", "filelist-big-counts"],
     pages: false,
     lengths: &[],
+    query_limit: Some(150),
 };
 
 /// Least time between two requests: Prowlarr's default (FileList sets none of its own).

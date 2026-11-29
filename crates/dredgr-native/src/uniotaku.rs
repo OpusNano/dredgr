@@ -56,6 +56,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-login-first", "native-force-save", "rows-left-out", "uniotaku-session-ended", "uniotaku-no-name", "uniotaku-out-of-range", "uniotaku-magnet"],
     pages: false,
     lengths: &[],
+    query_limit: None,
 };
 
 /// Prowlarr's spacing between requests to the site.

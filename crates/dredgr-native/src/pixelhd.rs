@@ -50,6 +50,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "pixelhd-cookie-refused", "pixelhd-download-link", "pixelhd-imdb-link"],
     pages: false,
     lengths: &[],
+    query_limit: None,
 };
 
 /// Prowlarr's spacing between requests to the site (its default).

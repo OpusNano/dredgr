@@ -44,7 +44,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 | Indexer id 0 test endpoint | V1 | Done (D-166): fixed caps and one test release for every search mode, as Prowlarr answers the apps' callback when an app is tested |
 | URL base support | V1 | |
 | Newznab error documents and HTTP statuses that drive the apps' back-off correctly | V1 | Includes fixing the documented "grab limit reached causes an exception in the app" behaviour where the contract allows |
-| Per-indexer query limit, grab limit, unit | V1 | |
+| Per-indexer query limit, grab limit, unit | V1 | `/definitions` offers each definition's as Prowlarr pre-fills them (D-403: 150 an hour for PassThePopcorn, BroadcasTheNet, FileList; none otherwise); an add that leaves them out has none |
 | Seed ratio, seed time, pack seed time, minimum seeders, prefer magnet, priority | V1 | Kept, set through the API or the file and synced to the apps (D-183, with the enable switch); prefer magnet in the feed's link: SY-d2 |
 | Tags | V1 | Same semantics as Prowlarr for sync and proxies |
 | VIP expiry warnings | V1.x | Built after v1 (D-291): `vipExpiration` on every indexer (`YYYY-MM-DD`), health checks `indexersVipExpiring` (7 days before) and `indexersVipExpired`; imported from Prowlarr |

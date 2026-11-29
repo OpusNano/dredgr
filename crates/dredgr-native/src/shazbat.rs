@@ -57,6 +57,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out", "shazbat-row-links", "shazbat-timestamp"],
     pages: false,
     lengths: &[],
+    query_limit: None,
 };
 
 /// Least time between two requests: Shazbat's own (5.1 s), the shows' tabs included.

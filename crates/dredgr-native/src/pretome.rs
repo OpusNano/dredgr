@@ -53,6 +53,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-login-first", "native-force-save", "rows-left-out", "pretome-not-a-results-page", "pretome-links", "libble-no-login-on-failure"],
     pages: false,
     lengths: &[],
+    query_limit: None,
 };
 
 /// Prowlarr's spacing between requests to the site (its rate limit for PreToMe).

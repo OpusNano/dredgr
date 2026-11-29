@@ -53,6 +53,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "scenehd-refused", "scenehd-out-of-range", "scenehd-texts-as-sent", "scenehd-passkey-secret"],
     pages: false,
     lengths: &[("passkey", &[32])],
+    query_limit: None,
 };
 
 /// Prowlarr's spacing between requests to the site (its default).

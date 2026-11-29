@@ -66,6 +66,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-force-save", "native-add-empty", "native-select-options", "rows-left-out", "myanonamouse-out-of-range", "myanonamouse-class", "myanonamouse-author-info", "myanonamouse-cookie-setting", "myanonamouse-json-type"],
     pages: true,
     lengths: &[],
+    query_limit: None,
 };
 
 /// Least time between two requests: Prowlarr's for MyAnonamouse.

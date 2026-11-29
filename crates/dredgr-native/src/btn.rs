@@ -46,6 +46,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "btn-negative-count", "btn-relative-link"],
     pages: true,
     lengths: &[],
+    query_limit: Some(150),
 };
 
 /// The tracker's own limit between requests (Prowlarr's `RateLimit`).

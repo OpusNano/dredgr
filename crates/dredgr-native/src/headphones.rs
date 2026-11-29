@@ -43,6 +43,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-add-empty", "headphones-plus-term", "headphones-401-once", "headphones-astral-title", "headphones-standard-categories", "headphones-stable-guid", "headphones-enclosure-type", "headphones-generic-reader", "headphones-not-rss", "headphones-bom", "headphones-bad-usenetdate"],
     pages: true,
     lengths: &[],
+    query_limit: None,
 };
 
 const SETTINGS: &[Setting] = &[

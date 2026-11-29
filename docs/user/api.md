@@ -1543,12 +1543,15 @@ The captcha waiting for an answer, if any.
 A definition: a site dredgr can search, and the settings an indexer of it takes. Most are definition files; a native tracker is one dredgr runs from its own code.
 
 - `description` (string, always present)
+- `grabLimit` (integer or null, always present): The grab limit offered for an indexer of it; null for none (no definition has one).
 - `id` (string, always present): The definition's id: its file's name without `.yml`, or the native tracker's (`avistaz`). An indexer of it names it in `definition`.
 - `kind` ([IndexerKind](#indexerkind), always present): `definition` for a definition file, `native` for a native tracker: the `kind` an indexer of it is made with.
 - `language` (string, always present): The site's language, as the definition gives it (`en-US`).
+- `limitsUnit` ([LimitsUnit](#limitsunit), always present): The window `queryLimit` and `grabLimit` are offered for: `hour` with a query limit, otherwise `day`, as an add that leaves `limitsUnit` out has.
 - `links` (array of string, always present): The site's addresses, the first the usual one.
 - `name` (string, always present): The site's name.
 - `privacy` ([Privacy](#privacy) or null, always present): Who may use the site; null when the definition does not say.
+- `queryLimit` (integer or null, always present): The query limit offered for an indexer of it, the site's own where Prowlarr's add form pre-fills one (PassThePopcorn, BroadcasTheNet, FileList: 150 an hour); null for none. Offered only: an add that leaves `queryLimit` out has no limit.
 - `settings` (array of [DefinitionSetting](#definitionsetting), always present): The settings an indexer of it takes, in the definition's order.
 - `verification` ([Verification](#verification), always present)
 

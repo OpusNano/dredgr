@@ -41,6 +41,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-5xx-asked-again", "native-add-empty", "rows-left-out", "subsplease-no-date", "magnet-in-backoff"],
     pages: false,
     lengths: &[],
+    query_limit: None,
 };
 
 /// Least time between two requests: Prowlarr's default (SubsPlease sets none of its own).

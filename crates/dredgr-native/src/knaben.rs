@@ -44,6 +44,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-5xx-asked-again", "native-add-empty", "rows-left-out", "knaben-dates", "knaben-relative-link", "knaben-peers"],
     pages: false,
     lengths: &[],
+    query_limit: None,
 };
 
 /// Least time between two requests: Prowlarr's default (Knaben sets none of its own).

@@ -54,6 +54,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-login-first", "native-force-save", "rows-left-out", "torrentbytes-not-a-results-page", "torrentbytes-blank-row", "torrentbytes-links"],
     pages: false,
     lengths: &[],
+    query_limit: None,
 };
 
 /// Prowlarr's spacing between requests to the site.

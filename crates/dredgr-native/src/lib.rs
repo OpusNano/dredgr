@@ -155,6 +155,11 @@ pub struct Spec {
     /// units), when set (BeyondHD's keys, 32; AnimeBytes' passkey, 32, 48 or 56): Prowlarr's
     /// validator.
     pub lengths: &'static [(&'static str, &'static [usize])],
+    /// The query limit an indexer of it is offered, per hour, where Prowlarr pre-fills one
+    /// (PassThePopcorn, BroadcasTheNet, FileList: 150 an hour, its schema's `baseSettings`;
+    /// `verify/golden/<prowlarr>/schema/`): what `/definitions` offers, not what an add that leaves
+    /// `queryLimit` out takes (D-403).
+    pub query_limit: Option<u32>,
 }
 
 /// Every native tracker, in the v1 batch's order (D-158 (4)), then the second batch's (D-331).

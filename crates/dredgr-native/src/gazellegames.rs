@@ -59,6 +59,7 @@ pub const SPEC: Spec = Spec {
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "gazellegames-passkey", "gazellegames-out-of-range"],
     pages: false,
     lengths: &[],
+    query_limit: None,
 };
 
 /// The least time between two requests (Prowlarr's default rate limit).
