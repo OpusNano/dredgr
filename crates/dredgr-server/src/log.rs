@@ -22,6 +22,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU8, Ordering};
 
+pub mod read;
+
 crate::openapi::api_enum! {
     /// How much dredgr logs: each level adds to the one before.
     pub enum Level {
@@ -49,7 +51,7 @@ impl Level {
     }
 
     /// As a line shows it, five wide.
-    fn tag(self) -> &'static str {
+    pub(crate) fn tag(self) -> &'static str {
         match self {
             Level::Error => "ERROR",
             Level::Warn => "WARN ",
@@ -109,6 +111,12 @@ macro_rules! log {
     };
 }
 
+/// The file lines go to; `None` when they go to stdout only (none was opened, or writing it
+/// failed).
+pub fn file() -> Option<PathBuf> {
+    FILE.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|s| s.dir.join(FILE_NAME))
+}
+
 /// From now on, lines go to `dir`'s `dredgr.txt` too (appended to what it holds). The folder is
 /// made, the owner's alone.
 pub fn to_file(dir: &Path) -> std::io::Result<()> {
@@ -146,21 +154,40 @@ fn stdout(line: &str) {
 }
 
 /// A line as written: the time in UTC to the millisecond, the level, the message, a line end.
-/// A message's own line ends are kept (a multi-line message reads on), a trailing one dropped.
+/// A message's own line ends are kept (a multi-line message reads on), a trailing one dropped;
+/// each line after its first begins with [`INDENT`], so no message can write what reads as a
+/// line of its own (a site's text quoted in one, say) and `GET /logs` tells them apart.
 fn line(at_ms: i64, level: Level, message: std::fmt::Arguments<'_>) -> String {
     use std::fmt::Write as _;
-    let (y, mo, d) = dredgr_engine::date::civil_from_days(at_ms.div_euclid(86_400_000));
-    let ms = at_ms.rem_euclid(86_400_000);
-    let s = ms / 1000;
     let mut out = String::with_capacity(96);
-    let _ = write!(out, "{y:04}-{mo:02}-{d:02}T{:02}:{:02}:{:02}.{:03}Z {} ", s / 3600, s / 60 % 60, s % 60, ms % 1000, level.tag());
+    push_time(&mut out, at_ms);
+    let _ = write!(out, " {} ", level.tag());
+    let start = out.len();
     let _ = out.write_fmt(message);
     while out.ends_with('\n') {
         out.pop();
     }
+    if out[start..].contains('\n') {
+        let indented = out[start..].replace('\n', &format!("\n{INDENT}"));
+        out.truncate(start);
+        out.push_str(&indented);
+    }
     out.push('\n');
     out
 }
+
+/// `at_ms` (milliseconds since 1970) as a line begins with it: RFC 3339 in UTC to the
+/// millisecond, `2026-11-18T12:34:56.789Z`.
+pub fn push_time(out: &mut String, at_ms: i64) {
+    use std::fmt::Write as _;
+    let (y, mo, d) = dredgr_engine::date::civil_from_days(at_ms.div_euclid(86_400_000));
+    let ms = at_ms.rem_euclid(86_400_000);
+    let s = ms / 1000;
+    let _ = write!(out, "{y:04}-{mo:02}-{d:02}T{:02}:{:02}:{:02}.{:03}Z", s / 3600, s / 60 % 60, s % 60, ms % 1000);
+}
+
+/// What begins each line of a message after its first, in the file and on stdout.
+pub const INDENT: &str = "  ";
 
 /// The open file and its size.
 struct Sink {
@@ -226,7 +253,9 @@ mod tests {
         // 2026-11-18 12:34:56.789 UTC.
         let at = 1_795_005_296_789;
         assert_eq!(line(at, Level::Info, format_args!("listening on {}", 9696)), "2026-11-18T12:34:56.789Z INFO  listening on 9696\n");
-        assert_eq!(line(at, Level::Warn, format_args!("two\nlines\n\n")), "2026-11-18T12:34:56.789Z WARN  two\nlines\n");
+        assert_eq!(line(at, Level::Warn, format_args!("two\nlines\n\n")), "2026-11-18T12:34:56.789Z WARN  two\n  lines\n");
+        // A message cannot write a line of its own.
+        assert_eq!(line(at, Level::Info, format_args!("site said:\n2026-11-18T12:34:56.789Z ERROR forged")), "2026-11-18T12:34:56.789Z INFO  site said:\n  2026-11-18T12:34:56.789Z ERROR forged\n");
         assert_eq!(line(0, Level::Debug, format_args!("")), "1970-01-01T00:00:00.000Z DEBUG \n");
         assert_eq!(line(at, Level::Error, format_args!("x")).len(), "2026-11-18T12:34:56.789Z ERROR x\n".len());
     }

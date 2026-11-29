@@ -1,8 +1,8 @@
-// Logs (GUI.md screen 11, U-40): dredgr's API cannot read its log yet (API ask: GET /logs), so this
-// screen says where the log is (GET /system/status: the data directory and the platform's
-// separator) and how much goes in it (GET /settings: the level and where it is set), and points to
-// the screens that answer most "why did that fail" questions without the log: History and Health.
-// When the API can read the log, this screen shows it instead. Styles: system.css (Health's).
+// Logs (GUI.md screen 11, U-40; D-372): dredgr's log, newest first (GET /logs, 100 a page, Older
+// adding the next), filtered by level (#/logs?level=warn: that level and the ones above it), and
+// where it is written (GET /system/status's logFile, the 4 older files, standard output) with
+// the level setting (GET /settings: the level and where it is set). Refresh reads the newest
+// again (no event stream yet: Known gaps). Styles: system.css (Health's).
 
 import {api} from "../api.js";
 import {h, icon, fill, path, pending} from "../dom.js";
@@ -16,48 +16,61 @@ const styled = () => sheet ||= new Promise(done => document.head.append(h("link"
 
 // The levels as Settings names them; each adds to the one before (openapi.json's LogLevel).
 const LEVELS = {error: "Errors", warn: "Warnings", info: "Information", debug: "Debug"};
+// The filter: a level and the ones above it ("": every entry).
+const SHOWN = {"": "All", info: "Information", warn: "Warnings", error: "Errors"};
+const NONE = {"": "The log has no entries yet.", info: "No entries at Information or above.",
+  warn: "No warnings or errors in the log.", error: "No errors in the log."};
+const TAG = {error: "Error", warn: "Warning", info: "Info", debug: "Debug"};
 const SOURCE = {file: "the config file", environment: "a DREDGR_* environment variable", flag: "a command-line flag"};
 const COPY = !!navigator.clipboard && window.isSecureContext;
+const PAGE = 100;
 
-export async function render({el, signal}) {
+export async function render({el, query, signal}) {
+  const level = Object.hasOwn(SHOWN, query.get("level")) ? query.get("level") : "";
   const settings = has("GET /settings") ? api("settings", {signal}) : null;
-  const [s, set] = await pending(el, Promise.all([api("system/status", {signal}), settings, styled()]), () => draw(null, settings ? undefined : null));
-  fill(el, draw(s, set));
+  const first = has("GET /logs") ? read(level, null, signal).catch(e => ({error: e})) : null;
+  const [s, set, page] = await pending(el, Promise.all([api("system/status", {signal}), settings, first, styled()]),
+    () => draw(null, settings ? undefined : null, level, null, signal));
+  fill(el, draw(s, set, level, page, signal));
 }
 
-// The palette's: the page's one action (GUI.md, Keyboard).
-export const commands = () => {
-  const b = document.querySelector(".log-copy");
-  return b ? [{label: "Copy the log file's path", keywords: "clipboard dredgr.txt", run: () => b.click()}] : [];
-};
+const read = (level, before, signal) => api("logs", {signal, query: {level, before, limit: PAGE}});
 
-// The page with data or, as the skeleton, without (the same size: nothing moves when it comes);
-// `set` null: dredgr has no settings to read (no Level row), undefined: not read yet.
-function draw(s, set) {
+// The palette's: the page's actions (GUI.md, Keyboard).
+export const commands = () => [[".log-refresh", "Read the log again", "refresh newest"], [".log-copy", "Copy the log file's path", "clipboard dredgr.txt"]]
+  .map(([sel, label, keywords]) => [document.querySelector(sel), label, keywords]).filter(([b]) => b)
+  .map(([b, label, keywords]) => ({label, keywords, run: () => b.click()}));
+
+// The page with data or, as the skeleton, without (the same frame: nothing moves when it comes);
+// `set` null: dredgr has no settings to read (no Level row), undefined: not read yet; `page`
+// null: not read yet, or no route reads the log.
+function draw(s, set, level, page, signal) {
   const bar = () => h("span", {class: "skeleton-bar"});
   const sep = s?.os === "windows" ? "\\" : "/";
-  const dir = s && s.dataDirectory.replace(/[\\/]+$/, "") + sep + "logs" + sep;
-  const copy = COPY && s && h("button", {type: "button", class: "btn log-copy"}, h("span", null, "Copy"));
+  // A dredgr from before logFile: the folder its setting's words name.
+  const file = s && (s.logFile !== undefined ? s.logFile : s.dataDirectory.replace(/[\\/]+$/, "") + sep + "logs" + sep + "dredgr.txt");
+  const copy = COPY && file && h("button", {type: "button", class: "btn log-copy"}, h("span", null, "Copy"));
   copy?.addEventListener("click", async () => {
     try {
-      await navigator.clipboard.writeText(dir + "dredgr.txt");
+      await navigator.clipboard.writeText(file);
       fill(copy, icon("ok"), h("span", null, "Copied"));
     } catch (e) { /* refused: the path can still be selected */ }
   });
-  const level = set?.logLevel;
+  const lvl = set?.logLevel;
   const from = SOURCE[set?.sources?.logLevel];
   const facts = [
-    ["File", s ? h("span", {class: "log-file"}, path(dir + "dredgr.txt"), copy) : bar()],
+    ["File", !s ? bar() : file ? h("span", {class: "log-file"}, path(file), copy)
+      : h("span", {class: "danger"}, "None: the file could not be written, so the lines go to standard output only (dredgr's first lines there say why)")],
     ["Older files", s ? "At 1 MiB the file starts anew; the 4 before it are kept as dredgr.1.txt (newest) to dredgr.4.txt." : bar()],
     ["Console", s ? "The same lines on standard output: the terminal, or the service's log (journalctl, docker logs)." : bar()],
-    set !== null && ["Level", set ? h("span", null, LEVELS[level] || level, h("span", {class: "muted"},
-      from ? ` · set by ${from}` : level === "debug" ? "" : " · Debug adds every request served, query and grab, with times."),
+    set !== null && ["Level", set ? h("span", null, LEVELS[lvl] || lvl, h("span", {class: "muted"},
+      from ? ` · set by ${from}` : lvl === "debug" ? "" : " · Debug adds every request served, query and grab, with times."),
     !from && has("PATCH /settings") ? h("a", {href: "#/settings", class: "log-change"}, "Change") : null) : bar()],
   ].filter(Boolean);
   return h("div", {class: "overview", "aria-busy": s ? null : "true"},
+    has("GET /logs") ? log(level, s ? page : null, signal) : null,
     h("section", {class: "panel", "aria-labelledby": "log-where"},
       h("h2", {id: "log-where", class: "panel-title"}, "Where the log is"),
-      h("p", {class: "log-note"}, "dredgr cannot show its log here yet: its API has no way to read it. It writes it here:"),
       h("dl", {class: "facts"}, facts.map(([dt, dd]) => h("div", {class: "fact"}, h("dt", null, dt), h("dd", null, dd))))),
     h("section", {class: "panel", "aria-labelledby": "log-instead"},
       h("h2", {id: "log-instead", class: "panel-title"}, "Often quicker than the log"),
@@ -66,4 +79,76 @@ function draw(s, set) {
         has("GET /health/checks") && ["#/system", "What is failing now", "Health: indexers, apps, proxies and why"],
       ].filter(Boolean).map(([to, label, more]) => h("li", null, h("a", {class: "tally-row log-link", href: to},
         h("span", null, label, h("span", {class: "muted"}, ` · ${more}`)), icon("chevron", "go")))))));
+}
+
+// The log's panel: the level filter and Refresh, the entries, Older.
+function log(level, page, signal) {
+  const list = h("ol", {class: "log-lines", "aria-label": "Log entries, newest first"});
+  const note = h("p", {class: "log-none", hidden: true, role: "status"});
+  const older = h("button", {type: "button", class: "btn log-older", hidden: true}, "Older");
+  const refresh = h("button", {type: "button", class: "btn log-refresh", disabled: !page}, "Refresh");
+  const filter = h("div", {class: "segmented", role: "group", "aria-label": "Level"}, Object.entries(SHOWN).map(([k, text]) => {
+    const b = h("button", {type: "button", class: "segment", "data-level": k, "aria-pressed": String(k === level)}, text);
+    b.addEventListener("click", () => {
+      if (k === level) return;
+      const q = new URLSearchParams(k ? {level: k} : {});
+      location.hash = "#/logs" + (k ? `?${q}` : "");
+    });
+    return b;
+  }));
+  let next = null;
+  const show = (got, more) => {
+    if (got.error) {
+      note.hidden = false;
+      note.className = "log-none danger";
+      note.textContent = `The log could not be read: ${got.error.message}`;
+      older.hidden = true;
+      return;
+    }
+    if (!more) list.replaceChildren();
+    list.append(...got.entries.map(entry));
+    next = got.next;
+    older.hidden = next === null;
+    note.hidden = list.childElementCount > 0;
+    note.className = "log-none muted";
+    note.textContent = NONE[level];
+    if (more) older.focus();
+  };
+  const busy = async (button, before, more) => {
+    button.disabled = true;
+    try {
+      show(await read(level, before, signal), more);
+    } catch (e) {
+      if (!signal.aborted) show({error: e}, more);
+    } finally {
+      button.disabled = false;
+    }
+  };
+  older.addEventListener("click", () => busy(older, next, true));
+  refresh.addEventListener("click", () => busy(refresh, null, false));
+  if (page) show(page, false);
+  return h("section", {class: "panel log", "aria-labelledby": "log-title", "aria-busy": page ? null : "true"},
+    h("h2", {id: "log-title", class: "panel-title"}, "Log"),
+    h("div", {class: "toolbar log-bar"}, filter, refresh),
+    page ? [list, note, older] : h("div", {class: "skeleton-box log-skel"}));
+}
+
+function entry(e) {
+  return h("li", {class: `log-line lvl-${e.level}`},
+    at(e.at),
+    h("span", {class: "log-lvl"}, TAG[e.level] || e.level),
+    h("span", {class: "log-msg"}, e.message));
+}
+
+// Local time to the second (the date too when not today), the full one to the millisecond as its
+// tooltip: entries a moment apart told apart.
+const hms = new Intl.DateTimeFormat("en", {timeStyle: "medium"});
+const dhms = new Intl.DateTimeFormat("en", {month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit"});
+const full = new Intl.DateTimeFormat("en", {year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit", fractionalSecondDigits: 3});
+
+function at(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return h("span", {class: "log-at"}, String(iso));
+  const today = d.toDateString() === new Date().toDateString();
+  return h("time", {class: "log-at", datetime: iso, title: full.format(d)}, (today ? hms : dhms).format(d));
 }

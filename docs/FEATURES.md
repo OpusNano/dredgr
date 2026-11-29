@@ -84,7 +84,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 | Prowlarr REST API compatibility, tier 3 (full provider CRUD, schema, config) | Later | Only if a configuration-as-code tool needs it (P3) |
 | History of queries and grabs, per-indexer stats, retention | V1 | Written off the request path. Built: `GET /dredgr/v1/history` (D-257), `GET /dredgr/v1/stats` by indexer and app (D-258); `historyDays`, imported from Prowlarr |
 | Per-request timing breakdown (`Server-Timing`) and a metrics endpoint | V1 | Not in Prowlarr; costs little and the project is judged on measurements. Built: `Server-Timing` (D-062), `GET /dredgr/v1/metrics` in Prometheus's text format (D-258) |
-| Logs to stdout/file with levels | V1 | Done (D-260): `error`, `warn`, `info`, `debug` (`logLevel`, live; Prowlarr's `trace` imported as `debug`); stdout and `logs/dredgr.txt`, 1 MiB a file, 5 kept |
+| Logs to stdout/file with levels | V1 | Done (D-260): `error`, `warn`, `info`, `debug` (`logLevel`, live; Prowlarr's `trace` imported as `debug`); stdout and `logs/dredgr.txt`, 1 MiB a file, 5 kept; read back through `GET /dredgr/v1/logs`, newest first, by level, paged (D-372) |
 | Aggregate Torznab endpoint (one feed for all indexers) | Later | Prowlarr refuses to offer this (P6) |
 
 ## F. Operations

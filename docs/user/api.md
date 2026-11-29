@@ -14,6 +14,7 @@ Every path below is under `/dredgr/v1`, after the URL base when one is set (with
   - [`GET /backup`](#get-backup): A backup of dredgr: everything a restore needs, as a zip archive.
   - [`GET /health`](#get-health): Whether dredgr can do its work (no API key needed).
   - [`GET /health/checks`](#get-healthchecks): What keeps dredgr, an indexer or a definition from working.
+  - [`GET /logs`](#get-logs): dredgr's log, newest first.
   - [`GET /metrics`](#get-metrics): Metrics for Prometheus, in its text format.
   - [`GET /openapi.json`](#get-openapijson): This API's description (no API key needed).
   - [`POST /restore`](#post-restore): Make dredgr what a backup holds, then start again.
@@ -126,6 +127,26 @@ Answers:
 
 - `200`: Success (array of [HealthIssue](#healthissue) as `application/json`)
 - `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
+### GET /logs
+
+**dredgr's log, newest first.**
+
+The entries of the log as written to its file (`logFile` in `GET /system/status`) and to stdout: what failed, what changed and, at `debug`, every request, query and grab (the `logLevel` setting says how much is written). Read from the file and the 4 older ones kept (about 5 MiB in all), so what the process wrote to stdout only (the file could not be written) is not here. Newest first, `limit` at a time; `next` asks for the page after, and goes on where this page ended however many entries were written meanwhile.
+
+Parameters:
+
+- `level` (query, [Level](#level)): The least severe level wanted: `error` only errors, `warn` warnings and errors, `info` also what changed. Left out: every entry.
+- `before` (query, string): Only the entries older than where a page ended: its `next`.
+- `limit` (query, integer): Entries in the answer, 1 to 1000; 100 when left out.
+
+Answers:
+
+- `200`: Success ([Logs](#logs) as `application/json`)
+- `400`: A parameter's value is not one it takes; the detail names it ([Problem](#problem) as `application/problem+json`)
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `500`: The log files could not be read; the detail says why ([Problem](#problem) as `application/problem+json`)
 - other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
 
 ### GET /metrics
@@ -1782,6 +1803,21 @@ The window an indexer's query and grab limits count back over from now (rolling,
 
 Type: string, one of `hour`, `day`
 
+### LogEntry
+
+One entry of the log, as written to its file and to stdout.
+
+- `at` (string (date-time), always present): When it was written: RFC 3339 in UTC to the millisecond (`2026-11-18T12:34:56.789Z`), as in the file.
+- `level` ([Level](#level), always present)
+- `message` (string, always present): The message; a message of several lines has them separated by `\n`.
+
+### Logs
+
+A page of the log, newest first.
+
+- `entries` (array of [LogEntry](#logentry), always present)
+- `next` (string or null, always present): The `before` that asks for the next (older) page; null when no older entry is left.
+
 ### Preset
 
 A Generic Newznab or Torznab site dredgr knows by name (Prowlarr's presets): where an indexer of it starts. Make one with `kind`, `baseUrl` and `generic.apiPath` as given here and the site's API key; nothing of the preset is kept with it.
@@ -2170,6 +2206,7 @@ What runs, and since when.
 - `arch` (string, always present): The processor architecture, as Rust names it (`x86_64`, `aarch64`).
 - `dataDirectory` (string, always present): Where dredgr keeps its state: the store, the download-link key.
 - `indexers` (integer, always present): How many indexers are configured.
+- `logFile` (string or null, always present): The file the log is written to (`GET /logs` reads it and the older ones beside it); null when the lines go to stdout only (the file could not be written).
 - `os` (string, always present): The operating system, as Rust names it (`linux`, `macos`, `windows`, `freebsd`).
 - `startTime` (string (date-time), always present): When the process started.
 - `uptimeSeconds` (integer, always present): Whole seconds since the process started.

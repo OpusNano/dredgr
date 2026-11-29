@@ -2117,6 +2117,52 @@
         ],
         "type": "string"
       },
+      "LogEntry": {
+        "description": "One entry of the log, as written to its file and to stdout.",
+        "properties": {
+          "at": {
+            "description": "When it was written: RFC 3339 in UTC to the millisecond (`2026-11-18T12:34:56.789Z`), as in the file.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "level": {
+            "$ref": "#/components/schemas/Level"
+          },
+          "message": {
+            "description": "The message; a message of several lines has them separated by `\\n`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "level",
+          "message"
+        ],
+        "type": "object"
+      },
+      "Logs": {
+        "description": "A page of the log, newest first.",
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/LogEntry"
+            },
+            "type": "array"
+          },
+          "next": {
+            "description": "The `before` that asks for the next (older) page; null when no older entry is left.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "entries",
+          "next"
+        ],
+        "type": "object"
+      },
       "Preset": {
         "description": "A Generic Newznab or Torznab site dredgr knows by name (Prowlarr's presets): where an indexer of it starts. Make one with `kind`, `baseUrl` and `generic.apiPath` as given here and the site's API key; nothing of the preset is kept with it.",
         "properties": {
@@ -3525,6 +3571,13 @@
             "minimum": 0,
             "type": "integer"
           },
+          "logFile": {
+            "description": "The file the log is written to (`GET /logs` reads it and the older ones beside it); null when the lines go to stdout only (the file could not be written).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "os": {
             "description": "The operating system, as Rust names it (`linux`, `macos`, `windows`, `freebsd`).",
             "type": "string"
@@ -3557,6 +3610,7 @@
           "uptimeSeconds",
           "urlBase",
           "dataDirectory",
+          "logFile",
           "indexers",
           "appSyncsPending"
         ],
@@ -6441,6 +6495,99 @@
         "summary": "Test an indexer now.",
         "tags": [
           "indexers"
+        ]
+      }
+    },
+    "/logs": {
+      "get": {
+        "description": "The entries of the log as written to its file (`logFile` in `GET /system/status`) and to stdout: what failed, what changed and, at `debug`, every request, query and grab (the `logLevel` setting says how much is written). Read from the file and the 4 older ones kept (about 5 MiB in all), so what the process wrote to stdout only (the file could not be written) is not here. Newest first, `limit` at a time; `next` asks for the page after, and goes on where this page ended however many entries were written meanwhile.",
+        "operationId": "listLogs",
+        "parameters": [
+          {
+            "description": "The least severe level wanted: `error` only errors, `warn` warnings and errors, `info` also what changed. Left out: every entry.",
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Level"
+            }
+          },
+          {
+            "description": "Only the entries older than where a page ended: its `next`.",
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Entries in the answer, 1 to 1000; 100 when left out.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Logs"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A parameter's value is not one it takes; the detail names it."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The log files could not be read; the detail says why."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "dredgr's log, newest first.",
+        "tags": [
+          "system"
         ]
       }
     },

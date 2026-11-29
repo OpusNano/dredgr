@@ -1770,16 +1770,32 @@ class Flows(unittest.TestCase):
     # ---- health (G6a) -------------------------------------------------------------------------
 
     def test_logs(self):
-        """Screen 11 (U-40): the log's file from the status's data directory, Copy putting that path on
-        the clipboard; the level as Settings words it, the Debug hint only below Debug, Change to
-        Settings; the ways to History's failures and to Health."""
+        """Screen 11 (U-40, D-372): the log newest first as GET /logs gives it, each entry's level and
+        message; the level filter in the URL and the request; the log's file from the status's
+        `logFile`, Copy putting that path on the clipboard; the level as Settings words it, the
+        Debug hint only below Debug, Change to Settings; the ways to History's failures and to
+        Health."""
         self.fresh()
         p = self.page(permissions=["clipboard-read", "clipboard-write"])
         _, st = dredgr("GET", "system/status")
-        file = st["dataDirectory"].rstrip("/") + "/logs/dredgr.txt"
+        file = st["logFile"]
+        self.assertTrue(file.endswith("/logs/dredgr.txt"), file)
         p.goto(self.base + "#/logs")
         p.wait_for_selector(READY + " .overview")
         self.assertEqual(p.get_attribute("a.nav-link[aria-current=page]", "href"), "#/logs")
+        _, got = dredgr("GET", "logs?limit=100")
+        shown = p.locator(".log-line .log-msg").all_text_contents()
+        self.assertTrue(shown, "the server's own lines are shown")
+        self.assertEqual(shown[-1], got["entries"][len(shown) - 1]["message"], "in the API's order")
+        self.assertEqual(p.get_attribute(".log .segment[aria-pressed=true]", "data-level") or "", "")
+        with p.expect_request(lambda r: "/logs?" in r.url and "level=warn" in r.url):
+            p.click(".log .segment:text-is('Warnings')")
+        p.wait_for_selector(READY + " .log .segment[aria-pressed=true]:text-is('Warnings')")
+        self.assertTrue(p.url.endswith("#/logs?level=warn"), p.url)
+        levels = set(p.locator(".log-line .log-lvl").all_text_contents())
+        self.assertLessEqual(levels, {"Warning", "Error"})
+        p.goto(self.base + "#/logs")
+        p.wait_for_selector(READY + " .overview")
         self.assertEqual(p.text_content(".log-file .path"), file)
         p.click(".log-copy")
         p.wait_for_selector(".log-copy:has-text('Copied')")

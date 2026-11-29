@@ -33,6 +33,7 @@ pub(crate) mod health;
 mod history;
 mod import;
 pub(crate) mod indexers;
+mod logs;
 pub(crate) mod proxies;
 pub(crate) mod search;
 mod settings;
@@ -46,6 +47,7 @@ use health::health_checks;
 use webhooks::{create_webhook, delete_webhook, get_webhook, list_webhooks, test_webhook, update_webhook};
 use history::list_history;
 use import::import_backup;
+use logs::list_logs;
 use indexers::{answer_captcha, change_indexers, create_indexer, delete_indexer, delete_indexers, test_indexers, fetch_captcha, get_captcha, get_definition, get_definition_refresh, refresh_definitions, get_indexer, list_definition_files, list_definitions, list_indexers, list_presets, patch_indexer, test_indexer, update_indexer};
 use proxies::{create_proxy, delete_proxy, get_proxy, list_proxies, test_proxy, update_proxy};
 use search::search;
@@ -510,6 +512,21 @@ pub static ROUTES: &[Route] = &[
         summary: "Metrics for Prometheus, in its text format.",
         description: "Since dredgr started, per indexer: its queries, RSS searches and grabs (those that count against its limits, as the history keeps them) by outcome, with a histogram of their times; and at the time of the scrape whether it is switched on, the seconds left in its back-off and whether it is failing. Then the HTTP requests served, memory (resident, the allocator's bytes in use and free) and the start time. A scraper sends the API key as the `apikey` query parameter (Prometheus: `params: { apikey: [...] }`) or in the `X-Api-Key` header.",
         errors: [],
+    },
+    route! {
+        "GET" "/logs" => list_logs -> logs::Logs,
+        id: "listLogs", tag: "system", public: false,
+        summary: "dredgr's log, newest first.",
+        description: "The entries of the log as written to its file (`logFile` in `GET /system/status`) and to stdout: what failed, what changed and, at `debug`, every request, query and grab (the `logLevel` setting says how much is written). Read from the file and the 4 older ones kept (about 5 MiB in all), so what the process wrote to stdout only (the file could not be written) is not here. Newest first, `limit` at a time; `next` asks for the page after, and goes on where this page ended however many entries were written meanwhile.",
+        query: [
+            ("level", crate::log::Level, "The least severe level wanted: `error` only errors, `warn` warnings and errors, `info` also what changed. Left out: every entry."),
+            ("before", String, "Only the entries older than where a page ended: its `next`."),
+            ("limit", u32, "Entries in the answer, 1 to 1000; 100 when left out."),
+        ],
+        errors: [
+            (400, "A parameter's value is not one it takes; the detail names it."),
+            (500, "The log files could not be read; the detail says why."),
+        ],
     },
     route! {
         "GET" "/tags" => list_tags -> Vec<tags::Tag>,
@@ -1065,6 +1082,9 @@ api_object! {
         pub url_base: String,
         /// Where dredgr keeps its state: the store, the download-link key.
         pub data_directory: String,
+        /// The file the log is written to (`GET /logs` reads it and the older ones beside it);
+        /// null when the lines go to stdout only (the file could not be written).
+        pub log_file: Option<String>,
         /// How many indexers are configured.
         pub indexers: u32,
         /// Whether syncs of the apps a change asked for are queued or running (they run in the
@@ -1084,6 +1104,7 @@ async fn system_status(call: Call) -> Result<SystemStatus, Problem> {
         uptime_seconds: started.elapsed().map_or(0, |d| d.as_secs()),
         url_base: s.url_base.clone(),
         data_directory: s.system.data_dir.display().to_string(),
+        log_file: crate::log::file().map(|f| f.display().to_string()),
         indexers: s.config.with(|c| c.indexers.len()) as u32,
         app_syncs_pending: crate::sync::run::pending(s),
     })
@@ -1673,6 +1694,46 @@ mod tests {
         assert_eq!(b["dataDirectory"], dir.display().to_string());
         assert_eq!(b["indexers"], 0);
         assert_eq!(b["appSyncsPending"], false);
+    }
+
+    #[tokio::test]
+    async fn the_log_is_read_newest_first_by_level_and_in_pages() {
+        let dir = std::env::temp_dir().join(format!("dredgr-native-{}-logs", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let s = state("", System { data_dir: dir.clone(), ..System::default() });
+        // No file written by this process (the tests open none): the status says so, and a
+        // folder with no log yet reads as empty.
+        assert_eq!(ask(&s, "GET", "/dredgr/v1/system/status", Some("k/y+1")).await.body["logFile"], Value::Null);
+        let got = ask(&s, "GET", "/dredgr/v1/logs", Some("k/y+1")).await;
+        assert_eq!((got.status, &got.body), (StatusCode::OK, &json!({"entries": [], "next": null})));
+        // Lines as dredgr writes them, in the current file and the one put aside before it.
+        let logs = crate::log::dir(&dir);
+        std::fs::create_dir_all(&logs).unwrap();
+        std::fs::write(logs.join("dredgr.1.txt"), "2026-11-18T12:34:56.789Z INFO  started\n2026-11-18T12:34:57.000Z WARN  a search failed:\n  the site said no\n").unwrap();
+        std::fs::write(logs.join("dredgr.txt"), "2026-11-18T12:35:00.001Z DEBUG GET /x\n2026-11-18T12:35:01.000Z ERROR the store\n").unwrap();
+        let got = ask(&s, "GET", "/dredgr/v1/logs", Some("k/y+1")).await;
+        assert_eq!(got.status, StatusCode::OK, "{}", got.body);
+        let words = |b: &Value| b["entries"].as_array().unwrap().iter().map(|e| format!("{} {}", e["level"].as_str().unwrap(), e["message"].as_str().unwrap())).collect::<Vec<_>>();
+        assert_eq!(words(&got.body), ["error the store", "debug GET /x", "warn a search failed:\nthe site said no", "info started"]);
+        assert_eq!(got.body["entries"][0]["at"], "2026-11-18T12:35:01.000Z");
+        assert_eq!(got.body["entries"][1]["at"], "2026-11-18T12:35:00.001Z");
+        assert_eq!(got.body["next"], Value::Null);
+        let got = ask(&s, "GET", "/dredgr/v1/logs?level=warn", Some("k/y+1")).await;
+        assert_eq!(words(&got.body), ["error the store", "warn a search failed:\nthe site said no"]);
+        // Two at a time: the second page goes on into the older file, and is the last.
+        let got = ask(&s, "GET", "/dredgr/v1/logs?limit=2", Some("k/y+1")).await;
+        assert_eq!(words(&got.body), ["error the store", "debug GET /x"]);
+        let next = got.body["next"].as_str().expect("a next page").to_string();
+        let got = ask(&s, "GET", &format!("/dredgr/v1/logs?limit=2&before={next}"), Some("k/y+1")).await;
+        assert_eq!(words(&got.body), ["warn a search failed:\nthe site said no", "info started"]);
+        assert_eq!(got.body["next"], Value::Null);
+        for bad in ["level=verbose", "limit=0", "limit=1001", "limit=x", "before=12", "before="] {
+            let got = ask(&s, "GET", &format!("/dredgr/v1/logs?{bad}"), Some("k/y+1")).await;
+            assert_eq!(got.status, StatusCode::BAD_REQUEST, "{bad}: {}", got.body);
+        }
+        // Prowlarr's word for its most is taken as `debug`.
+        assert_eq!(words(&ask(&s, "GET", "/dredgr/v1/logs?level=trace", Some("k/y+1")).await.body).len(), 4);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[tokio::test]
