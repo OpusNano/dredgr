@@ -618,10 +618,6 @@ fn auth_token(body: &[u8]) -> Result<Option<String>, ()> {
 #[derive(Default)]
 struct Page<'a> {
     data: Option<List<Obj<Row<'a>>>>,
-    /// A `data` (any of them, a key given twice) whose rows ExoticaZ's ordered `category` keys
-    /// cannot be read from ([`keys`]): not a list, a row not an object, a `category` neither
-    /// null nor an object.
-    keys_fail: bool,
 }
 
 // A row's text and number fields, in the places of `Row::f`.
@@ -673,8 +669,6 @@ fn row_slot(key: &str) -> Option<usize> {
 struct Row<'a> {
     f: [Option<Field<'a>>; ROW_FIELDS.len()],
     category: Option<Entries<'a, Field<'a>>>,
-    /// A `category` (any of them) neither null nor an object.
-    category_fail: bool,
     audio: Option<List<Obj<Language<'a>>>>,
     subtitle: Option<List<Obj<Language<'a>>>>,
     movie_tv: Option<Obj<Ids<'a>>>,
@@ -697,14 +691,7 @@ struct Ids<'a> {
 impl<'de> Object<'de> for Page<'de> {
     fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
         match key {
-            "data" => {
-                let data: List<Obj<Row>> = next(a)?;
-                self.keys_fail |= match &data {
-                    List::Items(rows) => rows.iter().any(|r| !matches!(r, Obj::Is(r) if !r.category_fail)),
-                    List::Null | List::Other(_) => true,
-                };
-                self.data = Some(data);
-            }
+            "data" => self.data = Some(next(a)?),
             _ => skip(a)?,
         }
         Ok(())
@@ -715,11 +702,7 @@ impl<'de> Object<'de> for Row<'de> {
     fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
         match (key, row_slot(key)) {
             (_, Some(i)) => self.f[i] = Some(next(a)?),
-            ("category", _) => {
-                let c: Entries<Field> = next(a)?;
-                self.category_fail |= matches!(&c, Entries::Other(v) if !v.is_null());
-                self.category = Some(c);
-            }
+            ("category", _) => self.category = Some(next(a)?),
             ("audio", _) => self.audio = Some(next(a)?),
             ("subtitle", _) => self.subtitle = Some(next(a)?),
             ("movie_tv", _) => self.movie_tv = Some(next(a)?),
@@ -842,16 +825,10 @@ fn id_text(id: Option<&Field<'_>>) -> Option<String> {
 fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
     let not_json = |e: serde_json::Error| SearchError::Response(format!("not the API's JSON: {e}"));
     let page = shape::from_slice::<Obj<Page>>(body).map_err(not_json)?;
-    let (rows, keys_fail) = match &page {
-        Obj::Is(Page { data: Some(List::Items(rows)), keys_fail }) => (rows, *keys_fail),
+    let rows = match &page {
+        Obj::Is(Page { data: Some(List::Items(rows)) }) => rows,
         _ => return Err(SearchError::Response("the answer has no `data` list".into())),
     };
-    // The members whose rows' categories are their `category` keys read them in the answer's
-    // order with serde's own object reader, which refuses what the rows cannot give keys from:
-    // its error, as before D-315.
-    if keys_fail && matches!(member.rows, RowCategories::Keys(_)) {
-        serde_json::from_slice::<keys::Page>(body).map_err(not_json)?;
-    }
     // A row's release and peers; none when it is dropped.
     let torrent = |row: &Obj<Row>| -> Result<Option<(Release, Option<u64>)>, SearchError> {
         let f = match row {
@@ -984,112 +961,10 @@ fn category(kind: Option<&str>, quality: Option<&str>) -> Result<u32, SearchErro
     })
 }
 
-/// The check ExoticaZ's reader made before D-315, when it read each row's `category` keys with
-/// serde's object reader (a `Value`'s map sorts them; Prowlarr's .NET dictionary keeps the
-/// answer's order): run only where it fails ([`Page::keys_fail`]), for its error.
-mod keys {
-    use std::fmt;
-
-    use serde::de::{Deserialize, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
-
-    /// The answer, every `data` a list of row objects, each `category` null or an object.
-    pub(super) struct Page;
-
-    struct Rows;
-    struct Row;
-    struct Keys;
-
-    /// A visitor of one kind of value (`$what`) into `$out`, by the `visit_*` functions given.
-    macro_rules! visitor {
-        ($name:ident, $out:ty, $what:literal, $($body:tt)*) => {
-            struct $name;
-            impl<'de> Visitor<'de> for $name {
-                type Value = $out;
-                fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                    f.write_str($what)
-                }
-                $($body)*
-            }
-        };
-    }
-
-    visitor!(PageV, Page, "the API's answer object",
-        fn visit_map<A: MapAccess<'de>>(self, mut m: A) -> Result<Page, A::Error> {
-            while let Some(k) = m.next_key::<String>()? {
-                if k == "data" {
-                    m.next_value::<Rows>()?;
-                } else {
-                    m.next_value::<IgnoredAny>()?;
-                }
-            }
-            Ok(Page)
-        }
-    );
-    visitor!(RowsV, Rows, "a list of rows",
-        fn visit_seq<A: SeqAccess<'de>>(self, mut s: A) -> Result<Rows, A::Error> {
-            while s.next_element::<Row>()?.is_some() {}
-            Ok(Rows)
-        }
-    );
-    visitor!(RowV, Row, "a row object",
-        fn visit_map<A: MapAccess<'de>>(self, mut m: A) -> Result<Row, A::Error> {
-            while let Some(k) = m.next_key::<String>()? {
-                if k == "category" {
-                    m.next_value::<Keys>()?;
-                } else {
-                    m.next_value::<IgnoredAny>()?;
-                }
-            }
-            Ok(Row)
-        }
-    );
-    visitor!(KeysV, Keys, "an object",
-        fn visit_map<A: MapAccess<'de>>(self, mut m: A) -> Result<Keys, A::Error> {
-            while m.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
-            Ok(Keys)
-        }
-    );
-
-    impl<'de> Deserialize<'de> for Page {
-        fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-            d.deserialize_map(PageV)
-        }
-    }
-    impl<'de> Deserialize<'de> for Rows {
-        fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-            d.deserialize_seq(RowsV)
-        }
-    }
-    impl<'de> Deserialize<'de> for Row {
-        fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-            d.deserialize_map(RowV)
-        }
-    }
-    impl<'de> Deserialize<'de> for Keys {
-        fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-            d.deserialize_option(KeysOpt)
-        }
-    }
-
-    /// `null` or an object.
-    struct KeysOpt;
-    impl<'de> Visitor<'de> for KeysOpt {
-        type Value = Keys;
-        fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-            f.write_str("an object or null")
-        }
-        fn visit_none<E>(self) -> Result<Keys, E> {
-            Ok(Keys)
-        }
-        fn visit_some<D: Deserializer<'de>>(self, d: D) -> Result<Keys, D::Error> {
-            d.deserialize_map(KeysV)
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use dredgr_engine::date::{Clock, Timestamp, UTC};
+    use dredgr_engine::search::Unread;
 
     use super::*;
 
@@ -1106,19 +981,47 @@ mod tests {
 
     /// ExoticaZ's categories are its `category` keys in the answer's order, each key's standard
     /// and custom category (twice where two keys give one); none mapped drops the row; its type
-    /// is not read. A `category` null, a list or with a number fails the search, for every
-    /// member (the reader is shared).
+    /// is not read. A `category` null, a list or with a number leaves the row out (D-411), the
+    /// other rows read; a page of only such rows fails the search; the reader is shared.
     #[test]
     fn categories_by_key_keep_the_answers_order() {
         let got = read(&EXOTICAZ, &[row(r#"{"6":"BluRay","4":"x"}"#, r#""Anime""#), row(r#"{"2":"a","3":null}"#, "null"), row(r#"{"99":"x"}"#, "null"), row("{}", "null")], &[]).expect("read");
         assert_eq!(got, [vec![6040, 100_006, 6050, 100_004], vec![6050, 100_002, 6050, 100_003]]);
         assert_eq!(read(&EXOTICAZ, &[row(r#"{"6":"a"}"#, "null"), row(r#"{"7":"a"}"#, "null")], &[6060]).expect("read"), [vec![6060, 100_007]]);
-        for bad in ["null", r#"["1"]"#, r#"{"1":5}"#] {
+        for bad in ["null", r#"["1"]"#, r#"{"1":5}"#, "3", r#""1""#] {
             assert!(read(&EXOTICAZ, &[row(bad, "null")], &[]).is_err(), "{bad}");
         }
         assert!(read(&AVISTAZ, &[row(r#"{"1":5}"#, r#""Movie""#)], &[]).is_err());
         assert_eq!(read(&AVISTAZ, &[row("null", r#""Movie""#)], &[]).expect("read"), [vec![2030]]);
         assert!(read(&CINEMAZ, &[row(r#"{"1":"Movie"}"#, r#""Anime""#)], &[]).is_err(), "the base refuses a type it does not know");
+    }
+
+    /// ExoticaZ's row whose `category` is of the wrong kind (a list, a number, a text, an object
+    /// with a number) or null, or a row that is not an object, is left out and counted; the rows
+    /// around it are read (V12-g5; Prowlarr: the search fails, `cat-list`, `cat-number-key`,
+    /// `cat-null`). Only the answer's own `data` not a list still fails it.
+    #[test]
+    fn a_torrent_that_cannot_be_read_is_left_out() {
+        let t = AvistaZ::new(&EXOTICAZ, "http://x/".into(), |_| "v");
+        let clock = Clock { now: Timestamp(0), zone: &UTC };
+        let page = |rows: &[String]| read_rows(&EXOTICAZ, &t.caps.map, format!(r#"{{"data":[{}]}}"#, rows.join(",")).as_bytes(), &clock, &[]);
+        let good = row(r#"{"2":"a"}"#, "null");
+        for (bad, why) in [
+            (row(r#"["1"]"#, "null"), r#"`category` is not an object of texts: ["1"]"#),
+            (row("3", "null"), "`category` is not an object of texts: 3"),
+            (row(r#""1""#, "null"), r#"`category` is not an object of texts: "1""#),
+            (row(r#"{"1":5}"#, "null"), r#"`category` is not an object of texts: {"1":5}"#),
+            (row("null", "null"), "a row without its `category` object"),
+            ("[1]".to_string(), "a row that is not an object: [1]"),
+        ] {
+            let got = page(&[bad.clone(), good.clone(), bad.clone()]).expect(why);
+            assert_eq!(got.releases.iter().map(|r| r.categories().to_vec()).collect::<Vec<_>>(), [vec![6050, 100_002]], "{why}");
+            assert_eq!(got.unread, Some(Unread { rows: 2, first: format!("row 0: {why}") }), "{why}");
+            assert!(matches!(page(&[bad]), Err(SearchError::Row(m)) if m == why), "{why}");
+        }
+        for body in [r#"{"data":{"0":{}}}"#, r#"{"data":null}"#] {
+            assert!(matches!(read_rows(&EXOTICAZ, &t.caps.map, body.as_bytes(), &clock, &[]), Err(SearchError::Response(_))), "{body}");
+        }
     }
 
     fn answer(status: u16, headers: &[(&str, &str)], body: &str) -> Response {
@@ -1210,8 +1113,8 @@ mod tests {
     /// field of another kind named with the value as a `Value` prints it (an object's keys
     /// sorted, a key given twice its last), numbers sorted into kinds as `as_i64` and `as_f64`
     /// do, odd language entries and ids passed over, and ExoticaZ's ordered keys (a key twice
-    /// counted twice) with serde's own error where a `data`, even an earlier one, has a row or a
-    /// `category` they cannot be read from.
+    /// counted twice), read from the last `data` and the last `category` as every other field
+    /// (D-411: an earlier one no longer fails the answer).
     #[test]
     fn shape_errors_name_the_value() {
         let good = r#"{"url":"u","category":{"1":"a"},"created_at_iso":"2026-11-10T12:00:00Z","file_name":"t","type":"Movie","file_size":1}"#;
@@ -1247,17 +1150,16 @@ mod tests {
         assert_eq!((r.download_volume_factor, r.upload_volume_factor), (Some(1.0), Some(18_446_744_073_709_551_615.0)));
         assert_eq!((r.imdb, r.tmdb, r.tvdb), (Some(1_234_567), Some(12), Some(81189)));
         assert!(run(&AVISTAZ, &with(r#","movie_tv":[1]"#)).expect("read").releases.get(0).is_some_and(|r| r.to_owned().imdb.is_none()));
-        // ExoticaZ: the keys in order, twice when given twice; the rows' shapes, earlier `data` too.
+        // ExoticaZ: the keys in order, twice when given twice; the last `data` and `category`
+        // read, as for the base.
         let cats = |body: &str| run(&EXOTICAZ, body).map(|o| o.releases.iter().map(|r| r.categories().to_vec()).collect::<Vec<_>>());
         assert_eq!(cats(&with(r#","category":{"6":"a","2":"b","6":null}"#)).expect("read"), [vec![6040, 100_006, 6050, 100_002, 6040, 100_006]]);
         let ok = with("");
-        let not_json = |body: &str| format!("{:?}", SearchError::Response(format!("not the API's JSON: {}", serde_json::from_slice::<keys::Page>(body.as_bytes()).err().expect("refused"))));
         for body in [format!(r#"{{"data":[1],{}"#, &ok[1..]), format!(r#"{{"data":null,{}"#, &ok[1..]), format!(r#"{{"data":[{{"category":[]}}],{}"#, &ok[1..]), with(r#","category":3,"category":{"1":"a"}"#)] {
-            let want = not_json(&body);
-            assert!(want.contains("expected"), "{want}");
-            assert_eq!(format!("{:?}", cats(&body).expect_err("refused")), want, "{body}");
-            assert!(run(&AVISTAZ, &body).is_ok(), "the base reads no keys: {body}");
+            assert_eq!(cats(&body).expect("read"), [vec![6040, 100_001]], "{body}");
+            assert!(run(&AVISTAZ, &body).is_ok(), "{body}");
         }
+        assert_eq!(row_error(&EXOTICAZ, &with(r#","category":{"1":"a"},"category":[]"#)), "`category` is not an object of texts: []");
         // Not JSON: serde_json's own error for a `Value`.
         for body in [r#"{"data":[]"#, r#"{"data":[]} x"#, "{\"data\":[\"\\ud800\"]}"] {
             let want = format!("not the API's JSON: {}", serde_json::from_str::<Value>(body).expect_err("not JSON"));

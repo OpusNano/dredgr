@@ -624,6 +624,7 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("dicmusic", "time-zero", "time-zero", 5, false),
     ("exoticaz", "cat-null", "cat-null", 1, false),
     ("exoticaz", "cat-number-key", "cat-number-key", 1, false),
+    ("exoticaz", "cat-list", "cat-list", 1, false),
     ("filelist", "category-number", "category-number", 2, false),
     ("filelist", "doubleup-text", "doubleup-text", 2, false),
     ("filelist", "files-neg", "files-neg", 2, false),
