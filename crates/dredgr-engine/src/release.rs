@@ -315,6 +315,12 @@ impl Releases {
         self.items.retain(|v| v.published.0 >= oldest.0);
     }
 
+    /// Keep only the releases within the sizes a search asked for (`minsize`, `maxsize`, in
+    /// bytes); one whose size is not known is kept (ship-b D-B13).
+    pub fn retain_sizes(&mut self, min: Option<u64>, max: Option<u64>) {
+        self.items.retain(|v| v.size.is_none_or(|s| min.is_none_or(|m| s >= 0 && s as u64 >= m) && max.is_none_or(|m| s < 0 || s as u64 <= m)));
+    }
+
     /// Keep only the first release of each guid (the site's own, else the download link, else
     /// the magnet, else the details link, as the feed writes it); releases with none of them are all kept. Their text
     /// stays in the buffer.
@@ -1270,6 +1276,22 @@ fn push_without_dots(out: &mut String, dir: &str, link: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The sizes a search asked for keep the releases within them; one of no known size stays
+    /// (ship-b D-B13).
+    #[test]
+    fn sizes_asked_for_are_kept() {
+        let mut all = Releases::default();
+        for (t, size) in [("small", Some(10)), ("mid", Some(1500)), ("big", Some(5000)), ("none", None)] {
+            all.push(&Release { title: t.into(), size, ..Release::default() });
+        }
+        let titles = |r: &Releases| r.iter().map(|x| x.title().to_string()).collect::<Vec<_>>();
+        let mut both = all.clone();
+        both.retain_sizes(Some(1000), Some(2000));
+        assert_eq!(titles(&both), ["mid", "none"]);
+        all.retain_sizes(None, Some(2000));
+        assert_eq!(titles(&all), ["small", "mid", "none"]);
+    }
 
     /// Releases kept in one buffer read back as the owned releases they were built from, and a
     /// release taken back leaves nothing behind (D-077).

@@ -819,6 +819,11 @@ async fn grab(state: &Arc<State>, ix: &Indexer, link: SiteLink) -> (Answer, Opti
     if generic && ix.redirects() {
         return (redirect(&link), GRAB_NOT_ASKED);
     }
+    // A native Usenet tracker's nzb: the app is sent to the site's link as well (observed
+    // NZBIndex `rows`, `grab-*`: Prowlarr's 301, the site not asked; D-B11).
+    if ix.cfg.native.is_some() && ix.is_usenet() {
+        return (redirect(&link), GRAB_NOT_ASKED);
+    }
     // In back-off the site is not asked: Prowlarr's 429 with the time left (observed, `cargo xt
     // compare grabfail`); not counted, as a search refused for it. A magnet or a redirect, which
     // ask nothing of the site, are handed out (assumed: not recorded).

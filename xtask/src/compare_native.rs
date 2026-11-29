@@ -36,6 +36,20 @@ use crate::corpus::hex;
 use crate::http;
 use crate::rig;
 
+// Half B (ship-b, D-344) adds its trackers' modules here, at the start.
+mod gazellegames;
+mod myanonamouse;
+mod headphones;
+mod nzbindex;
+mod shazbat;
+mod torrentscsv;
+mod knaben;
+mod toloka;
+mod rutracker;
+mod anidub;
+mod subsplease;
+mod anidex;
+mod bakabt;
 mod alpharatio;
 mod animebytes;
 mod animez;
@@ -140,6 +154,19 @@ impl Phase {
 /// batch's (D-331).
 pub const TRACKERS: &[Tracker] = &[
     // Half B (ship-b, D-344) adds its trackers here, at the start; half A at the end.
+    gazellegames::TRACKER,
+    myanonamouse::TRACKER,
+    headphones::TRACKER,
+    nzbindex::TRACKER,
+    shazbat::TRACKER,
+    torrentscsv::TRACKER,
+    knaben::TRACKER,
+    toloka::TRACKER,
+    rutracker::TRACKER,
+    anidub::TRACKER,
+    subsplease::TRACKER,
+    anidex::TRACKER,
+    bakabt::TRACKER,
     avistaz::TRACKER,
     family::CINEMAZ,
     family::PRIVATEHD,
@@ -185,6 +212,20 @@ pub const TRACKERS: &[Tracker] = &[
 /// others; they move to [`TRACKERS`] (replayed, their settings checked) once `dredgr-native`
 /// has them (Torrent RSS was one from TR-a to TR-b2, D-297, D-299).
 pub const RECORDED_ONLY: &[Tracker] = &[];
+
+/// Trackers whose API is at one fixed name whatever address the indexer is added at (Knaben's
+/// `https://api.knaben.org/v1`, D-B8): the tracker, the API's host, the base URL its groups are
+/// added at. Every group reaches the same name through the mock's proxy, so the groups run one
+/// after another, each group's site removed when it ends ([`Tracker::api_host`] is set too).
+pub const FIXED_API: &[(&str, &str, &str)] = &[
+    // ship-b (D-344): half B's trackers.
+    ("knaben", "api.knaben.org", "https://knaben.org/"),
+];
+
+/// The fixed API host of a tracker ([`FIXED_API`]).
+pub fn fixed_api(tracker: &str) -> Option<&'static str> {
+    FIXED_API.iter().find(|f| f.0 == tracker).map(|f| f.1)
+}
 
 /// Every tracker `compare native` records.
 fn recorded() -> impl Iterator<Item = &'static Tracker> {
@@ -273,7 +314,7 @@ pub fn hosts(trackers: &[&Tracker], phase: Phase) -> BTreeMap<String, String> {
     let mut hosts = crate::corpus::hosts_in(phase.net(), names.iter().map(String::as_str));
     for t in named {
         for g in phase.groups(t) {
-            hosts.insert(format!("{}/{}", t.name, g.name), format!("api.{}.{}.test", g.name, t.name));
+            hosts.insert(format!("{}/{}", t.name, g.name), fixed_api(t.name).map_or_else(|| format!("api.{}.{}.test", g.name, t.name), str::to_string));
         }
     }
     hosts
@@ -282,6 +323,9 @@ pub fn hosts(trackers: &[&Tracker], phase: Phase) -> BTreeMap<String, String> {
 /// A group's base URL (what the indexer is added at) from its host: `http://<host>:<port>/`,
 /// or for a tracker whose API is at another host, `https://kp.<the API host past api.>/`.
 pub fn site_at(t: &Tracker, host: &str) -> String {
+    if let Some(f) = FIXED_API.iter().find(|f| f.1 == host) {
+        return f.2.to_string();
+    }
     if t.api_host {
         let rest = host.strip_prefix("api.").expect("an API host's name starts api.");
         format!("https://kp.{rest}/")
@@ -293,6 +337,9 @@ pub fn site_at(t: &Tracker, host: &str) -> String {
 /// The API's address of a tracker at `base` whose API is at another host ([`Tracker::api_host`]):
 /// `https://api.` and the base URL past its first dot (M-Team's rule, the port and path kept).
 pub fn api_of(base: &str) -> String {
+    if let Some(f) = FIXED_API.iter().find(|f| f.2 == base) {
+        return format!("https://{}/", f.1);
+    }
     format!("https://api.{}", base.split_once('.').map_or("", |(_, rest)| rest))
 }
 
@@ -345,6 +392,32 @@ fn upstream(log: &[Value], bodies: &Path, kept: &[&str]) -> Vec<Value> {
             })
         })
         .collect()
+}
+
+/// The public application keys trackers' protocols send in their requests (Headphones VIP's,
+/// not a user's: the same for every user), as the goldens write them: by name, so the
+/// pre-push check's rule for 32-digit API keys holds (D-B12). The replay names dredgr's the
+/// same way.
+pub(crate) const APP_KEYS: &[(&str, &str)] = &[("{HEADPHONES_APP_KEY}", headphones::APP_KEY)];
+
+/// `text` with every public application key named.
+pub(crate) fn named_app_keys(text: &str) -> std::borrow::Cow<'_, str> {
+    let mut out = std::borrow::Cow::Borrowed(text);
+    for (name, key) in APP_KEYS {
+        if out.contains(key) {
+            out = std::borrow::Cow::Owned(out.replace(key, name));
+        }
+    }
+    out
+}
+
+/// A step's record with every public application key named (its requests' URIs, and whatever
+/// Prowlarr wrote of it).
+fn scrub_app_keys(rec: &mut Value) {
+    let text = rec.to_string();
+    if let std::borrow::Cow::Owned(named) = named_app_keys(&text) {
+        *rec = serde_json::from_str(&named).expect("a key named in JSON is JSON");
+    }
 }
 
 /// A validation or error answer of Prowlarr's API as the golden keeps it.
@@ -493,7 +566,11 @@ fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &st
                     continue;
                 };
                 let url = link.replace("{APIKEY}", key);
-                let path = url.split_once("://").and_then(|(_, rest)| rest.split_once('/')).map(|(_, p)| format!("/{p}")).expect("a link with a path");
+                // A link Prowlarr's server does not serve (empty, a magnet): kept as written (D-B9).
+                let Some(path) = url.split_once("://").and_then(|(_, rest)| rest.split_once('/')).map(|(_, p)| format!("/{p}")) else {
+                    steps.push(json!({"step": "grab", "item": n, "link": link}));
+                    continue;
+                };
                 let (reply, bytes) = http::get_bytes(&rig::prowlarr_url(&path), 60).unwrap_or_else(|e| panic!("grab {n} on {name}: {e}"));
                 json!({"step": "grab", "item": n, "status": reply.status, "headers": kept_headers(&reply), "body_file": keep(bodies, &bytes)})
             }
@@ -515,11 +592,19 @@ fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &st
         std::thread::sleep(SETTLE);
         rec["ms"] = json!(started.elapsed().as_millis() as u64);
         rec["upstream"] = json!(upstream(&mock_log(&site, seq), bodies, t.request_headers));
+        // ship-b (D-B12): a public application key the protocol sends (Headphones') kept out of
+        // the golden as a name.
+        scrub_app_keys(&mut rec);
         if let (Some(clock), Some(id)) = (clock, id) {
             std::thread::sleep(CLOCK_SETTLE);
             rec["indexer_status"] = status(key, id, clock);
         }
         steps.push(rec);
+    }
+    if fixed_api(tracker).is_some() {
+        // The next group's site takes the same name.
+        let r = mock("DELETE", &format!("/__mock/sites/{site}"), None);
+        assert_eq!(r.status, 200, "mock kept the site of {name}: {}", r.body);
     }
     json!({"name": group.name, "host": host, "base": base, "settings": group.settings.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>(), "steps": steps})
 }
@@ -562,14 +647,25 @@ pub fn run() -> bool {
     true
 }
 
-/// The names Prowlarr stores a tracker's settings under (the `Settings` of its first indexer in
+/// The names Prowlarr stores a tracker's settings under (the `Settings` of its indexers in
 /// `prowlarr.db`, as a backup holds them; FORMAT 2): what the importer reads, which is not always
-/// the schema's field name (PassThePopcorn's `apiUser` is `aPIUser` in the schema).
+/// the schema's field name (PassThePopcorn's `apiUser` is `aPIUser` in the schema). Every
+/// indexer's names, the first's order first: an unset optional setting is not stored (Shazbat's
+/// `showPagesFetchLimit`, D-B10), and which group's indexer is first is a race.
 fn stored_settings(data: &Path, implementation: &str) -> Value {
     let db = dredgr_server::store::rusqlite::Connection::open_with_flags(data.join("prowlarr.db"), dredgr_server::store::rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).expect("Prowlarr's database");
-    let settings: Option<String> = db.query_row("SELECT Settings FROM Indexers WHERE Implementation = ?1 ORDER BY Id LIMIT 1", [implementation], |r| r.get(0)).ok();
-    let v: Value = settings.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(Value::Null);
-    json!(v.as_object().map(|o| o.keys().cloned().collect::<Vec<_>>()).unwrap_or_default())
+    let mut rows = db.prepare("SELECT Settings FROM Indexers WHERE Implementation = ?1 ORDER BY Id").expect("the query");
+    let all: Vec<String> = rows.query_map([implementation], |r| r.get(0)).map(|it| it.filter_map(Result::ok).collect()).unwrap_or_default();
+    let mut names: Vec<String> = Vec::new();
+    for settings in all {
+        let v: Value = serde_json::from_str(&settings).unwrap_or(Value::Null);
+        for k in v.as_object().into_iter().flat_map(|o| o.keys()) {
+            if !names.contains(k) {
+                names.push(k.clone());
+            }
+        }
+    }
+    json!(names)
 }
 
 /// What Prowlarr's database `db` keeps of indexer `id`'s session (D-303, [`Step::Stored`]): its
@@ -625,7 +721,7 @@ fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
         .collect();
     let started = Instant::now();
     // The clocked groups share one clock: one after another.
-    let threads = if clock.is_some() { 1 } else { rig::record_threads(work.len()) };
+    let threads = if clock.is_some() || due.iter().any(|t| fixed_api(t.name).is_some()) { 1 } else { rig::record_threads(work.len()) };
     let one = |(t, g, item): &(&Tracker, Group, Value), clock: Option<&rig::Clock>| record_group(&key, item, t, g, &hosts[&format!("{}/{}", t.name, g.name)], &dir.join(phase.stem(t)), &data.join("prowlarr.db"), clock);
     let done: Vec<Value> = match &clock {
         Some(clock) => work.iter().map(|w| one(w, Some(clock))).collect(),
@@ -669,12 +765,14 @@ mod tests {
         let mut sites = std::collections::BTreeSet::new();
         for phase in [Phase::Cases, Phase::Clocked] {
             let hosts = hosts(&all, phase);
-            let distinct: std::collections::BTreeSet<&String> = hosts.values().collect();
-            assert_eq!(distinct.len(), hosts.len());
+            // A tracker at a fixed API name ([`FIXED_API`]) runs its groups one after another.
+            let fixed = hosts.iter().filter(|(k, _)| k.split('/').next().and_then(fixed_api).is_some()).count();
+            let distinct: std::collections::BTreeSet<&String> = hosts.iter().filter(|(k, _)| k.split('/').next().and_then(fixed_api).is_none()).map(|(_, v)| v).collect();
+            assert_eq!(distinct.len() + fixed, hosts.len());
             for t in &all {
                 for g in phase.groups(t) {
                     let h = &hosts[&format!("{}/{}", t.name, g.name)];
-                    assert!(if t.api_host { h.starts_with("api.") && h.ends_with(".test") } else { h.starts_with(&format!("{}.", phase.net())) }, "{}/{}: {h}", t.name, g.name);
+                    assert!(if let Some(api) = fixed_api(t.name) { h == api } else if t.api_host { h.starts_with("api.") && h.ends_with(".test") } else { h.starts_with(&format!("{}.", phase.net())) }, "{}/{}: {h}", t.name, g.name);
                 }
             }
             for t in recorded() {
@@ -700,13 +798,17 @@ mod tests {
         assert_eq!(api_of("https://kp.m-team.cc/"), "https://api.m-team.cc/");
         assert_eq!(api_of("http://127.11.3.4:18080/"), "https://api.11.3.4:18080/");
         assert_eq!(with_base("{API}x {BASE}y", &base), "https://api.rows.mteamtp.test/x https://kp.rows.mteamtp.test/y");
-        assert_eq!(site_at(&TRACKERS[0], "127.11.0.1"), format!("http://127.11.0.1:{}/", rig::MOCK_PORT));
+        let plain = TRACKERS.iter().find(|t| !t.api_host).expect("a tracker at its own address");
+        assert_eq!(site_at(plain, "127.11.0.1"), format!("http://127.11.0.1:{}/", rig::MOCK_PORT));
+        // A fixed API name (Knaben's): its groups added at the site's address.
+        assert_eq!(site_at(&knaben::TRACKER, "api.knaben.org"), "https://knaben.org/");
+        assert_eq!(api_of("https://knaben.org/"), "https://api.knaben.org/");
     }
 
     /// The digest covers the model: a changed answer is a new digest; the phases differ.
     #[test]
     fn the_digest_follows_the_model() {
-        let t = &TRACKERS[0];
+        let t = TRACKERS.iter().find(|t| !t.api_host).expect("a tracker at its own address");
         assert_eq!(digest(t, Phase::Cases), digest(t, Phase::Cases));
         assert_ne!(digest(t, Phase::Cases), digest(t, Phase::Clocked));
         let other = Tracker { name: t.name, implementation: t.implementation, groups: || vec![Group { name: "x", settings: vec![], steps: vec![Step::Caps] }], clocked: t.clocked, request_headers: &[], preset: None, api_host: false };

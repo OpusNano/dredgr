@@ -1,0 +1,5602 @@
+{
+  "clock_offset_s": 5891,
+  "digest": "6bbf12268502c14769229fd8f598f19c79bdb13d",
+  "groups": [
+    {
+      "base": "http://127.12.35.3:18100/",
+      "host": "127.12.35.3",
+      "name": "c-logged-out",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 1,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 10516,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5070,
+                      "name": "TV/Anime",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5050,
+                      "name": "TV/Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100001,
+                  "name": "Anime Series",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "OVA",
+                  "subCategories": []
+                },
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": [
+                    {
+                      "id": 3050,
+                      "name": "Audio/Other",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 3020,
+                      "name": "Audio/Video",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100003,
+                  "name": "Soundtrack",
+                  "subCategories": []
+                },
+                {
+                  "id": 7000,
+                  "name": "Books",
+                  "subCategories": [
+                    {
+                      "id": 7030,
+                      "name": "Books/Comics",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 7050,
+                      "name": "Books/Other",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 7020,
+                      "name": "Books/EBook",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100004,
+                  "name": "Manga",
+                  "subCategories": []
+                },
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": []
+                },
+                {
+                  "id": 100005,
+                  "name": "Anime Movie",
+                  "subCategories": []
+                },
+                {
+                  "id": 100006,
+                  "name": "Live Action",
+                  "subCategories": []
+                },
+                {
+                  "id": 100007,
+                  "name": "Artbook",
+                  "subCategories": []
+                },
+                {
+                  "id": 100008,
+                  "name": "Music Video",
+                  "subCategories": []
+                },
+                {
+                  "id": 100009,
+                  "name": "Light Novel",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.35.3:18100/"
+              ],
+              [
+                "username",
+                "dredgr-user"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "addRomajiTitle",
+                false
+              ],
+              [
+                "appendSeason",
+                false
+              ],
+              [
+                "adultContent",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q="
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php?returnto=%2Fbrowse.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "loginKey=dredgr-key-fake-0001&username=dredgr-user&password=dredgr-pass-fake-0000-0005&returnto=%2Findex.php",
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/efe9821cade68a0c7fc39bcd3f279e6a2c328927",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/bde76fc7d57ea852e7bb786b6002344c016be657",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q="
+            }
+          ]
+        },
+        {
+          "at": 1795873991,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100001",
+              "comments": "http://127.12.35.3:18100/torrent/5101/release-5101",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.35.3:18100/torrent/5101/release-5101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-logged-out",
+              "pubDate": "Wed, 22 Jul 2015 00:00:00 +0200",
+              "size": "8589934592",
+              "title": "Attack on Titan [BD 1080p] (2013)"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100001",
+              "comments": "http://127.12.35.3:18100/torrent/5102/release-5102",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.35.3:18100/torrent/5102/release-5102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-logged-out",
+              "pubDate": "Tue, 21 Jul 2015 00:00:00 +0200",
+              "size": "8589934592",
+              "title": "Attack on Titan (2013) [DVD 480p]"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100005",
+              "comments": "http://127.12.35.3:18100/torrent/5103/release-5103",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.35.3:18100/torrent/5103/release-5103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-logged-out",
+              "pubDate": "Thu, 03 Nov 2016 00:00:00 +0100",
+              "size": "8589934592",
+              "title": "Your Name. (2016) [BD 1080p]"
+            }
+          ],
+          "ms": 10438,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Attack+on+Titan&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php?returnto=%2Fbrowse.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "loginKey=dredgr-key-fake-0001&username=dredgr-user&password=dredgr-pass-fake-0000-0005&returnto=%2Findex.php",
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/efe9821cade68a0c7fc39bcd3f279e6a2c328927",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/bde76fc7d57ea852e7bb786b6002344c016be657",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795874003,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 2:54:29 PM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T13:54:29Z",
+            "initialFailure": "2026-11-28T13:53:29Z",
+            "mostRecentFailure": "2026-11-28T13:53:29Z"
+          },
+          "items": null,
+          "ms": 6461,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Attack+on+Titan&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php?returnto=%2Fbrowse.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "loginKey=dredgr-key-fake-0001&username=dredgr-user&password=dredgr-pass-fake-0000-0005&returnto=%2Findex.php",
+              "body_file": "bakabt-clock/bbbfa48d97c495411ba12b9b2ae2245d804cb712",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            }
+          ]
+        },
+        {
+          "at": 1795874011,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 2:54:29 PM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T13:54:29Z",
+            "initialFailure": "2026-11-28T13:53:29Z",
+            "mostRecentFailure": "2026-11-28T13:53:29Z"
+          },
+          "items": null,
+          "ms": 303,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Attack+on+Titan&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 2:54:29 PM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T13:54:29Z",
+            "initialFailure": "2026-11-28T13:53:29Z",
+            "mostRecentFailure": "2026-11-28T13:53:29Z"
+          },
+          "ms": 304,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "bakabt-clock/df590d8937bd0c1c9bf82cc7b63cb1c320ca685e",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T13:54:29Z",
+            "initialFailure": "2026-11-28T13:53:29Z",
+            "mostRecentFailure": "2026-11-28T13:53:29Z"
+          },
+          "item": 0,
+          "ms": 313,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3504,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795874074,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:48 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100001",
+              "comments": "http://127.12.35.3:18100/torrent/5101/release-5101",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.35.3:18100/torrent/5101/release-5101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-logged-out",
+              "pubDate": "Wed, 22 Jul 2015 00:00:00 +0200",
+              "size": "8589934592",
+              "title": "Attack on Titan [BD 1080p] (2013)"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100001",
+              "comments": "http://127.12.35.3:18100/torrent/5102/release-5102",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.35.3:18100/torrent/5102/release-5102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-logged-out",
+              "pubDate": "Tue, 21 Jul 2015 00:00:00 +0200",
+              "size": "8589934592",
+              "title": "Attack on Titan (2013) [DVD 480p]"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100005",
+              "comments": "http://127.12.35.3:18100/torrent/5103/release-5103",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.35.3:18100/torrent/5103/release-5103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-logged-out",
+              "pubDate": "Thu, 03 Nov 2016 00:00:00 +0100",
+              "size": "8589934592",
+              "title": "Your Name. (2016) [BD 1080p]"
+            }
+          ],
+          "ms": 10334,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Attack+on+Titan&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php?returnto=%2Fbrowse.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "loginKey=dredgr-key-fake-0001&username=dredgr-user&password=dredgr-pass-fake-0000-0005&returnto=%2Findex.php",
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/efe9821cade68a0c7fc39bcd3f279e6a2c328927",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/bde76fc7d57ea852e7bb786b6002344c016be657",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.58.8:18100/",
+      "host": "127.12.58.8",
+      "name": "c-login-429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 2,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 10326,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5070,
+                      "name": "TV/Anime",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5050,
+                      "name": "TV/Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100001,
+                  "name": "Anime Series",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "OVA",
+                  "subCategories": []
+                },
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": [
+                    {
+                      "id": 3050,
+                      "name": "Audio/Other",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 3020,
+                      "name": "Audio/Video",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100003,
+                  "name": "Soundtrack",
+                  "subCategories": []
+                },
+                {
+                  "id": 7000,
+                  "name": "Books",
+                  "subCategories": [
+                    {
+                      "id": 7030,
+                      "name": "Books/Comics",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 7050,
+                      "name": "Books/Other",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 7020,
+                      "name": "Books/EBook",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100004,
+                  "name": "Manga",
+                  "subCategories": []
+                },
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": []
+                },
+                {
+                  "id": 100005,
+                  "name": "Anime Movie",
+                  "subCategories": []
+                },
+                {
+                  "id": 100006,
+                  "name": "Live Action",
+                  "subCategories": []
+                },
+                {
+                  "id": 100007,
+                  "name": "Artbook",
+                  "subCategories": []
+                },
+                {
+                  "id": 100008,
+                  "name": "Music Video",
+                  "subCategories": []
+                },
+                {
+                  "id": 100009,
+                  "name": "Light Novel",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.58.8:18100/"
+              ],
+              [
+                "username",
+                "dredgr-user"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "addRomajiTitle",
+                false
+              ],
+              [
+                "appendSeason",
+                false
+              ],
+              [
+                "adultContent",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q="
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php?returnto=%2Fbrowse.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "loginKey=dredgr-key-fake-0001&username=dredgr-user&password=dredgr-pass-fake-0000-0005&returnto=%2Findex.php",
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/efe9821cade68a0c7fc39bcd3f279e6a2c328927",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/bde76fc7d57ea852e7bb786b6002344c016be657",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q="
+            }
+          ]
+        },
+        {
+          "at": 1795874097,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:48 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100001",
+              "comments": "http://127.12.58.8:18100/torrent/5101/release-5101",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.58.8:18100/torrent/5101/release-5101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-login-429",
+              "pubDate": "Wed, 22 Jul 2015 00:00:00 +0200",
+              "size": "8589934592",
+              "title": "Attack on Titan [BD 1080p] (2013)"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100001",
+              "comments": "http://127.12.58.8:18100/torrent/5102/release-5102",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.58.8:18100/torrent/5102/release-5102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-login-429",
+              "pubDate": "Tue, 21 Jul 2015 00:00:00 +0200",
+              "size": "8589934592",
+              "title": "Attack on Titan (2013) [DVD 480p]"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100005",
+              "comments": "http://127.12.58.8:18100/torrent/5103/release-5103",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.58.8:18100/torrent/5103/release-5103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-login-429",
+              "pubDate": "Thu, 03 Nov 2016 00:00:00 +0100",
+              "size": "8589934592",
+              "title": "Your Name. (2016) [BD 1080p]"
+            }
+          ],
+          "ms": 10496,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Attack+on+Titan&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php?returnto=%2Fbrowse.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "loginKey=dredgr-key-fake-0001&username=dredgr-user&password=dredgr-pass-fake-0000-0005&returnto=%2Findex.php",
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/efe9821cade68a0c7fc39bcd3f279e6a2c328927",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/bde76fc7d57ea852e7bb786b6002344c016be657",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795874109,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 3:10:15 PM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:48 GMT"
+            ],
+            [
+              "retry-after",
+              "900"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 900,
+            "disabled": true,
+            "disabledTill": "2026-11-28T14:10:15Z",
+            "initialFailure": "2026-11-28T13:55:15Z",
+            "mostRecentFailure": "2026-11-28T13:55:15Z"
+          },
+          "items": null,
+          "ms": 6499,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Attack+on+Titan&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php?returnto=%2Fbrowse.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "loginKey=dredgr-key-fake-0001&username=dredgr-user&password=dredgr-pass-fake-0000-0005&returnto=%2Findex.php",
+              "body_file": "bakabt-clock/86f6d0a204340a98b381413a0a2959b3c73b1819",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "600"
+                ]
+              ],
+              "status": 429,
+              "uri": "/login.php"
+            }
+          ]
+        },
+        {
+          "at": 1795874117,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 3:10:15 PM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:48 GMT"
+            ],
+            [
+              "retry-after",
+              "898"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 900,
+            "disabled": true,
+            "disabledTill": "2026-11-28T14:10:15Z",
+            "initialFailure": "2026-11-28T13:55:15Z",
+            "mostRecentFailure": "2026-11-28T13:55:15Z"
+          },
+          "items": null,
+          "ms": 302,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Attack+on+Titan&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 3:10:15 PM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:48 GMT"
+            ],
+            [
+              "retry-after",
+              "896"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 900,
+            "disabled": true,
+            "disabledTill": "2026-11-28T14:10:15Z",
+            "initialFailure": "2026-11-28T13:55:15Z",
+            "mostRecentFailure": "2026-11-28T13:55:15Z"
+          },
+          "ms": 305,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "bakabt-clock/5d0d33b8ffaa5b53c44e6a3abf2b44ab8a5e889e",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:48 GMT"
+            ],
+            [
+              "retry-after",
+              "895"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 900,
+            "disabled": true,
+            "disabledTill": "2026-11-28T14:10:15Z",
+            "initialFailure": "2026-11-28T13:55:15Z",
+            "mostRecentFailure": "2026-11-28T13:55:15Z"
+          },
+          "item": 0,
+          "ms": 302,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795875020,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:38:40 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100001",
+              "comments": "http://127.12.58.8:18100/torrent/5101/release-5101",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.58.8:18100/torrent/5101/release-5101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-login-429",
+              "pubDate": "Wed, 22 Jul 2015 00:00:00 +0200",
+              "size": "8589934592",
+              "title": "Attack on Titan [BD 1080p] (2013)"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100001",
+              "comments": "http://127.12.58.8:18100/torrent/5102/release-5102",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.58.8:18100/torrent/5102/release-5102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-login-429",
+              "pubDate": "Tue, 21 Jul 2015 00:00:00 +0200",
+              "size": "8589934592",
+              "title": "Attack on Titan (2013) [DVD 480p]"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100005",
+              "comments": "http://127.12.58.8:18100/torrent/5103/release-5103",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.58.8:18100/torrent/5103/release-5103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-login-429",
+              "pubDate": "Thu, 03 Nov 2016 00:00:00 +0100",
+              "size": "8589934592",
+              "title": "Your Name. (2016) [BD 1080p]"
+            }
+          ],
+          "ms": 10341,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Attack+on+Titan&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php?returnto=%2Fbrowse.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "loginKey=dredgr-key-fake-0001&username=dredgr-user&password=dredgr-pass-fake-0000-0005&returnto=%2Findex.php",
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/efe9821cade68a0c7fc39bcd3f279e6a2c328927",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/bde76fc7d57ea852e7bb786b6002344c016be657",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.229.4:18100/",
+      "host": "127.12.229.4",
+      "name": "c-429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 3,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 10330,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5070,
+                      "name": "TV/Anime",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5050,
+                      "name": "TV/Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100001,
+                  "name": "Anime Series",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "OVA",
+                  "subCategories": []
+                },
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": [
+                    {
+                      "id": 3050,
+                      "name": "Audio/Other",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 3020,
+                      "name": "Audio/Video",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100003,
+                  "name": "Soundtrack",
+                  "subCategories": []
+                },
+                {
+                  "id": 7000,
+                  "name": "Books",
+                  "subCategories": [
+                    {
+                      "id": 7030,
+                      "name": "Books/Comics",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 7050,
+                      "name": "Books/Other",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 7020,
+                      "name": "Books/EBook",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100004,
+                  "name": "Manga",
+                  "subCategories": []
+                },
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": []
+                },
+                {
+                  "id": 100005,
+                  "name": "Anime Movie",
+                  "subCategories": []
+                },
+                {
+                  "id": 100006,
+                  "name": "Live Action",
+                  "subCategories": []
+                },
+                {
+                  "id": 100007,
+                  "name": "Artbook",
+                  "subCategories": []
+                },
+                {
+                  "id": 100008,
+                  "name": "Music Video",
+                  "subCategories": []
+                },
+                {
+                  "id": 100009,
+                  "name": "Light Novel",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.229.4:18100/"
+              ],
+              [
+                "username",
+                "dredgr-user"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "addRomajiTitle",
+                false
+              ],
+              [
+                "appendSeason",
+                false
+              ],
+              [
+                "adultContent",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q="
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php?returnto=%2Fbrowse.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "loginKey=dredgr-key-fake-0001&username=dredgr-user&password=dredgr-pass-fake-0000-0005&returnto=%2Findex.php",
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/efe9821cade68a0c7fc39bcd3f279e6a2c328927",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/bde76fc7d57ea852e7bb786b6002344c016be657",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q="
+            }
+          ]
+        },
+        {
+          "at": 1795875043,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:38:40 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100001",
+              "comments": "http://127.12.229.4:18100/torrent/5101/release-5101",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.229.4:18100/torrent/5101/release-5101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-429",
+              "pubDate": "Wed, 22 Jul 2015 00:00:00 +0200",
+              "size": "8589934592",
+              "title": "Attack on Titan [BD 1080p] (2013)"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100001",
+              "comments": "http://127.12.229.4:18100/torrent/5102/release-5102",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.229.4:18100/torrent/5102/release-5102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-429",
+              "pubDate": "Tue, 21 Jul 2015 00:00:00 +0200",
+              "size": "8589934592",
+              "title": "Attack on Titan (2013) [DVD 480p]"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100005",
+              "comments": "http://127.12.229.4:18100/torrent/5103/release-5103",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.229.4:18100/torrent/5103/release-5103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-429",
+              "pubDate": "Thu, 03 Nov 2016 00:00:00 +0100",
+              "size": "8589934592",
+              "title": "Your Name. (2016) [BD 1080p]"
+            }
+          ],
+          "ms": 10493,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Attack+on+Titan&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php?returnto=%2Fbrowse.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "loginKey=dredgr-key-fake-0001&username=dredgr-user&password=dredgr-pass-fake-0000-0005&returnto=%2Findex.php",
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/efe9821cade68a0c7fc39bcd3f279e6a2c328927",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/bde76fc7d57ea852e7bb786b6002344c016be657",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795875055,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 4:10:56 PM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:38:40 GMT"
+            ],
+            [
+              "retry-after",
+              "3600"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:10:56Z",
+            "initialFailure": "2026-11-28T14:10:56Z",
+            "mostRecentFailure": "2026-11-28T14:10:56Z"
+          },
+          "items": null,
+          "ms": 501,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Attack+on+Titan&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "bakabt-clock/f63c98f3a84be584bb3b2e4af6fb077f06e08009",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 429,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            }
+          ]
+        },
+        {
+          "at": 1795875057,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 4:10:56 PM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:38:40 GMT"
+            ],
+            [
+              "retry-after",
+              "3598"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:10:56Z",
+            "initialFailure": "2026-11-28T14:10:56Z",
+            "mostRecentFailure": "2026-11-28T14:10:56Z"
+          },
+          "items": null,
+          "ms": 302,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Attack+on+Titan&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 4:10:56 PM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:38:40 GMT"
+            ],
+            [
+              "retry-after",
+              "3596"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:10:56Z",
+            "initialFailure": "2026-11-28T14:10:56Z",
+            "mostRecentFailure": "2026-11-28T14:10:56Z"
+          },
+          "ms": 303,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "bakabt-clock/6783f0b657dff5113fdc0aa2388f72332de5bc37",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:38:40 GMT"
+            ],
+            [
+              "retry-after",
+              "3595"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:10:56Z",
+            "initialFailure": "2026-11-28T14:10:56Z",
+            "mostRecentFailure": "2026-11-28T14:10:56Z"
+          },
+          "item": 0,
+          "ms": 305,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3504,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795878661,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:38:33 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100001",
+              "comments": "http://127.12.229.4:18100/torrent/5101/release-5101",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.229.4:18100/torrent/5101/release-5101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-429",
+              "pubDate": "Wed, 22 Jul 2015 00:00:00 +0200",
+              "size": "8589934592",
+              "title": "Attack on Titan [BD 1080p] (2013)"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100001",
+              "comments": "http://127.12.229.4:18100/torrent/5102/release-5102",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.229.4:18100/torrent/5102/release-5102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-429",
+              "pubDate": "Tue, 21 Jul 2015 00:00:00 +0200",
+              "size": "8589934592",
+              "title": "Attack on Titan (2013) [DVD 480p]"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100005",
+              "comments": "http://127.12.229.4:18100/torrent/5103/release-5103",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.229.4:18100/torrent/5103/release-5103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-429",
+              "pubDate": "Thu, 03 Nov 2016 00:00:00 +0100",
+              "size": "8589934592",
+              "title": "Your Name. (2016) [BD 1080p]"
+            }
+          ],
+          "ms": 336,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Attack+on+Titan&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "bakabt-clock/bde76fc7d57ea852e7bb786b6002344c016be657",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.7.228:18100/",
+      "host": "127.12.7.228",
+      "name": "c-429-after",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 4,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 10325,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5070,
+                      "name": "TV/Anime",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5050,
+                      "name": "TV/Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100001,
+                  "name": "Anime Series",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "OVA",
+                  "subCategories": []
+                },
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": [
+                    {
+                      "id": 3050,
+                      "name": "Audio/Other",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 3020,
+                      "name": "Audio/Video",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100003,
+                  "name": "Soundtrack",
+                  "subCategories": []
+                },
+                {
+                  "id": 7000,
+                  "name": "Books",
+                  "subCategories": [
+                    {
+                      "id": 7030,
+                      "name": "Books/Comics",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 7050,
+                      "name": "Books/Other",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 7020,
+                      "name": "Books/EBook",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100004,
+                  "name": "Manga",
+                  "subCategories": []
+                },
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": []
+                },
+                {
+                  "id": 100005,
+                  "name": "Anime Movie",
+                  "subCategories": []
+                },
+                {
+                  "id": 100006,
+                  "name": "Live Action",
+                  "subCategories": []
+                },
+                {
+                  "id": 100007,
+                  "name": "Artbook",
+                  "subCategories": []
+                },
+                {
+                  "id": 100008,
+                  "name": "Music Video",
+                  "subCategories": []
+                },
+                {
+                  "id": 100009,
+                  "name": "Light Novel",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.7.228:18100/"
+              ],
+              [
+                "username",
+                "dredgr-user"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "addRomajiTitle",
+                false
+              ],
+              [
+                "appendSeason",
+                false
+              ],
+              [
+                "adultContent",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q="
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php?returnto=%2Fbrowse.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "loginKey=dredgr-key-fake-0001&username=dredgr-user&password=dredgr-pass-fake-0000-0005&returnto=%2Findex.php",
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/efe9821cade68a0c7fc39bcd3f279e6a2c328927",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/bde76fc7d57ea852e7bb786b6002344c016be657",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q="
+            }
+          ]
+        },
+        {
+          "at": 1795878675,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:38:33 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100001",
+              "comments": "http://127.12.7.228:18100/torrent/5101/release-5101",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.7.228:18100/torrent/5101/release-5101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-429-after",
+              "pubDate": "Wed, 22 Jul 2015 00:00:00 +0200",
+              "size": "8589934592",
+              "title": "Attack on Titan [BD 1080p] (2013)"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100001",
+              "comments": "http://127.12.7.228:18100/torrent/5102/release-5102",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.7.228:18100/torrent/5102/release-5102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-429-after",
+              "pubDate": "Tue, 21 Jul 2015 00:00:00 +0200",
+              "size": "8589934592",
+              "title": "Attack on Titan (2013) [DVD 480p]"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100005",
+              "comments": "http://127.12.7.228:18100/torrent/5103/release-5103",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.7.228:18100/torrent/5103/release-5103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-429-after",
+              "pubDate": "Thu, 03 Nov 2016 00:00:00 +0100",
+              "size": "8589934592",
+              "title": "Your Name. (2016) [BD 1080p]"
+            }
+          ],
+          "ms": 10512,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Attack+on+Titan&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php?returnto=%2Fbrowse.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "loginKey=dredgr-key-fake-0001&username=dredgr-user&password=dredgr-pass-fake-0000-0005&returnto=%2Findex.php",
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/efe9821cade68a0c7fc39bcd3f279e6a2c328927",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/bde76fc7d57ea852e7bb786b6002344c016be657",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795878687,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 4:16:27 PM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:38:33 GMT"
+            ],
+            [
+              "retry-after",
+              "300"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:16:27Z",
+            "initialFailure": "2026-11-28T15:11:27Z",
+            "mostRecentFailure": "2026-11-28T15:11:27Z"
+          },
+          "items": null,
+          "ms": 480,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Attack+on+Titan&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "bakabt-clock/f63c98f3a84be584bb3b2e4af6fb077f06e08009",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "120"
+                ]
+              ],
+              "status": 429,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            }
+          ]
+        },
+        {
+          "at": 1795878689,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 4:16:27 PM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:38:33 GMT"
+            ],
+            [
+              "retry-after",
+              "298"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:16:27Z",
+            "initialFailure": "2026-11-28T15:11:27Z",
+            "mostRecentFailure": "2026-11-28T15:11:27Z"
+          },
+          "items": null,
+          "ms": 303,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Attack+on+Titan&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 4:16:27 PM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:38:33 GMT"
+            ],
+            [
+              "retry-after",
+              "296"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:16:27Z",
+            "initialFailure": "2026-11-28T15:11:27Z",
+            "mostRecentFailure": "2026-11-28T15:11:27Z"
+          },
+          "ms": 305,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "bakabt-clock/2afe7d535c517af82db3579310e91a751e9c3022",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:38:33 GMT"
+            ],
+            [
+              "retry-after",
+              "295"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:16:27Z",
+            "initialFailure": "2026-11-28T15:11:27Z",
+            "mostRecentFailure": "2026-11-28T15:11:27Z"
+          },
+          "item": 0,
+          "ms": 303,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795878992,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:43:26 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100001",
+              "comments": "http://127.12.7.228:18100/torrent/5101/release-5101",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.7.228:18100/torrent/5101/release-5101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-429-after",
+              "pubDate": "Wed, 22 Jul 2015 00:00:00 +0200",
+              "size": "8589934592",
+              "title": "Attack on Titan [BD 1080p] (2013)"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100001",
+              "comments": "http://127.12.7.228:18100/torrent/5102/release-5102",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.7.228:18100/torrent/5102/release-5102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-429-after",
+              "pubDate": "Tue, 21 Jul 2015 00:00:00 +0200",
+              "size": "8589934592",
+              "title": "Attack on Titan (2013) [DVD 480p]"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100005",
+              "comments": "http://127.12.7.228:18100/torrent/5103/release-5103",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.7.228:18100/torrent/5103/release-5103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-429-after",
+              "pubDate": "Thu, 03 Nov 2016 00:00:00 +0100",
+              "size": "8589934592",
+              "title": "Your Name. (2016) [BD 1080p]"
+            }
+          ],
+          "ms": 334,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Attack+on+Titan&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "bakabt-clock/bde76fc7d57ea852e7bb786b6002344c016be657",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.236.113:18100/",
+      "host": "127.12.236.113",
+      "name": "c-503",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 5,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 10321,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5070,
+                      "name": "TV/Anime",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5050,
+                      "name": "TV/Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100001,
+                  "name": "Anime Series",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "OVA",
+                  "subCategories": []
+                },
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": [
+                    {
+                      "id": 3050,
+                      "name": "Audio/Other",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 3020,
+                      "name": "Audio/Video",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100003,
+                  "name": "Soundtrack",
+                  "subCategories": []
+                },
+                {
+                  "id": 7000,
+                  "name": "Books",
+                  "subCategories": [
+                    {
+                      "id": 7030,
+                      "name": "Books/Comics",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 7050,
+                      "name": "Books/Other",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 7020,
+                      "name": "Books/EBook",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100004,
+                  "name": "Manga",
+                  "subCategories": []
+                },
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": []
+                },
+                {
+                  "id": 100005,
+                  "name": "Anime Movie",
+                  "subCategories": []
+                },
+                {
+                  "id": 100006,
+                  "name": "Live Action",
+                  "subCategories": []
+                },
+                {
+                  "id": 100007,
+                  "name": "Artbook",
+                  "subCategories": []
+                },
+                {
+                  "id": 100008,
+                  "name": "Music Video",
+                  "subCategories": []
+                },
+                {
+                  "id": 100009,
+                  "name": "Light Novel",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.236.113:18100/"
+              ],
+              [
+                "username",
+                "dredgr-user"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "addRomajiTitle",
+                false
+              ],
+              [
+                "appendSeason",
+                false
+              ],
+              [
+                "adultContent",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q="
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php?returnto=%2Fbrowse.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "loginKey=dredgr-key-fake-0001&username=dredgr-user&password=dredgr-pass-fake-0000-0005&returnto=%2Findex.php",
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/efe9821cade68a0c7fc39bcd3f279e6a2c328927",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/bde76fc7d57ea852e7bb786b6002344c016be657",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q="
+            }
+          ]
+        },
+        {
+          "at": 1795879006,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:43:26 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100001",
+              "comments": "http://127.12.236.113:18100/torrent/5101/release-5101",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.236.113:18100/torrent/5101/release-5101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-503",
+              "pubDate": "Wed, 22 Jul 2015 00:00:00 +0200",
+              "size": "8589934592",
+              "title": "Attack on Titan [BD 1080p] (2013)"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100001",
+              "comments": "http://127.12.236.113:18100/torrent/5102/release-5102",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.236.113:18100/torrent/5102/release-5102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-503",
+              "pubDate": "Tue, 21 Jul 2015 00:00:00 +0200",
+              "size": "8589934592",
+              "title": "Attack on Titan (2013) [DVD 480p]"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100005",
+              "comments": "http://127.12.236.113:18100/torrent/5103/release-5103",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.236.113:18100/torrent/5103/release-5103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-503",
+              "pubDate": "Thu, 03 Nov 2016 00:00:00 +0100",
+              "size": "8589934592",
+              "title": "Your Name. (2016) [BD 1080p]"
+            }
+          ],
+          "ms": 10498,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Attack+on+Titan&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php?returnto=%2Fbrowse.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "loginKey=dredgr-key-fake-0001&username=dredgr-user&password=dredgr-pass-fake-0000-0005&returnto=%2Findex.php",
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/efe9821cade68a0c7fc39bcd3f279e6a2c328927",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/bde76fc7d57ea852e7bb786b6002344c016be657",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795879018,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 4:18:02 PM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:43:26 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:18:02Z",
+            "initialFailure": "2026-11-28T15:17:02Z",
+            "mostRecentFailure": "2026-11-28T15:17:02Z"
+          },
+          "items": null,
+          "ms": 5027,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Attack+on+Titan&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "bakabt-clock/4a69bd437db9cd0f5d39e14ece486253175ecf5f",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/4a69bd437db9cd0f5d39e14ece486253175ecf5f",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/4a69bd437db9cd0f5d39e14ece486253175ecf5f",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            }
+          ]
+        },
+        {
+          "at": 1795879024,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 4:18:02 PM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:43:26 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:18:02Z",
+            "initialFailure": "2026-11-28T15:17:02Z",
+            "mostRecentFailure": "2026-11-28T15:17:02Z"
+          },
+          "items": null,
+          "ms": 303,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Attack+on+Titan&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 4:18:02 PM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:43:26 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:18:02Z",
+            "initialFailure": "2026-11-28T15:17:02Z",
+            "mostRecentFailure": "2026-11-28T15:17:02Z"
+          },
+          "ms": 305,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "bakabt-clock/f619c580569f50f6a55bcd6b8a6c8a4f2209315f",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:43:26 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:18:02Z",
+            "initialFailure": "2026-11-28T15:17:02Z",
+            "mostRecentFailure": "2026-11-28T15:17:02Z"
+          },
+          "item": 0,
+          "ms": 304,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795879087,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:44:18 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100001",
+              "comments": "http://127.12.236.113:18100/torrent/5101/release-5101",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.236.113:18100/torrent/5101/release-5101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-503",
+              "pubDate": "Wed, 22 Jul 2015 00:00:00 +0200",
+              "size": "8589934592",
+              "title": "Attack on Titan [BD 1080p] (2013)"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100001",
+              "comments": "http://127.12.236.113:18100/torrent/5102/release-5102",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.236.113:18100/torrent/5102/release-5102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-503",
+              "pubDate": "Tue, 21 Jul 2015 00:00:00 +0200",
+              "size": "8589934592",
+              "title": "Attack on Titan (2013) [DVD 480p]"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100005",
+              "comments": "http://127.12.236.113:18100/torrent/5103/release-5103",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.236.113:18100/torrent/5103/release-5103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-503",
+              "pubDate": "Thu, 03 Nov 2016 00:00:00 +0100",
+              "size": "8589934592",
+              "title": "Your Name. (2016) [BD 1080p]"
+            }
+          ],
+          "ms": 330,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Attack+on+Titan&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "bakabt-clock/bde76fc7d57ea852e7bb786b6002344c016be657",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.144.72:18100/",
+      "host": "127.12.144.72",
+      "name": "c-bad-row",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 6,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 10319,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5070,
+                      "name": "TV/Anime",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5050,
+                      "name": "TV/Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100001,
+                  "name": "Anime Series",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "OVA",
+                  "subCategories": []
+                },
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": [
+                    {
+                      "id": 3050,
+                      "name": "Audio/Other",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 3020,
+                      "name": "Audio/Video",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100003,
+                  "name": "Soundtrack",
+                  "subCategories": []
+                },
+                {
+                  "id": 7000,
+                  "name": "Books",
+                  "subCategories": [
+                    {
+                      "id": 7030,
+                      "name": "Books/Comics",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 7050,
+                      "name": "Books/Other",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 7020,
+                      "name": "Books/EBook",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100004,
+                  "name": "Manga",
+                  "subCategories": []
+                },
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": []
+                },
+                {
+                  "id": 100005,
+                  "name": "Anime Movie",
+                  "subCategories": []
+                },
+                {
+                  "id": 100006,
+                  "name": "Live Action",
+                  "subCategories": []
+                },
+                {
+                  "id": 100007,
+                  "name": "Artbook",
+                  "subCategories": []
+                },
+                {
+                  "id": 100008,
+                  "name": "Music Video",
+                  "subCategories": []
+                },
+                {
+                  "id": 100009,
+                  "name": "Light Novel",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.144.72:18100/"
+              ],
+              [
+                "username",
+                "dredgr-user"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "addRomajiTitle",
+                false
+              ],
+              [
+                "appendSeason",
+                false
+              ],
+              [
+                "adultContent",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q="
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php?returnto=%2Fbrowse.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "loginKey=dredgr-key-fake-0001&username=dredgr-user&password=dredgr-pass-fake-0000-0005&returnto=%2Findex.php",
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/efe9821cade68a0c7fc39bcd3f279e6a2c328927",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/bde76fc7d57ea852e7bb786b6002344c016be657",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q="
+            }
+          ]
+        },
+        {
+          "at": 1795879100,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:44:18 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100001",
+              "comments": "http://127.12.144.72:18100/torrent/5101/release-5101",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.144.72:18100/torrent/5101/release-5101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-bad-row",
+              "pubDate": "Wed, 22 Jul 2015 00:00:00 +0200",
+              "size": "8589934592",
+              "title": "Attack on Titan [BD 1080p] (2013)"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100001",
+              "comments": "http://127.12.144.72:18100/torrent/5102/release-5102",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.144.72:18100/torrent/5102/release-5102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-bad-row",
+              "pubDate": "Tue, 21 Jul 2015 00:00:00 +0200",
+              "size": "8589934592",
+              "title": "Attack on Titan (2013) [DVD 480p]"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100005",
+              "comments": "http://127.12.144.72:18100/torrent/5103/release-5103",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.144.72:18100/torrent/5103/release-5103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-bad-row",
+              "pubDate": "Thu, 03 Nov 2016 00:00:00 +0100",
+              "size": "8589934592",
+              "title": "Your Name. (2016) [BD 1080p]"
+            }
+          ],
+          "ms": 10495,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "query": "/6/api?t=search&q=Attack+on+Titan&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php?returnto=%2Fbrowse.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/a17f41151dff4171e3a36320e22fe5b5ad4d2777",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            },
+            {
+              "body": "loginKey=dredgr-key-fake-0001&username=dredgr-user&password=dredgr-pass-fake-0000-0005&returnto=%2Findex.php",
+              "body_file": "bakabt-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/login.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/efe9821cade68a0c7fc39bcd3f279e6a2c328927",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/index.php"
+            },
+            {
+              "body": null,
+              "body_file": "bakabt-clock/bde76fc7d57ea852e7bb786b6002344c016be657",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795879112,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 4:19:32 PM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:44:18 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:19:32Z",
+            "initialFailure": "2026-11-28T15:18:32Z",
+            "mostRecentFailure": "2026-11-28T15:18:32Z"
+          },
+          "items": null,
+          "ms": 509,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "query": "/6/api?t=search&q=Attack+on+Titan&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "bakabt-clock/9abe5b96327ce57939a5015fbc38efa933cd8ec3",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            }
+          ]
+        },
+        {
+          "at": 1795879114,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 4:19:32 PM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:44:18 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:19:32Z",
+            "initialFailure": "2026-11-28T15:18:32Z",
+            "mostRecentFailure": "2026-11-28T15:18:32Z"
+          },
+          "items": null,
+          "ms": 306,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "query": "/6/api?t=search&q=Attack+on+Titan&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 4:19:32 PM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:44:18 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:19:32Z",
+            "initialFailure": "2026-11-28T15:18:32Z",
+            "mostRecentFailure": "2026-11-28T15:18:32Z"
+          },
+          "ms": 303,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "bakabt-clock/e2c0ea266b80cbb1a12e40eb79a8e01f64507395",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:44:18 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T15:19:32Z",
+            "initialFailure": "2026-11-28T15:18:32Z",
+            "mostRecentFailure": "2026-11-28T15:18:32Z"
+          },
+          "item": 0,
+          "ms": 303,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3502,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795879177,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:45:10 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100001",
+              "comments": "http://127.12.144.72:18100/torrent/5101/release-5101",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.144.72:18100/torrent/5101/release-5101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-bad-row",
+              "pubDate": "Wed, 22 Jul 2015 00:00:00 +0200",
+              "size": "8589934592",
+              "title": "Attack on Titan [BD 1080p] (2013)"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "5070,100001",
+              "comments": "http://127.12.144.72:18100/torrent/5102/release-5102",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.144.72:18100/torrent/5102/release-5102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-bad-row",
+              "pubDate": "Tue, 21 Jul 2015 00:00:00 +0200",
+              "size": "8589934592",
+              "title": "Attack on Titan (2013) [DVD 480p]"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100005",
+              "comments": "http://127.12.144.72:18100/torrent/5103/release-5103",
+              "description": "BD, 1080p, Dual Audio",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "http://127.12.144.72:18100/torrent/5103/release-5103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private bakabt-c-bad-row",
+              "pubDate": "Thu, 03 Nov 2016 00:00:00 +0100",
+              "size": "8589934592",
+              "title": "Your Name. (2016) [BD 1080p]"
+            }
+          ],
+          "ms": 327,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "query": "/6/api?t=search&q=Attack+on+Titan&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "bakabt-clock/bde76fc7d57ea852e7bb786b6002344c016be657",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "bbt_pre=dredgr-pre-fake-0001; bbt_session=dredgr-session-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=Attack+on+Titan"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "implementation": "BakaBT",
+  "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            },
+            {
+              "id": 5050,
+              "name": "TV/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100001,
+          "name": "Anime Series",
+          "subCategories": []
+        },
+        {
+          "id": 100002,
+          "name": "OVA",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3050,
+              "name": "Audio/Other",
+              "subCategories": []
+            },
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100003,
+          "name": "Soundtrack",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7030,
+              "name": "Books/Comics",
+              "subCategories": []
+            },
+            {
+              "id": 7050,
+              "name": "Books/Other",
+              "subCategories": []
+            },
+            {
+              "id": 7020,
+              "name": "Books/EBook",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100004,
+          "name": "Manga",
+          "subCategories": []
+        },
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100005,
+          "name": "Anime Movie",
+          "subCategories": []
+        },
+        {
+          "id": 100006,
+          "name": "Live Action",
+          "subCategories": []
+        },
+        {
+          "id": 100007,
+          "name": "Artbook",
+          "subCategories": []
+        },
+        {
+          "id": 100008,
+          "name": "Music Video",
+          "subCategories": []
+        },
+        {
+          "id": 100009,
+          "name": "Light Novel",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "BakaBTSettings",
+    "definitionName": "BakaBT",
+    "description": "Anime Community",
+    "downloadClientId": 0,
+    "enable": false,
+    "encoding": "Unicode (UTF-8)",
+    "fields": [
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 0,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": false,
+        "helpText": "Site Username",
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 1,
+        "privacy": "userName",
+        "type": "textbox",
+        "value": ""
+      },
+      {
+        "advanced": false,
+        "helpText": "Site Password",
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 2,
+        "privacy": "password",
+        "type": "password",
+        "value": ""
+      },
+      {
+        "advanced": false,
+        "helpText": "Show freeleech torrents only",
+        "isFloat": false,
+        "label": "Freeleech Only",
+        "name": "freeleechOnly",
+        "order": 3,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "helpText": "Add releases for Romaji Title",
+        "isFloat": false,
+        "label": "Add Romaji Title",
+        "name": "addRomajiTitle",
+        "order": 4,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "helpText": "Append Season for Sonarr Compatibility",
+        "isFloat": false,
+        "label": "Append Season",
+        "name": "appendSeason",
+        "order": 5,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "helpText": "Allow Adult Content (Must be enabled in BakaBT settings)",
+        "isFloat": false,
+        "label": "Adult Content",
+        "name": "adultContent",
+        "order": 6,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 9,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 10,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 11,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 12,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 13,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 14,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      }
+    ],
+    "implementation": "BakaBT",
+    "implementationName": "BakaBT",
+    "indexerUrls": [
+      "https://bakabt.me/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#bakabt",
+    "language": "en-US",
+    "legacyUrls": [],
+    "name": "BakaBT",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "bakabt",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "stored_settings": [
+    "addRomajiTitle",
+    "adultContent",
+    "appendSeason",
+    "baseSettings",
+    "baseUrl",
+    "freeleechOnly",
+    "password",
+    "torrentBaseSettings",
+    "username"
+  ],
+  "tracker": "bakabt"
+}

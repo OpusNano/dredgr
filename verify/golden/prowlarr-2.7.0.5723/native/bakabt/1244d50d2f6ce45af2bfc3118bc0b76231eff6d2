@@ -1,0 +1,6 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>BakaBT</title></head><body>
+<div id="userbar"><a href="user/1234/dredgr-user">dredgr-user</a> <a href="logout.php">Logout</a></div>
+<table class="torrents">
+<tr><th>Category</th><th>Name</th><th>Added</th><th>Size</th><th>Peers</th></tr>
+</table>
+</body></html>

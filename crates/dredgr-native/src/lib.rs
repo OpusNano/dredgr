@@ -27,6 +27,20 @@ use dredgr_engine::newznab::Caps;
 use dredgr_engine::release::Releases;
 use dredgr_engine::search::{Outcome, Query, Response, Run, SearchError, Step, Unread};
 
+// Half B (ship-b, D-344) adds its trackers' modules here, at the start.
+pub mod gazellegames;
+pub mod myanonamouse;
+pub mod headphones;
+pub mod nzbindex;
+pub mod shazbat;
+pub mod torrentscsv;
+pub mod knaben;
+pub mod toloka;
+pub mod rutracker;
+pub mod anidub;
+pub mod subsplease;
+pub mod anidex;
+pub mod bakabt;
 pub mod alpharatio;
 pub mod animebytes;
 pub mod avistaz;
@@ -146,6 +160,19 @@ pub struct Spec {
 /// Every native tracker, in the v1 batch's order (D-158 (4)), then the second batch's (D-331).
 pub const TRACKERS: &[&Spec] = &[
     // Half B (ship-b, D-344) adds its trackers here, at the start; half A at the end.
+    &gazellegames::SPEC,
+    &myanonamouse::SPEC,
+    &headphones::SPEC,
+    &nzbindex::SPEC,
+    &shazbat::SPEC,
+    &torrentscsv::SPEC,
+    &knaben::SPEC,
+    &toloka::SPEC,
+    &rutracker::SPEC,
+    &anidub::SPEC,
+    &subsplease::SPEC,
+    &anidex::SPEC,
+    &bakabt::SPEC,
     &avistaz::AVISTAZ.spec,
     &avistaz::CINEMAZ.spec,
     &avistaz::PRIVATEHD.spec,
@@ -187,6 +214,14 @@ pub const TRACKERS: &[&Spec] = &[
     &torrentsyndikat::SPEC,
 ];
 
+/// Whether the tracker of that id is a Usenet indexer: its releases nzb files, written as
+/// Newznab's and synced to the apps as a Newznab indexer (NZBIndex, D-B11); every other is a
+/// torrent tracker.
+pub fn usenet(id: &str) -> bool {
+    // ship-b (D-344): half B's Usenet trackers.
+    matches!(id, "headphones" | "nzbindex")
+}
+
 /// The tracker of that id.
 pub fn spec(id: &str) -> Option<&'static Spec> {
     TRACKERS.iter().copied().find(|s| s.id == id)
@@ -202,6 +237,10 @@ pub type SessionValues = Vec<(String, String)>;
 /// group `kept`). The setting's name, and the session from its value (`None` when
 /// empty); `None` for the others, which keep none there.
 pub fn stored_session(implementation: &str, stored: &serde_json::Value) -> Option<(&'static str, Option<SessionValues>)> {
+    // ship-b (D-B14): GazelleGames keeps the passkey its add's test asked for there.
+    if implementation == gazellegames::SPEC.implementation {
+        return Some((gazellegames::STORED_PASSKEY, gazellegames::session_of(stored.get(gazellegames::STORED_PASSKEY).and_then(serde_json::Value::as_str).unwrap_or(""))));
+    }
     if speedapp::MEMBERS.iter().any(|m| m.spec.implementation == implementation) {
         return Some((speedapp::STORED_TOKEN, speedapp::session_of(stored.get(speedapp::STORED_TOKEN).and_then(serde_json::Value::as_str).unwrap_or(""))));
     }
@@ -214,12 +253,43 @@ pub fn stored_session(implementation: &str, stored: &serde_json::Value) -> Optio
 /// `status_cookies`; Secret Cinema's, DICMusic's, BrokenStones', Libble's, HD-Torrents', Speed.CD's, XSpeeds', TorrentBytes', RevolutionTT's, NorBits', AlphaRatio's, ImmortalSeed's, PreToMe's and UniOtaku's the same, D-341, D-343): an import takes
 /// them as it takes a definition's (D-270).
 pub fn session_is_cookies(id: &str) -> bool {
+    id == myanonamouse::SPEC.id ||
+    id == shazbat::SPEC.id ||
+    id == toloka::SPEC.id ||
+    id == rutracker::SPEC.id ||
+    id == anidub::SPEC.id ||
+    id == bakabt::SPEC.id ||
     id == greatposterwall::SPEC.id || id == secretcinema::SPEC.id || id == dicmusic::SPEC.id || id == brokenstones::SPEC.id || id == libble::SPEC.id || id == hdtorrents::SPEC.id || id == speedcd::SPEC.id || id == xspeeds::SPEC.id || id == torrentbytes::SPEC.id || id == revolutiontt::SPEC.id || id == norbits::SPEC.id || id == alpharatio::SPEC.id || id == immortalseed::SPEC.id || id == pretome::SPEC.id || id == uniotaku::SPEC.id
 }
 
 /// A configured native tracker: its settings read and checked, its caps built.
 #[derive(Debug)]
 pub enum Native {
+    /// GazelleGames.
+    GazelleGames(gazellegames::GazelleGames),
+    /// MyAnonamouse.
+    MyAnonamouse(myanonamouse::MyAnonamouse),
+    /// Headphones VIP.
+    Headphones(headphones::Headphones),
+    NzbIndex(nzbindex::NzbIndex),
+    /// Shazbat.
+    Shazbat(shazbat::Shazbat),
+    /// TorrentsCSV.
+    TorrentsCsv(torrentscsv::TorrentsCsv),
+    /// Knaben.
+    Knaben(knaben::Knaben),
+    /// Toloka.to.
+    /// RuTracker.org.
+    Toloka(toloka::Toloka),
+    RuTracker(rutracker::RuTracker),
+    /// Anidub.
+    Anidub(anidub::Anidub),
+    /// SubsPlease.
+    SubsPlease(subsplease::SubsPlease),
+    /// Anidex.
+    Anidex(anidex::Anidex),
+    /// BakaBT.
+    BakaBt(bakabt::BakaBt),
     /// A member of the AvistaZ family (AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ).
     AvistaZ(avistaz::AvistaZ),
     /// PassThePopcorn.
@@ -340,6 +410,46 @@ impl Native {
         if !scheme_ok {
             return Err(format!("base URL {base} is not an absolute http or https URL"));
         }
+        if spec.id == gazellegames::SPEC.id {
+            return gazellegames::GazelleGames::new(base, get).map(Native::GazelleGames);
+        }
+        if spec.id == myanonamouse::SPEC.id {
+            return Ok(Native::MyAnonamouse(myanonamouse::MyAnonamouse::new(base, get)));
+        }
+        if spec.id == headphones::SPEC.id {
+            return Ok(Native::Headphones(headphones::Headphones::new(base, get)));
+        }
+        if spec.id == nzbindex::SPEC.id {
+            return Ok(Native::NzbIndex(nzbindex::NzbIndex::new(base, get)));
+        }
+        if spec.id == shazbat::SPEC.id {
+            shazbat::fetch_limit(get(shazbat::FETCH_LIMIT))?;
+            return Ok(Native::Shazbat(shazbat::Shazbat::new(base, get)));
+        }
+        if spec.id == torrentscsv::SPEC.id {
+            return Ok(Native::TorrentsCsv(torrentscsv::TorrentsCsv::new(base, get)));
+        }
+        if spec.id == knaben::SPEC.id {
+            return Ok(Native::Knaben(knaben::Knaben::new(base, get)));
+        }
+        if spec.id == toloka::SPEC.id {
+            return Ok(Native::Toloka(toloka::Toloka::new(base, get)));
+        }
+        if spec.id == rutracker::SPEC.id {
+            return Ok(Native::RuTracker(rutracker::RuTracker::new(base, get)));
+        }
+        if spec.id == anidub::SPEC.id {
+            return Ok(Native::Anidub(anidub::Anidub::new(base, get)));
+        }
+        if spec.id == subsplease::SPEC.id {
+            return Ok(Native::SubsPlease(subsplease::SubsPlease::new(base, get)));
+        }
+        if spec.id == anidex::SPEC.id {
+            return Ok(Native::Anidex(anidex::Anidex::new(base, get)));
+        }
+        if spec.id == bakabt::SPEC.id {
+            return Ok(Native::BakaBt(bakabt::BakaBt::new(base, get)));
+        }
         if spec.id == ptp::SPEC.id {
             return Ok(Native::Ptp(ptp::Ptp::new(base, get)));
         }
@@ -441,6 +551,19 @@ impl Native {
 
     pub fn spec(&self) -> &'static Spec {
         match self {
+            Native::Shazbat(_) => &shazbat::SPEC,
+            Native::GazelleGames(_) => &gazellegames::SPEC,
+            Native::MyAnonamouse(_) => &myanonamouse::SPEC,
+            Native::Headphones(_) => &headphones::SPEC,
+            Native::NzbIndex(_) => &nzbindex::SPEC,
+            Native::TorrentsCsv(_) => &torrentscsv::SPEC,
+            Native::Knaben(_) => &knaben::SPEC,
+            Native::Toloka(_) => &toloka::SPEC,
+            Native::RuTracker(_) => &rutracker::SPEC,
+            Native::Anidub(_) => &anidub::SPEC,
+            Native::SubsPlease(_) => &subsplease::SPEC,
+            Native::Anidex(_) => &anidex::SPEC,
+            Native::BakaBt(_) => &bakabt::SPEC,
             Native::AvistaZ(t) => &t.member.spec,
             Native::Ptp(_) => &ptp::SPEC,
             Native::Btn(_) => &btn::SPEC,
@@ -476,6 +599,19 @@ impl Native {
     /// The caps the tracker answers with (Prowlarr's for it).
     pub fn caps(&self) -> &Caps {
         match self {
+            Native::Shazbat(t) => &t.caps,
+            Native::GazelleGames(t) => &t.caps,
+            Native::MyAnonamouse(t) => &t.caps,
+            Native::Headphones(t) => t.caps(),
+            Native::NzbIndex(t) => &t.caps,
+            Native::TorrentsCsv(t) => &t.caps,
+            Native::Knaben(t) => &t.caps,
+            Native::Toloka(t) => &t.caps,
+            Native::RuTracker(t) => &t.caps,
+            Native::Anidub(t) => &t.caps,
+            Native::SubsPlease(t) => &t.caps,
+            Native::Anidex(t) => &t.caps,
+            Native::BakaBt(t) => &t.caps,
             Native::AvistaZ(t) => &t.caps,
             Native::Ptp(t) => &t.caps,
             Native::Btn(t) => &t.caps,
@@ -508,10 +644,46 @@ impl Native {
         }
     }
 
+    /// The term the test action searches for where Prowlarr's test sends one: a tracker without
+    /// RSS, whose empty search asks nothing (Prowlarr's `TestConnection` then searches `test`,
+    /// D-B9); none: the search an app's RSS check sends.
+    pub fn test_term(&self) -> Option<&'static str> {
+        match self {
+            Native::TorrentsCsv(_) => Some("test"),
+            _ => None,
+        }
+    }
+
+    /// The session as the test action starts it, so that the settings are what is tested
+    /// (ship-b D-B13: MyAnonamouse forgets the `mam_id` the site set, observed `cookie-rotated`:
+    /// Prowlarr's test sends the setting's); other trackers' unchanged.
+    pub fn before_test(&self, session: &mut Session) {
+        if let Native::MyAnonamouse(_) = self {
+            myanonamouse::forget_cookies(session);
+        }
+        // ship-b (D-B14): GazelleGames asks for the passkey again, as Prowlarr's test does.
+        if let Native::GazelleGames(_) = self {
+            gazellegames::forget_passkey(session);
+        }
+    }
+
     /// The least time between two requests to the site: the tracker's own limit, as Prowlarr's
     /// implementation keeps it.
     pub fn spacing(&self) -> Duration {
         match self {
+            Native::Shazbat(_) => shazbat::SPACING,
+            Native::GazelleGames(_) => gazellegames::SPACING,
+            Native::MyAnonamouse(_) => myanonamouse::SPACING,
+            Native::Headphones(_) => headphones::SPACING,
+            Native::NzbIndex(_) => nzbindex::SPACING,
+            Native::TorrentsCsv(_) => torrentscsv::SPACING,
+            Native::Knaben(_) => knaben::SPACING,
+            Native::Toloka(_) => toloka::SPACING,
+            Native::RuTracker(_) => rutracker::SPACING,
+            Native::Anidub(_) => anidub::SPACING,
+            Native::SubsPlease(_) => subsplease::SPACING,
+            Native::Anidex(_) => anidex::SPACING,
+            Native::BakaBt(_) => bakabt::SPACING,
             Native::AvistaZ(_) => avistaz::SPACING,
             Native::Ptp(_) => ptp::SPACING,
             Native::Btn(_) => btn::SPACING,
@@ -547,6 +719,19 @@ impl Native {
     /// The base URL, with a trailing slash.
     pub fn base_url(&self) -> &str {
         match self {
+            Native::Shazbat(t) => &t.base,
+            Native::GazelleGames(t) => &t.base,
+            Native::MyAnonamouse(t) => &t.base,
+            Native::Headphones(t) => &t.base,
+            Native::NzbIndex(t) => &t.base,
+            Native::TorrentsCsv(t) => &t.base,
+            Native::Knaben(t) => &t.base,
+            Native::Toloka(t) => &t.base,
+            Native::RuTracker(t) => &t.base,
+            Native::Anidub(t) => &t.base,
+            Native::SubsPlease(t) => &t.base,
+            Native::Anidex(t) => &t.base,
+            Native::BakaBt(t) => &t.base,
             Native::AvistaZ(t) => &t.base,
             Native::Ptp(t) => &t.base,
             Native::Btn(t) => &t.base,
@@ -582,6 +767,19 @@ impl Native {
     /// The setting values never written to a log or an error answer (credentials, keys).
     pub fn secrets(&self) -> Vec<&str> {
         match self {
+            Native::Shazbat(t) => t.secrets(),
+            Native::GazelleGames(t) => t.secrets(),
+            Native::MyAnonamouse(t) => t.secrets(),
+            Native::Headphones(t) => t.secrets(),
+            Native::NzbIndex(t) => t.secrets(),
+            Native::TorrentsCsv(t) => t.secrets(),
+            Native::Knaben(t) => t.secrets(),
+            Native::Toloka(t) => t.secrets(),
+            Native::RuTracker(t) => t.secrets(),
+            Native::Anidub(t) => t.secrets(),
+            Native::SubsPlease(t) => t.secrets(),
+            Native::Anidex(t) => t.secrets(),
+            Native::BakaBt(t) => t.secrets(),
             Native::AvistaZ(t) => t.secrets(),
             Native::Ptp(t) => t.secrets(),
             Native::Btn(t) => t.secrets(),
@@ -617,6 +815,19 @@ impl Native {
     /// Start a search on `session` (the indexer's, which a login changes).
     pub fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> NativeRun<'a> {
         match self {
+            Native::Shazbat(t) => NativeRun(Inner::Shazbat(t.search(session, query, clock))),
+            Native::GazelleGames(t) => NativeRun(Inner::GazelleGames(t.search(session, query, clock))),
+            Native::MyAnonamouse(t) => NativeRun(Inner::MyAnonamouse(t.search(session, query, clock))),
+            Native::Headphones(t) => NativeRun(Inner::Headphones(t.search(query, clock), session)),
+            Native::NzbIndex(t) => NativeRun(Inner::NzbIndex(t.search(query, clock), session)),
+            Native::TorrentsCsv(t) => NativeRun(Inner::TorrentsCsv(t.search(query, clock), session)),
+            Native::Knaben(t) => NativeRun(Inner::Knaben(t.search(query, clock), session)),
+            Native::Toloka(t) => NativeRun(Inner::Toloka(t.search(session, query, clock))),
+            Native::RuTracker(t) => NativeRun(Inner::RuTracker(t.search(session, query, clock))),
+            Native::Anidub(t) => NativeRun(Inner::Anidub(t.search(session, query, clock))),
+            Native::SubsPlease(t) => NativeRun(Inner::SubsPlease(t.search(query, clock), session)),
+            Native::Anidex(t) => NativeRun(Inner::Anidex(t.search(query, clock), session)),
+            Native::BakaBt(t) => NativeRun(Inner::BakaBt(t.search(session, query, clock))),
             Native::AvistaZ(t) => NativeRun(Inner::AvistaZ(t.search(session, query, clock))),
             Native::Ptp(t) => NativeRun(Inner::Ptp(t.search(query, clock), session)),
             Native::Btn(t) => NativeRun(Inner::Btn(t.search(query), session)),
@@ -654,6 +865,31 @@ impl Native {
     /// token); none for one whose files are fetched as linked (the caller does that).
     pub fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<NativeRun<'a>> {
         match self {
+            // Files at `load_torrent?` with the session's cookies (observed `rows`).
+            Native::Shazbat(t) => Some(NativeRun(Inner::ShazbatGrab(t.grab(session, link)))),
+            // The app is sent to the nzb's link (the server's redirect, observed `rows`).
+            // Files at `tor/download.php?tid=` with the `mam_id` (observed `rows`, `cookie-rotated`).
+            // The passkey asked first when none is kept, the file without the key (observed `rows`).
+            Native::GazelleGames(t) => Some(NativeRun(Inner::GazelleGamesGrab(t.grab(session, link)))),
+            Native::MyAnonamouse(t) => Some(NativeRun(Inner::MyAnonamouseGrab(t.grab(session, link), session))),
+            // The app is sent to the enclosure's link (the server's redirect, observed `rows`,
+            // `grab-*`).
+            Native::Headphones(_) => None,
+            Native::NzbIndex(_) => None,
+            // Magnets only.
+            Native::TorrentsCsv(_) => None,
+            // Files and magnets as linked, no session (observed `rows`).
+            Native::Knaben(_) => None,
+            // Files at `engine/download.php` with the session's cookies (observed `rows`).
+            Native::Toloka(t) => Some(NativeRun(Inner::TolokaGrab(t.grab(session, link)))),
+            Native::RuTracker(t) => Some(NativeRun(Inner::RuTrackerGrab(t.grab(session, link)))),
+            Native::Anidub(t) => Some(NativeRun(Inner::AnidubGrab(t.grab(session, link)))),
+            // Magnets only.
+            Native::SubsPlease(_) => None,
+            // Files at the `/dl/` link, no session (observed `rows`); a magnet as it is.
+            Native::Anidex(_) => None,
+            // The release's page with the session, then its file (observed `rows`).
+            Native::BakaBt(t) => Some(NativeRun(Inner::BakaBtGrab(t.grab(session, link)))),
             Native::AvistaZ(t) if t.files_need_token() => Some(NativeRun(Inner::AvistaZGrab(t.grab(session, link)))),
             Native::AvistaZ(_) => None,
             Native::Ptp(t) => Some(NativeRun(Inner::PtpGrab(t.grab(link), session))),
@@ -708,6 +944,39 @@ impl Native {
 pub struct NativeRun<'a>(pub(crate) Inner<'a>);
 
 pub(crate) enum Inner<'a> {
+    /// A Shazbat search (logs in with a form) or grab.
+    Shazbat(shazbat::SearchRun<'a>),
+    ShazbatGrab(shazbat::GrabRun<'a>),
+    /// A TorrentsCSV search (a public API: no login).
+    /// A GazelleGames search or grab (no login: the key in a header, the passkey kept in the
+    /// session).
+    GazelleGames(gazellegames::SearchRun<'a>),
+    GazelleGamesGrab(gazellegames::GrabRun<'a>),
+    /// A MyAnonamouse search (no login: the `mam_id` kept in the session) or grab.
+    MyAnonamouse(myanonamouse::SearchRun<'a>),
+    MyAnonamouseGrab(iptorrents::GrabRun<'a>, &'a mut Session),
+    /// A Headphones VIP search (no login: Basic credentials).
+    Headphones(headphones::SearchRun<'a>, &'a mut Session),
+    NzbIndex(nzbindex::SearchRun<'a>, &'a mut Session),
+    TorrentsCsv(torrentscsv::SearchRun<'a>, &'a mut Session),
+    /// A Knaben search (a public API: no login).
+    Knaben(knaben::SearchRun<'a>, &'a mut Session),
+    /// A Toloka search (logs in with a form) or grab.
+    Toloka(toloka::SearchRun<'a>),
+    TolokaGrab(toloka::GrabRun<'a>),
+    /// A RuTracker search (logs in with a form) or grab.
+    RuTracker(rutracker::SearchRun<'a>),
+    RuTrackerGrab(rutracker::GrabRun<'a>),
+    /// An Anidub search (logs in with a form) or grab.
+    Anidub(anidub::SearchRun<'a>),
+    AnidubGrab(anidub::GrabRun<'a>),
+    /// A SubsPlease search (a public site: no login).
+    SubsPlease(subsplease::SearchRun<'a>, &'a mut Session),
+    /// An Anidex search (a public site: no login).
+    Anidex(anidex::SearchRun<'a>, &'a mut Session),
+    /// A BakaBT search (logs in with a form) or grab.
+    BakaBt(bakabt::SearchRun<'a>),
+    BakaBtGrab(bakabt::GrabRun<'a>),
     AvistaZ(avistaz::SearchRun<'a>),
     AvistaZGrab(avistaz::GrabRun<'a>),
     /// A PassThePopcorn search or grab, with the indexer's session left as it is (no login).
@@ -793,6 +1062,19 @@ impl NativeRun<'_> {
     /// The tracker's name, for messages.
     fn name(&self) -> &'static str {
         match self.0 {
+            Inner::Shazbat(_) | Inner::ShazbatGrab(_) => "Shazbat",
+            Inner::GazelleGames(_) | Inner::GazelleGamesGrab(_) => "GazelleGames",
+            Inner::MyAnonamouse(_) | Inner::MyAnonamouseGrab(..) => "MyAnonamouse",
+            Inner::Headphones(..) => "Headphones VIP",
+            Inner::NzbIndex(..) => "NZBIndex",
+            Inner::TorrentsCsv(..) => "TorrentsCSV",
+            Inner::Knaben(..) => "Knaben",
+            Inner::Toloka(_) | Inner::TolokaGrab(_) => "Toloka.to",
+            Inner::RuTracker(_) | Inner::RuTrackerGrab(_) => "RuTracker.org",
+            Inner::Anidub(_) | Inner::AnidubGrab(_) => "Anidub",
+            Inner::SubsPlease(..) => "SubsPlease",
+            Inner::Anidex(..) => "Anidex",
+            Inner::BakaBt(_) | Inner::BakaBtGrab(_) => "BakaBT",
             Inner::AvistaZ(_) | Inner::AvistaZGrab(_) => "AvistaZ",
             Inner::Ptp(..) | Inner::PtpGrab(..) => "PassThePopcorn",
             Inner::Btn(..) => "BroadcasTheNet",
@@ -846,6 +1128,26 @@ pub fn multi_values(text: &str) -> impl Iterator<Item = &str> {
 macro_rules! each {
     ($inner:expr, $r:ident => $call:expr) => {
         match $inner {
+            Inner::Shazbat($r) => $call,
+            Inner::ShazbatGrab($r) => $call,
+            Inner::GazelleGames($r) => $call,
+            Inner::GazelleGamesGrab($r) => $call,
+            Inner::MyAnonamouse($r) => $call,
+            Inner::MyAnonamouseGrab($r, _) => $call,
+            Inner::Headphones($r, _) => $call,
+            Inner::NzbIndex($r, _) => $call,
+            Inner::TorrentsCsv($r, _) => $call,
+            Inner::Knaben($r, _) => $call,
+            Inner::Toloka($r) => $call,
+            Inner::RuTracker($r) => $call,
+            Inner::Anidub($r) => $call,
+            Inner::TolokaGrab($r) => $call,
+            Inner::RuTrackerGrab($r) => $call,
+            Inner::AnidubGrab($r) => $call,
+            Inner::SubsPlease($r, _) => $call,
+            Inner::Anidex($r, _) => $call,
+            Inner::BakaBt($r) => $call,
+            Inner::BakaBtGrab($r) => $call,
             Inner::AvistaZ($r) => $call,
             Inner::AvistaZGrab($r) => $call,
             Inner::Ptp($r, _) => $call,
@@ -909,6 +1211,24 @@ impl Run for NativeRun<'_> {
     }
     fn login_due(&self) -> bool {
         match &self.0 {
+            Inner::Shazbat(r) => r.login_due(),
+            Inner::ShazbatGrab(..) => false,
+            Inner::GazelleGames(_) | Inner::GazelleGamesGrab(_) => false,
+            Inner::MyAnonamouse(_) | Inner::MyAnonamouseGrab(..) => false,
+            Inner::Headphones(..) => false,
+            Inner::NzbIndex(..) => false,
+            Inner::TorrentsCsv(..) => false,
+            Inner::Knaben(..) => false,
+            Inner::Toloka(r) => r.login_due(),
+            Inner::RuTracker(r) => r.login_due(),
+            Inner::Anidub(r) => r.login_due(),
+            Inner::TolokaGrab(..) => false,
+            Inner::RuTrackerGrab(..) => false,
+            Inner::AnidubGrab(..) => false,
+            Inner::SubsPlease(..) => false,
+            Inner::Anidex(..) => false,
+            Inner::BakaBt(r) => r.login_due(),
+            Inner::BakaBtGrab(..) => false,
             Inner::AvistaZ(r) => r.login_due(),
             Inner::AvistaZGrab(r) => r.login_due(),
             Inner::GreatPosterWall(r) => r.login_due(),
@@ -929,6 +1249,24 @@ impl Run for NativeRun<'_> {
     }
     fn logging_in(&self) -> bool {
         match &self.0 {
+            Inner::Shazbat(r) => r.logging_in(),
+            Inner::ShazbatGrab(..) => false,
+            Inner::GazelleGames(_) | Inner::GazelleGamesGrab(_) => false,
+            Inner::MyAnonamouse(_) | Inner::MyAnonamouseGrab(..) => false,
+            Inner::Headphones(..) => false,
+            Inner::NzbIndex(..) => false,
+            Inner::TorrentsCsv(..) => false,
+            Inner::Knaben(..) => false,
+            Inner::Toloka(r) => r.logging_in(),
+            Inner::RuTracker(r) => r.logging_in(),
+            Inner::Anidub(r) => r.logging_in(),
+            Inner::TolokaGrab(..) => false,
+            Inner::RuTrackerGrab(..) => false,
+            Inner::AnidubGrab(..) => false,
+            Inner::SubsPlease(..) => false,
+            Inner::Anidex(..) => false,
+            Inner::BakaBt(r) => r.logging_in(),
+            Inner::BakaBtGrab(..) => false,
             Inner::AvistaZ(r) => r.logging_in(),
             Inner::AvistaZGrab(r) => r.logging_in(),
             Inner::GreatPosterWall(r) => r.logging_in(),
@@ -949,6 +1287,24 @@ impl Run for NativeRun<'_> {
     }
     fn adopt_session(&mut self, session: Session) {
         match &mut self.0 {
+            Inner::Shazbat(r) => r.adopt_session(session),
+            Inner::ShazbatGrab(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::GazelleGames(_) | Inner::GazelleGamesGrab(_) => panic!("{}: no login to adopt", self.name()),
+            Inner::MyAnonamouse(_) | Inner::MyAnonamouseGrab(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::Headphones(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::NzbIndex(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::TorrentsCsv(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::Knaben(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::Toloka(r) => r.adopt_session(session),
+            Inner::RuTracker(r) => r.adopt_session(session),
+            Inner::Anidub(r) => r.adopt_session(session),
+            Inner::TolokaGrab(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::RuTrackerGrab(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::AnidubGrab(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::SubsPlease(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::Anidex(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::BakaBt(r) => r.adopt_session(session),
+            Inner::BakaBtGrab(..) => panic!("{}: no login to adopt", self.name()),
             Inner::AvistaZ(r) => r.adopt_session(session),
             Inner::AvistaZGrab(r) => r.adopt_session(session),
             Inner::GreatPosterWall(r) => r.adopt_session(session),
@@ -969,6 +1325,26 @@ impl Run for NativeRun<'_> {
     }
     fn session(&self) -> &Session {
         match &self.0 {
+            Inner::Shazbat(r) => r.session(),
+            Inner::ShazbatGrab(r) => r.session(),
+            Inner::GazelleGames(r) => r.session(),
+            Inner::GazelleGamesGrab(r) => r.session(),
+            Inner::MyAnonamouse(r) => r.session(),
+            Inner::MyAnonamouseGrab(_, s) => s,
+            Inner::Headphones(_, s) => s,
+            Inner::NzbIndex(_, s) => s,
+            Inner::TorrentsCsv(_, s) => s,
+            Inner::Knaben(_, s) => s,
+            Inner::Toloka(r) => r.session(),
+            Inner::RuTracker(r) => r.session(),
+            Inner::Anidub(r) => r.session(),
+            Inner::TolokaGrab(r) => r.session(),
+            Inner::RuTrackerGrab(r) => r.session(),
+            Inner::AnidubGrab(r) => r.session(),
+            Inner::SubsPlease(_, s) => s,
+            Inner::Anidex(_, s) => s,
+            Inner::BakaBt(r) => r.session(),
+            Inner::BakaBtGrab(r) => r.session(),
             Inner::AvistaZ(r) => r.session(),
             Inner::AvistaZGrab(r) => r.session(),
             Inner::GreatPosterWall(r) => r.session(),

@@ -525,6 +525,14 @@ fn query_key(pair: &str) -> &str {
     pair.split_once('=').map_or(pair, |(k, _)| k)
 }
 
+/// The value of `key` in the query part of the link `url`, as the `querystring` filter reads it
+/// (`.NET`'s `ParseQueryString`: keys without regard to case, repeated values joined by commas,
+/// decoded); `None` when the link has no such key. For code that reads links itself (Anidex's
+/// category, ship-b D-B2).
+pub fn query_value(url: &str, key: &str) -> Option<String> {
+    query_lookup(url.to_string(), key)
+}
+
 /// The value of `key` in the query part of a URL or relative link. Keys compare without regard to
 /// case; a key given more than once yields its values joined by commas; a missing key yields the
 /// empty string. **Probe**: all three, which follow .NET's `ParseQueryString` collection. Keys

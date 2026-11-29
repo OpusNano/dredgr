@@ -1,0 +1,3 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Shazbat</title></head><body>
+<div id="fail" class="modal"><div class="modal-body"> Invalid username or password. </div></div><h2>Sign in now</h2><form method="post" action="login"><input name="username"><input type="password" name="password"><button type="submit">Sign in</button></form>
+</body></html>

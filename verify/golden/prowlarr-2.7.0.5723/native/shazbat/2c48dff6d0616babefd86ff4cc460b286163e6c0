@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Shazbat</title></head><body>
+<div class="navbar">dredgr-user <a href="logout">Log out</a></div>
+<div id="content">
+<table id="torrent-table"><tbody>
+<tr class="eprow" id="ep1001"><td><img src="/img/tv.png"></td><td><span class="datetime" data-timestamp="1715536200">3 hours ago</span></td><td>Some Show S01E02 1080p WEB-DL <label class="label label-tag">Drama</label> <label class="label label-tag">Comedy</label></td><td>1.20 GB (1288490188) :25 / :3</td><td><a href="load_torrent?id=1001" title="Download"><i class="icon-download"></i></a> </td></tr>
+<tr class="eprow" id="ep1002"><td><img src="/img/tv.png"></td><td><span class="datetime" data-timestamp="1715449800">3 hours ago</span></td><td>Some Show S01E01 720p HDTV <label class="label label-tag">Drama</label></td><td>700.00 MB (734003200) :10 / :1</td><td><a href="load_torrent?id=1002" title="Download"><i class="icon-download"></i></a> <a href="torrent_info?id=1002" title="Info"><i class="icon-info"></i></a></td></tr>
+</tbody></table>
+</div>
+</body></html>

@@ -52,6 +52,41 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
 /// `download-relative`, Prowlarr 500, is a torrent left out since D-287:
 /// [`LEFT_OUT_WHERE_PROWLARR_FAILS`].)
 const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
+    // ship-b (D-344): half B's trackers.
+    ("myanonamouse", "json-upper", "keyword", 429, 200, 3, "EXPLAINED myanonamouse-json-type: `Application/JSON` read as JSON; Prowlarr fails the search"),
+    ("myanonamouse", "json-upper", "after", 429, 200, 3, "EXPLAINED myanonamouse-json-type: `Application/JSON` read as JSON; Prowlarr fails the search: no back-off after it"),
+    ("myanonamouse", "author-empty-list", "author-empty-list", 429, 200, 3, "EXPLAINED myanonamouse-author-info: an `author_info` that is no object of names read as no author; Prowlarr fails the search"),
+    ("myanonamouse", "author-not-json", "author-not-json", 429, 200, 3, "EXPLAINED myanonamouse-author-info: an `author_info` that is no object of names read as no author; Prowlarr fails the search"),
+    ("myanonamouse", "author-object", "author-object", 429, 200, 3, "EXPLAINED myanonamouse-author-info: an `author_info` that is no object of names read as no author; Prowlarr fails the search"),
+    ("myanonamouse", "author-list", "author-list", 429, 200, 3, "EXPLAINED myanonamouse-author-info: an `author_info` that is no object of names read as no author; Prowlarr fails the search"),
+    ("myanonamouse", "author-nested", "author-nested", 429, 200, 3, "EXPLAINED myanonamouse-author-info: an `author_info` that is no object of names read as no author; Prowlarr fails the search"),
+    ("headphones", "modes-a", "q-plus", 200, 200, 3, "EXPLAINED headphones-plus-term: a `+` sent as a space; Prowlarr sends `%20` text"),
+    ("headphones", "modes-a", "q-special", 200, 200, 3, "EXPLAINED headphones-plus-term: a `+` sent as a space; Prowlarr sends `%20` text"),
+    ("headphones", "e401", "keyword", 429, 429, 0, "EXPLAINED headphones-401-once: a 401 asked once; Prowlarr asks twice"),
+    ("headphones", "e401-xml-error", "keyword", 429, 429, 0, "EXPLAINED headphones-401-once: a 401 asked once; Prowlarr asks twice"),
+    ("headphones", "c-401", "limited", 429, 429, 0, "EXPLAINED headphones-401-once: a 401 asked once; Prowlarr asks twice"),
+    ("headphones", "html-page", "keyword", 200, 429, 0, "EXPLAINED headphones-not-rss: a login page is a failure; Prowlarr answers it as no results"),
+    ("headphones", "html-page", "after", 200, 429, 0, "EXPLAINED headphones-not-rss: the search after it from back-off; Prowlarr asks"),
+    ("headphones", "atom", "keyword", 200, 429, 0, "EXPLAINED headphones-not-rss: an Atom feed is a failure; Prowlarr answers it as no results"),
+    ("headphones", "atom", "after", 200, 429, 0, "EXPLAINED headphones-not-rss: the search after it from back-off; Prowlarr asks"),
+    ("headphones", "bom", "keyword", 429, 200, 1, "EXPLAINED headphones-bom: a feed after a byte order mark read; Prowlarr fails the search"),
+    ("headphones", "bom", "after", 429, 200, 3, "EXPLAINED headphones-bom: no back-off after it; Prowlarr's search after it is refused (429)"),
+    ("nzbindex", "modes-a", "q-accent", 200, 200, 3, "EXPLAINED nzbindex-combining-term: the term sent with its combining mark; Prowlarr drops it"),
+    ("nzbindex", "e401", "keyword", 429, 429, 0, "EXPLAINED nzbindex-401-once: a 401 asked once; Prowlarr asks twice"),
+    ("nzbindex", "paging-zero", "limit-zero", 429, 200, 6, "EXPLAINED nzbindex-limit-zero: a limit of 0 asked as none; Prowlarr divides by it and fails the search"),
+    ("nzbindex", "paging-zero", "after", 429, 200, 6, "EXPLAINED nzbindex-limit-zero: no back-off after a limit of 0; Prowlarr's search after it is refused (429)"),
+    ("shazbat", "timestamp-millis", "timestamp-millis", 429, 200, 2, "EXPLAINED shazbat-timestamp: a timestamp past .NET's dates is no date, the row a minute before the one above; Prowlarr fails the search"),
+    ("torrentscsv", "modes-a", "q-accent", 200, 200, 3, "EXPLAINED torrentscsv-combining-term: three code points, two letters once composed; dredgr asks the site, Prowlarr nothing"),
+    ("knaben", "date-z", "date-z", 429, 200, 3, "EXPLAINED knaben-dates: a date in a zone of its own (`Z`, `+0200`) read in it; Prowlarr adds `+01:00` after it and fails the search"),
+    ("knaben", "date-short-offset", "date-short-offset", 429, 200, 3, "EXPLAINED knaben-dates: a date in a zone of its own (`Z`, `+0200`) read in it; Prowlarr adds `+01:00` after it and fails the search"),
+    ("knaben", "link-relative", "link-relative", 500, 200, 3, "EXPLAINED knaben-relative-link: a link not absolute read against the API's address; Prowlarr's API fails the whole search (500)"),
+    ("knaben", "magnet-relative", "magnet-relative", 500, 200, 3, "EXPLAINED knaben-relative-link: a link not absolute read against the API's address; Prowlarr's API fails the whole search (500)"),
+    ("toloka", "date-yesterday", "date-yesterday", 429, 200, 2, "EXPLAINED toloka-fuzzy-dates: `yesterday` read; Prowlarr fails the search"),
+    ("toloka", "date-ago", "date-ago", 429, 200, 2, "EXPLAINED toloka-fuzzy-dates: `3 days ago` read; Prowlarr fails the search"),
+    ("toloka", "date-unix", "date-unix", 429, 200, 2, "EXPLAINED toloka-fuzzy-dates: Unix seconds read; Prowlarr fails the search"),
+    ("anidub", "href-relative", "href-relative", 429, 200, 3, "EXPLAINED anidub-relative-link: a link not absolute read against the list's address; Prowlarr fails the search"),
+    ("anidub", "href-rooted", "href-rooted", 429, 200, 3, "EXPLAINED anidub-relative-link: a link not absolute read against the list's address; Prowlarr fails the search"),
+    ("anidub", "page-redirect", "keyword", 200, 200, 3, "EXPLAINED anidub-page-redirect: a moved release page followed; Prowlarr reads the redirect's empty answer"),
     ("orpheus", "nm-time-text", "nm-time-text", 429, 200, 5, "EXPLAINED orpheus-group-time: `yesterday` read as yesterday; Prowlarr fails the search"),
     ("orpheus", "nm-time-ago", "nm-time-ago", 429, 200, 5, "EXPLAINED orpheus-group-time: `2 hours ago` read; Prowlarr fails the search"),
     ("orpheus", "nm-time-hour", "nm-time-hour", 429, 200, 5, "EXPLAINED orpheus-group-time: `1 hour ago` read; Prowlarr fails the search"),
@@ -81,6 +116,31 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
 /// Searches whose items differ from Prowlarr's in these attributes only, on purpose: (tracker,
 /// group, case, attributes, why). The attributes must differ; the rest is compared.
 const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
+    // ship-b (D-344): half B's trackers.
+    ("gazellegames", "size-neg", "size-neg", &["size", "enclosure"], "EXPLAINED gazellegames-out-of-range: a size below 0 written as 0; Prowlarr writes -5"),
+    ("gazellegames", "seed-neg", "seed-neg", &["attr:seeders", "attr:peers"], "EXPLAINED gazellegames-out-of-range: seeders below 0 written as 0, peers never below 0; Prowlarr writes -3 and -1"),
+    ("gazellegames", "leech-sum", "leech-sum", &["attr:peers"], "EXPLAINED gazellegames-out-of-range: the sum past 32 bits as it is; Prowlarr writes its overflow"),
+    ("myanonamouse", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED myanonamouse-out-of-range: seeders below 0 written as 0; Prowlarr writes -3"),
+    ("myanonamouse", "peers-sum", "peers-sum", &["attr:peers"], "EXPLAINED myanonamouse-out-of-range: the sum past 32 bits as it is; Prowlarr writes its overflow"),
+    ("headphones", "title-astral", "keyword", &["title", "description"], "EXPLAINED headphones-astral-title: an emoji kept; Prowlarr drops it"),
+    ("headphones", "guid-missing", "keyword", &["guid"], "EXPLAINED headphones-stable-guid: the download link as the guid; Prowlarr's is random"),
+    ("headphones", "cat-twice", "keyword", &["category", "order"], "EXPLAINED headphones-generic-reader: a category given twice written once; Prowlarr writes it twice"),
+    ("headphones", "lang-list", "keyword", &["newznab:attr:language", "order"], "EXPLAINED headphones-generic-reader: `English, German` read as two languages; Prowlarr's one"),
+    ("headphones", "other-attrs", "keyword", &["newznab:attr:tvdbid", "newznab:attr:coverurl", "order"], "EXPLAINED headphones-generic-reader: the TVDb id and cover read; Prowlarr's reader ignores them"),
+    ("nzbindex", "files-neg", "files-neg", &["newznab:attr:files", "order"], "EXPLAINED nzbindex-negative-files: a count of files below 0 not written; Prowlarr writes -3"),
+    ("shazbat", "no-info", "no-info", &["guid", "comments", "order"], "EXPLAINED shazbat-row-links: a torrent without its info link keyed by its file's link, no details; Prowlarr writes the base for both"),
+    ("shazbat", "timestamp-text", "timestamp-text", &["pubDate"], "EXPLAINED shazbat-timestamp: a timestamp that is no number is no date (a minute before now); Prowlarr reads 1970"),
+    ("shazbat", "timestamp-float", "timestamp-float", &["pubDate"], "EXPLAINED shazbat-timestamp: a fraction dropped; Prowlarr drops the dot (the year 2513)"),
+    ("shazbat", "timestamp-negative", "timestamp-negative", &["pubDate"], "EXPLAINED shazbat-timestamp: a negative timestamp before 1970; Prowlarr drops the sign"),
+    ("torrentscsv", "shapes", "shapes", &["attr:grabs", "attr:seeders", "attr:peers"], "EXPLAINED torrentscsv-negative-count, torrentscsv-peers: negative counts written as 0, a sum past 32 bits as it is; Prowlarr's are negative"),
+    ("knaben", "shapes", "shapes", &["attr:peers"], "EXPLAINED knaben-peers: seeders and leechers that sum past 32 bits written as their sum; Prowlarr's wraps around (negative)"),
+    ("rutracker", "utf8-page", "keyword", &["title", "description"], "EXPLAINED rutracker-utf8-page: a page that says it is UTF-8 and is read as UTF-8; Prowlarr reads it as windows-1251"),
+    ("subsplease", "date-null", "date-null", &["pubDate"], "EXPLAINED subsplease-no-date: .NET's least date, written at the zone's offset then (+0053) by dredgr, at +0100 and 00:20 by Prowlarr"),
+    ("subsplease", "date-missing", "date-missing", &["pubDate"], "EXPLAINED subsplease-no-date: .NET's least date, written at the zone's offset then (+0053) by dredgr, at +0100 and 00:20 by Prowlarr"),
+    ("subsplease", "date-empty", "date-empty", &["pubDate"], "EXPLAINED subsplease-no-date: .NET's least date, written at the zone's offset then (+0053) by dredgr, at +0100 and 00:20 by Prowlarr"),
+    ("subsplease", "date-year-one", "date-year-one", &["pubDate"], "EXPLAINED subsplease-no-date: .NET's least date, written at the zone's offset then (+0053) by dredgr, at +0100 and 00:20 by Prowlarr"),
+    ("bakabt", "grabs-neg", "grabs-neg", &["attr:grabs"], "EXPLAINED bakabt-out-of-range: dredgr writes a negative count as 0"),
+    ("bakabt", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED bakabt-out-of-range: dredgr writes a negative count as 0"),
     ("btn", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED btn-negative-count: dredgr writes a negative count as 0"),
     ("hdbits", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED hdbits-negative-count: dredgr writes a negative count as 0"),
     ("beyondhd", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED beyondhd-negative-count: dredgr writes a negative count as 0"),
@@ -218,35 +278,44 @@ const MORE_ITEM_AT: &[(&str, &str, &str, usize, &str)] = &[
     ("revolutiontt", "cat-absolute", "cat-absolute", 0, "EXPLAINED revolutiontt-links: the category read from an absolute link; Prowlarr drops the row"),
 ];
 
-/// Searches where dredgr leaves out a release Prowlarr answers, on purpose: (tracker, group,
-/// case, the place of Prowlarr's item left out, why). dredgr's items are compared with
-/// Prowlarr's others.
-const FEWER_ITEMS: &[(&str, &str, &str, usize, &str)] = &[
-    ("hdtorrents", "download-text", "download-text", 0, "EXPLAINED hdtorrents-no-download-link: a download cell of text; Prowlarr links the site's root"),
-    ("hdtorrents", "download-nolink", "download-nolink", 0, "EXPLAINED hdtorrents-no-download-link: an icon without its link; Prowlarr links the site's root"),
-    ("speedcd", "download-none", "download-none", 0, "EXPLAINED speedcd-no-download-link: no download link; Prowlarr links the site's root"),
-    ("speedcd", "download-other", "download-other", 0, "EXPLAINED speedcd-no-download-link: a link that is not `/download/`; Prowlarr links the site's root"),
-    ("speedcd", "download-absolute", "download-absolute", 0, "EXPLAINED speedcd-no-download-link: an absolute link; Prowlarr links the site's root"),
-    ("xspeeds", "download-none", "download-none", 0, "EXPLAINED xspeeds-no-download-link: no download link; Prowlarr gives the release without one"),
-    ("xspeeds", "download-elsewhere", "download-elsewhere", 0, "EXPLAINED xspeeds-no-download-link: a cell of text; Prowlarr gives the release without a link"),
-    ("revolutiontt", "download-no-href", "download-no-href", 0, "EXPLAINED revolutiontt-no-download-link: no file to give; Prowlarr links the home page"),
-    ("pixelhd", "download-none", "download-none", 0, "EXPLAINED pixelhd-download-link: no file to give; Prowlarr links the site's address"),
-    ("norbits", "download-none", "download-none", 0, "EXPLAINED norbits-links: no file to give; Prowlarr links the site's address"),
-    ("immortalseed", "download-none", "download-none", 0, "EXPLAINED immortalseed-links: no file to give; Prowlarr gives the release without a download link"),
-    ("pretome", "download-none", "download-none", 0, "EXPLAINED pretome-links: no file to give; Prowlarr gives the site's address as the file"),
-    ("pretome", "download-rooted", "download-rooted", 0, "EXPLAINED pretome-links: a rooted download link is none Prowlarr reads, so no file to give; Prowlarr gives the site's address as the file"),
-    ("pretome", "download-absolute", "download-absolute", 0, "EXPLAINED pretome-links: no relative download link, so no file to give; Prowlarr gives the site's address as the file"),
-    ("torrentsyndikat", "id-null", "id-null", 0, "EXPLAINED torrentsyndikat-links: a torrent without an id; Prowlarr gives links without one"),
-    ("torrentsyndikat", "id-missing", "id-missing", 0, "EXPLAINED torrentsyndikat-links: a torrent without an id; Prowlarr gives links without one"),
-    ("uniotaku", "details-none", "details-none", 0, "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
-    ("uniotaku", "details-rooted", "details-rooted", 0, "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
-    ("uniotaku", "details-absolute", "details-absolute", 0, "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
-    ("uniotaku", "details-upper", "details-upper", 0, "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
-    ("uniotaku", "details-null", "details-null", 0, "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
-    ("uniotaku", "details-number", "details-number", 0, "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
-    ("uniotaku", "no-title-group", "no-title-group", 0, "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
-    ("uniotaku", "title-blank", "title-blank", 0, "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
-    ("uniotaku", "two-no-link", "two-no-link", 0, "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
+/// Searches where dredgr leaves out some of Prowlarr's items on purpose: (tracker, group, case,
+/// Prowlarr's items left out by place, why). The others are compared with dredgr's in order.
+const FEWER_ITEMS: &[(&str, &str, &str, &[usize], &str)] = &[
+    ("headphones", "all-other-type", "keyword", &[0, 1, 2], "EXPLAINED headphones-enclosure-type: items whose enclosure is no nzb's left out; Prowlarr answers them as nzbs"),
+    ("headphones", "enclosure-torrent", "keyword", &[1], "EXPLAINED headphones-enclosure-type: a torrent enclosure left out; Prowlarr answers it as an nzb"),
+    ("shazbat", "no-download", "no-download", &[0], "EXPLAINED shazbat-row-links: a torrent without its file's link left out; Prowlarr links it to the site's base"),
+    ("shazbat", "tds-four", "tds-four", &[0], "EXPLAINED shazbat-row-links: a row of four cells (no fifth, no links) left out; Prowlarr links it to the site's base, its fourth cell the title"),
+    ("hdtorrents", "download-text", "download-text", &[0], "EXPLAINED hdtorrents-no-download-link: a download cell of text; Prowlarr links the site's root"),
+    ("hdtorrents", "download-nolink", "download-nolink", &[0], "EXPLAINED hdtorrents-no-download-link: an icon without its link; Prowlarr links the site's root"),
+    ("speedcd", "download-none", "download-none", &[0], "EXPLAINED speedcd-no-download-link: no download link; Prowlarr links the site's root"),
+    ("speedcd", "download-other", "download-other", &[0], "EXPLAINED speedcd-no-download-link: a link that is not `/download/`; Prowlarr links the site's root"),
+    ("speedcd", "download-absolute", "download-absolute", &[0], "EXPLAINED speedcd-no-download-link: an absolute link; Prowlarr links the site's root"),
+    ("xspeeds", "download-none", "download-none", &[0], "EXPLAINED xspeeds-no-download-link: no download link; Prowlarr gives the release without one"),
+    ("xspeeds", "download-elsewhere", "download-elsewhere", &[0], "EXPLAINED xspeeds-no-download-link: a cell of text; Prowlarr gives the release without a link"),
+    ("revolutiontt", "download-no-href", "download-no-href", &[0], "EXPLAINED revolutiontt-no-download-link: no file to give; Prowlarr links the home page"),
+    ("pixelhd", "download-none", "download-none", &[0], "EXPLAINED pixelhd-download-link: no file to give; Prowlarr links the site's address"),
+    ("norbits", "download-none", "download-none", &[0], "EXPLAINED norbits-links: no file to give; Prowlarr links the site's address"),
+    ("immortalseed", "download-none", "download-none", &[0], "EXPLAINED immortalseed-links: no file to give; Prowlarr gives the release without a download link"),
+    ("pretome", "download-none", "download-none", &[0], "EXPLAINED pretome-links: no file to give; Prowlarr gives the site's address as the file"),
+    ("pretome", "download-rooted", "download-rooted", &[0], "EXPLAINED pretome-links: a rooted download link is none Prowlarr reads, so no file to give; Prowlarr gives the site's address as the file"),
+    ("pretome", "download-absolute", "download-absolute", &[0], "EXPLAINED pretome-links: no relative download link, so no file to give; Prowlarr gives the site's address as the file"),
+    ("torrentsyndikat", "id-null", "id-null", &[0], "EXPLAINED torrentsyndikat-links: a torrent without an id; Prowlarr gives links without one"),
+    ("torrentsyndikat", "id-missing", "id-missing", &[0], "EXPLAINED torrentsyndikat-links: a torrent without an id; Prowlarr gives links without one"),
+    ("uniotaku", "details-none", "details-none", &[0], "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
+    ("uniotaku", "details-rooted", "details-rooted", &[0], "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
+    ("uniotaku", "details-absolute", "details-absolute", &[0], "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
+    ("uniotaku", "details-upper", "details-upper", &[0], "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
+    ("uniotaku", "details-null", "details-null", &[0], "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
+    ("uniotaku", "details-number", "details-number", &[0], "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
+    ("uniotaku", "no-title-group", "no-title-group", &[0], "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
+    ("uniotaku", "title-blank", "title-blank", &[0], "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
+    ("uniotaku", "two-no-link", "two-no-link", &[0], "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
+];
+
+/// As [`MORE_ITEMS`], half B's (ship-b, D-B12).
+const MORE_ITEMS_B: &[(&str, &str, &str, usize, &str)] = &[
+    ("headphones", "cats-standard", "keyword", 2, "EXPLAINED headphones-standard-categories: items in standard categories Prowlarr does not map kept; Prowlarr drops them"),
+    ("headphones", "usenetdate-bad", "keyword", 2, "EXPLAINED headphones-bad-usenetdate: an item whose usenetdate is no date dated by its pubDate; Prowlarr drops it"),
 ];
 
 /// Adds both refuse, in other words on purpose: (tracker, group, why).
@@ -267,6 +336,206 @@ const DIFFERENT_GROUPS: &[(&str, &str, &str)] = &[
 /// not take (a page none of whose torrents can be read still backs off as any failure: the
 /// other clocked groups).
 const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
+    // ship-b (D-344): half B's trackers.
+    ("gazellegames", "time-text", "time-text", 1, false),
+    ("gazellegames", "time-number", "time-number", 1, false),
+    ("gazellegames", "time-zero", "time-zero", 1, false),
+    ("gazellegames", "size-text", "size-text", 1, false),
+    ("gazellegames", "size-null", "size-null", 1, false),
+    ("gazellegames", "size-float", "size-float", 1, false),
+    ("gazellegames", "size-big", "size-big", 1, false),
+    ("gazellegames", "leech-big", "leech-big", 1, false),
+    ("gazellegames", "scene-bool", "scene-bool", 1, false),
+    ("gazellegames", "type-null", "type-null", 1, false),
+    ("gazellegames", "missing", "missing", 1, false),
+    ("gazellegames", "group-key-text", "group-key-text", 2, false),
+    ("gazellegames", "group-null", "group-null", 2, false),
+    ("gazellegames", "group-list", "group-list", 2, false),
+    ("myanonamouse", "data-null-row", "keyword", 1, true),
+    ("myanonamouse", "c-row-bad", "limited", 2, true),
+    ("myanonamouse", "id-float", "id-float", 2, false),
+    ("myanonamouse", "id-text", "id-text", 2, false),
+    ("myanonamouse", "id-big", "id-big", 2, false),
+    ("myanonamouse", "id-null", "id-null", 2, false),
+    ("myanonamouse", "title-object", "title-object", 2, false),
+    ("myanonamouse", "vip-string", "vip-string", 2, false),
+    ("myanonamouse", "vip-null", "vip-null", 2, false),
+    ("myanonamouse", "vip-text", "vip-text", 2, false),
+    ("myanonamouse", "free-string-zero", "free-string-zero", 2, false),
+    ("myanonamouse", "cat-list", "cat-list", 2, false),
+    ("myanonamouse", "added-missing", "added-missing", 2, false),
+    ("myanonamouse", "added-iso", "added-iso", 2, false),
+    ("myanonamouse", "added-zone", "added-zone", 2, false),
+    ("myanonamouse", "added-short", "added-short", 2, false),
+    ("myanonamouse", "added-date", "added-date", 2, false),
+    ("myanonamouse", "added-number", "added-number", 2, false),
+    ("myanonamouse", "added-spaces", "added-spaces", 2, false),
+    ("myanonamouse", "completed-null", "completed-null", 2, false),
+    ("myanonamouse", "completed-text", "completed-text", 2, false),
+    ("myanonamouse", "seeders-big", "seeders-big", 2, false),
+    ("myanonamouse", "seeders-empty", "seeders-empty", 2, false),
+    ("myanonamouse", "size-null", "size-null", 2, false),
+    ("nzbindex", "row-null", "keyword", 1, true),
+    ("nzbindex", "row-number", "keyword", 1, true),
+    ("nzbindex", "id-number-big", "id-number-big", 2, false),
+    ("nzbindex", "id-object", "id-object", 2, false),
+    ("nzbindex", "name-null", "name-null", 2, false),
+    ("nzbindex", "name-missing", "name-missing", 2, false),
+    ("nzbindex", "name-array", "name-array", 2, false),
+    ("nzbindex", "posted-null", "posted-null", 2, false),
+    ("nzbindex", "posted-ms", "posted-ms", 2, false),
+    ("nzbindex", "posted-far", "posted-far", 2, false),
+    ("nzbindex", "posted-before-one", "posted-before-one", 2, false),
+    ("nzbindex", "posted-iso", "posted-iso", 2, false),
+    ("nzbindex", "size-null", "size-null", 2, false),
+    ("nzbindex", "size-huge", "size-huge", 2, false),
+    ("nzbindex", "files-null", "files-null", 2, false),
+    ("nzbindex", "files-big", "files-big", 2, false),
+    ("nzbindex", "key-case", "key-case", 2, false),
+    ("nzbindex", "not-object", "not-object", 2, false),
+    ("nzbindex", "c-bad-row", "limited", 2, true),
+    ("shazbat", "title-in-element", "title-in-element", 1, false),
+    ("shazbat", "title-blank", "title-blank", 1, false),
+    ("shazbat", "td-extra", "td-extra", 1, false),
+    ("torrentscsv", "torrent-number", "keyword", 1, true),
+    ("torrentscsv", "seeders-text", "seeders-text", 2, false),
+    ("torrentscsv", "seeders-float", "seeders-float", 2, false),
+    ("torrentscsv", "seeders-big", "seeders-big", 2, false),
+    ("torrentscsv", "leechers-text", "leechers-text", 2, false),
+    ("torrentscsv", "completed-text", "completed-text", 2, false),
+    ("torrentscsv", "completed-bool", "completed-bool", 2, false),
+    ("torrentscsv", "size-null", "size-null", 2, false),
+    ("torrentscsv", "size-text", "size-text", 2, false),
+    ("torrentscsv", "size-float", "size-float", 2, false),
+    ("torrentscsv", "size-huge", "size-huge", 2, false),
+    ("torrentscsv", "created-null", "created-null", 2, false),
+    ("torrentscsv", "created-text", "created-text", 2, false),
+    ("torrentscsv", "created-float", "created-float", 2, false),
+    ("torrentscsv", "created-ms", "created-ms", 2, false),
+    ("torrentscsv", "created-far", "created-far", 2, false),
+    ("torrentscsv", "created-before-one", "created-before-one", 2, false),
+    ("torrentscsv", "name-number", "name-number", 2, false),
+    ("torrentscsv", "hash-number", "hash-number", 2, false),
+    ("torrentscsv", "not-object", "not-object", 2, false),
+    ("torrentscsv", "c-bad-row", "limited", 2, true),
+    ("knaben", "hit-null", "keyword", 1, true),
+    ("knaben", "seeders-null", "seeders-null", 2, false),
+    ("knaben", "seeders-text", "seeders-text", 2, false),
+    ("knaben", "seeders-float", "seeders-float", 2, false),
+    ("knaben", "seeders-big", "seeders-big", 2, false),
+    ("knaben", "peers-null", "peers-null", 2, false),
+    ("knaben", "bytes-null", "bytes-null", 2, false),
+    ("knaben", "bytes-text", "bytes-text", 2, false),
+    ("knaben", "bytes-float", "bytes-float", 2, false),
+    ("knaben", "title-number", "title-number", 2, false),
+    ("knaben", "hash-number", "hash-number", 2, false),
+    ("knaben", "link-number", "link-number", 2, false),
+    ("knaben", "cats-null", "cats-null", 2, false),
+    ("knaben", "cats-number", "cats-number", 2, false),
+    ("knaben", "cats-text", "cats-text", 2, false),
+    ("knaben", "cats-null-item", "cats-null-item", 2, false),
+    ("knaben", "date-null", "date-null", 2, false),
+    ("knaben", "date-missing", "date-missing", 2, false),
+    ("knaben", "date-empty", "date-empty", 2, false),
+    ("knaben", "date-text", "date-text", 2, false),
+    ("knaben", "date-number", "date-number", 2, false),
+    ("knaben", "date-bad-day", "date-bad-day", 2, false),
+    ("knaben", "c-bad-row", "limited", 2, true),
+    ("toloka", "seeders-no-b", "seeders-no-b", 1, false),
+    ("toloka", "leechers-no-b", "leechers-no-b", 1, false),
+    ("toloka", "grabs-big", "grabs-big", 1, false),
+    ("toloka", "date-ukrainian", "date-ukrainian", 1, false),
+    ("toloka", "date-month-name", "date-month-name", 1, false),
+    ("toloka", "date-text", "date-text", 1, false),
+    ("toloka", "date-empty", "date-empty", 1, false),
+    ("toloka", "twelve-cells", "twelve-cells", 1, false),
+    ("toloka", "c-bad-row", "limited", 1, true),
+    ("rutracker", "no-title-link", "no-title-link", 1, false),
+    ("rutracker", "size-no-attr", "size-no-attr", 1, false),
+    ("rutracker", "seeders-no-b", "seeders-no-b", 1, false),
+    ("rutracker", "grabs-big", "grabs-big", 1, false),
+    ("rutracker", "date-text", "date-text", 1, false),
+    ("rutracker", "date-empty", "date-empty", 1, false),
+    ("rutracker", "date-ms", "date-ms", 1, false),
+    ("rutracker", "date-no-attr", "date-no-attr", 1, false),
+    ("rutracker", "nine-cells", "nine-cells", 1, false),
+    ("rutracker", "c-bad-row", "limited", 1, true),
+    ("anidub", "page-404", "keyword", 1, true),
+    ("anidub", "page-403", "keyword", 1, true),
+    ("anidub", "no-title", "no-title", 1, false),
+    ("anidub", "tab-nested", "tab-nested", 2, false),
+    ("anidub", "tab-no-id", "tab-no-id", 2, false),
+    ("anidub", "no-size", "no-size", 2, false),
+    ("anidub", "no-seeders", "no-seeders", 2, false),
+    ("anidub", "no-leechers", "no-leechers", 2, false),
+    ("anidub", "no-grabs", "no-grabs", 2, false),
+    ("anidub", "list-not-down", "list-not-down", 1, false),
+    ("anidub", "no-date-li", "no-date-li", 1, false),
+    ("anidub", "href-empty", "href-empty", 1, false),
+    ("anidub", "c-bad-page", "limited", 1, true),
+    ("subsplease", "c-bad-row", "limited", 5, true),
+    ("subsplease", "value-null", "keyword", 3, true),
+    ("subsplease", "value-array", "keyword", 3, true),
+    ("subsplease", "value-text", "keyword", 3, true),
+    ("subsplease", "show-object", "show-object", 5, false),
+    ("subsplease", "episode-null", "episode-null", 5, false),
+    ("subsplease", "episode-missing", "episode-missing", 5, false),
+    ("subsplease", "downloads-null", "downloads-null", 5, false),
+    ("subsplease", "downloads-missing", "downloads-missing", 5, false),
+    ("subsplease", "downloads-object", "downloads-object", 5, false),
+    ("subsplease", "download-null", "download-null", 5, false),
+    ("subsplease", "date-text", "date-text", 5, false),
+    ("subsplease", "date-number", "date-number", 5, false),
+    ("subsplease", "date-rfc-wrong-day", "date-rfc-wrong-day", 5, false),
+    ("subsplease", "date-bad-day", "date-bad-day", 5, false),
+    ("subsplease", "time-object", "time-object", 5, false),
+    ("subsplease", "xdcc-object", "xdcc-object", 5, false),
+    ("subsplease", "xdcc-array", "xdcc-array", 5, false),
+    ("anidex", "cat-none", "cat-none", 2, false),
+    ("anidex", "cat-no-query", "cat-no-query", 2, false),
+    ("anidex", "added-none", "added-none", 2, false),
+    ("anidex", "added-empty", "added-empty", 2, false),
+    ("anidex", "added-no-utc", "added-no-utc", 2, false),
+    ("anidex", "added-lower-utc", "added-lower-utc", 2, false),
+    ("anidex", "added-two-spaces", "added-two-spaces", 2, false),
+    ("anidex", "added-iso", "added-iso", 2, false),
+    ("anidex", "added-one-digit", "added-one-digit", 2, false),
+    ("anidex", "added-bad-day", "added-bad-day", 2, false),
+    ("anidex", "added-gmt", "added-gmt", 2, false),
+    ("anidex", "added-fraction", "added-fraction", 2, false),
+    ("anidex", "seeders-big", "seeders-big", 2, false),
+    ("anidex", "grabs-big", "grabs-big", 2, false),
+    ("anidex", "cells-ten", "cells-ten", 2, false),
+    ("anidex", "cells-seven", "cells-seven", 2, false),
+    ("anidex", "cells-th", "cells-th", 2, false),
+    ("anidex", "cells-colspan", "cells-colspan", 2, false),
+    ("anidex", "header-in-tbody", "header-in-tbody", 3, false),
+    ("anidex", "c-bad-row", "limited", 2, true),
+    ("bakabt", "added-none", "added-none", 2, false),
+    ("bakabt", "added-empty", "added-empty", 2, false),
+    ("bakabt", "added-spaces", "added-spaces", 2, false),
+    ("bakabt", "added-two-spaces", "added-two-spaces", 2, false),
+    ("bakabt", "added-year4", "added-year4", 2, false),
+    ("bakabt", "added-long-month", "added-long-month", 2, false),
+    ("bakabt", "added-iso", "added-iso", 2, false),
+    ("bakabt", "added-today-space", "added-today-space", 2, false),
+    ("bakabt", "added-ago", "added-ago", 2, false),
+    ("bakabt", "added-bad-day", "added-bad-day", 2, false),
+    ("bakabt", "size-none", "size-none", 2, false),
+    ("bakabt", "grabs-comma", "grabs-comma", 2, false),
+    ("bakabt", "grabs-k-decimal", "grabs-k-decimal", 2, false),
+    ("bakabt", "grabs-empty", "grabs-empty", 2, false),
+    ("bakabt", "grabs-text", "grabs-text", 2, false),
+    ("bakabt", "grabs-big", "grabs-big", 2, false),
+    ("bakabt", "grabs-spaces", "grabs-spaces", 2, false),
+    ("bakabt", "grabs-upper-k", "grabs-upper-k", 2, false),
+    ("bakabt", "seeders-comma", "seeders-comma", 2, false),
+    ("bakabt", "seeders-empty", "seeders-empty", 2, false),
+    ("bakabt", "leechers-text", "leechers-text", 2, false),
+    ("bakabt", "peers-element-first", "peers-element-first", 2, false),
+    ("bakabt", "peers-one-link", "peers-one-link", 2, false),
+    ("bakabt", "peers-no-link", "peers-no-link", 2, false),
+    ("bakabt", "c-bad-row", "limited", 2, true),
     ("animebytes", "edition-season-big", "edition-season-big", 19, false),
     ("animebytes", "files-name-null", "files-name-null", 19, false),
     ("animebytes", "files-null", "files-null", 19, false),
@@ -795,10 +1064,36 @@ const FAILED_WHERE_PROWLARR_EMPTY: &[(&str, &str, &str, &str)] = &[
     ("pretome", "c-403", "limited", "EXPLAINED pretome-not-a-results-page: a 403 page without `logout.php` or rows right after a fresh login"),
 ];
 
+/// Trackers whose grabs of a magnet during a back-off dredgr answers with the magnet (301) where
+/// Prowlarr refuses them (429, the indexer disabled): (tracker, why). Nothing is asked of the
+/// site and the back-off is not touched, so the rest of the group is compared.
+const MAGNET_GRABS_IN_BACKOFF: &[(&str, &str)] = &[
+    // ship-b (D-344): half B's trackers.
+    ("subsplease", "EXPLAINED magnet-in-backoff: a magnet grabbed while the indexer is backed off is handed out; Prowlarr answers 429"),
+];
+
+/// Trackers whose add is asked by the clock of the group's first timed step (ship-b, D-B13):
+/// MyAnonamouse keeps the user's class an hour by it, from the add's test on.
+const ADD_AT_FIRST_TIMED_STEP: &[&str] = &[
+    // ship-b (D-344): half B's trackers.
+    "myanonamouse",
+];
+
+/// Grabs of an item whose link Prowlarr's server does not serve (the recording keeps it as
+/// written, D-B9): (tracker, group, Prowlarr's link, the status dredgr's grab answers, why).
+const DIFFERENT_LINKS: &[(&str, &str, &str, u16, &str)] = &[
+    // ship-b (D-344): half B's trackers.
+    ("torrentscsv", "rows", "", 301, "EXPLAINED torrentscsv-magnet: Prowlarr writes an empty link, dredgr the magnet of the info hash"),
+];
+
 /// Grabs answered with another status than Prowlarr's on purpose: (tracker, group, Prowlarr's
 /// status, dredgr's, why); the group's first grab Prowlarr answered so. Prowlarr backed the
 /// indexer off for its failure and dredgr does not, so the rest of the group is left uncompared.
 const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
+    // ship-b (D-344): half B's trackers.
+    ("gazellegames", "passkey-reset", 500, 200, "EXPLAINED gazellegames-passkey: the test after a passkey reset at the site keeps the new passkey; Prowlarr's links keep the add's, the site refuses it and Prowlarr backs off"),
+    ("gazellegames", "user-passkey-spaces", 500, 200, "EXPLAINED gazellegames-passkey: the passkey kept trimmed; Prowlarr sends `%20<passkey>`, the site refuses it and Prowlarr backs off"),
+    ("anidex", "grab-magnet-only", 500, 301, "EXPLAINED anidex-magnet-only: a row with a magnet and no `/dl/` link; dredgr hands out the magnet, Prowlarr fetches the site's page, fails the grab and backs off"),
     ("mteamtp", "file-magnet", 500, 301, "EXPLAINED mteamtp-magnet: the file's link redirects to a magnet link; dredgr hands it out, Prowlarr fails the grab and backs off"),
     ("redacted", "token-none-left", 500, 200, "EXPLAINED redacted-token-retry: no token left; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
     ("redacted", "token-cannot", 500, 200, "EXPLAINED redacted-token-retry: tokens cannot be used here; dredgr asks for the file again without one, Prowlarr fails the grab on the site's page and backs off"),
@@ -826,6 +1121,22 @@ const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
 /// Prowlarr's status, dredgr's, why). The site is not asked for them by dredgr where `forceSave`
 /// was given.
 const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
+    // ship-b (D-344): half B's trackers.
+    ("gazellegames", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search with its failure object, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
+    ("myanonamouse", "cookie-spaces", 400, 201, "EXPLAINED myanonamouse-cookie-setting: the `mam_id` sent trimmed and without its name; Prowlarr sends it as pasted and the site refuses it"),
+    ("myanonamouse", "cookie-named", 400, 201, "EXPLAINED myanonamouse-cookie-setting: the `mam_id` sent trimmed and without its name; Prowlarr sends it as pasted and the site refuses it"),
+    ("myanonamouse", "class-403", 400, 201, "EXPLAINED myanonamouse-class: the user's data failing, the search answered as for a user who is no VIP; Prowlarr fails the add"),
+    ("myanonamouse", "class-500", 400, 201, "EXPLAINED myanonamouse-class: the user's data failing, the search answered as for a user who is no VIP; Prowlarr fails the add"),
+    ("myanonamouse", "class-html", 400, 201, "EXPLAINED myanonamouse-class: the user's data failing, the search answered as for a user who is no VIP; Prowlarr fails the add"),
+    ("myanonamouse", "class-list", 400, 201, "EXPLAINED myanonamouse-class: the user's data failing, the search answered as for a user who is no VIP; Prowlarr fails the add"),
+    ("headphones", "add-401", 400, 400, "EXPLAINED headphones-401-once: the add's 401 asked once; Prowlarr asks twice"),
+    ("nzbindex", "add-unquoted", 400, 201, "EXPLAINED native-add-empty: the site's only collection has no quoted name, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
+    ("shazbat", "login-no-cookie", 400, 201, "EXPLAINED native-add-empty: a login that sets no cookie, the latest releases after it the login page without releases; Prowlarr refuses the add, dredgr saves it (P9)"),
+    ("knaben", "add-dead", 400, 201, "EXPLAINED native-add-empty: the site's only hit has no seeders, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
+    ("toloka", "login-marker-elsewhere", 400, 201, "EXPLAINED native-add-empty: a login answered with `logout=true` only in a comment and no cookie, the search after it the guest page without releases; Prowlarr refuses the add, dredgr saves it (P9)"),
+    ("rutracker", "login-marker-elsewhere", 400, 201, "EXPLAINED native-add-empty: a login answered with the user's name only in a comment and no cookie, the search after it the guest page without releases; Prowlarr refuses the add, dredgr saves it (P9)"),
+    ("anidub", "login-no-cookie", 400, 201, "EXPLAINED native-add-empty: a login that sets no cookie, the list after it the guest page without releases; Prowlarr refuses the add, dredgr saves it (P9)"),
+    ("bakabt", "freeleech-none", 400, 201, "EXPLAINED native-add-empty: freeleech only on a site without a free torrent; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("*", "force-fails", 400, 201, "EXPLAINED native-force-save: Prowlarr refuses an add whose test fails even with forceSave; dredgr saves it untested"),
     ("*", "add-empty", 400, 201, "EXPLAINED native-add-empty: Prowlarr refuses an add whose test finds no releases; dredgr saves it (P9)"),
     ("torrentsyndikat", "types-unknown", 201, 400, "EXPLAINED native-select-options: Prowlarr saves a release type the site does not have and searches with it; dredgr refuses it (its searches not asked)"),
@@ -1017,6 +1328,8 @@ async fn conversation<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin>(m
             buf.drain(..end + 4 + length);
             let (method, target) = (first.first().copied().unwrap_or("").to_string(), first.get(1).copied().unwrap_or("").to_string());
             let (status, ct, data, extra) = site.answer(&method, &target, &headers, &body);
+            // ship-b (D-B12): public application keys named as the goldens name them.
+            let target = super::named_app_keys(&target).into_owned();
             site.asked.lock().unwrap().push(Asked { method, uri: target, headers, body, status, answer: String::from_utf8_lossy(&data).into_owned() });
             let extra: String = extra.iter().map(|(k, v)| format!("{k}: {v}\r\n")).collect();
             let mut out = format!("HTTP/1.1 {status} X\r\ncontent-type: {ct}\r\n{extra}content-length: {}\r\n\r\n", data.len()).into_bytes();
@@ -1156,6 +1469,155 @@ fn searches<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, Option<&'a str
     out
 }
 
+/// The site's requests of a step of BakaBT's that count (D-B1, EXPLAINED `native-login-first`):
+/// its login is a page (`GET login.php`) and a form (`POST login.php`), redirects followed, so
+/// neither counts, nor the page a login's redirect lands on, nor a request right before the
+/// login page (a search turned away: a redirect to `login.php?returnto=..` or a page holding
+/// the login form). Prowlarr searches with the session of no login after an add, dredgr with
+/// the add's. With `prowlarr`, a GET answered 5xx right after a login counts as many times as
+/// dredgr asks it (EXPLAINED `native-5xx-asked-again`).
+fn login_dance<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, u16)>, login: &str, prowlarr: bool) -> Vec<String> {
+    let all: Vec<_> = upstream.collect();
+    let path = |uri: &str| uri.trim_start_matches('/').split('?').next().unwrap_or("").to_string();
+    let is_page = |m: &str, uri: &str| m == "GET" && path(uri) == login;
+    let is_form = |m: &str, uri: &str| m == "POST" && path(uri) == login;
+    let mut out = Vec::new();
+    let mut landing = false;
+    let mut after_login = false;
+    for (n, &(method, uri, status)) in all.iter().enumerate() {
+        let lands = std::mem::replace(&mut landing, is_form(method, uri) && (300..=399).contains(&status));
+        after_login |= is_form(method, uri);
+        let before_page = all.get(n + 1).is_some_and(|&(m, u, ..)| is_page(m, u));
+        if is_page(method, uri) || is_form(method, uri) || lands || before_page {
+            continue;
+        }
+        let was_after = std::mem::replace(&mut after_login, false);
+        let times = if prowlarr && was_after && status >= 500 && method == "GET" { 1 + dredgr_server::transport::RETRIES_5XX } else { 1 };
+        out.extend((0..times).map(|_| format!("{method} {uri}")));
+    }
+    out
+}
+
+/// The site's requests of a step of RuTracker's that count (D-B6, EXPLAINED `native-login-first`):
+/// its login is a form (`POST /forum/login.php`) whose redirects are followed, so neither the
+/// form nor the pages its redirects land on count, nor the request right before the form (a
+/// search turned away: no user's name on it). Where Prowlarr logged in after a search answered
+/// 429 or 5xx (dredgr does not, EXPLAINED `rutracker-failing-list-no-login`), the search it
+/// asked again then is left out instead. With `prowlarr`, a GET answered 5xx right after a login
+/// counts as many times as dredgr asks it (EXPLAINED `native-5xx-asked-again`).
+fn rutracker_dance<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, u16)>, prowlarr: bool) -> Vec<String> {
+    form_dance("/forum/login.php", upstream, prowlarr)
+}
+
+/// Prowlarr's requests of a Shazbat search with each show tab answered 5xx counted three times:
+/// Prowlarr asks a tab once, dredgr's transport three times as any GET (EXPLAINED
+/// `native-5xx-asked-again`; ship-b, D-B10).
+fn shazbat_tabs<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, u16)>) -> Vec<(&'a str, &'a str, u16)> {
+    let mut out = Vec::new();
+    for r in upstream {
+        let times = if r.0 == "GET" && r.1.starts_with("/show?") && r.2 >= 500 { 3 } else { 1 };
+        out.extend(std::iter::repeat_n(r, times));
+    }
+    out
+}
+
+/// [`rutracker_dance`] for a tracker whose login form is `POST <form>` (Toloka's
+/// `/login.php`, D-B7).
+fn form_dance<'a>(form: &str, upstream: impl Iterator<Item = (&'a str, &'a str, u16)>, prowlarr: bool) -> Vec<String> {
+    let all: Vec<_> = upstream.collect();
+    let is_form = |m: &str, uri: &str| m == "POST" && uri == form;
+    let mut skip = vec![false; all.len()];
+    for n in (0..all.len()).filter(|&n| is_form(all[n].0, all[n].1)) {
+        skip[n] = true;
+        // The redirects the login followed.
+        let mut end = n + 1;
+        while end < all.len() && (300..=399).contains(&all[end - 1].2) && all[end].0 == "GET" && !is_form(all[end].0, all[end].1) {
+            skip[end] = true;
+            end += 1;
+        }
+        let Some(before) = n.checked_sub(1).filter(|&b| !skip[b]) else { continue };
+        let failing = all[before].2 == 429 || all[before].2 >= 500;
+        if failing && prowlarr {
+            if let Some(again) = skip.get_mut(end) {
+                *again = true;
+            }
+        } else {
+            skip[before] = true;
+            // A search turned away at the end of the redirects it followed (Toloka's, D-B7):
+            // those too.
+            let mut b = before;
+            while b > 0 && !skip[b - 1] && (300..=399).contains(&all[b - 1].2) && all[b - 1].0 == "GET" {
+                b -= 1;
+                skip[b] = true;
+            }
+        }
+    }
+    let mut out = Vec::new();
+    let mut after_login = false;
+    for (n, &(method, uri, status)) in all.iter().enumerate() {
+        if skip[n] {
+            after_login |= is_form(method, uri);
+            continue;
+        }
+        let was_after = std::mem::replace(&mut after_login, false);
+        let times = if prowlarr && was_after && status >= 500 && method == "GET" { 1 + dredgr_server::transport::RETRIES_5XX } else { 1 };
+        out.extend((0..times).map(|_| format!("{method} {uri}")));
+    }
+    out
+}
+
+/// The site's requests of a step of Anidub's that count (D-B5, EXPLAINED `native-login-first`):
+/// its login is the front page (`GET /`, right before the form) and a form (`POST /index.php`),
+/// redirects followed, so neither counts, nor the page a login's redirect lands on, nor the
+/// request right before the front page of a login (a list turned away: no logout link), nor the
+/// `GET /`s answered from 400 that end the step (a login whose front page failed, Prowlarr's after
+/// the lists it turned away, dredgr's first). A search's form is part of it. With `prowlarr`, a
+/// search (`GET /` or the form) answered 5xx right after a login, or a release page's GET,
+/// counts as many times as dredgr asks it (EXPLAINED `native-5xx-asked-again`; Prowlarr asks a
+/// release page once).
+fn anidub_dance<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, u16, &'a str)>, prowlarr: bool) -> Vec<String> {
+    let mut all: Vec<_> = upstream.collect();
+    while all.last().is_some_and(|&(m, u, status, _)| m == "GET" && u == "/" && status >= 400) {
+        all.pop();
+    }
+    let is_form = |m: &str, uri: &str| m == "POST" && uri == "/index.php";
+    let is_guest = |n: usize| all.get(n).is_some_and(|&(m, u, ..)| m == "GET" && u == "/") && all.get(n + 1).is_some_and(|&(m, u, ..)| is_form(m, u));
+    // The front page and form of each login; the list it turned away, or, where Prowlarr logged
+    // in again after a list answered 429 or 5xx (dredgr does not), the list it asked again then.
+    let mut skip = vec![false; all.len()];
+    for n in (0..all.len()).filter(|&n| is_guest(n)) {
+        skip[n] = true;
+        skip[n + 1] = true;
+        let lands = usize::from((300..=399).contains(&all[n + 1].2));
+        skip[n + 2..(n + 2 + lands).min(all.len())].fill(true);
+        let failing = n > 0 && (all[n - 1].2 == 429 || all[n - 1].2 >= 500);
+        match (n.checked_sub(1), failing && prowlarr) {
+            (Some(_), true) => {
+                if let Some(again) = skip.get_mut(n + 2 + lands) {
+                    *again = true;
+                }
+            }
+            (Some(before), false) => skip[before] = true,
+            (None, _) => {}
+        }
+    }
+    let mut out = Vec::new();
+    let mut after_login = false;
+    for (n, &(method, uri, status, body)) in all.iter().enumerate() {
+        if skip[n] {
+            after_login |= is_form(method, uri);
+            continue;
+        }
+        let was_after = std::mem::replace(&mut after_login, false);
+        let page = uri != "/" && !uri.starts_with("/index.php") && !uri.starts_with("/engine/download.php");
+        let search = method == "GET" || uri == "/index.php?do=search";
+        let times = if prowlarr && (was_after && search || page && method == "GET") && status >= 500 { 1 + dredgr_server::transport::RETRIES_5XX } else { 1 };
+        let body = if body.is_empty() { String::new() } else { format!(" {body}") };
+        out.extend((0..times).map(|_| format!("{method} {uri}{body}")));
+    }
+    out
+}
+
 /// A JSON-RPC call's text without its `id`'s value (`"id": "0ba718c4"`).
 fn without_call_id(body: &str) -> String {
     match body.rfind("\"id\": \"") {
@@ -1174,6 +1636,11 @@ fn without_call_id(body: &str) -> String {
 /// again on a 5xx; dredgr's test, a search, asks a 5xx three times as every search.
 fn their_upstream(t: &Tracker, step: &Step, s: &Value) -> Vec<Value> {
     let mut theirs = s["upstream"].as_array().cloned().unwrap_or_default();
+    // ship-b (D-B14): GazelleGames' user data answered 5xx, which Prowlarr asks once and dredgr
+    // three times as every request of a search (EXPLAINED `gazellegames-passkey`).
+    if t.name == "gazellegames" && theirs.iter().any(|u| u["uri"].as_str().is_some_and(|x| x.ends_with("request=quick_user")) && u["status"].as_u64().is_some_and(|c| c >= 500)) {
+        return theirs.iter().flat_map(|u| if u["status"].as_u64().is_some_and(|c| c >= 500) { vec![u.clone(); 1 + dredgr_server::transport::RETRIES_5XX as usize] } else { vec![u.clone()] }).collect();
+    }
     if t.name != "torrentrss" || !matches!(step, Step::Add { .. } | Step::Retry | Step::ForceIfRefused) {
         return theirs;
     }
@@ -1347,6 +1814,14 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         // item its last feed lacked.
         if s["skipped"] == true || s["missing"] == true {
             continue;
+        }
+        // ship-b (D-B13): the add of a tracker that keeps something by the clock asked when
+        // Prowlarr's was, just before the group's first timed step (the clocked phase's clock
+        // runs ahead of the real one).
+        if matches!(step, Step::Add { .. }) && ADD_AT_FIRST_TIMED_STEP.contains(&t.name)
+            && let Some(at) = steps.iter().find_map(|x| x["at"].as_i64())
+        {
+            state.system.clock.set(at - 2);
         }
         // An add whose outcome differs on purpose: its requests are not compared.
         let mut declared_add = false;
@@ -1525,7 +2000,18 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                         theirs.sort_by(by_guid);
                         ours.sort_by(by_guid);
                     }
+                    // Prowlarr's items dredgr leaves out on purpose.
+                    if let Some((.., gone, why)) = FEWER_ITEMS.iter().find(|(tr, g, c, ..)| *tr == t.name && *g == table.name && c == case) {
+                        if gone.iter().any(|&n| n >= theirs.len()) || ours.len() + gone.len() != theirs.len() {
+                            diffs.push(format!("{label}: declared ({why}) but prowlarr {} | dredgr {} items", theirs.len(), ours.len()));
+                        }
+                        let len = theirs.len();
+                        for &n in gone.iter().rev().filter(|&&n| n < len) {
+                            theirs.remove(n);
+                        }
+                    }
                     let more = MORE_ITEMS.iter().find(|(tr, g, c, ..)| *tr == t.name && *g == table.name && c == case);
+                    let more = more.or_else(|| MORE_ITEMS_B.iter().find(|(tr, g, c, ..)| *tr == t.name && *g == table.name && c == case));
                     if let Some((.., n, why)) = more {
                         if ours.len() != *n || theirs.len() >= *n {
                             diffs.push(format!("{label}: declared ({why}) but prowlarr {} | dredgr {} items", theirs.len(), ours.len()));
@@ -1535,12 +2021,6 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                             diffs.push(format!("{label}: declared ({why}) but prowlarr {} | dredgr {} items", theirs.len(), ours.len()));
                         } else {
                             ours.remove(at);
-                        }
-                    } else if let Some(&(.., at, why)) = FEWER_ITEMS.iter().find(|(tr, g, c, ..)| *tr == t.name && *g == table.name && c == case) {
-                        if theirs.len() != ours.len() + 1 {
-                            diffs.push(format!("{label}: declared ({why}) but prowlarr {} | dredgr {} items", theirs.len(), ours.len()));
-                        } else {
-                            theirs.remove(at);
                         }
                     } else if theirs.len() != ours.len() {
                         diffs.push(format!("{label}: items: prowlarr {} | dredgr {}", theirs.len(), ours.len()));
@@ -1589,6 +2069,18 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
             Step::Grab { item } => {
                 let links = super::links(&last_feed);
                 let link = links.get(*item).unwrap_or_else(|| panic!("{label}: no item {item} in dredgr's last feed"));
+                // A link Prowlarr's server does not serve, kept as written (D-B9): declared, with
+                // what dredgr's grab of the item must answer.
+                if let Some(theirs) = s["link"].as_str() {
+                    let path = link.split_once("://").and_then(|(_, rest)| rest.split_once('/')).map(|(_, p)| format!("/{p}")).expect("a link with a path");
+                    let (status, ..) = ask(path).await;
+                    match DIFFERENT_LINKS.iter().find(|(tr, g, ..)| *tr == t.name && *g == table.name) {
+                        Some((.., link, ours, why)) if (theirs, status) != (*link, *ours) => diffs.push(format!("{label}: declared ({why}) but prowlarr links {theirs:?} | dredgr's grab {status}")),
+                        Some(_) => {}
+                        None => diffs.push(format!("{label}: prowlarr links {theirs:?}, not a link its server serves | dredgr's grab {status}")),
+                    }
+                    continue;
+                }
                 let path = link.split_once("://").and_then(|(_, rest)| rest.split_once('/')).map(|(_, p)| format!("/{p}")).expect("a link with a path");
                 let (status, retry_after, body) = ask(path).await;
                 if let Some((.., theirs, ours, why)) = DIFFERENT_GRABS.iter().find(|(tr, g, theirs, ..)| *tr == t.name && *g == table.name && s["status"].as_u64() == Some(*theirs)) {
@@ -1600,7 +2092,10 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                 let theirs_retry = their_retry_after(s);
                 // A file gone at the site: Prowlarr's 410, dredgr's 404 (EXPLAINED `grab-gone-404`).
                 let gone_declared = s["status"] == 410 && status == 404;
-                if u64::from(status) != s["status"].as_u64().expect("status") && !gone_declared {
+                // A magnet handed out in a back-off: nothing asked, nothing more to compare.
+                let magnet_in_backoff = s["status"] == 429 && status == 301 && MAGNET_GRABS_IN_BACKOFF.iter().any(|(tr, _)| *tr == t.name);
+                if magnet_in_backoff {
+                } else if u64::from(status) != s["status"].as_u64().expect("status") && !gone_declared {
                     diffs.push(format!("{label}: status: prowlarr {} | dredgr {status}: {}", s["status"], String::from_utf8_lossy(&body).chars().take(200).collect::<String>()));
                 } else if retry_after.is_some() != theirs_retry.is_some() || theirs_retry.zip(retry_after).is_some_and(|(p, d)| (p - d).abs() > retry_slack) {
                     diffs.push(format!("{label}: Retry-After: prowlarr {theirs_retry:?} | dredgr {retry_after:?}"));
@@ -1649,6 +2144,51 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         let their_answer = |u: &Value| u["body_file"].as_str().and_then(|f| std::fs::read(golden_dir().join(f)).ok()).is_some_and(|b| bad_credentials(&String::from_utf8_lossy(&b)));
         let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes" | "revolutiontt" | "norbits" | "immortalseed" | "pretome" | "uniotaku"), t.name != "uniotaku");
         let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes" | "revolutiontt" | "norbits" | "immortalseed" | "pretome" | "uniotaku"), t.name != "uniotaku");
+        // BakaBT's login is a page and a form, its redirects followed (D-B1).
+        let (theirs, ours) = if t.name == "bakabt" {
+            (
+                login_dance(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"].as_u64().unwrap_or(0) as u16)), login_path, true),
+                login_dance(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.status)), login_path, false),
+            )
+        } else {
+            (theirs, ours)
+        };
+        // ship-b: Shazbat's login is a form whose redirects are followed (D-B10).
+        let (theirs, ours) = if t.name == "shazbat" {
+            (
+                form_dance("/login", shazbat_tabs(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"].as_u64().unwrap_or(0) as u16))).into_iter(), true),
+                form_dance("/login", asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.status)), false),
+            )
+        } else {
+            (theirs, ours)
+        };
+        // ship-b: Toloka's login is a form whose redirects are followed (D-B7).
+        let (theirs, ours) = if t.name == "toloka" {
+            (
+                form_dance("/login.php", upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"].as_u64().unwrap_or(0) as u16)), true),
+                form_dance("/login.php", asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.status)), false),
+            )
+        } else {
+            (theirs, ours)
+        };
+        // ship-b: RuTracker's login is a form whose redirects are followed (D-B6).
+        let (theirs, ours) = if t.name == "rutracker" {
+            (
+                rutracker_dance(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"].as_u64().unwrap_or(0) as u16)), true),
+                rutracker_dance(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.status)), false),
+            )
+        } else {
+            (theirs, ours)
+        };
+        // ship-b: Anidub's login is the front page and a form (D-B5).
+        let (theirs, ours) = if t.name == "anidub" {
+            (
+                anidub_dance(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""))), true),
+                anidub_dance(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.status, a.body.as_str())), false),
+            )
+        } else {
+            (theirs, ours)
+        };
         if theirs != ours && !declared_add {
             diffs.push(format!("{label}: the site's requests:\n    prowlarr {theirs:?}\n    dredgr   {ours:?}"));
         }
@@ -1674,8 +2214,8 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         let to_login = |method: &str, uri: &str| method == "POST" && uri.trim_start_matches('/') == login_path;
         for a in asked.iter().filter(|a| to_login(&a.method, &a.uri)) {
             let want = upstream.iter().chain(steps.iter().flat_map(|s| s["upstream"].as_array().into_iter().flatten())).find(|u| to_login(u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""))).map(|u| (u["body"].as_str().unwrap_or(""), u["headers"].clone()));
-            if let Some((body, _)) = want
-                && body != a.body
+            if let Some((body, _)) = &want
+                && *body != a.body
             {
                 diffs.push(format!("{label}: the login's form: prowlarr {body:?} | dredgr {:?}", a.body));
             }
@@ -1748,6 +2288,20 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
             assert!(spec.declared.contains(&"rows-left-out"), "{}: leaves torrents out but does not declare `rows-left-out`", t.name);
         }
         let login_path = match t.name {
+            // ship-b (D-344): half B's trackers.
+            "gazellegames" => "-",
+            "myanonamouse" => "-",
+            "headphones" => "-",
+            "nzbindex" => "-",
+            "shazbat" => "login",
+            "torrentscsv" => "-",
+            "knaben" => "-",
+            "toloka" => "login.php",
+            "rutracker" => "forum/login.php",
+            "anidub" => "index.php",
+            "subsplease" => "-",
+            "anidex" => "-",
+            "bakabt" => "login.php",
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
             "greatposterwall" | "secretcinema" | "dicmusic" | "brokenstones" | "alpharatio" | "libble" | "hdtorrents" => "login.php",
             "speedcd" => "checkpoint/API|checkpoint/",

@@ -1,0 +1,2867 @@
+{
+  "clock_offset_s": 5010,
+  "digest": "85151169641dab298bceaef28bdd568d022ad876",
+  "groups": [
+    {
+      "base": "http://127.12.27.150:18100/",
+      "host": "127.12.27.150",
+      "name": "c-403",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 1,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 461,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 8000,
+                  "name": "Other",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.27.150:18100/"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "public",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": false,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv-clock/b4e5c4a9698d67a39cbf28736e1b4c4c11dbbec4",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=test"
+            }
+          ]
+        },
+        {
+          "at": 1795896669,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "4000",
+              "attr:infohash": "00000000000000000000000000000001daa66d2b",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.27.150:18100/search?q=Dune Part Two 2024 2160p UHD BluRay x265-GRP",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:00000000000000000000000000000001daa66d2b",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-403",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "1200",
+              "attr:infohash": "000000000000000000000000000000013c6ef372",
+              "attr:peers": "57",
+              "attr:seeders": "50",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.27.150:18100/search?q=Sousou no Frieren S01E28 1080p WEB H264-GRP",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000013c6ef372",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-403",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou no Frieren S01E28 1080p WEB H264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "17",
+              "attr:infohash": "000000000000000000000000000000009e3779b9",
+              "attr:peers": "3",
+              "attr:seeders": "3",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.27.150:18100/search?q=Some Artist - Some Album (2023) [FLAC]",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-403",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some Artist - Some Album (2023) [FLAC]"
+            }
+          ],
+          "ms": 459,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv-clock/b4e5c4a9698d67a39cbf28736e1b4c4c11dbbec4",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795896671,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 9:12:12 PM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T20:12:12Z",
+            "initialFailure": "2026-11-28T20:11:12Z",
+            "mostRecentFailure": "2026-11-28T20:11:12Z"
+          },
+          "items": null,
+          "ms": 481,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv-clock/ed3f8ac849db4af7d62282503f29109701b3ecd7",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 403,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "at": 1795896673,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 9:12:12 PM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T20:12:12Z",
+            "initialFailure": "2026-11-28T20:11:12Z",
+            "mostRecentFailure": "2026-11-28T20:11:12Z"
+          },
+          "items": null,
+          "ms": 309,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 9:12:12 PM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T20:12:12Z",
+            "initialFailure": "2026-11-28T20:11:12Z",
+            "mostRecentFailure": "2026-11-28T20:11:12Z"
+          },
+          "ms": 304,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3502,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795896737,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:51 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "4000",
+              "attr:infohash": "00000000000000000000000000000001daa66d2b",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.27.150:18100/search?q=Dune Part Two 2024 2160p UHD BluRay x265-GRP",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:00000000000000000000000000000001daa66d2b",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-403",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "1200",
+              "attr:infohash": "000000000000000000000000000000013c6ef372",
+              "attr:peers": "57",
+              "attr:seeders": "50",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.27.150:18100/search?q=Sousou no Frieren S01E28 1080p WEB H264-GRP",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000013c6ef372",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-403",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou no Frieren S01E28 1080p WEB H264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "17",
+              "attr:infohash": "000000000000000000000000000000009e3779b9",
+              "attr:peers": "3",
+              "attr:seeders": "3",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.27.150:18100/search?q=Some Artist - Some Album (2023) [FLAC]",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-403",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some Artist - Some Album (2023) [FLAC]"
+            }
+          ],
+          "ms": 327,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv-clock/b4e5c4a9698d67a39cbf28736e1b4c4c11dbbec4",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.8.239:18100/",
+      "host": "127.12.8.239",
+      "name": "c-429",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 2,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 322,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 8000,
+                  "name": "Other",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.8.239:18100/"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "public",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": false,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv-clock/b4e5c4a9698d67a39cbf28736e1b4c4c11dbbec4",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=test"
+            }
+          ]
+        },
+        {
+          "at": 1795896741,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:51 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "4000",
+              "attr:infohash": "00000000000000000000000000000001daa66d2b",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.8.239:18100/search?q=Dune Part Two 2024 2160p UHD BluRay x265-GRP",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:00000000000000000000000000000001daa66d2b",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-429",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "1200",
+              "attr:infohash": "000000000000000000000000000000013c6ef372",
+              "attr:peers": "57",
+              "attr:seeders": "50",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.8.239:18100/search?q=Sousou no Frieren S01E28 1080p WEB H264-GRP",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000013c6ef372",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-429",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou no Frieren S01E28 1080p WEB H264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "17",
+              "attr:infohash": "000000000000000000000000000000009e3779b9",
+              "attr:peers": "3",
+              "attr:seeders": "3",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.8.239:18100/search?q=Some Artist - Some Album (2023) [FLAC]",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-429",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some Artist - Some Album (2023) [FLAC]"
+            }
+          ],
+          "ms": 496,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv-clock/b4e5c4a9698d67a39cbf28736e1b4c4c11dbbec4",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795896743,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 10:12:23 PM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:51 GMT"
+            ],
+            [
+              "retry-after",
+              "3600"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-11-28T21:12:23Z",
+            "initialFailure": "2026-11-28T20:12:23Z",
+            "mostRecentFailure": "2026-11-28T20:12:23Z"
+          },
+          "items": null,
+          "ms": 514,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv-clock/f63c98f3a84be584bb3b2e4af6fb077f06e08009",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 429,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "at": 1795896745,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 10:12:23 PM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:51 GMT"
+            ],
+            [
+              "retry-after",
+              "3598"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-11-28T21:12:23Z",
+            "initialFailure": "2026-11-28T20:12:23Z",
+            "mostRecentFailure": "2026-11-28T20:12:23Z"
+          },
+          "items": null,
+          "ms": 305,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 10:12:23 PM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:51 GMT"
+            ],
+            [
+              "retry-after",
+              "3596"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-11-28T21:12:23Z",
+            "initialFailure": "2026-11-28T20:12:23Z",
+            "mostRecentFailure": "2026-11-28T20:12:23Z"
+          },
+          "ms": 302,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3503,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795900348,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:23:46 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "4000",
+              "attr:infohash": "00000000000000000000000000000001daa66d2b",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.8.239:18100/search?q=Dune Part Two 2024 2160p UHD BluRay x265-GRP",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:00000000000000000000000000000001daa66d2b",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-429",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "1200",
+              "attr:infohash": "000000000000000000000000000000013c6ef372",
+              "attr:peers": "57",
+              "attr:seeders": "50",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.8.239:18100/search?q=Sousou no Frieren S01E28 1080p WEB H264-GRP",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000013c6ef372",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-429",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou no Frieren S01E28 1080p WEB H264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "17",
+              "attr:infohash": "000000000000000000000000000000009e3779b9",
+              "attr:peers": "3",
+              "attr:seeders": "3",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.8.239:18100/search?q=Some Artist - Some Album (2023) [FLAC]",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-429",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some Artist - Some Album (2023) [FLAC]"
+            }
+          ],
+          "ms": 349,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv-clock/b4e5c4a9698d67a39cbf28736e1b4c4c11dbbec4",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.67.173:18100/",
+      "host": "127.12.67.173",
+      "name": "c-429-after",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 3,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 430,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 8000,
+                  "name": "Other",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.67.173:18100/"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "public",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": false,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv-clock/b4e5c4a9698d67a39cbf28736e1b4c4c11dbbec4",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=test"
+            }
+          ]
+        },
+        {
+          "at": 1795900352,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:23:46 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "4000",
+              "attr:infohash": "00000000000000000000000000000001daa66d2b",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.67.173:18100/search?q=Dune Part Two 2024 2160p UHD BluRay x265-GRP",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:00000000000000000000000000000001daa66d2b",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-429-after",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "1200",
+              "attr:infohash": "000000000000000000000000000000013c6ef372",
+              "attr:peers": "57",
+              "attr:seeders": "50",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.67.173:18100/search?q=Sousou no Frieren S01E28 1080p WEB H264-GRP",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000013c6ef372",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-429-after",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou no Frieren S01E28 1080p WEB H264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "17",
+              "attr:infohash": "000000000000000000000000000000009e3779b9",
+              "attr:peers": "3",
+              "attr:seeders": "3",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.67.173:18100/search?q=Some Artist - Some Album (2023) [FLAC]",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-429-after",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some Artist - Some Album (2023) [FLAC]"
+            }
+          ],
+          "ms": 401,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv-clock/b4e5c4a9698d67a39cbf28736e1b4c4c11dbbec4",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795900354,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 10:17:34 PM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:23:46 GMT"
+            ],
+            [
+              "retry-after",
+              "300"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-28T21:17:34Z",
+            "initialFailure": "2026-11-28T21:12:34Z",
+            "mostRecentFailure": "2026-11-28T21:12:34Z"
+          },
+          "items": null,
+          "ms": 490,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv-clock/f63c98f3a84be584bb3b2e4af6fb077f06e08009",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "120"
+                ]
+              ],
+              "status": 429,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "at": 1795900356,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 10:17:34 PM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:23:46 GMT"
+            ],
+            [
+              "retry-after",
+              "298"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-28T21:17:34Z",
+            "initialFailure": "2026-11-28T21:12:34Z",
+            "mostRecentFailure": "2026-11-28T21:12:34Z"
+          },
+          "items": null,
+          "ms": 306,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 10:17:34 PM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:23:46 GMT"
+            ],
+            [
+              "retry-after",
+              "296"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-28T21:17:34Z",
+            "initialFailure": "2026-11-28T21:12:34Z",
+            "mostRecentFailure": "2026-11-28T21:12:34Z"
+          },
+          "ms": 305,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3502,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795900659,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:40 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "4000",
+              "attr:infohash": "00000000000000000000000000000001daa66d2b",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.67.173:18100/search?q=Dune Part Two 2024 2160p UHD BluRay x265-GRP",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:00000000000000000000000000000001daa66d2b",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-429-after",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "1200",
+              "attr:infohash": "000000000000000000000000000000013c6ef372",
+              "attr:peers": "57",
+              "attr:seeders": "50",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.67.173:18100/search?q=Sousou no Frieren S01E28 1080p WEB H264-GRP",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000013c6ef372",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-429-after",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou no Frieren S01E28 1080p WEB H264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "17",
+              "attr:infohash": "000000000000000000000000000000009e3779b9",
+              "attr:peers": "3",
+              "attr:seeders": "3",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.67.173:18100/search?q=Some Artist - Some Album (2023) [FLAC]",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-429-after",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some Artist - Some Album (2023) [FLAC]"
+            }
+          ],
+          "ms": 334,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv-clock/b4e5c4a9698d67a39cbf28736e1b4c4c11dbbec4",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.144.149:18100/",
+      "host": "127.12.144.149",
+      "name": "c-503",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 4,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 349,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 8000,
+                  "name": "Other",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.144.149:18100/"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "public",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": false,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv-clock/b4e5c4a9698d67a39cbf28736e1b4c4c11dbbec4",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=test"
+            }
+          ]
+        },
+        {
+          "at": 1795900662,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:40 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "4000",
+              "attr:infohash": "00000000000000000000000000000001daa66d2b",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.144.149:18100/search?q=Dune Part Two 2024 2160p UHD BluRay x265-GRP",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:00000000000000000000000000000001daa66d2b",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-503",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "1200",
+              "attr:infohash": "000000000000000000000000000000013c6ef372",
+              "attr:peers": "57",
+              "attr:seeders": "50",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.144.149:18100/search?q=Sousou no Frieren S01E28 1080p WEB H264-GRP",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000013c6ef372",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-503",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou no Frieren S01E28 1080p WEB H264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "17",
+              "attr:infohash": "000000000000000000000000000000009e3779b9",
+              "attr:peers": "3",
+              "attr:seeders": "3",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.144.149:18100/search?q=Some Artist - Some Album (2023) [FLAC]",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-503",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some Artist - Some Album (2023) [FLAC]"
+            }
+          ],
+          "ms": 489,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv-clock/b4e5c4a9698d67a39cbf28736e1b4c4c11dbbec4",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795900664,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 10:18:50 PM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:40 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T21:18:50Z",
+            "initialFailure": "2026-11-28T21:17:50Z",
+            "mostRecentFailure": "2026-11-28T21:17:50Z"
+          },
+          "items": null,
+          "ms": 6004,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv-clock/4a69bd437db9cd0f5d39e14ece486253175ecf5f",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/service/search?size=100&q=Frieren"
+            },
+            {
+              "body": null,
+              "body_file": "torrentscsv-clock/4a69bd437db9cd0f5d39e14ece486253175ecf5f",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/service/search?size=100&q=Frieren"
+            },
+            {
+              "body": null,
+              "body_file": "torrentscsv-clock/4a69bd437db9cd0f5d39e14ece486253175ecf5f",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "at": 1795900672,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 10:18:50 PM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:40 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T21:18:50Z",
+            "initialFailure": "2026-11-28T21:17:50Z",
+            "mostRecentFailure": "2026-11-28T21:17:50Z"
+          },
+          "items": null,
+          "ms": 305,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 10:18:50 PM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:40 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T21:18:50Z",
+            "initialFailure": "2026-11-28T21:17:50Z",
+            "mostRecentFailure": "2026-11-28T21:17:50Z"
+          },
+          "ms": 304,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 2505,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795900734,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:35 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "4000",
+              "attr:infohash": "00000000000000000000000000000001daa66d2b",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.144.149:18100/search?q=Dune Part Two 2024 2160p UHD BluRay x265-GRP",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:00000000000000000000000000000001daa66d2b",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-503",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "1200",
+              "attr:infohash": "000000000000000000000000000000013c6ef372",
+              "attr:peers": "57",
+              "attr:seeders": "50",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.144.149:18100/search?q=Sousou no Frieren S01E28 1080p WEB H264-GRP",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000013c6ef372",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-503",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou no Frieren S01E28 1080p WEB H264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "17",
+              "attr:infohash": "000000000000000000000000000000009e3779b9",
+              "attr:peers": "3",
+              "attr:seeders": "3",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.144.149:18100/search?q=Some Artist - Some Album (2023) [FLAC]",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-503",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some Artist - Some Album (2023) [FLAC]"
+            }
+          ],
+          "ms": 323,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv-clock/b4e5c4a9698d67a39cbf28736e1b4c4c11dbbec4",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.77.167:18100/",
+      "host": "127.12.77.167",
+      "name": "c-bad-row",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 5,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 317,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 8000,
+                  "name": "Other",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.77.167:18100/"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "public",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": false,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv-clock/b4e5c4a9698d67a39cbf28736e1b4c4c11dbbec4",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=test"
+            }
+          ]
+        },
+        {
+          "at": 1795900738,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:35 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "4000",
+              "attr:infohash": "00000000000000000000000000000001daa66d2b",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.77.167:18100/search?q=Dune Part Two 2024 2160p UHD BluRay x265-GRP",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:00000000000000000000000000000001daa66d2b",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-bad-row",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "1200",
+              "attr:infohash": "000000000000000000000000000000013c6ef372",
+              "attr:peers": "57",
+              "attr:seeders": "50",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.77.167:18100/search?q=Sousou no Frieren S01E28 1080p WEB H264-GRP",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000013c6ef372",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-bad-row",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou no Frieren S01E28 1080p WEB H264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "17",
+              "attr:infohash": "000000000000000000000000000000009e3779b9",
+              "attr:peers": "3",
+              "attr:seeders": "3",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.77.167:18100/search?q=Some Artist - Some Album (2023) [FLAC]",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-bad-row",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some Artist - Some Album (2023) [FLAC]"
+            }
+          ],
+          "ms": 506,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv-clock/b4e5c4a9698d67a39cbf28736e1b4c4c11dbbec4",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1795900740,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 10:20:00 PM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:35 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T21:20:00Z",
+            "initialFailure": "2026-11-28T21:19:00Z",
+            "mostRecentFailure": "2026-11-28T21:19:00Z"
+          },
+          "items": null,
+          "ms": 527,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv-clock/b89d5c97017390c1b1adbbc2531b1b84a3957719",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "at": 1795900742,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 10:20:00 PM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:35 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T21:20:00Z",
+            "initialFailure": "2026-11-28T21:19:00Z",
+            "mostRecentFailure": "2026-11-28T21:19:00Z"
+          },
+          "items": null,
+          "ms": 303,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/28/2026 10:20:00 PM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:35 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-28T21:20:00Z",
+            "initialFailure": "2026-11-28T21:19:00Z",
+            "mostRecentFailure": "2026-11-28T21:19:00Z"
+          },
+          "ms": 304,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3504,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1795900805,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:30:29 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "4000",
+              "attr:infohash": "00000000000000000000000000000001daa66d2b",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.77.167:18100/search?q=Dune Part Two 2024 2160p UHD BluRay x265-GRP",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:00000000000000000000000000000001daa66d2b",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-bad-row",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "1200",
+              "attr:infohash": "000000000000000000000000000000013c6ef372",
+              "attr:peers": "57",
+              "attr:seeders": "50",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.77.167:18100/search?q=Sousou no Frieren S01E28 1080p WEB H264-GRP",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000013c6ef372",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-bad-row",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou no Frieren S01E28 1080p WEB H264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "17",
+              "attr:infohash": "000000000000000000000000000000009e3779b9",
+              "attr:peers": "3",
+              "attr:seeders": "3",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.12.77.167:18100/search?q=Some Artist - Some Album (2023) [FLAC]",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-bittorrent",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=public torrentscsv-c-bad-row",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some Artist - Some Album (2023) [FLAC]"
+            }
+          ],
+          "ms": 326,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv-clock/b4e5c4a9698d67a39cbf28736e1b4c4c11dbbec4",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "implementation": "TorrentsCSV",
+  "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "NoAuthTorrentBaseSettings",
+    "definitionName": "TorrentsCSV",
+    "description": "Torrents.csv is a self-hostable open source torrent search engine and database",
+    "downloadClientId": 0,
+    "enable": false,
+    "encoding": "Unicode (UTF-8)",
+    "fields": [
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 0,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 1,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 4,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 8,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      }
+    ],
+    "implementation": "TorrentsCSV",
+    "implementationName": "TorrentsCSV",
+    "indexerUrls": [
+      "https://torrents-csv.com/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#torrentscsv",
+    "language": "en-US",
+    "legacyUrls": [
+      "https://torrents-csv.ml/"
+    ],
+    "name": "TorrentsCSV",
+    "presets": [],
+    "priority": 25,
+    "privacy": "public",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "torrentscsv",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": false,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "stored_settings": [
+    "baseSettings",
+    "baseUrl",
+    "torrentBaseSettings"
+  ],
+  "tracker": "torrentscsv"
+}

@@ -1,0 +1,1 @@
+<!DOCTYPE html><html><head><title>BakaBT :: Login</title></head><body><form id="loginForm" action="login.php" method="post"><input type="hidden" name="loginKey" value="dredgr-key-fake-0001"><input name="username"><input name="password" type="password"><input type="hidden" name="returnto" value="/index.php"></form></body></html>

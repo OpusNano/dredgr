@@ -512,6 +512,12 @@ impl<'a> GrabRun<'a> {
         GrabRun { cookie: cookie_header(cookie).into(), url: link.to_string(), hops: 0, state: State::Ask, result: None }
     }
 
+    /// The file at `link`, fetched with `header` as the `Cookie` header, owned (MyAnonamouse's
+    /// `mam_id`, ship-b D-B13).
+    pub(crate) fn with_owned_header(header: String, link: &str) -> GrabRun<'a> {
+        GrabRun { cookie: header.into(), url: link.to_string(), hops: 0, state: State::Ask, result: None }
+    }
+
     /// The file at `link`, fetched with `header` as the `Cookie` header (Torrent RSS Feed's).
     pub(crate) fn with_header(header: &'a str, link: &str) -> GrabRun<'a> {
         GrabRun { cookie: header.into(), url: link.to_string(), hops: 0, state: State::Ask, result: None }

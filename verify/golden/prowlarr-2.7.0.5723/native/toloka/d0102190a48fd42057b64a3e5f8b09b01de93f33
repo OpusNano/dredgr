@@ -1,0 +1,4 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Toloka.to</title></head><body>
+<div id="header"><a href="login.php">Вхід</a></div>
+<form action="login.php" method="post"><input name="username"><input type="password" name="password"><input type="checkbox" name="autologin"><input type="submit" name="login" value="Вхід"></form>
+</body></html>

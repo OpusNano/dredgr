@@ -8,6 +8,293 @@
 # else is appended at the end of the file, as before. The two then merge without a conflict.
 
 [[difference]]
+what = "gazellegames-passkey: the GazelleGames passkey the file links carry, asked at `api.php?request=quick_user`"
+prowlarr = "asks it in every test and writes it into the settings only when the test is the add's (a test of a saved indexer changes nothing, so a passkey reset at the site keeps failing every grab until the indexer is added again); a passkey with spaces around sent as `%20<passkey>` (verify/golden/.../native/gazellegames.json: `passkey-reset`, `user-passkey-spaces`)"
+dredgr = "keeps the passkey of the last test in the indexer's session (an import takes Prowlarr's stored one), trimmed; asks it before a search or grab when none is kept (an indexer saved with `forceSave`), and fails that search or grab when the site does not give it; a 5xx answer to it asked three times, as every request of a search (Prowlarr: once)"
+reason = "The site's passkey is the user's current one; a test after a reset must mend the links, and a link with a stale or empty passkey can only fail at the site. D-B14."
+compared = "xtask compare_native::replay (DIFFERENT_GRABS: `passkey-reset`, `user-passkey-spaces`); dredgr-native gazellegames::tests"
+
+[[difference]]
+what = "gazellegames-out-of-range: a GazelleGames torrent whose size, seeders or files are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
+prowlarr = "writes the negative value as it is (size -5, seeders -3 with peers -1) and the sum cast to a signed 32-bit number (verify/golden/.../native/gazellegames.json: `size-neg`, `seed-neg`, `leech-sum`)"
+dredgr = "writes a value below 0 as 0 and the sum as it is; peers is never below 0"
+reason = "No torrent has fewer than no bytes or seeders, and a negative sum is an overflow in Prowlarr's addition, not a value; as MyAnonamouse and the others. D-B14."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `size-neg`, `seed-neg`, `leech-sum`)"
+
+[[difference]]
+what = "myanonamouse-out-of-range: a MyAnonamouse torrent whose seeders, files or times completed are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
+prowlarr = "writes the negative count as it is (seeders -3 with peers 1) and the sum cast to a signed 32-bit number (peers -294967296 for 2000000000 and 2000000000; verify/golden/.../native/myanonamouse.json: `seeders-neg`, `peers-sum`)"
+dredgr = "writes a count below 0 as 0 and the sum as it is (peers 4000000000); peers is never below 0"
+reason = "No torrent has fewer than no seeders, and a negative sum is an overflow in Prowlarr's addition, not a value; as TorrentDay and the others. D-B13."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `seeders-neg`, `peers-sum`)"
+
+[[difference]]
+what = "myanonamouse-class: MyAnonamouse's user data (`jsonLoad.php`, which says whether the user is a VIP) answered with an error, a page or JSON that is not an object"
+prowlarr = "fails the search whose torrents it was asked for, so the add's test fails too (verify/golden/.../native/myanonamouse.json: `class-403`, `class-500`, `class-html`, `class-list`: add 400)"
+dredgr = "answers the search, its torrents read as for a user who is no VIP (a VIP freeleech not free, the conservative reading), and asks again on the next search instead of keeping that for an hour"
+reason = "The search's answer is the site's and is right; the user's class only decides one factor of VIP freeleech torrents. Failing every search, and backing the indexer off, for a lookup on the side loses the user every release. D-B13."
+compared = "xtask compare_native::replay (DIFFERENT_ADDS: `class-403`, `class-500`, `class-html`, `class-list`)"
+
+[[difference]]
+what = "myanonamouse-author-info: a MyAnonamouse torrent whose `author_info` is not a JSON object of names in a text (`[]`, a list, plain text, an object instead of a text, a name that is an object)"
+prowlarr = "fails the whole search (verify/golden/.../native/myanonamouse.json: `author-empty-list`, `author-list`, `author-not-json`, `author-object`, `author-nested`: 429)"
+dredgr = "reads the torrent without authors: its title without ` by ..`"
+reason = "The authors are only added to the title; a torrent without them is still right, and `[]` is how PHP writes an empty list of authors. Every release of the page kept. D-B13."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: the `author-*` groups above); dredgr-native myanonamouse::tests"
+
+[[difference]]
+what = "myanonamouse-cookie-setting: a MyAnonamouse `mam_id` setting with spaces around it, or pasted as `mam_id=<value>`"
+prowlarr = "sends it as written: the spaces make the cookie no cookie (none sent), `mam_id=mam_id=..` is not the session; the site refuses both and the add fails (verify/golden/.../native/myanonamouse.json: `cookie-spaces`, `cookie-named`: add 400)"
+dredgr = "sends the value trimmed and without the `mam_id=` the user pasted with it"
+reason = "Both are the user's session id pasted from the browser as it shows it; no `mam_id` has spaces or starts with its own name. D-B13."
+compared = "xtask compare_native::replay (DIFFERENT_ADDS: `cookie-spaces`, `cookie-named`); dredgr-native myanonamouse::tests"
+
+[[difference]]
+what = "myanonamouse-json-type: a MyAnonamouse answer whose `Content-Type` names JSON in other letters (`Application/JSON`)"
+prowlarr = "fails the search: it looks for `application/json` in lower case (verify/golden/.../native/myanonamouse.json: `json-upper`: 429)"
+dredgr = "reads the answer as JSON"
+reason = "Media types are not case-sensitive (RFC 9110 8.3.1); the answer is the site's JSON. D-B13."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `json-upper`)"
+
+[[difference]]
+what = "headphones-plus-term: a `+` in a Headphones VIP search's term (`AC+DC`)"
+prowlarr = "sent as the text `%20` (`q=AC%2520DC`), which the site searches for literally (verify/golden/.../native/headphones.json: `modes-a` `q-plus`, `q-special`)"
+dredgr = "sent as a space (`q=AC+DC`), as Prowlarr's code means it"
+reason = "As Generic Newznab's `+` (D-138 (4)): Prowlarr's double encoding makes the search find nothing. D-B12."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `q-plus`, `q-special`); dredgr-native headphones::tests"
+
+[[difference]]
+what = "headphones-401-once: a Headphones VIP search the site answers 401 (credentials it refuses)"
+prowlarr = "asks the same address twice, then fails the search (verify/golden/.../native/headphones.json: `e401`, `e401-xml-error`; the clocked `c-401`)"
+dredgr = "asks once and fails the search, backing off as Prowlarr's"
+reason = "The same request with the same credentials is refused the same way; asking again only spends the user's rate limit, as NZBIndex's (`nzbindex-401-once`). D-B12."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `e401`, `e401-xml-error`, `c-401`)"
+
+[[difference]]
+what = "headphones-astral-title: a Headphones VIP item whose title or description holds a character beyond the BMP (an emoji)"
+prowlarr = "drops the character (`Café 進撃 😀` answered `Café 進撃 `; verify/golden/.../native/headphones.json: `title-astral`)"
+dredgr = "keeps it"
+reason = "Names intact (AGENTS.md): the release is named as the site names it; the apps read UTF-8. D-B12."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `title-astral`)"
+
+[[difference]]
+what = "headphones-standard-categories: a Headphones VIP item in a standard category Prowlarr's three mappings lack (Audio/Video 3020, Movies 2000)"
+prowlarr = "drops the item (verify/golden/.../native/headphones.json: `cats-standard`)"
+dredgr = "keeps it in that category, as Generic Newznab's (ids neither mapped nor standard, or none, still leave it out)"
+reason = "The site's categories are Newznab's standard ids; every release the tracker shows reaches the app (Generic's, D-138 (2)). D-B12."
+compared = "xtask compare_native::replay (MORE_ITEMS: `cats-standard`)"
+
+[[difference]]
+what = "headphones-stable-guid: a Headphones VIP item without a `guid`"
+prowlarr = "a random guid, new on every fetch (verify/golden/.../native/headphones.json: `guid-missing`)"
+dredgr = "the download link as the guid, as Generic Newznab's"
+reason = "The apps tell new releases from seen ones by the guid; a random one makes every RSS fetch look new (Generic's, D-138). D-B12."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `guid-missing`)"
+
+[[difference]]
+what = "headphones-enclosure-type: a Headphones VIP item whose enclosure's type is not an nzb's (`application/x-bittorrent`, `application/octet-stream`)"
+prowlarr = "answers its link as an nzb when the feed holds an nzb too, or when no enclosure of the feed is a torrent (verify/golden/.../native/headphones.json: `enclosure-torrent`, `all-other-type`; a feed of torrents only answered empty)"
+dredgr = "leaves it out, as Generic Newznab's (an untyped enclosure is still the nzb)"
+reason = "Prowlarr's own Generic Newznab reader leaves such items out; a download client given a torrent or another file as an nzb fails the grab. The site was not visited: its feed is assumed to type its nzbs as Newznab servers do. D-B12."
+compared = "xtask compare_native::replay (FEWER_ITEMS: `enclosure-torrent`, `all-other-type`)"
+
+[[difference]]
+what = "headphones-generic-reader: a Headphones VIP item with a category given twice, a `language` attribute listing several (`English, German`), or Newznab attributes Prowlarr's Headphones reader skips (`tvdbid`, `coverurl`)"
+prowlarr = "writes the category twice; keeps the list as one language; writes neither attribute (verify/golden/.../native/headphones.json: `cat-twice`, `lang-list`, `other-attrs`)"
+dredgr = "reads them as Generic Newznab's: the category once, each language, the ids and cover written back"
+reason = "One reader for every Newznab feed: a category once is what it means, the list is the site's languages, and the ids and cover are the site's own facts for the apps (Prowlarr's own Generic Newznab reads them too). D-B12."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `cat-twice`, `lang-list`, `other-attrs`)"
+
+[[difference]]
+what = "headphones-not-rss: a Headphones VIP answer that is well-formed but not RSS (a login page in XHTML, an Atom feed)"
+prowlarr = "no results, so the indexer looks healthy (verify/golden/.../native/headphones.json: `html-page`, `atom`)"
+dredgr = "a failure (`the answer is not a Torznab document`), answered with Prowlarr's back-off answer (429), and the next search from back-off"
+reason = "Failures are reported honestly so the apps back off and the user sees the indexer is broken (Generic's, D-138). D-B12."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `html-page`, `atom`)"
+
+[[difference]]
+what = "headphones-bom: a Headphones VIP feed that starts with a byte order mark"
+prowlarr = "fails the search and backs off (verify/golden/.../native/headphones.json: `bom`)"
+dredgr = "reads it; so the next search is asked too"
+reason = "Well-formed XML (Generic's, D-120, D-138). D-B12."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `bom`)"
+
+[[difference]]
+what = "headphones-bad-usenetdate: a Headphones VIP item whose `usenetdate` attribute is not a date (`yesterday`) but whose `pubDate` is"
+prowlarr = "leaves the item out (verify/golden/.../native/headphones.json: `usenetdate-bad`)"
+dredgr = "keeps it, dated by its `pubDate`, as Generic Newznab's"
+reason = "The release is real and dated; every release the tracker shows reaches the app (AGENTS.md). D-B12."
+compared = "xtask compare_native::replay (MORE_ITEMS: `usenetdate-bad`)"
+
+[[difference]]
+what = "nzbindex-limit-zero: an NZBIndex search whose limit is 0 (`limit=0`)"
+prowlarr = "asks nothing and fails the search (the page is the offset divided by the limit: a division by zero), backing the indexer off: the search and the next one answered 429 (verify/golden/.../native/nzbindex.json: `paging-zero`)"
+dredgr = "takes a limit of 0 as none: asks the site for its 100 (`max=100`), answers what it finds, no back-off"
+reason = "A limit of 0 is an app's request, not the site's failure: backing the indexer off for it would cost the user every search for minutes (AGENTS.md: failures reported honestly, the indexer's own). D-B11."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `paging-zero`); dredgr-native nzbindex::tests"
+
+[[difference]]
+what = "nzbindex-401-once: an NZBIndex search the site answers 401 (a key it refuses)"
+prowlarr = "asks the same address twice, then fails the search (verify/golden/.../native/nzbindex.json: `e401`)"
+dredgr = "asks once and fails the search, backing off as Prowlarr's"
+reason = "The same request without a login in between is refused the same way; asking again only spends the user's rate limit at the site. D-B11."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `e401`)"
+
+[[difference]]
+what = "nzbindex-negative-files: an NZBIndex collection whose `fileCount` is below 0"
+prowlarr = "writes it as it is (`files` -3; verify/golden/.../native/nzbindex.json: `files-neg`)"
+dredgr = "writes no `files` attribute"
+reason = "A count of files below zero is no count; an app reading it as a number of files would be misled (AGENTS.md: every field read right). D-B11."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `files-neg`); dredgr-native nzbindex::tests"
+
+[[difference]]
+what = "nzbindex-combining-term: an NZBIndex search whose term holds a combining mark (`e\\u0301a`, an accented letter written as two code points)"
+prowlarr = "drops the mark: asks for `ea` (verify/golden/.../native/nzbindex.json: `modes-a` `q-accent`), which also explains TorrentsCSV's `q-accent` (torrentscsv-combining-term)"
+dredgr = "sends the term with its mark (`e%CC%81a`), the letter the user typed"
+reason = "Dropping the mark searches another word than the user's; dredgr carries no Unicode normalisation tables to compose it (lean). D-B11."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `modes-a` `q-accent`)"
+
+[[difference]]
+what = "shazbat-row-links: a Shazbat row whose fifth cell lacks the file's link (`load_torrent?`) or the info link (`torrent_info?`), or that has no fifth cell"
+prowlarr = "writes the site's base address in place of the missing link: a release linked to the front page, a GUID and details page shared by every such row; a row of four cells read shifted, its info cell the title (verify/golden/.../native/shazbat.json: `no-download`, `no-info`, `tds-four`)"
+dredgr = "leaves out a row without the file's link (`rows-left-out` counts it); keys a row without the info link by the file's link, with no details page; reads both links wherever they point (relative to the base or absolute)"
+reason = "A release linked to the front page can never be grabbed (the app gets an HTML page and backs the indexer off), and one GUID for several releases makes the apps drop all but one (AGENTS.md: every release the tracker shows, every field read right). D-B10."
+compared = "xtask compare_native::replay (FEWER_ITEMS: `no-download`, `tds-four`; DIFFERENT_FIELDS: `no-info`); dredgr-native shazbat::tests"
+
+[[difference]]
+what = "shazbat-timestamp: a Shazbat row whose `data-timestamp` is not a whole number of Unix seconds (`soon`, `1715536200.5`, `-86400`, milliseconds)"
+prowlarr = "keeps only its digits (`ParseUtil.TryCoerceLong`): `soon` is 1970, `1715536200.5` the year 2513, `-86400` a day after 1970; one past .NET's last date fails the whole search (verify/golden/.../native/shazbat.json: `timestamp-text`, `timestamp-float`, `timestamp-negative`, `timestamp-millis`)"
+dredgr = "reads a whole or decimal number of seconds (the fraction dropped, a sign kept); anything else, or a date past .NET's range, is no date: the row is a minute before the one above it, as Prowlarr does for a row without a timestamp"
+reason = "A release dated 1970 or 2513 sorts and ages wrongly in the apps (RSS sync and the retention checks read the date), and one odd timestamp must not fail every release of the search (AGENTS.md: every field read right). D-B10."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `timestamp-text`, `timestamp-float`, `timestamp-negative`; DIFFERENT_STATUS: `timestamp-millis`, 200 with both rows); dredgr-native shazbat::tests"
+
+[[difference]]
+what = "torrentscsv-magnet: every TorrentsCSV torrent (the API gives an info hash, no link)"
+prowlarr = "writes the release with no link at all: no `link`, no enclosure address, no `magneturl` (verify/golden/.../native/torrentscsv.json: every search; its code's comment says the magnet is made from the hash, but nothing makes it)"
+dredgr = "links the release to the magnet Prowlarr makes of an info hash for a definition's public site (D-106: its trackers, the name as `dn`); a torrent without a hash has no link, as in Prowlarr"
+reason = "A release without a link can never be grabbed: the apps drop it or fail its grab, so every TorrentsCSV result would be useless (AGENTS.md: every release the tracker shows, the apps understand what dredgr sends). As Anidex's and M-Team's magnets (anidex-magnet-only, mteamtp-magnet). D-B9."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `link`, `enclosure`, `attr:magneturl` of the searches with torrents; the rest equal); dredgr-native torrentscsv::tests"
+
+[[difference]]
+what = "torrentscsv-negative-count: a TorrentsCSV torrent whose seeders or times completed the API gives as a negative number"
+prowlarr = "writes the negative number (`seeders` -2, `grabs` -5; verify/golden/.../native/torrentscsv.json: `shapes`, `Completed Negative`)"
+dredgr = "writes 0 for it; the peers stay the sum the site gives (0 for -2 and 2, as Prowlarr's)"
+reason = "As hdbits-negative-count and beyondhd-negative-count: a count of people or downloads below zero is no count, and dredgr's releases hold counts as unsigned numbers. D-B9."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `shapes` `attr:seeders`, `attr:grabs`)"
+
+[[difference]]
+what = "torrentscsv-peers: a TorrentsCSV torrent whose seeders and leechers sum past a 32-bit number (2,000,000,000 each)"
+prowlarr = "adds them in a 32-bit number, which wraps around: `peers` -294967296 (verify/golden/.../native/torrentscsv.json: `shapes`, `Leechers Big`)"
+dredgr = "writes their sum, 4000000000"
+reason = "As knaben-peers: a negative peer count is no count, and an app reading it may drop or misrank the release. D-B9."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `shapes` `attr:peers`)"
+
+[[difference]]
+what = "torrentscsv-combining-term: a TorrentsCSV search whose term is three code points of which one is a combining mark (`e\u0301a`, two letters once composed)"
+prowlarr = "asks nothing, the term being shorter than its 3 characters (verify/golden/.../native/torrentscsv.json: `modes-a` `q-accent`): it drops the combining mark before counting (observed in NZBIndex's `q-accent`, `ea` sent; D-B11), where D-B9 assumed it composed the term (NFC)"
+dredgr = "counts the code points as sent and asks the site for the term"
+reason = "dredgr carries no Unicode normalisation tables (lean); the site is asked a 2-letter term instead of nothing, an answer the user can only gain from. D-B9."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `modes-a` `q-accent`, dredgr 3 items, Prowlarr none); dredgr-native torrentscsv::tests"
+
+[[difference]]
+what = "knaben-peers: a Knaben hit whose seeders and peers sum past a 32-bit number (2,000,000,000 each)"
+prowlarr = "adds them in a 32-bit number, which wraps around: `peers` -294967296 (verify/golden/.../native/knaben.json: `shapes`, `Peers Big`)"
+dredgr = "writes their sum, 4000000000"
+reason = "The right number: a negative peer count is no count, and an app reading it may drop or misrank the release. D-B8."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `shapes` `attr:peers`)"
+
+[[difference]]
+what = "knaben-dates: a Knaben hit whose date ends in a zone of its own other than `+hh:mm`: `Z` (`2024-03-22T17:01:23Z`) or `+hhmm` (`...+0200`)"
+prowlarr = "adds `+01:00` after it (its rule for a date without an offset), cannot read `...Z+01:00` and fails the whole search (verify/golden/.../native/knaben.json: `date-z`, `date-short-offset`; `+00:00`, `-05:00` and dates without a zone read by both, the latter at +01:00)"
+dredgr = "reads the date in its own zone (UTC for `Z`); a date without one at +01:00 as Prowlarr"
+reason = "The right answer: `Z` and `+0200` are the release's time as exactly as `+00:00` and `+02:00`, and one hit must not empty the search. D-B8."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `date-z`, `date-short-offset` answered 200 with the three hits)"
+
+[[difference]]
+what = "knaben-relative-link: a Knaben hit whose `link` or `magnetUrl` is not an absolute address (`dl/1.torrent`)"
+prowlarr = "cannot make a link of it in its API (`UriFormatException`) and answers the whole search 500 (verify/golden/.../native/knaben.json: `link-relative`, `magnet-relative`)"
+dredgr = "reads it against the API's address (`https://api.knaben.org/dl/1.torrent`), as Anidub's links (`anidub-relative-link`)"
+reason = "One hit must not empty the search, nor fail it in a way the apps read as the indexer's error; the API's own address is the only base the answer has. D-B8."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `link-relative`, `magnet-relative` answered 200 with the three hits)"
+
+[[difference]]
+what = "toloka-failing-list-no-login: a Toloka search answered 429 or 5xx, a page without the `logout=true` link the site's pages have"
+prowlarr = "logs in again (the form, its redirect) and asks the search once more, then fails (verify/golden/.../native/toloka-clock.json: `c-503` `limited`; `c-429`; native/toloka.json `e500`)"
+dredgr = "fails the search on that answer without a login (asked three times on a 5xx, as Prowlarr's retries ask it)"
+reason = "A failing or limiting site has not lost the session; a login then adds two requests to a site already failing, and after a 429 exactly what the limit asks not to get. D-B7, as RuTracker's (D-B6)."
+compared = "xtask compare_native::replay (`form_dance`: Prowlarr's login after a search answered 429 or 5xx, and the search it asked after it, not counted; statuses and back-offs compared)"
+
+[[difference]]
+what = "toloka-fuzzy-dates: a Toloka row whose date is `yesterday`, a time ago (`3 days ago`) or Unix seconds"
+prowlarr = "cannot read it (`DateTimeUtil.FromFuzzyTime`) and fails the whole search (verify/golden/.../native/toloka.json: `date-yesterday`, `date-ago`, `date-unix`; `Today 12:00`, `2024-05-12 14:30`, `12.05.2024` read by both)"
+dredgr = "reads it as a definition's `fuzzytime` does: midnight yesterday, three days before now, the seconds since 1970; a date neither reads leaves the row out (`rows-left-out`)"
+reason = "Every release the tracker shows: a date the site writes another way is still the release's date, and one row must not empty the search. D-B7, as DICMusic's group times (`dicmusic-group-time`)."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `date-yesterday`, `date-ago`, `date-unix` answered 200 with both rows)"
+
+[[difference]]
+what = "rutracker-failing-list-no-login: a RuTracker search answered 429 or 5xx, a page without the user's name the site's pages have"
+prowlarr = "logs in again (the form, its redirect) and asks the search once more, then fails (verify/golden/.../native/rutracker-clock.json: `c-503` `limited`: the search asked three times, the login, a fourth; `c-429`; native/rutracker.json `e500`)"
+dredgr = "fails the search on that answer without a login (asked three times on a 5xx, as Prowlarr's retries ask it)"
+reason = "A failing or limiting site has not lost the session; a login then adds two requests to a site already failing, and after a 429 exactly what the limit asks not to get. D-B6, as Anidub's (D-B5)."
+compared = "xtask compare_native::replay (`rutracker_dance`: Prowlarr's login after a search answered 429 or 5xx, and the search it asked after it, not counted; statuses and back-offs compared)"
+
+[[difference]]
+what = "rutracker-utf8-page: a RuTracker search page that says it is UTF-8 (its `Content-Type` charset) and whose bytes are UTF-8"
+prowlarr = "reads it as windows-1251 whatever it says: every Russian title garbled (verify/golden/.../native/rutracker.json: `utf8-page`; `no-charset`, windows-1251 bytes without a charset, read right by both)"
+dredgr = "reads it as UTF-8, as it reads such a page of a definition in a single-byte encoding (`utf8-page-says-so`, P17); a page that does not say so, or whose bytes are not UTF-8, reads as windows-1251"
+reason = "Names intact: a site moved to UTF-8 must not give garbled titles the apps cannot match. D-B6."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: title and description of `utf8-page`, the rest compared)"
+
+[[difference]]
+what = "anidub-failing-list-no-login: an Anidub list answered 429 or 5xx, a page without the logout link the site's pages have"
+prowlarr = "logs in again (the front page, the form) and asks the list once more, then fails (verify/golden/.../native/anidub-clock.json: `c-503` `limited`: the form asked three times, the login, a fourth; `c-429`)"
+dredgr = "fails the search on that answer without a login (the search form asked three times on a 5xx, as Prowlarr's retries ask it)"
+reason = "A failing or limiting site has not lost the session; a login then adds two requests to a site already failing, and after a 429 exactly what the limit asks not to get. D-B5."
+compared = "xtask compare_native::replay (`anidub_dance`: Prowlarr's login after a list answered 429 or 5xx, and the list it asked after it, not counted; statuses and back-offs compared)"
+
+[[difference]]
+what = "anidub-relative-link: an Anidub list whose release link is not absolute (`anime_tv/x.html`, `/anime_tv/x.html`)"
+prowlarr = "fails the whole search and backs the indexer off: the link is asked as it is written (verify/golden/.../native/anidub.json: `href-relative`, `href-rooted`, 429 and no request for the page)"
+dredgr = "reads the link against the list's address, as a browser does, and asks that page; its releases are given"
+reason = "A relative link is a valid link to the site's own page; failing every search over how the site writes its links gives the user nothing and backs off a working site. D-B5."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: Prowlarr 429, dredgr 200 with the 3 releases)"
+
+[[difference]]
+what = "anidub-page-redirect: an Anidub release page answered with a redirect (`301` to its new address)"
+prowlarr = "does not follow it and reads the redirect's empty answer: the page's releases are missing, silently (verify/golden/.../native/anidub.json: `page-redirect`, 1 release of 3)"
+dredgr = "follows it (at most 5 hops, as the list's), reads the page there, its address and category the new one's"
+reason = "A moved page still holds the release; a site that moves its pages (to https, to another category) would otherwise lose every release without a word. D-B5."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: both 200, dredgr with the 3 releases)"
+
+[[difference]]
+what = "subsplease-no-date: a SubsPlease release whose `release_date` is missing, null or empty (or is .NET's least date)"
+prowlarr = "writes .NET's least date as local time with .NET's rounded local mean time: `Mon, 01 Jan 0001 00:20:00 +0100` (verify/golden/.../native/subsplease.json: `date-null`, `date-missing`, `date-empty`, `date-year-one`)"
+dredgr = "writes the same instant, 0001-01-01 00:00 UTC, at the zone's offset then in the system's tz data (`Mon, 01 Jan 0001 00:53:28 +0053` for Europe/Amsterdam)"
+reason = "Both say year 1, a date no app takes as new; matching .NET's rounding of local mean time would need a zone table of .NET's own for a case the API does not send. D-B3."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `pubDate` of those four cases; the rest compared)"
+
+[[difference]]
+what = "magnet-in-backoff: a grab of a release whose link is a magnet while its indexer is backed off (SubsPlease, D-B3)"
+prowlarr = "refuses it, 429 \"Indexer is disabled till ...\" (verify/golden/.../native/subsplease-clock.json: the `grab` step of `c-403`, `c-429`, `c-429-after`, `c-503`)"
+dredgr = "hands out the magnet (301), as outside a back-off; nothing is asked of the site and the back-off is neither counted nor changed (D-205 (1) assumed this; now recorded)"
+reason = "The back-off spares a failing site; a magnet asks nothing of it, so refusing it only keeps a release the user chose from them, and makes the app count a failure of its own against a site that was not even asked. D-B3."
+compared = "xtask compare_native::replay (MAGNET_GRABS_IN_BACKOFF: Prowlarr 429, dredgr 301; the rest of the clocked group compared)"
+
+[[difference]]
+what = "anidex-magnet-only: an Anidex torrent whose row has a magnet link but no `/dl/` link to its file"
+prowlarr = "links the release to the site's address (`BaseUrl` and no link); a grab fetches the site's home page, fails (500) and backs the indexer off (verify/golden/.../native/anidex.json: `grab-magnet-only`, `dl-none`)"
+dredgr = "links the release to its magnet, which a grab hands out; a row with neither link is linked to the site's address as in Prowlarr"
+reason = "The magnet is the torrent the row shows; a grab of the home page can never succeed and backs off a site that works (AGENTS.md: every release the tracker shows, failures reported honestly). As M-Team's (mteamtp-magnet). D-B2."
+compared = "xtask compare_native::replay (DIFFERENT_GRABS: `grab-magnet-only`; the release's other fields equal); dredgr-native anidex::tests"
+
+[[difference]]
+what = "bakabt-out-of-range: a BakaBT torrent whose grabs or seeders are below 0"
+prowlarr = "writes the negative count as it is (grabs -3; seeders -1 with peers 3; verify/golden/.../native/bakabt.json: `grabs-neg`, `seeders-neg`)"
+dredgr = "writes a count below 0 as 0; peers is seeders and leechers as the site gives them (3)"
+reason = "No torrent has fewer than no grabs or seeders; as GreatPosterWall's (greatposterwall-out-of-range). D-B1."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:grabs of `grabs-neg`, attr:seeders of `seeders-neg`, the rest equal); dredgr-native bakabt::tests"
+
+[[difference]]
 what = "server title in caps (`<server title>`) and the feed's channel `<title>`"
 prowlarr = "Prowlarr"
 dredgr = "dredgr"
@@ -547,21 +834,21 @@ reason = "A changed definition upstream is usually a fix for a site that changed
 compared = "dredgr-server upstream::tests::an_indexer_takes_its_changed_definition; xtask compare_upstream::replay::the_recorded_timeline_through_dredgr (version 2 searched right after the refresh), tests::running_indexers_keep_the_old_definition_while_used (Prowlarr's rule)"
 
 [[difference]]
-what = "native-login-first: a native tracker's search when dredgr holds no token or session for it (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; GreatPosterWall's login by form, D-335: Prowlarr searches without a session, is redirected to the login page, logs in and searches again; Secret Cinema's, D-341, DICMusic's, D-343, BrokenStones', D-347, AlphaRatio's, D-362, UniOtaku's, D-366, and Libble's, D-348, whose add's session Prowlarr does not keep, so its first search after the add does the same where dredgr's uses the add's; the SpeedApp family, SpeedApp.io and RetroFlix, as AvistaZ's, D-359)"
+what = "native-login-first: a native tracker's search when dredgr holds no token or session for it (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; GreatPosterWall's login by form, D-335: Prowlarr searches without a session, is redirected to the login page, logs in and searches again; Secret Cinema's, D-341, DICMusic's, D-343, BrokenStones', D-347, AlphaRatio's, D-362, UniOtaku's, D-366, and Libble's, D-348, whose add's session Prowlarr does not keep, so its first search after the add does the same where dredgr's uses the add's; the SpeedApp family, SpeedApp.io and RetroFlix, as AvistaZ's, D-359; BakaBT's, D-B1, Anidub's, D-B5, RuTracker.org's, D-B6, Toloka.to's, D-B7, and Shazbat's, D-B10, logins by form)"
 prowlarr = "searches with a bare `Authorization: Bearer`, is turned away (401), logs in and searches again: four requests for an add (whose token it does not keep), two more for a search after a restart without a stored token (verify/golden/.../native/avistaz.json: every add, `auth-notoken`); after a login that failed (429, 401) it sends the token the site already turned away once more, to be turned away again before it logs in (native/avistaz-clock.json: `c-login-429`, `c-login-401`)"
 dredgr = "logs in first and searches with the token: two requests; a token the site turned away is dropped, so after a failed login the next search logs in first too; a login answered without a token fails at once instead of searching with a bare `Bearer`"
 reason = "The site is asked less (C4) and the user's account sends no request the site is sure to refuse; every search dredgr sends carries the token of the indexer's last login, as Prowlarr's do once logged in. D-236."
 compared = "xtask compare_native::replay::every_group_answers_as_prowlarr and clocked_groups_answer_as_prowlarr (the site's searches without those the site turned away token-less or right before a login; never more logins than Prowlarr in a group)"
 
 [[difference]]
-what = "native-5xx-asked-again: a native tracker's search answered 5xx right after a login (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; GreatPosterWall, D-335: `e500`, `e503`; Secret Cinema, D-341: `e500`, `e503`; DICMusic, D-343: `e500`, `e503`; BrokenStones, D-347: `e500`, `e503`; AlphaRatio, D-362: `e500`, `e503`; XSpeeds' login page fetched before its form, D-353: `landing-500`)"
+what = "native-5xx-asked-again: a native tracker's search answered 5xx right after a login (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; GreatPosterWall, D-335: `e500`, `e503`; Secret Cinema, D-341: `e500`, `e503`; DICMusic, D-343: `e500`, `e503`; BrokenStones, D-347: `e500`, `e503`; AlphaRatio, D-362: `e500`, `e503`; XSpeeds' login page fetched before its form, D-353: `landing-500`; BakaBT, D-B1; Anidex, D-B2; SubsPlease, D-B3; Anidub's release pages and search form, D-B5 (asked thrice); RuTracker.org, D-B6; Toloka.to, D-B7; Knaben, D-B8; TorrentsCSV, D-B9; Shazbat, D-B10; NZBIndex, D-B11)"
 prowlarr = "asks the search that follows a login once, also when it fails with a 5xx; any other search answered 5xx it asks three times (verify/golden/.../native/avistaz.json: `test-fails` and `force-fails` adds against `e500`, `e503-html`)"
 dredgr = "asks every search answered 5xx three times, the one after a login too (a login, a POST, is asked once in both; XSpeeds' login page, a GET, three times as any GET)"
 reason = "One rule for every search: a passing 5xx is as likely after a login as before it, and dredgr's first search on a new or restarted indexer always follows a login (native-login-first). Two more requests only while the site fails. NT-a2b."
 compared = "xtask compare_native::replay::every_group_answers_as_prowlarr (Prowlarr's GET right after a login answered 5xx counts three times, as does XSpeeds' login page answered 5xx)"
 
 [[difference]]
-what = "native-force-save: adding or changing a native tracker with `forceSave` when its test would fail (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; PassThePopcorn, D-241; a Torrent RSS Feed Prowlarr refuses, D-299; GreatPosterWall, D-335: `cookie-and-creds`, `login-*`; Redacted, D-337: `key-wrong-force`; Orpheus, D-339: `key-wrong-force`; Secret Cinema, D-341: `login-wrong-force`, `login-*`; DICMusic, D-343: `cookie-and-creds`, `login-wrong-force`, `login-*`; BrokenStones, D-347: `login-wrong-force`, `login-*`; AlphaRatio, D-362: `login-wrong-force`, `login-*`; Libble, D-348: `login-wrong-force`, `login-*`; UniOtaku, D-366: `login-wrong-force`, `login-*`)"
+what = "native-force-save: adding or changing a native tracker with `forceSave` when its test would fail (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; PassThePopcorn, D-241; a Torrent RSS Feed Prowlarr refuses, D-299; GreatPosterWall, D-335: `cookie-and-creds`, `login-*`; Redacted, D-337: `key-wrong-force`; Orpheus, D-339: `key-wrong-force`; Secret Cinema, D-341: `login-wrong-force`, `login-*`; DICMusic, D-343: `cookie-and-creds`, `login-wrong-force`, `login-*`; BrokenStones, D-347: `login-wrong-force`, `login-*`; AlphaRatio, D-362: `login-wrong-force`, `login-*`; Libble, D-348: `login-wrong-force`, `login-*`; UniOtaku, D-366: `login-wrong-force`, `login-*`; BakaBT, D-B1; Anidub, D-B5; RuTracker.org, D-B6; Toloka.to, D-B7; Shazbat, D-B10; MyAnonamouse, D-B13; GazelleGames, D-B14)"
 prowlarr = "tests it anyway and refuses it (400, the test's error), `forceSave` or not; a disabled one is saved untested (verify/golden/.../native/avistaz.json and ptp.json: `force-fails`)"
 dredgr = "saves it untested (`POST /dredgr/v1/indexers?forceSave=true`), as dredgr's `forceSave` does for apps and proxies; without it, tests and refuses as Prowlarr"
 reason = "The user asked for it by name: a tracker in maintenance can be set up now and serve when it is back, without the disable-then-enable detour Prowlarr needs; a failing search then backs off as any. NT-a2b."
@@ -582,7 +869,7 @@ reason = "P9: an empty answer is a right answer; refusing it would keep a workin
 compared = "dredgr-server native::tests::every_enabled_indexer_is_tested_before_it_is_saved (a change on an empty site and a Generic add on one, saved)"
 
 [[difference]]
-what = "native-add-empty: adding or changing a native tracker whose test the site answers with no releases (the AvistaZ family, D-239; AvistaZ freeleech only; PassThePopcorn, D-241; GreatPosterWall, D-335: `add-empty`, `bad-creds`; Redacted, D-337: `add-empty`, `bad-creds`; Orpheus, D-339: `add-empty`, `bad-creds`; Secret Cinema, D-341: `add-empty`, `bad-creds`; DICMusic, D-343: `add-empty`, `bad-creds`; BrokenStones, D-347: `add-empty`, `bad-creds`; AlphaRatio, D-362: `add-empty`, `bad-creds`)"
+what = "native-add-empty: adding or changing a native tracker whose test the site answers with no releases (the AvistaZ family, D-239; AvistaZ freeleech only; PassThePopcorn, D-241; GreatPosterWall, D-335: `add-empty`, `bad-creds`; Redacted, D-337: `add-empty`, `bad-creds`; Orpheus, D-339: `add-empty`, `bad-creds`; Secret Cinema, D-341: `add-empty`, `bad-creds`; DICMusic, D-343: `add-empty`, `bad-creds`; BrokenStones, D-347: `add-empty`, `bad-creds`; AlphaRatio, D-362: `add-empty`, `bad-creds`; BakaBT, D-B1; Anidex, D-B2; SubsPlease, D-B3; Anidub, D-B5; RuTracker.org, D-B6; Toloka.to, D-B7; Knaben, D-B8; TorrentsCSV, D-B9; Shazbat, D-B10; NZBIndex, D-B11; Headphones VIP, D-B12; MyAnonamouse, D-B13; GazelleGames, D-B14)"
 prowlarr = "refuses it (400 \"Query successful, but no results were returned from your indexer...\"; verify/golden/.../native/avistaz.json and ptp.json: `add-empty`)"
 dredgr = "saves it; the test action (`POST /dredgr/v1/indexers/{id}/test`) still says `ok` false with the reason"
 reason = "P9: an empty answer is a right answer (no freeleech release now is a fact about the site, not a failure); refusing it would keep a working tracker out until something is free. As dredgr's test does not back off on it (D-166 (4)). NT-a2b."
@@ -638,7 +925,7 @@ reason = "The site's count is the right answer; a negative count is an overflow 
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:files of `files-big`, attr:grabs of `times-big`, attr:peers of `leechers-sum`, the rest equal); dredgr-native filelist::tests"
 
 [[difference]]
-what = "native-select-options: adding or changing a native tracker with a select setting whose value is none of its options (IPTorrents' sort order 9; its options are 0 to 5; TorrentSyndikat's release type 7, its options 1 to 3, `types-unknown`, D-365)"
+what = "native-select-options: adding or changing a native tracker with a select setting whose value is none of its options (IPTorrents' sort order 9; its options are 0 to 5; TorrentSyndikat's release type 7, its options 1 to 3, `types-unknown`, D-365; MyAnonamouse's, D-B13)"
 prowlarr = "saves it (201; verify/golden/.../native/iptorrents.json: `add-sort-bad`), and then searches in the site's default order"
 dredgr = "refuses it (400, the setting and its options named); the importer leaves such a value of a Prowlarr backup unset (the default order) and reports it"
 reason = "A value no option names is a mistake of the caller; saying so at once is the right answer, and searches are the same as Prowlarr's for every value it offers. As dredgr's API treats a definition's select. D-247."

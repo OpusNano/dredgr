@@ -1,0 +1,7 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>BakaBT</title></head><body>
+<div id="userbar"><a href="user/1234/dredgr-user">dredgr-user</a> <a href="logout.php">Logout</a></div>
+<table class="torrents">
+<tr><th>Category</th><th>Name</th><th>Added</th><th>Size</th><th>Peers</th></tr>
+<tr class="torrent"><td class="category"><span class="icon cat" title="OVA"></span></td><td class="name"><a class="title" href="torrent/5101/release-5101">Café Show [720p]</a> <span class="tags">BD, 1080p, Dual Audio</span></td><td class="added">01 Jan '20</td><td class="size">8.00 GB</td><td class="peers">140 / <a href="torrent/5101/release-5101">25</a> / <a href="torrent/5101/release-5101">4</a></td></tr>
+</table>
+</body></html>

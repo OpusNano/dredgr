@@ -15,7 +15,9 @@ case "${1:-status}" in
   up)
     if alive; then echo "namespace already up (holder pid $(cat "$pidfile"))"; exit 0; fi
     # The holder records its own pid (no pid namespace is created, so it is a host pid).
-    setsid "$root/rig/contain.sh" sh -c "echo \$\$ > '$pidfile'; exec sleep infinity" \
+    # A plain `sh` stays bwrap's parent: bubblewrap 0.11's --die-with-parent ends the sandbox
+    # when bwrap's own parent exits (this script), so bwrap must not be its child.
+    setsid sh -c '"$@"; :' holder "$root/rig/contain.sh" sh -c "echo \$\$ > '$pidfile'; exec sleep infinity" \
       >/dev/null 2>"$root/.rig/ns${name:+-$name}.err" </dev/null &
     for _ in $(seq 50); do alive && break; sleep 0.1; done
     alive || { echo "namespace failed to start: $(cat "$root/.rig/ns${name:+-$name}.err")" >&2; exit 1; }

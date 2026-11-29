@@ -597,9 +597,9 @@ impl Indexer {
         self.cfg.generic().is_some()
     }
 
-    /// Whether the indexer's releases are nzb files (Generic Newznab).
+    /// Whether the indexer's releases are nzb files (Generic Newznab, a native Usenet tracker).
     pub fn is_usenet(&self) -> bool {
-        self.cfg.newznab.is_some()
+        self.cfg.usenet()
     }
 
     /// Whether the indexer's kind honours the redirect option: Generic Torznab and Newznab, as
@@ -1188,7 +1188,20 @@ impl Indexer {
     async fn run_native(&self, ctx: &crate::api::State, native: &dredgr_native::Native, gap: Duration, query: &Query, deadline: Instant, times: &mut SearchTimes, last: &mut Glimpse, heed: bool) -> SearchResult {
         let (mut session, mut seen) = self.session_copy();
         let before = session.clone();
+        // ship-b (D-B13): a test of the settings, not of the cookies a site set since.
+        if !heed {
+            native.before_test(&mut session);
+        }
         let clock = Clock { now: Timestamp(ctx.now()), zone: &ctx.zone };
+        // The test of a tracker without RSS searches Prowlarr's test term (D-B9).
+        let tested;
+        let query = match native.test_term() {
+            Some(term) if !heed => {
+                tested = Query { q: Some(term.to_string()), ..query.clone() };
+                &tested
+            }
+            _ => query,
+        };
         let outcome = {
             let t = std::time::Instant::now();
             let mut run = native.search(&mut session, query, clock);
@@ -1212,6 +1225,12 @@ impl Indexer {
 pub fn after_search(releases: &mut Releases, query: &Query, now: Timestamp) {
     if let Some(oldest) = query.oldest(now) {
         releases.retain_since(oldest);
+    }
+    // ship-b (D-B13): the sizes asked for, as Prowlarr keeps them (observed MyAnonamouse
+    // `size-range`).
+    let (min, max) = (query.minsize.filter(|&s| s > 0), query.maxsize.filter(|&s| s > 0));
+    if min.is_some() || max.is_some() {
+        releases.retain_sizes(min, max);
     }
 }
 

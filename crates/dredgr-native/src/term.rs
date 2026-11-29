@@ -6,20 +6,25 @@ use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::search::Query;
 
 /// The search term as Prowlarr sends it to a native tracker (observed, `terms-a`, `terms-c`,
-/// `modes-cats`): `` ` `` and `’` become `'`, `–` becomes `-`; then word characters and spaces as
+/// `modes-cats`; Anidub's `q-dashes`, D-B5): its standard dashes and quotes first
+/// (`SearchCriteriaBase`: a run of dashes, `\p{Pd}+`, is one `-`, so `Re—Zero` is `Re-Zero`;
+/// `` ` `` `´` `‘` `’` are `'`); then word characters and spaces as
 /// .NET has them (letters, digits and marks of every script; a tab, a no-break space) and
 /// `%'()-./@[]_+` stay, every other character goes (`!#$&*,:;<=>?\^{|}~"`, `…«»¿¡·©€§°×†`,
 /// controls). Not trimmed: the tracker's request trims what it sends.
 pub fn sanitized(q: &str) -> String {
     static DROP: std::sync::OnceLock<dredgr_engine::regex::Regex> = std::sync::OnceLock::new();
+    static DASHES: std::sync::OnceLock<dredgr_engine::regex::Regex> = std::sync::OnceLock::new();
     let drop = DROP.get_or_init(|| dredgr_engine::regex::Regex::new(r"[^\w\s%'()\-./@\[\]+]").expect("the term's pattern compiles"));
+    let dashes = DASHES.get_or_init(|| dredgr_engine::regex::Regex::new(r"\p{Pd}+").expect("the dashes' pattern compiles"));
+    let one = dredgr_engine::regex::Replacement::new("-", dashes);
+    // Both patterns are character classes: they cannot give up on any input.
+    let q = dashes.replace_all(q, &one).map_or_else(|_| q.to_string(), |c| c.into_owned());
     let mapped: String = q.chars().map(|c| match c {
-        '`' | '’' => '\'',
-        '–' => '-',
+        '`' | '\u{b4}' | '\u{2018}' | '’' => '\'',
         c => c,
     }).collect();
     let none = dredgr_engine::regex::Replacement::new("", drop);
-    // The pattern is a character class: it cannot give up on any input.
     drop.replace_all(&mapped, &none).map_or(mapped.clone(), |c| c.into_owned())
 }
 
@@ -64,6 +69,9 @@ mod tests {
         assert_eq!(sanitized("Ünïcödé 日本語 ٣５ ß"), "Ünïcödé 日本語 ٣５ ß");
         assert_eq!(sanitized("a’b–c…d«e»f¿g¡h·i©j€k§l°m×n†o"), "a'b-cdefghijklmno");
         assert_eq!(sanitized("a\tb\u{7f}c\u{a0}d"), "a\tbc\u{a0}d");
+        // Prowlarr's standard dashes and quotes (Anidub's `q-dashes`, D-B5).
+        assert_eq!(sanitized("Re—Zero a--b c‐–―d"), "Re-Zero a-b c-d");
+        assert_eq!(sanitized("a´b‘c"), "a'b'c");
     }
 
     #[test]

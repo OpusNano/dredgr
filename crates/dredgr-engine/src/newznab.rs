@@ -426,6 +426,12 @@ fn push_query_value(text: &str, out: &mut String) {
     }
 }
 
+/// `text` encoded into `out` as this module's requests encode their values: for a native tracker
+/// that speaks Newznab with a request of its own (Headphones VIP, ship-b D-B12).
+pub fn push_query_encoded(text: &str, out: &mut String) {
+    push_query_value(text, out);
+}
+
 fn nonblank(v: &Option<String>) -> Option<&str> {
     v.as_deref().map(str::trim).filter(|v| !v.is_empty())
 }

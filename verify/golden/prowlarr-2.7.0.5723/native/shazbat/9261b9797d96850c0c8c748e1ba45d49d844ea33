@@ -1,0 +1,8 @@
+<div class="portlet"><div class="shows">
+<div class="show" data-id="20"><a href="show?id=20"><img src="/img/show.png"> Show 0</a></div>
+<div class="show" data-id="21"><a href="show?id=21"><img src="/img/show.png"> Show 1</a></div>
+<div class="show" data-id="22"><a href="show?id=22"><img src="/img/show.png"> Show 2</a></div>
+<div class="show" data-id="23"><a href="show?id=23"><img src="/img/show.png"> Show 3</a></div>
+<div class="show" data-id="24"><a href="show?id=24"><img src="/img/show.png"> Show 4</a></div>
+<div class="show" data-id="25"><a href="show?id=25"><img src="/img/show.png"> Show 5</a></div>
+</div></div>

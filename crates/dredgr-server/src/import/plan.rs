@@ -1239,7 +1239,7 @@ mod tests {
                 indexer(5, "AB", "AnimeBytes", json!({"username": "me", "passkey": "p".repeat(48), "freeleechOnly": false, "excludeRaw": true, "excludeHentai": false, "searchByYear": false, "enableSonarrCompatibility": true, "useFilenameForSingleEpisodes": false, "addJapaneseTitle": true, "addRomajiTitle": true, "addAlternativeTitle": false, "baseSettings": {"queryLimit": null}})),
                 indexer(17, "AB2", "AnimeBytes", json!({"username": "me", "passkey": "p".repeat(31)})),
                 // A tracker Prowlarr runs with its own code that dredgr has not.
-                indexer(18, "GGn", "GazelleGames", json!({"apiKey": "k"})),
+                indexer(18, "TP", "TorrentPotato", json!({})),
                 // Trackers Prowlarr marked obsolete (D-352): one a definition replaced, one
                 // none did.
                 indexer(33, "ST", "SceneTime", json!({"cookie": "uid=1; pass=x", "freeLeechOnly": false})),
@@ -1358,7 +1358,7 @@ mod tests {
         let read = native_settings(&json!({"username": "me", "password": ["secretpart"], "pid": 7}), spec, &mut changes);
         assert_eq!(read.iter().map(|s| (s.name.as_str(), s.value.as_deref())).collect::<Vec<_>>(), [("pid", Some("7")), ("username", Some("me"))]);
         assert_eq!(changes, ["setting \"password\": a value is not what it takes: left unset"]);
-        assert!(notes_of(&p, "indexer 18 (GGn)")[0].1.contains("dredgr has none for it yet"));
+        assert!(notes_of(&p, "indexer 18 (TP)")[0].1.contains("dredgr has none for it yet"));
         assert_eq!(notes_of(&p, "indexer 33 (ST)"), [(Outcome::NotImported, "Prowlarr no longer offers its own code for it (SceneTime, marked obsolete): the definition `scenetime-api` (it asks for the site's API key) took its place; add that instead")]);
         assert_eq!(notes_of(&p, "indexer 34 (XT)"), [(Outcome::NotImported, "Prowlarr no longer offers it (Xthor, marked obsolete) and no definition took its place")]);
         let ab = p.indexers.iter().find(|i| i.id == 5).expect("AnimeBytes taken");
