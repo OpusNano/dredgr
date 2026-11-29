@@ -1195,6 +1195,11 @@ struct FanOut {
     cpu: [u64; 3],
     /// The system's CPU in each burst, us.
     sut_bursts: Vec<u64>,
+    /// Each burst's minor faults of the system, the mock's and the client's CPU in us, the
+    /// machine's steal time in ms, the system's threads' times put on a core and their time
+    /// runnable but waiting for one in us (D-412: whether a burst that costs the system more costs
+    /// the others more too, the host took the cores or the system's threads waited).
+    burst_split: Vec<[u64; 6]>,
     sut_user: u64,
     sut_sys: u64,
     sut_faults: u64,
@@ -1248,6 +1253,7 @@ fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>
                 healthy_after_hung_gave_up: 0,
                 cpu: [0; 3],
                 sut_bursts: Vec::new(),
+                burst_split: Vec::new(),
                 sut_user: 0,
                 sut_sys: 0,
                 sut_faults: 0,
@@ -1277,6 +1283,8 @@ fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>
             let cpu_before = pids.map(rig::cpu_us);
             let sut_before = rig::cpu_split_ms(pids[0]);
             let faults_before = rig::minor_faults(pids[0]);
+            let steal_before = steal_ms();
+            let sched_before = sched_of(pids[0]);
             // Healthy indexers get the apps' own 100 s timeout, so a slow answer is measured, not lost.
             let jobs: Vec<(String, u64)> =
                 f.indexers.iter().zip(&tokens).zip(&f.hung).map(|((ix, token), &is_hung)| (c.feed_url(ix, &format!("t=search&q={token}")), if is_hung { hung_s } else { 100 })).collect();
@@ -1293,7 +1301,10 @@ fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>
                 f.sut_bursts.push(cpu_after[0] - cpu_before[0]);
                 f.sut_user += sut_after.0 - sut_before.0;
                 f.sut_sys += sut_after.1 - sut_before.1;
-                f.sut_faults += rig::minor_faults(pids[0]).saturating_sub(faults_before);
+                let faults = rig::minor_faults(pids[0]).saturating_sub(faults_before);
+                f.sut_faults += faults;
+                let sched = sched_of(pids[0]);
+                f.burst_split.push([faults, cpu_after[1] - cpu_before[1], cpu_after[2] - cpu_before[2], steal_ms() - steal_before, sched.0.saturating_sub(sched_before.0), sched.1.saturating_sub(sched_before.1) / 1000]);
                 let wall_healthy = healthy_done.iter().copied().max().unwrap_or(0);
                 f.walls.push((wall_healthy - first_sent) as f64 / 1000.0);
             }
@@ -1428,6 +1439,23 @@ fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>
     }
 }
 
+/// The machine's steal time (a virtual machine's cores taken by the host), all cores, in ms (10 ms
+/// ticks).
+fn steal_ms() -> u64 {
+    let stat = std::fs::read_to_string("/proc/stat").unwrap_or_default();
+    stat.lines().next().and_then(|l| l.split_whitespace().nth(8)).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0) * 10
+}
+
+/// A process's threads summed from their `schedstat`: times put on a core, and nanoseconds spent
+/// runnable but waiting for one.
+fn sched_of(pid: u32) -> (u64, u64) {
+    let Ok(dir) = std::fs::read_dir(format!("/proc/{pid}/task")) else { return (0, 0) };
+    dir.flatten().filter_map(|t| std::fs::read_to_string(t.path().join("schedstat")).ok()).fold((0, 0), |(n, w), s| {
+        let f: Vec<u64> = s.split_whitespace().filter_map(|v| v.parse().ok()).collect();
+        (n + f.get(2).copied().unwrap_or(0), w + f.get(1).copied().unwrap_or(0))
+    })
+}
+
 /// Where a fan-out's tail comes from (D-412): each measured burst's slowest overhead, and the
 /// slowest 1% of the samples (`slowest`) with their burst, place and kind.
 fn tail(extra: &mut Value, f: &FanOut, bursts: usize) {
@@ -1436,6 +1464,8 @@ fn tail(extra: &mut Value, f: &FanOut, bursts: usize) {
         max[*b] = max[*b].max(s.total - s.upstream);
     }
     extra["max_by_burst"] = json!(max.iter().map(|&m| (m * 100.0).round() / 100.0).collect::<Vec<_>>());
+    let col = |i: usize, div: f64| json!(f.burst_split.iter().map(|b| (b[i] as f64 / div * 10.0).round() / 10.0).collect::<Vec<_>>());
+    extra["bursts_split"] = json!({"system_faults": col(0, 1.0), "mock_ms": col(1, 1000.0), "client_ms": col(2, 1000.0), "steal_ms": col(3, 1.0), "system_slices": col(4, 1.0), "system_runqueue_ms": col(5, 1000.0)});
     let samples = f.healthy.iter().zip(&f.origin).map(|((t, s), &(burst, place, kind))| (*s, t.as_deref(), json!({"burst": burst, "place": place, "kind": kind})));
     extra["tail"] = slowest(samples.collect());
 }
@@ -2152,6 +2182,9 @@ pub fn ab(args: &[String]) -> bool {
         };
         // BENCH_NO_LOG=1 as for `bench` (D-319: a run beside a sampler or a preload).
         if std::env::var("BENCH_NO_LOG").is_ok_and(|v| v == "1") {
+            for r in &run.rows {
+                eprintln!("{} {} {}", if run.tag.is_empty() { "A" } else { "B" }, r.id, r.extra);
+            }
             continue;
         }
         run.append(&rig::root().join("bench"), &note);
