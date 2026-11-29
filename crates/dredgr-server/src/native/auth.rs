@@ -69,6 +69,12 @@ api_input! {
         /// supported (as in Prowlarr).
         pub method: Option<Method>,
         pub required: Option<Required>,
+        /// The setting `allowedHosts`: host names a local request may name in `Host` under
+        /// `disabledForLocalAddresses` (also in `PATCH /settings`).
+        pub allowed_hosts: Option<Vec<String>>,
+        /// The setting `trustCgnatIpAddresses`: whether 100.64.0.0/10 counts as local (also in
+        /// `PATCH /settings`).
+        pub trust_cgnat_ip_addresses: Option<bool>,
         /// 1 to 256 bytes, no control character and no space at either end; kept in lower
         /// case. A first user needs a password with it; a new username alone keeps the
         /// password.
@@ -381,7 +387,15 @@ pub(super) async fn update_auth(call: Call, input: AuthInput) -> Result<LoggedIn
     }
     let _edit = sys.edit.lock().await;
     let bad = |why: String| Problem::new(StatusCode::BAD_REQUEST, format!("{why}. Nothing was changed."));
-    let given: Vec<(Name, String)> = [(Name::AuthenticationMethod, input.method.map(|m| m.word())), (Name::AuthenticationRequired, input.required.map(|r| r.word()))].into_iter().filter_map(|(n, w)| w.map(|w| (n, w.to_string()))).collect();
+    let given: Vec<(Name, String)> = [
+        (Name::AuthenticationMethod, input.method.map(|m| m.word().to_string())),
+        (Name::AuthenticationRequired, input.required.map(|r| r.word().to_string())),
+        (Name::AllowedHosts, input.allowed_hosts.map(|h| h.join(","))),
+        (Name::TrustCgnatIpAddresses, input.trust_cgnat_ip_addresses.map(|t| t.to_string())),
+    ]
+    .into_iter()
+    .filter_map(|(n, v)| v.map(|v| (n, v)))
+    .collect();
     let mut changes = Vec::with_capacity(given.len());
     let method = {
         let mut check = sys.settings.lock().expect("settings lock").clone();

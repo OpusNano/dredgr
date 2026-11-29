@@ -8,15 +8,19 @@ import {toast} from "../toast.js";
 import {sentence} from "./listing.js";
 import {tabs, watch, problemBox, loading, said} from "./settings.js";
 import {settingsForm, SOURCE, describe} from "./settings-form.js";
+import {authSection} from "./settings-auth.js";
 
 export async function render({el, signal, route}) {
-  const s = await loading(el, api("settings", {signal}), route);
+  const login = route !== "proxy" && has("PUT /auth");
+  const [s, a] = await loading(el, Promise.all([api("settings", {signal}), login ? api("auth", {signal}) : null]), route);
   if (route === "proxy") return proxyPage(el, s, signal);
   const page = h("div", {class: "set"});
   fill(el, h("div", {class: "set-page"}, tabs(""), page));
   const form = settingsForm(s, GENERAL, "set");
-  page.append(form.el);
-  watch(form, signal);
+  // Sign-in (settings-auth.js): its own Save, PUT /auth; both forms' changes guard leaving.
+  const signIn = a ? authSection(s, a) : null;
+  page.append(form.el, signIn ? signIn.el : "");
+  watch({dirty: () => form.dirty() || !!signIn?.dirty(), name: null}, signal);
 }
 
 // General: each a setting's name (GET /settings), its words and how it is entered.

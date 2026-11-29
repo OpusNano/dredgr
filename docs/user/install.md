@@ -264,6 +264,15 @@ reverse proxy (nginx, Caddy, Traefik) in front and set the URL base to that path
 (`DREDGR_URL_BASE=/dredgr`). dredgr reaches the sites themselves over HTTPS, checking their
 certificates against the system's CA certificates.
 
+Signing in behind a proxy: with the method `forms`, the proxy passes `X-Forwarded-Proto: https`
+(or `Forwarded: proto=https`) so that the login's cookie is marked `Secure`, and the host the
+browser named (`Host`, or `X-Forwarded-Host`): a sign-in or a change whose `Origin` is not that
+host is refused. A request that came through a proxy (it carries `X-Forwarded-For` or `Forwarded`)
+is never let in as local under "not for local addresses": it signs in. Failed sign-ins are
+counted per browser by the last `X-Forwarded-For` entry when the proxy runs on dredgr's machine.
+For a proxy that signs users in itself (Authelia, an SSO, basic auth at the proxy), choose the
+method `external`: the GUI then asks for the API key once, as it does with `none`.
+
 ## The log
 
 Lines go to standard output and to `logs/dredgr.txt` in the data directory. `info` is the

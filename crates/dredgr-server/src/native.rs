@@ -309,12 +309,12 @@ pub static ROUTES: &[Route] = &[
         "PUT" "/auth" => update_auth(auth::AuthInput) -> auth::LoggedIn,
         id: "updateAuth", tag: "system", public: false,
         summary: "Set the login method and the user.",
-        description: "Sets what is given and keeps the rest; all or none. The method and `required` are the settings `authenticationMethod` and `authenticationRequired` (also in `GET /settings`). One user: a first one needs a username and a password; then either alone changes it. `forms` is refused while no user is set. Signed in with a login (not the key), it also needs `currentPassword`. A change of the user, the password or the method ends every login session; the request's own gets a new cookie (`Set-Cookie`). Locked out: start dredgr with `DREDGR_AUTHENTICATION_METHOD=external` (or send this with the API key). The answer is `GET /auth`'s.",
+        description: "Sets what is given and keeps the rest; all or none. The method, `required`, `allowedHosts` and `trustCgnatIpAddresses` are the settings of those names (`authenticationMethod`, `authenticationRequired`; also in `GET /settings`), here so that a change of the login and of the local rule is one request, checked with `currentPassword`. One user: a first one needs a username and a password; then either alone changes it. `forms` is refused while no user is set. Signed in with a login (not the key), it also needs `currentPassword`. A change of the user, the password or the method ends every login session; the request's own gets a new cookie (`Set-Cookie`). Locked out: start dredgr with `DREDGR_AUTHENTICATION_METHOD=external` (or send this with the API key). The answer is `GET /auth`'s.",
         headers: [("Set-Cookie", "A new `DredgrAuth`, for a request signed in with a login whose change ended its session.")],
         errors: [
             (400, "The body is not a login, or a value is refused (`basic`, a username or password out of bounds, `forms` without a user, a first user without a password); the detail names it."),
             (403, "Signed in with a login (or let in as local): `currentPassword` is missing or wrong."),
-            (409, "The method or `required` is set at start (the config file, a DREDGR_* environment variable or a flag)."),
+            (409, "The method, `required`, `allowedHosts` or `trustCgnatIpAddresses` is set at start (the config file, a DREDGR_* environment variable or a flag)."),
             (413, "The body is too large."),
             (415, "The body is not sent as JSON."),
             (429, "Too many wrong `currentPassword`s from this client (`too-many-logins`): `Retry-After` gives the seconds to wait."),
@@ -2665,7 +2665,23 @@ mod tests {
             assert_problem(&doc, &got, StatusCode::FORBIDDEN, what);
         }
         assert!(s.system.auth.check("admin", "pw-1").await.is_some(), "unchanged");
-        let changed = as_login(s, "PUT", "/dredgr/v1/auth", &a, &[("x-dredgr-csrf", &csrf_a)], Some(json!({ "password": "pw-2", "currentPassword": "pw-1" }))).await;
+        // The local rule's settings go with the login (the GUI's one Save, D-387): checked with
+        // the current password too; they end no session.
+        let rule = json!({ "required": "disabledForLocalAddresses", "allowedHosts": ["Dredgr.LAN"], "trustCgnatIpAddresses": true });
+        assert_problem(&doc, &as_login(s, "PUT", "/dredgr/v1/auth", &a, &[("x-dredgr-csrf", &csrf_a)], Some(rule.clone())).await, StatusCode::FORBIDDEN, "currentPassword");
+        let mut bad = rule.clone();
+        bad["allowedHosts"] = json!(["no space"]);
+        bad["currentPassword"] = json!("pw-1");
+        assert_problem(&doc, &as_login(s, "PUT", "/dredgr/v1/auth", &a, &[("x-dredgr-csrf", &csrf_a)], Some(bad)).await, StatusCode::BAD_REQUEST, "allowedHosts");
+        let mut good = rule;
+        good["currentPassword"] = json!("pw-1");
+        let set = as_login(s, "PUT", "/dredgr/v1/auth", &a, &[("x-dredgr-csrf", &csrf_a)], Some(good)).await;
+        assert_eq!((set.status, set.body["required"].clone(), set.headers.get(SET_COOKIE).is_none()), (StatusCode::OK, json!("disabledForLocalAddresses"), true), "{}", set.body);
+        let after = ask(s, "GET", "/dredgr/v1/settings", Some("k/y+1")).await.body;
+        assert_eq!((after["allowedHosts"].clone(), after["trustCgnatIpAddresses"].clone(), after["sources"]["allowedHosts"].clone()), (json!(["dredgr.lan"]), json!(true), json!("api")));
+        let back = json!({ "required": "enabled", "allowedHosts": [], "trustCgnatIpAddresses": false, "currentPassword": "pw-1" });
+        assert_eq!(as_login(s, "PUT", "/dredgr/v1/auth", &a, &[("x-dredgr-csrf", &csrf_a)], Some(back)).await.status, StatusCode::OK);
+        let changed =as_login(s, "PUT", "/dredgr/v1/auth", &a, &[("x-dredgr-csrf", &csrf_a)], Some(json!({ "password": "pw-2", "currentPassword": "pw-1" }))).await;
         assert_eq!(changed.status, StatusCode::OK, "{}", changed.body);
         let fresh = cookie_of(&changed);
         let csrf_fresh = changed.body["csrf"].as_str().expect("csrf").to_string();

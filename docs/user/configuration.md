@@ -85,7 +85,8 @@ Each can be given in the config file, as a variable or as a flag, or set through
 - **backup_interval_days**: `0` makes none; at most `365`. **backup_retention_days**: `1` to
   `3650`. See [Backups](#backups).
 - **authentication_method**: how dredgr's GUI signs you in: `none` (it asks for the API key),
-  `forms` (a login page, with the username and password set through `PUT /dredgr/v1/auth`) or
+  `forms` (a login page, with the username and password set in the GUI's Settings > General,
+  "Sign-in", or through `PUT /dredgr/v1/auth`) or
   `external` (a reverse proxy in front of dredgr signs you in; the GUI asks for the API key).
   Prowlarr's `basic` is no longer supported. The apps' feeds and every request with the API
   key never need a login. Locked out: start dredgr once with
@@ -96,6 +97,11 @@ Each can be given in the config file, as a variable or as a flag, or set through
 - **allowed_hosts**: host names joined by `,` (`nas.lan,dredgr`), in the file a list.
 - **trust_cgnat_ip_addresses**: `true` counts 100.64.0.0/10 (carrier-grade NAT, Tailscale) as
   local.
+- The four are changed together with the username and password in Settings > General,
+  "Sign-in" (one `PUT /dredgr/v1/auth`). Signed in with the login, any change there needs the
+  current password; a change of the username, the password or the method signs out every other
+  browser, and keeps the one that made it signed in. With the API key no current password is
+  asked, so the key always gets you back in.
 
 ### The config file
 

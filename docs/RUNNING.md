@@ -80,11 +80,14 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   for Sonarr's RssSync). What still needs real time runs detached, like the soak. A recording is
   started in the background (the harness notifies when it ends) and the session keeps working:
   no sleeping in `until` loops (D-212).
-- **The GUI's login** (V11-b3, D-382): `PUT /dredgr/v1/auth` with the API key sets the method
-  (`none`, `forms`, `external`), `required` and the one user (`{"method": "forms", "username":
-  "me", "password": "..."}`); `GET /dredgr/v1/auth` says what is set. Locked out of the login
-  page: start dredgr with `DREDGR_AUTHENTICATION_METHOD=external` (the GUI asks for the API key
-  again), or send `PUT /dredgr/v1/auth` with the key. The feeds and the key never need a login.
+- **The GUI's login** (V11-b3, D-382, D-387): the GUI sets it in Settings > General, "Sign-in"
+  (first run: "Set a login" after the key). By hand: `PUT /dredgr/v1/auth` with the API key sets
+  the method (`none`, `forms`, `external`), `required`, `allowedHosts`, `trustCgnatIpAddresses`
+  and the one user (`{"method": "forms", "username": "me", "password": "..."}`); signed in with
+  a cookie it also needs `currentPassword`. `GET /dredgr/v1/auth` says what is set. Locked out
+  of the login page: start dredgr with `DREDGR_AUTHENTICATION_METHOD=external` (the GUI asks for
+  the API key again), or send `PUT /dredgr/v1/auth` with the key. The feeds and the key never
+  need a login. Behind a reverse proxy: `docs/user/install.md` "HTTPS and reverse proxies".
   Time of one check: `cargo run --release -j 2 -p dredgr-server --example login_check`.
 
 ## Scratch files (D-200)

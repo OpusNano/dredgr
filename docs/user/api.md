@@ -113,7 +113,7 @@ Answers:
 
 **Set the login method and the user.**
 
-Sets what is given and keeps the rest; all or none. The method and `required` are the settings `authenticationMethod` and `authenticationRequired` (also in `GET /settings`). One user: a first one needs a username and a password; then either alone changes it. `forms` is refused while no user is set. Signed in with a login (not the key), it also needs `currentPassword`. A change of the user, the password or the method ends every login session; the request's own gets a new cookie (`Set-Cookie`). Locked out: start dredgr with `DREDGR_AUTHENTICATION_METHOD=external` (or send this with the API key). The answer is `GET /auth`'s.
+Sets what is given and keeps the rest; all or none. The method, `required`, `allowedHosts` and `trustCgnatIpAddresses` are the settings of those names (`authenticationMethod`, `authenticationRequired`; also in `GET /settings`), here so that a change of the login and of the local rule is one request, checked with `currentPassword`. One user: a first one needs a username and a password; then either alone changes it. `forms` is refused while no user is set. Signed in with a login (not the key), it also needs `currentPassword`. A change of the user, the password or the method ends every login session; the request's own gets a new cookie (`Set-Cookie`). Locked out: start dredgr with `DREDGR_AUTHENTICATION_METHOD=external` (or send this with the API key). The answer is `GET /auth`'s.
 
 Body (`application/json`): [AuthInput](#authinput)
 
@@ -124,7 +124,7 @@ Answers:
 - `400`: The body is not a login, or a value is refused (`basic`, a username or password out of bounds, `forms` without a user, a first user without a password); the detail names it ([Problem](#problem) as `application/problem+json`)
 - `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
 - `403`: Signed in with a login (or let in as local): `currentPassword` is missing or wrong ([Problem](#problem) as `application/problem+json`)
-- `409`: The method or `required` is set at start (the config file, a DREDGR_* environment variable or a flag) ([Problem](#problem) as `application/problem+json`)
+- `409`: The method, `required`, `allowedHosts` or `trustCgnatIpAddresses` is set at start (the config file, a DREDGR_* environment variable or a flag) ([Problem](#problem) as `application/problem+json`)
 - `413`: The body is too large ([Problem](#problem) as `application/problem+json`)
 - `415`: The body is not sent as JSON ([Problem](#problem) as `application/problem+json`)
 - `429`: Too many wrong `currentPassword`s from this client (`too-many-logins`): `Retry-After` gives the seconds to wait ([Problem](#problem) as `application/problem+json`)
@@ -1503,10 +1503,12 @@ How the GUI signs in. Anyone may read it; the username only with the API key.
 
 The login as it should be; what is left out (or null) stays as it is.
 
+- `allowedHosts` (array of string or null): The setting `allowedHosts`: host names a local request may name in `Host` under `disabledForLocalAddresses` (also in `PATCH /settings`).
 - `currentPassword` (string or null): The password as it is: needed when the request is signed in with a login or let in as local, not with the API key.
 - `method` ([Method](#method) or null): `forms` only with a user, set before or in the same request. `basic` is no longer supported (as in Prowlarr).
 - `password` (string or null): 1 to 1024 bytes, no other rule. Hashed (PBKDF2-HMAC-SHA512) before it is kept.
 - `required` ([Required](#required) or null)
+- `trustCgnatIpAddresses` (boolean or null): The setting `trustCgnatIpAddresses`: whether 100.64.0.0/10 counts as local (also in `PATCH /settings`).
 - `username` (string or null): 1 to 256 bytes, no control character and no space at either end; kept in lower case. A first user needs a password with it; a new username alone keeps the password.
 
 ### Captcha
