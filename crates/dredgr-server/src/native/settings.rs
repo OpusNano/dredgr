@@ -280,8 +280,9 @@ pub(super) async fn get_settings(call: Call) -> Result<Settings, Problem> {
 
 /// Save `changes` (by name: a value, or None for the default) and `user`, when given, to the
 /// store in one transaction, then put them in effect. Under the edit lock, the settings already
-/// checked against the ones in effect.
-pub(super) async fn apply(call: &Call, changes: Vec<(Name, Option<String>)>, user: Option<crate::auth::User>) -> Result<(), Problem> {
+/// checked against the ones in effect. A new user (or password) or another method ends every
+/// login session, in the same transaction (D-383); the answer says whether they were ended.
+pub(super) async fn apply(call: &Call, changes: Vec<(Name, Option<String>)>, user: Option<crate::auth::User>) -> Result<bool, Problem> {
     let store = match &call.state.system.store {
         Some(s) if s.running() => s.clone(),
         _ => return Err(Problem::new(StatusCode::SERVICE_UNAVAILABLE, "The store has stopped: nothing can be changed. dredgr's log says why; restart dredgr.")),
@@ -290,7 +291,30 @@ pub(super) async fn apply(call: &Call, changes: Vec<(Name, Option<String>)>, use
     if let Some(u) = &user {
         rows.extend(crate::store::settings::user_rows(Some((u.username.clone(), u.hash.text()))));
     }
-    if let Err(e) = store.call(move |c| crate::store::settings::save(c, &rows)).await {
+    let method = |s: &crate::settings::Settings| s.values.authentication_method;
+    let ends = user.is_some() || {
+        let mut after = call.state.system.settings.lock().expect("settings lock").clone();
+        let before = method(&after);
+        for (name, value) in changes.iter().filter(|(n, _)| *n == Name::AuthenticationMethod) {
+            // Checked before: a refusal here cannot be.
+            match value {
+                Some(text) => drop(after.set(*name, text, Source::Api)),
+                None => after.reset(*name),
+            }
+        }
+        method(&after) != before
+    };
+    let saved = store
+        .call(move |c| {
+            let tx = c.transaction()?;
+            crate::store::settings::save_in(&tx, &rows)?;
+            if ends {
+                crate::store::logins::clear(&tx)?;
+            }
+            tx.commit()
+        })
+        .await;
+    if let Err(e) = saved {
         crate::log!(Error, "settings in the store: {e}");
         return Err(Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store refused the work; dredgr's log says why. Nothing was changed."));
     }
@@ -314,6 +338,9 @@ pub(super) async fn apply(call: &Call, changes: Vec<(Name, Option<String>)>, use
         sys.auth.set(Some(u));
         crate::log!(Info, "the GUI's login (username or password) changed through the API");
     }
+    if ends && sys.auth.logins.end_all() > 0 {
+        crate::log!(Info, "the GUI's login sessions ended: the user, the password or the method changed");
+    }
     if !names.is_empty() {
         crate::log!(Info, "settings changed through the API: {}", names.join(", "));
     }
@@ -323,7 +350,7 @@ pub(super) async fn apply(call: &Call, changes: Vec<(Name, Option<String>)>, use
     super::proxies::forget_unused(sys);
     // A new source is asked at once (an unchanged one keeps its schedule).
     sys.definitions.wake();
-    Ok(())
+    Ok(ends)
 }
 
 /// 400 when the method would be `forms` with no user to sign in as (D-382).

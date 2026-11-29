@@ -30,6 +30,7 @@ pub const APPLICATION_ID: i32 = 0x6472_6467;
 pub mod apps;
 pub mod history;
 pub mod indexers;
+pub mod logins;
 pub mod proxies;
 mod saver;
 pub mod sessions;
@@ -386,6 +387,15 @@ pub const MIGRATIONS: &[&str] = &[
         PRIMARY KEY (webhook, tag)
     ) STRICT, WITHOUT ROWID;
     CREATE INDEX webhook_tag_by_tag ON webhook_tag (tag);",
+    // 19 (D-383): the GUI's login sessions (`store::logins`), keyed by the SHA-256 of the
+    // cookie, which is never stored.
+    "CREATE TABLE login_session (
+        key BLOB PRIMARY KEY CHECK (length(key) = 32),
+        created INTEGER NOT NULL,
+        last_used INTEGER NOT NULL,
+        csrf TEXT NOT NULL CHECK (csrf <> ''),
+        remember INTEGER NOT NULL CHECK (remember IN (0, 1))
+    ) STRICT, WITHOUT ROWID;",
 ];
 
 /// What a start reads from the store, after writing the config file's indexers and proxies to
@@ -404,6 +414,8 @@ pub struct Start {
     pub prowlarr_link_key: Option<String>,
     /// The GUI's user, as stored: its username and hash text (D-382).
     pub user: Option<(String, String)>,
+    /// The GUI's login sessions not yet ended (D-383).
+    pub logins: Vec<logins::Row>,
 }
 
 /// The start's reads (`main`), also run by a restore on the store it stages, so a backup the
@@ -425,7 +437,8 @@ pub fn read_start(c: &mut Connection, file: &[crate::config::IndexerConfig], fil
     let api_key = settings::api_key(c)?;
     let prowlarr_link_key = settings::prowlarr_link_key(c)?;
     let user = settings::user(c)?;
-    Ok(Ok(Start { indexers, indexers_done, proxies, proxies_done, sessions, statuses, uses, settings, api_key, prowlarr_link_key, user }))
+    let logins = logins::load(c, now, crate::auth::logins::IDLE, crate::auth::logins::LIFETIME)?;
+    Ok(Ok(Start { indexers, indexers_done, proxies, proxies_done, sessions, statuses, uses, settings, api_key, prowlarr_link_key, user, logins }))
 }
 
 /// Work queued for the writer thread before senders wait (each job is small; the API awaits its

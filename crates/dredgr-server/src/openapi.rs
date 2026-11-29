@@ -505,7 +505,7 @@ pub fn document(operations: &[&Operation], server: &str, problem: fn(&mut Compon
             "title": "dredgr",
             "version": env!("CARGO_PKG_VERSION"),
             "summary": "dredgr's own API: everything dredgr does.",
-            "description": "Every route but the public ones takes the API key, as the feeds do: the `X-Api-Key` header or the `apikey` query parameter. Errors are RFC 9457 problem details (`application/problem+json`). A JSON answer of 1460 bytes or more is sent gzipped (`Content-Encoding: gzip`) to a client whose `Accept-Encoding` takes gzip.",
+            "description": "Every route but the public ones takes the API key, as the feeds do: the `X-Api-Key` header or the `apikey` query parameter. Under the login method `forms`, the cookie `DredgrAuth` of a login (`POST /auth/login`) opens them too (never the feeds or `/api/v1`); a `POST`, `PUT`, `PATCH` or `DELETE` signed in with it also sends the header `X-Dredgr-Csrf` with the session's `csrf` (`GET /auth`). Errors are RFC 9457 problem details (`application/problem+json`). A JSON answer of 1460 bytes or more is sent gzipped (`Content-Encoding: gzip`) to a client whose `Accept-Encoding` takes gzip.",
             "license": { "name": "MIT", "identifier": "MIT" },
         },
         "servers": [{ "url": server }],
@@ -515,9 +515,10 @@ pub fn document(operations: &[&Operation], server: &str, problem: fn(&mut Compon
             "securitySchemes": {
                 "apiKeyHeader": { "type": "apiKey", "in": "header", "name": "X-Api-Key" },
                 "apiKeyQuery": { "type": "apiKey", "in": "query", "name": "apikey" },
+                "loginCookie": { "type": "apiKey", "in": "cookie", "name": "DredgrAuth", "description": "A login's session (`POST /auth/login`), under the method `forms`. A change signed in with it also needs the header `X-Dredgr-Csrf` (the session's `csrf`)." },
             },
         },
-        "security": [{ "apiKeyHeader": [] }, { "apiKeyQuery": [] }],
+        "security": [{ "apiKeyHeader": [] }, { "apiKeyQuery": [] }, { "loginCookie": [] }],
     })
 }
 

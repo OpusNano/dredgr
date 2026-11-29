@@ -13,7 +13,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use bytes::Bytes;
-use hyper::header::{ALLOW, CACHE_CONTROL, CONTENT_ENCODING, CONTENT_TYPE, ETAG, HeaderValue, VARY, WWW_AUTHENTICATE};
+use hyper::header::{ALLOW, CACHE_CONTROL, CONTENT_ENCODING, CONTENT_TYPE, ETAG, HeaderValue, SET_COOKIE, VARY, WWW_AUTHENTICATE};
 use hyper::{Method, Request, Response, StatusCode};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -44,7 +44,7 @@ mod tags;
 pub(crate) mod webhooks;
 
 use apps::{create_app, create_sync_profile, delete_app, delete_sync_profile, get_app, get_sync_profile, list_apps, list_sync_profiles, sync_app, test_app, test_apps, update_app, update_sync_profile};
-use auth::{get_auth, update_auth};
+use auth::{get_auth, login, logout, update_auth};
 use backup::{get_backup, get_scheduled_backup, list_backups, restore};
 use events::events;
 use health::health_checks;
@@ -74,6 +74,17 @@ pub struct Call {
     pub json: bool,
     /// The request's headers.
     pub headers: hyper::HeaderMap,
+    /// How the request is signed in.
+    pub via: Via,
+}
+
+/// How a request is signed in (D-383): with the API key, with a login session's cookie (only
+/// under `forms`, and only for this API), or not at all (a public route).
+#[derive(Clone, Debug)]
+pub enum Via {
+    Key,
+    Login(crate::auth::logins::Session),
+    Nobody,
 }
 
 /// The largest request body taken. An indexer with every setting is a few kB; a site's cookie
@@ -266,12 +277,38 @@ pub static ROUTES: &[Route] = &[
         errors: [],
     },
     route! {
-        "PUT" "/auth" => update_auth(auth::AuthInput) -> auth::Auth,
+        "POST" "/auth/login" => login(auth::LoginInput) -> auth::LoggedIn,
+        id: "login", tag: "system", public: true,
+        summary: "Sign in to the GUI (method `forms`).",
+        description: "Checks the username (any letter case) and password and opens a session: its cookie `DredgrAuth` (`HttpOnly; SameSite=Strict`, the URL base's path, `Secure` behind a proxy that says `https`) lasts 7 days with `rememberMe`, else the browser's session. A session ends at its logout, after 7 days unused, 30 days after its login, at any change of the user, the password or the method, and at a restore. The cookie authorises this API only, never the feeds or `/api/v1`. A change (`POST`, `PUT`, `PATCH`, `DELETE`) signed in with it needs the header `X-Dredgr-Csrf` with the session's `csrf`, given here and by `GET /auth`. The body is JSON only. The answer is `GET /auth`'s as the new session sees it.",
+        headers: [("Set-Cookie", "The session's cookie, `DredgrAuth`.")],
+        errors: [
+            (400, "The body is not a login, or the method is not `forms` (or no user is set): the detail says which."),
+            (401, "The username or password is wrong (`login-failed`)."),
+            (403, "The request's `Origin` is another site's."),
+            (413, "The body is too large."),
+            (415, "The body is not sent as JSON."),
+            (500, "The password could not be checked, or no session could be made; dredgr's log says why."),
+            (503, "dredgr's store has stopped: no session can be kept."),
+        ],
+    },
+    route! {
+        "POST" "/auth/logout" => logout -> auth::LoggedIn,
+        id: "logout", tag: "system", public: false,
+        summary: "Sign out of the GUI.",
+        description: "Ends the session of the request's cookie, when it has one, and clears the cookie. With the API key alone it ends nothing. The answer is `GET /auth`'s as the request is signed in now.",
+        headers: [("Set-Cookie", "`DredgrAuth`, cleared.")],
+        errors: [],
+    },
+    route! {
+        "PUT" "/auth" => update_auth(auth::AuthInput) -> auth::LoggedIn,
         id: "updateAuth", tag: "system", public: false,
         summary: "Set the login method and the user.",
-        description: "Sets what is given and keeps the rest; all or none. The method and `required` are the settings `authenticationMethod` and `authenticationRequired` (also in `GET /settings`). One user: a first one needs a username and a password; then either alone changes it. `forms` is refused while no user is set. Locked out: start dredgr with `DREDGR_AUTHENTICATION_METHOD=external` (or send this with the API key). The answer is `GET /auth`'s.",
+        description: "Sets what is given and keeps the rest; all or none. The method and `required` are the settings `authenticationMethod` and `authenticationRequired` (also in `GET /settings`). One user: a first one needs a username and a password; then either alone changes it. `forms` is refused while no user is set. Signed in with a login (not the key), it also needs `currentPassword`. A change of the user, the password or the method ends every login session; the request's own gets a new cookie (`Set-Cookie`). Locked out: start dredgr with `DREDGR_AUTHENTICATION_METHOD=external` (or send this with the API key). The answer is `GET /auth`'s.",
+        headers: [("Set-Cookie", "A new `DredgrAuth`, for a request signed in with a login whose change ended its session.")],
         errors: [
             (400, "The body is not a login, or a value is refused (`basic`, a username or password out of bounds, `forms` without a user, a first user without a password); the detail names it."),
+            (403, "Signed in with a login: `currentPassword` is missing or wrong."),
             (409, "The method or `required` is set at start (the config file, a DREDGR_* environment variable or a flag)."),
             (413, "The body is too large."),
             (415, "The body is not sent as JSON."),
@@ -970,16 +1007,32 @@ pub enum ProblemType {
     TestFailed,
     /// An indexer's save was refused because its test met a captcha at the site's login.
     Captcha,
+    /// A login was refused: the username or the password is wrong (D-383).
+    LoginFailed,
+    /// A change signed in with a login lacked the session's CSRF token, or came from another
+    /// site (D-383).
+    Csrf,
 }
 
 impl ProblemType {
-    pub const ALL: [ProblemType; 2] = [ProblemType::TestFailed, ProblemType::Captcha];
+    pub const ALL: [ProblemType; 4] = [ProblemType::TestFailed, ProblemType::Captcha, ProblemType::LoginFailed, ProblemType::Csrf];
+
+    /// The answer's status.
+    pub fn status(self) -> StatusCode {
+        match self {
+            ProblemType::TestFailed | ProblemType::Captcha => StatusCode::BAD_REQUEST,
+            ProblemType::LoginFailed => StatusCode::UNAUTHORIZED,
+            ProblemType::Csrf => StatusCode::FORBIDDEN,
+        }
+    }
 
     /// The name `type` ends with.
     pub fn name(self) -> &'static str {
         match self {
             ProblemType::TestFailed => "test-failed",
             ProblemType::Captcha => "captcha",
+            ProblemType::LoginFailed => "login-failed",
+            ProblemType::Csrf => "csrf",
         }
     }
 
@@ -988,6 +1041,8 @@ impl ProblemType {
         match self {
             ProblemType::TestFailed => "The test failed",
             ProblemType::Captcha => "The site's login asks for a captcha",
+            ProblemType::LoginFailed => "The username or password is wrong",
+            ProblemType::Csrf => "The change lacks the session's CSRF token",
         }
     }
 
@@ -996,6 +1051,8 @@ impl ProblemType {
         match self {
             ProblemType::TestFailed => "Status 400. An indexer, app, proxy or webhook that is tested before it is saved (or changed, alone or in a bulk change) was not saved because its test failed; `reason` says why, in the words of what was tested. The values may all be right (a site down for a while): the same request with `?forceSave=true` saves it untested.",
             ProblemType::Captcha => "Status 400. An indexer was not saved because its test met a captcha at the site's login, which only a person can answer; `reason` is the test's failure. Save it with `?forceSave=true`, then fetch the captcha (`POST /indexers/{id}/captcha`) and answer it (`POST /indexers/{id}/captcha/answer`); `captchaWaiting` in its status says one waits.",
+            ProblemType::LoginFailed => "Status 401. `POST /auth/login` was sent a username or password that is not the user's; which one is never said. Nothing else changed.",
+            ProblemType::Csrf => "Status 403. A `POST`, `PUT`, `PATCH` or `DELETE` signed in with the login's cookie (not the API key) lacked the header `X-Dredgr-Csrf` with the session's `csrf` (`GET /auth` gives it), or its `Origin` was another site's. Nothing was changed. The API key needs neither.",
         }
     }
 }
@@ -1006,9 +1063,14 @@ impl Problem {
         Problem { r#type: "about:blank".into(), title: status.canonical_reason().unwrap_or("Error").into(), status: status.as_u16(), detail: detail.into(), reason: None }
     }
 
-    /// A 400 of one of dredgr's problem types, with the test's `reason`.
+    /// A problem of one of dredgr's problem types, with the test's `reason`.
     pub fn typed(kind: ProblemType, detail: impl Into<String>, reason: impl Into<String>) -> Problem {
-        Problem { r#type: format!("{PROBLEM_TYPES}{}", kind.name()), title: kind.title().into(), status: 400, detail: detail.into(), reason: Some(reason.into()) }
+        Problem { reason: Some(reason.into()), ..Problem::of(kind, detail) }
+    }
+
+    /// A problem of one of dredgr's problem types, with no `reason`.
+    pub fn of(kind: ProblemType, detail: impl Into<String>) -> Problem {
+        Problem { r#type: format!("{PROBLEM_TYPES}{}", kind.name()), title: kind.title().into(), status: kind.status().as_u16(), detail: detail.into(), reason: None }
     }
 
     fn answer(&self) -> Answer {
@@ -1142,13 +1204,28 @@ where
     };
     let query = crate::api::params(req.uri().query());
     let query_text = req.uri().query().unwrap_or("").to_string();
-    if !route.op.public && !crate::api::authorized(&state, &query, &req) {
+    let via = auth::via(&state, &query, req.headers());
+    if !route.op.public && matches!(via, Via::Nobody) {
         let mut r = Problem::new(StatusCode::UNAUTHORIZED, "The API key is missing or wrong: send it in the X-Api-Key header or the apikey query parameter.").answer();
         // RFC 9110 15.5.2: a 401 names how to authenticate. No registered scheme fits an API
         // key; this one says where it goes.
         r.headers_mut().insert(WWW_AUTHENTICATE, HeaderValue::from_static("ApiKey header=\"X-Api-Key\", query=\"apikey\""));
         return r;
     }
+    // A public route needs no token: the login checks the Origin itself, and a browser still
+    // holding a session's cookie may sign in again.
+    if let Via::Login(session) = &via
+        && route.op.method != "GET"
+        && !route.op.public
+        && let Err(p) = auth::csrf(session, req.headers())
+    {
+        return p.answer();
+    }
+    // A "remember me" cookie whose use was just written is sent again: its 7 days slide.
+    let refresh = match &via {
+        Via::Login(session) if session.touched => auth::refreshed(&state, req.headers(), session),
+        _ => None,
+    };
     let gzip = crate::gui::accepts_gzip(req.headers());
     // The body is read only once the key is good, and only up to its limit.
     let json = req.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok()).is_some_and(is_json);
@@ -1162,7 +1239,12 @@ where
     };
     // A change through the API is announced once it is made (D-373).
     let hub = (route.op.method != "GET").then(|| state.system.events());
-    let answer = (route.run)(Call { state, params, query, query_text, body, json, headers: head.headers }).await;
+    let mut answer = (route.run)(Call { state, params, query, query_text, body, json, headers: head.headers, via }).await;
+    if let Some(cookie) = refresh
+        && !answer.headers().contains_key(SET_COOKIE)
+    {
+        answer.headers_mut().insert(SET_COOKIE, cookie);
+    }
     if let Some(hub) = hub
         && answer.status().is_success()
     {
@@ -1522,6 +1604,7 @@ mod tests {
             ("POST", "/tags") => Some(json!({ "label": "New-One" })),
             ("PUT", "/tags/1") => Some(json!({ "label": "renamed" })),
             ("PATCH", "/settings") => Some(json!({ "deadlineSeconds": 30, "urlBase": "x", "listen": null })),
+            ("POST", "/auth/login") => Some(json!({ "username": "Me", "password": "pw", "rememberMe": true })),
             ("PUT", "/auth") => Some(json!({ "required": "enabled", "username": "me", "password": "pw" })),
             ("POST", "/apps") => Some(json!({ "name": "Radarr", "kind": "radarr", "apiKey": "radarr-SECRET", "tags": [2], "syncLevel": "disabled", "baseUrl": "http://127.0.0.1:9" })),
             ("PUT", "/apps/1?forceSave=true") => Some(json!({ "name": "Sonarr 4", "kind": "sonarr", "syncLevel": "addOnly", "baseUrl": "http://127.0.0.1:9", "animeSyncCategories": [] })),
@@ -1559,9 +1642,15 @@ mod tests {
     }
 
     async fn send_bytes(state: &Arc<State>, method: &str, uri: &str, key: Option<&str>, body: Option<(&str, Bytes)>) -> Got {
+        let key: Vec<(&str, &str)> = key.map(|k| ("X-Api-Key", k)).into_iter().collect();
+        send_with(state, method, uri, &key, body).await
+    }
+
+    /// A request with `headers` (no key unless they give it) and `body`.
+    async fn send_with(state: &Arc<State>, method: &str, uri: &str, headers: &[(&str, &str)], body: Option<(&str, Bytes)>) -> Got {
         let mut req = Request::builder().method(method).uri(uri).header("host", "localhost:9696");
-        if let Some(k) = key {
-            req = req.header("X-Api-Key", k);
+        for (k, v) in headers {
+            req = req.header(*k, *v);
         }
         let body = match body {
             Some((content_type, bytes)) => {
@@ -1928,6 +2017,9 @@ mod tests {
         let s = &fx.state;
         // "Refresh now" asks a closed local port, never the real source (it answers the failure).
         s.system.settings.lock().expect("settings").set(crate::settings::Name::DefinitionsUrl, "http://127.0.0.1:9/package.zip", crate::settings::Source::Api).expect("url");
+        // The login routes sign in as the fixture's user (D-383).
+        s.system.auth.set(Some(crate::auth::User { username: "me".into(), hash: Arc::new(crate::auth::Hash::new("pw").expect("hash")) }));
+        s.system.settings.lock().expect("settings").set(crate::settings::Name::AuthenticationMethod, "forms", crate::settings::Source::Api).expect("forms");
         let doc = document("/base");
         let backups = s.system.data_dir.join(crate::backup::scheduled::FOLDER);
         std::fs::create_dir_all(&backups).expect("backups");
@@ -1990,7 +2082,7 @@ mod tests {
                 crate::native::indexers::swap(s, 3, None);
             }
 
-            let anon = ask(s, r.op.method, &uri, None).await;
+            let anon = send(s, r.op.method, &uri, None, body.as_ref().map(|b| ("application/json", b.to_string()))).await;
             if r.op.public {
                 assert_eq!(anon.status, StatusCode::OK, "{uri} without a key");
             } else {
@@ -2004,7 +2096,7 @@ mod tests {
         assert_eq!(got.body, doc);
         // Any text the configuration may hold, escaped (one a request path could not reach too).
         for base in ["", "/a \"b\\"] {
-            let text = openapi(Call { state: state(base, System::default()), params: Vec::new(), query: Default::default(), query_text: String::new(), body: Bytes::new(), json: false, headers: Default::default() }).await.expect("document");
+            let text = openapi(Call { state: state(base, System::default()), params: Vec::new(), query: Default::default(), query_text: String::new(), body: Bytes::new(), json: false, headers: Default::default(), via: Via::Nobody }).await.expect("document");
             let OpenApiDocument::Text(text, _) = text else { panic!("identity without Accept-Encoding") };
             assert_eq!(serde_json::from_str::<Value>(&text).expect("JSON"), document(base), "{base}");
         }
@@ -2290,6 +2382,210 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// A request signed in with `cookie` (its `DredgrAuth=...`) and the other `headers`, its
+    /// body JSON when given.
+    async fn as_login(s: &Arc<State>, method: &str, uri: &str, cookie: &str, headers: &[(&str, &str)], body: Option<Value>) -> Got {
+        let mut all = vec![("cookie", cookie)];
+        all.extend_from_slice(headers);
+        send_with(s, method, uri, &all, body.map(|b| ("application/json", Bytes::from(b.to_string())))).await
+    }
+
+    async fn post_login(s: &Arc<State>, body: Value, headers: &[(&str, &str)]) -> Got {
+        send_with(s, "POST", "/dredgr/v1/auth/login", headers, Some(("application/json", Bytes::from(body.to_string())))).await
+    }
+
+    /// The `Set-Cookie` sent, whole.
+    fn set_cookie_of(got: &Got) -> String {
+        got.headers.get(SET_COOKIE).map(|v| v.to_str().expect("text").to_string()).unwrap_or_default()
+    }
+
+    /// The cookie a browser sends back for `got`'s `Set-Cookie`.
+    fn cookie_of(got: &Got) -> String {
+        set_cookie_of(got).split(';').next().unwrap_or_default().to_string()
+    }
+
+    fn assert_kind(doc: &Value, got: &Got, kind: ProblemType, what: &str) {
+        assert_eq!((got.status, got.content_type.as_str()), (kind.status(), "application/problem+json"), "{what}: {}", got.body);
+        assert_valid(doc, &json!({ "$ref": "#/components/schemas/Problem" }), &got.body, what);
+        assert_eq!((got.body["type"].clone(), got.body["status"].clone(), got.body["title"].clone()), (json!(format!("{PROBLEM_TYPES}{}", kind.name())), json!(kind.status().as_u16()), json!(kind.title())), "{what}");
+    }
+
+    async fn login_rows(fx: &Stored) -> Vec<crate::store::logins::Row> {
+        fx.store.call(|c| crate::store::logins::load(c, i64::MIN / 4, 0, 0)).await.expect("rows")
+    }
+
+    /// The GUI's login sessions (V11-b3 step 2, D-383): a login takes JSON only and this host's
+    /// `Origin`, and fails as `login-failed`; its cookie (`HttpOnly; SameSite=Strict`, `Secure`
+    /// behind a proxy saying `https`, 7 days with "remember me") opens this API, `/events`
+    /// included; a change signed in with it needs the session's CSRF token and this host's
+    /// `Origin`, the key neither; a change of the password (which then needs the current one)
+    /// or of the method ends every session, the changer's getting a new one; logout ends it.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_login_opens_a_session_that_guards_its_changes_and_ends() {
+        let fx = Stored::new("", "logins").await;
+        let s = &fx.state;
+        let doc = document("");
+        let good = json!({ "username": "ADMIN", "password": "pw-1" });
+        assert_problem(&doc, &post_login(s, good.clone(), &[]).await, StatusCode::BAD_REQUEST, "no login under none");
+        let set = send_json(s, "PUT", "/dredgr/v1/auth", json!({ "method": "forms", "username": "Admin", "password": "pw-1" })).await;
+        assert_eq!(set.status, StatusCode::OK);
+        assert_eq!(send(s, "POST", "/dredgr/v1/auth/login", None, Some(("text/plain", good.to_string()))).await.status, StatusCode::UNSUPPORTED_MEDIA_TYPE);
+        for origin in ["http://evil.example", "null", "http://localhost:9697", "https://localhost:9696/x"] {
+            let got = post_login(s, good.clone(), &[("origin", origin)]).await;
+            assert_problem(&doc, &got, StatusCode::FORBIDDEN, origin);
+            assert!(set_cookie_of(&got).is_empty(), "{origin}");
+        }
+        for wrong in [json!({ "username": "admin", "password": "pw-2" }), json!({ "username": "root", "password": "pw-1" })] {
+            let got = post_login(s, wrong.clone(), &[]).await;
+            assert_kind(&doc, &got, ProblemType::LoginFailed, &wrong.to_string());
+            assert!(set_cookie_of(&got).is_empty());
+        }
+        assert!(login_rows(&fx).await.is_empty());
+
+        // The cookie's flags, three ways.
+        let a = post_login(s, good.clone(), &[("origin", "http://localhost:9696")]).await;
+        assert_eq!(a.status, StatusCode::OK, "{}", a.body);
+        let flags = set_cookie_of(&a);
+        let value = cookie_of(&a).strip_prefix("DredgrAuth=").expect("the cookie").to_string();
+        assert_eq!((value.len(), flags.strip_prefix(&format!("DredgrAuth={value}"))), (43, Some("; Path=/; HttpOnly; SameSite=Strict")), "{flags}");
+        assert_eq!(a.headers.get(CACHE_CONTROL).map(|v| v.to_str().expect("text")), Some("no-store"));
+        let csrf_a = a.body["csrf"].as_str().expect("csrf").to_string();
+        assert_eq!((csrf_a.len(), a.body["signedIn"].clone(), a.body["username"].clone(), a.body["passwordSet"].clone()), (43, json!(true), json!("admin"), json!(true)));
+        let b = post_login(s, json!({ "username": "admin", "password": "pw-1", "rememberMe": true }), &[("x-forwarded-proto", "https")]).await;
+        assert!(set_cookie_of(&b).ends_with("; Path=/; HttpOnly; SameSite=Strict; Secure; Max-Age=604800"), "{}", set_cookie_of(&b));
+        let c = post_login(s, good.clone(), &[("forwarded", "for=192.0.2.1;proto=https;host=dredgr.example"), ("origin", "https://dredgr.example")]).await;
+        assert!(set_cookie_of(&c).ends_with("SameSite=Strict; Secure"), "{}", set_cookie_of(&c));
+        let (a, b) = (cookie_of(&a), cookie_of(&b));
+        let again = send_with(s, "POST", "/dredgr/v1/auth/login", &[("cookie", &a)], Some(("application/json", Bytes::from(good.to_string())))).await;
+        assert_eq!(again.status, StatusCode::OK, "signing in again while signed in: {}", again.body);
+        assert_eq!(as_login(s, "POST", "/dredgr/v1/auth/logout", &cookie_of(&again), &[("x-dredgr-csrf", again.body["csrf"].as_str().expect("csrf"))], None).await.status, StatusCode::OK);
+        let rows = login_rows(&fx).await;
+        assert_eq!(rows.len(), 3);
+        assert!(rows.iter().any(|r| Some(r.key) == crate::auth::logins::key_of(&value) && r.csrf == csrf_a && !r.remember), "kept by the cookie's hash");
+
+        // It opens this API, `/events` included; nothing else does.
+        assert_eq!(as_login(s, "GET", "/dredgr/v1/indexers", &a, &[], None).await.status, StatusCode::OK);
+        let auth = as_login(s, "GET", "/dredgr/v1/auth", &a, &[], None).await.body;
+        assert_eq!((auth["signedIn"].clone(), auth["csrf"].clone()), (json!(true), json!(csrf_a)));
+        for other in ["DredgrAuth=x", &format!("DredgrAuth={}", "A".repeat(43)), &format!("Other={value}")] {
+            assert_eq!(as_login(s, "GET", "/dredgr/v1/indexers", other, &[], None).await.status, StatusCode::UNAUTHORIZED, "{other}");
+        }
+        assert_eq!(as_login(s, "GET", "/dredgr/v1/indexers", &format!("theme=dark; {a}"), &[], None).await.status, StatusCode::OK, "among other cookies");
+        let req = Request::builder().uri("/dredgr/v1/events").header("host", "localhost:9696").header("cookie", &a).body(Full::new(Bytes::new())).expect("request");
+        let r = serve(Arc::clone(s), req).await;
+        assert_eq!((r.status(), r.headers().get(CONTENT_TYPE).map(|v| v.to_str().expect("text"))), (StatusCode::OK, Some("text/event-stream")));
+        drop(r);
+
+        // CSRF: missing, wrong or cross-origin is refused, for each kind of change.
+        let tag = |label: &str| json!({ "label": label });
+        let refused = [
+            ("POST", "/dredgr/v1/tags", vec![], "missing"),
+            ("POST", "/dredgr/v1/tags", vec![("x-dredgr-csrf", "wrong")], "wrong"),
+            ("POST", "/dredgr/v1/tags", vec![("x-dredgr-csrf", b.as_str())], "the cookie, not the token"),
+            ("POST", "/dredgr/v1/tags", vec![("x-dredgr-csrf", csrf_a.as_str()), ("origin", "http://evil.example")], "cross-origin"),
+            ("PUT", "/dredgr/v1/tags/1", vec![], "PUT"),
+            ("PATCH", "/dredgr/v1/settings", vec![], "PATCH"),
+            ("DELETE", "/dredgr/v1/tags/1", vec![], "DELETE"),
+        ];
+        for (method, uri, headers, what) in refused {
+            let got = as_login(s, method, uri, &a, &headers, Some(tag("csrf-no"))).await;
+            assert_kind(&doc, &got, ProblemType::Csrf, what);
+        }
+        let ok = as_login(s, "POST", "/dredgr/v1/tags", &a, &[("x-dredgr-csrf", &csrf_a), ("origin", "http://localhost:9696")], Some(tag("csrf-a"))).await;
+        assert_eq!(ok.status, StatusCode::CREATED, "{}", ok.body);
+        assert_eq!(as_login(s, "POST", "/dredgr/v1/tags", &a, &[("x-dredgr-csrf", &csrf_a)], Some(tag("csrf-b"))).await.status, StatusCode::CREATED, "no Origin");
+        assert_eq!(send_json(s, "POST", "/dredgr/v1/tags", tag("csrf-key")).await.status, StatusCode::CREATED, "the key needs no token");
+        let labels: Vec<Value> = ask(s, "GET", "/dredgr/v1/tags", Some("k/y+1")).await.body.as_array().expect("tags").iter().map(|t| t["label"].clone()).collect();
+        assert!(!labels.contains(&json!("csrf-no")) && labels.contains(&json!("csrf-a")), "{labels:?}");
+
+        // A change of the password: the current one needed; every session ends, the changer's
+        // gets a new cookie.
+        for (body, what) in [(json!({ "password": "pw-2" }), "missing"), (json!({ "password": "pw-2", "currentPassword": "nope" }), "wrong")] {
+            let got = as_login(s, "PUT", "/dredgr/v1/auth", &a, &[("x-dredgr-csrf", &csrf_a)], Some(body)).await;
+            assert_problem(&doc, &got, StatusCode::FORBIDDEN, what);
+        }
+        assert!(s.system.auth.check("admin", "pw-1").await.is_some(), "unchanged");
+        let changed = as_login(s, "PUT", "/dredgr/v1/auth", &a, &[("x-dredgr-csrf", &csrf_a)], Some(json!({ "password": "pw-2", "currentPassword": "pw-1" }))).await;
+        assert_eq!(changed.status, StatusCode::OK, "{}", changed.body);
+        let fresh = cookie_of(&changed);
+        let csrf_fresh = changed.body["csrf"].as_str().expect("csrf").to_string();
+        assert!(fresh.starts_with("DredgrAuth=") && fresh != a && csrf_fresh != csrf_a, "{fresh}");
+        assert!(!set_cookie_of(&changed).contains("Max-Age"), "a browser-session cookie as before");
+        for (old, what) in [(&a, "the changer's"), (&b, "another")] {
+            assert_eq!(as_login(s, "GET", "/dredgr/v1/indexers", old, &[], None).await.status, StatusCode::UNAUTHORIZED, "{what}");
+        }
+        assert_eq!(as_login(s, "GET", "/dredgr/v1/indexers", &fresh, &[], None).await.status, StatusCode::OK);
+        assert_eq!(login_rows(&fx).await.len(), 1);
+
+        // Logout: with the token; the cookie cleared and its session gone.
+        assert_kind(&doc, &as_login(s, "POST", "/dredgr/v1/auth/logout", &fresh, &[], None).await, ProblemType::Csrf, "logout");
+        let out = as_login(s, "POST", "/dredgr/v1/auth/logout", &fresh, &[("x-dredgr-csrf", &csrf_fresh)], None).await;
+        assert_eq!((out.status, set_cookie_of(&out), out.body["signedIn"].clone()), (StatusCode::OK, "DredgrAuth=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0".to_string(), json!(false)));
+        assert_eq!(as_login(s, "GET", "/dredgr/v1/indexers", &fresh, &[], None).await.status, StatusCode::UNAUTHORIZED);
+        assert!(login_rows(&fx).await.is_empty());
+
+        // A change of the method (with the key, through the settings) ends them too.
+        let d = cookie_of(&post_login(s, json!({ "username": "admin", "password": "pw-2" }), &[]).await);
+        assert_eq!(as_login(s, "GET", "/dredgr/v1/indexers", &d, &[], None).await.status, StatusCode::OK);
+        assert_eq!(send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "authenticationMethod": "external" })).await.status, StatusCode::OK);
+        assert_eq!(send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "authenticationMethod": "forms" })).await.status, StatusCode::OK);
+        assert_eq!(as_login(s, "GET", "/dredgr/v1/indexers", &d, &[], None).await.status, StatusCode::UNAUTHORIZED);
+        assert!(login_rows(&fx).await.is_empty() && s.system.auth.logins.is_empty());
+        // `required` is no change of the login: a session stays.
+        let e = cookie_of(&post_login(s, json!({ "username": "admin", "password": "pw-2" }), &[]).await);
+        assert_eq!(send_json(s, "PUT", "/dredgr/v1/auth", json!({ "required": "disabledForLocalAddresses" })).await.status, StatusCode::OK);
+        assert_eq!(as_login(s, "GET", "/dredgr/v1/indexers", &e, &[], None).await.status, StatusCode::OK);
+        fx.done().await;
+    }
+
+    /// A session ends 7 days unused (sliding with use, a "remember me" cookie sent again so the
+    /// browser's slides too) and 30 days after its login however used, by the request path's
+    /// clock (D-383); an imported (10,000-iteration) hash is made stronger at the first login
+    /// without ending a session.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_session_ends_unused_or_old_and_an_old_hash_is_upgraded() {
+        use crate::auth::logins::{IDLE, LIFETIME};
+        let fx = Stored::new("", "logins-clock").await;
+        let s = &fx.state;
+        let (salt, mut out) = ([7u8; 16], [0u8; 32]);
+        ring::pbkdf2::derive(ring::pbkdf2::PBKDF2_HMAC_SHA512, std::num::NonZeroU32::new(10_000).expect("n"), &salt, b"pw", &mut out);
+        let imported = format!("pbkdf2-sha512$10000${}${}", dredgr_engine::filter::base64_encode(&salt), dredgr_engine::filter::base64_encode(&out));
+        s.system.auth.set(Some(crate::auth::User::from_rows("me".into(), &imported).expect("user")));
+        s.system.settings.lock().expect("settings").set(crate::settings::Name::AuthenticationMethod, "forms", crate::settings::Source::Api).expect("forms");
+        let t0 = 2_000_000_000;
+        s.system.clock.set(t0);
+        let kept = post_login(s, json!({ "username": "me", "password": "pw", "rememberMe": true }), &[]).await;
+        let unused = post_login(s, json!({ "username": "me", "password": "pw" }), &[]).await;
+        assert_eq!((kept.status, unused.status), (StatusCode::OK, StatusCode::OK));
+        let (kept, unused) = (cookie_of(&kept), cookie_of(&unused));
+        let (_, hash) = fx.store.call(|c| crate::store::settings::user(c)).await.expect("user").expect("stored");
+        assert!(hash.starts_with("pbkdf2-sha512$210000$") && !s.system.auth.user().expect("user").hash.outdated(), "{hash}");
+        let get = |cookie: String| async move { as_login(s, "GET", "/dredgr/v1/indexers", &cookie, &[], None).await };
+        // Within a minute nothing is written or sent again; then the remember-me one is.
+        s.system.clock.set(t0 + 30);
+        assert!(set_cookie_of(&get(kept.clone()).await).is_empty());
+        s.system.clock.set(t0 + IDLE - 1);
+        let used = get(kept.clone()).await;
+        assert_eq!(used.status, StatusCode::OK);
+        assert_eq!(set_cookie_of(&used), format!("{kept}; Path=/; HttpOnly; SameSite=Strict; Max-Age={IDLE}"));
+        let rows = login_rows(&fx).await;
+        assert!(rows.iter().any(|r| r.remember && r.last_used == t0 + IDLE - 1), "written through: {:?}", rows.iter().map(|r| r.last_used).collect::<Vec<_>>());
+        s.system.clock.set(t0 + IDLE);
+        assert_eq!(get(unused.clone()).await.status, StatusCode::UNAUTHORIZED, "7 days unused");
+        for day in [13, 19, 25, 29] {
+            s.system.clock.set(t0 + day * 86_400);
+            let got = get(kept.clone()).await;
+            assert_eq!(got.status, StatusCode::OK, "day {day}");
+            if day == 29 {
+                assert!(set_cookie_of(&got).ends_with("; Max-Age=86400"), "never past the 30 days: {}", set_cookie_of(&got));
+            }
+        }
+        s.system.clock.set(t0 + LIFETIME);
+        assert_eq!(get(kept.clone()).await.status, StatusCode::UNAUTHORIZED, "30 days after the login");
+        assert!(login_rows(&fx).await.is_empty(), "both rows deleted");
+        fx.done().await;
+    }
+
     /// The GUI's login (V11-b3, D-382): anyone reads how it signs in, the username only with
     /// the key; `PUT /auth` refuses `basic`, `forms` without a user, a first user without a
     /// password and values out of bounds, changing nothing; a user set is kept in the store
@@ -2306,11 +2602,11 @@ mod tests {
             let detail = got.body["detail"].as_str().unwrap_or("");
             assert!(detail.contains(why) && (detail.starts_with("The body is not") || detail.ends_with("Nothing was changed.")), "{why}: {detail}");
         };
-        let open = json!({ "method": "none", "required": "enabled", "loginSet": false, "signedIn": false, "username": null, "passwordSet": false });
+        let open = json!({ "method": "none", "required": "enabled", "loginSet": false, "signedIn": false, "username": null, "passwordSet": false, "csrf": null });
         let got = ask(s, "GET", "/dredgr/v1/auth", None).await;
         assert_eq!((got.status, got.body.clone()), (StatusCode::OK, open.clone()));
         let got = ask(s, "GET", "/dredgr/v1/auth", Some("k/y+1")).await;
-        assert_eq!(got.body, json!({ "method": "none", "required": "enabled", "loginSet": false, "signedIn": true, "username": null, "passwordSet": false }));
+        assert_eq!(got.body, json!({ "method": "none", "required": "enabled", "loginSet": false, "signedIn": true, "username": null, "passwordSet": false, "csrf": null }));
         let got = send(s, "PUT", "/dredgr/v1/auth", None, Some(("application/json", json!({ "method": "external" }).to_string()))).await;
         assert_eq!(got.status, StatusCode::UNAUTHORIZED, "a change needs the key");
 
@@ -2333,9 +2629,9 @@ mod tests {
         assert_eq!(fx.store.call(|c| crate::store::settings::user(c)).await.expect("user"), None);
 
         let got = send_json(s, "PUT", "/dredgr/v1/auth", json!({ "method": "forms", "required": "disabledForLocalAddresses", "username": "Admin", "password": "s3cret-PW" })).await;
-        assert_eq!((got.status, got.body.clone()), (StatusCode::OK, json!({ "method": "forms", "required": "disabledForLocalAddresses", "loginSet": true, "signedIn": true, "username": "admin", "passwordSet": true })));
+        assert_eq!((got.status, got.body.clone()), (StatusCode::OK, json!({ "method": "forms", "required": "disabledForLocalAddresses", "loginSet": true, "signedIn": true, "username": "admin", "passwordSet": true, "csrf": null })));
         let got = ask(s, "GET", "/dredgr/v1/auth", None).await;
-        assert_eq!(got.body, json!({ "method": "forms", "required": "disabledForLocalAddresses", "loginSet": true, "signedIn": false, "username": null, "passwordSet": false }), "no username without the key");
+        assert_eq!(got.body, json!({ "method": "forms", "required": "disabledForLocalAddresses", "loginSet": true, "signedIn": false, "username": null, "passwordSet": false, "csrf": null }), "no username without the key");
         let (name, hash) = fx.store.call(|c| crate::store::settings::user(c)).await.expect("user").expect("stored");
         assert_eq!(name, "admin");
         let stored = crate::auth::Hash::parse(&hash).expect("a hash");

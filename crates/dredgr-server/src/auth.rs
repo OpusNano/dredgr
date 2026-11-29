@@ -10,6 +10,8 @@
 //! blocking thread, at most [`CHECKS_AT_ONCE`] at once; a username that is not the user's is
 //! checked against a dummy hash of the same cost, so the answer takes the same time.
 
+pub mod logins;
+
 use std::num::NonZeroU32;
 use std::sync::{Arc, RwLock};
 
@@ -169,16 +171,19 @@ pub fn password(password: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// A good login's outcome: the hash to keep instead when the user's was [`Hash::outdated`].
+/// A good login's outcome: the hash to keep instead when the user's was [`Hash::outdated`],
+/// and the hash that was checked (the upgrade is kept only while it is still the user's).
 #[derive(Debug)]
 pub struct Good {
     pub upgraded: Option<Hash>,
+    pub checked: Arc<Hash>,
 }
 
-/// The user as it stands, and the turns of the password checks.
+/// The user as it stands, the turns of the password checks, and the login sessions (D-383).
 pub struct Auth {
     user: RwLock<Option<User>>,
     turns: tokio::sync::Semaphore,
+    pub logins: logins::Logins,
 }
 
 impl Default for Auth {
@@ -189,13 +194,19 @@ impl Default for Auth {
 
 impl std::fmt::Debug for Auth {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Auth").field("user", &self.user()).finish()
+        f.debug_struct("Auth").field("user", &self.user()).field("logins", &self.logins).finish()
     }
 }
 
 impl Auth {
     pub fn new(user: Option<User>) -> Auth {
-        Auth { user: RwLock::new(user), turns: tokio::sync::Semaphore::new(CHECKS_AT_ONCE) }
+        Auth { user: RwLock::new(user), turns: tokio::sync::Semaphore::new(CHECKS_AT_ONCE), logins: Default::default() }
+    }
+
+    /// With the login sessions the store kept.
+    pub fn holding(mut self, logins: logins::Logins) -> Auth {
+        self.logins = logins;
+        self
     }
 
     pub fn user(&self) -> Option<User> {
@@ -232,7 +243,7 @@ impl Auth {
         let good = self
             .in_turn(move || {
                 let good = hash.verify(&password) && known;
-                good.then(|| Good { upgraded: if hash.outdated() { Hash::new(&password).ok() } else { None } })
+                good.then(|| Good { upgraded: if hash.outdated() { Hash::new(&password).ok() } else { None }, checked: hash })
             })
             .await;
         good.ok().flatten()

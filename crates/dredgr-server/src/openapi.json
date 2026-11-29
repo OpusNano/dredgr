@@ -383,6 +383,13 @@
       "Auth": {
         "description": "How the GUI signs in. Anyone may read it; the username only with the API key.",
         "properties": {
+          "csrf": {
+            "description": "For a request signed in with a login: its session's CSRF token, which every change (`POST`, `PUT`, `PATCH`, `DELETE`) sends back in the header `X-Dredgr-Csrf`; null otherwise (the API key needs none).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "loginSet": {
             "description": "Whether a login is set: true under `external` (a reverse proxy signs in), under `forms` once a user is set; false under `none`, and under `forms` with no user yet, when the GUI asks for the API key and then for a login.",
             "type": "boolean"
@@ -415,7 +422,8 @@
           "loginSet",
           "signedIn",
           "username",
-          "passwordSet"
+          "passwordSet",
+          "csrf"
         ],
         "type": "object"
       },
@@ -423,6 +431,13 @@
         "additionalProperties": false,
         "description": "The login as it should be; what is left out (or null) stays as it is.",
         "properties": {
+          "currentPassword": {
+            "description": "The password as it is: needed when the request is signed in with a login, not with the API key.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "method": {
             "anyOf": [
               {
@@ -2347,6 +2362,31 @@
         ],
         "type": "object"
       },
+      "LoginInput": {
+        "additionalProperties": false,
+        "description": "A login (method `forms`).",
+        "properties": {
+          "password": {
+            "type": "string"
+          },
+          "rememberMe": {
+            "description": "Keep the cookie for 7 days (sliding with use) instead of the browser's session.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "username": {
+            "description": "Any letter case.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ],
+        "type": "object"
+      },
       "Logs": {
         "description": "A page of the log, newest first.",
         "properties": {
@@ -2486,6 +2526,18 @@
             "name": "captcha",
             "title": "The site's login asks for a captcha",
             "type": "https://github.com/OpusNano/dredgr/blob/main/docs/user/api.md#problem-captcha"
+          },
+          {
+            "description": "Status 401. `POST /auth/login` was sent a username or password that is not the user's; which one is never said. Nothing else changed.",
+            "name": "login-failed",
+            "title": "The username or password is wrong",
+            "type": "https://github.com/OpusNano/dredgr/blob/main/docs/user/api.md#problem-login-failed"
+          },
+          {
+            "description": "Status 403. A `POST`, `PUT`, `PATCH` or `DELETE` signed in with the login's cookie (not the API key) lacked the header `X-Dredgr-Csrf` with the session's `csrf` (`GET /auth` gives it), or its `Origin` was another site's. Nothing was changed. The API key needs neither.",
+            "name": "csrf",
+            "title": "The change lacks the session's CSRF token",
+            "type": "https://github.com/OpusNano/dredgr/blob/main/docs/user/api.md#problem-csrf"
           }
         ]
       },
@@ -4677,11 +4729,17 @@
         "in": "query",
         "name": "apikey",
         "type": "apiKey"
+      },
+      "loginCookie": {
+        "description": "A login's session (`POST /auth/login`), under the method `forms`. A change signed in with it also needs the header `X-Dredgr-Csrf` (the session's `csrf`).",
+        "in": "cookie",
+        "name": "DredgrAuth",
+        "type": "apiKey"
       }
     }
   },
   "info": {
-    "description": "Every route but the public ones takes the API key, as the feeds do: the `X-Api-Key` header or the `apikey` query parameter. Errors are RFC 9457 problem details (`application/problem+json`). A JSON answer of 1460 bytes or more is sent gzipped (`Content-Encoding: gzip`) to a client whose `Accept-Encoding` takes gzip.",
+    "description": "Every route but the public ones takes the API key, as the feeds do: the `X-Api-Key` header or the `apikey` query parameter. Under the login method `forms`, the cookie `DredgrAuth` of a login (`POST /auth/login`) opens them too (never the feeds or `/api/v1`); a `POST`, `PUT`, `PATCH` or `DELETE` signed in with it also sends the header `X-Dredgr-Csrf` with the session's `csrf` (`GET /auth`). Errors are RFC 9457 problem details (`application/problem+json`). A JSON answer of 1460 bytes or more is sent gzipped (`Content-Encoding: gzip`) to a client whose `Accept-Encoding` takes gzip.",
     "license": {
       "identifier": "MIT",
       "name": "MIT"
@@ -5379,7 +5437,7 @@
         ]
       },
       "put": {
-        "description": "Sets what is given and keeps the rest; all or none. The method and `required` are the settings `authenticationMethod` and `authenticationRequired` (also in `GET /settings`). One user: a first one needs a username and a password; then either alone changes it. `forms` is refused while no user is set. Locked out: start dredgr with `DREDGR_AUTHENTICATION_METHOD=external` (or send this with the API key). The answer is `GET /auth`'s.",
+        "description": "Sets what is given and keeps the rest; all or none. The method and `required` are the settings `authenticationMethod` and `authenticationRequired` (also in `GET /settings`). One user: a first one needs a username and a password; then either alone changes it. `forms` is refused while no user is set. Signed in with a login (not the key), it also needs `currentPassword`. A change of the user, the password or the method ends every login session; the request's own gets a new cookie (`Set-Cookie`). Locked out: start dredgr with `DREDGR_AUTHENTICATION_METHOD=external` (or send this with the API key). The answer is `GET /auth`'s.",
         "operationId": "updateAuth",
         "requestBody": {
           "content": {
@@ -5400,7 +5458,15 @@
                 }
               }
             },
-            "description": "Success."
+            "description": "Success.",
+            "headers": {
+              "Set-Cookie": {
+                "description": "A new `DredgrAuth`, for a request signed in with a login whose change ended its session.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -5421,6 +5487,16 @@
               }
             },
             "description": "The API key is missing or wrong."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Signed in with a login: `currentPassword` is missing or wrong."
           },
           "409": {
             "content": {
@@ -5484,6 +5560,177 @@
           }
         },
         "summary": "Set the login method and the user.",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "description": "Checks the username (any letter case) and password and opens a session: its cookie `DredgrAuth` (`HttpOnly; SameSite=Strict`, the URL base's path, `Secure` behind a proxy that says `https`) lasts 7 days with `rememberMe`, else the browser's session. A session ends at its logout, after 7 days unused, 30 days after its login, at any change of the user, the password or the method, and at a restore. The cookie authorises this API only, never the feeds or `/api/v1`. A change (`POST`, `PUT`, `PATCH`, `DELETE`) signed in with it needs the header `X-Dredgr-Csrf` with the session's `csrf`, given here and by `GET /auth`. The body is JSON only. The answer is `GET /auth`'s as the new session sees it.",
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Auth"
+                }
+              }
+            },
+            "description": "Success.",
+            "headers": {
+              "Set-Cookie": {
+                "description": "The session's cookie, `DredgrAuth`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not a login, or the method is not `forms` (or no user is set): the detail says which."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The username or password is wrong (`login-failed`)."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The request's `Origin` is another site's."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is too large."
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not sent as JSON."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The password could not be checked, or no session could be made; dredgr's log says why."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: no session can be kept."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "security": [],
+        "summary": "Sign in to the GUI (method `forms`).",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "description": "Ends the session of the request's cookie, when it has one, and clears the cookie. With the API key alone it ends nothing. The answer is `GET /auth`'s as the request is signed in now.",
+        "operationId": "logout",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Auth"
+                }
+              }
+            },
+            "description": "Success.",
+            "headers": {
+              "Set-Cookie": {
+                "description": "`DredgrAuth`, cleared.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Sign out of the GUI.",
         "tags": [
           "system"
         ]
@@ -10326,6 +10573,9 @@
     },
     {
       "apiKeyQuery": []
+    },
+    {
+      "loginCookie": []
     }
   ],
   "servers": [

@@ -460,7 +460,7 @@ pub(crate) fn key_given(state: &State, p: &HashMap<String, String>, headers: &hy
     constant_time_eq(given.as_bytes(), state.api_key.as_bytes())
 }
 
-fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+pub(crate) fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
@@ -2073,8 +2073,16 @@ mod tests {
     }
 
     async fn get(state: &Arc<State>, uri: &str) -> (StatusCode, String) {
+        get_with(state, uri, &[]).await
+    }
+
+    async fn get_with(state: &Arc<State>, uri: &str, headers: &[(&str, &str)]) -> (StatusCode, String) {
         use http_body_util::BodyExt as _;
-        let req = Request::builder().uri(uri).header("host", "localhost:9696").body(http_body_util::Empty::<Bytes>::new()).expect("request");
+        let mut req = Request::builder().uri(uri).header("host", "localhost:9696");
+        for (k, v) in headers {
+            req = req.header(*k, *v);
+        }
+        let req = req.body(http_body_util::Empty::<Bytes>::new()).expect("request");
         let r = handle(Arc::clone(state), req).await;
         let status = r.status();
         (status, String::from_utf8(r.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8"))
@@ -2174,7 +2182,8 @@ mod tests {
 
     /// The GUI's login never touches the feeds (V11-b3, D-381): with the method `forms`, a user
     /// set and the login required, the feeds, `/api/v1`, the grabs and `/ping` answer exactly as
-    /// with no login, the API key alone opening them (and its absence refusing them, as before).
+    /// with no login, the API key alone opening them (and its absence refusing them, as before),
+    /// also with a login's cookie.
     #[tokio::test]
     async fn the_feeds_answer_the_same_under_a_login() {
         let (base, _) = torznab_site(200, false).await;
@@ -2186,9 +2195,14 @@ mod tests {
         }
         let hash = crate::auth::Hash::new("pw").expect("hash");
         forms.system.auth.set(Some(crate::auth::User { username: "me".into(), hash: Arc::new(hash) }));
+        // A login's cookie (D-383) is no key: with one, and no key, they refuse as before.
+        let opened = forms.system.auth.logins.open(forms.now(), false).expect("session");
+        let cookie = format!("{}={}", crate::auth::logins::COOKIE, opened.cookie);
         for uri in ["/ping", "/1/api?t=caps&apikey=k", "/api/v1/indexer/1/newznab?t=caps&apikey=k", "/1/api?t=caps", "/1/api?t=search&q=x", "/api/v1/indexer?apikey=k", "/api/v1/indexer", "/1/download?link=x&apikey=k", "/1/download?link=x"] {
             assert_eq!(get(&forms, uri).await, get(&plain, uri).await, "{uri}");
+            assert_eq!(get_with(&forms, uri, &[("cookie", &cookie)]).await, get(&plain, uri).await, "{uri} with a login's cookie");
         }
+        assert_eq!(get_with(&forms, "/dredgr/v1/indexers", &[("cookie", &cookie)]).await.0, StatusCode::OK, "the cookie is good for the GUI's API");
         let (plain_search, forms_search) = (get(&plain, "/1/api?t=search&q=x&apikey=k").await, get(&forms, "/1/api?t=search&q=x&apikey=k").await);
         assert_eq!((forms_search.0, plain_search.0), (StatusCode::OK, StatusCode::OK));
         assert!(forms_search.1.contains("<title>Show S01E01</title>"), "{}", forms_search.1);

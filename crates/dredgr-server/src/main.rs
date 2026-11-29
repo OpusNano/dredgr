@@ -192,7 +192,7 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
         .map_err(|e| e.to_string())??;
     // What the start's reads and writes freed on the store's thread, given back (D-328).
     store.trim();
-    let dredgr_server::store::Start { indexers: stored, indexers_done: done, proxies, proxies_done, sessions, mut statuses, mut uses, settings, api_key: stored_key, prowlarr_link_key, user } = start;
+    let dredgr_server::store::Start { indexers: stored, indexers_done: done, proxies, proxies_done, sessions, mut statuses, mut uses, settings, api_key: stored_key, prowlarr_link_key, user, logins } = start;
     if !done.is_empty() {
         dredgr_server::log!(Info, "indexers from the config file: {} added, {} changed, {} removed", done.added, done.changed, done.removed);
     }
@@ -211,6 +211,20 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
     let user = user.and_then(|(name, hash)| {
         dredgr_server::auth::User::from_rows(name, &hash).map_err(|why| dredgr_server::log!(Error, "the GUI's login is not used: {why}; set one again (PUT /dredgr/v1/auth with the API key)")).ok()
     });
+    // The login sessions count only under `forms` with a user; any other start ends them, so a
+    // method changed at start (file, env, flag) ends them as a change through the API does (D-383).
+    let logins = if settings.values.authentication_method == dredgr_server::auth::Method::Forms && user.is_some() {
+        dredgr_server::auth::logins::Logins::new(logins)
+    } else {
+        if !logins.is_empty() {
+            store.submit(|c| {
+                if let Err(e) = dredgr_server::store::logins::clear(c) {
+                    dredgr_server::log!(Warn, "ending the GUI's login sessions in the store: {e}");
+                }
+            });
+        }
+        Default::default()
+    };
     let values = settings.values.clone();
     let mut kept = sessions.sessions;
     let saver = Saver::new(store.clone());
@@ -238,7 +252,7 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
             (id, Arc::new(Indexer::new(c).validating(validation.clone()).globally(global_proxy.clone()).by(by).saving(&saver, kept.remove(&id), statuses.remove(&id), uses.remove(&id))))
         })
         .collect();
-    let system = System { limits: Default::default(), started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), apps: dredgr_server::transport::Transport::default().validating(validation.clone()).globally(global_proxy.clone()), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default(), sync: Default::default(), syncs: Default::default(), app_status: std::sync::Mutex::new(dredgr_server::sync::status::Apps::new(started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))), clock: Default::default(), api_key_given, proxies: std::sync::Mutex::new(proxies), global_proxy, definitions: Default::default(), launch: Some(launch), restart: Default::default(), prowlarr_links: std::sync::RwLock::new(prowlarr_link_key.as_deref().and_then(dredgr_server::links::ProwlarrLinks::new)), health_seen: Default::default(), auth: dredgr_server::auth::Auth::new(user) };
+    let system = System { limits: Default::default(), started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), apps: dredgr_server::transport::Transport::default().validating(validation.clone()).globally(global_proxy.clone()), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default(), sync: Default::default(), syncs: Default::default(), app_status: std::sync::Mutex::new(dredgr_server::sync::status::Apps::new(started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))), clock: Default::default(), api_key_given, proxies: std::sync::Mutex::new(proxies), global_proxy, definitions: Default::default(), launch: Some(launch), restart: Default::default(), prowlarr_links: std::sync::RwLock::new(prowlarr_link_key.as_deref().and_then(dredgr_server::links::ProwlarrLinks::new)), health_seen: Default::default(), auth: dredgr_server::auth::Auth::new(user).holding(logins) };
     let state = Arc::new(State { api_key, deadline: values.deadline().into(), url_base: values.url_base, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links, system });
     // The worker count follows the cores the process may use (its affinity mask), which the
     // one-core bench row checks here (D-115).

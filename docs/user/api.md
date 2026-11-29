@@ -4,7 +4,7 @@
 
 dredgr's own API: everything dredgr does.
 
-Every route but the public ones takes the API key, as the feeds do: the `X-Api-Key` header or the `apikey` query parameter. Errors are RFC 9457 problem details (`application/problem+json`). A JSON answer of 1460 bytes or more is sent gzipped (`Content-Encoding: gzip`) to a client whose `Accept-Encoding` takes gzip.
+Every route but the public ones takes the API key, as the feeds do: the `X-Api-Key` header or the `apikey` query parameter. Under the login method `forms`, the cookie `DredgrAuth` of a login (`POST /auth/login`) opens them too (never the feeds or `/api/v1`); a `POST`, `PUT`, `PATCH` or `DELETE` signed in with it also sends the header `X-Dredgr-Csrf` with the session's `csrf` (`GET /auth`). Errors are RFC 9457 problem details (`application/problem+json`). A JSON answer of 1460 bytes or more is sent gzipped (`Content-Encoding: gzip`) to a client whose `Accept-Encoding` takes gzip.
 
 Every path below is under `/dredgr/v1`, after the URL base when one is set (with `--url-base /x`, `/x/dredgr/v1`). The same API as an OpenAPI 3.1 document, for tools that generate clients: `GET /dredgr/v1/openapi.json`. Version 0.0.0.
 
@@ -13,6 +13,8 @@ Every path below is under `/dredgr/v1`, after the URL base when one is set (with
 - [System](#routes-system)
   - [`GET /auth`](#get-auth): How the GUI signs in (no API key needed).
   - [`PUT /auth`](#put-auth): Set the login method and the user.
+  - [`POST /auth/login`](#post-authlogin): Sign in to the GUI (method `forms`).
+  - [`POST /auth/logout`](#post-authlogout): Sign out of the GUI.
   - [`GET /backup`](#get-backup): A backup of dredgr: everything a restore needs, as a zip archive.
   - [`GET /backups`](#get-backups): The backups dredgr made on its schedule, newest first.
   - [`GET /backups/{name}`](#get-backupsname): A backup dredgr made on its schedule, as it was written.
@@ -111,20 +113,58 @@ Answers:
 
 **Set the login method and the user.**
 
-Sets what is given and keeps the rest; all or none. The method and `required` are the settings `authenticationMethod` and `authenticationRequired` (also in `GET /settings`). One user: a first one needs a username and a password; then either alone changes it. `forms` is refused while no user is set. Locked out: start dredgr with `DREDGR_AUTHENTICATION_METHOD=external` (or send this with the API key). The answer is `GET /auth`'s.
+Sets what is given and keeps the rest; all or none. The method and `required` are the settings `authenticationMethod` and `authenticationRequired` (also in `GET /settings`). One user: a first one needs a username and a password; then either alone changes it. `forms` is refused while no user is set. Signed in with a login (not the key), it also needs `currentPassword`. A change of the user, the password or the method ends every login session; the request's own gets a new cookie (`Set-Cookie`). Locked out: start dredgr with `DREDGR_AUTHENTICATION_METHOD=external` (or send this with the API key). The answer is `GET /auth`'s.
 
 Body (`application/json`): [AuthInput](#authinput)
 
 Answers:
 
 - `200`: Success ([Auth](#auth) as `application/json`)
+  - header `Set-Cookie`: A new `DredgrAuth`, for a request signed in with a login whose change ended its session.
 - `400`: The body is not a login, or a value is refused (`basic`, a username or password out of bounds, `forms` without a user, a first user without a password); the detail names it ([Problem](#problem) as `application/problem+json`)
 - `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `403`: Signed in with a login: `currentPassword` is missing or wrong ([Problem](#problem) as `application/problem+json`)
 - `409`: The method or `required` is set at start (the config file, a DREDGR_* environment variable or a flag) ([Problem](#problem) as `application/problem+json`)
 - `413`: The body is too large ([Problem](#problem) as `application/problem+json`)
 - `415`: The body is not sent as JSON ([Problem](#problem) as `application/problem+json`)
 - `500`: The password could not be hashed ([Problem](#problem) as `application/problem+json`)
 - `503`: dredgr's store has stopped: nothing can be changed ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
+### POST /auth/login
+
+**Sign in to the GUI (method `forms`).**
+
+Checks the username (any letter case) and password and opens a session: its cookie `DredgrAuth` (`HttpOnly; SameSite=Strict`, the URL base's path, `Secure` behind a proxy that says `https`) lasts 7 days with `rememberMe`, else the browser's session. A session ends at its logout, after 7 days unused, 30 days after its login, at any change of the user, the password or the method, and at a restore. The cookie authorises this API only, never the feeds or `/api/v1`. A change (`POST`, `PUT`, `PATCH`, `DELETE`) signed in with it needs the header `X-Dredgr-Csrf` with the session's `csrf`, given here and by `GET /auth`. The body is JSON only. The answer is `GET /auth`'s as the new session sees it.
+
+Open: no API key needed.
+
+Body (`application/json`): [LoginInput](#logininput)
+
+Answers:
+
+- `200`: Success ([Auth](#auth) as `application/json`)
+  - header `Set-Cookie`: The session's cookie, `DredgrAuth`.
+- `400`: The body is not a login, or the method is not `forms` (or no user is set): the detail says which ([Problem](#problem) as `application/problem+json`)
+- `401`: The username or password is wrong (`login-failed`) ([Problem](#problem) as `application/problem+json`)
+- `403`: The request's `Origin` is another site's ([Problem](#problem) as `application/problem+json`)
+- `413`: The body is too large ([Problem](#problem) as `application/problem+json`)
+- `415`: The body is not sent as JSON ([Problem](#problem) as `application/problem+json`)
+- `500`: The password could not be checked, or no session could be made; dredgr's log says why ([Problem](#problem) as `application/problem+json`)
+- `503`: dredgr's store has stopped: no session can be kept ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
+### POST /auth/logout
+
+**Sign out of the GUI.**
+
+Ends the session of the request's cookie, when it has one, and clears the cookie. With the API key alone it ends nothing. The answer is `GET /auth`'s as the request is signed in now.
+
+Answers:
+
+- `200`: Success ([Auth](#auth) as `application/json`)
+  - header `Set-Cookie`: `DredgrAuth`, cleared.
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
 - other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
 
 ### GET /backup
@@ -1449,6 +1489,7 @@ One app's test, in a test of every app.
 
 How the GUI signs in. Anyone may read it; the username only with the API key.
 
+- `csrf` (string or null, always present): For a request signed in with a login: its session's CSRF token, which every change (`POST`, `PUT`, `PATCH`, `DELETE`) sends back in the header `X-Dredgr-Csrf`; null otherwise (the API key needs none).
 - `loginSet` (boolean, always present): Whether a login is set: true under `external` (a reverse proxy signs in), under `forms` once a user is set; false under `none`, and under `forms` with no user yet, when the GUI asks for the API key and then for a login.
 - `method` ([Method](#method), always present)
 - `passwordSet` (boolean, always present): Whether a password is set, for an authorised request (it is never shown); false otherwise.
@@ -1460,6 +1501,7 @@ How the GUI signs in. Anyone may read it; the username only with the API key.
 
 The login as it should be; what is left out (or null) stays as it is.
 
+- `currentPassword` (string or null): The password as it is: needed when the request is signed in with a login, not with the API key.
 - `method` ([Method](#method) or null): `forms` only with a user, set before or in the same request. `basic` is no longer supported (as in Prowlarr).
 - `password` (string or null): 1 to 1024 bytes, no other rule. Hashed (PBKDF2-HMAC-SHA512) before it is kept.
 - `required` ([Required](#required) or null)
@@ -1965,6 +2007,14 @@ One entry of the log, as written to its file and to stdout.
 - `level` ([Level](#level), always present)
 - `message` (string, always present): The message; a message of several lines has them separated by `\n`.
 
+### LoginInput
+
+A login (method `forms`).
+
+- `password` (string, always present)
+- `rememberMe` (boolean or null): Keep the cookie for 7 days (sliding with use) instead of the browser's session.
+- `username` (string, always present): Any letter case.
+
 ### Logs
 
 A page of the log, newest first.
@@ -2023,6 +2073,14 @@ An error, as RFC 9457 problem details (`application/problem+json`).
 #### Problem: captcha
 
 `type` `https://github.com/OpusNano/dredgr/blob/main/docs/user/api.md#problem-captcha`, `title` "The site's login asks for a captcha". Status 400. An indexer was not saved because its test met a captcha at the site's login, which only a person can answer; `reason` is the test's failure. Save it with `?forceSave=true`, then fetch the captcha (`POST /indexers/{id}/captcha`) and answer it (`POST /indexers/{id}/captcha/answer`); `captchaWaiting` in its status says one waits.
+
+#### Problem: login-failed
+
+`type` `https://github.com/OpusNano/dredgr/blob/main/docs/user/api.md#problem-login-failed`, `title` "The username or password is wrong". Status 401. `POST /auth/login` was sent a username or password that is not the user's; which one is never said. Nothing else changed.
+
+#### Problem: csrf
+
+`type` `https://github.com/OpusNano/dredgr/blob/main/docs/user/api.md#problem-csrf`, `title` "The change lacks the session's CSRF token". Status 403. A `POST`, `PUT`, `PATCH` or `DELETE` signed in with the login's cookie (not the API key) lacked the header `X-Dredgr-Csrf` with the session's `csrf` (`GET /auth` gives it), or its `Origin` was another site's. Nothing was changed. The API key needs neither.
 
 ### Proxy
 

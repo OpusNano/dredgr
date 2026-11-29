@@ -498,6 +498,8 @@ async fn stage_in(zip: Bytes, data_dir: &Path, stage: &Path, next: Option<Next>,
             if old_defs != new_defs {
                 c.execute("UPDATE indexer SET definition = ?2 || substr(definition, length(?1) + 1) WHERE kind = 'definition' AND substr(definition, 1, length(?1)) = ?1", [&old_defs, &new_defs])?;
             }
+            // A restore ends the GUI's login sessions, the backup's included (D-383).
+            crate::store::logins::clear(c)?;
             let start = match crate::store::read_start(c, &file, &file_proxies, now_s)? {
                 Ok(s) => s,
                 Err(why) => return Ok(Err(why)),

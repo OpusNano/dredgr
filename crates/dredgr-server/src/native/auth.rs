@@ -4,12 +4,19 @@
 //! `crate::auth`'s; the method and `required` are settings (`crate::settings`), saved with the
 //! user in one transaction ([`super::settings::apply`]). Neither the password nor its hash is
 //! ever in an answer or the log.
+//!
+//! The sessions (D-383): `POST /auth/login` opens one (`crate::auth::logins`) and sends its
+//! cookie; [`via`] finds it again for each request to this API (never the feeds), and [`csrf`]
+//! holds a change signed in with it to its CSRF token and to this host's `Origin`.
 
 use std::sync::Arc;
 
 use hyper::StatusCode;
+use hyper::header::{CACHE_CONTROL, COOKIE, HOST, HeaderMap, HeaderValue, ORIGIN, SET_COOKIE};
 
-use super::{Call, Problem};
+use super::{Call, Problem, ProblemType, Via};
+use crate::api::State;
+use crate::auth::logins::{COOKIE as NAME, Found, Session};
 use crate::auth::{Method, Required, User};
 use crate::openapi::{api_input, api_object};
 use crate::settings::{Name, Source};
@@ -31,6 +38,21 @@ api_object! {
         /// Whether a password is set, for an authorised request (it is never shown); false
         /// otherwise.
         pub password_set: bool,
+        /// For a request signed in with a login: its session's CSRF token, which every change
+        /// (`POST`, `PUT`, `PATCH`, `DELETE`) sends back in the header `X-Dredgr-Csrf`; null
+        /// otherwise (the API key needs none).
+        pub csrf: Option<String>,
+    }
+}
+
+api_input! {
+    /// A login (method `forms`).
+    pub struct LoginInput {
+        /// Any letter case.
+        pub username: String,
+        pub password: String,
+        /// Keep the cookie for 7 days (sliding with use) instead of the browser's session.
+        pub remember_me: Option<bool>,
     }
 }
 
@@ -47,10 +69,176 @@ api_input! {
         pub username: Option<String>,
         /// 1 to 1024 bytes, no other rule. Hashed (PBKDF2-HMAC-SHA512) before it is kept.
         pub password: Option<String>,
+        /// The password as it is: needed when the request is signed in with a login, not with
+        /// the API key.
+        pub current_password: Option<String>,
     }
 }
 
-fn view(call: &Call, authorised: bool) -> Auth {
+/// `GET /auth`'s answer, with a cookie to set when there is one.
+pub struct LoggedIn {
+    pub auth: Auth,
+    pub cookie: Option<String>,
+}
+
+impl super::Body for LoggedIn {
+    fn into_answer(self, status: u16) -> crate::api::Answer {
+        let mut r = super::json_success(status, &self.auth);
+        if let Some(v) = self.cookie.and_then(|c| HeaderValue::from_str(&c).ok()) {
+            r.headers_mut().insert(SET_COOKIE, v);
+            r.headers_mut().insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
+        }
+        r
+    }
+}
+
+impl crate::openapi::Schema for LoggedIn {
+    fn schema(c: &mut crate::openapi::Components) -> serde_json::Value {
+        <Auth as crate::openapi::Schema>::schema(c)
+    }
+}
+
+/// Whether the login sessions count now: under `forms` with a user.
+fn sessions_count(state: &State) -> bool {
+    state.system.settings.lock().expect("settings lock").values.authentication_method == Method::Forms && state.system.auth.user().is_some()
+}
+
+/// The values of every `DredgrAuth` cookie the request sends.
+fn cookies(headers: &HeaderMap) -> impl Iterator<Item = &str> {
+    headers.get_all(COOKIE).iter().filter_map(|v| v.to_str().ok()).flat_map(|v| v.split(';')).filter_map(|pair| pair.trim().split_once('=')).filter(|(name, _)| *name == NAME).map(|(_, value)| value.trim_matches('"'))
+}
+
+/// How the request is signed in: the API key first, then a login session's cookie (only when
+/// the sessions count). A session found used is written through when its last use moved far
+/// enough; one found ended is deleted.
+pub(super) fn via(state: &State, query: &std::collections::HashMap<String, String>, headers: &HeaderMap) -> Via {
+    if crate::api::key_given(state, query, headers) {
+        return Via::Key;
+    }
+    if cookies(headers).next().is_none() || !sessions_count(state) {
+        return Via::Nobody;
+    }
+    let now = state.now();
+    for cookie in cookies(headers) {
+        match state.system.auth.logins.find(cookie, now) {
+            Found::Valid(session, touch) => {
+                if let (Some(t), Some(store)) = (touch, &state.system.store) {
+                    let key = session.key;
+                    store.submit(move |c| drop(crate::store::logins::touch(c, &key, t)));
+                }
+                return Via::Login(session);
+            }
+            Found::Ended(key) => {
+                if let Some(store) = &state.system.store {
+                    store.submit(move |c| drop(crate::store::logins::delete(c, &[key])));
+                }
+            }
+            Found::Unknown => {}
+        }
+    }
+    Via::Nobody
+}
+
+/// Whether the request's `Origin`, when it sends one, is this host: the `Host` header, or the
+/// host a reverse proxy names (`X-Forwarded-Host`, `Forwarded: host=`), the scheme's default
+/// port aside. `null` and anything unreadable are another site's.
+pub(super) fn origin_ok(headers: &HeaderMap) -> bool {
+    let Some(origin) = headers.get(ORIGIN) else { return true };
+    let Some((scheme, authority)) = origin.to_str().ok().and_then(|o| o.split_once("://")) else { return false };
+    let default = match scheme.to_ascii_lowercase().as_str() {
+        "http" => ":80",
+        "https" => ":443",
+        _ => return false,
+    };
+    let norm = |a: &str| {
+        let a = a.trim().trim_matches('"').to_ascii_lowercase();
+        a.strip_suffix(default).map_or_else(|| a.clone(), str::to_string)
+    };
+    if authority.is_empty() || authority.contains(['/', '?', '#', '@']) {
+        return false;
+    }
+    let want = norm(authority);
+    let text = |name| headers.get_all(name).iter().filter_map(|v: &HeaderValue| v.to_str().ok()).collect::<Vec<_>>();
+    let forwarded_hosts: Vec<&str> = text("forwarded").into_iter().flat_map(|v| v.split([',', ';'])).filter_map(|p| p.trim().split_once('=')).filter(|(k, _)| k.eq_ignore_ascii_case("host")).map(|(_, v)| v).collect();
+    let mut hosts = text(HOST.as_str()).into_iter().chain(text("x-forwarded-host").into_iter().flat_map(|v| v.split(','))).chain(forwarded_hosts);
+    hosts.any(|h| norm(h) == want)
+}
+
+/// 403 `csrf` unless a change signed in with `session` sends its CSRF token and, when it sends
+/// an `Origin`, this host's.
+pub(super) fn csrf(session: &Session, headers: &HeaderMap) -> Result<(), Problem> {
+    let given = headers.get("x-dredgr-csrf").map_or(&b""[..], HeaderValue::as_bytes);
+    if !crate::api::constant_time_eq(given, session.csrf.as_bytes()) {
+        return Err(Problem::of(ProblemType::Csrf, "A change signed in with the login needs the header X-Dredgr-Csrf with the session's csrf (GET /dredgr/v1/auth gives it). Nothing was changed."));
+    }
+    if !origin_ok(headers) {
+        return Err(Problem::of(ProblemType::Csrf, "The request's Origin is another site's: dredgr takes changes signed in with the login only from its own pages. Nothing was changed."));
+    }
+    Ok(())
+}
+
+/// Whether the client reached dredgr over HTTPS, as a reverse proxy says
+/// (`X-Forwarded-Proto: https`, `Forwarded: proto=https`): the cookie is then `Secure`.
+fn https(headers: &HeaderMap) -> bool {
+    let first = |name: &str| headers.get(name).and_then(|v| v.to_str().ok()).and_then(|v| v.split(',').next()).map(str::trim);
+    let proto = first("x-forwarded-proto").map(str::to_string).or_else(|| {
+        first("forwarded")?.split(';').filter_map(|p| p.trim().split_once('=')).find(|(k, _)| k.eq_ignore_ascii_case("proto")).map(|(_, v)| v.trim_matches('"').to_string())
+    });
+    proto.is_some_and(|p| p.eq_ignore_ascii_case("https"))
+}
+
+/// The `Set-Cookie` of the cookie `value`: for `max_age` seconds, or the browser's session
+/// when `None`.
+pub(super) fn set_cookie(state: &State, headers: &HeaderMap, value: &str, max_age: Option<i64>) -> String {
+    let secure = if https(headers) { "; Secure" } else { "" };
+    let age = max_age.map(|a| format!("; Max-Age={a}")).unwrap_or_default();
+    format!("{NAME}={value}; Path={}/; HttpOnly; SameSite=Strict{secure}{age}", state.url_base)
+}
+
+/// The cookie of `session` as the request sent it, sent again for 7 more days when it is a
+/// "remember me" one whose use was just written (D-383: the 7 days slide in the browser too).
+pub(super) fn refreshed(state: &State, headers: &HeaderMap, session: &Session) -> Option<HeaderValue> {
+    if !session.remember {
+        return None;
+    }
+    let cookie = cookies(headers).find(|c| crate::auth::logins::key_of(c) == Some(session.key))?;
+    HeaderValue::from_str(&set_cookie(state, headers, cookie, Some(session.cookie_age(state.now())))).ok()
+}
+
+/// A new session for a good login (or for the changer of the login), kept in the store first;
+/// its `Set-Cookie`.
+async fn open(call: &Call, remember: bool) -> Result<(Session, String), Problem> {
+    let store = super::indexers::store_of(call)?;
+    let logins = &call.state.system.auth.logins;
+    let opened = logins.open(call.state.now(), remember).map_err(|e| {
+        crate::log!(Error, "a GUI login session could not be made: {e}");
+        Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "No session could be made; dredgr's log says why.")
+    })?;
+    let (row, dropped) = (opened.row.clone(), opened.dropped);
+    let kept = store
+        .call(move |c| {
+            let tx = c.transaction()?;
+            crate::store::logins::insert(&tx, &row)?;
+            crate::store::logins::delete(&tx, dropped.as_slice())?;
+            tx.commit()
+        })
+        .await;
+    if let Err(e) = kept {
+        logins.end(&opened.session.key);
+        crate::log!(Error, "a GUI login session in the store: {e}");
+        return Err(Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store refused the session; dredgr's log says why."));
+    }
+    let age = remember.then(|| opened.session.cookie_age(call.state.now()));
+    let cookie = set_cookie(&call.state, &call.headers, &opened.cookie, age);
+    Ok((opened.session, cookie))
+}
+
+fn view(call: &Call, via: &Via) -> Auth {
+    let authorised = !matches!(via, Via::Nobody);
+    let csrf = match via {
+        Via::Login(s) => Some(s.csrf.to_string()),
+        _ => None,
+    };
     let sys = &call.state.system;
     let (method, required) = {
         let s = sys.settings.lock().expect("settings lock");
@@ -63,16 +251,75 @@ fn view(call: &Call, authorised: bool) -> Auth {
         Method::External => true,
     };
     let password_set = authorised && user.is_some();
-    Auth { method, required, login_set, signed_in: authorised, username: user.filter(|_| authorised).map(|u| u.username), password_set }
+    Auth { method, required, login_set, signed_in: authorised, username: user.filter(|_| authorised).map(|u| u.username), password_set, csrf }
 }
 
 pub(super) async fn get_auth(call: Call) -> Result<Auth, Problem> {
-    let authorised = crate::api::key_given(&call.state, &call.query, &call.headers);
-    Ok(view(&call, authorised))
+    Ok(view(&call, &call.via))
 }
 
-pub(super) async fn update_auth(call: Call, input: AuthInput) -> Result<Auth, Problem> {
+pub(super) async fn login(call: Call, input: LoginInput) -> Result<LoggedIn, Problem> {
+    if !origin_ok(&call.headers) {
+        return Err(Problem::new(StatusCode::FORBIDDEN, "The request's Origin is another site's: sign in from dredgr's own pages."));
+    }
     let sys = &call.state.system;
+    let method = sys.settings.lock().expect("settings lock").values.authentication_method;
+    if method != Method::Forms || sys.auth.user().is_none() {
+        let why = if method == Method::Forms { "no user is set" } else { "the login method is not forms" };
+        return Err(Problem::new(StatusCode::BAD_REQUEST, format!("There is no login to sign in with: {why} (GET /dredgr/v1/auth says how dredgr signs in).")));
+    }
+    let Some(good) = sys.auth.check(&input.username, &input.password).await else {
+        crate::log!(Warn, "a failed login to the GUI");
+        return Err(Problem::of(ProblemType::LoginFailed, "The username or the password is wrong."));
+    };
+    if let Some(new) = good.upgraded {
+        upgrade(&call, &good.checked, new).await;
+    }
+    let (session, cookie) = open(&call, input.remember_me.unwrap_or(false)).await?;
+    Ok(LoggedIn { auth: view(&call, &Via::Login(session)), cookie: Some(cookie) })
+}
+
+/// Keep the stronger hash a good login made of an outdated one (an import's), while the user's
+/// hash is still the one checked. Not a change of the password: no session ends.
+async fn upgrade(call: &Call, checked: &Arc<crate::auth::Hash>, new: crate::auth::Hash) {
+    let sys = &call.state.system;
+    let _edit = sys.edit.lock().await;
+    let Some(user) = sys.auth.user().filter(|u| Arc::ptr_eq(&u.hash, checked)) else { return };
+    let Ok(store) = super::indexers::store_of(call) else { return };
+    let rows = crate::store::settings::user_rows(Some((user.username.clone(), new.text())));
+    match store.call(move |c| crate::store::settings::save(c, &rows)).await {
+        Ok(()) => {
+            sys.auth.set(Some(User { username: user.username, hash: Arc::new(new) }));
+            crate::log!(Info, "the GUI's password hash was made stronger ({} iterations) at its first login", crate::auth::ITERATIONS);
+        }
+        Err(e) => crate::log!(Warn, "the GUI's stronger password hash was not kept: {e}"),
+    }
+}
+
+pub(super) async fn logout(call: Call) -> Result<LoggedIn, Problem> {
+    let sys = &call.state.system;
+    let ended: Vec<[u8; 32]> = cookies(&call.headers).filter_map(crate::auth::logins::key_of).filter(|k| sys.auth.logins.end(k)).collect();
+    if !ended.is_empty()
+        && let Some(store) = &sys.store
+        && let Err(e) = store.call(move |c| crate::store::logins::delete(c, &ended)).await
+    {
+        crate::log!(Warn, "a GUI logout in the store (the session ends now, its row at the next start): {e}");
+    }
+    let via = if matches!(call.via, Via::Key) { Via::Key } else { Via::Nobody };
+    let cookie = set_cookie(&call.state, &call.headers, "", Some(0));
+    Ok(LoggedIn { auth: view(&call, &via), cookie: Some(cookie) })
+}
+
+pub(super) async fn update_auth(call: Call, input: AuthInput) -> Result<LoggedIn, Problem> {
+    let sys = &call.state.system;
+    if let Via::Login(_) = &call.via {
+        let wrong = || Problem::new(StatusCode::FORBIDDEN, "currentPassword: signed in with the login, a change of it needs the password as it is; it is missing or wrong. Nothing was changed.");
+        let (Some(user), Some(given)) = (sys.auth.user(), input.current_password.as_deref()) else { return Err(wrong()) };
+        if sys.auth.check(&user.username, given).await.is_none() {
+            crate::log!(Warn, "a change of the GUI's login with a wrong current password");
+            return Err(wrong());
+        }
+    }
     let _edit = sys.edit.lock().await;
     let bad = |why: String| Problem::new(StatusCode::BAD_REQUEST, format!("{why}. Nothing was changed."));
     let given: Vec<(Name, String)> = [(Name::AuthenticationMethod, input.method.map(|m| m.word())), (Name::AuthenticationRequired, input.required.map(|r| r.word()))].into_iter().filter_map(|(n, w)| w.map(|w| (n, w.to_string()))).collect();
@@ -108,8 +355,18 @@ pub(super) async fn update_auth(call: Call, input: AuthInput) -> Result<Auth, Pr
     if input.method.is_some() {
         super::settings::login_needed(method, user.as_ref().or(current.as_ref()))?;
     }
-    if !changes.is_empty() || user.is_some() {
-        super::settings::apply(&call, changes, user).await?;
+    let ended = if !changes.is_empty() || user.is_some() { super::settings::apply(&call, changes, user).await? } else { false };
+    // The changer's own session ended with the others: it gets a new one, while one counts.
+    if let Via::Login(old) = &call.via
+        && ended
+        && sessions_count(&call.state)
+    {
+        let (session, cookie) = open(&call, old.remember).await?;
+        return Ok(LoggedIn { auth: view(&call, &Via::Login(session)), cookie: Some(cookie) });
     }
-    Ok(view(&call, true))
+    let via = match &call.via {
+        Via::Login(_) if ended => Via::Nobody,
+        v => v.clone(),
+    };
+    Ok(LoggedIn { auth: view(&call, &via), cookie: None })
 }

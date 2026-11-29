@@ -275,6 +275,7 @@ pub(super) async fn restore(call: Call) -> Result<Restarting, Problem> {
             }
         };
         crate::log!(Info, "restore: the backup made {} by dredgr {} is staged; starting again with it", staged.made, staged.made_by);
+        sys.auth.logins.end_all();
         let (sent, gone) = tokio::sync::oneshot::channel();
         // A client gone before its answer drops it, and `sent` with it: dredgr starts again at once.
         let _ = told.send(Ok((staged, sent)));
