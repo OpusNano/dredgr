@@ -103,15 +103,27 @@ fn main() {
         }
         return;
     }
-    let workers = std::thread::available_parallelism().map_or(2, |n| n.get());
-    let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(workers).enable_all().build().expect("tokio runtime");
-    match runtime.block_on(serve(config, launch, workers, started)) {
-        Err(e) => {
-            dredgr_server::log!(Error, "{e}");
-            std::process::exit(1);
+    #[cfg(windows)]
+    if command == Command::Service {
+        match dredgr_server::service::dispatch(move || run(config, launch, started)) {
+            Ok(code) => std::process::exit(code),
+            Err(why) => usage(&why),
         }
-        Ok(()) => restart(),
     }
+    #[cfg(unix)]
+    {
+        let workers = std::thread::available_parallelism().map_or(2, |n| n.get());
+        let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(workers).enable_all().build().expect("tokio runtime");
+        match runtime.block_on(serve(config, launch, workers, started)) {
+            Err(e) => {
+                dredgr_server::log!(Error, "{e}");
+                std::process::exit(1);
+            }
+            Ok(()) => restart(),
+        }
+    }
+    #[cfg(windows)]
+    std::process::exit(run(config, launch, started));
 }
 
 /// Start again: the same program with the same arguments and environment, in this process
@@ -131,19 +143,27 @@ fn restart() -> ! {
     std::process::exit(1);
 }
 
-/// Start again (Windows, which has no `exec`): the same program with the same arguments and
-/// environment as a new process on the same console, this one ending once it is started. The
-/// store and the listener are closed by then. As a service the new process is not the one the
-/// service manager watches: V13-b3 (D-442).
+/// Serve until stopped (the stop task exits, status 0) or failed (the exit status, 1). Windows
+/// has no `exec`: a restore's start again (D-259) serves again in this process, on a new runtime
+/// (every task of the last run ended with its own), with the configuration read again, so the
+/// console's Ctrl-C and the service manager keep the process they started (D-444).
 #[cfg(windows)]
-fn restart() -> ! {
-    let exe = std::env::current_exe();
-    match exe.and_then(|exe| std::process::Command::new(exe).args(std::env::args_os().skip(1)).spawn()) {
-        Ok(_) => std::process::exit(0),
-        Err(e) => {
-            dredgr_server::log!(Error, "starting again: {e}");
-            std::process::exit(1);
+fn run(mut config: ServiceConfig, launch: Launch, started: std::time::SystemTime) -> i32 {
+    loop {
+        let workers = std::thread::available_parallelism().map_or(2, |n| n.get());
+        let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(workers).enable_all().build().expect("tokio runtime");
+        if let Err(e) = runtime.block_on(serve(config, launch.clone(), workers, started)) {
+            dredgr_server::log!(Error, "{e}");
+            return 1;
         }
+        runtime.shutdown_timeout(std::time::Duration::from_secs(5));
+        config = match ServiceConfig::assemble(&launch) {
+            Ok(c) => c,
+            Err(e) => {
+                dredgr_server::log!(Error, "starting again: {e}");
+                return 1;
+            }
+        };
     }
 }
 
@@ -274,6 +294,8 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
     // The worker count follows the cores the process may use (its affinity mask), which the
     // one-core bench row checks here (D-115).
     dredgr_server::log!(Info, "{}: listening on {}, {} indexer(s), zone {}, {workers} worker(s)", version(), values.listen, state.config.with(|c| c.indexers.len()), state.zone.name);
+    #[cfg(windows)]
+    dredgr_server::service::running();
 
     // SIGTERM and SIGINT end the process through `exit`, so exit handlers run (the training
     // build of profile-guided optimisation writes its profile there, D-075; the sessions and
@@ -291,8 +313,8 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
             std::process::exit(0);
         });
     }
-    // Windows: Ctrl-C, Ctrl-Break, the console closed and the system shutting down, the same way
-    // (D-442; the service's stop is V13-b3's).
+    // Windows: Ctrl-C, Ctrl-Break, the console closed, the system shutting down and the service
+    // manager's stop, the same way (D-442, D-444); a service then reports it has stopped.
     #[cfg(windows)]
     {
         use tokio::signal::windows::{ctrl_break, ctrl_c, ctrl_close, ctrl_shutdown};
@@ -305,10 +327,12 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
                 _ = b.recv() => {}
                 _ = close.recv() => {}
                 _ = shutdown.recv() => {}
+                () = dredgr_server::service::STOP.notified() => {}
             }
             dredgr_server::log!(Info, "stopping on signal");
             saver.flush().await;
             store.close().await;
+            dredgr_server::service::stopped(0);
             std::process::exit(0);
         });
     }

@@ -480,6 +480,46 @@ mod tests {
         format!("{root}/verify/golden/prowlarr-{version}/import/backup.zip").into()
     }
 
+    /// V13-b3 (D-444): a Windows Prowlarr's backup, the recorded one as Prowlarr on Windows
+    /// writes it: `config.xml` with CRLF lines (.NET's newline there) and a byte-order mark, a
+    /// certificate and a backup folder under `C:\ProgramData\Prowlarr`. It imports exactly as the
+    /// recorded one; nothing in it is a path dredgr maps (Prowlarr's folders stay Prowlarr's);
+    /// the backup folder is reported as written, its `\` not doubled; the certificate's path
+    /// never shown.
+    #[test]
+    fn a_windows_prowlarrs_backup_imports_as_the_same_on_linux() {
+        let d = dir("windows-backup");
+        let zip = std::fs::read(golden_backup()).expect("the recorded backup");
+        let entries = super::super::zip::entries(&zip).expect("entries");
+        let file = |name: &str| super::super::zip::read(&zip, entries.iter().find(|e| e.name == name).expect(name), 1 << 30).expect(name);
+        let xml = String::from_utf8(file("config.xml")).expect("text");
+        let cert = r"C:\ProgramData\Prowlarr\prowlarr-cert.pfx";
+        let windows_xml = format!("\u{feff}{}", xml.replace("<SslCertPath></SslCertPath>", &format!("<SslCertPath>{cert}</SslCertPath>")).replace("<SslCertPath />", &format!("<SslCertPath>{cert}</SslCertPath>")).replace('\n', "\r\n"));
+        assert!(windows_xml.contains(cert), "the recorded config.xml has an empty SslCertPath");
+        let db = d.join("prowlarr.db");
+        std::fs::write(&db, file("prowlarr.db")).expect("db");
+        let folder = r"C:\ProgramData\Prowlarr\Backups";
+        {
+            let c = crate::os::open_sqlite(&db).expect("open");
+            c.execute("DELETE FROM Config WHERE Key = 'backupfolder'", []).expect("delete");
+            c.execute("INSERT INTO Config (Key, Value) VALUES ('backupfolder', ?1)", [folder]).expect("insert");
+        }
+        let windows = super::super::zip::tests::archive(&[("INFO", file("INFO")), ("prowlarr.db", std::fs::read(&db).expect("db")), ("config.xml", windows_xml.into_bytes())]);
+        let read = |zip: &[u8], n: &str| super::super::read(zip, &d.join(n)).expect("read");
+        let (linux, windows) = (read(&zip, "l.db"), read(&windows, "w.db"));
+        assert_eq!(windows.config_xml.iter().find(|(k, _)| k == "SslCertPath").map(|(_, v)| v.as_str()), Some(cert));
+        let planned = |b: &super::super::Backup| super::super::plan::plan(b, |_| None, 1_800_000_000);
+        let (linux, windows) = (planned(&linux), planned(&windows));
+        let (linux, windows) = (report(&linux, &linux.notes), report(&windows, &windows.notes));
+        let line = format!("  backup folder: \"{folder}\" is Prowlarr's folder, its backups stay there");
+        assert!(windows.lines().any(|l| l.starts_with(&line)), "{windows}");
+        assert!(!windows.contains(r"\\") && !windows.contains("prowlarr-cert"), "{windows}");
+        // The recorded backup names its own folder (`RigBackups`): the one line apart.
+        let other = |r: &str| -> Vec<String> { r.lines().filter(|l| !l.starts_with("  backup folder: ")).map(str::to_string).collect() };
+        assert_eq!(other(&windows), other(&linux));
+        assert_eq!(windows.lines().count(), linux.lines().count());
+    }
+
     fn config_in(d: &std::path::Path, name: &str, extra: serde_json::Value) -> crate::config::ServiceConfig {
         let mut v = serde_json::json!({ "data_dir": d.join(name) });
         v.as_object_mut().expect("object").extend(extra.as_object().expect("object").clone());

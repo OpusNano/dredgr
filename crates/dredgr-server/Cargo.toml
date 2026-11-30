@@ -44,7 +44,7 @@ mimalloc = { version = "0.1.52", default-features = false }
 # Windows (V13-b1, D-442): the few system calls with no portable form (`src/os.rs`, the peek,
 # memory, the reverse lookup); already in that build through tokio and mio. Not in a Unix build.
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_Networking_WinSock", "Win32_System_ProcessStatus", "Win32_System_Threading", "Win32_System_Time"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_Networking_WinSock", "Win32_System_ProcessStatus", "Win32_System_Services", "Win32_System_Threading", "Win32_System_Time"] }
 
 [build-dependencies]
 # Reads the coverage record into a table compiled in (`build.rs`, D-168); build time only.

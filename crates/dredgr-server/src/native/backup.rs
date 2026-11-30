@@ -438,7 +438,7 @@ pub(crate) async fn restore_bytes(state: Arc<crate::api::State>, body: Bytes) ->
         let _ = told.send(Ok((staged, sent)));
         let _ = tokio::time::timeout(ANSWER_WAIT, gone).await;
         sys.restart.notify_one();
-        // The edit lock is kept until the process is replaced.
+        // The edit lock is kept until the process is replaced (Windows: its runtime ended, D-444).
         std::future::pending::<()>().await;
     });
     match answer.await {

@@ -41,6 +41,10 @@ pub const LISTEN_BACKLOG: u32 = 4096;
 /// [`LISTEN_BACKLOG`]. Call inside a runtime.
 pub fn listen(addr: std::net::SocketAddr) -> std::io::Result<tokio::net::TcpListener> {
     let socket = if addr.is_ipv4() { tokio::net::TcpSocket::new_v4()? } else { tokio::net::TcpSocket::new_v6()? };
+    // Unix: a new start binds while the last one's connections wait out TIME_WAIT. Windows binds
+    // then anyway, and there the option would let another program bind the same port beside
+    // dredgr and take some of its connections (D-444).
+    #[cfg(unix)]
     socket.set_reuseaddr(true)?;
     socket.bind(addr)?;
     socket.listen(LISTEN_BACKLOG)
@@ -1056,6 +1060,21 @@ mod tests {
         assert_eq!((q.q.as_deref(), q.categories.as_slice(), q.limit), (Some("Some Show"), &[5000][..], Some(5)));
         assert_eq!((q.season, q.ep, q.imdbid, q.artist, q.year), (None, None, None, None, None));
         assert_eq!(query_from(&p, SearchType::Tv).imdbid.as_deref(), Some("tt0111161"));
+    }
+
+    /// The port dredgr listens on is its own (on Windows SO_REUSEADDR would let another socket
+    /// bind it too, D-444), and free again for the next start once the listener is dropped, also
+    /// with a connection it accepted still open.
+    #[tokio::test]
+    async fn the_port_is_dredgrs_alone_and_free_after() {
+        let listener = super::listen("127.0.0.1:0".parse().expect("addr")).expect("listen");
+        let addr = listener.local_addr().expect("addr");
+        assert!(super::listen(addr).is_err(), "a second listener on {addr}");
+        let client = tokio::net::TcpStream::connect(addr).await.expect("connect");
+        let (accepted, _) = listener.accept().await.expect("accept");
+        drop((listener, accepted));
+        drop(client);
+        super::listen(addr).expect("the port again after the listener and its connection closed");
     }
 
     /// 300 clients connect at once while the server accepts nothing: every handshake completes

@@ -73,7 +73,11 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   `gcc-mingw-w64-x86-64-posix mingw-w64-x86-64-dev wine64`), `cargo build --release -p
   dredgr-server --target x86_64-pc-windows-gnu`; the binary imports only Windows' own DLLs.
   `rig/in.sh rig/wine.sh <dredgr.exe>` starts it under Wine (prefix `.rig/wine`) on `C:\` and on
-  a `Z:` path: `/ping`, the key, a mock indexer's search, Ctrl-C. Examples are Linux-only.
+  a `Z:` path: `/ping`, the key, a mock indexer's search, a restore, Ctrl-C; then as a service
+  through Wine's `sc.exe` (D-444; a debug `.exe` does). Ubuntu's `wineserver` is not on PATH
+  (`/usr/lib/x86_64-linux-gnu/wine/wineserver`); the script keeps it persistent (`-p`), else
+  Wine's `services.exe` and the service end with the last other Wine process. Examples are
+  Linux-only.
   Tests under Wine (D-443; ~1.5 min once built): `WINEPREFIX=$PWD/.rig/wine WINEDEBUG=-all
   cargo nextest run --workspace --exclude xtask --lib --bins --tests --target
   x86_64-pc-windows-gnu`; Wine enforces Windows' share modes, not its 260-character limit.

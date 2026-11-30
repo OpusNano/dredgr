@@ -32,7 +32,8 @@ server, no runtime, no web server. It keeps its state in one folder, the data di
   the clock fails, and the program stops instead of running with a wrong time. The
   `armv7-linux-gnueabihf` build does not have this limit; on 32-bit ARM take that one (it needs
   glibc 2.34, as above) unless the system has no glibc.
-- Other systems are not built yet.
+- Windows (64-bit, x86-64): built, checked under Wine on Linux only, not released yet ("On
+  Windows" below). Other systems are not built yet.
 
 ## Getting it
 
@@ -129,6 +130,73 @@ sudo systemctl enable --now dredgr
 
 After an import of a Prowlarr backup the key is in the store and `/etc/dredgr/env` can be left
 out (drop the `EnvironmentFile=` line).
+
+## On Windows
+
+The Windows build is `dredgr.exe` (64-bit). Put it in `C:\Program Files\dredgr\`, where only
+administrators can change it. Its data directory must be given, and should be a folder only
+dredgr's account and the administrators can read: the store holds the indexers' passwords,
+cookies and API keys. A new folder under `C:\ProgramData` lets every user of the machine read
+it until its inherited permissions are removed, as below.
+
+In a console (PowerShell), as yourself:
+
+```powershell
+$env:DREDGR_DATA_DIR = "$env:LOCALAPPDATA\dredgr"; $env:DREDGR_API_KEY = '<your key>'
+& 'C:\Program Files\dredgr\dredgr.exe'
+```
+
+Ctrl-C, Ctrl-Break, closing the window and shutting Windows down stop it cleanly, as SIGTERM
+does on Linux.
+
+As a service, started with Windows and running under its own account (`NT SERVICE\dredgr`,
+which Windows makes for the service), in PowerShell as administrator:
+
+```powershell
+New-Service -Name dredgr -DisplayName dredgr -Description 'dredgr indexer manager' -StartupType Automatic `
+  -BinaryPathName '"C:\Program Files\dredgr\dredgr.exe" service --config C:\ProgramData\dredgr\dredgr.json'
+sc.exe config dredgr obj= 'NT SERVICE\dredgr'
+New-Item -ItemType Directory C:\ProgramData\dredgr
+icacls C:\ProgramData\dredgr /inheritance:r /grant:r 'SYSTEM:(OI)(CI)F' 'Administrators:(OI)(CI)F' 'NT SERVICE\dredgr:(OI)(CI)M'
+```
+
+The same from `cmd.exe` with `sc.exe` alone (in PowerShell write `sc.exe`, never `sc`, which
+is another command there):
+
+```bat
+sc.exe create dredgr binPath= "\"C:\Program Files\dredgr\dredgr.exe\" service --config C:\ProgramData\dredgr\dredgr.json" start= auto obj= "NT SERVICE\dredgr" DisplayName= dredgr
+```
+
+`C:\ProgramData\dredgr\dredgr.json` (a service has no environment of its own to give the key
+in; the folder keeps the file private):
+
+```json
+{
+  "data_dir": "C:\\ProgramData\\dredgr",
+  "api_key": "<your key>",
+  "listen": "0.0.0.0:9696"
+}
+```
+
+When moving from Prowlarr, import its backup before the first start instead of picking a key
+([switching.md](switching.md)): `& 'C:\Program Files\dredgr\dredgr.exe' import <backup.zip>
+--config C:\ProgramData\dredgr\dredgr.json`, with `api_key` left out of the file. A Windows
+Prowlarr's backups are in `C:\ProgramData\Prowlarr\Backups`; the paths in it are Prowlarr's
+and stay so (its backup folder is reported, not taken).
+
+Then `Start-Service dredgr` (or `sc.exe start dredgr`), `Stop-Service dredgr` to stop it; a
+stop and Windows shutting down end it as Ctrl-C does. `service` in the command line is what
+makes `dredgr.exe` talk to the service manager; without it, it runs in the console. A start that
+fails (the port taken, a store that does not open) stops the service with service-specific
+error 1 (`sc.exe query dredgr`); why is in `C:\ProgramData\dredgr\logs\dredgr.txt`. A restore
+(`POST /restore`) starts dredgr again inside the same process, so the service keeps running.
+To have Windows start it again after a crash: `sc.exe failure dredgr reset= 86400 actions=
+restart/60000`.
+
+Checked so far under Wine on Linux only, not yet on Windows itself: the console run with
+Ctrl-C, the service's create, start, stop, restore and failed start through Wine's service
+manager. Windows' own shutdown of a service, the `NT SERVICE` account and the folder's
+permissions wait for a test on Windows.
 
 ## In a container
 

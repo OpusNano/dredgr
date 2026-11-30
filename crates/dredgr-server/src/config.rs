@@ -25,6 +25,9 @@ pub enum Command {
     Import(PathBuf),
     /// `dredgr restore <dredgr-backup.zip>`.
     Restore(PathBuf),
+    /// `dredgr service`: as a Windows service, started by the service manager (V13-b3, D-444).
+    #[cfg(windows)]
+    Service,
     /// `dredgr --version`.
     Version,
     /// `dredgr --help` or `-h`: the usage on stdout, exit 0.
@@ -130,6 +133,8 @@ impl Launch {
                 "--config" => launch.config = Some(path(&flag, value()?)?),
                 "--data-dir" => launch.data_dir = Some(path(&flag, value()?)?),
                 "--api-key" => return Err("the API key is not taken as a flag (every user of this machine can read a process's command line): set DREDGR_API_KEY or api_key in the config file".into()),
+                #[cfg(windows)]
+                "service" if command == Command::Serve => command = Command::Service,
                 "import" | "restore" if command == Command::Serve => {
                     let file = PathBuf::from(value()?);
                     command = if flag == "import" { Command::Import(file) } else { Command::Restore(file) };
@@ -1023,6 +1028,11 @@ mod tests {
         assert!(!format!("{l:?}").contains("envkey"), "the key in Debug");
         assert_eq!(Launch::read(os(&["restore", "r.zip"]), env(&[])).expect("reads").0, Command::Restore("r.zip".into()));
         assert_eq!(Launch::read(os(&["--version"]), env(&[])).expect("reads").0, Command::Version);
+        // `service` is a command on Windows only (D-444).
+        #[cfg(windows)]
+        assert_eq!(Launch::read(os(&["service", "--data-dir", r"C:\d"]), env(&[])).expect("reads").0, Command::Service);
+        #[cfg(not(windows))]
+        assert!(Launch::read(os(&["service"]), env(&[])).unwrap_err().contains("\"service\" is not a command"));
         assert_eq!(Launch::read(os(&["--help"]), env(&[])).expect("reads").0, Command::Help);
         assert_eq!(Launch::read(os(&["-h"]), env(&[])).expect("reads").0, Command::Help);
         assert!(Launch::read(os(&["--help=x"]), env(&[])).is_err(), "--help takes no value");

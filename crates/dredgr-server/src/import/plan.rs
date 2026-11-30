@@ -338,7 +338,7 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
         }
     }
     if let Some(v) = config("backupfolder").filter(|v| !v.is_empty()) {
-        note("backup folder".into(), Outcome::NotImported, format!("{v:?} is Prowlarr's folder, its backups stay there; dredgr writes its own to backups/ in its data directory unless backupFolder says otherwise"));
+        note("backup folder".into(), Outcome::NotImported, format!("\"{v}\" is Prowlarr's folder, its backups stay there; dredgr writes its own to backups/ in its data directory unless backupFolder says otherwise"));
     }
     // The key of Prowlarr's download links (R9, D-290): with it the links the apps still hold
     // from Prowlarr are served after the switch.

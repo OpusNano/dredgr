@@ -34,6 +34,8 @@ pub mod os;
 pub mod presets;
 pub mod proxy;
 mod prowlarr_api;
+#[cfg(windows)]
+pub mod service;
 pub mod native;
 pub mod settings;
 pub mod solver;
