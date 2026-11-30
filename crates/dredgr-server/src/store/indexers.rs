@@ -10,7 +10,7 @@
 //! The configuration snapshot is built from what [`sync_file`] returns: every indexer in the
 //! store, whichever side it came from.
 
-use rusqlite::{Connection, OptionalExtension as _, Row, params};
+use rusqlite::{Connection, Row, params};
 
 use crate::config::{IndexerConfig, Source, TorznabConfig};
 
@@ -70,6 +70,12 @@ impl From<rusqlite::Error> for SyncError {
 pub fn sync_file(conn: &mut Connection, file: &[IndexerConfig]) -> Result<(Vec<IndexerConfig>, FileSync), SyncError> {
     let tx = conn.transaction()?;
     let mut done = FileSync::default();
+    // Every row read once, before: a start whose file changed nothing reads the store once and
+    // compiles no statement per indexer (V12-j, D-419: a lookup compiled per indexer was most of a
+    // start with 500). The file's ids are unique (`config`), and only the API's indexers hold
+    // tags, so a file indexer's row compares as it is.
+    let held = load(&tx)?;
+    let (mut update, mut insert) = (None, None);
     for ix in file {
         if ix.source != Source::File {
             return Err(SyncError::Invalid { id: ix.id, why: "is not the config file's" });
@@ -81,30 +87,33 @@ pub fn sync_file(conn: &mut Connection, file: &[IndexerConfig]) -> Result<(Vec<I
             return Err(SyncError::Invalid { id: ix.id, why: "names a sync profile (only the API's indexers do)" });
         }
         let row = Stored::of(ix)?;
-        let held: Option<(String, IndexerConfig)> = tx.query_row(&format!("SELECT source, {COLUMNS} FROM indexer WHERE id = ?1"), [ix.id], |r| Ok((r.get(0)?, read(r, 1)?))).optional()?;
-        match held {
-            Some((source, other)) if source != "file" => return Err(SyncError::TakenByApi { id: ix.id, name: other.name }),
-            Some((_, other)) if other == *ix => {}
-            Some(_) => {
-                row.write(&tx, "UPDATE indexer SET name = ?2, kind = ?3, definition = ?4, base_url = ?5, settings = ?6, api_path = ?7, api_key = ?8, additional_parameters = ?9, request_timeout_s = ?10, sync_profile = ?11, enable = ?12, priority = ?13, minimum_seeders = ?14, seed_ratio = ?15, seed_time = ?16, pack_seed_time = ?17, prefer_magnet = ?18, query_limit = ?19, grab_limit = ?20, limits_unit = ?21, redirect = ?22, native = ?23, vip_expiration = ?24 WHERE id = ?1")?;
+        match held.binary_search_by_key(&ix.id, |h| h.id).map(|i| &held[i]) {
+            Ok(other) if other.source != Source::File => return Err(SyncError::TakenByApi { id: ix.id, name: other.name.clone() }),
+            Ok(other) if other == ix => {}
+            Ok(_) => {
+                if update.is_none() {
+                    update = Some(tx.prepare(UPDATE_FILE)?);
+                }
+                row.write(update.as_mut().expect("prepared just above"))?;
                 done.changed += 1;
             }
-            None => {
-                row.write(&tx, "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, query_limit, grab_limit, limits_unit, redirect, native, vip_expiration, source) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, 'file')")?;
+            Err(_) => {
+                if insert.is_none() {
+                    insert = Some(tx.prepare(INSERT_FILE)?);
+                }
+                row.write(insert.as_mut().expect("prepared just above"))?;
                 done.added += 1;
             }
         }
     }
+    drop((update, insert));
     let listed: std::collections::HashSet<u32> = file.iter().map(|i| i.id).collect();
-    let gone: Vec<u32> = {
-        let mut q = tx.prepare("SELECT id FROM indexer WHERE source = 'file'")?;
-        q.query_map([], |r| r.get(0))?.filter(|id| !id.as_ref().is_ok_and(|id| listed.contains(id))).collect::<rusqlite::Result<_>>()?
-    };
+    let gone: Vec<u32> = held.iter().filter(|h| h.source == Source::File && !listed.contains(&h.id)).map(|h| h.id).collect();
     for id in &gone {
         tx.execute("DELETE FROM indexer WHERE id = ?1", [id])?;
     }
     done.removed = gone.len();
-    let all = load(&tx)?;
+    let all = if done.is_empty() { held } else { load(&tx)? };
     tx.commit()?;
     Ok((all, done))
 }
@@ -117,7 +126,7 @@ pub fn insert(conn: &mut Connection, ix: &IndexerConfig) -> Result<u32, SyncErro
     let tx = conn.transaction()?;
     known_profile(&tx, ix.sync_profile)?;
     // The id is NULL in the statement (`?1` unused), so AUTOINCREMENT picks it.
-    row.write(&tx, "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, query_limit, grab_limit, limits_unit, redirect, native, vip_expiration, source) VALUES (NULL, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, 'api')")?;
+    row.write(&mut tx.prepare("INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, query_limit, grab_limit, limits_unit, redirect, native, vip_expiration, source) VALUES (NULL, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, 'api')")?)?;
     // The table's CHECK keeps ids within u32; past the last one the insert fails instead.
     let id = u32::try_from(tx.last_insert_rowid()).map_err(|_| SyncError::Invalid { id: 0, why: "no indexer id is left" })?;
     write_tags(&tx, id, &ix.tags)?;
@@ -131,7 +140,7 @@ pub fn insert(conn: &mut Connection, ix: &IndexerConfig) -> Result<u32, SyncErro
 pub(crate) fn import(conn: &Connection, ix: &IndexerConfig) -> Result<(), SyncError> {
     let row = Stored::of(ix)?;
     known_profile(conn, ix.sync_profile)?;
-    row.write(conn, "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, query_limit, grab_limit, limits_unit, redirect, native, vip_expiration, source) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, 'api')")?;
+    row.write(&mut conn.prepare("INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, query_limit, grab_limit, limits_unit, redirect, native, vip_expiration, source) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, 'api')")?)?;
     write_tags(conn, ix.id, &ix.tags)
 }
 
@@ -142,7 +151,7 @@ pub fn update(conn: &mut Connection, ix: &IndexerConfig) -> Result<bool, SyncErr
     let row = Stored::of(ix)?;
     let tx = conn.transaction()?;
     known_profile(&tx, ix.sync_profile)?;
-    let n = row.write(&tx, "UPDATE indexer SET name = ?2, kind = ?3, definition = ?4, base_url = ?5, settings = ?6, api_path = ?7, api_key = ?8, additional_parameters = ?9, request_timeout_s = ?10, sync_profile = ?11, enable = ?12, priority = ?13, minimum_seeders = ?14, seed_ratio = ?15, seed_time = ?16, pack_seed_time = ?17, prefer_magnet = ?18, query_limit = ?19, grab_limit = ?20, limits_unit = ?21, redirect = ?22, native = ?23, vip_expiration = ?24 WHERE id = ?1 AND source = 'api'")?;
+    let n = row.write(&mut tx.prepare("UPDATE indexer SET name = ?2, kind = ?3, definition = ?4, base_url = ?5, settings = ?6, api_path = ?7, api_key = ?8, additional_parameters = ?9, request_timeout_s = ?10, sync_profile = ?11, enable = ?12, priority = ?13, minimum_seeders = ?14, seed_ratio = ?15, seed_time = ?16, pack_seed_time = ?17, prefer_magnet = ?18, query_limit = ?19, grab_limit = ?20, limits_unit = ?21, redirect = ?22, native = ?23, vip_expiration = ?24 WHERE id = ?1 AND source = 'api'")?)?;
     if n != 1 {
         return Ok(false);
     }
@@ -201,6 +210,9 @@ pub fn load(conn: &Connection) -> rusqlite::Result<Vec<IndexerConfig>> {
     Ok(all)
 }
 
+const UPDATE_FILE: &str = "UPDATE indexer SET name = ?2, kind = ?3, definition = ?4, base_url = ?5, settings = ?6, api_path = ?7, api_key = ?8, additional_parameters = ?9, request_timeout_s = ?10, sync_profile = ?11, enable = ?12, priority = ?13, minimum_seeders = ?14, seed_ratio = ?15, seed_time = ?16, pack_seed_time = ?17, prefer_magnet = ?18, query_limit = ?19, grab_limit = ?20, limits_unit = ?21, redirect = ?22, native = ?23, vip_expiration = ?24 WHERE id = ?1";
+const INSERT_FILE: &str = "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, query_limit, grab_limit, limits_unit, redirect, native, vip_expiration, source) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, 'file')";
+
 const COLUMNS: &str = "id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, source, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, query_limit, grab_limit, limits_unit, redirect, native, vip_expiration";
 
 /// One indexer as its columns hold it.
@@ -232,11 +244,12 @@ impl<'a> Stored<'a> {
         Ok(Stored { ix, kind, definition, settings, generic, timeout })
     }
 
-    fn write(&self, conn: &Connection, sql: &str) -> rusqlite::Result<usize> {
+    /// The row through `q`, one of the statements below compiled ([`INSERT_FILE`] and
+    /// [`UPDATE_FILE`] once for all of a file's indexers).
+    fn write(&self, q: &mut rusqlite::Statement<'_>) -> rusqlite::Result<usize> {
         let g = self.generic;
         let o = &self.ix.options;
-        conn.execute(
-            sql,
+        q.execute(
             params![
                 self.ix.id,
                 self.ix.name,
@@ -424,6 +437,26 @@ mod tests {
         let (all, done) = sync(&store, Vec::new()).expect("empty");
         assert_eq!(done, FileSync { added: 0, changed: 0, removed: 3 });
         assert_eq!(all.iter().map(|i| i.id).collect::<Vec<_>>(), [9]);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// A start whose file changed nothing returns its first read (D-419): the same list a full
+    /// read gives, the API's indexers with their tags among it.
+    #[test]
+    fn a_file_that_changed_nothing_gives_what_the_store_holds() {
+        let d = dir("unchanged");
+        let store = Store::open(&d).expect("open");
+        let file = vec![definition(1, "a", &[("apikey", "k")]), generic(3, true)];
+        sync(&store, file.clone()).expect("first");
+        rt().block_on(store.call(|c| {
+            c.execute_batch("INSERT INTO tag (id, label) VALUES (1, 'one'), (2, 'two'); INSERT INTO indexer (id, name, kind, definition, base_url, source) VALUES (2, 'by api', 'definition', '/defs/x.yml', 'https://x.example/', 'api'); INSERT INTO indexer_tag (indexer, tag) VALUES (2, 2), (2, 1);")
+        }))
+        .expect("api row");
+        let (all, done) = sync(&store, file).expect("again");
+        assert!(done.is_empty(), "{done:?}");
+        let full = rt().block_on(store.call(|c| load(c))).expect("load");
+        assert_eq!(all, full);
+        assert_eq!(all.iter().map(|i| (i.id, i.tags.clone())).collect::<Vec<_>>(), [(1, vec![]), (2, vec![1, 2]), (3, vec![])]);
         let _ = std::fs::remove_dir_all(&d);
     }
 

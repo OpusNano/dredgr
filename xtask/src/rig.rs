@@ -163,13 +163,21 @@ fn spawn(name: &'static str, cmd: &mut Command, log: &Path) -> Proc {
     Proc { child }
 }
 
-fn wait_until(what: &str, timeout: Duration, mut ready: impl FnMut() -> bool) -> Duration {
+fn wait_until(what: &str, timeout: Duration, ready: impl FnMut() -> bool) -> Duration {
+    wait_every(what, timeout, Duration::from_millis(5), ready)
+}
+
+/// [`wait_until`], polling every `every`. dredgr's start is timed by its first `/ping` (A0, A2's
+/// start): a 5 ms poll rounded a start of about 6 ms up to the 2nd or the 3rd poll, 6.x or 11.x ms
+/// by a few tenths of a ms either way (A2's "two modes", V12-j). A refused connection costs
+/// microseconds, so dredgr is polled every 0.25 ms; the others (starts of seconds) every 5 ms.
+fn wait_every(what: &str, timeout: Duration, every: Duration, mut ready: impl FnMut() -> bool) -> Duration {
     let start = Instant::now();
     while start.elapsed() < timeout {
         if ready() {
             return start.elapsed();
         }
-        std::thread::sleep(Duration::from_millis(5));
+        std::thread::sleep(every);
     }
     panic!("{what} did not become ready within {timeout:?}");
 }
@@ -263,7 +271,7 @@ pub fn start_dredgr_logged(bin: &Path, config: &Path, log: &Path) -> Sut {
     // Without `api_key` the store's (an imported Prowlarr key, D-192): the caller knows it.
     let key = cfg["api_key"].as_str().unwrap_or_default().to_string();
     let base = format!("http://{}", cfg["listen"].as_str().expect("listen"));
-    wait_until("dredgr", Duration::from_secs(30), || http::get(&format!("{base}/ping"), 1).is_ok_and(|r| r.status == 200));
+    wait_every("dredgr", Duration::from_secs(30), Duration::from_micros(250), || http::get(&format!("{base}/ping"), 1).is_ok_and(|r| r.status == 200));
     let ready_after = started.elapsed();
     Sut { name: "dredgr", version: format!("{} ({})", env!("CARGO_PKG_VERSION"), git_commit()), proc, key, base, ready_after }
 }
