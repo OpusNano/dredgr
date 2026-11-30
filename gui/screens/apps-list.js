@@ -168,8 +168,12 @@ function draw(closed) {
   tbl.hidden = toolbar.hidden = empty;
   if (ui.profiles) {
     ui.profiles.hidden = empty;
+    // A profile's row keeps the focus through a read again (a save's own event comes after its
+    // dialog closed and focused the row: the race that failed test_sync_profiles now and then).
+    const had = ui.profiles.contains(f) ? f.closest("tr")?.dataset.profile : null;
     fill(ui.profiles.querySelector("tbody"), data.profiles.map(profileRow));
     if (back !== null) ui.profiles.querySelector(`tr[data-profile="${back}"] .row-link`)?.focus();
+    else if (had) ui.profiles.querySelector(`tr[data-profile="${had}"] .row-link`)?.focus({preventScroll: true});
     back = null;
   }
   none.hidden = !empty;
@@ -217,16 +221,18 @@ let back = null; // the profile whose row takes the focus once its dialog is clo
 async function openProfile() {
   if (dialogOpen) return;
   dialogOpen = true;
-  const id = want.profile;
+  const id = want.profile, at = location.hash;
   const p = id === "new" ? null : data.profiles?.find(x => x.id === id);
   const [m] = await Promise.all([import("./profiles.js"), p?.indexerIds.length && !names && has("GET /indexers")
     && api("indexers").then(l => { names = new Map(l.map(ix => [ix.id, ix.name])); }, () => {})]);
   m.profileDialog({p, id, names, done: async (changed, saved) => {
-    dialogOpen = false;
     if (changed) try { data.profiles = (await api("syncprofiles")).toSorted((a, b) => a.id - b.id); } catch (e) { /* the next read */ }
+    // Open until here: a draw meanwhile (a read again on dredgr's event) opened it again, for a
+    // profile just deleted. Gone elsewhere meanwhile (a link, another profile): left there.
+    dialogOpen = false;
+    if (location.hash !== at) return redraw();
     back = saved;
-    if (location.hash.startsWith("#/apps/profiles")) location.hash = "#/apps";
-    else redraw();
+    location.hash = "#/apps";
   }});
 }
 

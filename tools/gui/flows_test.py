@@ -1804,6 +1804,12 @@ class Flows(unittest.TestCase):
         p.wait_for_selector("tr[data-profile='2'] .c-searches:text-is('RSS')")
         self.assertEqual(p.text_content("tr[data-profile='2'] .c-seeders"), "5")
         self.assertEqual(p.evaluate("document.activeElement.textContent"), "Interactive")
+        # A change made elsewhere (GET /events) draws the rows again: the focused one keeps the focus
+        # (lost, a save's own event arriving late failed this flow now and then, D-460).
+        _, prof = dredgr("GET", "syncprofiles/2")
+        self.assertEqual(dredgr("PUT", "syncprofiles/2", {k: prof[k] for k in json.loads(sent[-1][2])} | {"minimumSeeders": 6})[0], 200)
+        p.wait_for_selector("tr[data-profile='2'] .c-seeders:text-is('6')")
+        self.assertEqual(p.evaluate("document.activeElement.textContent"), "Interactive")
 
         # Unchanged: nothing sent. Escape closes too.
         p.click("tr[data-profile='2'] .row-link")
