@@ -963,7 +963,7 @@ pub(crate) mod replay {
         // Each app's entries after the last step, in Prowlarr's world.
         let mut lists: [Vec<Value>; 2] = [vec![], vec![]];
         let mut kept: Vec<(&str, u64, String)> = Vec::new();
-        let mut compared = 0;
+        let (mut compared, mut targets) = (0, 0);
         for step in steps {
             let label = step["step"].as_str().expect("step");
             let tags_before: [Vec<u64>; 2] = [0, 1].map(|a| world.apps[a].as_ref().map(|x| x.tags.clone()).unwrap_or_default());
@@ -1019,6 +1019,16 @@ pub(crate) mod replay {
                 // A PUT that changes nothing in dredgr's world (a name dredgr keeps where Prowlarr
                 // renamed) is not sent.
                 want.retain(|(m, id, body)| m != "PUT" || actual.iter().find(|e| e["id"] == *id).is_none_or(|e| !differences(body, e).is_empty()));
+                // Where each indexer goes (`/sync/targets`, G-1, D-451): the enabled indexers
+                // whose entry Prowlarr's app holds after the step; the app's tags lag a step
+                // there (declared above).
+                if app.level != Level::Disabled && !(tags_before[a].is_empty() && !app.tags.is_empty()) {
+                    let held = |ix: &Indexer| lists[a].iter().any(|e| sync::field(e, "baseUrl").and_then(Value::as_str).is_some_and(|u| u.trim_end_matches('/') == format!("{url}/{}", ix.id)));
+                    let want: Vec<u64> = world.indexers.iter().filter(|ix| ix.enabled && held(ix)).map(|ix| ix.id).collect();
+                    let got: Vec<u64> = world.indexers.iter().filter(|ix| app.sends(ix)).map(|ix| ix.id).collect();
+                    assert_eq!(got, want, "{label}, {name}: where the indexers go (dredgr, Prowlarr)");
+                    targets += 1;
+                }
                 let plan = sync::plan(app, &world.indexers, &actual, &schemas[a], &[]);
                 assert!(plan.problems.is_empty(), "{label}, {name}: {:?}", plan.problems);
                 let mut got: Vec<(String, u64, Value)> = plan
@@ -1045,6 +1055,7 @@ pub(crate) mod replay {
                 }
             }
         }
+        assert!(targets >= 30, "{targets} steps' targets compared");
         compared
     }
 

@@ -355,3 +355,31 @@ fn a_torrent_rss_feed_goes_only_to_apps_that_sync_other() {
     let [Op::Add { entry, .. }] = p.ops.as_slice() else { panic!("{:?}", p.ops) };
     assert_eq!((value(entry, "categories"), value(entry, "animeCategories")), (json!([8000]), json!([])));
 }
+
+/// Where an indexer goes (`/sync/targets`, G-1): exactly the apps a sync adds or keeps a
+/// searching entry for it in, by the same rules (Prowlarr's recorded steps replayed against it:
+/// `xtask compare_sync`).
+#[test]
+fn an_indexer_goes_where_a_sync_adds_it() {
+    let tv = indexer(1, &[5000]);
+    let (tagged, untagged) = (App { tags: vec![4], ..sonarr() }, App { tags: vec![], ..sonarr() });
+    let mut with = tv.clone();
+    with.tags = vec![4];
+    let off = Indexer { enabled: false, ..tv.clone() };
+    let unknown = Indexer { categories: None, ..tv.clone() };
+    for (app, ix, want) in [
+        (&sonarr(), &tv, true),
+        (&radarr(), &tv, false),
+        (&tagged, &tv, false),
+        (&tagged, &with, true),
+        (&untagged, &with, true),
+        (&App { level: Level::AddOnly, ..sonarr() }, &tv, true),
+        (&App { level: Level::Disabled, ..sonarr() }, &tv, false),
+        (&sonarr(), &off, false),
+        (&sonarr(), &unknown, false),
+    ] {
+        assert_eq!(app.sends(ix), want, "{:?} {:?} tags {:?} to {:?} level {:?}", ix.enabled, ix.categories, ix.tags, app.tags, app.level);
+        let added = plan(app, std::slice::from_ref(ix), &[], &schema(), &[]).ops.iter().any(|o| matches!(o, Op::Add { .. }));
+        assert_eq!(added, want, "the planner adds it where it is sent");
+    }
+}

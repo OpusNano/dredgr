@@ -43,7 +43,7 @@ mod stats;
 mod tags;
 pub(crate) mod webhooks;
 
-use apps::{create_app, create_sync_profile, delete_app, delete_sync_profile, get_app, get_sync_profile, list_apps, list_sync_profiles, sync_app, test_app, test_apps, update_app, update_sync_profile};
+use apps::{create_app, create_sync_profile, delete_app, delete_sync_profile, get_app, get_sync_profile, list_apps, list_sync_profiles, sync_app, sync_targets, test_app, test_apps, update_app, update_sync_profile};
 use auth::{get_auth, login, logout, update_auth};
 use backup::{backup_schedule, delete_scheduled_backup, get_backup, get_scheduled_backup, list_backups, make_backup, restore, restore_scheduled_backup};
 use events::events;
@@ -812,6 +812,13 @@ pub static ROUTES: &[Route] = &[
             (502, "The app could not be reached, refused dredgr's key for it, or is not Sonarr or Radarr 3 or later: nothing was written."),
             (503, "dredgr's store has stopped."),
         ],
+    },
+    route! {
+        "GET" "/sync/targets" => sync_targets -> apps::SyncTargets,
+        id: "syncTargets", tag: "apps", public: false,
+        summary: "Where each indexer goes: the apps a sync sends it to.",
+        description: "For every indexer, the apps whose sync gives it an entry that searches, by the sync's own rules: the app's sync level is not `disabled`, the indexer is enabled, it shares one of the app's tags (an app without tags takes every indexer), and it has one of the app's sync categories (Sonarr's anime categories count too). An indexer goes to no app when none of these holds; a disabled indexer's entries stay in the apps with their searches off. No site is asked: while an app syncs, an enabled indexer whose categories cannot be known now (a Generic site whose caps were not read since dredgr started, a definition that cannot be used) is left out. The apps' own entries that dredgr did not make are not counted.",
+        errors: [(503, "dredgr's store has stopped.")],
     },
     route! {
         "GET" "/syncprofiles" => list_sync_profiles -> Vec<apps::SyncProfile>,
@@ -4730,6 +4737,50 @@ mod tests {
         for path in ["/9/test", "/9/sync"] {
             assert_problem(&doc, &ask(s, "POST", &apps(path), Some("k/y+1")).await, StatusCode::NOT_FOUND, path);
         }
+        fx.done().await;
+    }
+
+    /// Where indexers go (G-1, D-451): `/sync/targets` by the sync's rules, unknown categories
+    /// left out (Generic `tz` before its caps, `gone` without its definition), and the notice
+    /// naming the enabled indexers no app gets while an app syncs.
+    #[tokio::test]
+    async fn sync_targets_say_where_indexers_go() {
+        let fx = Stored::new("", "targets").await;
+        let s = &fx.state;
+        let doc = document("");
+        let targets = || async { ask(s, "GET", "/dredgr/v1/sync/targets", Some("k/y+1")).await };
+        let notice = || async {
+            let got = ask(s, "GET", "/dredgr/v1/health/checks", Some("k/y+1")).await.body;
+            got.as_array().expect("issues").iter().find(|i| i["check"] == "indexersNotSynced").cloned()
+        };
+        let got = targets().await;
+        assert_eq!((got.status, &got.body), (StatusCode::OK, &json!({ "1": [1], "2": [1] })), "both TV definitions go to Sonarr");
+        assert_valid(&doc, &doc["paths"]["/sync/targets"]["get"]["responses"]["200"]["content"]["application/json"]["schema"], &got.body, "targets");
+        assert_eq!(notice().await, None);
+
+        // Radarr tagged with a tag no indexer holds: nothing goes to it.
+        let radarr = send_json(s, "POST", "/dredgr/v1/apps?forceSave=true", json!({ "name": "Radarr", "kind": "radarr", "apiKey": "r-SECRET", "tags": [1] })).await;
+        assert_eq!(radarr.status, StatusCode::CREATED, "{}", radarr.body);
+        assert_eq!(targets().await.body, json!({ "1": [1], "2": [1] }));
+        // Sonarr given it too: both TV indexers go nowhere, and the notice names them.
+        let sonarr = send_json(s, "PUT", "/dredgr/v1/apps/1?forceSave=true", json!({ "name": "Sonarr", "kind": "sonarr", "tags": [1] })).await;
+        assert_eq!(sonarr.status, StatusCode::OK, "{}", sonarr.body);
+        assert_eq!(targets().await.body, json!({ "1": [], "2": [] }));
+        let n = notice().await.expect("the notice");
+        assert_eq!((&n["level"], &n["indexers"]), (&json!("notice"), &json!([1, 2])), "{n}");
+        assert!(n["message"].as_str().expect("message").starts_with("Indexers sent to no app: login, probe."), "{n}");
+        // Radarr's tag taken off: both go to it (it takes Movies), and the notice is gone.
+        let untagged = send_json(s, "PUT", "/dredgr/v1/apps/2?forceSave=true", json!({ "name": "Radarr", "kind": "radarr", "tags": [] })).await;
+        assert_eq!(untagged.status, StatusCode::OK, "{}", untagged.body);
+        assert_eq!(targets().await.body, json!({ "1": [2], "2": [2] }));
+        assert_eq!(notice().await, None);
+        // No app syncs: every indexer goes nowhere, and that is no notice.
+        for (id, kind) in [(1, "sonarr"), (2, "radarr")] {
+            let off = send_json(s, "PUT", &format!("/dredgr/v1/apps/{id}"), json!({ "name": kind, "kind": kind, "syncLevel": "disabled" })).await;
+            assert_eq!(off.status, StatusCode::OK, "{}", off.body);
+        }
+        assert_eq!(targets().await.body, json!({ "1": [], "2": [], "7": [], "9": [] }));
+        assert_eq!(notice().await, None);
         fx.done().await;
     }
 

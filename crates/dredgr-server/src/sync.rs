@@ -292,6 +292,13 @@ impl App {
         Some(Wanted { indexer: ix, implementation, top, fields })
     }
 
+    /// Whether a sync gives the app an entry for `ix` that searches (G-1, D-451): the app syncs
+    /// (its level not `disabled`), `ix` is switched on, and the app should hold its entry (tags,
+    /// categories). A disabled indexer's entry is kept with its searches off, so it goes nowhere.
+    pub fn sends(&self, ix: &Indexer) -> bool {
+        self.level != Level::Disabled && ix.enabled && self.wanted(ix).is_some()
+    }
+
     /// The indexer id an entry of the app is dredgr's entry for, if it is one of ours.
     fn ours(&self, entry: &Value, known: &[(u64, u64)]) -> Option<u64> {
         let url = field(entry, "baseUrl")?.as_str()?;

@@ -209,6 +209,7 @@ pub fn source(check: HealthCheck) -> &'static str {
         HealthCheck::IndexersLeavingRowsOut => "indexersLeavingRowsOut",
         HealthCheck::DefinitionsRefused => "definitionsRefused",
         HealthCheck::BackupFailing => "backupFailing",
+        HealthCheck::IndexersNotSynced => "indexersNotSynced",
     }
 }
 

@@ -65,6 +65,7 @@ Every path below is under `/dredgr/v1`, after the URL base when one is set (with
   - [`POST /apps/{id}/sync`](#post-appsidsync): Sync an app now.
   - [`POST /apps/{id}/test`](#post-appsidtest): Test an app now.
   - [`POST /apptests`](#post-apptests): Test every app now, all at once.
+  - [`GET /sync/targets`](#get-synctargets): Where each indexer goes: the apps a sync sends it to.
 - [Sync profiles](#routes-sync-profiles)
   - [`GET /syncprofiles`](#get-syncprofiles): Every sync profile, with the indexers that hold it.
   - [`POST /syncprofiles`](#post-syncprofiles): Add a sync profile.
@@ -984,6 +985,19 @@ Answers:
 - `503`: dredgr's store has stopped ([Problem](#problem) as `application/problem+json`)
 - other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
 
+### GET /sync/targets
+
+**Where each indexer goes: the apps a sync sends it to.**
+
+For every indexer, the apps whose sync gives it an entry that searches, by the sync's own rules: the app's sync level is not `disabled`, the indexer is enabled, it shares one of the app's tags (an app without tags takes every indexer), and it has one of the app's sync categories (Sonarr's anime categories count too). An indexer goes to no app when none of these holds; a disabled indexer's entries stay in the apps with their searches off. No site is asked: while an app syncs, an enabled indexer whose categories cannot be known now (a Generic site whose caps were not read since dredgr started, a definition that cannot be used) is left out. The apps' own entries that dredgr did not make are not counted.
+
+Answers:
+
+- `200`: Success ([SyncTargets](#synctargets) as `application/json`)
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `503`: dredgr's store has stopped ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
+
 ## Routes: sync profiles
 
 ### GET /syncprofiles
@@ -1768,11 +1782,12 @@ Which check found the issue.
 - `indexersLeavingRowsOut`: Indexers whose last search that worked left out rows of the site's answer that could not be read (a field that is not optional found nothing, a value that cannot be read), answering the rest; a page none of whose rows can be read fails the search instead. Often the definition (for a native tracker, dredgr's reader of the site's answer) no longer fits part of the site; dredgr's log names the row and why. Cleared by a search that reads every row; not kept across starts.
 - `appsFailingLong`: Apps failing for 6 hours or more: their last sync or test failed, and none has worked since.
 - `appsFailing`: Apps failing: their last sync or test failed, and none has worked since. While one is in back-off, the automatic syncs leave it alone; its `status` says why it failed.
+- `indexersNotSynced`: Indexers switched on that no app is sent (G-1, D-451): while an app syncs, every app that syncs leaves them out by its tags or sync categories (`/sync/targets`), so the apps never search them. Indexers whose categories cannot be known without asking the site are left out. Prowlarr has no such check.
 - `webhooksFailing`: Webhooks failing (D-294): the last sending of an event or test to each failed (no connection, no answer in time, an answer other than 2xx), and none has worked since; the events that failed are not sent again. An error when every webhook that wants events is failing. Not kept across starts.
 - `backupFailing`: The last scheduled backup failed (V12-f, D-405): it could not be made or written to the folder in use, or expired ones could not be removed; the message says why. dredgr tries again within the hour; cleared once a check or a backup made on request (`POST /backups`) works. Not kept across starts. Prowlarr has no such check.
 - `definitionsRefused`: Files in the definition folders that dredgr's loader refuses: not offered (`/definition-files` says why).
 
-Type: string, one of `storeStopped`, `indexerDefinitionUnusable`, `noIndexersEnabled`, `indexersFailingLong`, `indexersFailing`, `proxiesFailing`, `indexersVipExpired`, `indexersVipExpiring`, `indexersLeavingRowsOut`, `appsFailingLong`, `appsFailing`, `webhooksFailing`, `backupFailing`, `definitionsRefused`
+Type: string, one of `storeStopped`, `indexerDefinitionUnusable`, `noIndexersEnabled`, `indexersFailingLong`, `indexersFailing`, `proxiesFailing`, `indexersVipExpired`, `indexersVipExpiring`, `indexersLeavingRowsOut`, `appsFailingLong`, `appsFailing`, `indexersNotSynced`, `webhooksFailing`, `backupFailing`, `definitionsRefused`
 
 ### HealthIssue
 
@@ -2623,6 +2638,12 @@ What a sync wrote into the app.
 - `updatedIndexerIds` (array of integer, always present): The indexers whose entries in the app were written again (their values, or dredgr's key alone at `addOnly`), by id.
 - `version` (string, always present): The app's version, as it says it; empty when nothing was asked of it (sync level disabled).
 - `warnings` (array of [SyncNote](#syncnote), always present): What did not stop the sync but should be known: indexers left out because their categories cannot be known now (their entries stay as they are), entries the app saved though its own test of them failed.
+
+### SyncTargets
+
+By indexer id (each name an indexer's id), the ids of the apps a sync gives an entry for it that searches, sorted; empty when it goes to none.
+
+Type: object of array of integer
 
 ### SystemStatus
 

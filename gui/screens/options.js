@@ -14,6 +14,7 @@
 
 import {h, fill, count} from "../dom.js";
 import {field, input, optional, wholeProblem, whole, tagPicker} from "../form.js";
+import {has} from "../openapi.js";
 
 const MAX = 2147483647;
 const DEFAULTS = {priority: 25, tags: [], syncProfileId: 1, requestTimeoutSeconds: null, queryLimit: null, grabLimit: null,
@@ -59,6 +60,12 @@ export function options({kind, tags, profiles, ix = null, offer = null}) {
 
   const tagPart = tags ? tagPicker("opt", tags, now.tags, "Apps with tags use only the indexers sharing one. A proxy serves the indexers sharing its tag.") : null;
   if (tagPart?.check) checks.push(tagPart.check);
+  // Where it goes as saved (G-1, ../targets.js): an edit's tags, beside them.
+  if (tagPart && ix && has("GET /sync/targets")) {
+    const to = h("p", {class: "field-hint muted", id: "opt-sends"});
+    import("../targets.js").then(m => { const show = () => fill(to, "Sends to, as saved: ", m.sendsTo(ix, 0, show)); show(); });
+    tagPart.box.append(to);
+  }
 
   // The sync profile, when there is a choice (one profile: every indexer has it).
   const profileOf = id => profiles?.find(p => p.id === id) || profiles?.find(p => p.id === 1);

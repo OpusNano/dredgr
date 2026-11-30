@@ -59,7 +59,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 | Mylar, LazyLibrarian | Later | Different APIs, docs disagree on current support |
 | Sync levels: disabled, add and remove only, full sync | V1 | |
 | Sync profiles (RSS / automatic / interactive, minimum seeders) | V1 | |
-| Sync on change and on schedule, test all apps | V1 | |
+| Sync on change and on schedule, test all apps | V1 | Where each indexer goes: `GET /dredgr/v1/sync/targets`, the Health notice `indexersNotSynced`, "Sends to" in the GUI (D-451) |
 | Adopt indexer entries that Prowlarr created in the apps | V1 | Existing entries keep their names; new ones are named `{Name} (dredgr)` (P1) |
 
 ## D. Reliability

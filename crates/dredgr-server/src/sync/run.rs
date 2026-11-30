@@ -329,8 +329,9 @@ fn tested(state: &Arc<State>, id: u32, outcome: &Result<String, String>) {
 }
 
 /// dredgr's indexers as the planner needs them, by id; those whose categories cannot be known
-/// now are left out and named in `left_out`.
-async fn indexers(state: &State, profiles: &[stored::SyncProfile], left_out: &mut Vec<(u32, String)>) -> Vec<super::Indexer> {
+/// now are left out and named in `left_out`. `ask`: a Generic site whose caps were not read yet
+/// is asked for them (a sync); else its categories are not known now ([`targets`]).
+async fn indexers(state: &State, profiles: &[stored::SyncProfile], left_out: &mut Vec<(u32, String)>, ask: bool) -> Vec<super::Indexer> {
     // By id (ids sorted rather than the indexers: one sort of `u32`s the crate has already).
     let all: Vec<Arc<crate::indexer::Indexer>> = state.config.with(|c| {
         let mut ids: Vec<u32> = c.indexers.keys().copied().collect();
@@ -343,11 +344,17 @@ async fn indexers(state: &State, profiles: &[stored::SyncProfile], left_out: &mu
         let categories = if o.enable {
             // A Generic site's caps are fetched here when no search has fetched them yet; a site
             // in back-off is not asked.
-            let ready = ix.ready_for(state, Instant::now() + state.deadline.get(), true).await;
+            let ready = if ask {
+                ix.ready_for(state, Instant::now() + state.deadline.get(), true).await.map_err(|f| f.message)
+            } else if ix.is_generic() {
+                ix.ready_now().ok_or_else(|| "the site's caps have not been read since dredgr started".to_string())
+            } else {
+                ix.ready().await
+            };
             match ready.as_deref().map(|r| &r.engine) {
                 Ok(engine) => Some(engine_categories(engine)),
-                Err(f) => {
-                    left_out.push((ix.id, ix.redact(&f.message).into_owned()));
+                Err(why) => {
+                    left_out.push((ix.id, ix.redact(why).into_owned()));
                     continue;
                 }
             }
@@ -375,6 +382,32 @@ async fn indexers(state: &State, profiles: &[stored::SyncProfile], left_out: &mu
         });
     }
     out
+}
+
+/// Where a sync sends each indexer (G-1, D-451; `GET /sync/targets`, the Health check
+/// `indexersNotSynced`).
+pub struct Targets {
+    /// Whether any app syncs (its level not `disabled`).
+    pub syncing: bool,
+    /// By indexer id, sorted: the apps whose sync gives it an entry that searches
+    /// ([`App::sends`](super::App::sends)), sorted. No site is asked: an enabled indexer whose
+    /// categories cannot be known now (a Generic site whose caps were not read since the
+    /// start, a definition that does not compile) is left out while an app syncs.
+    pub of: Vec<(u32, Vec<u32>)>,
+}
+
+/// [`Targets`] as they stand.
+pub async fn targets(state: &State) -> Result<Targets, Failed> {
+    let (apps, profiles) = read(state, |c| Ok((stored::apps(c)?, stored::profiles(c)?))).await?;
+    let apps: Vec<(u32, App)> = apps.iter().filter(|a| a.level != super::Level::Disabled).map(|a| (a.id, planned(state, a))).collect();
+    if apps.is_empty() {
+        let mut ids: Vec<u32> = state.config.with(|c| c.indexers.keys().copied().collect());
+        ids.sort_unstable();
+        return Ok(Targets { syncing: false, of: ids.into_iter().map(|id| (id, Vec::new())).collect() });
+    }
+    let indexers = indexers(state, &profiles, &mut Vec::new(), false).await;
+    let of = indexers.iter().map(|ix| (indexer_id(ix.id), apps.iter().filter(|(_, a)| a.sends(ix)).map(|(id, _)| *id).collect())).collect();
+    Ok(Targets { syncing: true, of })
 }
 
 /// The standard categories an indexer's engine searches.
@@ -431,7 +464,7 @@ async fn exchange(state: &State, app: &stored::App, profiles: &[stored::SyncProf
     let (version, schema) = c.schema().await.map_err(Failed::App)?;
     report.version = version;
     let mut left_out = Vec::new();
-    let indexers = indexers(state, profiles, &mut left_out).await;
+    let indexers = indexers(state, profiles, &mut left_out, true).await;
     let list = c.ask("GET", "/indexer", None).await.map_err(Failed::App)?;
     let listed = format!("GET {}/indexer", c.api());
     let Value::Array(actual) = &list.body else {

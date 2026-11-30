@@ -65,6 +65,11 @@ api_enum! {
         /// Apps failing: their last sync or test failed, and none has worked since. While one
         /// is in back-off, the automatic syncs leave it alone; its `status` says why it failed.
         AppsFailing = "appsFailing",
+        /// Indexers switched on that no app is sent (G-1, D-451): while an app syncs, every
+        /// app that syncs leaves them out by its tags or sync categories (`/sync/targets`), so
+        /// the apps never search them. Indexers whose categories cannot be known without
+        /// asking the site are left out. Prowlarr has no such check.
+        IndexersNotSynced = "indexersNotSynced",
         /// Webhooks failing (D-294): the last sending of an event or test to each failed (no
         /// connection, no answer in time, an answer other than 2xx), and none has worked since;
         /// the events that failed are not sent again. An error when every webhook that wants
@@ -190,6 +195,7 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
     vip(state, &all, &mut issues);
     proxies(state, &mut issues);
     apps(state, &mut issues).await;
+    not_synced(state, &all, &mut issues).await;
     webhooks(state, &mut issues).await;
     if let Some((_, why)) = state.system.backups.runs().failed {
         let message = format!("The last scheduled backup failed: {why}. dredgr tries again within the hour.");
@@ -296,6 +302,16 @@ async fn apps(state: &State, issues: &mut Vec<HealthIssue>) {
         let every = failing.len() + long.len() == all.len();
         let (level, message) = if every { (HealthLevel::Error, format!("Apps failing: {}; dredgr reaches no app.", names(&failing))) } else { (HealthLevel::Warning, format!("Apps failing: {}.", names(&failing))) };
         issues.push(app_issue(HealthCheck::AppsFailing, level, message, &failing));
+    }
+}
+
+/// The indexers switched on that no app is sent, while an app syncs ([`HealthCheck::IndexersNotSynced`]).
+async fn not_synced(state: &State, all: &[Arc<crate::indexer::Indexer>], issues: &mut Vec<HealthIssue>) {
+    let Ok(t) = crate::sync::run::targets(state).await else { return };
+    let none: Vec<(u32, String)> = t.of.iter().filter(|(_, apps)| t.syncing && apps.is_empty()).filter_map(|(id, _)| all.iter().find(|ix| ix.id == *id && ix.cfg.options.enable)).map(|ix| (ix.id, ix.name.clone())).collect();
+    if !none.is_empty() {
+        let message = format!("Indexers sent to no app: {}. Every app that syncs leaves them out by its tags or sync categories; an indexer's details say which apps get it.", names(&none));
+        issues.push(issue(HealthCheck::IndexersNotSynced, HealthLevel::Notice, message, none.iter().map(|n| n.0).collect(), Vec::new()));
     }
 }
 

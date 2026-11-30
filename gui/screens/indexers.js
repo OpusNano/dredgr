@@ -950,8 +950,7 @@ function activity(id) {
       .then(st => st.indexers.find(x => x.indexerId === id), () => got?.s ?? null)
       .then(s => {
         used.set(id, {at: Date.now(), s});
-        const r = ui?.panel?.id === id && data?.byId.get(id);
-        if (r) fill(ui.panel.facts, facts(r));
+        again();
       });
   }
   if (!got || !("s" in got)) return h("span", {class: "muted"}, "…");
@@ -964,6 +963,13 @@ function activity(id) {
   return h(has("GET /history") ? "a" : "span", {class: "clip", href: has("GET /history") ? `#/history?in=${id}` : null, title: text}, text);
 }
 
+// The facts again, of the indexer whose detail shows.
+function again() {
+  const r = ui?.panel && data?.byId.get(ui.panel.id);
+  if (r) fill(ui.panel.facts, facts(r));
+}
+let where; // ../targets.js once loaded: where the indexer goes (G-1)
+
 function facts(r) {
   const ix = r.ix;
   const limit = (n, what) => n == null ? null : `${count(n)} ${what}`;
@@ -973,13 +979,13 @@ function facts(r) {
     fact("Verified", verified(ix)),
     fact("Site", path(ix.baseUrl)),
     fact("Tags", r.tagLabels.length ? h("span", {class: "tags"}, r.tagLabels.map(t => h("span", {class: "tag"}, t))) : none("None")),
+    has("GET /sync/targets") ? fact("Sends to", where ? where.sendsTo(ix, data.at, again) : (import("../targets.js").then(m => again(where = m)), "…")) : null,
     fact("Sync profile", has("GET /apps") ? h("a", {href: `#/apps/profiles/${ix.syncProfileId}`}, data.profiles.get(ix.syncProfileId) ?? `#${ix.syncProfileId}`)
       : data.profiles.get(ix.syncProfileId) ?? `#${ix.syncProfileId}`),
     fact("Limits", limits.length ? `${limits.join(", ")} per ${ix.limitsUnit}` : none("None")),
     fact("Timeout", ix.requestTimeoutSeconds == null ? none("Automatic") : `${count(ix.requestTimeoutSeconds)} s`),
     ix.supportsRedirect ? fact("Downloads", ix.redirect ? "Straight from the site" : "Through dredgr") : null,
     fact("Last 7 days", activity(ix.id)),
-    fact("Managed in", ix.source === "file" ? "The config file: change it there" : "dredgr (the API or this page)"),
   ];
 }
 

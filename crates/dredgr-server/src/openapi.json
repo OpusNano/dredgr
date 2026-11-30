@@ -1146,7 +1146,7 @@
         "type": "object"
       },
       "HealthCheck": {
-        "description": "Which check found the issue.\n\n- `storeStopped`: dredgr's store has stopped: nothing that changes is saved (indexers, sessions).\n- `indexerDefinitionUnusable`: Indexers whose definition file is missing or refused by dredgr's loader: they cannot search at all.\n- `noIndexersEnabled`: Every indexer is switched off (`enable` false): searches find nothing.\n- `indexersFailingLong`: Indexers failing for 6 hours or more: their last request to the site failed, and none has worked since. Indexers switched off are left out (their back-off is kept, and still holds when they are switched on again).\n- `indexersFailing`: Indexers failing: their last request to the site failed, and none has worked since. While one is in back-off, its searches are answered at once with the back-off notice the apps understand; its `status` says why it failed.\n- `proxiesFailing`: Proxies failing (PX-a3b, D-219): the last connection dredgr made through each failed at the proxy (no connection to it, no answer in time, credentials refused, an answer that is not its protocol), and none has worked through it since. The global proxy is named too. A site a working proxy cannot reach is that indexer's failure, not the proxy's. Seen on the connections the indexers and apps make anyway, never tested for the check; nothing is known of a proxy after a start until dredgr uses it. A FlareSolverr (PX-b3, D-224): its last call or test found it failing (not asked, no answer in its own time, an answer that is not FlareSolverr's, or an error to its test), and it has not answered as FlareSolverr since; a challenge it answered it cannot pass is that indexer's failure.\n- `indexersVipExpired`: Indexers whose VIP (`vipExpiration`) has expired: the day it expires is today or before, in dredgr's host's zone (Prowlarr's rule, D-291). Searches may find less, or the site may limit the account. Indexers switched off are left out.\n- `indexersVipExpiring`: Indexers whose VIP expires within a week: the day it expires is one of the next 7.\n- `indexersLeavingRowsOut`: Indexers whose last search that worked left out rows of the site's answer that could not be read (a field that is not optional found nothing, a value that cannot be read), answering the rest; a page none of whose rows can be read fails the search instead. Often the definition (for a native tracker, dredgr's reader of the site's answer) no longer fits part of the site; dredgr's log names the row and why. Cleared by a search that reads every row; not kept across starts.\n- `appsFailingLong`: Apps failing for 6 hours or more: their last sync or test failed, and none has worked since.\n- `appsFailing`: Apps failing: their last sync or test failed, and none has worked since. While one is in back-off, the automatic syncs leave it alone; its `status` says why it failed.\n- `webhooksFailing`: Webhooks failing (D-294): the last sending of an event or test to each failed (no connection, no answer in time, an answer other than 2xx), and none has worked since; the events that failed are not sent again. An error when every webhook that wants events is failing. Not kept across starts.\n- `backupFailing`: The last scheduled backup failed (V12-f, D-405): it could not be made or written to the folder in use, or expired ones could not be removed; the message says why. dredgr tries again within the hour; cleared once a check or a backup made on request (`POST /backups`) works. Not kept across starts. Prowlarr has no such check.\n- `definitionsRefused`: Files in the definition folders that dredgr's loader refuses: not offered (`/definition-files` says why).",
+        "description": "Which check found the issue.\n\n- `storeStopped`: dredgr's store has stopped: nothing that changes is saved (indexers, sessions).\n- `indexerDefinitionUnusable`: Indexers whose definition file is missing or refused by dredgr's loader: they cannot search at all.\n- `noIndexersEnabled`: Every indexer is switched off (`enable` false): searches find nothing.\n- `indexersFailingLong`: Indexers failing for 6 hours or more: their last request to the site failed, and none has worked since. Indexers switched off are left out (their back-off is kept, and still holds when they are switched on again).\n- `indexersFailing`: Indexers failing: their last request to the site failed, and none has worked since. While one is in back-off, its searches are answered at once with the back-off notice the apps understand; its `status` says why it failed.\n- `proxiesFailing`: Proxies failing (PX-a3b, D-219): the last connection dredgr made through each failed at the proxy (no connection to it, no answer in time, credentials refused, an answer that is not its protocol), and none has worked through it since. The global proxy is named too. A site a working proxy cannot reach is that indexer's failure, not the proxy's. Seen on the connections the indexers and apps make anyway, never tested for the check; nothing is known of a proxy after a start until dredgr uses it. A FlareSolverr (PX-b3, D-224): its last call or test found it failing (not asked, no answer in its own time, an answer that is not FlareSolverr's, or an error to its test), and it has not answered as FlareSolverr since; a challenge it answered it cannot pass is that indexer's failure.\n- `indexersVipExpired`: Indexers whose VIP (`vipExpiration`) has expired: the day it expires is today or before, in dredgr's host's zone (Prowlarr's rule, D-291). Searches may find less, or the site may limit the account. Indexers switched off are left out.\n- `indexersVipExpiring`: Indexers whose VIP expires within a week: the day it expires is one of the next 7.\n- `indexersLeavingRowsOut`: Indexers whose last search that worked left out rows of the site's answer that could not be read (a field that is not optional found nothing, a value that cannot be read), answering the rest; a page none of whose rows can be read fails the search instead. Often the definition (for a native tracker, dredgr's reader of the site's answer) no longer fits part of the site; dredgr's log names the row and why. Cleared by a search that reads every row; not kept across starts.\n- `appsFailingLong`: Apps failing for 6 hours or more: their last sync or test failed, and none has worked since.\n- `appsFailing`: Apps failing: their last sync or test failed, and none has worked since. While one is in back-off, the automatic syncs leave it alone; its `status` says why it failed.\n- `indexersNotSynced`: Indexers switched on that no app is sent (G-1, D-451): while an app syncs, every app that syncs leaves them out by its tags or sync categories (`/sync/targets`), so the apps never search them. Indexers whose categories cannot be known without asking the site are left out. Prowlarr has no such check.\n- `webhooksFailing`: Webhooks failing (D-294): the last sending of an event or test to each failed (no connection, no answer in time, an answer other than 2xx), and none has worked since; the events that failed are not sent again. An error when every webhook that wants events is failing. Not kept across starts.\n- `backupFailing`: The last scheduled backup failed (V12-f, D-405): it could not be made or written to the folder in use, or expired ones could not be removed; the message says why. dredgr tries again within the hour; cleared once a check or a backup made on request (`POST /backups`) works. Not kept across starts. Prowlarr has no such check.\n- `definitionsRefused`: Files in the definition folders that dredgr's loader refuses: not offered (`/definition-files` says why).",
         "enum": [
           "storeStopped",
           "indexerDefinitionUnusable",
@@ -1159,6 +1159,7 @@
           "indexersLeavingRowsOut",
           "appsFailingLong",
           "appsFailing",
+          "indexersNotSynced",
           "webhooksFailing",
           "backupFailing",
           "definitionsRefused"
@@ -4348,6 +4349,21 @@
           "warnings",
           "problems"
         ],
+        "type": "object"
+      },
+      "SyncTargets": {
+        "additionalProperties": {
+          "items": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "description": "By indexer id (each name an indexer's id), the ids of the apps a sync gives an entry for it that searches, sorted; empty when it goes to none.",
+        "propertyNames": {
+          "pattern": "^[0-9]+$"
+        },
         "type": "object"
       },
       "SystemStatus": {
@@ -9580,6 +9596,58 @@
         "summary": "The history summed by indexer and by app.",
         "tags": [
           "history"
+        ]
+      }
+    },
+    "/sync/targets": {
+      "get": {
+        "description": "For every indexer, the apps whose sync gives it an entry that searches, by the sync's own rules: the app's sync level is not `disabled`, the indexer is enabled, it shares one of the app's tags (an app without tags takes every indexer), and it has one of the app's sync categories (Sonarr's anime categories count too). An indexer goes to no app when none of these holds; a disabled indexer's entries stay in the apps with their searches off. No site is asked: while an app syncs, an enabled indexer whose categories cannot be known now (a Generic site whose caps were not read since dredgr started, a definition that cannot be used) is left out. The apps' own entries that dredgr did not make are not counted.",
+        "operationId": "syncTargets",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncTargets"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Where each indexer goes: the apps a sync sends it to.",
+        "tags": [
+          "apps"
         ]
       }
     },

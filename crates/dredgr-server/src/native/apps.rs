@@ -637,6 +637,50 @@ pub(super) async fn sync_app(call: Call) -> Result<SyncReport, Problem> {
     }
 }
 
+/// Where a sync sends each indexer (`GET /sync/targets`, G-1, D-451): by indexer id, the apps.
+pub struct SyncTargets(Vec<(u32, Vec<u32>)>);
+
+impl serde::Serialize for SyncTargets {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeMap;
+        let mut m = s.serialize_map(Some(self.0.len()))?;
+        for (id, apps) in &self.0 {
+            m.serialize_entry(id, apps)?;
+        }
+        m.end()
+    }
+}
+
+impl crate::openapi::Schema for SyncTargets {
+    fn schema(c: &mut crate::openapi::Components) -> serde_json::Value {
+        let apps = <Vec<u32> as crate::openapi::Schema>::schema(c);
+        c.component("SyncTargets", |_| {
+            serde_json::json!({
+                "type": "object",
+                "description": "By indexer id (each name an indexer's id), the ids of the apps a sync gives an entry for it that searches, sorted; empty when it goes to none.",
+                "propertyNames": { "pattern": "^[0-9]+$" },
+                "additionalProperties": apps,
+            })
+        })
+    }
+}
+
+impl super::Body for SyncTargets {
+    fn into_answer(self, status: u16) -> super::Answer {
+        super::json_success(status, &self)
+    }
+}
+
+pub(super) async fn sync_targets(call: Call) -> Result<SyncTargets, Problem> {
+    match sync::run::targets(&call.state).await {
+        Ok(t) => Ok(SyncTargets(t.of)),
+        Err(e) => {
+            crate::log!(Error, "sync targets not read: {e:?}");
+            Err(stopped())
+        }
+    }
+}
+
 pub(super) async fn list_sync_profiles(call: Call) -> Result<Vec<SyncProfile>, Problem> {
     profiles(&call, Op::Profiles, 0).await
 }

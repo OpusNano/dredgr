@@ -26,6 +26,9 @@ const HOLDERS = [["indexerIds", "Indexers", "indexer", "indexers", "ix", id => `
   ["proxyIds", "Proxies", "proxy", "proxies", "proxy", id => `#/proxies/${id}`],
   ["webhookIds", "Webhooks", "webhook", "webhooks", "hook", null]];
 const held = t => HOLDERS.reduce((n, [m]) => n + t[m].length, 0);
+// What a tag links (G-1): an indexer and an app, proxy or webhook holding it; else why it links nothing.
+const unlinked = t => !t.indexerIds.length ? held(t) ? "No indexer has it: an app with tags gets only the indexers sharing one." : null
+  : held(t) > t.indexerIds.length ? null : "No app, proxy or webhook has it: it changes nothing for its indexers.";
 const href = id => `#/tags${id === null ? "" : `/${id}`}`;
 const cols = () => HOLDERS.filter(([m]) => m !== "webhookIds" || data.tags.some(t => t[m].length));
 
@@ -174,7 +177,8 @@ function draw(closed) {
 
 function row(t, columns) {
   return h("tr", {"data-id": String(t.id), class: t.id === want.id ? "selected" : null},
-    h("td", {class: "c-name"}, h("a", {class: "row-link", href: href(t.id), "aria-current": t.id === want.id ? "true" : null}, t.label)),
+    h("td", {class: "c-name"}, h("a", {class: "row-link", href: href(t.id), "aria-current": t.id === want.id ? "true" : null}, t.label),
+      unlinked(t) ? h("span", {class: "muted tg-flag", title: unlinked(t)}, "Links nothing") : null),
     columns.map(([m]) => h("td", {class: "c-held num"}, t[m].length ? count(t[m].length) : h("span", {class: "muted"}, "0"))));
 }
 
@@ -291,7 +295,7 @@ function refresh(t) {
   // The field follows the label only when the label changed: a label being typed stays.
   if (x.rename && x.label !== t.label) x.rename.fld.control.value = t.label;
   x.label = t.label;
-  fill(x.holders, HOLDERS.map(([m, col, one, many, key, link]) => {
+  fill(x.holders, unlinked(t) ? h("p", null, h("strong", null, "Links nothing. "), unlinked(t)) : null, HOLDERS.map(([m, col, one, many, key, link]) => {
     const ids = t[m];
     if (!ids.length && m === "webhookIds") return null;
     const name = id => data.names[key].get(id) ?? `${one[0].toUpperCase()}${one.slice(1)} ${id}`;

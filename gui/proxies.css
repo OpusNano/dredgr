@@ -38,6 +38,7 @@ col.c-carries { width: 6.5rem; }
 .tg-add .btn { flex: none; }
 .tg-rename .input-row .input { flex: 1; min-width: 0; }
 .tg-holders { display: grid; gap: var(--s4); }
+.tg-flag { margin-inline-start: var(--s2); font-size: var(--text-sm); }
 .tg-part { display: grid; gap: var(--s1); }
 .tg-names { display: grid; gap: var(--s1); } /* one a line: long names and short ones read alike */
 .tg-names li { min-width: 0; overflow-wrap: anywhere; }
