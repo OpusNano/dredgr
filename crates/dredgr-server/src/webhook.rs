@@ -208,6 +208,7 @@ pub fn source(check: HealthCheck) -> &'static str {
         HealthCheck::StoreStopped => "storeStopped",
         HealthCheck::IndexersLeavingRowsOut => "indexersLeavingRowsOut",
         HealthCheck::DefinitionsRefused => "definitionsRefused",
+        HealthCheck::RestartPending => "restartPending",
         HealthCheck::BackupFailing => "backupFailing",
         HealthCheck::IndexersNotSynced => "indexersNotSynced",
     }

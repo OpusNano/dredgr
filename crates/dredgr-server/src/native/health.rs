@@ -62,8 +62,8 @@ api_enum! {
         /// Apps failing for 6 hours or more: their last sync or test failed, and none has
         /// worked since.
         AppsFailingLong = "appsFailingLong",
-        /// Apps failing: their last sync or test failed, and none has worked since. While one
-        /// is in back-off, the automatic syncs leave it alone; its `status` says why it failed.
+        /// Apps failing: their last sync or test failed, and none has worked since (each app
+        /// that syncs is tested once at start, G-2, D-452). While one is in back-off, the automatic syncs leave it alone; its `status` says why it failed.
         AppsFailing = "appsFailing",
         /// Indexers switched on that no app is sent (G-1, D-451): while an app syncs, every
         /// app that syncs leaves them out by its tags or sync categories (`/sync/targets`), so
@@ -80,8 +80,15 @@ api_enum! {
         /// tries again within the hour; cleared once a check or a backup made on request
         /// (`POST /backups`) works. Not kept across starts. Prowlarr has no such check.
         BackupFailing = "backupFailing",
+        /// Settings saved that wait for a restart (G-2, D-452): the address dredgr listens on
+        /// or the URL base differs from the one in use (`listen` and `listenInUse`, `urlBase`
+        /// and `urlBaseInUse` of `/settings`). Prowlarr has no such check.
+        RestartPending = "restartPending",
         /// Files in the definition folders that dredgr's loader refuses: not offered
-        /// (`/definition-files` says why).
+        /// (`/definition-files` says why). A warning when a folder of the user's own holds one
+        /// (the custom folder, or one the config lists), a notice when only downloaded ones are
+        /// refused. The downloaded definitions the loader is known to refuse
+        /// (`catalogue::EXPECTED_REFUSALS`, D-431) are left out, except from the custom folder.
         DefinitionsRefused = "definitionsRefused",
     }
 }
@@ -151,9 +158,17 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
     let all = by_id(state);
     let catalogue = Arc::clone(&state.system.catalogue);
     let paths: Vec<(u32, std::path::PathBuf)> = all.iter().filter_map(|ix| ix.cfg.definition.clone().map(|p| (ix.id, p))).collect();
+    let (custom, downloads) = (crate::config::custom_dir(&state.system.data_dir), crate::upstream::dir(&state.system.data_dir));
     let (unusable, refused) = blocking(move || {
         let unusable: Vec<u32> = paths.iter().filter(|(_, p)| catalogue.describe(p).is_err()).map(|(id, _)| *id).collect();
-        let refused: Vec<String> = catalogue.files().into_iter().filter(|f| matches!(f.state, crate::catalogue::FileState::Refused(_))).map(|f| f.id).collect();
+        // Each refused file's id, and whether it was downloaded (not the user's own).
+        let refused: Vec<(String, bool)> = catalogue
+            .files()
+            .into_iter()
+            .filter(|f| matches!(f.state, crate::catalogue::FileState::Refused(_)))
+            .filter(|f| !crate::catalogue::EXPECTED_REFUSALS.contains(&f.id.as_str()) || f.path.parent() == Some(custom.as_path()))
+            .map(|f| (f.id, f.path.parent() == Some(downloads.as_path())))
+            .collect();
         (unusable, refused)
     })
     .await?;
@@ -201,9 +216,21 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
         let message = format!("The last scheduled backup failed: {why}. dredgr tries again within the hour.");
         issues.push(issue(HealthCheck::BackupFailing, HealthLevel::Warning, message, Vec::new(), Vec::new()));
     }
+    restart(state, &mut issues);
     if !refused.is_empty() {
-        let message = format!("Definition files dredgr's loader refuses, so they are not offered: {}.", refused.join(", "));
-        issues.push(issue(HealthCheck::DefinitionsRefused, HealthLevel::Notice, message, Vec::new(), refused));
+        // One issue for the check (the webhooks tell issues apart by check): the user's own
+        // files first, with what to do; then the downloaded ones, nothing to do.
+        let list = |downloaded: bool| refused.iter().filter(|r| r.1 == downloaded).map(|r| r.0.as_str()).collect::<Vec<_>>().join(", ");
+        let (own, got) = (list(false), list(true));
+        let mut said = Vec::new();
+        if !own.is_empty() {
+            said.push(format!("Definition files of your own dredgr cannot load, so they are not offered: {own}. Settings, Definitions says why for each: correct the file (dredgr reads it again) or remove it."));
+        }
+        if !got.is_empty() {
+            said.push(format!("Downloaded definition files dredgr cannot load, so their sites cannot be added: {got}. Nothing to do on your side: a later download or dredgr version may load them (Settings, Definitions says why)."));
+        }
+        let level = if own.is_empty() { HealthLevel::Notice } else { HealthLevel::Warning };
+        issues.push(issue(HealthCheck::DefinitionsRefused, level, said.join(" "), Vec::new(), refused.into_iter().map(|r| r.0).collect()));
     }
     // Most severe first, each level in the order above (moved rather than sorted: a sort's code
     // for the type cost 6.7 KB).
@@ -214,6 +241,28 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
         issues = later;
     }
     Ok(sorted)
+}
+
+/// The address or URL base saved for the next start, when it is not the one in use
+/// ([`HealthCheck::RestartPending`]).
+fn restart(state: &State, issues: &mut Vec<HealthIssue>) {
+    let said = {
+        let s = state.system.settings.lock().expect("settings lock");
+        let v = &s.values;
+        let shown = |b: &str| if b.is_empty() { "none".to_string() } else { b.to_string() };
+        let mut said = Vec::new();
+        if v.listen != state.system.listen {
+            said.push(format!("listen on {} (now {})", v.listen, state.system.listen));
+        }
+        if v.url_base != state.url_base {
+            said.push(format!("URL base {} (now {})", shown(&v.url_base), shown(&state.url_base)));
+        }
+        said
+    };
+    if !said.is_empty() {
+        let message = format!("Saved settings wait for a restart: {}. Restart dredgr to use them; if the apps then reach dredgr at another address, change each app's dredgr address in Apps.", said.join(", "));
+        issues.push(issue(HealthCheck::RestartPending, HealthLevel::Notice, message, Vec::new(), Vec::new()));
+    }
 }
 
 /// Where a VIP that expires on the day `day` stands on the day `today` (both days since

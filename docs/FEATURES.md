@@ -68,7 +68,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 |---|---|---|
 | Indexer health, escalating back-off, manual retest | V1 | Manual retest done (D-166): `POST /dredgr/v1/indexers/{id}/test`, sent in back-off, a working test ends it |
 | Per-indexer request scheduling and rate limiting (`requestDelay`, limits, `Retry-After`) | V1 | Never more aggressive than Prowlarr toward a tracker |
-| Health checks endpoint | V1 | Built (D-168): `GET /dredgr/v1/health/checks`; app sync and proxies add theirs when built |
+| Health checks endpoint | V1 | Built (D-168): `GET /dredgr/v1/health/checks`; app sync and proxies add theirs when built. `restartPending`, refused definitions worded by what to do (the expected pair left out), apps tested at start (D-452) |
 | HTTP, SOCKS4, SOCKS5 indexer proxies and a global proxy | V1 | |
 | FlareSolverr proxy | V1 | 57 definitions flag it; it is an optional external service, not a requirement |
 | HTTPS to sites: system trust, a definition's `certificates` thumbprints | V1 | Done (D-147, D-150). Thumbprints honoured per indexer, unlike Prowlarr 2.7.0, which ignores them (`verify/EXPLAINED.toml`) |

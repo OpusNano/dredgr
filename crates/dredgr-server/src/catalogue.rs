@@ -84,6 +84,11 @@ pub fn dropped_in(dir: &Path) -> std::collections::HashSet<String> {
     std::fs::read_to_string(dir.join(DROPPED)).map(|t| t.lines().filter(|l| !l.is_empty()).map(str::to_string).collect()).unwrap_or_default()
 }
 
+/// The downloaded definitions dredgr's loader is known to refuse (D-431; `compare_schema`'s
+/// `NOT_OFFERED` gives why): Health does not report them (G-2, D-452). Exactly the upstream ones
+/// refused (`upstream_definitions_carry_the_records_level`).
+pub const EXPECTED_REFUSALS: &[&str] = &["hawke-uno", "puntotorrent"];
+
 /// One `.yml` file of the definition folders.
 #[derive(Debug, Clone)]
 pub struct File {
@@ -295,6 +300,8 @@ mod tests {
             }
         }
         assert_eq!(files.iter().filter(|f| matches!(f.state, FileState::Offered(_) | FileState::Refused(_))).count(), record["definitions"].as_array().unwrap().len(), "a definition the record does not hold");
+        let refused: Vec<&str> = files.iter().filter(|f| matches!(f.state, FileState::Refused(_))).map(|f| f.id.as_str()).collect();
+        assert_eq!(refused, EXPECTED_REFUSALS, "Health leaves out exactly these");
         assert_eq!(levels.values().sum::<usize>(), 579);
         // The settings an indexer must choose (a select's default not among its options,
         // D-165 (4), D-281): exactly these two upstream; a new one is a question for the API's

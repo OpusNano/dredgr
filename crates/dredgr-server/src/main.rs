@@ -428,8 +428,11 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
     };
     // The upstream definitions downloaded and refreshed (D-229) beside, in the same task (a task
     // of its own cost ~8 KB of binary).
+    // The apps that sync tested once (G-2, D-452), in the same task.
+    let first = Arc::clone(&state);
+    let apps_tested = async move { dredgr_server::sync::run::test_at_start(&first).await };
     tokio::spawn(async move {
-        tokio::join!(sweep, refresh, watch);
+        tokio::join!(sweep, refresh, watch, apps_tested);
     });
 
     loop {

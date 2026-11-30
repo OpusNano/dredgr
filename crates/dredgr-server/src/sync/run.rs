@@ -286,6 +286,22 @@ pub async fn test_all(state: &Arc<State>) -> Result<Vec<(stored::App, Result<Str
     Ok(apps.into_iter().zip(outcomes).collect())
 }
 
+/// Test every app that syncs (not disabled), once at start (G-2, D-452): their health is known
+/// from the start, not empty until their first sync up to 6 hours later. Run beside the service
+/// (never delays it); each outcome recorded as a test's (`POST /apps/{id}/test`), so in the first
+/// 15 minutes a failure puts no back-off, and logged when it fails.
+pub async fn test_at_start(state: &Arc<State>) {
+    let Ok(apps) = read(state, |c| stored::apps(c)).await else { return };
+    let apps: Vec<stored::App> = apps.into_iter().filter(|a| a.level != super::Level::Disabled).collect();
+    let outcomes = join_all(apps.iter().map(|a| test(state, a)).collect()).await;
+    for (a, o) in apps.iter().zip(&outcomes) {
+        if let Err(why) = o {
+            crate::log!(Warn, "app {} ({}) failed its test at start: {why}", a.id, a.name);
+        }
+        tested(state, a.id, o);
+    }
+}
+
 /// Await every future, polled together on this task; their outputs in order (one task and no
 /// `futures` dependency for the few apps a test all asks).
 async fn join_all<F: Future>(futures: Vec<F>) -> Vec<F::Output> {

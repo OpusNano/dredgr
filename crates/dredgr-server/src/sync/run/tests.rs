@@ -605,6 +605,27 @@ async fn the_app_test_sends_prowlarrs_test_entry() {
     fx.done().await;
 }
 
+/// G-2 (D-452): at start, each app that syncs is tested once, its outcome its health; a
+/// disabled app is not asked.
+#[tokio::test]
+async fn apps_that_sync_are_tested_at_start() {
+    let fx = Fixture::new("at-start", "dredgr-k3y").await;
+    let sent = |fx: &Fixture| fx.app.lock().expect("mock").log.iter().filter(|l| l.1 == "/api/v3/indexer/test").count();
+    assert_eq!(health(&fx.state).get(1).last_check, None);
+    test_at_start(&fx.state).await;
+    assert_eq!(sent(&fx), 1);
+    assert!(health(&fx.state).get(1).last_check.is_some_and(|c| c.1), "{:?}", health(&fx.state).get(1));
+    fx.app.lock().expect("mock").test_fails = true;
+    test_at_start(&fx.state).await;
+    let st = health(&fx.state).get(1);
+    assert!(st.failing_since.is_some() && st.last_check.is_some_and(|c| !c.1), "{st:?}");
+    let store = fx.state.system.store.clone().expect("store");
+    store.call(|c| c.execute("UPDATE app SET level = 'disabled' WHERE id = 1", [])).await.expect("disabled");
+    test_at_start(&fx.state).await;
+    assert_eq!(sent(&fx), 2, "a disabled app is not asked");
+    fx.done().await;
+}
+
 /// Lidarr and Whisparr (AR-a2, D-263): each asked at its own API root (Lidarr's `/api/v1`),
 /// built from its own schema (recorded with Prowlarr's sync of them, `sync/syncmore.json`),
 /// and tested with the entry Prowlarr sends it (step "{app} added", named for dredgr).

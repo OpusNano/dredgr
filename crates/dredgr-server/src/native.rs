@@ -3252,7 +3252,7 @@ mod tests {
                 { "check": "indexerDefinitionUnusable", "level": "error", "message": "Indexers that cannot search, their definition file missing or refused: gone.", "indexers": [9], "definitions": [], "apps": [], "proxies": [], "webhooks": [] },
                 { "check": "indexersFailingLong", "level": "error", "message": "Indexers failing for 6 hours or more: probe.", "indexers": [2], "definitions": [], "apps": [], "proxies": [], "webhooks": [] },
                 { "check": "indexersFailing", "level": "warning", "message": "Indexers failing: tz.", "indexers": [7], "definitions": [], "apps": [], "proxies": [], "webhooks": [] },
-                { "check": "definitionsRefused", "level": "notice", "message": "Definition files dredgr's loader refuses, so they are not offered: broken.", "indexers": [], "definitions": ["broken"], "apps": [], "proxies": [], "webhooks": [] },
+                { "check": "definitionsRefused", "level": "warning", "message": "Definition files of your own dredgr cannot load, so they are not offered: broken. Settings, Definitions says why for each: correct the file (dredgr reads it again) or remove it.", "indexers": [], "definitions": ["broken"], "apps": [], "proxies": [], "webhooks": [] },
             ])
         );
         // A site that answers again is no longer failing.
@@ -3291,6 +3291,59 @@ mod tests {
         failing(&s, &[2]);
         assert_eq!(checks(s).await, json!([{ "check": "noIndexersEnabled", "level": "error", "message": "No indexer is enabled: searches find nothing.", "indexers": [], "definitions": [], "apps": [], "proxies": [], "webhooks": [] }]));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// G-2 (D-452): settings waiting for a restart are a notice naming both values; the
+    /// downloaded definitions the loader is known to refuse are left out (not from the custom
+    /// folder), other downloaded ones are a notice with nothing to do, the user's own a warning
+    /// saying what to do; one issue for the check.
+    #[tokio::test]
+    async fn health_says_what_waits_and_what_to_do() {
+        let checks = |s: Arc<State>| async move {
+            let got = ask(&s, "GET", &format!("{}/dredgr/v1/health/checks", s.url_base), Some("k/y+1")).await;
+            assert_eq!(got.status, StatusCode::OK, "{}", got.body);
+            got.body.as_array().expect("array").iter().map(|i| (i["check"].as_str().unwrap().to_string(), i["level"].as_str().unwrap().to_string(), i["message"].as_str().unwrap().to_string(), i["definitions"].clone())).collect::<Vec<_>>()
+        };
+        let data = std::env::temp_dir().join(format!("dredgr-native-{}-truth", std::process::id()));
+        let _ = std::fs::remove_dir_all(&data);
+        let (custom, downloads) = (crate::config::custom_dir(&data), crate::upstream::dir(&data));
+        for d in [&custom, &downloads] {
+            std::fs::create_dir_all(d).expect("dir");
+        }
+        let broken = "name: [";
+        for id in ["hawke-uno", "puntotorrent", "newly"] {
+            std::fs::write(downloads.join(format!("{id}.yml")), format!("id: {id}\n{broken}")).expect("write");
+        }
+        let system = |dirs: Vec<std::path::PathBuf>| System { data_dir: data.clone(), catalogue: Arc::new(crate::catalogue::Catalogue::new(dirs)), ..System::default() };
+        // Only the expected pair: nothing to report.
+        std::fs::remove_file(downloads.join("newly.yml")).expect("rm");
+        assert_eq!(checks(state("", system(vec![custom.clone(), downloads.clone()]))).await, []);
+        // A downloaded one refused that is not expected: a notice, nothing to do.
+        std::fs::write(downloads.join("newly.yml"), format!("id: newly\n{broken}")).expect("write");
+        let got = checks(state("", system(vec![custom.clone(), downloads.clone()]))).await;
+        assert_eq!(got, [("definitionsRefused".into(), "notice".into(), "Downloaded definition files dredgr cannot load, so their sites cannot be added: newly. Nothing to do on your side: a later download or dredgr version may load them (Settings, Definitions says why).".into(), json!(["newly"]))]);
+        // The user's own (an expected id in the custom folder is reported; it hides the
+        // downloaded one): a warning first saying what to do, the downloaded ones after.
+        std::fs::write(custom.join("puntotorrent.yml"), format!("id: puntotorrent\n{broken}")).expect("write");
+        let got = checks(state("", system(vec![custom.clone(), downloads.clone()]))).await;
+        assert_eq!(got, [("definitionsRefused".into(), "warning".into(), "Definition files of your own dredgr cannot load, so they are not offered: puntotorrent. Settings, Definitions says why for each: correct the file (dredgr reads it again) or remove it. Downloaded definition files dredgr cannot load, so their sites cannot be added: newly. Nothing to do on your side: a later download or dredgr version may load them (Settings, Definitions says why).".into(), json!(["newly", "puntotorrent"]))]);
+        // Settings saved for the next start: the address, then the URL base; each when it differs.
+        let s = state("/old", System { data_dir: data.clone(), ..System::default() });
+        let got = checks(Arc::clone(&s)).await;
+        assert_eq!(got, [("restartPending".into(), "notice".into(), "Saved settings wait for a restart: URL base none (now /old). Restart dredgr to use them; if the apps then reach dredgr at another address, change each app's dredgr address in Apps.".into(), json!([]))]);
+        {
+            let mut set = s.system.settings.lock().expect("settings");
+            set.values.listen = "0.0.0.0:9797".parse().expect("addr");
+            set.values.url_base = "/old".into();
+        }
+        let got = checks(Arc::clone(&s)).await;
+        assert_eq!(got[0].2, "Saved settings wait for a restart: listen on 0.0.0.0:9797 (now 127.0.0.1:9696). Restart dredgr to use them; if the apps then reach dredgr at another address, change each app's dredgr address in Apps.");
+        s.system.settings.lock().expect("settings").values.url_base = "/new".into();
+        let got = checks(Arc::clone(&s)).await;
+        assert!(got[0].2.starts_with("Saved settings wait for a restart: listen on 0.0.0.0:9797 (now 127.0.0.1:9696), URL base /new (now /old). "), "{got:?}");
+        s.system.settings.lock().expect("settings").values = crate::settings::Values { url_base: "/old".into(), ..Default::default() };
+        assert_eq!(checks(s).await, []);
+        let _ = std::fs::remove_dir_all(&data);
     }
 
     /// D-291: Prowlarr's VIP checks replayed (golden `vip/vip.json`, `cargo xt compare vip`):

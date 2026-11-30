@@ -17,7 +17,8 @@ let readAt = 0;
 
 // Where an issue's subjects are seen (several indexers not failing: no list; the message names them).
 function show(issue) {
-  if (issue.check === "definitionsRefused") return [" ", h("a", {href: "#/settings/definitions", class: "issue-link"}, "Show the files")];
+  const set = {definitionsRefused: ["/definitions", "the files"], restartPending: ["", "the settings"]}[issue.check];
+  if (set) return [" ", h("a", {href: `#/settings${set[0]}`, class: "issue-link"}, `Show ${set[1]}`)];
   const ix = issue.indexers || [], apps = issue.apps || [], px = issue.proxies || [], wh = issue.webhooks || [];
   const [ids, route, one, many] = ix.length ? [ix, "indexers", "the indexer", /^indexersFailing/.test(issue.check) && "the failing indexers"]
     : apps.length ? [apps, "apps", "the app", "the apps"] : wh.length ? [wh, "settings/webhooks", "the webhook", "the webhooks"]
