@@ -837,6 +837,12 @@ class Flows(unittest.TestCase):
         # 7 since V11-b built the trackers whose "not imported" notes made it 9 (U-13).
         self.assertEqual(p.locator(".note").count(), 7)
         p.reload()
+        # The backup's sign-in came without a user dredgr can read (D-385): a login is set first (D-381).
+        p.wait_for_selector("#set-user")
+        p.fill("#set-user", "owner")
+        p.fill("#set-password", "pw-import")
+        p.fill("#set-again", "pw-import")
+        p.press("#set-again", "Enter")
         p.wait_for_selector(".import-report")
         self.assertIn("backup.zip", p.text_content(".report-head"))
         p.click(".report-actions a")
