@@ -8,7 +8,7 @@
 // shown; it throws ApiError on failure and the shell shows the state. A screen that also exports
 // `update({params, query})` takes a change of its own URL (a filter, a selection) in place: it
 // returns true when it did, and the shell then leaves the screen, its data and the focus alone.
-// A screen may export `commands()`: its actions for the command palette now (palette.js), and
+// A screen may export `commands()`: its actions for the command palette now (or their promise; palette.js), and
 // `findable(signal)`: items the palette finds by typing (its entry's `find` names the group).
 
 import {h, icon, fill} from "./dom.js";
@@ -206,7 +206,7 @@ async function offer() {
   const ready = frame.content.dataset.state === "ready";
   const screens = SCREENS.filter(s => (s.nav !== false || s.go) && openapi.has(s.op));
   const theme = document.documentElement.dataset.theme || "system";
-  const own = ready && shown?.mod?.commands ? await shown.mod.commands() : []; // a promise from one read on use
+  const own = ready && shown?.mod?.commands ? await shown.mod.commands() : [];
   const groups = [
     {name: "Actions", items: [...own.filter(c => c.group !== "View"), ...openapi.has("POST /indexers") && r.name !== "add"
       ? [{label: "Add indexer…", keywords: "new create site tracker definition torznab newznab",
