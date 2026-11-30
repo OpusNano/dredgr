@@ -57,6 +57,9 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   xt package <binary>`; `SHA256SUMS` lists every system's archives of the same commit.
   The musl builds run on mimalloc, its arenas committed as used (`CFLAGS_*_musl` in
   `.cargo/config.toml`), and on x86_64 on `mem.rs`'s `memcpy` and `memmove` (D-310).
+  A new machine (D-C1, a second machine): `sudo apt-get install gcc-aarch64-linux-gnu zig qemu-user`
+  (Ubuntu's zig 0.14 serves), `rustup target add aarch64-unknown-linux-gnu
+  aarch64-unknown-linux-musl x86_64-unknown-linux-musl`, `cargo install --locked cargo-nextest`.
 - **Containers** (D-308): Docker needs root here; `rig/in.sh rig/bare.sh <dredgr binary>` runs
   the binary in a bare root (its C libraries, a CA bundle, one zone file, `/etc/hosts`; no
   shell, `/dev` or `/proc`) as PID 1 under bwrap, with an HTTPS site by name, a search and
