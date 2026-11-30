@@ -35,7 +35,10 @@
 //! An arm64 build (`--target aarch64-unknown-linux-gnu` or `-musl`, AR-a, D-307) is packaged as
 //! `...-aarch64-linux-gnu` or `...-aarch64-linux-musl`, its processor also read from the binary
 //! ([`Arch`]); on an x86_64 host the cross binutils (`aarch64-linux-gnu-*`) take it apart and
-//! `qemu-aarch64` runs it, the rig's start included ([`launcher`]).
+//! `qemu-aarch64` runs it, the rig's start included ([`launcher`]). A 32-bit ARM build
+//! (`--target armv7-unknown-linux-gnueabihf` or `-musleabihf`, V13-a, D-437) the same way as
+//! `...-armv7-linux-gnueabihf` or `...-armv7-linux-musleabihf`, through `arm-linux-gnueabihf-*`
+//! and `qemu-arm`; the binary must say ARMv7 and hard-float calls (D-440).
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -49,58 +52,91 @@ pub const GLIBC_FLOOR: (u32, u32) = (2, 34);
 
 /// The shared libraries the binary may need: the C library's own, present on every glibc system
 /// (the loader's name is the processor's).
-const ALLOWED_NEEDED: [&str; 5] = ["libc.so.6", "libm.so.6", "libgcc_s.so.1", "ld-linux-x86-64.so.2", "ld-linux-aarch64.so.1"];
+const ALLOWED_NEEDED: [&str; 6] = ["libc.so.6", "libm.so.6", "libgcc_s.so.1", "ld-linux-x86-64.so.2", "ld-linux-aarch64.so.1", "ld-linux-armhf.so.3"];
 
-/// The processor the binary is built for, from its ELF header (`readelf -h`'s `Machine:`).
+/// The processor the binary is built for, from its ELF header and ARM attributes (`readelf -h
+/// -A`: `Machine:`, and for 32-bit ARM the flags and `Tag_CPU_arch`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Arch {
     X86_64,
     /// arm64: Raspberry Pi 3 and later on a 64-bit system, ARM NAS boxes, Graviton (AR-a, D-307).
     Aarch64,
+    /// 32-bit ARMv7-A with hard-float calls (armhf): Raspberry Pi 2 and later on a 32-bit system,
+    /// older ARM NAS boxes (V13-a, D-437). ARMv6 (Pi 1, Zero) and soft-float are not built.
+    Armv7,
 }
 
 impl Arch {
-    fn read(elf_header: &str) -> Result<Arch, String> {
-        let machine = elf_header.lines().find_map(|l| l.trim().strip_prefix("Machine:")).map(str::trim).ok_or("no Machine: line in the ELF header")?;
+    fn read(readelf: &str) -> Result<Arch, String> {
+        let field = |name: &str| readelf.lines().find_map(|l| l.trim().strip_prefix(name)).map(str::trim);
+        let machine = field("Machine:").ok_or("no Machine: line in the ELF header")?;
         match machine {
             "Advanced Micro Devices X86-64" => Ok(Arch::X86_64),
             "AArch64" => Ok(Arch::Aarch64),
+            "ARM" => {
+                if !field("Flags:").is_some_and(|f| f.contains("hard-float ABI")) {
+                    return Err("a 32-bit ARM binary without hard-float calls (armel), which dredgr is not packaged for".into());
+                }
+                match (field("Tag_CPU_arch:"), field("Tag_CPU_arch_profile:")) {
+                    (Some("v7"), Some("Application")) => Ok(Arch::Armv7),
+                    (arch, profile) => Err(format!("a 32-bit ARM binary for {} ({}), not ARMv7-A", arch.unwrap_or("no stated processor"), profile.unwrap_or("no profile"))),
+                }
+            }
             other => Err(format!("a binary for {other}, which dredgr is not packaged for")),
         }
     }
 
     fn of(bin: &Path) -> Result<Arch, String> {
-        Arch::read(&output(Command::new("readelf").arg("-h").arg(bin))?)
+        Arch::read(&output(Command::new("readelf").args(["-h", "-A"]).arg(bin))?)
     }
 
+    /// The package's name for it.
     fn name(self) -> &'static str {
         match self {
             Arch::X86_64 => "x86_64",
             Arch::Aarch64 => "aarch64",
+            Arch::Armv7 => "armv7",
+        }
+    }
+
+    /// Rust's name (`std::env::consts::ARCH`) and qemu's (`qemu-<this>`).
+    fn rust(self) -> &'static str {
+        match self {
+            Arch::Armv7 => "arm",
+            other => other.name(),
+        }
+    }
+
+    /// The GNU system name: the cross binutils' prefix and the cross glibc's folder in `/usr`.
+    fn gnu(self) -> &'static str {
+        match self {
+            Arch::X86_64 => "x86_64-linux-gnu",
+            Arch::Aarch64 => "aarch64-linux-gnu",
+            Arch::Armv7 => "arm-linux-gnueabihf",
         }
     }
 
     /// Not this machine's: taken apart by the cross binutils, run by qemu.
     fn foreign(self) -> bool {
-        self.name() != std::env::consts::ARCH
+        self.rust() != std::env::consts::ARCH
     }
 
     /// `objcopy`, `strip`, `nm`, `addr2line` that read this processor's code.
     fn tool(self, name: &str) -> Command {
-        if self.foreign() { Command::new(format!("{}-linux-gnu-{name}", self.name())) } else { Command::new(name) }
+        if self.foreign() { Command::new(format!("{}-{name}", self.gnu())) } else { Command::new(name) }
     }
 }
 
 /// A command running `bin`: itself, or through `qemu-<arch>` with the cross glibc's folder as its
-/// root for a foreign build (`gcc-aarch64-linux-gnu`'s `/usr/aarch64-linux-gnu`; a static build
-/// ignores it).
+/// root for a foreign build (`gcc-aarch64-linux-gnu`'s `/usr/aarch64-linux-gnu`,
+/// `gcc-arm-linux-gnueabihf`'s `/usr/arm-linux-gnueabihf`; a static build ignores it).
 fn launcher(bin: &Path) -> Result<Command, String> {
     let arch = Arch::of(bin)?;
     if !arch.foreign() {
         return Ok(Command::new(bin));
     }
-    let mut cmd = Command::new(format!("qemu-{}", arch.name()));
-    cmd.arg("-L").arg(format!("/usr/{}-linux-gnu", arch.name())).arg(bin);
+    let mut cmd = Command::new(format!("qemu-{}", arch.rust()));
+    cmd.arg("-L").arg(format!("/usr/{}", arch.gnu())).arg(bin);
     Ok(cmd)
 }
 
@@ -122,9 +158,11 @@ impl Link {
     }
 }
 
-/// The package's platform name: `x86_64-linux-gnu`, `aarch64-linux-musl`, ...
+/// The package's platform name: `x86_64-linux-gnu`, `aarch64-linux-musl`, ...; 32-bit ARM's
+/// says its calling convention as its toolchains do: `armv7-linux-gnueabihf`, `-musleabihf`.
 fn triple(arch: Arch, link: Link) -> String {
-    format!("{}-linux-{}", arch.name(), link.abi())
+    let eabi = if arch == Arch::Armv7 { "eabihf" } else { "" };
+    format!("{}-linux-{}{eabi}", arch.name(), link.abi())
 }
 
 /// The users' guides the package carries in `docs/`, from `docs/user/` (AC-a, D-275): exactly
@@ -134,7 +172,7 @@ pub const USER_DOCS: [&str; 5] = ["README.md", "install.md", "switching.md", "co
 /// The targets `cargo xt package <target>` builds itself (AR-a, D-307): the plain release
 /// build, not the profile-guided one, whose training runs the server on this machine's
 /// processor; the C compiler and linker for each come from `.cargo/config.toml`.
-const CROSS: [&str; 2] = ["aarch64-unknown-linux-gnu", "aarch64-unknown-linux-musl"];
+const CROSS: [&str; 4] = ["aarch64-unknown-linux-gnu", "aarch64-unknown-linux-musl", "armv7-unknown-linux-gnueabihf", "armv7-unknown-linux-musleabihf"];
 
 pub fn run(args: &[String]) -> bool {
     if args.first().map(String::as_str) == Some("smoke") {
@@ -609,6 +647,7 @@ mod tests {
         assert!(link_kind(fixed, &libc, b"").is_err(), "libraries without an interpreter refused");
         assert_eq!((triple(Arch::X86_64, Link::Glibc), triple(Arch::X86_64, Link::Musl)), ("x86_64-linux-gnu".to_string(), "x86_64-linux-musl".to_string()));
         assert_eq!((triple(Arch::Aarch64, Link::Glibc), triple(Arch::Aarch64, Link::Musl)), ("aarch64-linux-gnu".to_string(), "aarch64-linux-musl".to_string()));
+        assert_eq!((triple(Arch::Armv7, Link::Glibc), triple(Arch::Armv7, Link::Musl)), ("armv7-linux-gnueabihf".to_string(), "armv7-linux-musleabihf".to_string()));
     }
 
     /// One `SHA256SUMS` for every system's package of a release, none of another commit's.
@@ -619,6 +658,7 @@ mod tests {
             "dredgr-0.1.0-4c196789-x86_64-linux-gnu.debug.tar.gz",
             "dredgr-0.1.0-4c196789-aarch64-linux-gnu.tar.gz",
             "dredgr-0.1.0-4c196789-aarch64-linux-gnu.debug.tar.gz",
+            "dredgr-0.1.0-4c196789-armv7-linux-musleabihf.tar.gz",
             "dredgr-0.1.0-0badc0de-x86_64-linux-gnu.tar.gz",
             "dredgr-0.1.0-4c196789-x86_64-linux-gnu.tar",
             "SHA256SUMS",
@@ -629,6 +669,7 @@ mod tests {
             [
                 "dredgr-0.1.0-4c196789-aarch64-linux-gnu.debug.tar.gz",
                 "dredgr-0.1.0-4c196789-aarch64-linux-gnu.tar.gz",
+                "dredgr-0.1.0-4c196789-armv7-linux-musleabihf.tar.gz",
                 "dredgr-0.1.0-4c196789-x86_64-linux-gnu.debug.tar.gz",
                 "dredgr-0.1.0-4c196789-x86_64-linux-gnu.tar.gz",
             ]
@@ -637,14 +678,21 @@ mod tests {
         assert_eq!(of_release(names.iter().map(|n| n.to_string()), "0.1.0"), Vec::<String>::new());
     }
 
-    /// The processor from `readelf -h`: the two dredgr is built for, anything else refused.
+    /// The processor from `readelf -h -A`: the three dredgr is built for, anything else refused;
+    /// 32-bit ARM only as ARMv7-A with hard-float calls (as `readelf` 2.45 prints an armv7 build).
     #[test]
     fn the_processor_is_read_from_the_elf_header() {
         let header = |m: &str| format!("ELF Header:\n  Class:                             ELF64\n  Type:                              DYN (Position-Independent Executable file)\n  Machine:                           {m}\n  Version:                           0x1\n");
         assert_eq!(Arch::read(&header("Advanced Micro Devices X86-64")), Ok(Arch::X86_64));
         assert_eq!(Arch::read(&header("AArch64")), Ok(Arch::Aarch64));
-        assert!(Arch::read(&header("ARM")).is_err_and(|e| e.contains("ARM")), "32-bit ARM refused");
+        let arm = |flags: &str, cpu: &str| format!("{}  Flags:                             {flags}\nAttribute Section: aeabi\nFile Attributes\n  Tag_CPU_name: \"7-A\"\n  Tag_CPU_arch: {cpu}\n  Tag_CPU_arch_profile: Application\n  Tag_ABI_VFP_args: VFP registers\n", header("ARM"));
+        assert_eq!(Arch::read(&arm("0x5000400, Version5 EABI, hard-float ABI", "v7")), Ok(Arch::Armv7));
+        assert!(Arch::read(&arm("0x5000200, Version5 EABI, soft-float ABI", "v7")).is_err_and(|e| e.contains("armel")), "soft-float refused");
+        assert!(Arch::read(&arm("0x5000400, Version5 EABI, hard-float ABI", "v6KZ")).is_err_and(|e| e.contains("v6KZ")), "ARMv6 refused");
+        assert!(Arch::read(&header("ARM")).is_err(), "32-bit ARM without its flags refused");
+        assert!(Arch::read(&header("RISC-V")).is_err_and(|e| e.contains("RISC-V")));
         assert!(Arch::read("not an ELF header").is_err());
         assert_eq!(Arch::X86_64.foreign(), std::env::consts::ARCH != "x86_64");
+        assert_eq!((Arch::Armv7.rust(), Arch::Armv7.gnu()), ("arm", "arm-linux-gnueabihf"));
     }
 }

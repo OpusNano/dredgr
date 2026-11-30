@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # A release's files, checked and summed (V12-v, D-C2):
 #   tools/release/dist.sh <dir> <version>
-# <dir> holds what the build jobs packaged: exactly the eight archives of this commit
+# <dir> holds what the build jobs packaged: exactly the twelve archives of this commit
 # (`dredgr-<version>-<commit>-<system>.tar.gz` and `.debug.tar.gz` for x86_64 and aarch64, gnu
-# and musl), nothing else. Writes <dir>/SHA256SUMS (sorted by name), the list install.md's
+# and musl, and armv7, gnueabihf and musleabihf: D-440), nothing else. Writes <dir>/SHA256SUMS (sorted by name), the list install.md's
 # `sha256sum --check` reads. Anything missing, extra or of another version or commit: exit 1.
 set -euo pipefail
 dir=${1:?usage: tools/release/dist.sh <dir> <version>}
@@ -14,13 +14,13 @@ cd "$dir"
 rm -f SHA256SUMS
 
 want=()
-for system in x86_64-linux-gnu x86_64-linux-musl aarch64-linux-gnu aarch64-linux-musl; do
+for system in x86_64-linux-gnu x86_64-linux-musl aarch64-linux-gnu aarch64-linux-musl armv7-linux-gnueabihf armv7-linux-musleabihf; do
     want+=("dredgr-$version-$commit-$system.tar.gz" "dredgr-$version-$commit-$system.debug.tar.gz")
 done
 have=$(find . -mindepth 1 -maxdepth 1 -printf '%f\n' | LC_ALL=C sort)
 expected=$(printf '%s\n' "${want[@]}" | LC_ALL=C sort)
 if [ "$have" != "$expected" ]; then
-    echo "dist: the files are not the release's eight archives" >&2
+    echo "dist: the files are not the release's ${#want[@]} archives" >&2
     diff <(echo "$expected") <(echo "$have") | sed -n 's/^< /  missing: /p; s/^> /  extra: /p' >&2
     exit 1
 fi
