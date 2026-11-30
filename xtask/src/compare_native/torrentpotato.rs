@@ -43,14 +43,14 @@ fn with(changes: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
 /// One result of the API's answer; even ids link a file on the site, odd ones a magnet.
 fn result(id: u32, name: &str, mb: u64, date: &str, seeders: u32, leechers: u32) -> Value {
     let hash = format!("{:040x}", u64::from(id) * 0x9E37_79B9);
-    let link = if id % 2 == 0 { format!("{{BASE}}dl/{id}.torrent") } else { format!("magnet:?xt=urn:btih:{hash}&dn=potato{id}") };
+    let link = if id.is_multiple_of(2) { format!("{{BASE}}dl/{id}.torrent") } else { format!("magnet:?xt=urn:btih:{hash}&dn=potato{id}") };
     json!({
         "release_name": name,
         "torrent_id": id.to_string(),
         "details_url": format!("{{BASE}}details/{id}"),
         "download_url": link,
         "imdb_id": "tt15239678",
-        "freeleech": id % 3 == 0,
+        "freeleech": id.is_multiple_of(3),
         "type": "movie",
         "size": mb,
         "leechers": leechers,
