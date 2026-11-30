@@ -9,7 +9,7 @@
 #       with clippy -D warnings on the same crates; shellcheck on changed shell scripts. No doc
 #       tests, no G3. Logs in <prefix>.test, .clippy, .sh (default .scratch/quick).
 #   tools/check.sh [log-prefix]
-#       The full check, only in a milestone's final pass (D-344) or by hand, never per step: the
+#       The full check, only when the owner asks for one (D-426), never per step: the
 #       dev tests of the workspace (nextest, then the doc tests; `cargo test` where nextest is
 #       not installed), clippy with -D warnings, then G3 (tools/g3.sh, reported, never a
 #       failure). Logs in <prefix>.test, .clippy, .g3 (default .scratch/check).

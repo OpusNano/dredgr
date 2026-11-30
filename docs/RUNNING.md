@@ -14,7 +14,7 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   and skips its own `--quick` run when the stamp covers the step. Logs `.scratch/quick.*`.
   **While working, run only targeted tests**: `cargo nextest run -p <crate> <name>`
   (cargo-nextest 0.9.152 in ~/.cargo/bin); `cargo test --release` only at the MB.
-- **The full check, `tools/check.sh`** (D-252), only in the final pass (D-344) or by hand: `cargo
+- **The full check, `tools/check.sh`** (D-252), only when the owner asks for one (D-426; not in a final pass): `cargo
   nextest run --workspace`, `cargo test --workspace --doc`, `cargo clippy --workspace
   --all-targets -- -D warnings`, `tools/g3.sh`; `cargo test --workspace` where nextest is not
   installed; TMPDIR `.scratch/tmp`; logs in `.scratch/check.*`; stamps `.rig/check/stamp` (the
@@ -22,7 +22,7 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   D-252).
 - **Native replays** (`compare_native::replay`) run their groups in 16 lanes at once
   (`REPLAY_THREADS=n`, `SERIAL=1` one at a time; `REPLAY_ONLY=<tracker>` one tracker).
-- **G3 in the final pass only** (D-344; the full `tools/check.sh` runs it): `tools/g3.sh` (release build, stripped, compared with the
+- **G3 only when the owner asks** (D-426; the full `tools/check.sh` runs it): `tools/g3.sh` (release build, stripped, compared with the
   size recorded for HEAD or the nearest earlier commit in `.rig/g3/<sha>`; with uncommitted
   changes it compares and records nothing; the final pass runs it on the committed tree). No per-change size builds unless a dependency is added; no `git stash` builds of the old
   version (the record is the old version).
@@ -120,9 +120,10 @@ tools/loop.sh [steps]        # unattended steps in tmux (default 5), one fresh s
                              # D-344); waits out usage limits and reruns the step; ntfy on every
                              # stop or abnormal end, each new question, each wait, settings from
                              # ~/.config/dredgr/ntfy.env, outside the repo (D-117); logs in .loop/
-LOOP_BRANCH=ship-b tools/loop.sh 40   # half B on a second machine (D-344): branch ship-b checked out,
-                             # "Next" in docs/PROGRESS-B.md, pushes only origin ship-b
-tools/check.sh --quick       # a step's check (D-344); tools/check.sh: the full one, final pass only
+LOOP_BRANCH=ship-c tools/loop.sh 40   # half C on a second machine (D-344, D-426): branch ship-c checked out,
+                             # "Next" in docs/PROGRESS-C.md, pushes only origin ship-c; main's
+                             # loop waits at `Wait: ship-c` for `Half C: done` there
+tools/check.sh --quick       # a step's check (D-344); tools/check.sh: the full one, only when the owner asks (D-426)
 rig/fetch.sh                 # pinned Prowlarr + definitions into vendor/ (GitHub only)
 cargo build --release
 cargo xtask baseline         # about 12 min; appends to bench/LOG.md and bench/log.jsonl
