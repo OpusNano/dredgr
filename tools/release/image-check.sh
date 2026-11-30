@@ -38,7 +38,7 @@ done
 [ -n "$pong" ] || fail "no answer on http://$ip:9696/ping"
 echo "image-check: /ping answers: $pong"
 
-uids=$(docker top "$name" -o uid,comm | awk 'NR > 1')
+uids=$(docker top "$name" -o pid,uid,comm | awk 'NR > 1 {print $2, $3}')
 [ "$(awk '{print $1}' <<<"$uids" | sort -u)" = 9696 ] || fail "processes not all uid 9696: $uids"
 echo "image-check: runs as uid 9696 ($(awk '{print $2}' <<<"$uids" | tr '\n' ' '| sed 's/ $//'))"
 

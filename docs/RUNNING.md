@@ -115,6 +115,27 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   .scratch/tt && TMPDIR=$PWD/.scratch/tt cargo nextest run --workspace && ls -A .scratch/tt`
   (empty).
 
+## Releases (D-C2)
+
+- **Cut a release**: the workspace version in `Cargo.toml` set (`1.2.0` for `v1.2`), committed,
+  quick-checked and benched (the final pass), then an annotated tag pushed: `git tag -a v1.2 -m
+  "<the release notes>" && git push origin v1.2`. `.github/workflows/release.yml` does the rest
+  once the repository is public (every job guarded, D-397): arm64 tests, packages and a sanity
+  bench on `ubuntu-24.04-arm` (its rows in the job summary), the x86_64 profile-guided packages,
+  `SHA256SUMS`, provenance, a GitHub Release (the tag's message as its notes) and the image
+  `ghcr.io/opusnano/dredgr` (`1.2`, `1`, `latest`; a `-rc.1` tag: that tag only, a pre-release).
+  A tag that disagrees with `Cargo.toml` stops it at the first job (`tools/release/tags.sh`).
+  Run by hand on a branch (Actions, "Run workflow"), it builds and checks all of it and
+  publishes nothing; run by hand on a tag, it publishes that tag: the way to release a tag
+  pushed while the repository was private (v1.2), after a branch run has passed.
+- **Locally**: `tools/release/tags.sh --test` (the tag rules); the image from packages made
+  here: copy `target/package/dredgr-*-linux-musl.tar.gz` (both systems, one commit) and its
+  `SHA256SUMS` into a folder, `docker buildx build -f Dockerfile --platform linux/amd64 --load
+  -t dredgr:check <folder>`, then `tools/release/image-check.sh dredgr:check` (user 9696,
+  `/ping`, `/data` written, a clean stop; on an `--internal` network, nothing reaches out).
+  `linux/arm64` builds the same way with no emulator (the build stage runs on the host's
+  platform); running it needs qemu's binfmt.
+
 ## Commands
 
 ```

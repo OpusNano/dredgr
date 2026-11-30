@@ -122,31 +122,18 @@ out (drop the `EnvironmentFile=` line).
 
 ## In a container
 
-No image is published yet; building one takes a few lines. Put this `Dockerfile` next to the
-unpacked program (`dredgr-*/dredgr` from the release, for the machine's system):
-
-```dockerfile
-FROM debian:12-slim
-RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates tzdata \
- && rm -rf /var/lib/apt/lists/* \
- && useradd --system --uid 9696 --user-group --home-dir /data --no-create-home dredgr \
- && install -d -o dredgr -g dredgr /data
-COPY dredgr /usr/local/bin/dredgr
-USER dredgr
-ENV DREDGR_DATA_DIR=/data DREDGR_LISTEN=0.0.0.0:9696
-VOLUME /data
-EXPOSE 9696
-ENTRYPOINT ["/usr/local/bin/dredgr"]
-```
+The image `ghcr.io/opusnano/dredgr` is the static build alone, `FROM scratch`, with the CA
+certificates and the zone files beside it: for x86-64 and arm64 (Docker takes the machine's).
+It runs as user 9696, not as root, keeps everything in `/data`, listens on port 9696 and needs
+no config file: the variables give everything ([configuration.md](configuration.md)). Its tags:
+`1.2` (the newest 1.2.x), `1` (the newest 1.x) and `latest`.
 
 ```sh
-docker build -t dredgr .
 sudo install -d -o 9696 -g 9696 /srv/dredgr
 docker run -d --name dredgr --restart unless-stopped \
   -v /srv/dredgr:/data -p 9696:9696 \
   -e DREDGR_API_KEY=<your key> -e TZ=Europe/Amsterdam \
-  dredgr
+  ghcr.io/opusnano/dredgr:1
 ```
 
 Or with Compose, next to Sonarr and Radarr (they reach it at `http://dredgr:9696`):
@@ -154,7 +141,7 @@ Or with Compose, next to Sonarr and Radarr (they reach it at `http://dredgr:9696
 ```yaml
 services:
   dredgr:
-    build: .
+    image: ghcr.io/opusnano/dredgr:1
     restart: unless-stopped
     volumes:
       - /srv/dredgr:/data
@@ -165,73 +152,65 @@ services:
       - TZ=Europe/Amsterdam
 ```
 
-dredgr needs no config file in a container: the variables give everything
-([configuration.md](configuration.md)). The data directory on the host must belong to the user
-the container runs as (9696 above), since dredgr writes its store, key and log there.
+The data directory on the host must belong to the user the container runs as, since dredgr
+writes its store, key and log there. That is 9696, or the user given with `--user 1000:1000`
+(Compose: `user: "1000:1000"`): the image runs as any user it is given, so the folder can keep
+the owner the machine's other apps use. Set `TZ` to the zone the machine is in when sites show
+dates in local time; without it dredgr uses UTC and says so at start.
 
 Moving from Prowlarr ([switching.md](switching.md)): before dredgr's first start, copy the
 backup into that directory and import it with
 
 ```sh
-docker run --rm -v /srv/dredgr:/data dredgr import /data/<backup>.zip
+docker run --rm -v /srv/dredgr:/data ghcr.io/opusnano/dredgr:1 import /data/<backup>.zip
 ```
 
 then leave `DREDGR_API_KEY` out of `docker run` and the Compose file: the key comes from the
 backup, and the apps already hold it (a key given at start wins over the imported one).
 
 `docker stop` stops it cleanly: dredgr is the container's first process and saves what it
-holds on SIGTERM, as outside a container. Keep `ENTRYPOINT` in the list form above: in the
-shell form a shell is the first process, does not pass SIGTERM on, and Docker kills dredgr after
-10 s.
+holds on SIGTERM, as outside a container. There is no shell in the image (`docker exec ... sh`
+does not work); `docker logs dredgr` shows the log, and the file is in the data directory.
 
-Any other image works if it has:
+The image looks names up the way Alpine's programs do: in `/etc/hosts`, then through the DNS
+servers in `/etc/resolv.conf` (both provided by Docker). It does not read `nsswitch.conf`, so a
+host name that only multicast DNS knows (`nas.local`) is not found: give such an indexer or app
+by address, or add the name to `/etc/hosts` (`--add-host` in `docker run`, `extra_hosts` in
+Compose). Names of other containers on the same Docker network work, as they come from
+Docker's DNS.
 
-- glibc 2.34 or newer with `libgcc_s.so.1` (the program needs `libc`, `libm` and `libgcc_s`):
-  Debian 12, Ubuntu 22.04 and newer, or a "distroless" image with the C libraries;
+Each image and release archive carries a signed record of the workflow run that built it from
+which commit (GitHub's build provenance); with GitHub's command-line tool:
+`gh attestation verify oci://ghcr.io/opusnano/dredgr:1 --owner OpusNano`, or `gh attestation
+verify <archive> --owner OpusNano`.
+
+### Building the image yourself
+
+The repository's `Dockerfile`, at the release's tag, builds the same image from the release's
+own files. Put it in a folder with `SHA256SUMS` and the static archives
+(`dredgr-*-x86_64-linux-musl.tar.gz`, `dredgr-*-aarch64-linux-musl.tar.gz`, or only the one for
+the machine); it checks the archive against `SHA256SUMS` before using it:
+
+```sh
+docker build -t dredgr .                                                 # the machine's
+docker buildx build --platform linux/amd64,linux/arm64 -t <registry>/dredgr --push .  # both
+```
+
+Then `dredgr` in place of `ghcr.io/opusnano/dredgr:1` above. Any other image works if it has:
+
+- for the `-gnu` build, glibc 2.34 or newer with `libgcc_s.so.1` (the program needs `libc`,
+  `libm` and `libgcc_s`): Debian 12, Ubuntu 22.04 and newer, or a "distroless" image with the
+  C libraries; the static (`-musl`) build needs no C library from the image, Alpine's included;
 - the CA certificates, at one of the usual places (`/etc/ssl/certs/ca-certificates.crt` on
-  Debian, `/etc/pki/tls/certs/ca-bundle.crt` on RHEL) or wherever `SSL_CERT_FILE` points;
-  without them no indexer is reached over HTTPS, and adding one says so;
-- the zone files (`/usr/share/zoneinfo`, `tzdata`) for `TZ`; without `TZ` or `/etc/localtime`
-  dredgr uses UTC and says so at start. Set the zone the machine is in when sites show dates in
-  local time;
-- `/etc/hosts` and `/etc/resolv.conf`, which Docker provides.
+  Debian and Alpine, `/etc/pki/tls/certs/ca-bundle.crt` on RHEL) or wherever `SSL_CERT_FILE`
+  points; without them no indexer is reached over HTTPS, and adding one says so;
+- the zone files (`/usr/share/zoneinfo`, `tzdata`) for `TZ`;
+- `/etc/hosts` and `/etc/resolv.conf`, which Docker provides;
+- `ENTRYPOINT` in the list form (`ENTRYPOINT ["/dredgr"]`): in the shell form a shell is the
+  first process, does not pass SIGTERM on, and Docker kills dredgr after 10 s.
 
 dredgr needs nothing else from the image: no shell, no `/dev` or `/proc` files, no other
 program.
-
-### On Alpine, or from scratch
-
-The static build (`dredgr-*-x86_64-linux-musl.tar.gz`, or `aarch64-linux-musl`) needs no C
-library from the image, so the image can hold nothing but the program, the CA certificates and
-the zone files:
-
-```dockerfile
-FROM alpine:3 AS files
-RUN apk add --no-cache ca-certificates tzdata && mkdir /data
-FROM scratch
-COPY --from=files /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
-COPY --from=files /usr/share/zoneinfo /usr/share/zoneinfo
-COPY --from=files --chown=9696:9696 /data /data
-COPY dredgr /dredgr
-USER 9696:9696
-ENV DREDGR_DATA_DIR=/data DREDGR_LISTEN=0.0.0.0:9696
-VOLUME /data
-EXPOSE 9696
-ENTRYPOINT ["/dredgr"]
-```
-
-`docker build`, `docker run`, Compose and the import are as above. There is no shell in this
-image (`docker exec ... sh` does not work); `docker logs dredgr` shows the log, and the file
-is in the data directory. On an Alpine image instead, the program runs as it is:
-`apk add --no-cache ca-certificates tzdata`, then the same `COPY`, `USER`, `ENV` and
-`ENTRYPOINT` lines.
-
-The static build looks names up the way Alpine's programs do: in `/etc/hosts`, then through
-the DNS servers in `/etc/resolv.conf` (both provided by Docker). It does not read
-`nsswitch.conf`, so a host name that only multicast DNS knows (`nas.local`) is not found:
-give such an indexer or app by address, or add the name to `/etc/hosts` (`--add-host` in
-`docker run`, `extra_hosts` in Compose). Names of other containers on the same Docker network
-work, as they come from Docker's DNS.
 
 ## What is in the data directory
 
