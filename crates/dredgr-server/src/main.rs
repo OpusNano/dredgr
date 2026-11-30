@@ -136,9 +136,23 @@ fn restart() -> ! {
     let mut argv: Vec<*const libc::c_char> = args.iter().map(|a| a.as_ptr()).collect();
     argv.push(std::ptr::null());
     // The running program's file, also when a new version has replaced it on disk since.
-    // SAFETY: `argv` is a null-terminated array of NUL-terminated strings that outlive the call;
-    // `execv` returns only when it failed.
-    unsafe { libc::execv(c"/proc/self/exe".as_ptr(), argv.as_ptr()) };
+    #[cfg(target_os = "linux")]
+    let program: &std::ffi::CStr = c"/proc/self/exe";
+    // macOS has no `/proc` (V13-c1, D-447): the path it was started from (`_NSGetExecutablePath`),
+    // so a new version put in its place since is the one started.
+    #[cfg(not(target_os = "linux"))]
+    let exe = match std::env::current_exe().map(|p| std::ffi::CString::new(std::os::unix::ffi::OsStringExt::into_vec(p.into_os_string()))) {
+        Ok(Ok(p)) => p,
+        _ => {
+            dredgr_server::log!(Error, "starting again: the program's path is unknown");
+            std::process::exit(1);
+        }
+    };
+    #[cfg(not(target_os = "linux"))]
+    let program = exe.as_c_str();
+    // SAFETY: `program` is a NUL-terminated string and `argv` a null-terminated array of them,
+    // all outliving the call; `execv` returns only when it failed.
+    unsafe { libc::execv(program.as_ptr(), argv.as_ptr()) };
     dredgr_server::log!(Error, "starting again: {}", std::io::Error::last_os_error());
     std::process::exit(1);
 }

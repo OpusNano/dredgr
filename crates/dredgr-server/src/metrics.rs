@@ -206,13 +206,26 @@ fn escape(v: &str) -> String {
 }
 
 /// The process's resident memory, from `/proc/self/statm` (Linux).
-#[cfg(unix)]
+#[cfg(all(unix, not(target_vendor = "apple")))]
 pub fn resident_bytes() -> Option<u64> {
     let statm = std::fs::read_to_string("/proc/self/statm").ok()?;
     let pages: u64 = statm.split_whitespace().nth(1)?.parse().ok()?;
     // SAFETY: `sysconf` only reads a constant of the system.
     let page = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
     u64::try_from(page).ok().map(|p| pages * p)
+}
+
+/// The process's resident memory (macOS, V13-c1, D-447: no `/proc`): the kernel's resident size
+/// of the task, as `ps`'s RSS, not Activity Monitor's "Memory" (the footprint, compressed pages
+/// counted too).
+#[cfg(target_vendor = "apple")]
+pub fn resident_bytes() -> Option<u64> {
+    // SAFETY: a zeroed record is valid; the call writes at most its given size.
+    let mut info: libc::proc_taskinfo = unsafe { std::mem::zeroed() };
+    let size = std::mem::size_of::<libc::proc_taskinfo>() as libc::c_int;
+    // SAFETY: this process's id and a record of `size` bytes, which the call writes only.
+    let n = unsafe { libc::proc_pidinfo(libc::getpid(), libc::PROC_PIDTASKINFO, 0, (&raw mut info).cast(), size) };
+    (n == size).then_some(info.pti_resident_size)
 }
 
 /// The process's resident memory: its working set (Windows).

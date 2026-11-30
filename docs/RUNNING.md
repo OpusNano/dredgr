@@ -83,6 +83,12 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   x86_64-pc-windows-gnu`; Wine enforces Windows' share modes, not its 260-character limit.
   Package (D-445): `cargo xt package x86_64-pc-windows-gnu` (a clean tree; also `zip`), the zip
   `...-x86_64-windows.zip` and `.debug.zip`, started by `rig/wine.sh`.
+  macOS (V13-c, D-447): the bench machine checks only, nothing runs here (the tests on the release
+  workflow's macOS runners). `rustup target add aarch64-apple-darwin x86_64-apple-darwin`; the C
+  by zig through `tools/cc-macos`, given per command (not in `.cargo/config.toml`: on a Mac
+  the target's own `cc` builds it): `CC_aarch64_apple_darwin=$PWD/tools/cc-macos
+  AR_aarch64_apple_darwin="zig ar" cargo clippy --target aarch64-apple-darwin --workspace
+  --exclude xtask --lib --bins --tests` (`x86_64_apple_darwin` the same; ~2 min each).
 - **Containers** (D-308): Docker needs root here; `rig/in.sh rig/bare.sh <dredgr binary>` runs
   the binary in a bare root (its C libraries, a CA bundle, one zone file, `/etc/hosts`; no
   shell, `/dev` or `/proc`) as PID 1 under bwrap, with an HTTPS site by name, a search and

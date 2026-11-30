@@ -406,6 +406,11 @@ fn reverse(ip: std::net::IpAddr) -> Option<String> {
                 let mut sa: libc::sockaddr_in = unsafe { std::mem::zeroed() };
                 sa.sin_family = libc::AF_INET as libc::sa_family_t;
                 sa.sin_addr = libc::in_addr { s_addr: u32::from_ne_bytes(v4.octets()) };
+                // The BSDs' record carries its own length (V13-c1, D-447).
+                #[cfg(target_vendor = "apple")]
+                {
+                    sa.sin_len = std::mem::size_of::<libc::sockaddr_in>() as u8;
+                }
                 // SAFETY: `sa` and `buf` live across the call, their sizes are given.
                 unsafe { libc::getnameinfo((&raw const sa).cast(), std::mem::size_of::<libc::sockaddr_in>() as libc::socklen_t, buf.as_mut_ptr(), buf.len() as libc::socklen_t, std::ptr::null_mut(), 0, libc::NI_NAMEREQD) }
             }
@@ -414,6 +419,10 @@ fn reverse(ip: std::net::IpAddr) -> Option<String> {
                 let mut sa: libc::sockaddr_in6 = unsafe { std::mem::zeroed() };
                 sa.sin6_family = libc::AF_INET6 as libc::sa_family_t;
                 sa.sin6_addr = libc::in6_addr { s6_addr: v6.octets() };
+                #[cfg(target_vendor = "apple")]
+                {
+                    sa.sin6_len = std::mem::size_of::<libc::sockaddr_in6>() as u8;
+                }
                 // SAFETY: as above.
                 unsafe { libc::getnameinfo((&raw const sa).cast(), std::mem::size_of::<libc::sockaddr_in6>() as libc::socklen_t, buf.as_mut_ptr(), buf.len() as libc::socklen_t, std::ptr::null_mut(), 0, libc::NI_NAMEREQD) }
             }

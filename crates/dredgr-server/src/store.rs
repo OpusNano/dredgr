@@ -627,6 +627,11 @@ fn open_file(path: &Path) -> Result<Connection, Error> {
         return Err(Error::NoWal(mode));
     }
     conn.pragma_update(None, "synchronous", "FULL")?;
+    // macOS's `fsync` leaves the data in the drive's cache; only `F_FULLFSYNC` makes a change
+    // the API confirmed survive a power cut, as `fsync` does on Linux (V13-c1, D-447). The
+    // store is off the request path, so the slower sync costs no search anything.
+    #[cfg(target_vendor = "apple")]
+    conn.pragma_update(None, "fullfsync", "ON")?;
     conn.pragma_update(None, "foreign_keys", "ON")?;
     Ok(conn)
 }
@@ -824,16 +829,19 @@ mod tests {
         let path = d.join(FILE_NAME);
         let store = Store::open_with(&path, &[V1, V2]).expect("open");
         assert_eq!(version(&store), 2);
-        let (mode, sync, app): (String, i64, i32) = rt()
+        let (mode, sync, full, app): (String, i64, i64, i32) = rt()
             .block_on(store.call(|c| {
                 let mode = c.pragma_query_value(None, "journal_mode", |r| r.get(0))?;
                 let sync = c.pragma_query_value(None, "synchronous", |r| r.get(0))?;
+                let full = c.pragma_query_value(None, "fullfsync", |r| r.get(0))?;
                 let app = c.pragma_query_value(None, "application_id", |r| r.get(0))?;
                 c.execute("INSERT INTO t (name, note) VALUES ('a', 'b')", [])?;
-                Ok((mode, sync, app))
+                Ok((mode, sync, full, app))
             }))
             .expect("pragmas");
         assert_eq!((mode.as_str(), sync, app), ("wal", 2, APPLICATION_ID));
+        // `F_FULLFSYNC` where `fsync` stops at the drive's cache (macOS, D-447).
+        assert_eq!(full, i64::from(cfg!(target_vendor = "apple")));
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt as _;

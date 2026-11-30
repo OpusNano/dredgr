@@ -1083,7 +1083,16 @@ mod tests {
     async fn a_burst_of_connections_fits_the_accept_queue() {
         let listener = super::listen("127.0.0.1:0".parse().expect("addr")).expect("listen");
         let addr = listener.local_addr().expect("addr");
+        #[cfg(not(target_vendor = "apple"))]
         let somaxconn: usize = std::fs::read_to_string("/proc/sys/net/core/somaxconn").ok().and_then(|s| s.trim().parse().ok()).unwrap_or(4096);
+        // macOS's cap (128 by default; V13-c1, D-447), which `listen` takes silently.
+        #[cfg(target_vendor = "apple")]
+        let somaxconn: usize = {
+            let (mut v, mut len) = (0 as libc::c_int, std::mem::size_of::<libc::c_int>());
+            // SAFETY: `v` and `len` live across the call, which writes at most `len` bytes to `v`.
+            let rc = unsafe { libc::sysctlbyname(c"kern.ipc.somaxconn".as_ptr(), (&raw mut v).cast(), &mut len, std::ptr::null_mut(), 0) };
+            if rc == 0 { usize::try_from(v).unwrap_or(128) } else { 128 }
+        };
         let n = 300.min(somaxconn);
         let clients = tokio::task::spawn_blocking(move || {
             let threads: Vec<_> = (0..n).map(|_| std::thread::spawn(move || std::net::TcpStream::connect_timeout(&addr, Duration::from_millis(500)))).collect();

@@ -1,0 +1,17 @@
+#!/bin/sh
+# The C compiler for checking and cross-building the macOS targets on Linux (V13-c): ring's
+# and SQLite's C against the macOS headers zig carries. cc-rs passes Apple's own spelling
+# (`--target=arm64-apple-macosx`, `-arch arm64`), which zig cannot read; both become zig's
+# `-target` (aarch64-macos or x86_64-macos) at the floor cc-rs asks for
+# (`-mmacosx-version-min`, Rust's own: 11.0 for arm64, 10.12 for x86_64).
+t=aarch64-macos
+for a do
+    shift
+    case $a in
+        --target=x86_64-apple-*) t=x86_64-macos ;;
+        --target=*) ;;
+        -arch) skip=1 ;;
+        *) if [ -n "$skip" ]; then skip=; else set -- "$@" "$a"; fi ;;
+    esac
+done
+exec zig cc -target "$t" "$@"
