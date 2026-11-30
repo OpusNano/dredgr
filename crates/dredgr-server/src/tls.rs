@@ -9,7 +9,7 @@
 //!
 //! What the site sees: TLS 1.3 or 1.2, ring's default suites (AES-GCM and ChaCha20-Poly1305,
 //! ECDHE only), SNI for names (not for IP addresses), ALPN `http/1.1`, session resumption from an
-//! in-memory cache shared by all indexers. Not offered, unlike OpenSSL under .NET: CBC suites and
+//! in-memory cache shared by all indexers ([`Sessions`]: two tickets a site for up to 1,024 sites). Not offered, unlike OpenSSL under .NET: CBC suites and
 //! RSA key exchange (D-147 (2)).
 //!
 //! A definition's `certificates` (SHA-1 thumbprints, 15 upstream definitions: sites with an
@@ -25,11 +25,13 @@
 //! the certificate presented ([`unchecked`]), with a session cache of its own, so a session made
 //! without checks is never resumed by a checked connection.
 
+use std::collections::{HashMap, VecDeque};
 use std::net::IpAddr;
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
-use rustls::client::WebPkiServerVerifier;
+use rustls::client::{ClientSessionStore, Resumption, Tls12ClientSessionValue, Tls13ClientSessionValue, WebPkiServerVerifier};
+use rustls::NamedGroup;
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::{ClientConfig, DigitallySignedStruct, RootCertStore, SignatureScheme};
 
@@ -50,7 +52,115 @@ pub fn config(roots: Arc<RootCertStore>, accepted: &[Thumbprint]) -> Arc<ClientC
         builder.dangerous().with_custom_certificate_verifier(Arc::new(Excepting { system, accepted: accepted.to_vec() })).with_no_client_auth()
     };
     c.alpn_protocols = vec![b"http/1.1".to_vec()];
+    c.resumption = Resumption::store(Arc::new(Sessions::new(SITES)));
     Arc::new(c)
+}
+
+/// The sites a [`Sessions`] keeps sessions for: more than a user's indexers and their other hosts
+/// (download links, mirrors).
+pub const SITES: usize = 1024;
+
+/// The TLS 1.3 tickets kept a site: the newest, enough for two new connections at once (sites
+/// hand out two a handshake, rustls's and OpenSSL's default).
+pub const TICKETS: usize = 2;
+
+/// The sessions a client configuration keeps for resumption (V12-m, D-423). rustls's own cache
+/// (`in_memory_sessions(256)`) keeps 8 tickets for each of 32 sites and forgets the site it added
+/// first: with more than 32 HTTPS sites asked in turn, as the schedule and the apps do, it never
+/// held the one asked next, and every new connection was a full handshake (D-149 (6)). Each
+/// ticket holds its own copy of the site's certificate chain, so this keeps [`TICKETS`] a site,
+/// for up to `sites` sites, forgetting the one used longest ago.
+pub struct Sessions {
+    sites: usize,
+    kept: Mutex<Kept>,
+}
+
+#[derive(Default)]
+struct Kept {
+    /// Counts uses, for [`Site::used`].
+    clock: u64,
+    by_name: HashMap<ServerName<'static>, Site>,
+}
+
+#[derive(Default)]
+struct Site {
+    used: u64,
+    kx_hint: Option<NamedGroup>,
+    tls12: Option<Tls12ClientSessionValue>,
+    /// The newest last.
+    tls13: VecDeque<Tls13ClientSessionValue>,
+}
+
+impl Sessions {
+    pub fn new(sites: usize) -> Sessions {
+        Sessions { sites, kept: Mutex::default() }
+    }
+
+    /// Change what is kept for `name`, made if new (the site used longest ago forgotten when
+    /// `sites` are kept already).
+    fn edit(&self, name: ServerName<'static>, f: impl FnOnce(&mut Site)) {
+        let mut kept = self.kept.lock().expect("sessions lock");
+        kept.clock += 1;
+        let used = kept.clock;
+        if !kept.by_name.contains_key(&name) && kept.by_name.len() >= self.sites {
+            let oldest = kept.by_name.iter().min_by_key(|(_, s)| s.used).map(|(n, _)| n.clone());
+            if let Some(oldest) = oldest {
+                kept.by_name.remove(&oldest);
+            }
+        }
+        let site = kept.by_name.entry(name).or_default();
+        site.used = used;
+        f(site);
+    }
+}
+
+impl std::fmt::Debug for Sessions {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // Not the sessions themselves: they hold secrets.
+        f.debug_struct("Sessions").field("sites", &self.sites).finish_non_exhaustive()
+    }
+}
+
+impl ClientSessionStore for Sessions {
+    fn set_kx_hint(&self, name: ServerName<'static>, group: NamedGroup) {
+        self.edit(name, |s| s.kx_hint = Some(group));
+    }
+
+    fn kx_hint(&self, name: &ServerName<'_>) -> Option<NamedGroup> {
+        self.kept.lock().expect("sessions lock").by_name.get(name).and_then(|s| s.kx_hint)
+    }
+
+    fn set_tls12_session(&self, name: ServerName<'static>, value: Tls12ClientSessionValue) {
+        self.edit(name, |s| s.tls12 = Some(value));
+    }
+
+    fn tls12_session(&self, name: &ServerName<'_>) -> Option<Tls12ClientSessionValue> {
+        self.kept.lock().expect("sessions lock").by_name.get(name).and_then(|s| s.tls12.clone())
+    }
+
+    fn remove_tls12_session(&self, name: &ServerName<'static>) {
+        if let Some(s) = self.kept.lock().expect("sessions lock").by_name.get_mut(name) {
+            s.tls12 = None;
+        }
+    }
+
+    fn insert_tls13_ticket(&self, name: ServerName<'static>, value: Tls13ClientSessionValue) {
+        self.edit(name, |s| {
+            if s.tls13.len() == TICKETS {
+                s.tls13.pop_front();
+            }
+            s.tls13.push_back(value);
+        });
+    }
+
+    fn take_tls13_ticket(&self, name: &ServerName<'static>) -> Option<Tls13ClientSessionValue> {
+        let mut kept = self.kept.lock().expect("sessions lock");
+        kept.clock += 1;
+        let used = kept.clock;
+        let site = kept.by_name.get_mut(name)?;
+        site.used = used;
+        site.tls13.pop_back()
+    }
 }
 
 /// The thumbprints of a definition's `certificates`: 40 hex digits each, either case. Anything
@@ -213,6 +323,7 @@ pub fn unchecked() -> Arc<ClientConfig> {
                 .with_custom_certificate_verifier(Arc::new(Unchecked { algorithms }))
                 .with_no_client_auth();
             c.alpn_protocols = vec![b"http/1.1".to_vec()];
+            c.resumption = Resumption::store(Arc::new(Sessions::new(SITES)));
             Arc::new(c)
         })
         .clone()
@@ -377,6 +488,8 @@ pub(crate) mod testing {
         pub site: Arc<rustls::ServerConfig>,
         /// The same CA's certificate for `other.example` only.
         pub other_name: Arc<rustls::ServerConfig>,
+        /// The same CA's certificate for `*.sites.test`: any number of sites.
+        pub many: Arc<rustls::ServerConfig>,
         /// A certificate for the same names that signed itself.
         pub self_signed: Arc<rustls::ServerConfig>,
         /// The self-signed certificate, the handshake signed with another key: a site that does
@@ -437,12 +550,75 @@ pub(crate) mod testing {
                 roots,
                 site,
                 other_name,
+                many: leaf(vec!["*.sites.test".to_string()]).0,
                 self_signed: server(vec![own.der().clone()], &own_key),
                 stolen: server_signing_with(vec![own.der().clone()], &KeyPair::generate().expect("key")),
                 ders: [site_der, other_der, own.der().clone(), ca.der().clone()],
             }
         })
     }
+}
+
+/// Sessions are resumed for every one of many sites asked in turn, where rustls's own cache
+/// (32 sites, the first added forgotten) resumes none of 60; two tickets a site, so two new
+/// connections at once resume and a third does not; past `sites` the site used longest ago is
+/// the one forgotten (V12-m, D-423). In memory, no sockets.
+#[cfg(test)]
+#[test]
+fn sessions_resume_across_many_sites() {
+    fn open(client: &Arc<ClientConfig>, name: &str) -> rustls::ClientConnection {
+        rustls::ClientConnection::new(client.clone(), server_name(name).unwrap()).unwrap()
+    }
+    /// Completes `c`'s handshake and takes the site's tickets; whether it resumed.
+    fn finish(mut c: rustls::ClientConnection, server: &Arc<rustls::ServerConfig>) -> bool {
+        fn pass(from: &mut dyn FnMut(&mut Vec<u8>), to: &mut dyn FnMut(&mut &[u8])) {
+            let mut wire = Vec::new();
+            from(&mut wire);
+            let mut rest = &wire[..];
+            while !rest.is_empty() {
+                to(&mut rest);
+            }
+        }
+        let mut s = rustls::ServerConnection::new(server.clone()).unwrap();
+        for _ in 0..4 {
+            pass(&mut |w| while c.wants_write() { c.write_tls(w).unwrap(); }, &mut |r| { s.read_tls(r).unwrap(); s.process_new_packets().unwrap(); });
+            pass(&mut |w| while s.wants_write() { s.write_tls(w).unwrap(); }, &mut |r| { c.read_tls(r).unwrap(); c.process_new_packets().unwrap(); });
+        }
+        assert!(!c.is_handshaking() && !s.is_handshaking());
+        c.handshake_kind() == Some(rustls::HandshakeKind::Resumed)
+    }
+    let pki = testing::pki();
+    // A site of its own for each client: what one client resumes is not another's ticket taken.
+    let site = || {
+        let mut s = (*pki.many).clone();
+        s.session_storage = rustls::server::ServerSessionMemoryCache::new(4096);
+        Arc::new(s)
+    };
+    let names: Vec<String> = (0..60).map(|i| format!("s{i}.sites.test")).collect();
+    let round = |client: &Arc<ClientConfig>, server: &Arc<rustls::ServerConfig>| names.iter().filter(|n| finish(open(client, n), server)).count();
+    let with = |resumption: Resumption| {
+        let mut c = (*config(pki.roots.clone(), &[])).clone();
+        c.resumption = resumption;
+        Arc::new(c)
+    };
+
+    let (rustls_own, server) = (with(Resumption::default()), site());
+    assert_eq!((round(&rustls_own, &server), round(&rustls_own, &server)), (0, 0), "rustls's own cache, 60 sites in turn");
+    let (ours, server) = (config(pki.roots.clone(), &[]), site());
+    assert_eq!([round(&ours, &server), round(&ours, &server), round(&ours, &server)], [0, 60, 60], "dredgr's, 60 sites in turn");
+
+    let opened = [open(&ours, "s0.sites.test"), open(&ours, "s0.sites.test"), open(&ours, "s0.sites.test")];
+    assert_eq!(opened.map(|c| finish(c, &server)), [true, true, false], "two tickets kept a site");
+
+    let (four, server) = (with(Resumption::store(Arc::new(Sessions::new(4)))), site());
+    let visit = |name: &str| finish(open(&four, name), &server);
+    for n in ["a", "b", "c", "d"] {
+        assert!(!visit(&format!("{n}.sites.test")));
+    }
+    assert!(visit("a.sites.test"), "a kept");
+    assert!(!visit("e.sites.test"), "e new; b, used longest ago, forgotten");
+    assert!(visit("c.sites.test") && visit("a.sites.test") && visit("d.sites.test"), "c, a and d kept");
+    assert!(!visit("b.sites.test"), "b forgotten");
 }
 
 /// What reading this system's store costs (D-147 (3)): `cargo test --release -p dredgr-server

@@ -1955,7 +1955,7 @@ const BENCH_NOTE: &str = "`cargo xtask bench`: the bench scenarios against `dred
 /// `px` and `px-prowlarr`: only the proxy rows (B1-px-direct, B1-px-http, B1-px-socks5; a start
 /// with 90 JSON indexers, 30 per route);
 /// `tls` and `tls-prowlarr`: only the HTTPS rows (B1-tls, B2-tls, B1-tls-resumed, B1-tls-full,
-/// C1-tls, C3-tls; a start with 60 HTTPS sites);
+/// C1-tls, C3-tls, C3-tls-idle; a start with 60 HTTPS sites);
 /// `z` and `z-prowlarr`: only the compression rows (B1 and B2 plain, gzip and br, D1-z, G2-z; a
 /// start with 30 JSON and 30 HTML indexers);
 /// `e`: only E1, E2 and E1-hang (a start with 50 indexers; dredgr at its default deadline);
@@ -2033,7 +2033,7 @@ pub fn bench(which: &str) -> bool {
             "{note} The proxy rows only (`cargo xtask bench {which}`: B1-px-direct, B1-px-http, B1-px-socks5, the three interleaved in every round), on a start with 90 indexers of the bench JSON site over plain HTTP, 30 straight, 30 through the mock's HTTP proxy and 30 through its SOCKS5 proxy, both asking a user name and password; per-search probe on."
         ),
         Some("tls") => format!(
-            "{note} The TLS rows only (`cargo xtask bench {which}`: B1-tls, B2-tls, B1-tls-resumed, B1-tls-full, C1-tls, C3-tls), on a start with the 30 JSON and 30 HTML indexers, every site over HTTPS on the mock's TLS listener (ECDSA P-256 certificates of the rig CA); per-search probe on."
+            "{note} The TLS rows only (`cargo xtask bench {which}`: B1-tls, B2-tls, B1-tls-resumed, B1-tls-full, C1-tls, C3-tls, C3-tls-idle), on a start with the 30 JSON and 30 HTML indexers, every site over HTTPS on the mock's TLS listener (ECDSA P-256 certificates of the rig CA); per-search probe on."
         ),
         Some("z") => format!(
             "{note} The compression rows only (`cargo xtask bench {which}`: B1 and B2 with the sites' pages plain, gzip (level 6) and br (quality 5, window 22), the three interleaved in every round; D1-z, a fan-out over sites of the three codings; G2-z), on a start with the 30 JSON and 30 HTML indexers over plain HTTP; per-search probe on in the B rows."
@@ -4383,6 +4383,8 @@ fn configure_json_tls(c: &Ctx, config: &Value) {
 ///   Against B1-tls the CPU per search of these two is what a resumed and a full handshake cost.
 /// - `C1-tls`, `C3-tls`: C1 and C3 over HTTPS on one JSON indexer whose new connections cost
 ///   150 ms, 10 searches 2.1 s apart.
+/// - `C3-tls-idle`: every site searched once, 95 s of nothing, every site again: the second
+///   pass's handshakes resumed per 100 (D-423; Prowlarr resumes none, D-149 (4)).
 ///
 /// One system at a time: handshakes are told apart by the sites' addresses only.
 fn tls_speed(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
@@ -4418,6 +4420,29 @@ fn tls_speed(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
         let new = used["new_connections"].as_u64().expect("count") as f64;
         c.run.value("C", "C1-tls", &format!("new upstream connections per 100 searches to one indexer over HTTPS ({SEARCHES} searches 2.1 s apart)"), "connections", new / SEARCHES as f64 * 100.0, used.clone());
         c.run.dist("C", "C3-tls", &format!("search latency over HTTPS when a new connection costs 150 ms (searches 1 to {SEARCHES})"), "ms", &ms, json!({"first_search_ms": ms[0], "connections": used}));
+    }
+    // C3-tls-idle (V12-m, D-423): the first new connection to each site after an idle period, as
+    // a schedule or the apps make one, each of the 60 sites asked in turn.
+    const IDLE: Duration = Duration::from_secs(95);
+    for c in cs.iter_mut() {
+        let all: Vec<Indexer> = c.json.iter().chain(&c.html).cloned().collect();
+        let pass = |c: &mut Ctx| -> Vec<f64> {
+            all.iter().map(|ix| {
+                c.wait_turn(ix);
+                let r = c.search(ix, &token("i"), 30).expect("search");
+                assert_eq!(r.status, 200, "C3-tls-idle: status {} body {:.200}", r.status, r.body);
+                r.total_ms()
+            }).collect()
+        };
+        pass(c);
+        std::thread::sleep(IDLE);
+        let (h, l) = (handshake_mark(), log_mark());
+        let ms = pass(c);
+        let used = connection_use(&all, h, l);
+        let (resumed, handshakes) = (used["resumed"].as_u64().expect("count"), used["handshakes"].as_u64().expect("count"));
+        let share = if handshakes == 0 { 0.0 } else { resumed as f64 / handshakes as f64 * 100.0 };
+        let p50 = { let mut s = ms.clone(); s.sort_by(f64::total_cmp); s[s.len() / 2] };
+        c.run.value("C", "C3-tls-idle", &format!("TLS handshakes resumed per 100 after an idle period: the 60 sites each searched once, nothing for {} s (past dredgr's 90 s idle limit), each searched again", IDLE.as_secs()), "resumed", share, json!({"connections": used, "latency_p50_ms": p50}));
     }
     eprintln!("  (TLS rows with their start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
