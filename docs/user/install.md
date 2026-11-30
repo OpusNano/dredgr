@@ -7,7 +7,8 @@ server, no runtime, no web server. It keeps its state in one folder, the data di
 
 - Linux with glibc 2.34 or newer: Debian 12, Ubuntu 22.04, RHEL 9 and their relatives, and
   newer. Every release is checked to need nothing newer. On:
-  - x86-64 (most PCs and servers): `x86_64-linux-gnu`;
+  - x86-64 (most PCs and servers): `x86_64-linux-gnu`. Built, tested (the replays against
+    Prowlarr included) and measured on such a machine;
   - 64-bit ARM (arm64: a Raspberry Pi 3 or newer running a 64-bit system such as Raspberry Pi
     OS 64-bit, ARM NAS boxes, ARM cloud servers): `aarch64-linux-gnu`. Built and tested in an
     emulator; its speed and memory are measured on x86-64 only;
