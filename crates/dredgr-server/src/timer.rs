@@ -58,9 +58,11 @@ mod linux {
             // A zero value disarms the timer: at least 1 ns.
             let after = after.max(Duration::from_nanos(1));
             let zero = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+            // Below 10^9, so it fits `c_long` on every target (32-bit on ARMv7, D-437).
+            let nanos = after.subsec_nanos() as libc::c_long;
             let spec = libc::itimerspec {
                 it_interval: zero,
-                it_value: libc::timespec { tv_sec: after.as_secs().try_into().ok()?, tv_nsec: after.subsec_nanos().try_into().ok()? },
+                it_value: libc::timespec { tv_sec: after.as_secs().try_into().ok()?, tv_nsec: nanos },
             };
             // SAFETY: `fd` is a timerfd; `spec` lives across the call; the old value is not asked.
             if unsafe { libc::timerfd_settime(fd.as_raw_fd(), 0, &spec, std::ptr::null_mut()) } != 0 {
