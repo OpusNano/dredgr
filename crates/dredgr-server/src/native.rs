@@ -1369,7 +1369,7 @@ api_object! {
         pub version: String,
         /// The operating system, as Rust names it (`linux`, `macos`, `windows`, `freebsd`).
         pub os: String,
-        /// The processor architecture, as Rust names it (`x86_64`, `aarch64`).
+        /// The processor architecture, as Rust names it (`x86_64`, `aarch64`, `arm`).
         pub arch: String,
         /// When the process started.
         pub start_time: DateTime,

@@ -2629,7 +2629,7 @@ What a sync wrote into the app.
 What runs, and since when.
 
 - `appSyncsPending` (boolean, always present): Whether syncs of the apps a change asked for are queued or running (they run in the background after an app, indexer or sync profile changes).
-- `arch` (string, always present): The processor architecture, as Rust names it (`x86_64`, `aarch64`).
+- `arch` (string, always present): The processor architecture, as Rust names it (`x86_64`, `aarch64`, `arm`).
 - `dataDirectory` (string, always present): Where dredgr keeps its state: the store, the download-link key.
 - `indexers` (integer, always present): How many indexers are configured.
 - `logFile` (string or null, always present): The file the log is written to (`GET /logs` reads it and the older ones beside it); null when the lines go to stdout only (the file could not be written).

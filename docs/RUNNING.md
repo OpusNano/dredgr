@@ -60,6 +60,8 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   32-bit ARM (V13-a, D-437): `armv7-unknown-linux-gnueabihf` (Ubuntu's
   `gcc-arm-linux-gnueabihf`) and `-musleabihf` (zig, `tools/cc-armv7-musl`), run by `qemu-arm`;
   the same nextest line with `--target armv7-unknown-linux-gnueabihf` (or `-musleabihf`).
+  Packages (D-440): `cargo xt package armv7-unknown-linux-gnueabihf|-musleabihf`, archives
+  `...-armv7-linux-gnueabihf` and `...-armv7-linux-musleabihf`, started in the rig by `qemu-arm`.
   A new machine (D-C1, a second machine): `sudo apt-get install gcc-aarch64-linux-gnu
   gcc-arm-linux-gnueabihf zig qemu-user` (Ubuntu's zig 0.14 serves), `rustup target add
   aarch64-unknown-linux-gnu aarch64-unknown-linux-musl armv7-unknown-linux-gnueabihf
@@ -128,7 +130,8 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   quick-checked (the final pass; no MB or soak until the owner asks, D-433), then an annotated tag pushed: `git tag -a v1.2 -m
   "<the release notes>" && git push origin v1.2`. `.github/workflows/release.yml` does the rest
   once the repository is public (every job guarded, D-397): arm64 tests, packages and a sanity
-  bench on `ubuntu-24.04-arm` (its rows in the job summary), the x86_64 profile-guided packages,
+  bench on `ubuntu-24.04-arm` (its rows in the job summary), armv7 tests and packages under
+  qemu on `ubuntu-24.04` (`tools/release/setup.sh armv7`, D-440), the x86_64 profile-guided packages,
   `SHA256SUMS`, provenance, a GitHub Release (the tag's message as its notes) and the image
   `ghcr.io/opusnano/dredgr` (`1.2`, `1`, `latest`; a `-rc.1` tag: that tag only, a pre-release).
   A tag that disagrees with `Cargo.toml` stops it at the first job (`tools/release/tags.sh`).
@@ -136,12 +139,12 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   publishes nothing; run by hand on a tag, it publishes that tag: the way to release a tag
   pushed while the repository was private (v1.2), after a branch run has passed.
 - **Locally**: `tools/release/tags.sh --test` (the tag rules); the image from packages made
-  here: copy `target/package/dredgr-*-linux-musl.tar.gz` (both systems, one commit) and its
+  here: copy `target/package/dredgr-*-linux-musl*.tar.gz` (every system, one commit) and its
   `SHA256SUMS` into a folder, `docker buildx build -f Dockerfile --platform linux/amd64 --load
   -t dredgr:check <folder>`, then `tools/release/image-check.sh dredgr:check` (user 9696,
   `/ping`, `/data` written, a clean stop; on an `--internal` network, nothing reaches out).
-  `linux/arm64` builds the same way with no emulator (the build stage runs on the host's
-  platform); running it needs qemu's binfmt.
+  `linux/arm64` and `linux/arm/v7` build the same way with no emulator (the build stage runs on
+  the host's platform); running them needs qemu's binfmt.
 - **NAS templates** (V12-w, D-C3): `tools/release/nas-check.sh dredgr:check unraid|truenas`
   starts that image as Unraid's template (`packaging/unraid/dredgr.xml`, run as 99:100) and the
   TrueNAS snippet in install.md (`docker compose`, 568:568) run it, after importing the import

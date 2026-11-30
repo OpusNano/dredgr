@@ -10,10 +10,15 @@ server, no runtime, no web server. It keeps its state in one folder, the data di
   - x86-64 (most PCs and servers): `x86_64-linux-gnu`;
   - 64-bit ARM (arm64: a Raspberry Pi 3 or newer running a 64-bit system such as Raspberry Pi
     OS 64-bit, ARM NAS boxes, ARM cloud servers): `aarch64-linux-gnu`. Built and tested in an
-    emulator; its speed and memory are measured on x86-64 only.
+    emulator; its speed and memory are measured on x86-64 only;
+  - 32-bit ARM (armv7 with hardware floating point, "armhf": a Raspberry Pi 2 or newer running
+    a 32-bit system such as Raspberry Pi OS 32-bit, older ARM NAS boxes): `armv7-linux-gnueabihf`.
+    Built and tested in an emulator only, never yet on such a machine; its speed and memory are
+    not measured. The Raspberry Pi 1 and Zero (ARMv6) are not supported.
 - Any 64-bit Linux, Alpine and other musl systems included, with the static build, which
   carries its own C library and needs nothing from the system: `x86_64-linux-musl` and
-  `aarch64-linux-musl` (the latter, again, tested in an emulator only). It is also the one for
+  `aarch64-linux-musl` (the latter, again, tested in an emulator only), and for 32-bit ARM
+  `armv7-linux-musleabihf` (emulator only too; see the note below). It is also the one for
   an image built `FROM scratch` and for systems whose glibc is older than 2.34. On a glibc
   system either works. Measured on x86-64, the static build uses about 2 MB less memory and
   spends about 5% more time of its own on a search (the sites' time is the same); take the
@@ -23,13 +28,18 @@ server, no runtime, no web server. It keeps its state in one folder, the data di
 - About 11 MB of memory when idle (9 MB for the static build), around 20 MB with a few dozen
   indexers in use; a few MB of disk for the program and the data directory (plus the log, at
   most 5 MB).
-- 32-bit ARM and other systems are not built yet.
+- The 32-bit ARM static build stops working on 19 January 2038: from then on the way it reads
+  the clock fails, and the program stops instead of running with a wrong time. The
+  `armv7-linux-gnueabihf` build does not have this limit; on 32-bit ARM take that one (it needs
+  glibc 2.34, as above) unless the system has no glibc.
+- Other systems are not built yet.
 
 ## Getting it
 
-A release is two files per system (`<system>` is `x86_64-linux-gnu` or `aarch64-linux-gnu`,
-or `x86_64-linux-musl` or `aarch64-linux-musl` for the static build; `uname -m` prints `x86_64`
-or `aarch64`) and a list of checksums:
+A release is two files per system (`<system>` is `x86_64-linux-gnu`, `aarch64-linux-gnu` or
+`armv7-linux-gnueabihf`, or `x86_64-linux-musl`, `aarch64-linux-musl` or
+`armv7-linux-musleabihf` for the static build; `uname -m` prints `x86_64`, `aarch64` or, on
+32-bit ARM, `armv7l`) and a list of checksums:
 
 - `dredgr-<version>-<commit>-<system>.tar.gz`: the program, these guides and the licence;
 - `dredgr-<version>-<commit>-<system>.debug.tar.gz`: the program's line tables, only needed to
@@ -40,7 +50,7 @@ Check and unpack:
 
 ```sh
 sha256sum --check --ignore-missing SHA256SUMS
-tar -xzf dredgr-*-$(uname -m)-linux-gnu.tar.gz
+tar -xzf dredgr-*-$(uname -m)-linux-gnu.tar.gz   # on 32-bit ARM: dredgr-*-armv7-linux-gnueabihf.tar.gz
 sudo install -m 755 dredgr-*/dredgr /usr/local/bin/dredgr
 dredgr --version
 ```
@@ -123,7 +133,9 @@ out (drop the `EnvironmentFile=` line).
 ## In a container
 
 The image `ghcr.io/opusnano/dredgr` is the static build alone, `FROM scratch`, with the CA
-certificates and the zone files beside it: for x86-64 and arm64 (Docker takes the machine's).
+certificates and the zone files beside it: for x86-64, arm64 and 32-bit ARM (`linux/arm/v7`;
+Docker takes the machine's). The 32-bit ARM image carries the static build, so it stops
+working in January 2038 (above).
 It runs as user 9696, not as root, keeps everything in `/data`, listens on port 9696 and needs
 no config file: the variables give everything ([configuration.md](configuration.md)). Its tags:
 `1.2` (the newest 1.2.x), `1` (the newest 1.x) and `latest`.
@@ -188,12 +200,13 @@ verify <archive> --owner OpusNano`.
 
 The repository's `Dockerfile`, at the release's tag, builds the same image from the release's
 own files. Put it in a folder with `SHA256SUMS` and the static archives
-(`dredgr-*-x86_64-linux-musl.tar.gz`, `dredgr-*-aarch64-linux-musl.tar.gz`, or only the one for
-the machine); it checks the archive against `SHA256SUMS` before using it:
+(`dredgr-*-x86_64-linux-musl.tar.gz`, `dredgr-*-aarch64-linux-musl.tar.gz`,
+`dredgr-*-armv7-linux-musleabihf.tar.gz`, or only the one for the machine); it checks the
+archive against `SHA256SUMS` before using it:
 
 ```sh
 docker build -t dredgr .                                                 # the machine's
-docker buildx build --platform linux/amd64,linux/arm64 -t <registry>/dredgr --push .  # both
+docker buildx build --platform linux/amd64,linux/arm64,linux/arm/v7 -t <registry>/dredgr --push .  # all
 ```
 
 Then `dredgr` in place of `ghcr.io/opusnano/dredgr:1` above. Any other image works if it has:
