@@ -242,7 +242,7 @@ impl HostQueue {
             Turn::AfterDeadline => false,
             Turn::Now => true,
             Turn::At(start) => {
-                tokio::time::sleep_until(start).await;
+                crate::timer::sleep_until(start).await;
                 true
             }
         }
@@ -268,7 +268,7 @@ pub struct Stop<'a> {
 impl Stop<'_> {
     /// Sleep until `until`; `false` as soon as the wait is stopped (also at the end).
     async fn sleep(&self, until: Instant) -> bool {
-        let sleep = tokio::time::sleep_until(until);
+        let sleep = crate::timer::sleep_until(until);
         tokio::pin!(sleep);
         loop {
             // Registered before asking, so a failure recorded in between still wakes this.
@@ -753,7 +753,7 @@ impl Transport {
                     Turn::AfterDeadline => return Err(TransportError::NoTurn),
                     Turn::Now => {}
                     Turn::At(start) => match stop {
-                        None => tokio::time::sleep_until(start).await,
+                        None => crate::timer::sleep_until(start).await,
                         Some(s) => {
                             if !s.sleep(start).await {
                                 return Err(TransportError::Stopped);

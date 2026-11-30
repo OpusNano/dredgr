@@ -42,6 +42,7 @@ pub mod torznab;
 pub mod tls;
 pub mod transport;
 pub mod store;
+pub mod timer;
 pub mod tz;
 pub mod upstream;
 pub mod webhook;
