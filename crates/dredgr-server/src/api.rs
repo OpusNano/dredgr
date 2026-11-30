@@ -2556,6 +2556,7 @@ mod tests {
         assert!(cache.is_some_and(|b| b > 4096), "the store's cache: {cache:?}");
         assert_eq!(ask("/dredgr/v1/metrics", None).await.0, StatusCode::UNAUTHORIZED, "the key is needed");
         store.close().await;
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Redirect on (D-190): a Generic Torznab grab answers 301 to the site's link, no body, the

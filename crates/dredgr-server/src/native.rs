@@ -2900,6 +2900,7 @@ mod tests {
             assert!(!lines.iter().any(|l| l.contains(secret)) && !debug.contains(secret) && !settings.to_string().contains(secret), "{secret} shown");
         }
         assert!(debug.contains("root"), "{debug}");
+        fx.done().await;
     }
 
     /// The settings (API-d2, D-173): the file's are the file's (409, nothing changed); the others
