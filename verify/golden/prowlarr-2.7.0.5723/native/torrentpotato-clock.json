@@ -1,0 +1,3378 @@
+{
+  "clock_offset_s": 5063,
+  "digest": "3ab4223ecac6d0b97fffca6caa40c0fb8fa34c57",
+  "groups": [
+    {
+      "base": "http://127.12.13.236:18100/",
+      "host": "127.12.13.236",
+      "name": "c-403",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 1,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 546,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q",
+                "imdbId"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.13.236:18100/api/potato"
+              ],
+              [
+                "user",
+                "dredgr-user"
+              ],
+              [
+                "passkey",
+                "********"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/a398c1a71c0161ac1780453aafa985bd381a9999",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=%20"
+            }
+          ]
+        },
+        {
+          "at": 1796042057,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "category": "2000",
+              "comments": "http://127.12.13.236:18100/details/2",
+              "description": "",
+              "enclosure": "length=21474000000 type=application/x-bittorrent",
+              "guid": "potato-http://127.12.13.236:18100/dl/2.torrent",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-403",
+              "pubDate": "Sun, 12 May 2024 09:30:00 +0000",
+              "size": "21474000000",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "5",
+              "attr:seeders": "5",
+              "category": "2000",
+              "comments": "http://127.12.13.236:18100/details/3",
+              "description": "",
+              "enclosure": "length=4400000000 type=application/x-bittorrent",
+              "guid": "potato-00000000000000000000000000000001daa66d2b",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-403",
+              "pubDate": "Tue, 28 Feb 2023 23:59:59 +0000",
+              "size": "4400000000",
+              "title": "Dune 1984 720p BluRay x264-OLD"
+            },
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "43",
+              "attr:seeders": "40",
+              "category": "2000",
+              "comments": "http://127.12.13.236:18100/details/1",
+              "description": "",
+              "enclosure": "length=9800000000 type=application/x-bittorrent",
+              "guid": "potato-000000000000000000000000000000009e3779b9",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-403",
+              "pubDate": "Wed, 05 Jan 2022 10:00:00 +0000",
+              "size": "9800000000",
+              "title": "Dune Part One 2021 1080p BluRay x264-GRP"
+            }
+          ],
+          "ms": 400,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Dune&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/a398c1a71c0161ac1780453aafa985bd381a9999",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=Dune"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796042059,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/30/2026 13:35:19 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-30T12:35:19Z",
+            "initialFailure": "2026-11-30T12:34:19Z",
+            "mostRecentFailure": "2026-11-30T12:34:19Z"
+          },
+          "items": null,
+          "ms": 482,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Dune&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/ed3f8ac849db4af7d62282503f29109701b3ecd7",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 403,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=Dune"
+            }
+          ]
+        },
+        {
+          "at": 1796042061,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/30/2026 13:35:19 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-30T12:35:19Z",
+            "initialFailure": "2026-11-30T12:34:19Z",
+            "mostRecentFailure": "2026-11-30T12:34:19Z"
+          },
+          "items": null,
+          "ms": 303,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Dune&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/30/2026 13:35:19 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-30T12:35:19Z",
+            "initialFailure": "2026-11-30T12:34:19Z",
+            "mostRecentFailure": "2026-11-30T12:34:19Z"
+          },
+          "ms": 303,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796042124,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:50 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "category": "2000",
+              "comments": "http://127.12.13.236:18100/details/2",
+              "description": "",
+              "enclosure": "length=21474000000 type=application/x-bittorrent",
+              "guid": "potato-http://127.12.13.236:18100/dl/2.torrent",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-403",
+              "pubDate": "Sun, 12 May 2024 09:30:00 +0000",
+              "size": "21474000000",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "5",
+              "attr:seeders": "5",
+              "category": "2000",
+              "comments": "http://127.12.13.236:18100/details/3",
+              "description": "",
+              "enclosure": "length=4400000000 type=application/x-bittorrent",
+              "guid": "potato-00000000000000000000000000000001daa66d2b",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-403",
+              "pubDate": "Tue, 28 Feb 2023 23:59:59 +0000",
+              "size": "4400000000",
+              "title": "Dune 1984 720p BluRay x264-OLD"
+            },
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "43",
+              "attr:seeders": "40",
+              "category": "2000",
+              "comments": "http://127.12.13.236:18100/details/1",
+              "description": "",
+              "enclosure": "length=9800000000 type=application/x-bittorrent",
+              "guid": "potato-000000000000000000000000000000009e3779b9",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-403",
+              "pubDate": "Wed, 05 Jan 2022 10:00:00 +0000",
+              "size": "9800000000",
+              "title": "Dune Part One 2021 1080p BluRay x264-GRP"
+            }
+          ],
+          "ms": 336,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Dune&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/a398c1a71c0161ac1780453aafa985bd381a9999",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=Dune"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.120.245:18100/",
+      "host": "127.12.120.245",
+      "name": "c-429",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 2,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 334,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q",
+                "imdbId"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.120.245:18100/api/potato"
+              ],
+              [
+                "user",
+                "dredgr-user"
+              ],
+              [
+                "passkey",
+                "********"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/890dee436efcb2da7e39f94e40c0f184d607b811",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=%20"
+            }
+          ]
+        },
+        {
+          "at": 1796042127,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:50 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "category": "2000",
+              "comments": "http://127.12.120.245:18100/details/2",
+              "description": "",
+              "enclosure": "length=21474000000 type=application/x-bittorrent",
+              "guid": "potato-http://127.12.120.245:18100/dl/2.torrent",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-429",
+              "pubDate": "Sun, 12 May 2024 09:30:00 +0000",
+              "size": "21474000000",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "5",
+              "attr:seeders": "5",
+              "category": "2000",
+              "comments": "http://127.12.120.245:18100/details/3",
+              "description": "",
+              "enclosure": "length=4400000000 type=application/x-bittorrent",
+              "guid": "potato-00000000000000000000000000000001daa66d2b",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-429",
+              "pubDate": "Tue, 28 Feb 2023 23:59:59 +0000",
+              "size": "4400000000",
+              "title": "Dune 1984 720p BluRay x264-OLD"
+            },
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "43",
+              "attr:seeders": "40",
+              "category": "2000",
+              "comments": "http://127.12.120.245:18100/details/1",
+              "description": "",
+              "enclosure": "length=9800000000 type=application/x-bittorrent",
+              "guid": "potato-000000000000000000000000000000009e3779b9",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-429",
+              "pubDate": "Wed, 05 Jan 2022 10:00:00 +0000",
+              "size": "9800000000",
+              "title": "Dune Part One 2021 1080p BluRay x264-GRP"
+            }
+          ],
+          "ms": 509,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Dune&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/890dee436efcb2da7e39f94e40c0f184d607b811",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=Dune"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796042129,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/30/2026 14:35:29 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:50 GMT"
+            ],
+            [
+              "retry-after",
+              "3600"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-11-30T13:35:29Z",
+            "initialFailure": "2026-11-30T12:35:29Z",
+            "mostRecentFailure": "2026-11-30T12:35:29Z"
+          },
+          "items": null,
+          "ms": 579,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Dune&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/f63c98f3a84be584bb3b2e4af6fb077f06e08009",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 429,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=Dune"
+            }
+          ]
+        },
+        {
+          "at": 1796042131,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/30/2026 14:35:29 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:50 GMT"
+            ],
+            [
+              "retry-after",
+              "3598"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-11-30T13:35:29Z",
+            "initialFailure": "2026-11-30T12:35:29Z",
+            "mostRecentFailure": "2026-11-30T12:35:29Z"
+          },
+          "items": null,
+          "ms": 310,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Dune&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/30/2026 14:35:29 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:50 GMT"
+            ],
+            [
+              "retry-after",
+              "3596"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-11-30T13:35:29Z",
+            "initialFailure": "2026-11-30T12:35:29Z",
+            "mostRecentFailure": "2026-11-30T12:35:29Z"
+          },
+          "ms": 303,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3505,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796045734,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:23:44 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "category": "2000",
+              "comments": "http://127.12.120.245:18100/details/2",
+              "description": "",
+              "enclosure": "length=21474000000 type=application/x-bittorrent",
+              "guid": "potato-http://127.12.120.245:18100/dl/2.torrent",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-429",
+              "pubDate": "Sun, 12 May 2024 09:30:00 +0000",
+              "size": "21474000000",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "5",
+              "attr:seeders": "5",
+              "category": "2000",
+              "comments": "http://127.12.120.245:18100/details/3",
+              "description": "",
+              "enclosure": "length=4400000000 type=application/x-bittorrent",
+              "guid": "potato-00000000000000000000000000000001daa66d2b",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-429",
+              "pubDate": "Tue, 28 Feb 2023 23:59:59 +0000",
+              "size": "4400000000",
+              "title": "Dune 1984 720p BluRay x264-OLD"
+            },
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "43",
+              "attr:seeders": "40",
+              "category": "2000",
+              "comments": "http://127.12.120.245:18100/details/1",
+              "description": "",
+              "enclosure": "length=9800000000 type=application/x-bittorrent",
+              "guid": "potato-000000000000000000000000000000009e3779b9",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-429",
+              "pubDate": "Wed, 05 Jan 2022 10:00:00 +0000",
+              "size": "9800000000",
+              "title": "Dune Part One 2021 1080p BluRay x264-GRP"
+            }
+          ],
+          "ms": 404,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Dune&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/890dee436efcb2da7e39f94e40c0f184d607b811",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=Dune"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.53.199:18100/",
+      "host": "127.12.53.199",
+      "name": "c-429-after",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 3,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 319,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q",
+                "imdbId"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.53.199:18100/api/potato"
+              ],
+              [
+                "user",
+                "dredgr-user"
+              ],
+              [
+                "passkey",
+                "********"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/bb3a4e4c1b5317edfabe67c2f23467f74356f195",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=%20"
+            }
+          ]
+        },
+        {
+          "at": 1796045738,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:23:44 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "category": "2000",
+              "comments": "http://127.12.53.199:18100/details/2",
+              "description": "",
+              "enclosure": "length=21474000000 type=application/x-bittorrent",
+              "guid": "potato-http://127.12.53.199:18100/dl/2.torrent",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-429-after",
+              "pubDate": "Sun, 12 May 2024 09:30:00 +0000",
+              "size": "21474000000",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "5",
+              "attr:seeders": "5",
+              "category": "2000",
+              "comments": "http://127.12.53.199:18100/details/3",
+              "description": "",
+              "enclosure": "length=4400000000 type=application/x-bittorrent",
+              "guid": "potato-00000000000000000000000000000001daa66d2b",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-429-after",
+              "pubDate": "Tue, 28 Feb 2023 23:59:59 +0000",
+              "size": "4400000000",
+              "title": "Dune 1984 720p BluRay x264-OLD"
+            },
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "43",
+              "attr:seeders": "40",
+              "category": "2000",
+              "comments": "http://127.12.53.199:18100/details/1",
+              "description": "",
+              "enclosure": "length=9800000000 type=application/x-bittorrent",
+              "guid": "potato-000000000000000000000000000000009e3779b9",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-429-after",
+              "pubDate": "Wed, 05 Jan 2022 10:00:00 +0000",
+              "size": "9800000000",
+              "title": "Dune Part One 2021 1080p BluRay x264-GRP"
+            }
+          ],
+          "ms": 520,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Dune&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/bb3a4e4c1b5317edfabe67c2f23467f74356f195",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=Dune"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796045740,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/30/2026 14:40:40 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:23:44 GMT"
+            ],
+            [
+              "retry-after",
+              "300"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-30T13:40:40Z",
+            "initialFailure": "2026-11-30T13:35:40Z",
+            "mostRecentFailure": "2026-11-30T13:35:40Z"
+          },
+          "items": null,
+          "ms": 474,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Dune&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/f63c98f3a84be584bb3b2e4af6fb077f06e08009",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "120"
+                ]
+              ],
+              "status": 429,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=Dune"
+            }
+          ]
+        },
+        {
+          "at": 1796045742,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/30/2026 14:40:40 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:23:44 GMT"
+            ],
+            [
+              "retry-after",
+              "298"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-30T13:40:40Z",
+            "initialFailure": "2026-11-30T13:35:40Z",
+            "mostRecentFailure": "2026-11-30T13:35:40Z"
+          },
+          "items": null,
+          "ms": 302,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Dune&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/30/2026 14:40:40 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:23:44 GMT"
+            ],
+            [
+              "retry-after",
+              "296"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-30T13:40:40Z",
+            "initialFailure": "2026-11-30T13:35:40Z",
+            "mostRecentFailure": "2026-11-30T13:35:40Z"
+          },
+          "ms": 304,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 2501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796046044,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:39 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "category": "2000",
+              "comments": "http://127.12.53.199:18100/details/2",
+              "description": "",
+              "enclosure": "length=21474000000 type=application/x-bittorrent",
+              "guid": "potato-http://127.12.53.199:18100/dl/2.torrent",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-429-after",
+              "pubDate": "Sun, 12 May 2024 09:30:00 +0000",
+              "size": "21474000000",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "5",
+              "attr:seeders": "5",
+              "category": "2000",
+              "comments": "http://127.12.53.199:18100/details/3",
+              "description": "",
+              "enclosure": "length=4400000000 type=application/x-bittorrent",
+              "guid": "potato-00000000000000000000000000000001daa66d2b",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-429-after",
+              "pubDate": "Tue, 28 Feb 2023 23:59:59 +0000",
+              "size": "4400000000",
+              "title": "Dune 1984 720p BluRay x264-OLD"
+            },
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "43",
+              "attr:seeders": "40",
+              "category": "2000",
+              "comments": "http://127.12.53.199:18100/details/1",
+              "description": "",
+              "enclosure": "length=9800000000 type=application/x-bittorrent",
+              "guid": "potato-000000000000000000000000000000009e3779b9",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-429-after",
+              "pubDate": "Wed, 05 Jan 2022 10:00:00 +0000",
+              "size": "9800000000",
+              "title": "Dune Part One 2021 1080p BluRay x264-GRP"
+            }
+          ],
+          "ms": 338,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Dune&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/bb3a4e4c1b5317edfabe67c2f23467f74356f195",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=Dune"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.54.205:18100/",
+      "host": "127.12.54.205",
+      "name": "c-503",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 4,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 326,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q",
+                "imdbId"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.54.205:18100/api/potato"
+              ],
+              [
+                "user",
+                "dredgr-user"
+              ],
+              [
+                "passkey",
+                "********"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/93a20bcb8b6ad00e3e07ada13ea9b228303d0648",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=%20"
+            }
+          ]
+        },
+        {
+          "at": 1796046048,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:39 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "category": "2000",
+              "comments": "http://127.12.54.205:18100/details/2",
+              "description": "",
+              "enclosure": "length=21474000000 type=application/x-bittorrent",
+              "guid": "potato-http://127.12.54.205:18100/dl/2.torrent",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-503",
+              "pubDate": "Sun, 12 May 2024 09:30:00 +0000",
+              "size": "21474000000",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "5",
+              "attr:seeders": "5",
+              "category": "2000",
+              "comments": "http://127.12.54.205:18100/details/3",
+              "description": "",
+              "enclosure": "length=4400000000 type=application/x-bittorrent",
+              "guid": "potato-00000000000000000000000000000001daa66d2b",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-503",
+              "pubDate": "Tue, 28 Feb 2023 23:59:59 +0000",
+              "size": "4400000000",
+              "title": "Dune 1984 720p BluRay x264-OLD"
+            },
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "43",
+              "attr:seeders": "40",
+              "category": "2000",
+              "comments": "http://127.12.54.205:18100/details/1",
+              "description": "",
+              "enclosure": "length=9800000000 type=application/x-bittorrent",
+              "guid": "potato-000000000000000000000000000000009e3779b9",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-503",
+              "pubDate": "Wed, 05 Jan 2022 10:00:00 +0000",
+              "size": "9800000000",
+              "title": "Dune Part One 2021 1080p BluRay x264-GRP"
+            }
+          ],
+          "ms": 503,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Dune&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/93a20bcb8b6ad00e3e07ada13ea9b228303d0648",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=Dune"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796046050,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/30/2026 14:41:56 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:39 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-30T13:41:56Z",
+            "initialFailure": "2026-11-30T13:40:56Z",
+            "mostRecentFailure": "2026-11-30T13:40:56Z"
+          },
+          "items": null,
+          "ms": 6401,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Dune&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/4a69bd437db9cd0f5d39e14ece486253175ecf5f",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=Dune"
+            },
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/4a69bd437db9cd0f5d39e14ece486253175ecf5f",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=Dune"
+            },
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/4a69bd437db9cd0f5d39e14ece486253175ecf5f",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=Dune"
+            }
+          ]
+        },
+        {
+          "at": 1796046058,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/30/2026 14:41:56 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:39 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-30T13:41:56Z",
+            "initialFailure": "2026-11-30T13:40:56Z",
+            "mostRecentFailure": "2026-11-30T13:40:56Z"
+          },
+          "items": null,
+          "ms": 306,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Dune&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/30/2026 14:41:56 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:28:39 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-30T13:41:56Z",
+            "initialFailure": "2026-11-30T13:40:56Z",
+            "mostRecentFailure": "2026-11-30T13:40:56Z"
+          },
+          "ms": 303,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3503,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796046121,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:33 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "category": "2000",
+              "comments": "http://127.12.54.205:18100/details/2",
+              "description": "",
+              "enclosure": "length=21474000000 type=application/x-bittorrent",
+              "guid": "potato-http://127.12.54.205:18100/dl/2.torrent",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-503",
+              "pubDate": "Sun, 12 May 2024 09:30:00 +0000",
+              "size": "21474000000",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "5",
+              "attr:seeders": "5",
+              "category": "2000",
+              "comments": "http://127.12.54.205:18100/details/3",
+              "description": "",
+              "enclosure": "length=4400000000 type=application/x-bittorrent",
+              "guid": "potato-00000000000000000000000000000001daa66d2b",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-503",
+              "pubDate": "Tue, 28 Feb 2023 23:59:59 +0000",
+              "size": "4400000000",
+              "title": "Dune 1984 720p BluRay x264-OLD"
+            },
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "43",
+              "attr:seeders": "40",
+              "category": "2000",
+              "comments": "http://127.12.54.205:18100/details/1",
+              "description": "",
+              "enclosure": "length=9800000000 type=application/x-bittorrent",
+              "guid": "potato-000000000000000000000000000000009e3779b9",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-503",
+              "pubDate": "Wed, 05 Jan 2022 10:00:00 +0000",
+              "size": "9800000000",
+              "title": "Dune Part One 2021 1080p BluRay x264-GRP"
+            }
+          ],
+          "ms": 330,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Dune&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/93a20bcb8b6ad00e3e07ada13ea9b228303d0648",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=Dune"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.112.193:18100/",
+      "host": "127.12.112.193",
+      "name": "c-error",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 5,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 321,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q",
+                "imdbId"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.112.193:18100/api/potato"
+              ],
+              [
+                "user",
+                "dredgr-user"
+              ],
+              [
+                "passkey",
+                "********"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/75a537b4b9ee1eef812b3e0990fb3704246c8d8b",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=%20"
+            }
+          ]
+        },
+        {
+          "at": 1796046124,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:33 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "category": "2000",
+              "comments": "http://127.12.112.193:18100/details/2",
+              "description": "",
+              "enclosure": "length=21474000000 type=application/x-bittorrent",
+              "guid": "potato-http://127.12.112.193:18100/dl/2.torrent",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-error",
+              "pubDate": "Sun, 12 May 2024 09:30:00 +0000",
+              "size": "21474000000",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "5",
+              "attr:seeders": "5",
+              "category": "2000",
+              "comments": "http://127.12.112.193:18100/details/3",
+              "description": "",
+              "enclosure": "length=4400000000 type=application/x-bittorrent",
+              "guid": "potato-00000000000000000000000000000001daa66d2b",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-error",
+              "pubDate": "Tue, 28 Feb 2023 23:59:59 +0000",
+              "size": "4400000000",
+              "title": "Dune 1984 720p BluRay x264-OLD"
+            },
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "43",
+              "attr:seeders": "40",
+              "category": "2000",
+              "comments": "http://127.12.112.193:18100/details/1",
+              "description": "",
+              "enclosure": "length=9800000000 type=application/x-bittorrent",
+              "guid": "potato-000000000000000000000000000000009e3779b9",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-error",
+              "pubDate": "Wed, 05 Jan 2022 10:00:00 +0000",
+              "size": "9800000000",
+              "title": "Dune Part One 2021 1080p BluRay x264-GRP"
+            }
+          ],
+          "ms": 505,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Dune&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/75a537b4b9ee1eef812b3e0990fb3704246c8d8b",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=Dune"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796046126,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/30/2026 14:43:06 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:33 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-30T13:43:06Z",
+            "initialFailure": "2026-11-30T13:42:06Z",
+            "mostRecentFailure": "2026-11-30T13:42:06Z"
+          },
+          "items": null,
+          "ms": 499,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Dune&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/d142809e2369ea26c5c6571796a918b039d7785b",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=Dune"
+            }
+          ]
+        },
+        {
+          "at": 1796046128,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/30/2026 14:43:06 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:33 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-30T13:43:06Z",
+            "initialFailure": "2026-11-30T13:42:06Z",
+            "mostRecentFailure": "2026-11-30T13:42:06Z"
+          },
+          "items": null,
+          "ms": 302,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Dune&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/30/2026 14:43:06 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:29:33 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-30T13:43:06Z",
+            "initialFailure": "2026-11-30T13:42:06Z",
+            "mostRecentFailure": "2026-11-30T13:42:06Z"
+          },
+          "ms": 303,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3502,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796046191,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:30:27 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "category": "2000",
+              "comments": "http://127.12.112.193:18100/details/2",
+              "description": "",
+              "enclosure": "length=21474000000 type=application/x-bittorrent",
+              "guid": "potato-http://127.12.112.193:18100/dl/2.torrent",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-error",
+              "pubDate": "Sun, 12 May 2024 09:30:00 +0000",
+              "size": "21474000000",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "5",
+              "attr:seeders": "5",
+              "category": "2000",
+              "comments": "http://127.12.112.193:18100/details/3",
+              "description": "",
+              "enclosure": "length=4400000000 type=application/x-bittorrent",
+              "guid": "potato-00000000000000000000000000000001daa66d2b",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-error",
+              "pubDate": "Tue, 28 Feb 2023 23:59:59 +0000",
+              "size": "4400000000",
+              "title": "Dune 1984 720p BluRay x264-OLD"
+            },
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "43",
+              "attr:seeders": "40",
+              "category": "2000",
+              "comments": "http://127.12.112.193:18100/details/1",
+              "description": "",
+              "enclosure": "length=9800000000 type=application/x-bittorrent",
+              "guid": "potato-000000000000000000000000000000009e3779b9",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-error",
+              "pubDate": "Wed, 05 Jan 2022 10:00:00 +0000",
+              "size": "9800000000",
+              "title": "Dune Part One 2021 1080p BluRay x264-GRP"
+            }
+          ],
+          "ms": 330,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Dune&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/75a537b4b9ee1eef812b3e0990fb3704246c8d8b",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=Dune"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.106.157:18100/",
+      "host": "127.12.106.157",
+      "name": "c-bad-row",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 6,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 316,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q",
+                "imdbId"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.106.157:18100/api/potato"
+              ],
+              [
+                "user",
+                "dredgr-user"
+              ],
+              [
+                "passkey",
+                "********"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/f5dba8264c757a36a90eb1ce3f718ed22e39d68d",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=%20"
+            }
+          ]
+        },
+        {
+          "at": 1796046194,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:30:27 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "category": "2000",
+              "comments": "http://127.12.106.157:18100/details/2",
+              "description": "",
+              "enclosure": "length=21474000000 type=application/x-bittorrent",
+              "guid": "potato-http://127.12.106.157:18100/dl/2.torrent",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-bad-row",
+              "pubDate": "Sun, 12 May 2024 09:30:00 +0000",
+              "size": "21474000000",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "5",
+              "attr:seeders": "5",
+              "category": "2000",
+              "comments": "http://127.12.106.157:18100/details/3",
+              "description": "",
+              "enclosure": "length=4400000000 type=application/x-bittorrent",
+              "guid": "potato-00000000000000000000000000000001daa66d2b",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-bad-row",
+              "pubDate": "Tue, 28 Feb 2023 23:59:59 +0000",
+              "size": "4400000000",
+              "title": "Dune 1984 720p BluRay x264-OLD"
+            },
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "43",
+              "attr:seeders": "40",
+              "category": "2000",
+              "comments": "http://127.12.106.157:18100/details/1",
+              "description": "",
+              "enclosure": "length=9800000000 type=application/x-bittorrent",
+              "guid": "potato-000000000000000000000000000000009e3779b9",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-bad-row",
+              "pubDate": "Wed, 05 Jan 2022 10:00:00 +0000",
+              "size": "9800000000",
+              "title": "Dune Part One 2021 1080p BluRay x264-GRP"
+            }
+          ],
+          "ms": 507,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "query": "/6/api?t=search&q=Dune&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/f5dba8264c757a36a90eb1ce3f718ed22e39d68d",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=Dune"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796046196,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/30/2026 14:44:17 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:30:27 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-30T13:44:17Z",
+            "initialFailure": "2026-11-30T13:43:17Z",
+            "mostRecentFailure": "2026-11-30T13:43:17Z"
+          },
+          "items": null,
+          "ms": 518,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "query": "/6/api?t=search&q=Dune&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/59658335172c686ac348268d3313e00997a5862a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=Dune"
+            }
+          ]
+        },
+        {
+          "at": 1796046199,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/30/2026 14:44:17 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:30:27 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-30T13:44:17Z",
+            "initialFailure": "2026-11-30T13:43:17Z",
+            "mostRecentFailure": "2026-11-30T13:43:17Z"
+          },
+          "items": null,
+          "ms": 303,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "query": "/6/api?t=search&q=Dune&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/30/2026 14:44:17 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:30:27 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-30T13:44:17Z",
+            "initialFailure": "2026-11-30T13:43:17Z",
+            "mostRecentFailure": "2026-11-30T13:43:17Z"
+          },
+          "ms": 309,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3502,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796046262,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 19:31:22 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "category": "2000",
+              "comments": "http://127.12.106.157:18100/details/2",
+              "description": "",
+              "enclosure": "length=21474000000 type=application/x-bittorrent",
+              "guid": "potato-http://127.12.106.157:18100/dl/2.torrent",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-bad-row",
+              "pubDate": "Sun, 12 May 2024 09:30:00 +0000",
+              "size": "21474000000",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP"
+            },
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "5",
+              "attr:seeders": "5",
+              "category": "2000",
+              "comments": "http://127.12.106.157:18100/details/3",
+              "description": "",
+              "enclosure": "length=4400000000 type=application/x-bittorrent",
+              "guid": "potato-00000000000000000000000000000001daa66d2b",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-bad-row",
+              "pubDate": "Tue, 28 Feb 2023 23:59:59 +0000",
+              "size": "4400000000",
+              "title": "Dune 1984 720p BluRay x264-OLD"
+            },
+            {
+              "attr:genre": "",
+              "attr:imdb": "15239678",
+              "attr:peers": "43",
+              "attr:seeders": "40",
+              "category": "2000",
+              "comments": "http://127.12.106.157:18100/details/1",
+              "description": "",
+              "enclosure": "length=9800000000 type=application/x-bittorrent",
+              "guid": "potato-000000000000000000000000000000009e3779b9",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:imdb attr:seeders attr:peers",
+              "prowlarrindexer": "type=private torrentpotato-c-bad-row",
+              "pubDate": "Wed, 05 Jan 2022 10:00:00 +0000",
+              "size": "9800000000",
+              "title": "Dune Part One 2021 1080p BluRay x264-GRP"
+            }
+          ],
+          "ms": 342,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "query": "/6/api?t=search&q=Dune&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentpotato-clock/f5dba8264c757a36a90eb1ce3f718ed22e39d68d",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/potato?passkey=pk-fake-0001&user=dredgr-user&search=Dune"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "implementation": "TorrentPotato",
+  "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q",
+        "imdbId"
+      ],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": []
+    },
+    "configContract": "TorrentPotatoSettings",
+    "definitionName": "TorrentPotato",
+    "description": "A JSON based torrent provider previously developed for CouchPotato",
+    "downloadClientId": 0,
+    "enable": true,
+    "encoding": "Unicode (UTF-8)",
+    "fields": [
+      {
+        "advanced": false,
+        "helpText": "URL to TorrentPotato API",
+        "isFloat": false,
+        "label": "API URL",
+        "name": "baseUrl",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "http://127.0.0.1"
+      },
+      {
+        "advanced": false,
+        "helpText": "Indexer Username",
+        "isFloat": false,
+        "label": "Username",
+        "name": "user",
+        "order": 1,
+        "privacy": "userName",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "helpText": "Indexer Passkey",
+        "isFloat": false,
+        "label": "Passkey",
+        "name": "passkey",
+        "order": 2,
+        "privacy": "password",
+        "type": "password"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 4,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 5,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      }
+    ],
+    "implementation": "TorrentPotato",
+    "implementationName": "TorrentPotato",
+    "indexerUrls": [
+      ""
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#torrentpotato",
+    "language": "en-US",
+    "legacyUrls": [],
+    "name": "TorrentPotato",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "torrentpotato",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "stored_settings": [
+    "baseSettings",
+    "baseUrl",
+    "passkey",
+    "torrentBaseSettings",
+    "user"
+  ],
+  "tracker": "torrentpotato"
+}

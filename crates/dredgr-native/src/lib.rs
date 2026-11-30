@@ -35,6 +35,7 @@ pub mod nzbindex;
 pub mod shazbat;
 pub mod torrentscsv;
 pub mod knaben;
+pub mod torrentpotato;
 pub mod toloka;
 pub mod rutracker;
 pub mod anidub;
@@ -46,6 +47,7 @@ pub mod animebytes;
 pub mod avistaz;
 pub mod beyondhd;
 pub mod brokenstones;
+pub mod desigaane;
 pub mod btn;
 pub mod dicmusic;
 pub mod filelist;
@@ -171,6 +173,7 @@ pub const TRACKERS: &[&Spec] = &[
     &nzbindex::SPEC,
     &shazbat::SPEC,
     &torrentscsv::SPEC,
+    &torrentpotato::SPEC,
     &knaben::SPEC,
     &toloka::SPEC,
     &rutracker::SPEC,
@@ -192,6 +195,7 @@ pub const TRACKERS: &[&Spec] = &[
     &torrentday::SPEC,
     &animebytes::SPEC,
     &torrentrss::SPEC,
+    &torrentrss::SHOWRSS,
     &nebulance::SPEC,
     &mteamtp::SPEC,
     &greatposterwall::SPEC,
@@ -200,6 +204,7 @@ pub const TRACKERS: &[&Spec] = &[
     &secretcinema::SPEC,
     &dicmusic::SPEC,
     &brokenstones::SPEC,
+    &desigaane::SPEC,
     &libble::SPEC,
     &hdtorrents::SPEC,
     &speedcd::SPEC,
@@ -255,7 +260,7 @@ pub fn stored_session(implementation: &str, stored: &serde_json::Value) -> Optio
 
 /// Whether a native tracker's login session is its cookies, which Prowlarr keeps in the
 /// indexer's status row as it keeps a definition's (observed GreatPosterWall `login`, `stored`:
-/// `status_cookies`; Secret Cinema's, DICMusic's, BrokenStones', Libble's, HD-Torrents', Speed.CD's, XSpeeds', TorrentBytes', RevolutionTT's, NorBits', AlphaRatio's, ImmortalSeed's, PreToMe's and UniOtaku's the same, D-341, D-343): an import takes
+/// `status_cookies`; Secret Cinema's, DICMusic's, BrokenStones', DesiGaane's, Libble's, HD-Torrents', Speed.CD's, XSpeeds', TorrentBytes', RevolutionTT's, NorBits', AlphaRatio's, ImmortalSeed's, PreToMe's and UniOtaku's the same, D-341, D-343): an import takes
 /// them as it takes a definition's (D-270).
 pub fn session_is_cookies(id: &str) -> bool {
     id == myanonamouse::SPEC.id ||
@@ -264,7 +269,7 @@ pub fn session_is_cookies(id: &str) -> bool {
     id == rutracker::SPEC.id ||
     id == anidub::SPEC.id ||
     id == bakabt::SPEC.id ||
-    id == greatposterwall::SPEC.id || id == secretcinema::SPEC.id || id == dicmusic::SPEC.id || id == brokenstones::SPEC.id || id == libble::SPEC.id || id == hdtorrents::SPEC.id || id == speedcd::SPEC.id || id == xspeeds::SPEC.id || id == torrentbytes::SPEC.id || id == revolutiontt::SPEC.id || id == norbits::SPEC.id || id == alpharatio::SPEC.id || id == immortalseed::SPEC.id || id == pretome::SPEC.id || id == uniotaku::SPEC.id
+    id == greatposterwall::SPEC.id || id == secretcinema::SPEC.id || id == dicmusic::SPEC.id || id == brokenstones::SPEC.id || id == desigaane::SPEC.id || id == libble::SPEC.id || id == hdtorrents::SPEC.id || id == speedcd::SPEC.id || id == xspeeds::SPEC.id || id == torrentbytes::SPEC.id || id == revolutiontt::SPEC.id || id == norbits::SPEC.id || id == alpharatio::SPEC.id || id == immortalseed::SPEC.id || id == pretome::SPEC.id || id == uniotaku::SPEC.id
 }
 
 /// A configured native tracker: its settings read and checked, its caps built.
@@ -283,6 +288,8 @@ pub enum Native {
     TorrentsCsv(torrentscsv::TorrentsCsv),
     /// Knaben.
     Knaben(knaben::Knaben),
+    /// TorrentPotato (an API URL of its own).
+    TorrentPotato(torrentpotato::TorrentPotato),
     /// Toloka.to.
     /// RuTracker.org.
     Toloka(toloka::Toloka),
@@ -319,7 +326,7 @@ pub enum Native {
     Nebulance(nebulance::Nebulance),
     /// M-Team - TP.
     MTeamTp(mteamtp::MTeamTp),
-    /// GreatPosterWall, Secret Cinema, DICMusic, BrokenStones and AlphaRatio (one login by form, D-341, D-343).
+    /// GreatPosterWall, Secret Cinema, DICMusic, BrokenStones, DesiGaane and AlphaRatio (one login by form, D-341, D-343).
     GreatPosterWall(greatposterwall::GreatPosterWall),
     /// Redacted and Orpheus.
     Redacted(redacted::Redacted),
@@ -397,7 +404,7 @@ impl Native {
             return Err(format!("{}: {}", spec.name, wrong.join("; ")));
         }
         let get = |name: &str| settings.iter().find(|(k, _)| k == name).map_or("", |(_, v)| v.as_str());
-        if spec.id == torrentrss::SPEC.id {
+        if spec.id == torrentrss::SPEC.id || spec.id == torrentrss::SHOWRSS.id {
             // The feed's full URL, asked as written: trimmed, trailing slashes dropped
             // (Prowlarr's request); one with spaces inside is not a URL (Prowlarr refuses it).
             let feed = base_url.trim().trim_end_matches('/');
@@ -405,7 +412,19 @@ impl Native {
             if !ok {
                 return Err(format!("base URL {feed} is not an absolute http or https URL"));
             }
-            return torrentrss::TorrentRss::new(feed.to_string(), get).map(Native::TorrentRss);
+            return torrentrss::TorrentRss::new(feed.to_string(), get).map(|mut t| {
+                t.spec = spec;
+                Native::TorrentRss(t)
+            });
+        }
+        if spec.id == torrentpotato::SPEC.id {
+            // The provider's API URL, asked as written (trimmed; Prowlarr's request).
+            let api = base_url.trim();
+            let ok = api.strip_prefix("http://").or_else(|| api.strip_prefix("https://")).is_some_and(|rest| !rest.starts_with('/') && !rest.is_empty()) && !api.contains(char::is_whitespace);
+            if !ok {
+                return Err(format!("base URL {api} is not an absolute http or https URL"));
+            }
+            return torrentpotato::TorrentPotato::new(api.to_string(), get).map(Native::TorrentPotato);
         }
         let mut base = dredgr_engine::definition::current_link(base_url.trim(), spec.links, spec.legacy).to_string();
         if !base.ends_with('/') {
@@ -497,6 +516,9 @@ impl Native {
         if spec.id == brokenstones::SPEC.id {
             return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::BrokenStones, base, get).map(Native::GreatPosterWall);
         }
+        if spec.id == desigaane::SPEC.id {
+            return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::DesiGaane, base, get).map(Native::GreatPosterWall);
+        }
         if spec.id == alpharatio::SPEC.id {
             return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::AlphaRatio, base, get).map(Native::GreatPosterWall);
         }
@@ -563,6 +585,7 @@ impl Native {
             Native::NzbIndex(_) => &nzbindex::SPEC,
             Native::TorrentsCsv(_) => &torrentscsv::SPEC,
             Native::Knaben(_) => &knaben::SPEC,
+            Native::TorrentPotato(_) => &torrentpotato::SPEC,
             Native::Toloka(_) => &toloka::SPEC,
             Native::RuTracker(_) => &rutracker::SPEC,
             Native::Anidub(_) => &anidub::SPEC,
@@ -578,7 +601,7 @@ impl Native {
             Native::IpTorrents(_) => &iptorrents::SPEC,
             Native::TorrentDay(_) => &torrentday::SPEC,
             Native::AnimeBytes(_) => &animebytes::SPEC,
-            Native::TorrentRss(_) => &torrentrss::SPEC,
+            Native::TorrentRss(t) => t.spec,
             Native::Nebulance(_) => &nebulance::SPEC,
             Native::MTeamTp(_) => &mteamtp::SPEC,
             Native::GreatPosterWall(t) => t.spec(),
@@ -611,6 +634,7 @@ impl Native {
             Native::NzbIndex(t) => &t.caps,
             Native::TorrentsCsv(t) => &t.caps,
             Native::Knaben(t) => &t.caps,
+            Native::TorrentPotato(t) => &t.caps,
             Native::Toloka(t) => &t.caps,
             Native::RuTracker(t) => &t.caps,
             Native::Anidub(t) => &t.caps,
@@ -683,6 +707,7 @@ impl Native {
             Native::NzbIndex(_) => nzbindex::SPACING,
             Native::TorrentsCsv(_) => torrentscsv::SPACING,
             Native::Knaben(_) => knaben::SPACING,
+            Native::TorrentPotato(_) => torrentpotato::SPACING,
             Native::Toloka(_) => toloka::SPACING,
             Native::RuTracker(_) => rutracker::SPACING,
             Native::Anidub(_) => anidub::SPACING,
@@ -731,6 +756,7 @@ impl Native {
             Native::NzbIndex(t) => &t.base,
             Native::TorrentsCsv(t) => &t.base,
             Native::Knaben(t) => &t.base,
+            Native::TorrentPotato(t) => &t.base,
             Native::Toloka(t) => &t.base,
             Native::RuTracker(t) => &t.base,
             Native::Anidub(t) => &t.base,
@@ -779,6 +805,7 @@ impl Native {
             Native::NzbIndex(t) => t.secrets(),
             Native::TorrentsCsv(t) => t.secrets(),
             Native::Knaben(t) => t.secrets(),
+            Native::TorrentPotato(t) => t.secrets(),
             Native::Toloka(t) => t.secrets(),
             Native::RuTracker(t) => t.secrets(),
             Native::Anidub(t) => t.secrets(),
@@ -827,6 +854,7 @@ impl Native {
             Native::NzbIndex(t) => NativeRun(Inner::NzbIndex(t.search(query, clock), session)),
             Native::TorrentsCsv(t) => NativeRun(Inner::TorrentsCsv(t.search(query, clock), session)),
             Native::Knaben(t) => NativeRun(Inner::Knaben(t.search(query, clock), session)),
+            Native::TorrentPotato(t) => NativeRun(Inner::TorrentPotato(t.search(query, clock), session)),
             Native::Toloka(t) => NativeRun(Inner::Toloka(t.search(session, query, clock))),
             Native::RuTracker(t) => NativeRun(Inner::RuTracker(t.search(session, query, clock))),
             Native::Anidub(t) => NativeRun(Inner::Anidub(t.search(session, query, clock))),
@@ -885,6 +913,7 @@ impl Native {
             Native::TorrentsCsv(_) => None,
             // Files and magnets as linked, no session (observed `rows`).
             Native::Knaben(_) => None,
+            Native::TorrentPotato(_) => None,
             // Files at `engine/download.php` with the session's cookies (observed `rows`).
             Native::Toloka(t) => Some(NativeRun(Inner::TolokaGrab(t.grab(session, link)))),
             Native::RuTracker(t) => Some(NativeRun(Inner::RuTrackerGrab(t.grab(session, link)))),
@@ -966,6 +995,7 @@ pub(crate) enum Inner<'a> {
     TorrentsCsv(torrentscsv::SearchRun<'a>, &'a mut Session),
     /// A Knaben search (a public API: no login).
     Knaben(knaben::SearchRun<'a>, &'a mut Session),
+    TorrentPotato(torrentpotato::SearchRun<'a>, &'a mut Session),
     /// A Toloka search (logs in with a form) or grab.
     Toloka(toloka::SearchRun<'a>),
     TolokaGrab(toloka::GrabRun<'a>),
@@ -1074,6 +1104,7 @@ impl NativeRun<'_> {
             Inner::NzbIndex(..) => "NZBIndex",
             Inner::TorrentsCsv(..) => "TorrentsCSV",
             Inner::Knaben(..) => "Knaben",
+            Inner::TorrentPotato(..) => "TorrentPotato",
             Inner::Toloka(_) | Inner::TolokaGrab(_) => "Toloka.to",
             Inner::RuTracker(_) | Inner::RuTrackerGrab(_) => "RuTracker.org",
             Inner::Anidub(_) | Inner::AnidubGrab(_) => "Anidub",
@@ -1143,6 +1174,7 @@ macro_rules! each {
             Inner::NzbIndex($r, _) => $call,
             Inner::TorrentsCsv($r, _) => $call,
             Inner::Knaben($r, _) => $call,
+            Inner::TorrentPotato($r, _) => $call,
             Inner::Toloka($r) => $call,
             Inner::RuTracker($r) => $call,
             Inner::Anidub($r) => $call,
@@ -1224,6 +1256,7 @@ impl Run for NativeRun<'_> {
             Inner::NzbIndex(..) => false,
             Inner::TorrentsCsv(..) => false,
             Inner::Knaben(..) => false,
+            Inner::TorrentPotato(..) => false,
             Inner::Toloka(r) => r.login_due(),
             Inner::RuTracker(r) => r.login_due(),
             Inner::Anidub(r) => r.login_due(),
@@ -1263,6 +1296,7 @@ impl Run for NativeRun<'_> {
             Inner::NzbIndex(..) => false,
             Inner::TorrentsCsv(..) => false,
             Inner::Knaben(..) => false,
+            Inner::TorrentPotato(..) => false,
             Inner::Toloka(r) => r.logging_in(),
             Inner::RuTracker(r) => r.logging_in(),
             Inner::Anidub(r) => r.logging_in(),
@@ -1302,6 +1336,7 @@ impl Run for NativeRun<'_> {
             Inner::NzbIndex(..) => panic!("{}: no login to adopt", self.name()),
             Inner::TorrentsCsv(..) => panic!("{}: no login to adopt", self.name()),
             Inner::Knaben(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::TorrentPotato(..) => panic!("{}: no login to adopt", self.name()),
             Inner::Toloka(r) => r.adopt_session(session),
             Inner::RuTracker(r) => r.adopt_session(session),
             Inner::Anidub(r) => r.adopt_session(session),
@@ -1343,6 +1378,7 @@ impl Run for NativeRun<'_> {
             Inner::NzbIndex(_, s) => s,
             Inner::TorrentsCsv(_, s) => s,
             Inner::Knaben(_, s) => s,
+            Inner::TorrentPotato(_, s) => s,
             Inner::Toloka(r) => r.session(),
             Inner::RuTracker(r) => r.session(),
             Inner::Anidub(r) => r.session(),

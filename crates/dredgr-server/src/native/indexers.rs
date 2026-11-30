@@ -964,10 +964,11 @@ pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, s
         let known = || dredgr_native::TRACKERS.iter().map(|t| t.id).collect::<Vec<_>>().join(", ");
         let spec = input.definition.as_deref().and_then(dredgr_native::spec).ok_or_else(|| bad(format!("definition: give the id of a native tracker `/definitions` lists ({}).", known())))?;
         let first = spec.links.first().map(|l| (*l).to_string());
-        cfg.base_url = if spec.links.is_empty() {
-            // A tracker without a site of its own (Torrent RSS Feed): its address is the feed's
-            // full URL, a query (a passkey, the categories) included.
-            let url = input.base_url.as_ref().ok_or_else(|| bad("baseUrl: give the feed's full URL."))?;
+        cfg.base_url = if spec.links.is_empty() || spec.implementation == dredgr_native::torrentrss::SPEC.implementation {
+            // A tracker without a site of its own (Torrent RSS Feed, TorrentPotato), or a feed
+            // (the showRSS preset, its public feed when none is given): its address is the
+            // feed's or API's full URL, a query (a passkey, the categories) included.
+            let url = input.base_url.as_ref().or(first.as_ref()).ok_or_else(|| bad("baseUrl: give the feed's or API's full URL."))?;
             match base_url_problem(url.split_once('?').map_or(url.as_str(), |(u, _)| u)) {
                 Some(why) => return Err(bad(format!("baseUrl: {url:?} {why}."))),
                 None => url.clone(),

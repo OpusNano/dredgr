@@ -103,6 +103,8 @@ mod tests {
         let default = s["default"].as_str();
         match s["type"].as_str().expect("type") {
             "checkbox" => Value::Bool(default == Some("true")),
+            // A number as a number (the showRSS preset's default release size, 512).
+            "number" => default.and_then(|d| serde_json::from_str::<serde_json::Number>(d).ok()).map_or(Value::Null, Value::Number),
             "select" => default.map_or(Value::Null, label),
             "multi-select" => {
                 let mut labels: Vec<Value> = default.map(|d| d.split(',').map(label).collect()).unwrap_or_default();
@@ -120,9 +122,6 @@ mod tests {
     const NOT_OFFERED: &[(&str, &str, &str)] = &[
         ("Cardigann", "puntotorrent", "dredgr's loader refuses its selector (a compound after a compound, no combinator)"),
         ("Cardigann", "hawke-uno", "dredgr's loader refuses its regex's balancing groups"),
-        ("DesiGaane", "DesiGaane", "a native tracker not built yet (V12-u2)"),
-        ("TorrentPotato", "TorrentPotato", "a native tracker not built yet (V12-u)"),
-        ("TorrentRssIndexer", "showRSS", "Prowlarr's preset of Torrent RSS Feed, not offered yet (V12-u3)"),
     ];
 
     /// The info variants: dredgr's `/definitions` gives their type and no text; its GUI words each

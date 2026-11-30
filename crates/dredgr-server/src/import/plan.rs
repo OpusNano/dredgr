@@ -1295,8 +1295,13 @@ mod tests {
                 // passkey of 48 characters; one of 31 refused.
                 indexer(5, "AB", "AnimeBytes", json!({"username": "me", "passkey": "p".repeat(48), "freeleechOnly": false, "excludeRaw": true, "excludeHentai": false, "searchByYear": false, "enableSonarrCompatibility": true, "useFilenameForSingleEpisodes": false, "addJapaneseTitle": true, "addRomajiTitle": true, "addAlternativeTitle": false, "baseSettings": {"queryLimit": null}})),
                 indexer(17, "AB2", "AnimeBytes", json!({"username": "me", "passkey": "p".repeat(31)})),
-                // A tracker Prowlarr runs with its own code that dredgr has not.
-                indexer(18, "TP", "TorrentPotato", json!({})),
+                // A tracker Prowlarr runs with its own code that dredgr has not (none of 2.7's:
+                // one of a later version).
+                indexer(18, "FT", "FutureTracker", json!({})),
+                // TorrentPotato (V12-u) and DesiGaane (V12-u2), as Prowlarr stores them: the API
+                // URL is TorrentPotato's address.
+                indexer(48, "TP", "TorrentPotato", json!({"baseUrl": "https://potato.example/api/potato?format=json", "user": "me", "passkey": "pk-fake"})),
+                indexer(49, "DG", "DesiGaane", json!({"baseUrl": "https://desigaane.rocks/", "username": "me", "password": "pw", "useFreeleechToken": 0})),
                 // Trackers Prowlarr marked obsolete (D-352): one a definition replaced, one
                 // none did.
                 indexer(33, "ST", "SceneTime", json!({"cookie": "uid=1; pass=x", "freeLeechOnly": false})),
@@ -1393,7 +1398,7 @@ mod tests {
             ..backup()
         };
         let p = plan(&backup, |_| None, 100_000);
-        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47]);
+        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 5, 48, 49, 6, 7, 8, 9, 10, 12, 13, 14, 16, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47]);
         let az = &p.indexers[0];
         assert_eq!((az.native.as_deref(), az.base_url.as_str(), az.definition.as_deref()), (Some("avistaz"), "https://avistaz.to/", None));
         assert_eq!(az.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("pid".into(), "p1d".into()), ("freeleechOnly".into(), "true".into())]);
@@ -1415,7 +1420,11 @@ mod tests {
         let read = native_settings(&json!({"username": "me", "password": ["secretpart"], "pid": 7}), spec, &mut changes);
         assert_eq!(read.iter().map(|s| (s.name.as_str(), s.value.as_deref())).collect::<Vec<_>>(), [("pid", Some("7")), ("username", Some("me"))]);
         assert_eq!(changes, ["setting \"password\": a value is not what it takes: left unset"]);
-        assert!(notes_of(&p, "indexer 18 (TP)")[0].1.contains("dredgr has none for it yet"));
+        assert!(notes_of(&p, "indexer 18 (FT)")[0].1.contains("dredgr has none for it yet"));
+        let tp = p.indexers.iter().find(|i| i.id == 48).expect("TorrentPotato taken");
+        assert_eq!((tp.native.as_deref(), tp.base_url.as_str()), (Some("torrentpotato"), "https://potato.example/api/potato?format=json"));
+        let dg = p.indexers.iter().find(|i| i.id == 49).expect("DesiGaane taken");
+        assert_eq!((dg.native.as_deref(), dg.base_url.as_str()), (Some("desigaane"), "https://desigaane.rocks/"));
         assert_eq!(notes_of(&p, "indexer 33 (ST)"), [(Outcome::NotImported, "Prowlarr no longer offers its own code for it (SceneTime, marked obsolete): the definition `scenetime-api` (it asks for the site's API key) took its place; add that instead")]);
         assert_eq!(notes_of(&p, "indexer 34 (XT)"), [(Outcome::NotImported, "Prowlarr no longer offers it (Xthor, marked obsolete) and no definition took its place")]);
         let ab = p.indexers.iter().find(|i| i.id == 5).expect("AnimeBytes taken");

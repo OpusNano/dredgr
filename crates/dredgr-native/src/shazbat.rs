@@ -257,7 +257,7 @@ fn lower(text: &str) -> String {
 /// A query value as .NET's `Uri.EscapeDataString` writes it (Prowlarr's query parameters):
 /// letters, digits and `-._~` kept, every other byte of the UTF-8 form `%XX` (observed: a space
 /// `%20`, `'` `%27`).
-fn escaped(text: &str) -> String {
+pub(crate) fn escaped(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for &b in text.as_bytes() {
         if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~') {

@@ -102,6 +102,7 @@ pub(crate) enum Kind {
     SecretCinema,
     DicMusic,
     BrokenStones,
+    DesiGaane,
     AlphaRatio,
 }
 
@@ -112,6 +113,7 @@ impl Kind {
             Kind::SecretCinema => &crate::secretcinema::SPEC,
             Kind::DicMusic => &crate::dicmusic::SPEC,
             Kind::BrokenStones => &crate::brokenstones::SPEC,
+            Kind::DesiGaane => &crate::desigaane::SPEC,
             Kind::AlphaRatio => &crate::alpharatio::SPEC,
         }
     }
@@ -182,6 +184,7 @@ impl GreatPosterWall {
             Kind::SecretCinema => crate::secretcinema::caps(),
             Kind::DicMusic => crate::dicmusic::caps(),
             Kind::BrokenStones => crate::brokenstones::caps(),
+            Kind::DesiGaane => crate::desigaane::caps(),
             Kind::AlphaRatio => crate::alpharatio::caps(),
         };
         let tokens = match get("useFreeleechToken").trim() {
@@ -375,7 +378,7 @@ impl SearchRun<'_> {
                         (read, ends)
                     }
                     Kind::SecretCinema => (crate::secretcinema::read(self.t, url, &resp, &self.categories), crate::gazelle::ends_session(&resp)),
-                    Kind::DicMusic | Kind::BrokenStones | Kind::AlphaRatio => (crate::gazelle::read(self.t, url, &resp, &self.categories, &self.clock), crate::gazelle::ends_session(&resp)),
+                    Kind::DicMusic | Kind::BrokenStones | Kind::DesiGaane | Kind::AlphaRatio => (crate::gazelle::read(self.t, url, &resp, &self.categories, &self.clock), crate::gazelle::ends_session(&resp)),
                 };
                 if ends {
                     self.session.clear();

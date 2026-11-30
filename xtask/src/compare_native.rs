@@ -42,6 +42,7 @@ mod myanonamouse;
 mod headphones;
 mod nzbindex;
 mod shazbat;
+mod torrentpotato;
 mod torrentscsv;
 mod knaben;
 mod toloka;
@@ -58,6 +59,7 @@ mod beyondhd;
 mod bithdtv;
 mod brokenstones;
 mod btn;
+mod desigaane;
 mod dicmusic;
 mod family;
 mod filelist;
@@ -160,6 +162,7 @@ pub const TRACKERS: &[Tracker] = &[
     nzbindex::TRACKER,
     shazbat::TRACKER,
     torrentscsv::TRACKER,
+    torrentpotato::TRACKER,
     knaben::TRACKER,
     toloka::TRACKER,
     rutracker::TRACKER,
@@ -189,6 +192,7 @@ pub const TRACKERS: &[Tracker] = &[
     secretcinema::TRACKER,
     dicmusic::TRACKER,
     brokenstones::TRACKER,
+    desigaane::TRACKER,
     libble::TRACKER,
     hdtorrents::TRACKER,
     speedcd::TRACKER,

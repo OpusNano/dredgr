@@ -68,6 +68,27 @@ pub const SPEC: Spec = Spec {
     query_limit: None,
 };
 
+/// Prowlarr's showRSS preset of the same feed reader (V12-u3, D-431): the settings as its schema
+/// pre-fills them (golden `schema/schema.json`): Allow Zero Size ticked, a default release size
+/// of 512 MB (showRSS's feeds give no size).
+const SHOWRSS_SETTINGS: &[Setting] = &[
+    SETTINGS[0],
+    Setting { default: "true", ..SETTINGS[1] },
+    Setting { default: "512", ..SETTINGS[2] },
+];
+
+/// showRSS (Prowlarr's preset): the feed's address pre-filled with showRSS's public feed, any
+/// other (a user's own feed) taken as Torrent RSS Feed takes it. Its id is not `showrss`, the
+/// Cardigann definition of the site's HTML pages.
+pub const SHOWRSS: Spec = Spec {
+    id: "showrss-feed",
+    name: "showRSS",
+    description: "showRSS is a service that allows you to keep track of your favorite TV shows",
+    links: &["https://showrss.info/other/all.rss"],
+    settings: SHOWRSS_SETTINGS,
+    ..SPEC
+};
+
 /// Least time between two requests: Prowlarr's default.
 pub const SPACING: Duration = Duration::from_secs(2);
 
@@ -87,6 +108,8 @@ const NOT_SUPPORTED: &str = "Indexer feed is not supported: ";
 
 #[derive(Debug)]
 pub struct TorrentRss {
+    /// Torrent RSS Feed's, or the showRSS preset's.
+    pub(crate) spec: &'static Spec,
     /// The feed's URL as asked: trimmed, trailing slashes dropped.
     pub(crate) base: String,
     /// The `Cookie` header: the setting's pairs joined by `; `; none when unset.
@@ -124,7 +147,7 @@ impl TorrentRss {
         let secret_query = feed.split_once('?').map_or("", |(_, q)| q).to_string();
         // Prowlarr's `DefaultReleaseSize * 1024f * 1024f`, cut to a whole number; above 0 only.
         let default_size = if default_mb > 0.0 { (default_mb * 1024.0 * 1024.0) as i64 } else { 0 };
-        Ok(TorrentRss { base: feed, cookie, allow_zero: get("allowZeroSize") == "true", default_size, secret_query, raw_cookie, caps })
+        Ok(TorrentRss { spec: &SPEC, base: feed, cookie, allow_zero: get("allowZeroSize") == "true", default_size, secret_query, raw_cookie, caps })
     }
 
     pub(crate) fn secrets(&self) -> Vec<&str> {

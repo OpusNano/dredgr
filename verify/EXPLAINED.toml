@@ -974,7 +974,7 @@ reason = "\"Preferred\" is the user asking for a token if possible and the file 
 compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 200; the rest of the group follows Prowlarr's back-off and is left uncompared); dredgr-native greatposterwall::tests::grabs_send_the_session_and_retry_without_a_token"
 
 [[difference]]
-what = "gazelle-grab-login: a GreatPosterWall, Secret Cinema, DICMusic, BrokenStones or AlphaRatio grab whose session ended at the site (the file's link redirected to `login.php`), or with no session held"
+what = "gazelle-grab-login: a GreatPosterWall, Secret Cinema, DICMusic, BrokenStones, DesiGaane or AlphaRatio grab whose session ended at the site (the file's link redirected to `login.php`), or with no session held"
 prowlarr = "never logs in for a grab: sends the old cookie, follows the redirect to the login page, fails the grab (500) and backs the indexer off (verify/golden/.../native/greatposterwall.json: `grab-session-ended`, `login-200`, `grab-login`; the same groups of secretcinema.json, dicmusic.json, brokenstones.json, alpharatio.json)"
 dredgr = "logs in once (sharing the login with searches that found the session ended at the same time; first, with no session held) and asks for the link again; the app gets the file. Turned away again, the login page is followed and the grab fails as Prowlarr's; a `cookie` setting never logs in"
 reason = "The site hands over the file after one login; the user should not lose the release, nor the indexer be marked failing, for a session one login renews (as a definition's grab, D-145; these trackers' searches already log in again, D-335). D-402."
@@ -1051,31 +1051,31 @@ reason = "\"Preferred\" is the user asking for a token if possible and the file 
 compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 200; the rest of the group follows Prowlarr's back-off and is left uncompared); dredgr-native secretcinema::tests::grabs_retry_without_a_token"
 
 [[difference]]
-what = "dicmusic-out-of-range: a DICMusic, BrokenStones, AlphaRatio or Libble torrent whose seeders, snatches or file count are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
+what = "dicmusic-out-of-range: a DICMusic, BrokenStones, DesiGaane, AlphaRatio, Libble or TorrentPotato torrent whose seeders, snatches or file count are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
 prowlarr = "writes the negative count as it is (seeders -3 with peers 1) and the sum cast to a signed 32-bit number (peers -2147483631 for 25 and 2147483640; verify/golden/.../native/dicmusic.json, brokenstones.json, alpharatio.json: `seed-neg`, `leech-sum`)"
 dredgr = "writes a count below 0 as 0 and the sum as it is (peers 2147483665); peers is never below 0"
-reason = "No torrent has fewer than no seeders, snatches or files, and a negative sum is an overflow in Prowlarr's addition, not a value; as Secret Cinema, Redacted and the others. D-343; BrokenStones the same, D-347; AlphaRatio, D-362."
+reason = "No torrent has fewer than no seeders, snatches or files, and a negative sum is an overflow in Prowlarr's addition, not a value; as Secret Cinema, Redacted and the others. D-343; BrokenStones the same, D-347; DesiGaane, D-430; AlphaRatio, D-362; TorrentPotato (`shapes`: seeders -2 and leechers -5, 2,000,000,000 each), D-429."
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seed-neg`, attr:peers of `leech-sum`, the rest equal); dredgr-native gazelle::tests::rows_are_read_as_observed"
 
 [[difference]]
-what = "dicmusic-group-time: a DICMusic, BrokenStones or AlphaRatio group of one torrent whose `groupTime` is not whole seconds (the site's own form) nor a date, but `yesterday`, `2 hours ago` or another relative time"
+what = "dicmusic-group-time: a DICMusic, BrokenStones, DesiGaane or AlphaRatio group of one torrent whose `groupTime` is not whole seconds (the site's own form) nor a date, but `yesterday`, `2 hours ago` or another relative time"
 prowlarr = "fails the search and backs the indexer off (`DateTimeUtil.FromFuzzyTime` cannot read it; verify/golden/.../native/dicmusic.json, brokenstones.json, alpharatio.json: `s-gt-text`, `s-gt-ago`); whole seconds (spaces and a sign allowed) and a date on its own wall clock are read as dredgr reads them"
 dredgr = "reads the relative time from the search's clock, as Orpheus' (one reader); empty, a fraction or too many digits fail the row as Prowlarr's fail the search"
-reason = "`2 hours ago` is a time the site gave: a failed search costs the user every other release and the indexer's back-off. As orpheus-group-time. D-343; BrokenStones the same, D-347; AlphaRatio, D-362."
+reason = "`2 hours ago` is a time the site gave: a failed search costs the user every other release and the indexer's back-off. As orpheus-group-time. D-343; BrokenStones the same, D-347; DesiGaane, D-430; AlphaRatio, D-362."
 compared = "xtask compare_native::replay (DIFFERENT_STATUS: `s-gt-text`, `s-gt-ago` answered with the row); dredgr-native gazelle::tests::rows_are_read_as_observed"
 
 [[difference]]
-what = "dicmusic-cover: a DICMusic, BrokenStones or AlphaRatio group whose `cover` starts `http` in another case (`HTTPS://img.test/..`) or with spaces before it (` https://img.test/..`)"
+what = "dicmusic-cover: a DICMusic, BrokenStones, DesiGaane or AlphaRatio group whose `cover` starts `http` in another case (`HTTPS://img.test/..`) or with spaces before it (` https://img.test/..`)"
 prowlarr = "takes it for a path on the site and joins it to the site's address (`https://dicmusic.com/HTTPS://img.test/..`; verify/golden/.../native/dicmusic.json, brokenstones.json, alpharatio.json: `cover-upper`, `cover-spaced`), a poster link that leads nowhere"
 dredgr = "drops the spaces around it and matches `http` in any case, so the cover is the absolute link it is; a path (`static/covers/..`, `/static/..`) is joined to the address as Prowlarr's"
-reason = "A scheme is the same in any case (RFC 3986 3.1) and spaces around a link are no part of it; the apps show the poster the site gave. D-343; BrokenStones the same, D-347; AlphaRatio, D-362."
+reason = "A scheme is the same in any case (RFC 3986 3.1) and spaces around a link are no part of it; the apps show the poster the site gave. D-343; BrokenStones the same, D-347; DesiGaane, D-430; AlphaRatio, D-362."
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:coverurl of `cover-upper`, `cover-spaced`); dredgr-native gazelle::tests::rows_are_read_as_observed"
 
 [[difference]]
-what = "dicmusic-token-retry: a DICMusic, BrokenStones or AlphaRatio grab with freeleech tokens \"preferred\" whose file the site refuses with a page saying no token can be spent (\"You do not have any freeleech tokens left.\" and Prowlarr's three other messages)"
+what = "dicmusic-token-retry: a DICMusic, BrokenStones, DesiGaane or AlphaRatio grab with freeleech tokens \"preferred\" whose file the site refuses with a page saying no token can be spent (\"You do not have any freeleech tokens left.\" and Prowlarr's three other messages)"
 prowlarr = "fails the grab (500) and backs the indexer off: its file request rejects the page as no torrent before its own check, meant to ask again without `usetoken`, runs (`GazelleBase.Download`; verify/golden/.../native/dicmusic.json, brokenstones.json, alpharatio.json: `token-preferred`, `token-enough`, `token-large`, `token-here`)"
 dredgr = "asks for the file once more without `usetoken` and hands it out, as Prowlarr's code means to; with tokens \"required\", or a page with none of the four messages (`token-broken`), the grab fails as Prowlarr's"
-reason = "\"Preferred\" is the user asking for a token if possible and the file anyway; failing the grab and the indexer gives them nothing. As greatposterwall-token-retry (GreatPosterWall's runs). D-343; BrokenStones the same, D-347; AlphaRatio, D-362."
+reason = "\"Preferred\" is the user asking for a token if possible and the file anyway; failing the grab and the indexer gives them nothing. As greatposterwall-token-retry (GreatPosterWall's runs). D-343; BrokenStones the same, D-347; DesiGaane, D-430; AlphaRatio, D-362."
 compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 200; the rest of the group follows Prowlarr's back-off and is left uncompared); dredgr-native gazelle::tests::grabs_retry_without_a_token"
 
 [[difference]]
@@ -1672,3 +1672,17 @@ prowlarr = "lists backups made by its Backup Now as `manual` (`/backup/manual/<n
 dredgr = "one folder: every backup `scheduled` (`/backup/scheduled/<name>`), those made on request (`POST /dredgr/v1/backups`) too; ids a hash of the name (FNV-1a, 31 bits; Prowlarr's are a hash too); the file only with the API key, as `application/zip` with its name in `Content-Disposition`, HEAD as GET without the body; the upload not served (404 naming `POST /dredgr/v1/restore`, which takes the archive itself); a listed one restored with the same answer, then dredgr starts again by itself once it is sent"
 reason = "dredgr's folder is the schedule's record (D-283): a backup made on request counts as the last, as Prowlarr's Backup Now moves its task's last run (recorded). The key: dredgr never opens its API without it (D-381, D-384). The upload: a form parser for one route Prowlarr's own web page uses; dredgr's route takes the file. Restarting: dredgr's restore always does (D-259). D-405."
 compared = "xtask compare_backuproutes::replay::prowlarrs_backup_routes_as_recorded (every step; these differences asserted as such); dredgr-server native::tests::the_backups_folder_through_the_api"
+
+[[difference]]
+what = "torrentpotato-relative-link: a TorrentPotato result whose `download_url` is not an absolute link (`dl/2.torrent`, a number), among results that are"
+prowlarr = "fails the whole search with a server error (500, `System.UriFormatException: Invalid URI`; verify/golden/.../native/torrentpotato.json: `link-relative`, `link-number`), so the app gets no release at all and Prowlarr's own error"
+dredgr = "leaves that result out and answers the others, as any row it cannot read (rows-left-out: the warning and the `indexersLeavingRowsOut` health check name the indexer)"
+reason = "A link nobody can fetch is no release, and one such result should not cost the user every other one nor give the app a server error (AGENTS.md: every release the tracker shows; failures reported honestly). V12-u, D-429."
+compared = "xtask compare_native::replay (LEFT_OUT_WHERE_PROWLARR_FAILS: `link-relative`, `link-number`); dredgr-native torrentpotato::tests"
+
+[[difference]]
+what = "torrentpotato-401-once: a TorrentPotato search the API answers 401 (a passkey it refuses)"
+prowlarr = "asks the same address twice, then fails the search (verify/golden/.../native/torrentpotato.json: `e401`)"
+dredgr = "asks once and fails the search, backing off as Prowlarr's"
+reason = "The same request with the same key is refused the same way; asking again only spends the user's rate limit at the API. As nzbindex-401-once. V12-u, D-429."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `e401`)"
