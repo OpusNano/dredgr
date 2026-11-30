@@ -504,6 +504,9 @@ fn read_code(b: &mut Bits<'_>, size: usize, table: &mut Vec<u32>, lengths: &mut 
     let mut prev = 8u8;
     let mut repeat = 0u32;
     let mut repeat_len = 0u8;
+    // Counted while read: a separate pass over the lengths was 43% of this function, each
+    // `+= 1` waiting on the store before it to the same count (V12-n, D-424).
+    let mut counts = [0u16; 16];
     while sym < size && space > 0 {
         // 8 bits at most a round: a code length code and its extra bits.
         if b.n < 8 {
@@ -518,6 +521,7 @@ fn read_code(b: &mut Bits<'_>, size: usize, table: &mut Vec<u32>, lengths: &mut 
             if c != 0 {
                 prev = c;
                 space -= 32768 >> c;
+                counts[usize::from(c)] += 1;
             }
             sym += 1;
         } else {
@@ -539,6 +543,7 @@ fn read_code(b: &mut Bits<'_>, size: usize, table: &mut Vec<u32>, lengths: &mut 
             lengths[sym..sym + delta].fill(len);
             if len != 0 {
                 space -= (delta as i32) << (15 - len);
+                counts[usize::from(len)] += delta as u16;
             }
             sym += delta;
         }
@@ -547,18 +552,14 @@ fn read_code(b: &mut Bits<'_>, size: usize, table: &mut Vec<u32>, lengths: &mut 
         return Err(Error::Bad("has an incomplete or over-subscribed prefix code"));
     }
     let mut sorted = [0u16; 704];
-    let counts = canonical(lengths, &mut sorted);
+    canonical(lengths, &counts, &mut sorted);
     build(table, &counts, &sorted);
     Ok(())
 }
 
-/// Counts per length, and the symbols in canonical order (by length, then symbol) into `sorted`.
-fn canonical(lengths: &[u8], sorted: &mut [u16; 704]) -> [u16; 16] {
-    let mut counts = [0u16; 16];
-    for &l in lengths {
-        counts[usize::from(l)] += 1;
-    }
-    counts[0] = 0;
+/// The symbols in canonical order (by length, then symbol) into `sorted`; `counts`: of each
+/// length 1 to 15 in `lengths`.
+fn canonical(lengths: &[u8], counts: &[u16; 16], sorted: &mut [u16; 704]) {
     let mut offs = [0usize; 16];
     for l in 1..15 {
         offs[l + 1] = offs[l] + usize::from(counts[l]);
@@ -569,7 +570,6 @@ fn canonical(lengths: &[u8], sorted: &mut [u16; 704]) -> [u16; 16] {
             offs[usize::from(l)] += 1;
         }
     }
-    counts
 }
 
 /// Appends the table of a complete code to `table` (see [`Codes`]).

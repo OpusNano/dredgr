@@ -369,11 +369,22 @@ mod clmul {
     }
 }
 
-/// Adler-32 (zlib's), 32 lanes at a time: per lane the sum of its bytes (`va`) and the sum of
+/// Adler-32 (zlib's): by AVX2 where the processor has it (V12-n, D-424: 3.6 times the lanes
+/// below), else [`adler32_lanes`].
+pub fn adler32(data: &[u8]) -> u32 {
+    #[cfg(target_arch = "x86_64")]
+    if data.len() >= 64 && std::arch::is_x86_feature_detected!("avx2") {
+        // SAFETY: the feature the function is compiled for was detected just above.
+        return unsafe { adler_avx2::adler32(data) };
+    }
+    adler32_lanes(data)
+}
+
+/// Adler-32, 32 lanes at a time: per lane the sum of its bytes (`va`) and the sum of
 /// those sums before each block (`vp`), from which `b` follows (each block adds 32 times the `a`
 /// it starts with plus its bytes weighted by their distance from its end). The compiler turns
-/// the lane loops into vector code.
-pub fn adler32(data: &[u8]) -> u32 {
+/// the lane loops into vector code (SSE2 in the x86_64 baseline).
+fn adler32_lanes(data: &[u8]) -> u32 {
     const LANES: usize = 32;
     const MOD: u64 = 65521;
     let (mut a, mut b) = (1u64, 0u64);
@@ -402,6 +413,57 @@ pub fn adler32(data: &[u8]) -> u32 {
         b %= MOD;
     }
     ((b << 16) | a) as u32
+}
+
+#[cfg(target_arch = "x86_64")]
+mod adler_avx2 {
+    use std::arch::x86_64::*;
+
+    /// Adler-32 as [`super::adler32_lanes`] computes it, a 32-byte block a step: `vsad` gets the
+    /// block's sum (four 64-bit lanes, `_mm256_sad_epu8`), `vprev` the sums of the blocks before
+    /// it, `vw` the bytes weighted 32 down to 1 (`_mm256_maddubs_epi16`: pairs at most 255 x 63,
+    /// no saturation; then `_mm256_madd_epi16` into eight 32-bit lanes, at most 173 x 32,640).
+    #[target_feature(enable = "avx2")]
+    pub(super) unsafe fn adler32(data: &[u8]) -> u32 {
+        const MOD: u64 = 65521;
+        let (mut a, mut b) = (1u64, 0u64);
+        let weights = _mm256_setr_epi8(32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1);
+        let ones = _mm256_set1_epi16(1);
+        let zero = _mm256_setzero_si256();
+        let lanes64 = |v: __m256i| -> u64 {
+            let mut x = [0u64; 4];
+            // SAFETY: an unaligned store of 32 bytes into an array of 32 bytes.
+            unsafe { _mm256_storeu_si256(x.as_mut_ptr().cast(), v) };
+            x.iter().sum()
+        };
+        let lanes32 = |v: __m256i| -> u64 {
+            let mut x = [0u32; 8];
+            // SAFETY: as above.
+            unsafe { _mm256_storeu_si256(x.as_mut_ptr().cast(), v) };
+            x.iter().map(|&v| u64::from(v)).sum()
+        };
+        for chunk in data.chunks(173 * 32) {
+            let (blocks, tail) = chunk.as_chunks::<32>();
+            let (mut vsum, mut vprev, mut vw) = (zero, zero, zero);
+            for block in blocks {
+                // SAFETY: an unaligned load of the block's 32 bytes.
+                let v = unsafe { _mm256_loadu_si256(block.as_ptr().cast()) };
+                vprev = _mm256_add_epi64(vprev, vsum);
+                vsum = _mm256_add_epi64(vsum, _mm256_sad_epu8(v, zero));
+                vw = _mm256_add_epi32(vw, _mm256_madd_epi16(_mm256_maddubs_epi16(v, weights), ones));
+            }
+            let n = blocks.len() as u64;
+            b += a * 32 * n + 32 * lanes64(vprev) + lanes32(vw);
+            a += lanes64(vsum);
+            for &x in tail {
+                a += u64::from(x);
+                b += a;
+            }
+            a %= MOD;
+            b %= MOD;
+        }
+        ((b << 16) | a) as u32
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1262,5 +1324,43 @@ mod tests {
         assert_eq!(crc32(&long), h.sum());
         let zl = Encoding::Deflate.encode(&long);
         assert_eq!(adler32(&long).to_be_bytes(), zl[zl.len() - 4..]);
+    }
+
+    /// The AVX2 Adler-32 against the lanes and against a byte-at-a-time reference: every length
+    /// to 300, lengths around a chunk (173 x 32 bytes) and its multiples, all bytes 0xff (the
+    /// sums' largest) and mixed bytes, from every start offset 0 to 31 (unaligned loads).
+    #[test]
+    fn adler32_ways_agree() {
+        fn reference(data: &[u8]) -> u32 {
+            let (mut a, mut b) = (1u32, 0u32);
+            for &x in data {
+                a = (a + u32::from(x)) % 65521;
+                b = (b + a) % 65521;
+            }
+            (b << 16) | a
+        }
+        let mixed: Vec<u8> = (0..40_000u32).map(|i| (i.wrapping_mul(2_654_435_761) >> 13) as u8).collect();
+        let full = vec![0xffu8; 40_000];
+        let chunk: usize = 173 * 32;
+        let mut lengths: Vec<usize> = (0..300).collect();
+        for k in 1..6usize {
+            lengths.extend((k * chunk).saturating_sub(40)..k * chunk + 40);
+        }
+        lengths.push(39_000);
+        for data in [&mixed, &full] {
+            for off in 0..32 {
+                for &n in &lengths {
+                    let d = &data[off..off + n];
+                    let want = reference(d);
+                    assert_eq!(adler32_lanes(d), want, "lanes, {n} bytes at {off}");
+                    assert_eq!(adler32(d), want, "{n} bytes at {off}");
+                    #[cfg(target_arch = "x86_64")]
+                    if n >= 32 && std::arch::is_x86_feature_detected!("avx2") {
+                        // SAFETY: the feature was detected just above.
+                        assert_eq!(unsafe { adler_avx2::adler32(d) }, want, "AVX2, {n} bytes at {off}");
+                    }
+                }
+            }
+        }
     }
 }
