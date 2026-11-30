@@ -1019,7 +1019,7 @@ function learnt({detail: {id, waiting, test}}) {
 }
 
 const answer = id => captcha().then(m => m.answerCaptcha({id, name: nameOf(id), captcha: captchas.get(id)?.id ? captchas.get(id) : null, fetch: !captchas.get(id)?.id,
-  back: () => ui?.panel?.id === id ? document.getElementById("ix-captcha") || ui.panel.test : null}));
+  back: () => ui?.panel?.id === id ? (captchas.get(id) !== null && document.getElementById("ix-captcha")) || ui.panel.test : null}));
 
 // ---- the actions ------------------------------------------------------------------------------
 

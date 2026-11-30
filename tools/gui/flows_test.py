@@ -1365,8 +1365,9 @@ class Flows(unittest.TestCase):
         # A failing site that is no definition is not asked; the captcha site is, and offers it.
         p.goto(self.base + "#/indexers/4")  # Server error site
         p.wait_for_selector(READY + " #ix-detail-title")
-        p.click("tr[data-id='9'] .row-link")
-        p.wait_for_selector("#ix-captcha")
+        with p.expect_request(lambda r: r.method == "GET" and r.url.endswith("/indexers/9/captcha")):  # asked after the paint
+            p.click("tr[data-id='9'] .row-link")
+            p.wait_for_selector("#ix-captcha")
         self.assertEqual(asked, [("GET", "indexers/9/captcha")])
         self.assertIn("Captcha waiting", p.text_content(".detail-status"))
         self.assertIn("Until", p.text_content(".detail-status"))  # its back-off still said
