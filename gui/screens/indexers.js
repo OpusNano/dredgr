@@ -23,8 +23,8 @@ const STATUS = {
 const CAPTCHA = {cls: "warn", icon: "warning", label: "Captcha waiting"};
 const RANK = {backoff: 0, failing: 1, ok: 2, unused: 3, disabled: 4};
 // "Failing" holds back-off too: every enabled indexer whose site has not answered since it failed.
-const GROUP = {backoff: "failing", unused: "ok"};
-const FILTERS = {all: "All", failing: "Failing", ok: "OK", disabled: "Disabled"};
+const GROUP = {backoff: "failing"};
+const FILTERS = {all: "All", failing: "Failing", ok: "OK", unused: "Unused", disabled: "Disabled"}; // Unused: "Not used yet" (a phone fits five)
 const KIND = {definition: "Definition", torznab: "Generic Torznab", newznab: "Generic Newznab", native: "Native"};
 const protocol = ix => ix.kind === "newznab" ? "Usenet" : "Torrent";
 const COLUMNS = [ // key, header, class (widths and the container queries that hide some: app.css)
@@ -361,7 +361,7 @@ function openMenu(anchor, id) {
 function visible() {
   const q = want.q.toLocaleLowerCase();
   const rows = data.rows.filter(r => (!q || r.text.includes(q)) && (want.tag === null || r.ix.tags.includes(want.tag)));
-  const counts = {all: rows.length, failing: 0, ok: 0, disabled: 0};
+  const counts = {all: rows.length, failing: 0, ok: 0, unused: 0, disabled: 0};
   for (const r of rows) counts[GROUP[r.status] || r.status]++;
   counts.backoff = rows.filter(r => r.status === "backoff").length;
   const shown = rows.filter(r => want.status === "all" || want.status === (GROUP[r.status] || r.status));

@@ -185,7 +185,7 @@ function form(el, signal, apps, tags, a, kind) {
     a ? h("a", {class: "back-link always", href: away}, h("span", null, "Back to the app"))
       : h("a", {class: "back-link always", href: "#/apps/add"}, h("span", null, "Choose another")),
     h("div", {class: "add-head"}, h("h2", {id: "add-title", dir: "auto"}, a ? a.name : app),
-      h("p", {class: "add-facts"}, `${a ? `${app} · ` : ""}${k.what}`)),
+      h("p", {class: "add-facts"}, `${a && a.name.trim().toLowerCase() !== app.toLowerCase() ? `${app} · ` : ""}${k.what}`)),
     f));
 
   const checks = [

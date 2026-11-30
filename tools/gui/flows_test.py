@@ -1919,15 +1919,18 @@ class Flows(unittest.TestCase):
         self.assertEqual(len(reads), 1)  # the shell's poll after the screen reuses the screen's read
         self.assertEqual(p.get_attribute("a.nav-link[aria-current=page]", "href"), "#/system")
         row = lambda panel, label: p.locator(f"[aria-labelledby=glance-{panel}] .tally-row:has-text('{label}')")  # noqa: E731
-        self.assertEqual(row("indexers", "OK").locator(".n").text_content(), "10")
-        self.assertEqual(row("indexers", "Failing").evaluate("e => e.tagName"), "SPAN")  # none: no link
+        # Never used since added (D-459): counted apart from OK, quiet, as Apps' Not checked.
+        self.assertEqual(row("indexers", "Not used yet").locator(".n").text_content(), "10")
+        self.assertEqual(row("indexers", "Not used yet").get_attribute("href"), "#/indexers?status=unused")
+        self.assertEqual(row("indexers", "OK").evaluate("e => e.tagName"), "SPAN")  # none: no link
+        self.assertEqual(row("indexers", "Failing").evaluate("e => e.tagName"), "SPAN")
         self.assertEqual(row("indexers", "Disabled").get_attribute("href"), "#/indexers?status=disabled")
         self.assertEqual(row("apps", "Sync off").get_attribute("href"), "#/apps/3")  # one app: its detail
         self.assertEqual(row("apps", "Not checked").get_attribute("href"), "#/apps")
         self.assertIn("· 11", p.text_content("#glance-indexers"))
 
         # A change made elsewhere shows once announced (GET /events); the focused link keeps the focus.
-        row("indexers", "OK").focus()
+        row("indexers", "Not used yet").focus()
         _, ix = dredgr("GET", "indexers/5")
         self.assertTrue(ix["enable"])
         ix["enable"] = False
@@ -1935,8 +1938,8 @@ class Flows(unittest.TestCase):
         self.assertEqual(dredgr("PUT", "indexers/5", sent)[0], 200)
         p.clock.run_for(1_000)
         p.wait_for_selector("[aria-labelledby=glance-indexers] .tally-row:has-text('Disabled') .n:text-is('2')")
-        self.assertEqual(row("indexers", "OK").locator(".n").text_content(), "9")
-        self.assertEqual(p.evaluate("document.activeElement.getAttribute('href')"), "#/indexers?status=ok")
+        self.assertEqual(row("indexers", "Not used yet").locator(".n").text_content(), "9")
+        self.assertEqual(p.evaluate("document.activeElement.getAttribute('href')"), "#/indexers?status=unused")
         self.assertEqual(len(reads), 2)  # on Health the indicator leaves the read to the page
         p.click("[aria-labelledby=glance-indexers] .tally-row:has-text('Disabled')")
         p.wait_for_selector(READY + "[data-screen=indexers]")

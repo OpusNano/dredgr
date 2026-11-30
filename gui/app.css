@@ -377,7 +377,7 @@ td.c-kind, td.c-failure { color: var(--fg-muted); } /* second to the name and st
   .detail-close { display: none; }
   .filter-box { flex: 1 1 100%; }
   .toolbar .segmented { flex: 1 1 100%; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
-  .toolbar .segment { justify-content: center; padding: 0 var(--s1); }
+  .toolbar .segment { justify-content: center; padding: 0 var(--s1); gap: var(--s1); }
   /* The detail takes the screen; the list comes back with "All indexers" or Back. */
   .ix[data-detail="true"] { grid-template-columns: minmax(0, 1fr); }
   .ix[data-detail="true"] .ix-list { display: none; }

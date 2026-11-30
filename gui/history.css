@@ -7,8 +7,9 @@
 .hist-table col.c-indexer { width: 11rem; }
 .hist-table col.c-event { width: 6rem; }
 .hist-table col.c-outcome { width: 13rem; }
-@container hist (min-width: 64rem) { .hist-table col.c-outcome { width: 20rem; } } /* the reason, the most useful words */
-@container hist (min-width: 84rem) { .hist-table col.c-outcome { width: 30rem; } }
+/* From 64rem the request (mostly a few words; cut, its title holds it) stops at 17rem and the
+   outcome, a failure's reason being the most useful words, takes the rest (cut, its cell's title). */
+@container hist (min-width: 64rem) { .hist-table col.c-outcome { width: auto; } .hist-table col.c-request { width: 17rem; } }
 .hist-table col.c-time { width: 5rem; }
 .hist-table .c-time { text-align: right; }
 .hist-table .row-link { display: block; overflow: hidden; text-overflow: ellipsis; }

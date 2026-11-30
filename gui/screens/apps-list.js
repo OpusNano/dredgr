@@ -249,6 +249,12 @@ function statusCell(a) {
       : k === "failing" ? more(st.failingSince, `for ${span(Date.now() - Date.parse(st.failingSince))}`) : null);
 }
 
+// The kind after the name only when it says more ("Radarr", not "Radarr · Radarr").
+const kindAfter = a => {
+  const k = KIND[a.kind] || a.kind;
+  return a.name.trim().toLowerCase() === k.toLowerCase() ? null : h("span", {class: "muted"}, ` · ${k}`);
+};
+
 function row(a) {
   const st = a.status;
   // A sync tried while it fails (none has worked since) failed.
@@ -256,7 +262,7 @@ function row(a) {
   const last = st.lastSync ? h("span", {class: tried ? "muted" : null}, tried ? "Tried " : null, when(st.lastSync)) : h("span", {class: "muted"}, "Not yet");
   return h("tr", {"data-id": String(a.id), class: [a.id === want.id ? "selected" : "", a.syncLevel === "disabled" ? "is-off" : ""].join(" ").trim() || null},
     h("td", {class: "c-name"}, h("a", {class: "row-link", dir: "auto", href: href(a.id), title: a.name,
-      "aria-current": a.id === want.id ? "true" : null}, a.name), h("span", {class: "muted"}, ` · ${KIND[a.kind] || a.kind}`)),
+      "aria-current": a.id === want.id ? "true" : null}, a.name), kindAfter(a)),
     h("td", {class: "c-addr mono", title: a.baseUrl}, a.baseUrl),
     h("td", {class: "c-status", "data-status": statusOf(a)}, statusCell(a)),
     h("td", {class: "c-level", title: LEVEL_MEANS[a.syncLevel] || null}, LEVEL[a.syncLevel] || a.syncLevel),

@@ -18,11 +18,15 @@ const styled = () => sheet ||= new Promise(done => document.head.append(h("link"
 
 // The status words of Indexers and Apps (their own screens' STATUS; back-off is counted as failing,
 // as Indexers' filter does). [key, label, icon, class]
-const IX = [["ok", "OK", "ok", "ok"], ["failing", "Failing", "warning", "warn"], ["disabled", "Disabled", "off", "off"]];
+// Not used yet (no search since it was added or dredgr started) is neither OK nor failing: counted
+// on its own, quiet, as Apps' Not checked.
+const IX = [["ok", "OK", "ok", "ok"], ["failing", "Failing", "warning", "warn"], ["unused", "Not used yet", "notice", "off"],
+  ["disabled", "Disabled", "off", "off"]];
 const APPS = [["ok", "OK", "ok", "ok"], ["failing", "Failing", "warning", "warn"], ["off", "Sync off", "off", "off"],
   ["unchecked", "Not checked", "notice", "off"]];
 const backoff = (st, now) => st.disabledUntil && Date.parse(st.disabledUntil) > now;
-const ixStatus = (ix, now) => !ix.enable ? "disabled" : ix.status.failingSince || backoff(ix.status, now) ? "failing" : "ok";
+const ixStatus = (ix, now) => !ix.enable ? "disabled" : ix.status.failingSince || backoff(ix.status, now) ? "failing"
+  : ix.status.lastSuccess || ix.status.lastFailure ? "ok" : "unused";
 function appStatus(a, now) {
   const st = a.status;
   if (st.failingSince || backoff(st, now)) return "failing";
@@ -103,5 +107,5 @@ function skeleton() {
     h("span", {class: "tally-row zero"}, h("span", {class: "skeleton-bar"})))));
   const panel = (name, n) => h("section", {class: "panel"}, h("h2", {class: "panel-title"}, name), bars(n));
   return h("div", {class: "overview", "aria-busy": "true"}, panel("Issues", 1),
-    h("div", {class: "glance"}, panel("Indexers", 3), panel("Apps", 4)), facts(null));
+    h("div", {class: "glance"}, panel("Indexers", 4), panel("Apps", 4)), facts(null));
 }

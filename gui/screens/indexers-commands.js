@@ -54,7 +54,7 @@ export function commands() {
   }
   for (const [k, label] of Object.entries(L.FILTERS)) {
     if (k === L.want.status) continue;
-    out.push({label: k === "all" ? "Show every status" : `Show ${k === "ok" ? "OK" : label.toLowerCase()} indexers only`,
+    out.push({label: k === "all" ? "Show every status" : k === "unused" ? "Show indexers not used yet only" : `Show ${k === "ok" ? "OK" : label.toLowerCase()} indexers only`,
       keywords: "filter status", group: "View", run: () => L.refine({status: k})});
   }
   if (L.want.q || L.want.tag !== null || L.want.status !== "all") {
