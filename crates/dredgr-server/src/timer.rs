@@ -60,7 +60,7 @@ mod linux {
             let zero = libc::timespec { tv_sec: 0, tv_nsec: 0 };
             let spec = libc::itimerspec {
                 it_interval: zero,
-                it_value: libc::timespec { tv_sec: after.as_secs().try_into().ok()?, tv_nsec: after.subsec_nanos().into() },
+                it_value: libc::timespec { tv_sec: after.as_secs().try_into().ok()?, tv_nsec: after.subsec_nanos().try_into().ok()? },
             };
             // SAFETY: `fd` is a timerfd; `spec` lives across the call; the old value is not asked.
             if unsafe { libc::timerfd_settime(fd.as_raw_fd(), 0, &spec, std::ptr::null_mut()) } != 0 {

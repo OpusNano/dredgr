@@ -1,0 +1,15 @@
+#!/bin/sh
+# The C compiler for the static 32-bit ARM build (armv7-unknown-linux-musleabihf; V13-a1,
+# D-437): as tools/cc-aarch64-musl, ring's and SQLite's C against the musl headers zig
+# carries. cc-rs's `--target=armv7-unknown-linux-musleabihf` is dropped (zig cannot read it),
+# and its `-march=armv7-a` too (zig reads `-march` as a CPU name and knows none called that);
+# zig's own `-target` and `-mcpu` say the same as Rust's target: ARMv7-A, Thumb-2, VFPv3 with
+# 16 double registers, no NEON, hard-float calls. The sanitizer stays off, as for arm64.
+for a do
+    shift
+    case $a in
+        --target=* | -march=*) ;;
+        *) set -- "$@" "$a" ;;
+    esac
+done
+exec zig cc -target arm-linux-musleabihf -mcpu=generic+v7a+vfp3d16+thumb2 -fno-sanitize=all "$@"

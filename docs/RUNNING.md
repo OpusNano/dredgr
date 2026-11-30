@@ -57,9 +57,16 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   xt package <binary>`; `SHA256SUMS` lists every system's archives of the same commit.
   The musl builds run on mimalloc, its arenas committed as used (`CFLAGS_*_musl` in
   `.cargo/config.toml`), and on x86_64 on `mem.rs`'s `memcpy` and `memmove` (D-310).
-  A new machine (D-C1, a second machine): `sudo apt-get install gcc-aarch64-linux-gnu zig qemu-user`
-  (Ubuntu's zig 0.14 serves), `rustup target add aarch64-unknown-linux-gnu
-  aarch64-unknown-linux-musl x86_64-unknown-linux-musl`, `cargo install --locked cargo-nextest`.
+  32-bit ARM (V13-a, D-437): `armv7-unknown-linux-gnueabihf` (Ubuntu's
+  `gcc-arm-linux-gnueabihf`) and `-musleabihf` (zig, `tools/cc-armv7-musl`), run by `qemu-arm`;
+  the same nextest line with `--target armv7-unknown-linux-gnueabihf` (or `-musleabihf`).
+  A new machine (D-C1, a second machine): `sudo apt-get install gcc-aarch64-linux-gnu
+  gcc-arm-linux-gnueabihf zig qemu-user` (Ubuntu's zig 0.14 serves), `rustup target add
+  aarch64-unknown-linux-gnu aarch64-unknown-linux-musl armv7-unknown-linux-gnueabihf
+  armv7-unknown-linux-musleabihf x86_64-unknown-linux-musl`, `cargo install --locked
+  cargo-nextest`. If `archive.ubuntu.com` hangs (it did on the bench machine, 2026-11-30): `apt-get install
+  --print-uris -qq <pkg>` lists the files and their checksums from the signed index; fetch them
+  from `de.archive.ubuntu.com`, check the sums, `sudo dpkg -i` them.
 - **Containers** (D-308): Docker needs root here; `rig/in.sh rig/bare.sh <dredgr binary>` runs
   the binary in a bare root (its C libraries, a CA bundle, one zone file, `/etc/hosts`; no
   shell, `/dev` or `/proc`) as PID 1 under bwrap, with an HTTPS site by name, a search and
