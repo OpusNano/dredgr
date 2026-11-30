@@ -159,10 +159,24 @@ impl<'a> Reader<'a, '_> {
         Err(JsonError { offset: self.pos, message: message.to_string() })
     }
 
+    /// Skip whitespace: one compare when there is none (tracker answers are mostly compact).
+    #[inline]
     fn ws(&mut self) {
-        while self.pos < self.b.len() && matches!(self.b[self.pos], b' ' | b'\t' | b'\n' | b'\r') {
-            self.pos += 1;
+        if self.b.get(self.pos).is_some_and(|&c| c <= b' ') {
+            while self.pos < self.b.len() && matches!(self.b[self.pos], b' ' | b'\t' | b'\n' | b'\r') {
+                self.pos += 1;
+            }
         }
+    }
+
+    /// `c` after any whitespace, tested before the whitespace is looked for.
+    #[inline]
+    fn eat_ws(&mut self, c: u8) -> bool {
+        if self.eat(c) {
+            return true;
+        }
+        self.ws();
+        self.eat(c)
     }
 
     fn eat(&mut self, c: u8) -> bool {
@@ -178,86 +192,23 @@ impl<'a> Reader<'a, '_> {
         N { kind, side, a: a as u32, b: b as u32, c: c as u32 }
     }
 
-    /// Read one value.
+    /// Read one value: a scalar here, inlined where values are read, so the many scalars of an
+    /// answer cost no call each; objects and arrays out of line.
+    #[inline(always)]
     fn value(&mut self, depth: usize) -> Result<N, JsonError> {
-        // At most 64 arrays and objects inside one another.
-        if depth >= MAX_DEPTH && matches!(self.b.get(self.pos), Some(b'{' | b'[')) {
-            return self.err("nested too deeply");
-        }
         match self.b.get(self.pos) {
             None => self.err("unexpected end"),
-            Some(b'{') => {
-                self.pos += 1;
-                let start = self.open_members.len();
-                self.ws();
-                if !self.eat(b'}') {
-                    loop {
-                        self.ws();
-                        if self.b.get(self.pos) != Some(&b'"') {
-                            return self.err("expected a member name");
-                        }
-                        let (side, a, b) = self.string()?;
-                        self.ws();
-                        if !self.eat(b':') {
-                            return self.err("expected `:`");
-                        }
-                        self.ws();
-                        let value = self.value(depth + 1)?;
-                        let m = M { value, len: (b - a) as u32, a: a as u32, side };
-                        // A repeated name keeps its place and takes the later value.
-                        let name = self.doc.name(&m).as_bytes();
-                        match self.open_members[start..].iter_mut().find(|o| self.doc.name_is(o, name)) {
-                            Some(first) => first.value = value,
-                            None => self.open_members.push(m),
-                        }
-                        self.ws();
-                        if self.eat(b',') {
-                            continue;
-                        }
-                        if self.eat(b'}') {
-                            break;
-                        }
-                        return self.err("expected `,` or `}`");
-                    }
-                }
-                let n = Self::node(Kind::Object, false, self.doc.members.len(), self.open_members.len() - start, 0);
-                self.doc.members.extend(self.open_members.drain(start..));
-                Ok(n)
-            }
-            Some(b'[') => {
-                self.pos += 1;
-                let start = self.open_items.len();
-                self.ws();
-                if !self.eat(b']') {
-                    loop {
-                        self.ws();
-                        let v = self.value(depth + 1)?;
-                        self.open_items.push(v);
-                        self.ws();
-                        if self.eat(b',') {
-                            continue;
-                        }
-                        if self.eat(b']') {
-                            break;
-                        }
-                        return self.err("expected `,` or `]`");
-                    }
-                }
-                let n = Self::node(Kind::Array, false, self.doc.items.len(), self.open_items.len() - start, 0);
-                self.doc.items.extend(self.open_items.drain(start..));
-                Ok(n)
-            }
+            Some(b'{') => self.object(depth),
+            Some(b'[') => self.array(depth),
             Some(b'"') => {
                 let (side, a, b) = self.string()?;
-                let text = if side { &self.doc.side[a..b] } else { &self.doc.text[a..b] };
-                Ok(match newtonsoft_date(text, self.clock) {
-                    Some(wall) => {
-                        let w = self.doc.walls.len();
-                        self.doc.walls.push(wall);
-                        Self::node(Kind::Date, side, a, b, w)
-                    }
-                    None => Self::node(Kind::Str, side, a, b, 0),
-                })
+                // What cannot be a date (the length and first byte `newtonsoft_date` checks
+                // first) is not sliced as text to ask.
+                let bytes = if side { self.doc.side.as_bytes() } else { self.b };
+                if !(19..=40).contains(&(b - a)) || !bytes[a].is_ascii_digit() {
+                    return Ok(Self::node(Kind::Str, side, a, b, 0));
+                }
+                Ok(self.maybe_date(side, a, b))
             }
             Some(b't') if self.b[self.pos..].starts_with(b"true") => {
                 self.pos += 4;
@@ -276,21 +227,120 @@ impl<'a> Reader<'a, '_> {
         }
     }
 
+    /// A string value that may be a date, as Newtonsoft reads it.
+    #[inline(never)]
+    fn maybe_date(&mut self, side: bool, a: usize, b: usize) -> N {
+        let text = if side { &self.doc.side[a..b] } else { &self.doc.text[a..b] };
+        match newtonsoft_date(text, self.clock) {
+            Some(wall) => {
+                let w = self.doc.walls.len();
+                self.doc.walls.push(wall);
+                Self::node(Kind::Date, side, a, b, w)
+            }
+            None => Self::node(Kind::Str, side, a, b, 0),
+        }
+    }
+
+    /// Read an object, at `{`; `depth` objects and arrays are around it (at most 64).
+    #[inline(never)]
+    fn object(&mut self, depth: usize) -> Result<N, JsonError> {
+        if depth >= MAX_DEPTH {
+            return self.err("nested too deeply");
+        }
+        self.pos += 1;
+        let start = self.open_members.len();
+        // The (length, first byte) buckets of this object's names so far: a name whose bucket
+        // is new cannot repeat one, so the scan for a repeat is mostly skipped.
+        let mut seen = 0u64;
+        if !self.eat_ws(b'}') {
+            loop {
+                if self.b.get(self.pos) != Some(&b'"') {
+                    return self.err("expected a member name");
+                }
+                let (side, a, b) = self.string()?;
+                if !self.eat_ws(b':') {
+                    return self.err("expected `:`");
+                }
+                self.ws();
+                let value = self.value(depth + 1)?;
+                let m = M { value, len: (b - a) as u32, a: a as u32, side };
+                // A repeated name keeps its place and takes the later value.
+                let name = if side { &self.doc.side.as_bytes()[a..b] } else { &self.b[a..b] };
+                let bit = 1u64 << FirstMembers::bucket(name.len(), u64::from(name.first().copied().unwrap_or(0)));
+                let repeat = if seen & bit != 0 { self.open_members[start..].iter_mut().find(|o| self.doc.name_is(o, name)) } else { None };
+                seen |= bit;
+                match repeat {
+                    Some(first) => first.value = value,
+                    None => self.open_members.push(m),
+                }
+                if self.eat_ws(b',') {
+                    self.ws();
+                    continue;
+                }
+                if self.eat(b'}') {
+                    break;
+                }
+                return self.err("expected `,` or `}`");
+            }
+        }
+        let n = Self::node(Kind::Object, false, self.doc.members.len(), self.open_members.len() - start, 0);
+        self.doc.members.extend_from_slice(&self.open_members[start..]);
+        self.open_members.truncate(start);
+        Ok(n)
+    }
+
+    /// Read an array, at `[`, as [`Reader::object`].
+    #[inline(never)]
+    fn array(&mut self, depth: usize) -> Result<N, JsonError> {
+        if depth >= MAX_DEPTH {
+            return self.err("nested too deeply");
+        }
+        self.pos += 1;
+        let start = self.open_items.len();
+        if !self.eat_ws(b']') {
+            loop {
+                let v = self.value(depth + 1)?;
+                self.open_items.push(v);
+                if self.eat_ws(b',') {
+                    self.ws();
+                    continue;
+                }
+                if self.eat(b']') {
+                    break;
+                }
+                return self.err("expected `,` or `]`");
+            }
+        }
+        let n = Self::node(Kind::Array, false, self.doc.items.len(), self.open_items.len() - start, 0);
+        self.doc.items.extend_from_slice(&self.open_items[start..]);
+        self.open_items.truncate(start);
+        Ok(n)
+    }
+
+    /// A number: its integer part here, a fraction or exponent out of line.
+    #[inline(always)]
     fn number(&mut self) -> Result<N, JsonError> {
         let start = self.pos;
-        let digits = |r: &mut Self| {
-            let s = r.pos;
-            while r.pos < r.b.len() && r.b[r.pos].is_ascii_digit() {
-                r.pos += 1;
-            }
-            r.pos - s
-        };
-        self.eat(b'-');
-        let int_start = self.pos;
-        let n = digits(self);
+        let int_start = start + usize::from(self.b[start] == b'-');
+        self.pos = digit_stop(self.b, int_start);
+        let n = self.pos - int_start;
         if n == 0 || (n > 1 && self.b[int_start] == b'0') {
             return self.err("malformed number");
         }
+        if matches!(self.b.get(self.pos), Some(b'.' | b'e' | b'E')) {
+            self.fraction_and_exponent()?;
+        }
+        // Only ASCII was consumed, so both ends are character boundaries.
+        Ok(Self::node(Kind::Number, false, start, self.pos, 0))
+    }
+
+    #[inline(never)]
+    fn fraction_and_exponent(&mut self) -> Result<(), JsonError> {
+        let digits = |r: &mut Self| {
+            let s = r.pos;
+            r.pos = digit_stop(r.b, s);
+            r.pos - s
+        };
         if self.eat(b'.') && digits(self) == 0 {
             return self.err("malformed number");
         }
@@ -302,19 +352,26 @@ impl<'a> Reader<'a, '_> {
                 return self.err("malformed number");
             }
         }
-        // Only ASCII was consumed, so both ends are character boundaries.
-        Ok(Self::node(Kind::Number, false, start, self.pos, 0))
+        Ok(())
     }
 
     /// Read a string: its span, in the text when it has no escapes, else in the side buffer.
+    #[inline(always)]
     fn string(&mut self) -> Result<(bool, usize, usize), JsonError> {
-        self.pos += 1; // opening quote
-        let first = self.pos;
+        let first = self.pos + 1; // after the opening quote
         let end = string_stop(self.b, first);
         if self.b.get(end) == Some(&b'"') {
             self.pos = end + 1;
             return Ok((false, first, end));
         }
+        self.pos = first;
+        self.escaped_string()
+    }
+
+    /// The rest of [`Reader::string`] when the string has an escape (or is malformed): decoded
+    /// into the side buffer from its first byte.
+    #[inline(never)]
+    fn escaped_string(&mut self) -> Result<(bool, usize, usize), JsonError> {
         let out_start = self.doc.side.len();
         loop {
             let start = self.pos;
@@ -469,6 +526,30 @@ fn string_stop(b: &[u8], from: usize) -> usize {
         i += 8;
     }
     while i < b.len() && !matches!(b[i], b'"' | b'\\' | 0..=0x1F) {
+        i += 1;
+    }
+    i
+}
+
+/// Where a run of ASCII digits starting at `from` ends, eight bytes at a time (sizes and dates
+/// are ten digits and more).
+#[inline]
+fn digit_stop(b: &[u8], from: usize) -> usize {
+    const LO: u64 = 0x0101_0101_0101_0101;
+    const HI: u64 = 0x8080_8080_8080_8080;
+    let mut i = from;
+    while i + 8 <= b.len() {
+        let v = u64::from_le_bytes(b[i..i + 8].try_into().expect("eight bytes"));
+        // Per byte: below `0` borrows in `v - 0x30` (high bit set), above `9` reaches the high
+        // bit in `v + 0x46` (from 0xBA up it wraps, but `v - 0x30` has the high bit). A borrow
+        // or carry only leaves a flagged byte upwards, so the lowest flagged byte is exact.
+        let hit = (v.wrapping_sub(LO * 0x30) | v.wrapping_add(LO * 0x46)) & HI;
+        if hit != 0 {
+            return i + (hit.trailing_zeros() / 8) as usize;
+        }
+        i += 8;
+    }
+    while i < b.len() && b[i].is_ascii_digit() {
         i += 1;
     }
     i
@@ -1209,6 +1290,77 @@ impl SelParser<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every input's outcome: the error's offset and message, or the whole tree's text.
+    fn outcomes() -> Vec<String> {
+        use crate::date::{Timestamp, UTC};
+        use std::fmt::Write as _;
+        let mut inputs: Vec<String> = [
+            "", " ", "{", "{ ", "{\"a\"", "{\"a\" 1}", "{\"a\":}", "{\"a\":1 \"b\":2}", "{\"a\":1,}", "{ \"a\" : 1 , }",
+            "{,}", "{\"a\":1;}", "{ 1:2}", "[1,]", "[ 1 , ]", "[1 2]", "[", "[ ", "[,]", "[1;]", "-", "-a", "01", "-01", "-0",
+            "1.", "1.e5", "1e", "1e+", "1E-x", "1.5e3", "-0.0", "0.25E+02", "12345678901234567890123", "\"\\x\"", "[1] x",
+            "{'a': 1}", "\"a\nb\"", "\"abc", "\"ab\\", "\"\\u12\"", "\"\\ud83d\\u0041\"", "\"\\ud83dx\"", "tru", "nul", "fals", "[-]",
+            "{\"a\":1}}", "\u{feff}1", "\t\r\n [ true ,false , null ]\n", "\"2021-10-18T00:34:50.000000Z\"",
+            "[\"2021-10-18T00:34:50+02:00\", \"2021-10-18T00:34:50\", \"2021-13-18T00:34:50\", \"x2021-10-18T00:34:50\"]",
+            "\"\\u00322021-10-18T00:34:50\"", "\"\\u0032021-10-18T00:34:50\"",
+            "{ \"a\" : 1 , \"b\":[ 1 ,2 ,{ } ], \"a\":\"x\", \"ab\":2, \"ba\":3, \"\\u0061\":4, \"\":5, \"\":6, \"ab\":7 }",
+            "{\"id\":1,\"nm\":2,\"g\":3,\"id\":4,\"x\":{\"id\":5,\"id\":6},\"nm\":[7,{\"nm\":8}],\"q\\\"\":9,\"q\\\"\":10}",
+            "{\"caf\u{e9}\":1,\"caf\\u00e9\":2,\"\u{1F600}\":3}",
+            "[1,[2,[3,{\"a\":[]}]],-4.5e-3,\"s\\/t\\b\\f\\n\\r\\t\"]",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        for n in [63, 64, 65] {
+            inputs.push("[".repeat(n) + &"]".repeat(n));
+            inputs.push("{\"a\":".repeat(n) + "1" + &"}".repeat(n));
+            inputs.push("[{\"a\":".repeat(n / 2) + "[]" + &"}]".repeat(n / 2));
+        }
+        // Every member-name bucket, twice: (length, first byte) collisions with distinct names.
+        let mut many = String::from("{");
+        for i in 0..200 {
+            let _ = write!(many, "\"{}{}\":{i},", (b'a' + (i % 26) as u8) as char, "z".repeat(i / 26));
+        }
+        many.push_str("\"a\":-1}");
+        inputs.push(many);
+        let clock = Clock { now: Timestamp(0), zone: &UTC };
+        inputs
+            .iter()
+            .map(|t| match parse(t, &clock) {
+                Ok(d) => format!("ok {}", d.root().text()),
+                Err(e) => format!("err {} {}", e.offset, e.message),
+            })
+            .collect()
+    }
+
+    /// Malformed input fails at the same byte with the same message, and well-formed input reads
+    /// to the same tree, as the reader before D-416's changes (its outcomes, recorded).
+    #[test]
+    fn outcomes_are_the_recorded_ones() {
+        let want = include_str!("../tests/data/json_outcomes.txt");
+        let got = outcomes().join("\n");
+        for (k, (g, w)) in got.lines().zip(want.lines()).enumerate() {
+            assert_eq!(g, w, "line {}", k + 1);
+        }
+        assert_eq!(got.lines().count(), want.lines().count());
+    }
+
+    #[test]
+    fn digit_stop_finds_the_first_non_digit() {
+        // Every byte value as the stop, at every place in and after the first word.
+        for stop in 0..=255u8 {
+            for at in 0..20 {
+                let mut b = vec![b'7'; 24];
+                b[at] = stop;
+                let want = if stop.is_ascii_digit() { 24 } else { at };
+                assert_eq!(digit_stop(&b, 0), want, "stop {stop:#x} at {at}");
+                assert_eq!(digit_stop(&b, at.min(3)), want.max(at.min(3)), "stop {stop:#x} at {at}, from 3");
+            }
+        }
+        assert_eq!(digit_stop(b"", 0), 0);
+        assert_eq!(digit_stop(b"12", 0), 2);
+        assert_eq!(digit_stop(b"0123456789x", 0), 10);
+    }
 
     #[test]
     fn string_stop_finds_the_first_quote_backslash_or_control() {

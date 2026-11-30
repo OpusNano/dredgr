@@ -1,0 +1,945 @@
+err 0 unexpected end
+err 1 unexpected end
+err 1 expected a member name
+err 2 expected a member name
+err 4 expected `:`
+err 5 expected `:`
+err 5 unexpected character
+err 7 expected `,` or `}`
+err 7 expected a member name
+err 12 expected a member name
+err 1 expected a member name
+err 6 expected `,` or `}`
+err 2 expected a member name
+err 3 unexpected character
+err 6 unexpected character
+err 3 expected `,` or `]`
+err 1 unexpected end
+err 2 unexpected end
+err 1 unexpected character
+err 2 expected `,` or `]`
+err 1 malformed number
+err 1 malformed number
+err 2 malformed number
+err 3 malformed number
+ok 0
+err 2 malformed number
+err 2 malformed number
+err 2 malformed number
+err 3 malformed number
+err 3 malformed number
+ok 1500
+ok -0
+ok 25
+ok 12345678901234567890123
+err 3 unknown escape
+err 4 text after the JSON value
+err 1 expected a member name
+err 2 control character in string
+err 4 unterminated string
+err 4 unterminated string
+err 3 bad \u escape
+ok �A
+ok �x
+err 0 unexpected character
+err 0 unexpected character
+err 0 unexpected character
+err 2 malformed number
+err 7 text after the JSON value
+ok 1
+ok [
+  true,
+  false,
+  null
+]
+ok 10/18/2021 00:34:50
+ok [
+  "2021-10-18T00:34:50+02:00",
+  "2021-10-18T00:34:50",
+  "2021-13-18T00:34:50",
+  "x2021-10-18T00:34:50"
+]
+ok 22021-10-18T00:34:50
+ok 10/18/2021 00:34:50
+ok {
+  "a": 4,
+  "b": [
+    1,
+    2,
+    {}
+  ],
+  "ab": 7,
+  "ba": 3,
+  "": 6
+}
+ok {
+  "id": 4,
+  "nm": [
+    7,
+    {
+      "nm": 8
+    }
+  ],
+  "g": 3,
+  "x": {
+    "id": 6
+  },
+  "q\"": 10
+}
+ok {
+  "café": 2,
+  "😀": 3
+}
+ok [
+  1,
+  [
+    2,
+    [
+      3,
+      {
+        "a": []
+      }
+    ]
+  ],
+  -4.5e-3,
+  "s/t\b\f\n\r\t"
+]
+ok [
+  [
+    [
+      [
+        [
+          [
+            [
+              [
+                [
+                  [
+                    [
+                      [
+                        [
+                          [
+                            [
+                              [
+                                [
+                                  [
+                                    [
+                                      [
+                                        [
+                                          [
+                                            [
+                                              [
+                                                [
+                                                  [
+                                                    [
+                                                      [
+                                                        [
+                                                          [
+                                                            [
+                                                              [
+                                                                [
+                                                                  [
+                                                                    [
+                                                                      [
+                                                                        [
+                                                                          [
+                                                                            [
+                                                                              [
+                                                                                [
+                                                                                  [
+                                                                                    [
+                                                                                      [
+                                                                                        [
+                                                                                          [
+                                                                                            [
+                                                                                              [
+                                                                                                [
+                                                                                                  [
+                                                                                                    [
+                                                                                                      [
+                                                                                                        [
+                                                                                                          [
+                                                                                                            [
+                                                                                                              [
+                                                                                                                [
+                                                                                                                  [
+                                                                                                                    [
+                                                                                                                      [
+                                                                                                                        [
+                                                                                                                          [
+                                                                                                                            []
+                                                                                                                          ]
+                                                                                                                        ]
+                                                                                                                      ]
+                                                                                                                    ]
+                                                                                                                  ]
+                                                                                                                ]
+                                                                                                              ]
+                                                                                                            ]
+                                                                                                          ]
+                                                                                                        ]
+                                                                                                      ]
+                                                                                                    ]
+                                                                                                  ]
+                                                                                                ]
+                                                                                              ]
+                                                                                            ]
+                                                                                          ]
+                                                                                        ]
+                                                                                      ]
+                                                                                    ]
+                                                                                  ]
+                                                                                ]
+                                                                              ]
+                                                                            ]
+                                                                          ]
+                                                                        ]
+                                                                      ]
+                                                                    ]
+                                                                  ]
+                                                                ]
+                                                              ]
+                                                            ]
+                                                          ]
+                                                        ]
+                                                      ]
+                                                    ]
+                                                  ]
+                                                ]
+                                              ]
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ]
+]
+ok {
+  "a": {
+    "a": {
+      "a": {
+        "a": {
+          "a": {
+            "a": {
+              "a": {
+                "a": {
+                  "a": {
+                    "a": {
+                      "a": {
+                        "a": {
+                          "a": {
+                            "a": {
+                              "a": {
+                                "a": {
+                                  "a": {
+                                    "a": {
+                                      "a": {
+                                        "a": {
+                                          "a": {
+                                            "a": {
+                                              "a": {
+                                                "a": {
+                                                  "a": {
+                                                    "a": {
+                                                      "a": {
+                                                        "a": {
+                                                          "a": {
+                                                            "a": {
+                                                              "a": {
+                                                                "a": {
+                                                                  "a": {
+                                                                    "a": {
+                                                                      "a": {
+                                                                        "a": {
+                                                                          "a": {
+                                                                            "a": {
+                                                                              "a": {
+                                                                                "a": {
+                                                                                  "a": {
+                                                                                    "a": {
+                                                                                      "a": {
+                                                                                        "a": {
+                                                                                          "a": {
+                                                                                            "a": {
+                                                                                              "a": {
+                                                                                                "a": {
+                                                                                                  "a": {
+                                                                                                    "a": {
+                                                                                                      "a": {
+                                                                                                        "a": {
+                                                                                                          "a": {
+                                                                                                            "a": {
+                                                                                                              "a": {
+                                                                                                                "a": {
+                                                                                                                  "a": {
+                                                                                                                    "a": {
+                                                                                                                      "a": {
+                                                                                                                        "a": {
+                                                                                                                          "a": {
+                                                                                                                            "a": {
+                                                                                                                              "a": 1
+                                                                                                                            }
+                                                                                                                          }
+                                                                                                                        }
+                                                                                                                      }
+                                                                                                                    }
+                                                                                                                  }
+                                                                                                                }
+                                                                                                              }
+                                                                                                            }
+                                                                                                          }
+                                                                                                        }
+                                                                                                      }
+                                                                                                    }
+                                                                                                  }
+                                                                                                }
+                                                                                              }
+                                                                                            }
+                                                                                          }
+                                                                                        }
+                                                                                      }
+                                                                                    }
+                                                                                  }
+                                                                                }
+                                                                              }
+                                                                            }
+                                                                          }
+                                                                        }
+                                                                      }
+                                                                    }
+                                                                  }
+                                                                }
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+ok [
+  {
+    "a": [
+      {
+        "a": [
+          {
+            "a": [
+              {
+                "a": [
+                  {
+                    "a": [
+                      {
+                        "a": [
+                          {
+                            "a": [
+                              {
+                                "a": [
+                                  {
+                                    "a": [
+                                      {
+                                        "a": [
+                                          {
+                                            "a": [
+                                              {
+                                                "a": [
+                                                  {
+                                                    "a": [
+                                                      {
+                                                        "a": [
+                                                          {
+                                                            "a": [
+                                                              {
+                                                                "a": [
+                                                                  {
+                                                                    "a": [
+                                                                      {
+                                                                        "a": [
+                                                                          {
+                                                                            "a": [
+                                                                              {
+                                                                                "a": [
+                                                                                  {
+                                                                                    "a": [
+                                                                                      {
+                                                                                        "a": [
+                                                                                          {
+                                                                                            "a": [
+                                                                                              {
+                                                                                                "a": [
+                                                                                                  {
+                                                                                                    "a": [
+                                                                                                      {
+                                                                                                        "a": [
+                                                                                                          {
+                                                                                                            "a": [
+                                                                                                              {
+                                                                                                                "a": [
+                                                                                                                  {
+                                                                                                                    "a": [
+                                                                                                                      {
+                                                                                                                        "a": [
+                                                                                                                          {
+                                                                                                                            "a": []
+                                                                                                                          }
+                                                                                                                        ]
+                                                                                                                      }
+                                                                                                                    ]
+                                                                                                                  }
+                                                                                                                ]
+                                                                                                              }
+                                                                                                            ]
+                                                                                                          }
+                                                                                                        ]
+                                                                                                      }
+                                                                                                    ]
+                                                                                                  }
+                                                                                                ]
+                                                                                              }
+                                                                                            ]
+                                                                                          }
+                                                                                        ]
+                                                                                      }
+                                                                                    ]
+                                                                                  }
+                                                                                ]
+                                                                              }
+                                                                            ]
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]
+ok [
+  [
+    [
+      [
+        [
+          [
+            [
+              [
+                [
+                  [
+                    [
+                      [
+                        [
+                          [
+                            [
+                              [
+                                [
+                                  [
+                                    [
+                                      [
+                                        [
+                                          [
+                                            [
+                                              [
+                                                [
+                                                  [
+                                                    [
+                                                      [
+                                                        [
+                                                          [
+                                                            [
+                                                              [
+                                                                [
+                                                                  [
+                                                                    [
+                                                                      [
+                                                                        [
+                                                                          [
+                                                                            [
+                                                                              [
+                                                                                [
+                                                                                  [
+                                                                                    [
+                                                                                      [
+                                                                                        [
+                                                                                          [
+                                                                                            [
+                                                                                              [
+                                                                                                [
+                                                                                                  [
+                                                                                                    [
+                                                                                                      [
+                                                                                                        [
+                                                                                                          [
+                                                                                                            [
+                                                                                                              [
+                                                                                                                [
+                                                                                                                  [
+                                                                                                                    [
+                                                                                                                      [
+                                                                                                                        [
+                                                                                                                          [
+                                                                                                                            [
+                                                                                                                              []
+                                                                                                                            ]
+                                                                                                                          ]
+                                                                                                                        ]
+                                                                                                                      ]
+                                                                                                                    ]
+                                                                                                                  ]
+                                                                                                                ]
+                                                                                                              ]
+                                                                                                            ]
+                                                                                                          ]
+                                                                                                        ]
+                                                                                                      ]
+                                                                                                    ]
+                                                                                                  ]
+                                                                                                ]
+                                                                                              ]
+                                                                                            ]
+                                                                                          ]
+                                                                                        ]
+                                                                                      ]
+                                                                                    ]
+                                                                                  ]
+                                                                                ]
+                                                                              ]
+                                                                            ]
+                                                                          ]
+                                                                        ]
+                                                                      ]
+                                                                    ]
+                                                                  ]
+                                                                ]
+                                                              ]
+                                                            ]
+                                                          ]
+                                                        ]
+                                                      ]
+                                                    ]
+                                                  ]
+                                                ]
+                                              ]
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ]
+]
+ok {
+  "a": {
+    "a": {
+      "a": {
+        "a": {
+          "a": {
+            "a": {
+              "a": {
+                "a": {
+                  "a": {
+                    "a": {
+                      "a": {
+                        "a": {
+                          "a": {
+                            "a": {
+                              "a": {
+                                "a": {
+                                  "a": {
+                                    "a": {
+                                      "a": {
+                                        "a": {
+                                          "a": {
+                                            "a": {
+                                              "a": {
+                                                "a": {
+                                                  "a": {
+                                                    "a": {
+                                                      "a": {
+                                                        "a": {
+                                                          "a": {
+                                                            "a": {
+                                                              "a": {
+                                                                "a": {
+                                                                  "a": {
+                                                                    "a": {
+                                                                      "a": {
+                                                                        "a": {
+                                                                          "a": {
+                                                                            "a": {
+                                                                              "a": {
+                                                                                "a": {
+                                                                                  "a": {
+                                                                                    "a": {
+                                                                                      "a": {
+                                                                                        "a": {
+                                                                                          "a": {
+                                                                                            "a": {
+                                                                                              "a": {
+                                                                                                "a": {
+                                                                                                  "a": {
+                                                                                                    "a": {
+                                                                                                      "a": {
+                                                                                                        "a": {
+                                                                                                          "a": {
+                                                                                                            "a": {
+                                                                                                              "a": {
+                                                                                                                "a": {
+                                                                                                                  "a": {
+                                                                                                                    "a": {
+                                                                                                                      "a": {
+                                                                                                                        "a": {
+                                                                                                                          "a": {
+                                                                                                                            "a": {
+                                                                                                                              "a": {
+                                                                                                                                "a": 1
+                                                                                                                              }
+                                                                                                                            }
+                                                                                                                          }
+                                                                                                                        }
+                                                                                                                      }
+                                                                                                                    }
+                                                                                                                  }
+                                                                                                                }
+                                                                                                              }
+                                                                                                            }
+                                                                                                          }
+                                                                                                        }
+                                                                                                      }
+                                                                                                    }
+                                                                                                  }
+                                                                                                }
+                                                                                              }
+                                                                                            }
+                                                                                          }
+                                                                                        }
+                                                                                      }
+                                                                                    }
+                                                                                  }
+                                                                                }
+                                                                              }
+                                                                            }
+                                                                          }
+                                                                        }
+                                                                      }
+                                                                    }
+                                                                  }
+                                                                }
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+err 192 nested too deeply
+err 64 nested too deeply
+err 320 nested too deeply
+err 192 nested too deeply
+ok {
+  "a": -1,
+  "b": 1,
+  "c": 2,
+  "d": 3,
+  "e": 4,
+  "f": 5,
+  "g": 6,
+  "h": 7,
+  "i": 8,
+  "j": 9,
+  "k": 10,
+  "l": 11,
+  "m": 12,
+  "n": 13,
+  "o": 14,
+  "p": 15,
+  "q": 16,
+  "r": 17,
+  "s": 18,
+  "t": 19,
+  "u": 20,
+  "v": 21,
+  "w": 22,
+  "x": 23,
+  "y": 24,
+  "z": 25,
+  "az": 26,
+  "bz": 27,
+  "cz": 28,
+  "dz": 29,
+  "ez": 30,
+  "fz": 31,
+  "gz": 32,
+  "hz": 33,
+  "iz": 34,
+  "jz": 35,
+  "kz": 36,
+  "lz": 37,
+  "mz": 38,
+  "nz": 39,
+  "oz": 40,
+  "pz": 41,
+  "qz": 42,
+  "rz": 43,
+  "sz": 44,
+  "tz": 45,
+  "uz": 46,
+  "vz": 47,
+  "wz": 48,
+  "xz": 49,
+  "yz": 50,
+  "zz": 51,
+  "azz": 52,
+  "bzz": 53,
+  "czz": 54,
+  "dzz": 55,
+  "ezz": 56,
+  "fzz": 57,
+  "gzz": 58,
+  "hzz": 59,
+  "izz": 60,
+  "jzz": 61,
+  "kzz": 62,
+  "lzz": 63,
+  "mzz": 64,
+  "nzz": 65,
+  "ozz": 66,
+  "pzz": 67,
+  "qzz": 68,
+  "rzz": 69,
+  "szz": 70,
+  "tzz": 71,
+  "uzz": 72,
+  "vzz": 73,
+  "wzz": 74,
+  "xzz": 75,
+  "yzz": 76,
+  "zzz": 77,
+  "azzz": 78,
+  "bzzz": 79,
+  "czzz": 80,
+  "dzzz": 81,
+  "ezzz": 82,
+  "fzzz": 83,
+  "gzzz": 84,
+  "hzzz": 85,
+  "izzz": 86,
+  "jzzz": 87,
+  "kzzz": 88,
+  "lzzz": 89,
+  "mzzz": 90,
+  "nzzz": 91,
+  "ozzz": 92,
+  "pzzz": 93,
+  "qzzz": 94,
+  "rzzz": 95,
+  "szzz": 96,
+  "tzzz": 97,
+  "uzzz": 98,
+  "vzzz": 99,
+  "wzzz": 100,
+  "xzzz": 101,
+  "yzzz": 102,
+  "zzzz": 103,
+  "azzzz": 104,
+  "bzzzz": 105,
+  "czzzz": 106,
+  "dzzzz": 107,
+  "ezzzz": 108,
+  "fzzzz": 109,
+  "gzzzz": 110,
+  "hzzzz": 111,
+  "izzzz": 112,
+  "jzzzz": 113,
+  "kzzzz": 114,
+  "lzzzz": 115,
+  "mzzzz": 116,
+  "nzzzz": 117,
+  "ozzzz": 118,
+  "pzzzz": 119,
+  "qzzzz": 120,
+  "rzzzz": 121,
+  "szzzz": 122,
+  "tzzzz": 123,
+  "uzzzz": 124,
+  "vzzzz": 125,
+  "wzzzz": 126,
+  "xzzzz": 127,
+  "yzzzz": 128,
+  "zzzzz": 129,
+  "azzzzz": 130,
+  "bzzzzz": 131,
+  "czzzzz": 132,
+  "dzzzzz": 133,
+  "ezzzzz": 134,
+  "fzzzzz": 135,
+  "gzzzzz": 136,
+  "hzzzzz": 137,
+  "izzzzz": 138,
+  "jzzzzz": 139,
+  "kzzzzz": 140,
+  "lzzzzz": 141,
+  "mzzzzz": 142,
+  "nzzzzz": 143,
+  "ozzzzz": 144,
+  "pzzzzz": 145,
+  "qzzzzz": 146,
+  "rzzzzz": 147,
+  "szzzzz": 148,
+  "tzzzzz": 149,
+  "uzzzzz": 150,
+  "vzzzzz": 151,
+  "wzzzzz": 152,
+  "xzzzzz": 153,
+  "yzzzzz": 154,
+  "zzzzzz": 155,
+  "azzzzzz": 156,
+  "bzzzzzz": 157,
+  "czzzzzz": 158,
+  "dzzzzzz": 159,
+  "ezzzzzz": 160,
+  "fzzzzzz": 161,
+  "gzzzzzz": 162,
+  "hzzzzzz": 163,
+  "izzzzzz": 164,
+  "jzzzzzz": 165,
+  "kzzzzzz": 166,
+  "lzzzzzz": 167,
+  "mzzzzzz": 168,
+  "nzzzzzz": 169,
+  "ozzzzzz": 170,
+  "pzzzzzz": 171,
+  "qzzzzzz": 172,
+  "rzzzzzz": 173,
+  "szzzzzz": 174,
+  "tzzzzzz": 175,
+  "uzzzzzz": 176,
+  "vzzzzzz": 177,
+  "wzzzzzz": 178,
+  "xzzzzzz": 179,
+  "yzzzzzz": 180,
+  "zzzzzzz": 181,
+  "azzzzzzz": 182,
+  "bzzzzzzz": 183,
+  "czzzzzzz": 184,
+  "dzzzzzzz": 185,
+  "ezzzzzzz": 186,
+  "fzzzzzzz": 187,
+  "gzzzzzzz": 188,
+  "hzzzzzzz": 189,
+  "izzzzzzz": 190,
+  "jzzzzzzz": 191,
+  "kzzzzzzz": 192,
+  "lzzzzzzz": 193,
+  "mzzzzzzz": 194,
+  "nzzzzzzz": 195,
+  "ozzzzzzz": 196,
+  "pzzzzzzz": 197,
+  "qzzzzzzz": 198,
+  "rzzzzzzz": 199
+}
