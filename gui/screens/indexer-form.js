@@ -1,17 +1,11 @@
-// The form of an indexer (docs/GUI.md screen 4), for a new one (#/add/{kind}[/{id}], screens/add.js)
-// and to change one (#/edit/{id}, screens/edit.js; G4d, U-20): Generic sites and presets (G4a,
-// U-16), definitions and native trackers from the settings schema (G4b, U-18), the options every
-// kind shares (screens/options.js, G4c, U-19).
-//
-// A new one: Save sends POST /indexers; only what differs from dredgr's default is sent. Editing:
-// the form filled from GET /indexers/{id}; secrets show as set (empty keeps them, typed replaces
-// them, "Remove" empties one that may be empty); Save sends PATCH /indexers/{id} with only what the
-// form changed (input.js, D-370), and only when something changed. dredgr tests an
-// enabled indexer first and refuses it when the test fails; which 400 is a failed test and which a
-// bad value only the text tells (GUI.md, API asks), so after a 400 to an enabled indexer "Save
-// without testing" is offered (forceSave). A 409 is the name (or, editing, what its detail says).
-// An indexer the config file lists is shown read only, with where it is changed. Leaving a form
-// with changes asks first (`leave()`, main.js).
+// An indexer's form (docs/GUI.md screen 4): new (#/add/{kind}[/{id}], add.js) or changed (#/edit/{id},
+// edit.js; G4d): Generic and presets (G4a), definitions and natives from the settings schema (G4b),
+// shared options (options.js, G4c). New: POST /indexers, only what differs from the defaults. Edit:
+// filled from GET /indexers/{id}; secrets show as set (empty keeps, typed replaces, "Remove" empties);
+// PATCH with only what changed (input.js, D-370). dredgr tests an enabled indexer and refuses a
+// failing one; only the text tells a failed test from a bad value, so after a 400 to an enabled one
+// "Save without testing" is offered (forceSave). 409: the name (editing: its detail). A config-file
+// indexer is read only. Leaving with changes asks first (`leave()`, main.js).
 
 import {api} from "../api.js";
 import {h, icon, fill, count, pending} from "../dom.js";

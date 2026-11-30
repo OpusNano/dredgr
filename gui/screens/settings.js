@@ -1,12 +1,8 @@
-// Settings (GUI.md screen 10, U-39): dredgr's own settings, in tabs (#/settings/<tab>): General
-// (GET and PATCH /settings: requests, logs and history, the address), Global proxy, Definitions
-// (definitions.js: the source, its refresh, the files), Backups (backup.js: download, restore, the
-// schedule) and Webhooks (webhooks.js, its form webhook-form.js). A setting the config file, the
-// environment or a flag sets is shown, not changed (dredgr refuses it); one set here can be reset
-// to its default (DELETE /settings/{name}). Each form saves only what changed, all or nothing.
-// This module is the tabs and what they share; General and Global proxy are settings-general.js,
-// the form of settings rows settings-form.js.
-// Styles: settings.css; the webhooks' list is Proxies' (proxies.css).
+// Settings (GUI.md screen 10, U-39), tabs at #/settings/<tab>: General and Global proxy
+// (settings-general.js, rows in settings-form.js), Definitions (definitions.js), Backups (backup.js),
+// Webhooks (webhooks.js, webhook-form.js). A setting from the config file, environment or a flag is
+// shown, not changed; one set here can be reset (DELETE /settings/{name}). A form saves only what
+// changed, all or nothing. This module: the tabs and what they share. Styles: settings.css.
 
 import {h, fill, icon, pending} from "../dom.js";
 import {has} from "../openapi.js";

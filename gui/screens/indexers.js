@@ -1,24 +1,9 @@
-// Indexers (docs/GUI.md screen 2; G2a, U-8): every indexer and how it is doing, the daily page.
-// GET /indexers holds everything the list and the detail show; /tags and /syncprofiles give names
-// to the ids. The API has no paging, so the list is paged here (500 indexers are about 330 KB of
-// JSON): never more than a page in the DOM, 50 rows (the 100 ms budget at 4x CPU: U-8, U-11, draw()).
-//
-// The URL holds the state: #/indexers/{id}?q=text&status=failing&tag=3&sort=-priority&page=2.
-// Typing, the status, the tag and the sort replace the URL (no history entry each); a page and a
-// selection are links (Back goes back). Either way update() redraws from the data already read.
-//
-// Actions (G2b, U-9), from a row's menu or the detail: enable or disable, test, priority, delete.
-// A change sends only the value it changes (PATCH, D-370: dredgr keeps the rest as it has them),
-// shows at once and is rolled back with dredgr's problem when it fails. dredgr
-// tests an indexer it enables (a failed test refuses it: "Enable anyway" saves it untested); a
-// priority is saved untested (it is not the site's business).
-//
-// Bulk actions (G2c, U-10): rows are ticked by their checkbox (a shift-click ticks the range from
-// the last one, `x` the row holding the focus, the header's box the page, the bar every match).
-// The bar at the window's bottom is here; what its actions do (dialogs, the runs, their reports) is in
-// indexers-bulk.js, loaded with the first tick. The detail also names how far the indexer's
-// definition is verified (GET /definitions, read when a detail first needs it: about 0.9 MB).
-// A captcha waiting (G4e, U-21): "Answer the captcha" in the status, the dialog in captcha.js.
+// Indexers (docs/GUI.md screen 2: G2a to G2c, G4e). GET /indexers holds what the list and detail
+// show (/tags, /syncprofiles name the ids); no API paging, so paged here: 50 rows in the DOM at most.
+// The URL holds the state (#/indexers/{id}?q=&status=&tag=&sort=&page=): typing, status, tag, sort
+// replace it; a page and a selection are links. A change PATCHes only its value (D-370), shows at
+// once, rolls back on dredgr's problem. Bulk: the bar here, the rest in indexers-bulk.js (first
+// tick). Verified: GET /definitions (~0.9 MB) on a first detail. Captchas: captcha.js.
 
 import {api, ApiError, watch} from "../api.js";
 import {h, icon, fill, when, clock, count, plural, pending, path} from "../dom.js";
@@ -969,7 +954,7 @@ function again() {
   const r = ui?.panel && data?.byId.get(ui.panel.id);
   if (r) fill(ui.panel.facts, facts(r));
 }
-let where; // ../targets.js once loaded: where the indexer goes (G-1)
+let where; // ../targets.js, read after the first paint: where the indexer goes (G-1)
 
 function facts(r) {
   const ix = r.ix;
@@ -980,7 +965,7 @@ function facts(r) {
     fact("Verified", verified(ix)),
     fact("Site", path(ix.baseUrl)),
     fact("Tags", r.tagLabels.length ? h("span", {class: "tags"}, r.tagLabels.map(t => h("span", {class: "tag"}, t))) : none("None")),
-    has("GET /sync/targets") ? fact("Sends to", where ? where.sendsTo(ix, data.at, again) : (import("../targets.js").then(m => again(where = m)), "…")) : null,
+    has("GET /sync/targets") ? fact("Sends to", where ? where.sendsTo(ix, data.at, again) : (requestAnimationFrame(() => setTimeout(() => import("../targets.js").then(m => again(where = m)))), "…")) : null,
     fact("Sync profile", has("GET /apps") ? h("a", {href: `#/apps/profiles/${ix.syncProfileId}`}, data.profiles.get(ix.syncProfileId) ?? `#${ix.syncProfileId}`)
       : data.profiles.get(ix.syncProfileId) ?? `#${ix.syncProfileId}`),
     fact("Limits", limits.length ? `${limits.join(", ")} per ${ix.limitsUnit}` : none("None")),

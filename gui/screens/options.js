@@ -1,16 +1,9 @@
-// The options every kind of indexer shares (docs/GUI.md G4c, U-19), as one part of a form: the Add
-// forms build it empty, the edit form (G4d) filled from the indexer. Loaded by the forms only (the
-// picker does not need it), beside their reads.
-//
-// Shown: priority, tags (form.js's tagPicker: chosen, or made on the spot when the form is saved),
-// the sync profile (when there is a choice), then under "More options" the query and grab limits
-// with their window, the request timeout, redirect (Generic Torznab only: Newznab always redirects,
-// a definition's or native's grabs always go through dredgr: `supportsRedirect`), the torrent
-// options (not for Newznab) and the VIP expiry. Each is checked in place against IndexerInput's
-// range; `body()` gives only what differs from dredgr's default (a new indexer: what is left out
-// takes it), `body(true)` every value (PUT replaces the whole indexer). A new indexer of a definition
-// starts with the limits /definitions offers for it (PassThePopcorn's 150 queries an hour, D-403):
-// sent unless the user empties them, as an add that leaves them out has none.
+// The options every kind of indexer shares (docs/GUI.md G4c, U-19), one part of a form: empty for
+// an add, filled for an edit (G4d); loaded by the forms only. Priority, tags (form.js's tagPicker),
+// the sync profile (with a choice), then "More options": limits, timeout, redirect (Generic Torznab
+// only: `supportsRedirect`), torrent options (not Newznab), VIP expiry; each checked against
+// IndexerInput's range. `body()` gives what differs from dredgr's default, `body(true)` every value
+// (PUT). A definition's add starts with its /definitions limits (D-403), sent unless emptied.
 
 import {h, fill, count} from "../dom.js";
 import {field, input, optional, wholeProblem, whole, tagPicker} from "../form.js";
@@ -60,10 +53,10 @@ export function options({kind, tags, profiles, ix = null, offer = null}) {
 
   const tagPart = tags ? tagPicker("opt", tags, now.tags, "Apps with tags use only the indexers sharing one. A proxy serves the indexers sharing its tag.") : null;
   if (tagPart?.check) checks.push(tagPart.check);
-  // Where it goes as saved (G-1, ../targets.js): an edit's tags, beside them.
+  // Where it goes as saved (G-1): an edit's, after the first paint (not in the first load).
   if (tagPart && ix && has("GET /sync/targets")) {
-    const to = h("p", {class: "field-hint muted", id: "opt-sends"});
-    import("../targets.js").then(m => { const show = () => fill(to, "Sends to, as saved: ", m.sendsTo(ix, 0, show)); show(); });
+    const to = h("p", {class: "field-hint muted", id: "opt-sends"}, "Sends to, as saved: …");
+    requestAnimationFrame(() => setTimeout(() => import("../targets.js").then(m => { const show = () => fill(to, "Sends to, as saved: ", m.sendsTo(ix, 0, show)); show(); })));
     tagPart.box.append(to);
   }
 

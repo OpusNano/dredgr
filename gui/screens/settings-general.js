@@ -5,10 +5,12 @@ import {h, fill, icon, when} from "../dom.js";
 import {field, say, input, optional, secretInput, wholeProblem, whole, checkAsLeft, focusBad} from "../form.js";
 import {has} from "../openapi.js";
 import {toast} from "../toast.js";
-import {sentence} from "./listing.js";
 import {tabs, watch, problemBox, loading, said} from "./settings.js";
 import {settingsForm, SOURCE, describe, idle} from "./settings-form.js";
 import {authSection} from "./settings-auth.js";
+
+// listing.js's, here so Settings does not load that file for one line (the first load).
+const sentence = t => t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "No reason given.";
 
 export async function render({el, signal, route}) {
   const login = route !== "proxy" && has("PUT /auth");
