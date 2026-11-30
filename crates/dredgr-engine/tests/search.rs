@@ -44,6 +44,35 @@ fn q(text: &str) -> Query {
     Query { q: Some(text.into()), ..Query::default() }
 }
 
+/// `.Today.Year` is the search's local year, as a few definitions' inputs send it when the search
+/// has no keywords (written out only when a template reads it, D-421).
+#[test]
+fn today_year_in_an_input() {
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchjson.yml")).expect("bench definition");
+    let text = text.replace(r#"q: "{{ .Keywords }}""#, r#"q: "{{ if .Keywords }}{{ .Keywords }}{{ else }}{{ .Today.Year }}{{ end }}""#);
+    let def = CompiledDefinition::compile(&text).expect("compiles");
+    let config = Config::new(&def.definition, SITE);
+    let (sent, _) = run(&def, &config, &Query::default(), BENCH_PAGE);
+    assert_eq!(sent[0].url, format!("{SITE}api/torrents?q=2024"), "NOW is in 2024");
+    let (sent, _) = run(&def, &config, &q("x"), BENCH_PAGE);
+    assert_eq!(sent[0].url, format!("{SITE}api/torrents?q=x"));
+}
+
+/// A search with a parameter the definition's mode does not declare is answered with no
+/// releases and no request; an empty one does not count.
+#[test]
+fn an_undeclared_parameter_asks_nothing() {
+    let def = bench();
+    let config = Config::new(&def.definition, SITE);
+    let movie = |imdbid: &str| Query { kind: SearchType::Movie, q: Some("x".into()), imdbid: Some(imdbid.into()), ..Query::default() };
+    let (sent, outcome) = run(&def, &config, &movie("tt0111161"), BENCH_PAGE);
+    assert!(sent.is_empty());
+    assert!(outcome.expect("answered").releases.is_empty());
+    let (sent, outcome) = run(&def, &config, &movie(" "), BENCH_PAGE);
+    assert_eq!(sent.len(), 1);
+    assert_eq!(outcome.expect("searched").releases.len(), 2);
+}
+
 #[test]
 fn bench_rss_and_keyword_requests() {
     let def = bench();

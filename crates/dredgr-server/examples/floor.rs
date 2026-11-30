@@ -163,7 +163,12 @@ fn print_sites(label: &str, f: impl FnOnce()) {
     }
 }
 
+// Each method out of line: one copy, called from every site, as the server calls glibc's
+// `malloc` and `free`. Inlined (with LTO, into every allocation and drop in the engine) the
+// probes' checks made `floor`'s search wider than the server's: 82 of a JSON search's 1,133
+// code lines, and its search 5 to 6% slower, warm and cold (D-421).
 unsafe impl std::alloc::GlobalAlloc for Counting {
+    #[inline(never)]
     unsafe fn alloc(&self, layout: std::alloc::Layout) -> *mut u8 {
         let n = ALLOCS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         if SAMPLING.load(std::sync::atomic::Ordering::Relaxed) && n.is_multiple_of(SAMPLE_EVERY) {
@@ -181,6 +186,7 @@ unsafe impl std::alloc::GlobalAlloc for Counting {
         }
         p
     }
+    #[inline(never)]
     unsafe fn dealloc(&self, ptr: *mut u8, layout: std::alloc::Layout) {
         if LIVE_ON.load(std::sync::atomic::Ordering::Relaxed) {
             live(ptr as usize, None);
@@ -190,6 +196,7 @@ unsafe impl std::alloc::GlobalAlloc for Counting {
         }
         unsafe { std::alloc::System.dealloc(ptr, layout) }
     }
+    #[inline(never)]
     unsafe fn realloc(&self, ptr: *mut u8, layout: std::alloc::Layout, new_size: usize) -> *mut u8 {
         ALLOCS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let p = unsafe { std::alloc::System.realloc(ptr, layout, new_size) };

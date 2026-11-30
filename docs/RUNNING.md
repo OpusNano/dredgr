@@ -535,7 +535,8 @@ cargo xt lines html|json [top]      # one search single-stepped (LINES_BIN=<save
                              # also lists the inlined calls and source lines inside that function,
                              # with the instructions each ran; LINES_SOURCE= (empty): the whole
                              # search, also by innermost workspace function, whatever was inlined
-                             # where (D-199)
+                             # where (D-199); LINES_FILL=1: per function, the lines run by at most
+                             # 3 instructions (rare code between run code) and their source (D-421)
 flock .rig/quiet.lock rig/in.sh python3 -I tools/fan.py <dredgr> <bursts> [tag]   # D1's fan-out
                              # with counters per search in the server (instructions, cycles, CPU,
                              # schedstat); REC=cycles|instructions: `perf record` by function;

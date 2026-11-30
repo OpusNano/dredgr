@@ -163,6 +163,65 @@ pub fn run(args: &[String]) -> bool {
     for (name, (n, ran, _)) in list.iter().take(top) {
         println!("{n:>6} {ran:>10}  {}", name.chars().take(150).collect::<String>());
     }
+    // `LINES_FILL=1`: per function, how full its code lines are: the distinct instructions run
+    // and the lines on which at most 3 ran (rare code laid out between the run ones, D-421).
+    if std::env::var_os("LINES_FILL").is_some() {
+        let mut per_line: HashMap<u64, u32> = HashMap::new();
+        for ip in ips.keys() {
+            *per_line.entry(ip >> 6).or_insert(0) += 1;
+        }
+        let mut fill: HashMap<String, (usize, u32, usize)> = HashMap::new();
+        for (&line, &n) in &per_line {
+            let e = fill.entry(owner(line)).or_insert((0, 0, 0));
+            e.0 += 1;
+            e.1 += n;
+            e.2 += usize::from(n <= 3);
+        }
+        let mut v: Vec<_> = fill.into_iter().collect();
+        v.sort_by_key(|e| std::cmp::Reverse(e.1.2));
+        let sparse: usize = v.iter().map(|e| e.1.2).sum();
+        println!("\ncode lines with at most 3 distinct instructions run: {sparse} of {}", per_line.len());
+        println!("{:>6} {:>7} {:>7}  function (by sparse lines)", "lines", "instrs", "sparse");
+        for (name, (n, d, sp)) in v.iter().take(top) {
+            println!("{n:>6} {d:>7} {sp:>7}  {}", name.chars().take(150).collect::<String>());
+        }
+        // The sparse lines' instructions by source line (innermost workspace frame, and the
+        // outermost function it was inlined into).
+        let mut chosen: Vec<u64> = ips.keys().copied().filter(|ip| per_line[&(ip >> 6)] <= 3).collect();
+        chosen.sort_unstable();
+        let mut a2l = std::process::Command::new("addr2line");
+        a2l.args(["-i", "-f", "-C", "-a", "-e"]).arg(&exe);
+        for ip in &chosen {
+            a2l.arg(format!("{:#x}", ip - base));
+        }
+        let out = a2l.output().expect("addr2line");
+        let text = String::from_utf8_lossy(&out.stdout);
+        let mut frames: HashMap<u64, Vec<(String, String)>> = HashMap::new();
+        let mut cur = 0u64;
+        let mut it = text.lines();
+        while let Some(l) = it.next() {
+            if let Some(hex) = l.strip_prefix("0x") {
+                cur = u64::from_str_radix(hex, 16).unwrap_or(0) + base;
+                continue;
+            }
+            let at = it.next().unwrap_or("?").split(" (").next().unwrap_or("?");
+            let at = at.split_once("/crates/").map_or_else(|| at.rsplit_once("/src/").map_or(at, |(_, f)| f).to_string(), |(_, f)| format!("crates/{f}"));
+            frames.entry(cur).or_default().push((l.chars().take(60).collect(), at));
+        }
+        let mut by_src: HashMap<String, std::collections::HashSet<u64>> = HashMap::new();
+        for ip in &chosen {
+            let Some(f) = frames.get(ip) else { continue };
+            let inner = f.iter().find(|(_, at)| at.starts_with("crates/")).unwrap_or(&f[0]);
+            let outer = &f[f.len() - 1].0;
+            by_src.entry(format!("{}  {}  in {}", inner.1, inner.0, outer)).or_default().insert(ip >> 6);
+        }
+        let mut v: Vec<_> = by_src.into_iter().map(|(k, s)| (s.len(), k)).collect();
+        v.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+        println!("\nsparse lines by innermost source line (lines)");
+        for (n, k) in v.iter().take(top) {
+            println!("{n:>6}  {k}");
+        }
+    }
     // `LINES_SOURCE=<text>`: for the functions whose name contains it, which source lines (with
     // everything inlined into them) fill their code lines: each code line counts once for every
     // source location of the instructions run on it, innermost inlined frame first; with the

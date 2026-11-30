@@ -25,6 +25,7 @@
 
 use std::borrow::Cow;
 use std::fmt;
+use std::ops::ControlFlow;
 
 use crate::categories::CategoryMap;
 use crate::css;
@@ -800,7 +801,9 @@ struct QueryVars<'q> {
     requested_categories: Option<Vec<String>>,
     limit: Option<String>,
     offset: Option<String>,
-    today_year: String,
+    /// `.Today.Year`, written out when a template reads it (a few definitions' inputs do;
+    /// formatted every search it filled 8 code lines, D-421).
+    today_year: i64,
     /// `.DownloadUri`: the link of a grab through a `download` block.
     download_uri: Option<download::DownloadUri>,
 }
@@ -862,7 +865,7 @@ impl Ctx<'_> {
             Var::Categories => Value::List(Cow::Borrowed(&self.vars.tracker_categories)),
             Var::True => Value::Str(Cow::Borrowed("True")),
             Var::False => Value::Null,
-            Var::TodayYear => Value::Str(Cow::Borrowed(&self.vars.today_year)),
+            Var::TodayYear => Value::Str(Cow::Owned(self.vars.today_year.to_string())),
             Var::DownloadUri(part) => self.vars.download_uri.as_ref().map_or(Value::Null, |u| Value::Str(Cow::Borrowed(u.part(part)))),
             Var::DownloadUriQuery(_) => Value::Null,
             Var::Query(name) => match *name {
@@ -1000,7 +1003,7 @@ impl<'a> SearchRun<'a> {
             requested_categories: (!query.categories.is_empty()).then(|| query.categories.iter().map(u32::to_string).collect()),
             limit: query.limit.map(|v| v.to_string()),
             offset: query.offset.map(|v| v.to_string()),
-            today_year: year.to_string(),
+            today_year: year,
             download_uri: None,
             query,
         };
@@ -1039,45 +1042,19 @@ impl<'a> SearchRun<'a> {
         loop {
             match self.state {
                 State::Start => {
-                    if let Some(what) = &self.compiled.unsupported {
-                        return self.finish(Err(SearchError::Unsupported(what.clone())));
-                    }
-                    if self.challenge.is_some() {
-                        self.challenge = Some(self.session.cookies().to_vec());
-                        let ctx = Ctx { config: self.config, vars: &self.vars, result: &[], zone: self.clock.zone };
-                        let env = LoginEnv { def: &self.compiled.definition, encoding: self.compiled.encoding, config: self.config, ctx: &ctx, clock: self.clock };
-                        match LoginFlow::start_challenge(&env, self.session) {
-                            Ok((flow, req)) => {
-                                self.login = Some(flow);
-                                self.login_request = Some(req);
-                                self.state = State::LoginSend(0);
-                                continue;
-                            }
-                            Err(e) => return self.finish(Err(SearchError::Login(e))),
+                    // What most searches skip, out of line (D-421): a login whose session is
+                    // still empty, a captcha, a grab, a definition dredgr cannot run.
+                    if self.compiled.unsupported.is_some() || self.challenge.is_some() || self.grab.is_some() || (self.compiled.definition.login.is_some() && self.session.is_empty()) {
+                        match self.start_unusual() {
+                            ControlFlow::Break(done) => return done,
+                            ControlFlow::Continue(true) => continue,
+                            ControlFlow::Continue(false) => {}
                         }
                     }
-                    // Observed: the `cookie` method's cookie goes with the very first request
-                    // (a download block's `before` too: hdsky's shape, D-202).
-                    if self.compiled.definition.login.as_ref().is_some_and(|l| l.method.as_deref() == Some("cookie")) && self.session.is_empty() {
-                        let ctx = Ctx { config: self.config, vars: &self.vars, result: &[], zone: self.clock.zone };
-                        let env = LoginEnv { def: &self.compiled.definition, encoding: self.compiled.encoding, config: self.config, ctx: &ctx, clock: self.clock };
-                        if let Err(e) = LoginFlow::start(&env, self.session) {
-                            return self.finish(Err(SearchError::Login(e)));
-                        }
+                    if self.answered_without_asking() {
+                        return self.finish(Ok(Outcome::default()));
                     }
-                    if self.grab.is_some() && self.compiled.definition.download.is_some() {
-                        match self.download_start() {
-                            Ok(next) => self.state = next,
-                            Err(e) => return self.finish(Err(e)),
-                        }
-                        continue;
-                    }
-                    let prepared = match &self.grab {
-                        Some(link) => self.grab_request(link),
-                        None if self.answered_without_asking() => return self.finish(Ok(Outcome::default())),
-                        None => self.prepare(),
-                    };
-                    match prepared {
+                    match self.prepare() {
                         Ok(requests) => {
                             self.requests = requests;
                             self.state = State::Next(0);
@@ -1128,6 +1105,56 @@ impl<'a> SearchRun<'a> {
                 State::Waiting(_) | State::LoginWaiting(_) => panic!("SearchRun::step called before the response to the last request was fed"),
                 State::Finished => panic!("SearchRun::step called after the search finished"),
             }
+        }
+    }
+
+    /// The start's parts a search rarely needs ([`SearchRun::step`]): `Break` ends the run with
+    /// that step, `Continue(true)` goes on from the state set here, `Continue(false)` with the
+    /// usual start (the search's own requests).
+    #[cold]
+    #[inline(never)]
+    fn start_unusual(&mut self) -> ControlFlow<Step, bool> {
+        if let Some(what) = &self.compiled.unsupported {
+            return ControlFlow::Break(self.finish(Err(SearchError::Unsupported(what.clone()))));
+        }
+        if self.challenge.is_some() {
+            self.challenge = Some(self.session.cookies().to_vec());
+            let ctx = Ctx { config: self.config, vars: &self.vars, result: &[], zone: self.clock.zone };
+            let env = LoginEnv { def: &self.compiled.definition, encoding: self.compiled.encoding, config: self.config, ctx: &ctx, clock: self.clock };
+            return match LoginFlow::start_challenge(&env, self.session) {
+                Ok((flow, req)) => {
+                    self.login = Some(flow);
+                    self.login_request = Some(req);
+                    self.state = State::LoginSend(0);
+                    ControlFlow::Continue(true)
+                }
+                Err(e) => ControlFlow::Break(self.finish(Err(SearchError::Login(e)))),
+            };
+        }
+        // Observed: the `cookie` method's cookie goes with the very first request
+        // (a download block's `before` too: hdsky's shape, D-202).
+        if self.compiled.definition.login.as_ref().is_some_and(|l| l.method.as_deref() == Some("cookie")) && self.session.is_empty() {
+            let ctx = Ctx { config: self.config, vars: &self.vars, result: &[], zone: self.clock.zone };
+            let env = LoginEnv { def: &self.compiled.definition, encoding: self.compiled.encoding, config: self.config, ctx: &ctx, clock: self.clock };
+            if let Err(e) = LoginFlow::start(&env, self.session) {
+                return ControlFlow::Break(self.finish(Err(SearchError::Login(e))));
+            }
+        }
+        let Some(link) = &self.grab else { return ControlFlow::Continue(false) };
+        let next = if self.compiled.definition.download.is_some() {
+            self.download_start()
+        } else {
+            self.grab_request(link).map(|requests| {
+                self.requests = requests;
+                State::Next(0)
+            })
+        };
+        match next {
+            Ok(next) => {
+                self.state = next;
+                ControlFlow::Continue(true)
+            }
+            Err(e) => ControlFlow::Break(self.finish(Err(e))),
         }
     }
 
@@ -1913,6 +1940,8 @@ impl<'a> SearchRun<'a> {
     /// and `season=2024&ep=01/15` as `S01E02` and `2024.01.15`; new-team and oldgreektracker,
     /// `tv-search: [q]`, for `season=3` as `S03`).
     fn answered_without_asking(&self) -> bool {
+        /// The names of the parameters `sent` holds, in its order.
+        const SENT_PARAMS: [&str; 17] = ["q", "imdbid", "tvdbid", "tmdbid", "rid", "tvmazeid", "traktid", "doubanid", "year", "genre", "album", "artist", "label", "track", "author", "title", "publisher"];
         let q = &self.vars.query;
         if !q.categories.is_empty() && self.vars.tracker_categories.is_empty() {
             return true;
@@ -1929,26 +1958,10 @@ impl<'a> SearchRun<'a> {
             Some(params) => params.iter().any(|p| p == name),
             None => name == "q",
         };
-        let sent = [
-            ("q", &q.q),
-            ("imdbid", &q.imdbid),
-            ("tvdbid", &q.tvdbid),
-            ("tmdbid", &q.tmdbid),
-            ("rid", &q.rid),
-            ("tvmazeid", &q.tvmazeid),
-            ("traktid", &q.traktid),
-            ("doubanid", &q.doubanid),
-            ("year", &q.year),
-            ("genre", &q.genre),
-            ("album", &q.album),
-            ("artist", &q.artist),
-            ("label", &q.label),
-            ("track", &q.track),
-            ("author", &q.author),
-            ("title", &q.title),
-            ("publisher", &q.publisher),
-        ];
-        sent.iter().any(|(name, v)| v.as_deref().is_some_and(|v| !v.trim().is_empty()) && !supported(name))
+        // The values only, beside a constant list of their names: a list of (name, value) pairs
+        // built every search filled 11 code lines (D-421).
+        let sent = [&q.q, &q.imdbid, &q.tvdbid, &q.tmdbid, &q.rid, &q.tvmazeid, &q.traktid, &q.doubanid, &q.year, &q.genre, &q.album, &q.artist, &q.label, &q.track, &q.author, &q.title, &q.publisher];
+        sent.iter().zip(SENT_PARAMS).any(|(v, name)| v.as_deref().is_some_and(|v| !v.trim().is_empty()) && !supported(name))
     }
 
     /// The compiled CSS form of a selector: compiled by the loader, or rendered and compiled now.
