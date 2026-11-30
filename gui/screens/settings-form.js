@@ -16,6 +16,13 @@ const LATER = new Set(["listen", "urlBase"]); // at the next start
 export const describe = e => e.kind === "unreachable" ? "dredgr is not answering. Nothing was saved; try again once it is back."
   : e.problem?.detail || e.problem?.title || String(e.message || e);
 
+/** A Save button idle until something changes (G-5): aria-disabled keeps its focus; a press says "Nothing changed". */
+export function idle(b, yes, words = "Save") {
+  fill(b, words);
+  b.setAttribute("aria-disabled", String(yes));
+  b.classList.toggle("idle", yes);
+}
+
 // One row's control and how its value is read and checked.
 function control(r, id, value, locked) {
   const attrs = {disabled: locked};
@@ -48,6 +55,7 @@ export function settingsForm(start, sections, id, onSaved, save_) {
   const el = h("div", {class: "set-form"});
   let rows = []; // {r, c, f, was}
   let saving = false;
+  let mark = () => {}; // the changed rows marked, Save idle when none (G-5)
   const value = r => s[r.name];
   const changed = () => rows.filter(x => !x.locked && JSON.stringify(x.c.get()) !== JSON.stringify(x.was));
   const snapshot = () => new Map(changed().map(x => [x.r.name, x.c.input ? x.c.input.value : x.c.get()]));
@@ -70,7 +78,16 @@ export function settingsForm(start, sections, id, onSaved, save_) {
       e.preventDefault();
       save(submit, status, problem);
     });
-    f.addEventListener("input", () => fill(status)); // what it said is of the form before
+    mark = () => {
+      const c = changed();
+      for (const x of rows) x.f.box.classList.toggle("changed", c.includes(x));
+      idle(submit, !c.length, save_);
+    };
+    mark();
+    f.addEventListener("input", () => {
+      fill(status); // what it said is of the form before
+      mark();
+    });
   }
 
   // A row's default as the row shows a value (GET /settings' `defaults`), after a colon.
@@ -153,10 +170,7 @@ export function settingsForm(start, sections, id, onSaved, save_) {
       (x && e.status === 400 ? x.c.focus : submit).focus();
     } finally {
       saving = false;
-      if (submit.isConnected) {
-        submit.removeAttribute("aria-disabled");
-        fill(submit, "Save");
-      }
+      if (submit.isConnected) mark();
     }
   }
 

@@ -28,6 +28,10 @@
 .set-what > legend { padding: 0; } /* a legend not first in its fieldset: a block, without the browser's 2 px */
 .set-what { display: grid; gap: 2px; min-width: 0; }
 .set-what .field-hint { margin-top: 0; }
+/* A row changed and not saved yet (G-5): a bar at its start, the words under its name; Save idle until one is. */
+.set-row.changed { border-inline-start: 3px solid var(--accent); padding-inline-start: calc(var(--s4) - 3px); }
+.set-row.changed > .set-what::after { content: "Not saved yet"; font-size: var(--text-sm); font-weight: var(--weight-strong); color: var(--accent); }
+.btn.idle { cursor: not-allowed; }
 .set-control { display: grid; gap: var(--s1); min-width: 0; }
 .set-control .input { width: 100%; }
 .set-control .input:disabled, .set-control .pick:disabled { cursor: not-allowed; }

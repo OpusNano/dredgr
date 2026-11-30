@@ -9,7 +9,7 @@ import * as auth from "../auth.js";
 import {h, fill, icon} from "../dom.js";
 import {field, say, input, secretInput, checkAsLeft, focusBad} from "../form.js";
 import {problemBox, said} from "./settings.js";
-import {SOURCE, describe} from "./settings-form.js";
+import {SOURCE, describe, idle} from "./settings-form.js";
 
 const METHODS = {forms: ["Username and password", "dredgr asks for them in this browser."],
   external: ["A reverse proxy", "The proxy in front of dredgr signs you in; this browser asks for the API key."]};
@@ -62,16 +62,19 @@ export function authSection(s, a) {
     const current = login ? pw("au-current", "Current password", "current-password") : null;
     const fresh = pw("au-new", a.passwordSet ? "New password" : "Password", "new-password");
     const again = pw("au-again", "Confirm", "new-password");
-    const local = h("div", {class: "set-rows"}, row(hosts, "Host names this machine has on your network, separated by commas; IP addresses and localhost always count. A browser naming another signs in."),
-      lockNote("allowedHosts"), h("div", {class: "set-row"}, h("div", {class: "set-what"}), h("div", {class: "set-control"}, cgnat)), lockNote("trustCgnatIpAddresses"));
-    const forms = h("div", {class: "set-rows"},
-      group("Required", null, required, lockNote("authenticationRequired")), local, row(user, "Kept in lower case."),
-      row(fresh, a.passwordSet ? "Leave it empty to keep the password." : "A first login needs one."), row(again, null));
+    // Each row by the PUT /auth field it changes: marked while changed and not saved (G-5).
+    const marks = {method: group("How to sign in", a.method === "none" ? "None chosen: this browser asks for the API key." : "The API key stays for the apps either way.", method, lockNote("authenticationMethod")),
+      required: group("Required", null, required, lockNote("authenticationRequired")),
+      allowedHosts: row(hosts, "Host names this machine has on your network, separated by commas; IP addresses and localhost always count. A browser naming another signs in."),
+      trustCgnatIpAddresses: h("div", {class: "set-row"}, h("div", {class: "set-what"}), h("div", {class: "set-control"}, cgnat)),
+      username: row(user, "Kept in lower case."), password: row(fresh, a.passwordSet ? "Leave it empty to keep the password." : "A first login needs one.")};
+    const local = h("div", {class: "set-rows"}, marks.allowedHosts, lockNote("allowedHosts"), marks.trustCgnatIpAddresses, lockNote("trustCgnatIpAddresses"));
+    const forms = h("div", {class: "set-rows"}, marks.required, local, marks.username, marks.password, row(again, null));
     const submit = h("button", {type: "submit", class: "btn primary", id: "au-save"}, "Save");
     const status = h("p", {class: "add-status muted set-said", role: "status", id: "au-said"});
     const problem = h("div", {class: "import-problem", role: "alert", id: "au-problem"});
     const f = h("form", {class: "set-fields", novalidate: true, "aria-label": "Sign-in"},
-      h("div", {class: "set-rows"}, group("How to sign in", a.method === "none" ? "None chosen: this browser asks for the API key." : "The API key stays for the apps either way.", method, lockNote("authenticationMethod"))),
+      h("div", {class: "set-rows"}, marks.method),
       forms, current ? h("div", {class: "set-rows"}, row(current, "Needed to save any change here.")) : null,
       h("div", {class: "form-actions"}, submit, status), problem);
     fill(el, h("div", {class: "set-section-head"}, h("h2", {id: "au-head"}, "Sign-in"), h("p", {class: "muted"}, "Who may use this interface. The apps use the API key.")), f);
@@ -84,7 +87,6 @@ export function authSection(s, a) {
     };
     shown();
     f.addEventListener("change", shown);
-    f.addEventListener("input", () => fill(status));
     const name = () => user.control.value.trim();
     const checks = [[hosts, () => hostsProblem(hosts.control.value)],
       [user, () => m() === "forms" && !name() && !a.username ? "Enter a username." : name().length > 256 ? "At most 256 characters." : null],
@@ -108,6 +110,16 @@ export function authSection(s, a) {
     };
     let saving = false;
     form = {dirty: () => !saving && Object.keys(body()).length > 0};
+    const mark = () => {
+      const b = body();
+      for (const [k, r] of Object.entries(marks)) r.classList.toggle("changed", k in b);
+      idle(submit, !Object.keys(b).length);
+    };
+    mark();
+    f.addEventListener("input", () => {
+      fill(status); // what it said is of the form before
+      mark();
+    });
 
     f.addEventListener("submit", async e => {
       e.preventDefault();
@@ -152,10 +164,7 @@ export function authSection(s, a) {
         (x && err.status === 400 ? x[1].control : submit).focus();
       } finally {
         saving = false;
-        if (submit.isConnected) {
-          submit.removeAttribute("aria-disabled");
-          fill(submit, "Save");
-        }
+        if (submit.isConnected) mark();
       }
     });
   }

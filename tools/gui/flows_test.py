@@ -5,7 +5,7 @@ G0f, U-7), in the `gui` namespace's Chromium against the `imported` scenario, se
   the strip goes by itself (the retry), no reload needed;
 - the theme setting: pinned dark survives a reload (theme.js before the first paint), System
   hands back to prefers-color-scheme;
-- "Forget key": asks first (Cancel keeps it); then the gate, the key entered, the screen again;
+- "Sign out" with the key: asks first (Cancel keeps it); then the gate, the key entered, the screen again;
 - under 768 px the menu button opens the navigation and following a link closes it;
 - Indexers (G2a, U-8): `/` focuses the filter; typing, the status and the sort go into the URL
   without a history entry and survive a reload; a row opens the detail beside the list (focus on
@@ -201,6 +201,8 @@ class Flows(unittest.TestCase):
         p.goto(self.base + "#/system")
         p.wait_for_selector(READY)
         forget = ".side-foot .btn.quiet"
+        self.assertEqual(p.text_content(forget), "Sign out")  # G-5: the same words as with a login
+        self.assertEqual(p.get_attribute(forget, "title"), "Forgets the API key on this browser")
         p.click(forget)  # asks first; Cancel keeps the key
         p.click("dialog[open] button[value=cancel]")
         self.assertEqual(p.evaluate("localStorage.getItem('dredgr.apiKey')"), KEY)
@@ -706,7 +708,7 @@ class Flows(unittest.TestCase):
         self.assertNotIn("Test", self.active_option(p))
         p.keyboard.press("ArrowUp")
         p.keyboard.press("ArrowUp")  # wraps to the last
-        self.assertIn("Forget", self.active_option(p))
+        self.assertIn("Sign out", self.active_option(p))
         p.keyboard.press("Escape")
         p.wait_for_selector(".palette", state="hidden")
         self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.id"), "5")  # focus back
@@ -3016,13 +3018,17 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.text_content("#set-urlBase-now"), "In use until the next start: none")
         self.assertEqual(p.locator("#set-listen-now").count(), 0)  # what is set is what is in use
 
-        # Nothing changed: nothing sent, said beside Save. Refused in place: nothing sent, the focus on
-        # the first, how many beside Save; a change clears it.
-        p.click("#set-save")
+        # Nothing changed: Save idle (G-5; aria-disabled, so Enter in a field still says it), nothing
+        # sent. Refused in place: nothing sent, the focus on the first, how many beside Save; a change
+        # clears it. A changed row is marked until saved.
+        self.assertEqual(p.get_attribute("#set-save", "aria-disabled"), "true")
+        p.press("#set-deadlineSeconds", "Enter")
         self.assertEqual(p.text_content("#set-said"), "Nothing changed.")
         p.fill("#set-deadlineSeconds", "0")
         p.fill("#set-urlBase", "a b")
         self.assertEqual(p.text_content("#set-said"), "")
+        self.assertEqual(p.get_attribute("#set-save", "aria-disabled"), "false")
+        self.assertEqual(p.locator(".set-row.changed").count(), 2)
         p.click("#set-save")
         self.assertEqual(p.text_content("#set-said"), "2 settings need fixing.")
         self.assertNotEqual(p.text_content("#set-deadlineSeconds-error"), "")
@@ -3041,6 +3047,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(sent, [("PATCH", "settings", '{"logLevel":"debug","historyDays":60}')])
         self.assertEqual(p.text_content("#set-said"), "Settings saved.")
         self.assertEqual(p.evaluate("document.activeElement.id"), "set-save")
+        self.assertEqual((p.locator(".set-row.changed").count(), p.get_attribute("#set-save", "aria-disabled")), (0, "true"))
         _, s = dredgr("GET", "settings")
         self.assertEqual((s["logLevel"], s["historyDays"], s["sources"]["logLevel"]), ("debug", 60, "api"))
         # One at the next start says so.
@@ -3093,7 +3100,8 @@ class Flows(unittest.TestCase):
         self.assertIn("Set", p.text_content("label[for=gp-pass]"))
         self.assertTrue(p.is_checked("#gp-local"))
         self.assertEqual(p.text_content(".set-failing"), "")
-        p.click("#gp-save")
+        self.assertEqual(p.get_attribute("#gp-save", "aria-disabled"), "true")  # idle until a change (G-5)
+        p.press("#gp-host", "Enter")
         self.assertEqual(p.text_content("#gp-said"), "Nothing changed.")
 
         # Failing, as its status says (dredgr's answer on the way).

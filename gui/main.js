@@ -28,7 +28,7 @@ const SCREENS = [
   // History's other view (G8b): its tabs lead here; in the palette's Go to (`go`).
   {route: "stats", label: "Stats", op: "GET /stats", nav: false, go: true, parent: "history",
     keywords: "statistics history numbers failures times", load: () => import("./screens/stats.js")},
-  {route: "proxies", label: "Proxies", op: "GET /proxies", find: 1, keywords: "flaresolverr socks http cloudflare",
+  {route: "proxies", label: "Indexer proxies", op: "GET /proxies", find: 1, keywords: "flaresolverr socks http cloudflare",
     load: () => import("./screens/proxies.js")},
   {route: "tags", label: "Tags", op: "GET /tags", find: 1, keywords: "labels", load: () => import("./screens/tags.js")},
   {route: "system", label: "Health", op: "GET /system/status", keywords: "system status version",
@@ -104,22 +104,22 @@ function themeControl() {
     h("div", {class: "segmented", role: "group", "aria-labelledby": "theme-label"}, buttons));
 }
 
-// "Forget key" asks first: without the key this browser cannot get back in. A login's signs out.
+// "Sign out" either way (G-5); with the key it asks first: without the key this browser cannot get back in.
 function forgetControl() {
   const dialog = h("dialog", {class: "dialog", "aria-labelledby": "forget-title"},
     h("form", {method: "dialog"},
-      h("h2", {id: "forget-title"}, "Forget the API key?"),
-      h("p", {class: "muted"}, "This browser will ask for it again; you need the key to get back in."),
+      h("h2", {id: "forget-title"}, "Sign out?"),
+      h("p", {class: "muted"}, "This browser forgets the API key and asks for it again; you need the key to get back in."),
       h("div", {class: "dialog-actions"},
         h("button", {type: "submit", value: "cancel", class: "btn", autofocus: true}, "Cancel"),
-        h("button", {type: "submit", value: "forget", class: "btn danger-btn"}, "Forget key"))));
+        h("button", {type: "submit", value: "forget", class: "btn danger-btn"}, "Sign out"))));
   dialog.addEventListener("close", () => {
     if (dialog.returnValue !== "forget") return;
     auth.forget();
     toGate();
   });
   const out = auth.usesLogin();
-  const button = h("button", {type: "button", class: "btn quiet", id: "forget-key"}, h("span", null, out ? "Sign out" : "Forget key"));
+  const button = h("button", {type: "button", class: "btn quiet", id: "forget-key", title: out ? null : "Forgets the API key on this browser"}, h("span", null, "Sign out"));
   button.addEventListener("click", () => out ? toGate("out") : (dialog.returnValue = "", dialog.showModal()));
   return [button, dialog];
 }
@@ -218,7 +218,7 @@ function offer() {
       ...["system", "light", "dark"].filter(t => t !== theme).map(t => ({label: `Theme: ${t[0].toUpperCase() + t.slice(1)}`,
         keywords: t === "system" ? "appearance auto" : "appearance mode",
         run: () => document.querySelector(`[data-theme-value=${t}]`)?.click()})),
-      {label: auth.usesLogin() ? "Sign out" : "Forget key…", keywords: "api key sign out log out", run: () => document.getElementById("forget-key")?.click()},
+      {label: auth.usesLogin() ? "Sign out" : "Sign out…", keywords: "api key forget log out", run: () => document.getElementById("forget-key")?.click()},
     ]},
   ];
   const finds = screens.filter(s => s.find).map(s => ({name: s.label, load: signal => s.load().then(m => m.findable(signal))}));

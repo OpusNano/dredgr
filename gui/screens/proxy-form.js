@@ -44,7 +44,7 @@ export async function render({el, params: [what, arg, more], signal}) {
   if (bad || p?.source === "file") {
     fill(el, h("div", {class: "state"}, h("p", null, bad ? editing ? `No proxy has the id ${arg}; it may have been deleted.` : "There is no such kind of proxy."
       : "This proxy is listed in dredgr's config file: change it there, then restart dredgr."),
-    h("a", {class: "btn primary", href: p ? `#/proxies/${p.id}` : "#/proxies"}, p ? "Back to the proxy" : "Go to Proxies")));
+    h("a", {class: "btn primary", href: p ? `#/proxies/${p.id}` : "#/proxies"}, p ? "Back to the proxy" : "Go to Indexer proxies")));
     return;
   }
   if (p) title(p.kind === "flaresolverr" ? "Edit FlareSolverr" : "Edit proxy");

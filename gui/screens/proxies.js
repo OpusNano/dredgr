@@ -12,7 +12,7 @@ import {has} from "../openapi.js";
 import {toast, mount} from "../toast.js";
 import {poll, rows, ask, describe, styled, sentence} from "./listing.js";
 
-export const title = "Proxies";
+export const title = "Indexer proxies";
 export const KIND = {http: "HTTP", socks4: "SOCKS4", socks5: "SOCKS5", flaresolverr: "FlareSolverr"};
 export const KIND_MEANS = {
   http: "Plain sites' requests go to it whole; HTTPS sites through a tunnel (CONNECT).",

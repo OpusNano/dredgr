@@ -7,7 +7,7 @@ import {has} from "../openapi.js";
 import {toast} from "../toast.js";
 import {sentence} from "./listing.js";
 import {tabs, watch, problemBox, loading, said} from "./settings.js";
-import {settingsForm, SOURCE, describe} from "./settings-form.js";
+import {settingsForm, SOURCE, describe, idle} from "./settings-form.js";
 import {authSection} from "./settings-auth.js";
 
 export async function render({el, signal, route}) {
@@ -115,7 +115,7 @@ function proxyPage(el, s, outer, done) {
       h("p", {class: "field-hint muted", id: "gp-on-hint"}, "Off: those requests go straight to the sites.")),
     parts, h("div", {class: "form-actions"}, submit, status), problem);
   fill(el, h("div", {class: "set-page"}, tabs("proxy"), h("div", {class: "set add-form"},
-    h("p", {class: "muted"}, "Used by every indexer without a proxy of its own (", has("GET /proxies") ? h("a", {href: "#/proxies"}, "Proxies") : "Proxies",
+    h("p", {class: "muted"}, "Used by every indexer without a proxy of its own (", has("GET /proxies") ? h("a", {href: "#/proxies"}, "Indexer proxies") : "Indexer proxies",
       "), by the calls to the apps and by the definitions' download. It is not tested before saving: the health check says when it fails."),
     SOURCE[src] ? h("p", {class: "set-source"}, icon("off"), h("span", null, `Set by ${SOURCE[src]}: change it there, then restart dredgr.`)) : null,
     failing, f)));
@@ -137,10 +137,15 @@ function proxyPage(el, s, outer, done) {
       return w && !u ? "Enter the user name this password goes with." : !w ? "SOCKS5 needs the password with the user name." : null;
     }]];
   checkAsLeft(f, checks);
-  f.addEventListener("input", () => fill(status)); // what it said is of the form before
   const snap = () => JSON.stringify([...f.elements].map(c => c.type === "checkbox" || c.type === "radio" ? c.checked : c.value ?? ""));
   const start = snap();
   let saving = false;
+  const mark = () => idle(submit, snap() === start); // Save idle until something changes (G-5)
+  mark();
+  f.addEventListener("input", () => {
+    fill(status); // what it said is of the form before
+    mark();
+  });
   watch({dirty: () => !saving && snap() !== start, name: "the global proxy"}, signal);
 
   // Whether dredgr finds it failing (its status: what the connections through it found).
@@ -191,10 +196,7 @@ function proxyPage(el, s, outer, done) {
       submit.focus();
     } finally {
       saving = false;
-      if (submit.isConnected) {
-        submit.removeAttribute("aria-disabled");
-        fill(submit, "Save");
-      }
+      if (submit.isConnected) mark();
     }
   });
 }
