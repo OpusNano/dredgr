@@ -2062,7 +2062,8 @@ class Flows(unittest.TestCase):
         self.assertNotIn("Slow feed", indexer())
 
         # A scope with no enabled indexer: said, nothing sent.
-        p.select_option("#search-in", "usenet")
+        p.click("#search-in")
+        p.click(".ip-panel [data-in=usenet]")
         p.click("#search-go")
         p.wait_for_selector(".search[data-end=nothing]")
         self.assertIn("No usenet indexer is enabled", p.text_content(".ss-line"))
@@ -2072,7 +2073,7 @@ class Flows(unittest.TestCase):
         p.goto(self.base + "#/search?q=x&in=999")
         p.wait_for_selector(READY + " .search[data-end=refused]")
         self.assertIn("999", p.text_content(".ss-more") + p.text_content(".ss-line"))
-        self.assertEqual(p.eval_on_selector("#search-in", "s => s.selectedOptions[0].textContent"), "Indexer 999")
+        self.assertEqual(p.text_content("#search-in"), "Indexer 999")
 
         # Leaving mid-search: nothing raised; coming back searches again (it had not finished).
         p.goto(self.base + "#/search?q=leave")
@@ -2103,6 +2104,44 @@ class Flows(unittest.TestCase):
             act()
         p.wait_for_selector(".search[data-end=done]", timeout=20_000)
         return urllib.parse.parse_qsl(urllib.parse.urlsplit(req.value.url).query)
+
+    def test_search_pick(self):
+        """G-4, on `failing` with one indexer disabled: several indexers ticked go into the URL and are
+        sent as `indexerIds`; a reload ticks them again; a tag ticks its enabled indexers; a protocol
+        unticks them all; disabled indexers come after every enabled one."""
+        fixture("up", "failing")
+        self.addCleanup(fixture, "up", "imported")
+        self.assertEqual(dredgr("PATCH", "indexers/7", {"enable": False})[0], 200)
+        p = self.page()
+        sent = self.searching(p)
+        p.goto(self.base + "#/search")
+        p.wait_for_selector(READY + " .search[data-end=none]")
+        self.assertEqual(p.text_content("#search-in"), "All indexers")
+        p.click("#search-in")
+        boxes = p.locator(".ip-list .check")
+        muted = [boxes.nth(i).evaluate("e => e.classList.contains('muted')") for i in range(boxes.count())]
+        self.assertEqual(muted, sorted(muted))  # the disabled after the enabled
+        self.assertEqual(muted.count(True), 1)
+        p.check(".ip-list .check:has-text('Quick feed') input")
+        p.check(".ip-list .check:has-text('Steady feed') input")
+        self.assertEqual(p.text_content("#search-in"), "2 indexers")
+        p.fill("#search-q", "two")
+        p.click("#search-go")
+        p.wait_for_selector(".search[data-end=done]", timeout=20_000)
+        self.assertEqual(dict(hash_query(p.url))["in"], "1,2")
+        self.assertEqual(dict(sent[-1])["indexerIds"], "1,2")
+        p.reload()
+        p.wait_for_selector(READY + " .search[data-end=done]", timeout=20_000)
+        self.assertEqual(p.text_content("#search-in"), "2 indexers")
+        p.click("#search-in")
+        self.assertTrue(p.is_checked(".ip-list .check:has-text('Quick feed') input"))
+        p.click(".ip-panel .menu-item:has-text('via-proxy')")
+        self.assertFalse(p.is_visible(".ip-panel"))
+        self.assertEqual(p.text_content("#search-in"), "Behind a dead proxy")
+        p.click("#search-in")
+        p.click(".ip-panel [data-in=torrent]")
+        self.assertEqual(p.text_content("#search-in"), "Torrent indexers")
+        self.assertEqual(p.locator(".ip-list input:checked").count(), 0)
 
     def test_search_options(self):
         """G7b (U-31), on `failing`: the options are closed until set; the type, its id (one kind at a

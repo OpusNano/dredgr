@@ -2,7 +2,7 @@
 // it: GET /search as server-sent events through fetch (the key as a header, which EventSource cannot
 // send). Its `start` event names who is searched, so the status says who is still awaited.
 //
-// The URL holds the search (#/search?q=term&in=all|torrent|usenet|{id}&type=tv&season=1&cats=5000&limit=100,
+// The URL holds the search (#/search?q=term&in=all|torrent|usenet|{id},{id}&type=tv&season=1&cats=5000&limit=100,
 // then &find=text&from={id}&cat=5040&sort=-size&page=2 narrowing what came, &rel=3.1 the release open); a URL with `q` (empty:
 // the latest releases) searches. G7b (U-31): the options, the narrowing, More (the next releases). The last 5 finished searches are kept for the
 // visit: Back shows one without asking the sites again (each query counts against their limits); the
@@ -77,7 +77,7 @@ function parse(query) {
   const num = k => /^\d+$/.test(query.get(k)) ? query.get(k) : "";
   return {
     q: query.has("q") ? query.get("q") : null,
-    in: Object.hasOwn(SCOPES, scope) || /^\d+$/.test(scope) ? scope : "all",
+    in: Object.hasOwn(SCOPES, scope) ? scope : /^\d+(,\d+)*$/.test(scope) ? [...new Set(scope.split(","))].sort((a, b) => a - b).join(",") : "all",
     type, fields,
     cats: [...new Set((query.get("cats") || "").split(",").filter(c => /^\d+$/.test(c)).map(Number))].sort((a, b) => a - b),
     limit: Number(num("limit")) || null,
@@ -125,8 +125,9 @@ export async function render({el, query, signal}) {
   want = parse(query);
   ui = null;
   again = false;
-  [indexers] = await pending(el, Promise.all([api("indexers", {signal}), styled()]), skeleton);
-  build(el, signal);
+  let tags;
+  [indexers, tags] = await pending(el, Promise.all([api("indexers", {signal}), has("GET /tags") ? api("tags", {signal}) : [], styled()]), skeleton);
+  build(el, signal, tags);
   signal.addEventListener("abort", () => {
     if (run && !run.end) stop(run, false);
     run = null;
@@ -147,18 +148,70 @@ export function update({query}) {
 // The search the URL names: one kept from this visit, else a new one (none when `q` is absent).
 function show() {
   ui.field.value = want.q ?? "";
-  ui.scope.value = scopeOption(want.in);
+  ui.pick.set(want.in);
   ui.opts.set(want);
   if (run && !run.end) stop(run, false);
   run = want.q === null ? null : kept.get(keyOf(want)) || begin(want);
   draw(true);
 }
 
-function scopeOption(scope) {
-  if ([...ui.scope.options].some(o => o.value === scope)) return scope;
-  // An id this page does not know (deleted meanwhile): offered as it is, dredgr says what it makes of it.
-  ui.ones.append(h("option", {value: scope}, `Indexer ${scope}`));
-  return scope;
+// ---- the indexers to search (G-4): every enabled one, a protocol's, or those ticked; a tag ticks its
+// enabled indexers. Disabled ones last (named, dredgr says it did not ask them). A menu under its button.
+function pickBox(tags, signal) {
+  const name = new Map(indexers.map(ix => [String(ix.id), ix.name]));
+  const boxes = [];
+  const list = h("div", {class: "ip-list", role: "group", "aria-label": "Indexers"});
+  const add = (id, words, off) => {
+    const b = h("input", {type: "checkbox", class: "pick", value: id});
+    boxes.push(b);
+    list.append(h("label", {class: off ? "check muted" : "check"}, b, h("span", null, words)));
+  };
+  for (const ix of [...indexers].sort((a, b) => b.enable - a.enable || collate(a.name, b.name))) add(String(ix.id), ix.enable ? ix.name : `${ix.name} (disabled)`, !ix.enable);
+  const holds = t => indexers.filter(ix => ix.enable && ix.tags?.includes(t.id)).map(ix => ix.id).sort((a, b) => a - b).join(",");
+  const tagged = tags.map(t => [t.label, holds(t)]).filter(t => t[1]).sort((a, b) => collate(a[0], b[0]));
+  const item = (v, words) => h("button", {type: "button", class: "menu-item", "data-in": v}, words);
+  const panel = h("div", {class: "menu ip-panel"}, Object.entries(SCOPES).map(([k, v]) => item(k, v)),
+    tagged.length ? [h("div", {class: "menu-sep"}), h("p", {class: "menu-note"}, "A tag's enabled indexers"),
+      tagged.map(([l, ids]) => item(ids, `${l} · ${ids.split(",").length}`))] : null,
+    h("div", {class: "menu-sep"}), list);
+  const words = h("span", {class: "ip-words"});
+  const sum = h("summary", {id: "search-in", class: "input"}, words, icon("chevron", "chev"));
+  const box = h("details", {class: "ip"}, sum, panel);
+  let scope = "all"; // with none ticked
+  const value = () => boxes.filter(b => b.checked).map(b => b.value).sort((a, b) => a - b).join(",") || scope;
+  const label = v => {
+    if (SCOPES[v]) return SCOPES[v];
+    const ids = v.split(",");
+    const tag = ids.length > 1 && tagged.find(t => t[1] === v);
+    return tag ? `Tagged ${tag[0]}` : ids.length > 1 ? `${ids.length} indexers` : name.get(v) || `Indexer ${v}`;
+  };
+  const tell = () => {
+    const v = value();
+    words.textContent = label(v);
+    sum.title = SCOPES[v] ? "" : v.split(",").map(id => name.get(id) || `Indexer ${id}`).join(", ");
+    sum.setAttribute("aria-label", `Indexers to search: ${words.textContent}`);
+    for (const b of panel.querySelectorAll("[data-in]")) b.setAttribute("aria-pressed", String(b.dataset.in === v));
+  };
+  const set = v => {
+    scope = SCOPES[v] ? v : "all";
+    const ids = SCOPES[v] ? [] : v.split(",");
+    // An id this page does not know (deleted meanwhile): offered as it is, dredgr says what it makes of it.
+    for (const id of ids) if (!name.has(id)) { name.set(id, `Indexer ${id}`); add(id, `Indexer ${id}`, false); }
+    for (const b of boxes) b.checked = ids.includes(b.value);
+    tell();
+  };
+  const shut = () => { box.open = false; };
+  list.addEventListener("change", () => { scope = "all"; tell(); });
+  panel.addEventListener("click", e => {
+    const b = e.target.closest("[data-in]");
+    if (b) { set(b.dataset.in); shut(); sum.focus(); }
+  });
+  box.addEventListener("keydown", e => {
+    if (e.key === "Escape" && box.open) { e.preventDefault(); shut(); sum.focus(); }
+  });
+  box.addEventListener("focusout", e => { if (e.relatedTarget && !box.contains(e.relatedTarget)) shut(); });
+  document.addEventListener("click", e => { if (!box.contains(e.target)) shut(); }, {signal});
+  return {box, set, shut, get value() { return value(); }};
 }
 
 // ---- the options: the type and its fields, categories, releases per indexer
@@ -264,20 +317,18 @@ function optionsBox() {
   }};
 }
 
-function build(el, signal) {
+function build(el, signal, tags) {
   const field = h("input", {type: "search", id: "search-q", class: "input", name: "q", placeholder: "Search term",
     "aria-label": "Search term", "aria-keyshortcuts": "/", autocomplete: "off", spellcheck: "false", enterkeyhint: "search"});
-  const ones = h("optgroup", {label: "One indexer"}, [...indexers].sort((a, b) => collate(a.name, b.name))
-    .map(ix => h("option", {value: String(ix.id)}, ix.enable ? ix.name : `${ix.name} (disabled)`)));
-  const scope = h("select", {id: "search-in", class: "input select", "aria-label": "Indexers to search"},
-    Object.entries(SCOPES).map(([k, v]) => h("option", {value: k}, v)), indexers.length ? ones : null);
+  const pick = pickBox(tags, signal);
   const go = h("button", {type: "submit", class: "btn primary", id: "search-go"}, h("span", null, "Search"));
   const opts = optionsBox();
   const form = h("form", {class: "search-form", role: "search"},
-    h("div", {class: "filter-box search-box"}, field, h("kbd", {class: "key-hint", "aria-hidden": "true"}, "/")), scope, go, opts.box);
+    h("div", {class: "filter-box search-box"}, field, h("kbd", {class: "key-hint", "aria-hidden": "true"}, "/")), pick.box, go, opts.box);
   form.addEventListener("submit", e => {
     e.preventDefault();
-    const next = {...want, q: field.value.trim(), in: scope.value, ...opts.get(), page: 1, find: "", from: "", cat: "", rel: ""};
+    pick.shut();
+    const next = {...want, q: field.value.trim(), in: pick.value, ...opts.get(), page: 1, find: "", from: "", cat: "", rel: ""};
     kept.delete(keyOf(next)); // the button always asks anew
     if (href(next) === location.hash) {
       want = next;
@@ -343,7 +394,7 @@ function build(el, signal) {
       has("POST /indexers") ? h("p", {class: "empty-actions"}, h("a", {class: "btn primary", href: "#/add"}, h("span", null, "Add indexer"))) : null));
   }
   el.replaceChildren(root);
-  ui = {root, wrap, detail, field, scope, ones, opts, tools, moreBtn, moreRow, line, more, stopBtn, partsBtn, parts, said, heads, tbody, table, none, pager, drawn: null, empty: !indexers.length};
+  ui = {root, wrap, detail, field, pick, opts, tools, moreBtn, moreRow, line, more, stopBtn, partsBtn, parts, said, heads, tbody, table, none, pager, drawn: null, empty: !indexers.length};
 
   // A copy button (a row's, the detail's); a row's whole width opens its detail (its title is the link).
   wrap.addEventListener("click", async e => {
@@ -514,7 +565,7 @@ function take(r, part) {
 
 function finish(r, end, problem = null) {
   // None to search: every one switched off (or none of the protocol).
-  if (end === "done" && r.round === 1 && !r.total && !/^\d+$/.test(r.in)) end = "nothing";
+  if (end === "done" && r.round === 1 && !r.total && !/^\d/.test(r.in)) end = "nothing";
   r.end = end;
   r.problem = problem;
   r.ms = performance.now() - r.started;

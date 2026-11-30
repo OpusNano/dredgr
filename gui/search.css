@@ -1,10 +1,20 @@
 /* Search (screens/search.js, G7a): the form, a status of fixed height, the indexers' outcomes when
    opened, the releases. Under 40rem of width a release is its title over one line of facts. */
 .search { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+/* The controls, the status and the outcomes one width, the options' (G-4): the start's box ends where they do. */
+.search-form, .search-status, .parts { max-width: 60rem; }
 .search-form { display: flex; flex-wrap: wrap; gap: var(--s2); }
-.search-box { flex: 1 1 18rem; max-width: 36rem; }
-.search-form > .select { width: 14rem; }
+.search-box { flex: 1 1 18rem; }
 .search-form .btn { flex: none; }
+/* The indexers to search: a menu under its button; the ticked ones, disabled ones last. */
+.ip { position: relative; width: 14rem; }
+.ip > summary { display: flex; align-items: center; gap: var(--s2); cursor: pointer; }
+.ip > summary::before { display: none; }
+.ip-words { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ip[open] .chev { transform: rotate(180deg); }
+.ip-panel { position: absolute; top: calc(100% + var(--s1)); left: 0; z-index: 4; width: 20rem; max-width: 90vw; max-height: min(30rem, 70vh); overflow: auto; }
+.ip-panel [aria-pressed="true"] { font-weight: var(--weight-strong); }
+.ip-list .check { display: flex; align-items: center; gap: var(--s2); min-height: var(--control); padding: 0 var(--s2); overflow-wrap: anywhere; cursor: pointer; }
 .scope-skeleton { width: 14rem; height: var(--control); }
 
 /* Two lines, always: a part arriving or a failure said moves nothing below. */
@@ -70,7 +80,7 @@
   .part-ms { grid-row: 2; }
   .part-detail { grid-column: 1 / -1; }
   .part-detail:empty { display: none; }
-  .search-form > .select { flex: 1 1 10rem; width: auto; }
+  .ip { flex: 1 1 10rem; width: auto; }
   /* The words take the whole width; the buttons a row of their own under them. */
   .search-status { flex-wrap: wrap; row-gap: var(--s1); }
   .ss-text { flex-basis: 100%; }
