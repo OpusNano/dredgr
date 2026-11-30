@@ -803,16 +803,16 @@ fn write_json_string(out: &mut String, s: &str) {
 fn push_number_text(n: &str, out: &mut String) {
     // One pass: a fraction or exponent makes it a double; an integer of zeros (after a leading
     // `-`) is written `0`.
-    let mut zero = true;
+    // Flags gathered without a branch a byte: which digits are zero is the data's.
+    let (mut double, mut other) = (false, false);
     for (i, &b) in n.as_bytes().iter().enumerate() {
-        match b {
-            b'.' | b'e' | b'E' => return push_double_text(n, out),
-            b'0' => {}
-            b'-' if i == 0 => {}
-            _ => zero = false,
-        }
+        double |= matches!(b, b'.' | b'e' | b'E');
+        other |= b != b'0' && (i != 0 || b != b'-');
     }
-    out.push_str(if zero { "0" } else { n });
+    if double {
+        return push_double_text(n, out);
+    }
+    out.push_str(if other { n } else { "0" });
 }
 
 /// [`push_number_text`] of a number with a fraction or exponent.
