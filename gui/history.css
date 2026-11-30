@@ -1,12 +1,14 @@
 /* History (screens/history.js, G8a): the entries as a table, the detail beside it as Indexers'
    (app.css); columns fall away as the list narrows, under 40rem an entry is its request over a
    line of facts. */
+.hist { --list: 96rem; } /* long requests; past that rows are hard to follow across (D-457) */
 .hist-list { container: hist / inline-size; min-width: 0; }
 .hist-table col.c-when { width: 7.5rem; }
 .hist-table col.c-indexer { width: 11rem; }
 .hist-table col.c-event { width: 6rem; }
 .hist-table col.c-outcome { width: 13rem; }
 @container hist (min-width: 64rem) { .hist-table col.c-outcome { width: 20rem; } } /* the reason, the most useful words */
+@container hist (min-width: 84rem) { .hist-table col.c-outcome { width: 30rem; } }
 .hist-table col.c-time { width: 5rem; }
 .hist-table .c-time { text-align: right; }
 .hist-table .row-link { display: block; overflow: hidden; text-overflow: ellipsis; }

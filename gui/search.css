@@ -48,6 +48,7 @@
 .part-detail::first-letter { text-transform: uppercase; } /* dredgr's reasons begin in lower case */
 .part-ms { text-align: right; font-variant-numeric: tabular-nums; }
 
+.rel-wrap { --list: 96rem; } /* long titles, as History (D-457) */
 .rel-list { container: rels / inline-size; min-width: 0; }
 .rel-table col.c-indexer { width: 9rem; }
 @container rels (min-width: 64rem) { .rel-table col.c-indexer { width: 13rem; } }

@@ -1,6 +1,6 @@
 /* The Add indexer picker (screens/picker.js, G4a; out of app.css since U-29: only the picker uses it).
    Columns give way by importance as the list narrows. */
-.add-pick { container: pick / inline-size; min-width: 0; }
+.add-pick { container: pick / inline-size; min-width: 0; max-width: 96rem; } /* as History (D-457) */
 .pick-table col.c-name { width: 22%; }
 .pick-table col.c-proto { width: 6.5rem; }
 .pick-table col.c-privacy { width: 7.5rem; }

@@ -1,5 +1,8 @@
 /* Proxies and Tags (screens/proxies.js, proxy-form.js, tags.js; screen 9, U-38): loaded with either
    screen; the list, detail and form are Indexers' and Add indexer's (app.css). */
+.px { --list: 72rem; } /* D-457 */
+.tg { --list: 44rem; } /* as the sync profiles */
+.set-page .px { --list: 60rem; } /* Webhooks */
 .px-lead { flex: 1 1 16rem; min-width: 0; }
 /* Two lines held: beside an open detail it wraps to two, and the rows under it stay where they were. */
 .px .px-lead { min-height: calc(2em * var(--leading)); }

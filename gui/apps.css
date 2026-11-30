@@ -4,9 +4,10 @@
 .apps .toolbar .btn { flex: none; }
 #apps-test-all, #app-sync { min-width: 8rem; } /* "Testing…", "Syncing…": nothing moves */
 .app-tag { margin: 0; }
-.apps-table col.c-addr { width: 25%; } /* G-3: the address, the kind beside the name */
-col.c-level { width: 10rem; }
-col.c-sync { width: 11rem; }
+.apps { --list: 70rem; } /* D-457 */
+.apps-table col.c-addr { width: 16rem; } /* G-3: the address, the kind beside the name */
+col.c-level { width: 9rem; }
+col.c-sync { width: 9.5rem; }
 @container ixlist (max-width: 46rem) { .apps-table .c-level, .apps-table .c-addr { display: none; } }
 @container ixlist (max-width: 32rem) { .apps-table .c-sync { display: none; } }
 
@@ -40,14 +41,14 @@ col.c-sync { width: 11rem; }
 .cat-group .multi-options { margin-top: var(--s1); }
 
 /* Sync profiles (G5c): a section under the apps; a profile's dialog. */
-.profiles { margin-top: var(--s6); }
+.profiles { max-width: 44rem; margin-top: var(--s6); } /* its name as wide as the apps' (D-457) */
 .profiles .apps-lead h2 { margin-bottom: var(--s1); }
 .profiles .used { margin: 0 0 0 var(--s2); color: var(--fg-muted); }
-col.c-searches { width: 40%; }
-col.c-seeders { width: 11rem; }
-col.c-held { width: 7rem; }
+col.c-searches { width: 13rem; }
+col.c-seeders { width: 9.5rem; }
+col.c-held { width: 6.5rem; }
 .profiles-table :is(.c-seeders, .c-held) { text-align: end; }
-@container ixlist (max-width: 46rem) { .profiles-table .c-seeders { display: none; } }
+@container ixlist (max-width: 46rem) { .profiles-table .c-seeders { display: none; } col.c-searches { width: 35%; } }
 /* On a phone the default's badge under its name: beside it, the name was cut and the badge lost. */
 @container ixlist (max-width: 32rem) { .profiles-table .c-name .used { display: table; margin: 0 0 var(--s1); } }
 .profile-dialog { width: min(32rem, calc(100vw - 2 * var(--s4))); }

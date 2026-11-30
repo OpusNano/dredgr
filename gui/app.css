@@ -334,11 +334,9 @@ td.c-kind, td.c-failure { color: var(--fg-muted); } /* second to the name and st
 @container ixlist (max-width: 32rem) { .c-priority, .status-more { display: none; } col.c-status { width: 7.5rem; } }
 
 /* ---- a detail panel beside a list ---- */
-.ix { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-items: start; }
-.ix[data-detail="true"] { grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem); }
-/* Lists capped (G-3), the detail beside one adding its width. */
-.ix:has(> .ix-list) { max-width: 80rem; }
-.ix:has(> .ix-list)[data-detail="true"] { max-width: 107rem; }
+/* --list: as wide as its columns read well, the detail adding its own (D-457). */
+.ix { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-items: start; max-width: var(--list, 80rem); }
+.ix[data-detail="true"] { grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem); max-width: calc(var(--list, 80rem) + 27rem); }
 /* Taller than the window, it scrolls inside: a shade at its foot while more is below (the cover, at
    the content's end, scrolls over the shade there). */
 .ix-detail {
