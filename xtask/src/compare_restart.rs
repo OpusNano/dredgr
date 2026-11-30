@@ -296,7 +296,9 @@ mod replay {
                 grace_at(secs - since);
                 let (store2, saver2, ix2) = start(&dir, &ids).await;
                 for (s, ix) in &ix2 {
-                    assert_eq!(ix.status(UnixMs::from_s(START + stopped)), before[s], "{s}: the status after the restart");
+                    // All of it kept but the last success, which lives in memory only (G-3, D-453).
+                    let kept = dredgr_server::indexer::Status { last_success: None, ..before[s].clone() };
+                    assert_eq!(ix.status(UnixMs::from_s(START + stopped)), kept, "{s}: the status after the restart");
                 }
                 indexers = ix2;
                 drop((store2, saver2));
