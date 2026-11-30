@@ -261,6 +261,13 @@ fn push_u64(out: &mut String, mut n: u64) {
     buf[i..].iter().for_each(|&d| out.push(d as char));
 }
 
+/// An IMDb id's number as `{n:07}` writes it: seven digits at least, zeros in front.
+fn push_imdb(out: &mut String, n: u64) {
+    let digits = n.checked_ilog10().map_or(1, |l| l as usize + 1);
+    out.push_str(&"0000000"[digits.min(7)..]);
+    push_u64(out, n);
+}
+
 /// `MM/dd/yyyy HH:mm:ss` in the server's zone, the form of the time in Prowlarr's "disabled
 /// till" message.
 pub fn short_local(t: Timestamp, zone: &dyn Zone) -> String {
@@ -527,7 +534,7 @@ fn write_item<const USENET: bool>(out: &mut String, source: &str, r: &ReleaseRef
     num_attr!(out, "tvdbid", r.tvdb);
     if let Some(n) = r.imdb {
         out.push_str(attr!("imdb"));
-        let _ = write!(out, "{n:07}");
+        push_imdb(out, n);
         out.push_str(ATTR_END);
     }
     num_attr!(out, "tmdbid", r.tmdb);
@@ -846,6 +853,9 @@ mod tests {
             let mut out = String::from("x");
             push_u64(&mut out, n);
             assert_eq!(out[1..], n.to_string());
+            let mut out = String::from("x");
+            push_imdb(&mut out, n);
+            assert_eq!(out[1..], format!("{n:07}"));
         }
     }
 

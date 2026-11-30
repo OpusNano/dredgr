@@ -5,7 +5,10 @@
 //!
 //! The token is AES-SIV (RFC 5297, deterministic authenticated encryption) of the site's link,
 //! with the indexer id as associated data, under a key that is created on first start and kept
-//! in the data directory. Only dredgr can mint a token, a token only works for its indexer, and
+//! in the data directory. dredgr's own AES-SIV ([`Siv`], on the `aes` crate's block cipher;
+//! D-417): what depends only on the key or the indexer is computed once a feed, not once a link,
+//! and the tokens are byte for byte those of the `aes-siv` crate it replaced (checked against it
+//! in the tests). Only dredgr can mint a token, a token only works for its indexer, and
 //! a changed token is rejected. Unlike Prowlarr's links, they do not carry the API key: the token
 //! itself is what the download route checks.
 //!
@@ -14,8 +17,8 @@
 //! that moment back in front, so a changed address is followed by links handed out before the
 //! change. Other links (magnets, other hosts) are sealed whole.
 
-use aes_siv::KeyInit;
-use aes_siv::siv::Aes128Siv;
+use aes::Aes128;
+use aes::cipher::{BlockCipherEncrypt as _, KeyInit as _};
 use dredgr_engine::release::ReleaseRef;
 
 /// Key length of AES-SIV-128 (two AES-128 keys).
@@ -94,14 +97,14 @@ impl LinkKey {
     /// A sealer for many links (a feed's): the cipher's MAC key is set up once, not per link
     /// (measured: setting it up was about a third of sealing a link).
     pub fn sealer(&self) -> Sealer {
-        Sealer { siv: Aes128Siv::new((&self.0).into()), buf: Vec::new() }
+        Sealer { siv: Siv::new(&self.0), ad: None, buf: Vec::new() }
     }
 
     /// The site link inside a token, if the token is one this key minted for this indexer.
     pub fn open(&self, indexer: u32, token: &str) -> Option<SiteLink> {
-        let sealed = base64url_decode(token)?;
-        let mut siv = Aes128Siv::new((&self.0).into());
-        let mut plain = siv.decrypt([indexer.to_be_bytes()], &sealed).ok()?;
+        let mut plain = base64url_decode(token)?;
+        let siv = Siv::new(&self.0);
+        siv.open(siv.ad(indexer), &mut plain)?;
         if plain.first() == Some(&AFTER_BASE) {
             plain.remove(0);
             String::from_utf8(plain).ok().map(SiteLink::AfterBase)
@@ -113,7 +116,9 @@ impl LinkKey {
 
 /// Seals links with one cipher instance; see [`LinkKey::sealer`].
 pub struct Sealer {
-    siv: Aes128Siv,
+    siv: Siv,
+    /// The last indexer sealed for and its associated data's part of S2V ([`Siv::ad`]).
+    ad: Option<(u32, u128)>,
     buf: Vec<u8>,
 }
 
@@ -121,7 +126,17 @@ impl Sealer {
     /// Append the token for a site link of an indexer whose base URL is `base`
     /// ([`LinkKey::seal`]) to `out`.
     pub fn seal_into(&mut self, indexer: u32, base: &str, link: &str, out: &mut String) {
+        let ad = match self.ad {
+            Some((i, ad)) if i == indexer => ad,
+            _ => {
+                let ad = self.siv.ad(indexer);
+                self.ad = Some((indexer, ad));
+                ad
+            }
+        };
+        // The synthetic IV first, then the link in place.
         self.buf.clear();
+        self.buf.extend_from_slice(&[0; 16]);
         match link.strip_prefix(base) {
             Some(rest) if !base.is_empty() => {
                 self.buf.push(AFTER_BASE);
@@ -129,9 +144,140 @@ impl Sealer {
             }
             _ => self.buf.extend_from_slice(link.as_bytes()),
         }
-        self.siv.encrypt_in_place([indexer.to_be_bytes()], &mut self.buf).expect("AES-SIV encryption does not fail");
+        self.siv.seal(ad, &mut self.buf);
         push_base64url(&self.buf, out);
     }
+}
+
+/// AES-SIV with AES-128 (RFC 5297, `AEAD_AES_SIV_CMAC_256`) for one key, with one header (the
+/// indexer id, 4 bytes big-endian) and no nonce, as the tokens have always been sealed. Blocks
+/// are 128-bit big-endian numbers, so XOR and doubling are plain integer operations.
+struct Siv {
+    /// K1, the S2V (CMAC) key.
+    mac: Aes128,
+    /// K2, the CTR key.
+    ctr: Aes128,
+    /// CMAC's subkeys of K1: the complete last block's and the padded one's.
+    k1: u128,
+    k2: u128,
+    /// S2V's first step, `dbl(CMAC(K1, <zero>))`.
+    zero: u128,
+}
+
+/// Doubling in GF(2^128) (RFC 5297 2.3), without a branch on the (secret) top bit.
+fn dbl(x: u128) -> u128 {
+    (x << 1) ^ ((x >> 127) * 0x87)
+}
+
+/// A block of up to 16 bytes as a number, padded on the right with zeros.
+fn load(b: &[u8]) -> u128 {
+    let mut a = [0u8; 16];
+    a[..b.len()].copy_from_slice(b);
+    u128::from_be_bytes(a)
+}
+
+/// `d`'s last `n` bytes (1 to 16) at the top of a block, the rest zero: what of D ("xorend") falls
+/// in a last block of `n` bytes.
+fn tail_bytes(d: u128, n: usize) -> u128 {
+    d << (8 * (16 - n))
+}
+
+impl Siv {
+    fn new(key: &[u8; KEY_LEN]) -> Siv {
+        let (k_mac, k_ctr) = key.split_at(16);
+        let mac = Aes128::new_from_slice(k_mac).expect("16 bytes");
+        let ctr = Aes128::new_from_slice(k_ctr).expect("16 bytes");
+        let k1 = dbl(encrypt(&mac, 0));
+        let k2 = dbl(k1);
+        // CMAC of one complete block: the block XOR K1, encrypted.
+        let zero = dbl(encrypt(&mac, k1));
+        Siv { mac, ctr, k1, k2, zero }
+    }
+
+    /// S2V up to the last string for the header `indexer`: `dbl(CMAC(<zero>)) XOR CMAC(header)`
+    /// (the 4-byte header is a padded last block: XOR K2).
+    fn ad(&self, indexer: u32) -> u128 {
+        let header = u128::from(indexer) << 96 | 1 << 95;
+        self.zero ^ encrypt(&self.mac, header ^ self.k2)
+    }
+
+    /// The synthetic IV of `plain` after the header's `ad` (RFC 5297 2.4, the last string).
+    fn s2v(&self, ad: u128, plain: &[u8]) -> u128 {
+        let n = plain.len();
+        if n < 16 {
+            // T = dbl(D) XOR pad(plain), one complete block.
+            let mut padded = [0u8; 16];
+            padded[..n].copy_from_slice(plain);
+            padded[n] = 0x80;
+            return encrypt(&self.mac, dbl(ad) ^ u128::from_be_bytes(padded) ^ self.k1);
+        }
+        // T = plain XOR D on its last 16 bytes ("xorend"), then CMAC(T).
+        let blocks = n.div_ceil(16);
+        let end = n - 16;
+        let mut x = 0u128;
+        for j in 0..blocks - 1 {
+            let mut m = u128::from_be_bytes(plain[16 * j..16 * j + 16].try_into().expect("16 bytes"));
+            // D starts within this block when the last block is incomplete.
+            if 16 * j + 16 > end {
+                m ^= ad >> (8 * (end - 16 * j));
+            }
+            x = encrypt(&self.mac, x ^ m);
+        }
+        let start = 16 * (blocks - 1);
+        let rest = n - start;
+        let mut m = load(&plain[start..]);
+        // D's last `rest` bytes are in this block.
+        m ^= tail_bytes(ad, rest);
+        if rest == 16 {
+            m ^= self.k1;
+        } else {
+            m ^= 0x80 << (8 * (15 - rest)) ^ self.k2;
+        }
+        encrypt(&self.mac, x ^ m)
+    }
+
+    /// XOR `data` with the CTR key stream from the synthetic IV `v` (bits 63 and 31 cleared).
+    fn ctr(&self, v: u128, data: &mut [u8]) {
+        let q = v & !(1 << 63 | 1 << 31);
+        let mut counter = 0u128;
+        for chunk in data.chunks_mut(16 * 8) {
+            let mut stream = [aes::Block::default(); 8];
+            let k = chunk.len().div_ceil(16);
+            for b in &mut stream[..k] {
+                *b = q.wrapping_add(counter).to_be_bytes().into();
+                counter += 1;
+            }
+            self.ctr.encrypt_blocks(&mut stream[..k]);
+            for (d, s) in chunk.chunks_mut(16).zip(&stream) {
+                d.iter_mut().zip(s.iter()).for_each(|(d, s)| *d ^= s);
+            }
+        }
+    }
+
+    /// Seal `buf[16..]` in place, the synthetic IV written into `buf[..16]`.
+    fn seal(&self, ad: u128, buf: &mut [u8]) {
+        let (iv, plain) = buf.split_at_mut(16);
+        let v = self.s2v(ad, plain);
+        self.ctr(v, plain);
+        iv.copy_from_slice(&v.to_be_bytes());
+    }
+
+    /// Open `sealed` (synthetic IV, then the text) in place: the plain text left in it, or
+    /// `None` if it is not one this key sealed under this header.
+    fn open(&self, ad: u128, sealed: &mut Vec<u8>) -> Option<()> {
+        let v = u128::from_be_bytes(sealed.get(..16)?.try_into().expect("16 bytes"));
+        self.ctr(v, &mut sealed[16..]);
+        // One comparison of the whole tag, not byte by byte.
+        let ok = self.s2v(ad, &sealed[16..]) ^ v == 0;
+        sealed.drain(..16);
+        ok.then_some(())
+    }
+}
+
+fn encrypt(cipher: &Aes128, x: u128) -> u128 {
+    let mut b = aes::Block::from(x.to_be_bytes());
+    cipher.encrypt_block(&mut b);
+    u128::from_be_bytes(b.into())
 }
 
 /// The key of the download links Prowlarr minted (R9, D-290), from its `Config` table's
@@ -501,6 +647,56 @@ mod tests {
     /// A feed's link is the site link sealed into `/download?link=...&file=...`, escaped once so
     /// it reads the same as element text and as an attribute value; the magnet before the file
     /// only when the indexer prefers magnets.
+    /// The tokens are the `aes-siv` crate's (the one they were sealed with before D-417) for every
+    /// length around the block edges and beyond the CTR's 8-block runs, both plain-text forms,
+    /// several keys and indexers (the sealer's cached header changes between links), and the crate's
+    /// tokens open; an altered tag or text, another indexer or key opens nothing.
+    #[test]
+    fn tokens_are_the_aes_siv_crates() {
+        use aes_siv::KeyInit as _;
+        let mut seed = 0x9E37_79B9_7F4A_7C15u64;
+        let mut next = move || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed
+        };
+        for k in 0..4 {
+            let mut bytes = [0u8; KEY_LEN];
+            bytes.iter_mut().for_each(|b| *b = next() as u8);
+            if k == 0 {
+                bytes = [0xFF; KEY_LEN];
+            }
+            let key = LinkKey::from_bytes(bytes);
+            let mut sealer = key.sealer();
+            let mut theirs = aes_siv::siv::Aes128Siv::new((&bytes).into());
+            for n in (0..=160).chain([255, 256, 257, 511, 1000, 4096]) {
+                let link: String = (0..n).map(|_| char::from(b'!' + (next() % 94) as u8)).collect();
+                for indexer in [0, 1, 3, u32::MAX, (next() >> 32) as u32] {
+                    for base in ["", "http://site.invalid/"] {
+                        let link = format!("{base}{link}");
+                        let mut plain = if base.is_empty() { Vec::new() } else { vec![AFTER_BASE] };
+                        plain.extend_from_slice(&link.as_bytes()[base.len()..]);
+                        let mut sealed = plain.clone();
+                        theirs.encrypt_in_place([indexer.to_be_bytes()], &mut sealed).unwrap();
+                        let mut ours = String::new();
+                        sealer.seal_into(indexer, base, &link, &mut ours);
+                        assert_eq!(ours, base64url(&sealed), "key {k}, {n} bytes, indexer {indexer}, base {base:?}");
+                        assert_eq!(key.open(indexer, &ours).map(|l| l.with_base(base)).as_deref(), Some(link.as_str()));
+                        assert_eq!(key.open(indexer.wrapping_add(1), &ours), None);
+                        for at in [0, 15, 16.min(sealed.len() - 1), sealed.len() - 1] {
+                            let mut bad = sealed.clone();
+                            bad[at] ^= 1 << (next() % 8);
+                            assert_eq!(key.open(indexer, &base64url(&bad)), None, "byte {at} altered");
+                        }
+                    }
+                }
+            }
+            assert_eq!(LinkKey::from_bytes([1; KEY_LEN]).open(0, &key.seal(0, "", "x")), None);
+        }
+        assert_eq!(LinkKey::from_bytes([1; KEY_LEN]).open(0, "AAAA"), None, "shorter than a tag");
+    }
+
     #[test]
     fn feed_links_are_escaped_links() {
         use dredgr_engine::release::{Release, Releases};

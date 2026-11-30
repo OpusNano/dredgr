@@ -742,8 +742,10 @@ fn main() {
         // `FLOOR_COUNTERS=1`: hardware counters per search (D-094), warm (back to back) and cold
         // (caches emptied as for `search cold`; `FLOOR_COLD_BY=idle`: after `FLOOR_PACE_MS`,
         // default 500 ms, idle and `FLOOR_SPIN_US`, default 1500 us, of spinning so the clock is
-        // up): medians of `FLOOR_COLD_N` (default 30) searches each.
-        if std::env::var("FLOOR_COUNTERS").as_deref() == Ok("1") {
+        // up): medians of `FLOOR_COLD_N` (default 30) searches each. `FLOOR_COUNTERS=feed`: the
+        // same for the feed of the page's releases instead of the search (D-417).
+        let count_feed = std::env::var("FLOOR_COUNTERS").as_deref() == Ok("feed");
+        if count_feed || std::env::var("FLOOR_COUNTERS").as_deref() == Ok("1") {
             let pace = std::time::Duration::from_millis(std::env::var("FLOOR_PACE_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(500));
             let spin = spin.unwrap_or(std::time::Duration::from_micros(1500));
             let warm_code = (std::env::var("FLOOR_WARM_CODE").as_deref() == Ok("1")).then(text_range).flatten();
@@ -778,7 +780,7 @@ fn main() {
                         }
                         group.start();
                         let t = Instant::now();
-                        let r = black_box(search());
+                        let r = if count_feed { (None, Some(black_box(feed(&releases)))) } else { (Some(black_box(search())), None) };
                         let ns = t.elapsed().as_nanos() as u64;
                         let counts = group.stop();
                         drop(r);

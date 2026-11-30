@@ -519,7 +519,8 @@ DREDGR_BIN=$PWD/target/pgo/use/release/dredgr cargo xtask bench   # bench that b
 FLOOR_PACE_MS=70 target/release/examples/floor   # also time the search after the core idled (D-076)
 FLOOR_PAGES=bench FLOOR_COUNTERS=1 target/release/examples/floor 200   # hardware counters per
                              # search, warm and cold (cold as `search cold`, D-095; FLOOR_COLD_BY=idle:
-                             # 500 ms idle and a spin as in D-094; FLOOR_WARM_CODE=1: code read first).
+                             # 500 ms idle and a spin as in D-094; FLOOR_WARM_CODE=1: code read first;
+                             # FLOOR_COUNTERS=feed: the page's feed instead of the search, D-417).
                              # Needs `sudo sysctl kernel.perf_event_paranoid=2` (user's OK,
                              # session 29; resets at reboot)
 FLOOR_PACE_MS=500 FLOOR_SPIN_US=1500 target/release/examples/floor 200   # the same with the clock

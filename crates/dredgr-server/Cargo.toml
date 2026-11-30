@@ -24,8 +24,8 @@ serde_json.workspace = true
 # The store (D-159): SQLite compiled in; no default features (no statement cache, no hashlink).
 rusqlite = { version = "0.42", default-features = false, features = ["bundled"] }
 tokio = { workspace = true, features = ["rt-multi-thread", "net", "time", "macros", "sync", "signal", "io-util"] }
-aes-siv = "0.8.0"
-# AES-256 for opening the download links Prowlarr minted (D-290); already in the build through aes-siv.
+# AES-128 for the download links' own AES-SIV (`links.rs`, D-417), AES-256 for opening the links
+# Prowlarr minted (D-290).
 aes = "0.9"
 libc = "0.2"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
@@ -45,6 +45,8 @@ serde_json.workspace = true
 miniz_oxide = "0.9"
 
 [dev-dependencies]
+# The AES-SIV crate the links were sealed with before D-417: ours must give its tokens byte for byte.
+aes-siv = "0.8.0"
 # hyper's client, only to compare `h1` against it (`h1::tests::reads_as_hypers_client_did`).
 hyper = { workspace = true, features = ["client"] }
 libc = "0.2"
