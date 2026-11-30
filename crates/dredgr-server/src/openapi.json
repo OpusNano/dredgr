@@ -2200,7 +2200,7 @@
         "type": "object"
       },
       "IndexerStatus": {
-        "description": "How the indexer is doing: its back-off and its last failure since dredgr started.",
+        "description": "How the indexer is doing: its back-off, its last failure and its last success.",
         "properties": {
           "captchaWaiting": {
             "description": "Whether the site's login showed a captcha that waits for a person's answer (`GET /indexers/{id}/captcha` shows it): kept by the last login that met one (a search, a test, a grab, a fetch), false once answered. dredgr cannot log in until then. Always false for an indexer whose login shows no captcha.",
@@ -2236,6 +2236,14 @@
               "string",
               "null"
             ]
+          },
+          "lastSuccess": {
+            "description": "When the site last answered (a search, an RSS query, its caps, a grab or a test): null when it has not since dredgr started (not kept across starts, unlike the failure; `GET /api/v1/indexerstatus`, in Prowlarr's shape, has none).",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -2243,6 +2251,7 @@
           "failingSince",
           "lastFailure",
           "lastFailureReason",
+          "lastSuccess",
           "captchaWaiting"
         ],
         "type": "object"

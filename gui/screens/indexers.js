@@ -1,9 +1,7 @@
 // Indexers (docs/GUI.md screen 2; G2a, U-8): every indexer and how it is doing, the daily page.
 // GET /indexers holds everything the list and the detail show; /tags and /syncprofiles give names
 // to the ids. The API has no paging, so the list is paged here (500 indexers are about 330 KB of
-// JSON): never more than a page in the DOM. 50 rows: a sort over 500 indexers redrawing 100 rows
-// took 88 to 104 ms to the next paint at 4x CPU (budget 100), 50 rows 56 ms (U-8). U-9's and U-10's
-// columns took the 50 to a median of 96 ms; a sort now draws the window's rows first (U-11, draw()).
+// JSON): never more than a page in the DOM, 50 rows (the 100 ms budget at 4x CPU: U-8, U-11, draw()).
 //
 // The URL holds the state: #/indexers/{id}?q=text&status=failing&tag=3&sort=-priority&page=2.
 // Typing, the status, the tag and the sort replace the URL (no history entry each); a page and a
@@ -13,13 +11,11 @@
 // A change sends only the value it changes (PATCH, D-370: dredgr keeps the rest as it has them),
 // shows at once and is rolled back with dredgr's problem when it fails. dredgr
 // tests an indexer it enables (a failed test refuses it: "Enable anyway" saves it untested); a
-// priority is saved untested (it is not the site's business). The list is read again when it
-// changed (live.js); a row with a change under way keeps what this page sent.
+// priority is saved untested (it is not the site's business).
 //
 // Bulk actions (G2c, U-10): rows are ticked by their checkbox (a shift-click ticks the range from
-// the last one, `x` the row holding the focus, the header's box the page, the bar every match);
-// only rows the filters show stay ticked, so an action never reaches a row out of sight. The bar
-// at the window's bottom is here; what its actions do (dialogs, the runs, their reports) is in
+// the last one, `x` the row holding the focus, the header's box the page, the bar every match).
+// The bar at the window's bottom is here; what its actions do (dialogs, the runs, their reports) is in
 // indexers-bulk.js, loaded with the first tick. The detail also names how far the indexer's
 // definition is verified (GET /definitions, read when a detail first needs it: about 0.9 MB).
 // A captcha waiting (G4e, U-21): "Answer the captcha" in the status, the dialog in captcha.js.
@@ -36,11 +32,13 @@ const STATUS = {
   backoff: {label: "Back-off", icon: "error", cls: "danger"},
   failing: {label: "Failing", icon: "warning", cls: "warn"},
   ok: {label: "OK", icon: "ok", cls: "ok"},
+  unused: {label: "Not used yet", icon: "notice", cls: "ok"},
   disabled: {label: "Disabled", icon: "off", cls: "off"},
 };
 const CAPTCHA = {cls: "warn", icon: "warning", label: "Captcha waiting"};
-const RANK = {backoff: 0, failing: 1, ok: 2, disabled: 3};
+const RANK = {backoff: 0, failing: 1, ok: 2, unused: 3, disabled: 4};
 // "Failing" holds back-off too: every enabled indexer whose site has not answered since it failed.
+const GROUP = {backoff: "failing", unused: "ok"};
 const FILTERS = {all: "All", failing: "Failing", ok: "OK", disabled: "Disabled"};
 const KIND = {definition: "Definition", torznab: "Generic Torznab", newznab: "Generic Newznab", native: "Native"};
 const protocol = ix => ix.kind === "newznab" ? "Usenet" : "Torrent";
@@ -50,7 +48,7 @@ const COLUMNS = [ // key, header, class (widths and the container queries that h
   ["protocol", "Protocol", "c-kind"],
   ["priority", "Priority", "c-priority"],
   ["tags", "Tags", "c-tags"],
-  ["failure", "Last failure", "c-failure"],
+  ["failure", "Last used / failed", "c-failure"],
 ];
 const SORTS = new Set(COLUMNS.map(c => c[0]));
 // What runs on an indexer: one change at a time (enable, disable, priority, delete), and tests.
@@ -87,7 +85,7 @@ function statusOf(ix, now) {
   if (!ix.enable) return "disabled";
   const until = ix.status.disabledUntil ? Date.parse(ix.status.disabledUntil) : 0;
   if (until > now) return "backoff";
-  return ix.status.failingSince ? "failing" : "ok";
+  return ix.status.failingSince ? "failing" : ix.status.lastSuccess || ix.status.lastFailure ? "ok" : "unused";
 }
 
 function rowOf(ix, labels, now) {
@@ -133,14 +131,15 @@ function drop(id) {
   data.byId.delete(id);
 }
 
-const failed = r => r.ix.status.lastFailure ? Date.parse(r.ix.status.lastFailure) : -Infinity;
+const ms = iso => iso ? Date.parse(iso) : -Infinity;
+const lastAt = st => Math.max(ms(st.lastSuccess), ms(st.lastFailure));
 const ORDER = {
   name: (a, b) => collate(a.ix.name, b.ix.name),
   status: (a, b) => RANK[a.status] - RANK[b.status],
   protocol: (a, b) => collate(protocol(a.ix), protocol(b.ix)),
   priority: (a, b) => a.ix.priority - b.ix.priority,
   tags: (a, b) => collate(a.tagLabels.join(" ") || "￿", b.tagLabels.join(" ") || "￿"),
-  failure: (a, b) => failed(b) - failed(a), // the latest first
+  failure: (a, b) => lastAt(b.ix.status) - lastAt(a.ix.status), // the latest first
 };
 
 // ---- the URL -----------------------------------------------------------------------------------
@@ -452,9 +451,9 @@ function visible() {
   const q = want.q.toLocaleLowerCase();
   const rows = data.rows.filter(r => (!q || r.text.includes(q)) && (want.tag === null || r.ix.tags.includes(want.tag)));
   const counts = {all: rows.length, failing: 0, ok: 0, disabled: 0};
-  for (const r of rows) counts[r.status === "backoff" ? "failing" : r.status]++;
+  for (const r of rows) counts[GROUP[r.status] || r.status]++;
   counts.backoff = rows.filter(r => r.status === "backoff").length;
-  const shown = rows.filter(r => want.status === "all" || want.status === (r.status === "backoff" ? "failing" : r.status));
+  const shown = rows.filter(r => want.status === "all" || want.status === (GROUP[r.status] || r.status));
   const [key, desc] = want.sort.startsWith("-") ? [want.sort.slice(1), -1] : [want.sort, 1];
   shown.sort((a, b) => desc * ORDER[key](a, b) || collate(a.ix.name, b.ix.name) || a.ix.id - b.ix.id);
   return {shown, counts};
@@ -618,10 +617,11 @@ function row(r) {
   kind.textContent = protocol(ix);
   priority.textContent = count(ix.priority);
   for (const t of r.tagLabels) tags.append(h("span", {class: "tag"}, t));
-  if (st.lastFailureReason) failure.title = st.lastFailureReason;
-  // The reason first (the status already says for how long); when, muted after it.
-  failure.append(...(st.lastFailure
-    ? [st.lastFailureReason ? h("bdi", null, st.lastFailureReason) : null, h("span", {class: "muted"}, st.lastFailureReason ? " · " : "", when(st.lastFailure))]
+  // The later of the last success and failure; a failure's reason first, when muted after it.
+  const ok = ms(st.lastSuccess) > ms(st.lastFailure);
+  if (st.lastFailureReason && !ok) failure.title = st.lastFailureReason;
+  failure.append(...(ok ? ["Used", h("span", {class: "muted"}, " · ", when(st.lastSuccess))]
+    : st.lastFailure ? [st.lastFailureReason ? h("bdi", null, st.lastFailureReason) : null, h("span", {class: "muted"}, st.lastFailureReason ? " · " : "", when(st.lastFailure))]
     : [h("span", {class: "muted"}, "—")]));
   const more = actions.firstChild;
   more.setAttribute("aria-expanded", String(ui.menu.id === ix.id));
@@ -889,10 +889,11 @@ function statusBox(r, result) {
     : failingNow ? h("p", {class: "reason", dir: "auto", title: reason}, reason)
     : !ix.enable ? h("p", {class: "reason quiet"}, "The apps keep it but do not search it.")
     : st.lastFailure ? h("p", {class: "reason quiet", title: reason}, "Last failed ", when(st.lastFailure), ": ", h("bdi", null, reason))
-    : h("p", {class: "reason quiet"}, "No failure since dredgr started.");
+    : h("p", {class: "reason quiet"}, st.lastSuccess ? "No failure since dredgr started." : "Not used since dredgr started.");
   const times = r.status === "backoff" ? ["Until ", clock(st.disabledUntil), " · failing since ", clock(st.failingSince)]
     : r.status === "failing" ? ["Since ", clock(st.failingSince), st.lastFailure !== st.failingSince ? [" · last failed ", when(st.lastFailure)] : null]
-    : !ix.enable && st.lastFailure ? ["Last failed ", when(st.lastFailure), "."] : null;
+    : !ix.enable && st.lastFailure ? ["Last failed ", when(st.lastFailure), "."]
+    : st.lastSuccess ? ["Last used ", when(st.lastSuccess), "."] : null;
   const when_ = h("p", {class: "status-times muted"}, times);
   return h("section", {class: `detail-status tone-${s.cls}`, "aria-label": "Status"},
     h("div", {class: "status-head"},
@@ -1443,7 +1444,7 @@ export async function findable(signal) {
   return rows.toSorted((a, b) => collate(a.ix.name, b.ix.name)).map(r => {
     const s = STATUS[r.status];
     return {label: "", target: r.ix.name, keywords: [r.ix.definition, protocol(r.ix), ...r.tagLabels].filter(Boolean).join(" "),
-      icon: s.icon, tone: s.cls, hint: s.label, hintTone: r.status === "ok" ? "" : s.cls, run: () => openIndexer(r.ix.id)};
+      icon: s.icon, tone: s.cls, hint: s.label, hintTone: s.cls === "ok" ? "" : s.cls, run: () => openIndexer(r.ix.id)};
   });
 }
 

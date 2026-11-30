@@ -103,6 +103,33 @@ mod tests {
         Backoff { level, until: Some(UnixMs(until * 1000 + 250)), failing_since: Some(until - 60), last: Some((until - 60, "HTTP 500 for /api?apikey=<redacted>".into())) }
     }
 
+    /// A success (G-3, D-453): the indexer list told on the first since the start, then on the
+    /// first in each new minute (a site in steady use too); never saved, so not kept across starts (a failure ending is: its status).
+    #[test]
+    fn a_success_is_told_not_saved() {
+        use crate::events::List;
+        let d = dir("success");
+        let store = Store::open(&d).expect("open");
+        assert!(start(&store, vec![generic(1)]).is_empty());
+        let saver = Saver::new(store.clone());
+        let mut watch = saver.events().watch();
+        let ix = crate::indexer::Indexer::new(generic(1)).saving(&saver, None, None, None);
+        let told = |watch: &mut crate::events::Watch| List::of(watch.moved()).contains(&List::Indexers);
+        let ok = |t: i64| ix.record(&Ok(Default::default()), UnixMs::from_s(t));
+        ok(1_000);
+        assert!(told(&mut watch), "the first success");
+        assert_eq!(ix.status(UnixMs::from_s(1_001)).last_success, Some(1_000));
+        ok(1_019);
+        assert!(!told(&mut watch), "within the minute");
+        assert_eq!(ix.status(UnixMs::from_s(1_019)).last_success, Some(1_019));
+        for t in (1_020..1_200).step_by(30) {
+            ok(t);
+            assert_eq!(told(&mut watch), t % 60 == 0, "{t}: the first in each new minute only");
+        }
+        rt().block_on(saver.flush());
+        assert!(start(&store, vec![generic(1)]).is_empty(), "nothing saved");
+    }
+
     /// Saved statuses come back at the next start as saved; the newest copy wins; one back at
     /// the foot deletes its row; a removed indexer's goes with it, a late save for it is skipped.
     #[test]

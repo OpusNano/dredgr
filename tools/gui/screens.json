@@ -1388,7 +1388,7 @@
    "ready": "#content[data-state=ready] .apps-table",
    "interact": [
     {
-     "click": "tr[data-id='2'] td.c-app"
+     "click": "tr[data-id='2'] td.c-addr"
     }
    ],
    "budget": {

@@ -4,10 +4,10 @@
 .apps .toolbar .btn { flex: none; }
 #apps-test-all, #app-sync { min-width: 8rem; } /* "Testing…", "Syncing…": nothing moves */
 .app-tag { margin: 0; }
-col.c-app { width: 6.5rem; }
+.apps-table col.c-addr { width: 25%; } /* G-3: the address, the kind beside the name */
 col.c-level { width: 10rem; }
 col.c-sync { width: 11rem; }
-@container ixlist (max-width: 46rem) { .apps-table .c-level, .apps-table .c-app { display: none; } }
+@container ixlist (max-width: 46rem) { .apps-table .c-level, .apps-table .c-addr { display: none; } }
 @container ixlist (max-width: 32rem) { .apps-table .c-sync { display: none; } }
 
 /* Sync now's box, once a sync runs: a head line and two lines under it (nothing below moves when the

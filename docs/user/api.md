@@ -2026,13 +2026,14 @@ One indexer's entries, summed.
 
 ### IndexerStatus
 
-How the indexer is doing: its back-off and its last failure since dredgr started.
+How the indexer is doing: its back-off, its last failure and its last success.
 
 - `captchaWaiting` (boolean, always present): Whether the site's login showed a captcha that waits for a person's answer (`GET /indexers/{id}/captcha` shows it): kept by the last login that met one (a search, a test, a grab, a fetch), false once answered. dredgr cannot log in until then. Always false for an indexer whose login shows no captcha.
 - `disabledUntil` (string (date-time) or null, always present): Until when dredgr leaves the site alone after a failure (searches and caps are answered at once with the back-off notice the apps understand); null when it is not in back-off.
 - `failingSince` (string (date-time) or null, always present): The first failure since the site last answered: when it started failing; null while it answers.
 - `lastFailure` (string (date-time) or null, always present): When the site (or the definition) last failed, kept after it answers again; null when it has not failed since dredgr started.
 - `lastFailureReason` (string or null, always present): Why it last failed, its secrets redacted; null with `lastFailure`.
+- `lastSuccess` (string (date-time) or null, always present): When the site last answered (a search, an RSS query, its caps, a grab or a test): null when it has not since dredgr started (not kept across starts, unlike the failure; `GET /api/v1/indexerstatus`, in Prowlarr's shape, has none).
 
 ### IndexerTest
 

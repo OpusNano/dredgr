@@ -251,6 +251,8 @@ pub struct Status {
     pub failing_since: Option<i64>,
     /// The last failure (kept after the site answers again) and why.
     pub last_failure: Option<(i64, String)>,
+    /// When the site last answered (G-3, D-453): not kept across starts.
+    pub last_success: Option<i64>,
 }
 
 /// The indexer's session and how many logins have stored one, so that a search can tell whether
@@ -303,6 +305,9 @@ pub struct Indexer {
     /// native tracker that reads only some of a site's rows is seen, not only logged. Not kept
     /// across starts.
     pub(crate) left_out: std::sync::atomic::AtomicBool,
+    /// Unix seconds of the last request the site answered (a search, caps, a grab, a test); 0:
+    /// none since dredgr started (G-3, D-453). In memory only: a healthy success saves nothing.
+    last_success: std::sync::atomic::AtomicI64,
 }
 
 /// Drop the flights finished longer than `window` ago (their results are shared no more): the
@@ -411,6 +416,7 @@ impl Indexer {
             session_digest: None,
             uses: Arc::default(),
             left_out: std::sync::atomic::AtomicBool::new(false),
+            last_success: std::sync::atomic::AtomicI64::new(0),
         }
     }
 
@@ -446,6 +452,7 @@ impl Indexer {
             *self.backoff.get_mut().expect("backoff lock") = old.backoff.lock().expect("backoff lock").clone();
         }
         self.uses = Arc::clone(&old.uses);
+        *self.last_success.get_mut() = old.last_success.load(std::sync::atomic::Ordering::Relaxed);
         let same = crate::store::sessions::credentials(&self.cfg);
         if same.is_some() && same == crate::store::sessions::credentials(&old.cfg) {
             let cookies = old.session.lock().expect("session lock").session.cookies().to_vec();
@@ -701,7 +708,21 @@ impl Indexer {
     /// The indexer's health now ([`Status`]).
     pub fn status(&self, now: UnixMs) -> Status {
         let b = self.backoff.lock().expect("backoff lock");
-        Status { disabled_until: b.until.filter(|&u| u > now).map(UnixMs::s), failing_since: b.failing_since, last_failure: b.last.clone() }
+        let ok = self.last_success.load(std::sync::atomic::Ordering::Relaxed);
+        Status { disabled_until: b.until.filter(|&u| u > now).map(UnixMs::s), failing_since: b.failing_since, last_failure: b.last.clone(), last_success: (ok > 0).then_some(ok) }
+    }
+
+    /// Note that the site answered at `now` (G-3, D-453). The indexer list is told on the first
+    /// success since the start, then on the first in each new minute of the clock (it shows
+    /// minutes): never a read of the list per search, and a site in steady use still told.
+    fn note_success(&self, now: UnixMs) {
+        let s = now.s().max(1);
+        let before = self.last_success.swap(s, std::sync::atomic::Ordering::Relaxed);
+        if before / 60 != s / 60 {
+            if let Some(saver) = &self.saver {
+                saver.events().changed(&[crate::events::List::Indexers]);
+            }
+        }
     }
 
     /// Note a failure that is the site's or the definition's (not dredgr's own queue's) for the
@@ -780,6 +801,7 @@ impl Indexer {
     fn record_outcome(&self, result: Result<(), &Failure>, now: UnixMs) {
         match result {
             Ok(()) => {
+                self.note_success(now);
                 let mut b = self.backoff.lock().expect("backoff lock");
                 // A healthy indexer's success changes nothing and saves nothing.
                 if b.level > 0 || b.failing_since.is_some() {
@@ -833,6 +855,9 @@ impl Indexer {
         match result {
             // A feed the site served that dredgr will not add (D-299): the site answered.
             Ok(_) | Err(Failure { no_backoff: true, .. }) => {
+                if result.is_ok() {
+                    self.note_success(now);
+                }
                 let mut b = self.backoff.lock().expect("backoff lock");
                 if b.level > 0 || b.until.is_some() || b.failing_since.is_some() {
                     b.level -= b.level.min(1);
@@ -1553,7 +1578,7 @@ mod tests {
         let ix = Indexer::new(cfg.clone());
         assert_eq!(ix.status(UnixMs::from_s(1_000)), Status::default());
         ix.record(&Err(Failure::new("refused for /api?apikey=KEY-SECRET")), UnixMs::from_s(1_000));
-        let first = Status { disabled_until: Some(1_000 + LADDER[1] as i64), failing_since: Some(1_000), last_failure: Some((1_000, "refused for /api?apikey=<redacted>".into())) };
+        let first = Status { disabled_until: Some(1_000 + LADDER[1] as i64), failing_since: Some(1_000), last_failure: Some((1_000, "refused for /api?apikey=<redacted>".into())), last_success: None };
         assert_eq!(ix.status(UnixMs::from_s(1_001)), first);
         ix.record(&Err(Failure::new("timed out")), UnixMs::from_s(1_100));
         let second = ix.status(UnixMs::from_s(1_101));
@@ -1566,11 +1591,22 @@ mod tests {
         assert_eq!(Indexer::new(cfg.clone()).continuing(&ix).status(UnixMs::from_s(1_201)), second);
         // The site answers: no longer failing, the last failure kept.
         ix.record(&Ok(Releases::default()), UnixMs::from_s(1_300));
-        assert_eq!(ix.status(UnixMs::from_s(1_301)), Status { disabled_until: second.disabled_until.filter(|&u| u > 1_301), failing_since: None, last_failure: Some((1_100, "timed out".into())) });
+        let answered = Status { disabled_until: second.disabled_until.filter(|&u| u > 1_301), failing_since: None, last_failure: Some((1_100, "timed out".into())), last_success: Some(1_300) };
+        assert_eq!(ix.status(UnixMs::from_s(1_301)), answered);
+        // Kept by an indexer rebuilt by an API change (G-3): the site answered all the same.
+        assert_eq!(Indexer::new(cfg.clone()).continuing(&ix).status(UnixMs::from_s(1_301)).last_success, Some(1_300));
+        // A failure later leaves the last success as it was; a test that passes is a success, a
+        // feed the site served that dredgr will not add is none (D-299).
+        ix.record(&Err(Failure::new("timed out")), UnixMs::from_s(1_400));
+        assert_eq!(ix.status(UnixMs::from_s(1_401)).last_success, Some(1_300));
+        ix.record_test(&Err(Failure { no_backoff: true, ..Failure::new("not a feed") }), UnixMs::from_s(1_500));
+        assert_eq!(ix.status(UnixMs::from_s(1_501)).last_success, Some(1_300));
+        ix.record_test(&Ok(Releases::default()), UnixMs::from_s(1_600));
+        assert_eq!(ix.status(UnixMs::from_s(1_601)).last_success, Some(1_600));
         // A definition dredgr cannot run: a failure, no back-off.
         let other = Indexer::new(cfg);
         other.record(&Err(Failure { unsupported: true, ..Failure::new("cannot run") }), UnixMs::from_s(2_000));
-        assert_eq!(other.status(UnixMs::from_s(2_000)), Status { disabled_until: None, failing_since: Some(2_000), last_failure: Some((2_000, "cannot run".into())) });
+        assert_eq!(other.status(UnixMs::from_s(2_000)), Status { disabled_until: None, failing_since: Some(2_000), last_failure: Some((2_000, "cannot run".into())), last_success: None });
     }
 
     /// The time left in back-off is never short of the back-off (session 181): a failure late

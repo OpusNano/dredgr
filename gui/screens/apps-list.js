@@ -18,7 +18,7 @@ const STATUS = {
   unchecked: {label: "Not checked", icon: "notice", cls: "off"},
 };
 const BUSY = {test: "Testing…", sync: "Syncing…", delete: "Deleting…"};
-const COLUMNS = [["Name", "c-name"], ["App", "c-app"], ["Status", "c-status"], ["Sync", "c-level"], ["Last sync", "c-sync"], ["Tags", "c-tags"]];
+const COLUMNS = [["Name", "c-name"], ["Address", "c-addr"], ["Status", "c-status"], ["Sync", "c-level"], ["Last sync", "c-sync"], ["Tags", "c-tags"]];
 const collate = new Intl.Collator("en", {sensitivity: "base", numeric: true}).compare;
 
 const busy = new Map(); // id -> "test" | "sync" | "delete"
@@ -256,8 +256,8 @@ function row(a) {
   const last = st.lastSync ? h("span", {class: tried ? "muted" : null}, tried ? "Tried " : null, when(st.lastSync)) : h("span", {class: "muted"}, "Not yet");
   return h("tr", {"data-id": String(a.id), class: [a.id === want.id ? "selected" : "", a.syncLevel === "disabled" ? "is-off" : ""].join(" ").trim() || null},
     h("td", {class: "c-name"}, h("a", {class: "row-link", dir: "auto", href: href(a.id), title: a.name,
-      "aria-current": a.id === want.id ? "true" : null}, a.name)),
-    h("td", {class: "c-app"}, KIND[a.kind] || a.kind),
+      "aria-current": a.id === want.id ? "true" : null}, a.name), h("span", {class: "muted"}, ` · ${KIND[a.kind] || a.kind}`)),
+    h("td", {class: "c-addr mono", title: a.baseUrl}, a.baseUrl),
     h("td", {class: "c-status", "data-status": statusOf(a)}, statusCell(a)),
     h("td", {class: "c-level", title: LEVEL_MEANS[a.syncLevel] || null}, LEVEL[a.syncLevel] || a.syncLevel),
     h("td", {class: "c-sync", title: [tried ? "It failed" : "", st.nextSync ? `Next: ${abs(st.nextSync)}` : ""].filter(Boolean).join(". ") || null}, last),

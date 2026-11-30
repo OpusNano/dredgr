@@ -3797,7 +3797,7 @@ mod tests {
                 "enable": true, "priority": 25, "torrent": { "minimumSeeders": null, "seedRatio": null, "seedTimeMinutes": null, "packSeedTimeMinutes": null, "preferMagnetUrl": false },
                 "queryLimit": null, "grabLimit": null, "limitsUnit": "day", "redirect": false, "supportsRedirect": false, "vipExpiration": null,
                 "source": "file",
-                "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null, "captchaWaiting": false },
+                "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null, "lastSuccess": null, "captchaWaiting": false },
             })
         );
         assert_eq!(
@@ -3824,7 +3824,14 @@ mod tests {
         assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Indexer" }), &failed, "indexer 7 failed");
         let time = |t: i64| crate::openapi::DateTime(std::time::UNIX_EPOCH + std::time::Duration::from_secs(t as u64));
         let (at, until) = (serde_json::to_value(time(now)).expect("time"), serde_json::to_value(time(now + 60)).expect("time"));
-        assert_eq!(failed["status"], json!({ "disabledUntil": until, "failingSince": at, "lastFailure": at, "lastFailureReason": "500 for /api?apikey=<redacted>", "captchaWaiting": false }));
+        assert_eq!(failed["status"], json!({ "disabledUntil": until, "failingSince": at, "lastFailure": at, "lastFailureReason": "500 for /api?apikey=<redacted>", "lastSuccess": null, "captchaWaiting": false }));
+
+        // The site answers (G-3): `lastSuccess`; the failure kept (`store::status`'s test: what
+        // is announced).
+        s.indexer(7).expect("indexer 7").record(&Ok(dredgr_engine::release::Releases::default()), crate::indexer::UnixMs::from_s(now + 1));
+        let answered = ask(&s, "GET", "/dredgr/v1/indexers/7", Some("k/y+1")).await.body;
+        assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Indexer" }), &answered, "indexer 7 answered");
+        assert_eq!((answered["status"]["lastSuccess"].clone(), answered["status"]["failingSince"].clone(), answered["status"]["lastFailure"].clone()), (serde_json::to_value(time(now + 1)).expect("time"), Value::Null, at));
     }
 
     #[tokio::test]
@@ -3875,7 +3882,7 @@ mod tests {
                 "enable": true, "priority": 25, "torrent": { "minimumSeeders": null, "seedRatio": null, "seedTimeMinutes": null, "packSeedTimeMinutes": null, "preferMagnetUrl": false },
                 "queryLimit": null, "grabLimit": null, "limitsUnit": "day", "redirect": false, "supportsRedirect": false, "vipExpiration": null,
                 "source": "api",
-                "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null, "captchaWaiting": false },
+                "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null, "lastSuccess": null, "captchaWaiting": false },
             })
         );
         assert_eq!(ask(s, "GET", "/dredgr/v1/indexers/10", Some("k/y+1")).await.body, made.body);

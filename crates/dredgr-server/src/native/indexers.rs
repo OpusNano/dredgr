@@ -379,7 +379,7 @@ api_object! {
 }
 
 api_object! {
-    /// How the indexer is doing: its back-off and its last failure since dredgr started.
+    /// How the indexer is doing: its back-off, its last failure and its last success.
     pub struct IndexerStatus {
         /// Until when dredgr leaves the site alone after a failure (searches and caps are
         /// answered at once with the back-off notice the apps understand); null when it is not
@@ -393,6 +393,10 @@ api_object! {
         pub last_failure: Option<DateTime>,
         /// Why it last failed, its secrets redacted; null with `lastFailure`.
         pub last_failure_reason: Option<String>,
+        /// When the site last answered (a search, an RSS query, its caps, a grab or a test): null
+        /// when it has not since dredgr started (not kept across starts, unlike the failure;
+        /// `GET /api/v1/indexerstatus`, in Prowlarr's shape, has none).
+        pub last_success: Option<DateTime>,
         /// Whether the site's login showed a captcha that waits for a person's answer (`GET
         /// /indexers/{id}/captcha` shows it): kept by the last login that met one (a search, a
         /// test, a grab, a fetch), false once answered. dredgr cannot log in until then. Always
@@ -409,7 +413,7 @@ pub(super) fn at(secs: i64) -> DateTime {
 fn status_of(ix: &crate::indexer::Indexer) -> IndexerStatus {
     let s = ix.status(crate::indexer::UnixMs::now());
     let (last_failure, last_failure_reason) = s.last_failure.map_or((None, None), |(t, why)| (Some(at(t)), Some(why)));
-    IndexerStatus { disabled_until: s.disabled_until.map(at), failing_since: s.failing_since.map(at), last_failure, last_failure_reason, captcha_waiting: ix.captcha_waits() }
+    IndexerStatus { disabled_until: s.disabled_until.map(at), failing_since: s.failing_since.map(at), last_failure, last_failure_reason, last_success: s.last_success.map(at), captcha_waiting: ix.captcha_waits() }
 }
 
 fn definition_of(s: &Summary) -> Definition {

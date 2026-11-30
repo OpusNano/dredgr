@@ -66,7 +66,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 
 | Feature | Proposed | Notes |
 |---|---|---|
-| Indexer health, escalating back-off, manual retest | V1 | Manual retest done (D-166): `POST /dredgr/v1/indexers/{id}/test`, sent in back-off, a working test ends it |
+| Indexer health, escalating back-off, manual retest | V1 | Manual retest done (D-166): `POST /dredgr/v1/indexers/{id}/test`, sent in back-off, a working test ends it. The last success since the start (`lastSuccess`, native API only), "Not used yet" and "Last used / failed" in the GUI's list (D-453) |
 | Per-indexer request scheduling and rate limiting (`requestDelay`, limits, `Retry-After`) | V1 | Never more aggressive than Prowlarr toward a tracker |
 | Health checks endpoint | V1 | Built (D-168): `GET /dredgr/v1/health/checks`; app sync and proxies add theirs when built. `restartPending`, refused definitions worded by what to do (the expected pair left out), apps tested at start (D-452) |
 | HTTP, SOCKS4, SOCKS5 indexer proxies and a global proxy | V1 | |
