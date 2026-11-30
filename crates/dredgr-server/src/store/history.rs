@@ -551,6 +551,7 @@ mod tests {
         rt.block_on(store.call(|c| c.execute("DELETE FROM indexer WHERE id = 2", []))).expect("delete");
         assert_eq!(ids(Filter { limit: 10, ..Filter::default() }), [4_000, 3_000]);
         rt.block_on(store.close());
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     /// Entries waiting hold no allocation of their own (D-319): they are packed into two sets
@@ -648,5 +649,6 @@ mod tests {
         assert_eq!((s.indexers[&1].0.query.count, s.indexers[&1].0.rss.count), (1, 1));
         assert_eq!(sum(Some(20_000), 30_000, Vec::new()), Summary::default());
         rt.block_on(store.close());
+        let _ = std::fs::remove_dir_all(&d);
     }
 }

@@ -82,11 +82,14 @@ impl Launch {
                 "DREDGR_CONFIG" => launch.config = Some(path(key, text()?)?),
                 "DREDGR_DATA_DIR" => launch.data_dir = Some(path(key, text()?)?),
                 "DREDGR_API_KEY" => {
+                    // Empty counts as not given (D-C3): container managers pass an optional
+                    // variable left blank as `-e DREDGR_API_KEY=` (Unraid's template does), and
+                    // the key then comes from the file or an imported backup; with neither,
+                    // the start fails saying so.
                     let k = text()?;
-                    if k.trim().is_empty() {
-                        return Err("DREDGR_API_KEY is empty".into());
+                    if !k.trim().is_empty() {
+                        launch.api_key = Some(Secret(k));
                     }
-                    launch.api_key = Some(Secret(k));
                 }
                 _ => match Name::ALL.into_iter().find(|n| n.env_key() == key) {
                     Some(name) => env_settings.push((name, text()?, Source::Environment)),
@@ -1036,7 +1039,6 @@ mod tests {
             (&["--version=1"], &[], "is not a command or flag"),
             (&["serve"], &[], "\"serve\" is not a command"),
             (&["import", "a.zip", "restore", "b.zip"], &[], "\"restore\" is not a command"),
-            (&[], &[("DREDGR_API_KEY", " ")], "DREDGR_API_KEY is empty"),
             (&[], &[("DREDGR_DATA_DIR", "")], "DREDGR_DATA_DIR is empty"),
         ] {
             let got = Launch::read(os(args), env(vars)).map(|_| ()).unwrap_err();
@@ -1065,6 +1067,10 @@ mod tests {
         assert_eq!((c.data_dir.as_path(), c.api_key_given(), c.indexers.len()), (std::path::Path::new("/d"), Some(("envkey", Environment)), 0));
         assert_eq!(c.settings(), [(Name::HistoryDays, "3".into(), Flag)]);
         assert!(ServiceConfig::assemble(&launch(&["--data-dir", "/d"], &[])).expect("no key: the store's").api_key_given().is_none());
+        for blank in ["", " "] {
+            // As container managers pass an optional variable left blank (D-C3): not given.
+            assert!(ServiceConfig::assemble(&launch(&["--data-dir", "/d"], &[("DREDGR_API_KEY", blank)])).expect("blank: the store's").api_key_given().is_none());
+        }
 
         let dir = std::env::temp_dir().join(format!("dredgr-config-{}-launch", std::process::id()));
         std::fs::create_dir_all(&dir).expect("dir");
@@ -1077,6 +1083,8 @@ mod tests {
         assert_eq!((c.data_dir.as_path(), c.api_key_given()), (std::path::Path::new("/env"), Some(("envkey", Environment))));
         let s = crate::settings::Settings::resolve(&c.settings(), &[]).expect("resolves");
         assert_eq!((s.values.deadline_s, s.source(Name::DeadlineSeconds), s.source(Name::LogLevel)), (10, Flag, File));
+        let c = ServiceConfig::assemble(&launch(&["--config", file], &[("DREDGR_API_KEY", "")])).expect("a blank variable");
+        assert_eq!(c.api_key_given(), Some(("filekey", File)), "a blank variable leaves the file's key");
         let c = ServiceConfig::assemble(&launch(&["--config", file, "--data-dir", "/flag"], &[("DREDGR_DATA_DIR", "/env")])).expect("a flag over a variable");
         assert_eq!(c.data_dir, std::path::Path::new("/flag"));
         std::fs::write(&path, r#"{"api_key": "filekey"}"#).expect("write");

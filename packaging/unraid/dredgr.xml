@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<!--
+  dredgr's Unraid template, in Community Applications' format (V12-w, D-C3). Until CA lists it,
+  added by hand: docs/user/install.md, "Unraid".
+
+  Support, Project, TemplateURL and Icon point at the repository's places on GitHub, which
+  answer only once the repository is public: check (and set Support to the forum thread, if one
+  is made) before submitting the template to Community Applications.
+
+  No PUID/PGID: the image runs as no root at all, as whatever user it is given. Unraid's appdata
+  belongs to nobody:users (99:100), and its permission tools set it back to that, so the
+  container runs as 99:100 (ExtraParams); the image's own user, 9696, would lose its folder.
+
+  Only the API key as a variable: Unraid passes every variable, a blank one as `-e NAME=`, and a
+  setting given by a variable wins over the one a Prowlarr backup brought (its URL base) and
+  cannot be changed in the GUI. The other settings: the GUI, or a variable added by hand.
+-->
+<Container version="2">
+  <Name>dredgr</Name>
+  <Repository>ghcr.io/opusnano/dredgr:latest</Repository>
+  <Registry>https://github.com/OpusNano/dredgr/pkgs/container/dredgr</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/OpusNano/dredgr/issues</Support>
+  <Project>https://github.com/OpusNano/dredgr</Project>
+  <Overview>An indexer manager for Sonarr, Radarr, Lidarr, Readarr and the other *arr apps, used in place of Prowlarr: the apps add it the same way and search through it. It imports a Prowlarr backup (indexers, apps and the API key), so the apps keep working unchanged. One small program, no runtime, no database server. First start: give an API key below, or leave it empty and import a Prowlarr backup first (see the project's install guide, "Unraid").</Overview>
+  <Category>Downloaders: Tools:</Category>
+  <WebUI>http://[IP]:[PORT:9696]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/OpusNano/dredgr/main/packaging/unraid/dredgr.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/OpusNano/dredgr/main/packaging/unraid/dredgr.png</Icon>
+  <ExtraParams>--user 99:100</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <Requires>The appdata folder must belong to nobody:users (99:100), which Unraid's own tools give it; the container runs as that user, not as root.</Requires>
+  <Config Name="Web UI and API port" Target="9696" Default="9696" Mode="tcp" Description="The port the apps and the web UI use (Prowlarr's)." Type="Port" Display="always" Required="true" Mask="false">9696</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/dredgr" Mode="rw" Description="Everything dredgr keeps: its store, API key, log and backups." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/dredgr</Config>
+  <Config Name="API key" Target="DREDGR_API_KEY" Default="" Mode="" Description="The key the apps send with every request. Empty after importing a Prowlarr backup: the backup's key is used. A key given here wins over the imported one." Type="Variable" Display="always" Required="false" Mask="true"/>
+</Container>

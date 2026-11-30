@@ -2083,7 +2083,8 @@ pub fn bench(which: &str) -> bool {
             if std::env::var("BENCH_NO_LOG").is_ok_and(|v| v == "1") {
                 eprintln!("BENCH_NO_LOG=1: {} {} rows not appended", run.rows.len(), run.system);
                 for r in &run.rows {
-                    eprintln!("  {} {}", r.id, r.extra);
+                    // The measure itself too (the arm64 sanity run's summary, D-C2).
+                    eprintln!("  {} {}: p50 {} p90 {} p99 {} {} (n {}) {}", r.id, r.scenario, r.p50, r.p90, r.p99, r.unit, r.n, r.extra);
                 }
                 continue;
             }
