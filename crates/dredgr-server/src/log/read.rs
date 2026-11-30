@@ -15,7 +15,6 @@
 //!   in [`CHUNK`]s: a page costs memory for its entries and one chunk.
 
 use std::fs::File;
-use std::os::unix::fs::{FileExt as _, MetadataExt as _};
 use std::path::{Path, PathBuf};
 
 use super::{FILE, FILE_NAME, FILES, INDENT, Level};
@@ -93,13 +92,13 @@ fn open(dir: &Path) -> std::io::Result<Vec<Open>> {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
             Err(e) => return Err(e),
         };
-        let meta = file.metadata()?;
+        let (len, inode) = crate::os::len_and_id(&file)?;
         let mut first = [0u8; HEAD];
-        let stamp = match file.read_exact_at(&mut first, 0) {
+        let stamp = match crate::os::read_exact_at(&file, &mut first, 0) {
             Ok(()) => head(&first).map_or(-1, |(at, _)| at),
             Err(_) => -1,
         };
-        files.push(Open { file, inode: meta.ino(), stamp, len: meta.len() });
+        files.push(Open { file, inode, stamp, len });
     }
     Ok(files)
 }
@@ -200,7 +199,7 @@ impl Back<'_> {
             }
             let n = self.pos.min(CHUNK);
             let mut before = vec![0u8; n as usize];
-            self.file.read_exact_at(&mut before, self.pos - n)?;
+            crate::os::read_exact_at(self.file, &mut before, self.pos - n)?;
             before.extend_from_slice(&self.buf);
             self.buf = before;
             self.pos -= n;

@@ -69,6 +69,11 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   cargo-nextest`. If `archive.ubuntu.com` hangs (it did on the bench machine, 2026-11-30): `apt-get install
   --print-uris -qq <pkg>` lists the files and their checksums from the signed index; fetch them
   from `de.archive.ubuntu.com`, check the sums, `sudo dpkg -i` them.
+  Windows (V13-b, D-442): `x86_64-pc-windows-gnu` (`rustup target add`; Ubuntu's
+  `gcc-mingw-w64-x86-64-posix mingw-w64-x86-64-dev wine64`), `cargo build --release -p
+  dredgr-server --target x86_64-pc-windows-gnu`; the binary imports only Windows' own DLLs.
+  `rig/in.sh rig/wine.sh <dredgr.exe>` starts it under Wine (prefix `.rig/wine`) on `C:\` and on
+  a `Z:` path: `/ping`, the key, a mock indexer's search, Ctrl-C. Examples are Linux-only.
 - **Containers** (D-308): Docker needs root here; `rig/in.sh rig/bare.sh <dredgr binary>` runs
   the binary in a bare root (its C libraries, a CA bundle, one zone file, `/etc/hosts`; no
   shell, `/dev` or `/proc`) as PID 1 under bwrap, with an HTTPS site by name, a search and

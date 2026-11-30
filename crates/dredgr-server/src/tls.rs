@@ -651,11 +651,22 @@ async fn system_store_cost() {
 fn handshake_cost() {
     use std::io::{Read as _, Write as _};
 
+    #[cfg(unix)]
     fn thread_cpu_ns() -> u64 {
         let mut ts = libc::timespec { tv_sec: 0, tv_nsec: 0 };
         // SAFETY: writes the out-parameter only.
         unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut ts) };
         ts.tv_sec as u64 * 1_000_000_000 + ts.tv_nsec as u64
+    }
+    #[cfg(windows)]
+    fn thread_cpu_ns() -> u64 {
+        use windows_sys::Win32::{Foundation::FILETIME, System::Threading::{GetCurrentThread, GetThreadTimes}};
+        let t = || FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
+        let (mut created, mut exited, mut kernel, mut user) = (t(), t(), t(), t());
+        // SAFETY: the current thread's pseudo-handle; writes the out-parameters only.
+        unsafe { GetThreadTimes(GetCurrentThread(), &mut created, &mut exited, &mut kernel, &mut user) };
+        let ns = |f: FILETIME| (u64::from(f.dwHighDateTime) << 32 | u64::from(f.dwLowDateTime)) * 100;
+        ns(kernel) + ns(user)
     }
     /// One connection: handshake, one request and a 46 kB answer; the client's CPU in ns.
     fn one(client: &Arc<ClientConfig>, server: &Arc<rustls::ServerConfig>) -> (u64, bool) {

@@ -117,6 +117,7 @@ fn main() {
 /// Start again: the same program with the same arguments and environment, in this process
 /// (a restore, D-259). The sockets and files are closed on the way (all opened close-on-exec).
 /// `execv` itself: `std::process::Command` cost ~18 KB of binary (D-259).
+#[cfg(unix)]
 fn restart() -> ! {
     use std::os::unix::ffi::OsStrExt as _;
     let args: Vec<std::ffi::CString> = std::env::args_os().filter_map(|a| std::ffi::CString::new(a.as_bytes()).ok()).collect();
@@ -128,6 +129,22 @@ fn restart() -> ! {
     unsafe { libc::execv(c"/proc/self/exe".as_ptr(), argv.as_ptr()) };
     dredgr_server::log!(Error, "starting again: {}", std::io::Error::last_os_error());
     std::process::exit(1);
+}
+
+/// Start again (Windows, which has no `exec`): the same program with the same arguments and
+/// environment as a new process on the same console, this one ending once it is started. The
+/// store and the listener are closed by then. As a service the new process is not the one the
+/// service manager watches: V13-b3 (D-442).
+#[cfg(windows)]
+fn restart() -> ! {
+    let exe = std::env::current_exe();
+    match exe.and_then(|exe| std::process::Command::new(exe).args(std::env::args_os().skip(1)).spawn()) {
+        Ok(_) => std::process::exit(0),
+        Err(e) => {
+            dredgr_server::log!(Error, "starting again: {e}");
+            std::process::exit(1);
+        }
+    }
 }
 
 /// `dredgr restore`: with no dredgr running on the data directory, the backup checked and
@@ -262,11 +279,33 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
     // build of profile-guided optimisation writes its profile there, D-075; the sessions and
     // statuses not yet written are saved and the store closed there, its journal folded into
     // the file) and the exit status is 0 rather than "killed by a signal".
+    #[cfg(unix)]
     for kind in [tokio::signal::unix::SignalKind::terminate(), tokio::signal::unix::SignalKind::interrupt()] {
         let mut signal = tokio::signal::unix::signal(kind).map_err(|e| format!("signal handler: {e}"))?;
         let (store, saver) = (store.clone(), Arc::clone(&saver));
         tokio::spawn(async move {
             signal.recv().await;
+            dredgr_server::log!(Info, "stopping on signal");
+            saver.flush().await;
+            store.close().await;
+            std::process::exit(0);
+        });
+    }
+    // Windows: Ctrl-C, Ctrl-Break, the console closed and the system shutting down, the same way
+    // (D-442; the service's stop is V13-b3's).
+    #[cfg(windows)]
+    {
+        use tokio::signal::windows::{ctrl_break, ctrl_c, ctrl_close, ctrl_shutdown};
+        let e = |e: std::io::Error| format!("signal handler: {e}");
+        let (mut c, mut b, mut close, mut shutdown) = (ctrl_c().map_err(e)?, ctrl_break().map_err(e)?, ctrl_close().map_err(e)?, ctrl_shutdown().map_err(e)?);
+        let (store, saver) = (store.clone(), Arc::clone(&saver));
+        tokio::spawn(async move {
+            tokio::select! {
+                _ = c.recv() => {}
+                _ = b.recv() => {}
+                _ = close.recv() => {}
+                _ = shutdown.recv() => {}
+            }
             dredgr_server::log!(Info, "stopping on signal");
             saver.flush().await;
             store.close().await;

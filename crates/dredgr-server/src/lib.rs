@@ -30,6 +30,7 @@ pub mod log;
 pub mod mem;
 pub mod links;
 pub mod metrics;
+pub mod os;
 pub mod presets;
 pub mod proxy;
 mod prowlarr_api;

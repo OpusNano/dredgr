@@ -1353,8 +1353,8 @@ fn http_date(v: &str) -> Option<i64> {
     Some(dredgr_engine::date::days_from_civil(year, mon, day as u32) * 86_400 + h * 3600 + m * 60 + s)
 }
 
-/// What tells a changed file: its modification time, size and inode (a file replaced by a rename
-/// has another inode even within the clock's resolution).
+/// What tells a changed file: its modification time, size and identity (a file replaced by a
+/// rename has another inode, or file index on Windows, even within the clock's resolution).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Stamp {
     modified: Option<SystemTime>,
@@ -1364,9 +1364,19 @@ struct Stamp {
 
 impl Stamp {
     fn of(path: &std::path::Path) -> Option<Stamp> {
-        use std::os::unix::fs::MetadataExt as _;
-        let m = std::fs::metadata(path).ok()?;
-        Some(Stamp { modified: m.modified().ok(), len: m.len(), inode: m.ino() })
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt as _;
+            let m = std::fs::metadata(path).ok()?;
+            Some(Stamp { modified: m.modified().ok(), len: m.len(), inode: m.ino() })
+        }
+        // Windows: the file index needs the file open (D-442).
+        #[cfg(windows)]
+        {
+            let file = std::fs::File::open(path).ok()?;
+            let (len, inode) = crate::os::len_and_id(&file).ok()?;
+            Some(Stamp { modified: file.metadata().ok()?.modified().ok(), len, inode })
+        }
     }
 }
 

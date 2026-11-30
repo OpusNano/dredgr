@@ -371,10 +371,15 @@ struct Link {
 /// an error) means it cannot. Asked of the socket itself, not of the runtime's readiness, which
 /// may not have seen the site's close yet.
 fn still_open(stream: &tokio::net::TcpStream) -> bool {
-    use std::os::fd::AsRawFd as _;
     let mut b = 0u8;
+    #[cfg(unix)]
     // SAFETY: a one-byte peek into a local, on a socket this function borrows for the call.
-    let n = unsafe { libc::recv(stream.as_raw_fd(), (&raw mut b).cast(), 1, libc::MSG_PEEK | libc::MSG_DONTWAIT) };
+    let n = unsafe { libc::recv(std::os::fd::AsRawFd::as_raw_fd(stream), (&raw mut b).cast(), 1, libc::MSG_PEEK | libc::MSG_DONTWAIT) };
+    // Windows: no per-call flag, but the runtime's sockets are non-blocking (D-442); the error
+    // is `WSAGetLastError`'s, which is the thread's last error.
+    #[cfg(windows)]
+    // SAFETY: as above.
+    let n = unsafe { windows_sys::Win32::Networking::WinSock::recv(std::os::windows::io::AsRawSocket::as_raw_socket(stream) as _, (&raw mut b).cast(), 1, windows_sys::Win32::Networking::WinSock::MSG_PEEK) };
     n < 0 && std::io::Error::last_os_error().kind() == std::io::ErrorKind::WouldBlock
 }
 

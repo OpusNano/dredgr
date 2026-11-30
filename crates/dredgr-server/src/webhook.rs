@@ -425,10 +425,34 @@ fn reverse(ip: std::net::IpAddr) -> Option<String> {
         let name = unsafe { std::ffi::CStr::from_ptr(buf.as_ptr()) };
         Some(name.to_string_lossy().into_owned())
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
     {
-        let _ = ip;
-        None
+        use windows_sys::Win32::Networking::WinSock::{AF_INET, AF_INET6, IN_ADDR, IN_ADDR_0, IN6_ADDR, IN6_ADDR_0, NI_NAMEREQD, SOCKADDR_IN, SOCKADDR_IN6, getnameinfo};
+        // Winsock is started: the listener's socket was made before any grab (D-442).
+        let mut buf = [0u8; 1025];
+        let rc = match ip {
+            std::net::IpAddr::V4(v4) => {
+                // SAFETY: a zeroed `SOCKADDR_IN` is valid; the fields are set before use.
+                let mut sa: SOCKADDR_IN = unsafe { std::mem::zeroed() };
+                sa.sin_family = AF_INET;
+                sa.sin_addr = IN_ADDR { S_un: IN_ADDR_0 { S_addr: u32::from_ne_bytes(v4.octets()) } };
+                // SAFETY: `sa` and `buf` live across the call, their sizes are given.
+                unsafe { getnameinfo((&raw const sa).cast(), std::mem::size_of::<SOCKADDR_IN>() as i32, buf.as_mut_ptr(), buf.len() as u32, std::ptr::null_mut(), 0, NI_NAMEREQD as i32) }
+            }
+            std::net::IpAddr::V6(v6) => {
+                // SAFETY: a zeroed `SOCKADDR_IN6` is valid; the fields are set before use.
+                let mut sa: SOCKADDR_IN6 = unsafe { std::mem::zeroed() };
+                sa.sin6_family = AF_INET6;
+                sa.sin6_addr = IN6_ADDR { u: IN6_ADDR_0 { Byte: v6.octets() } };
+                // SAFETY: as above.
+                unsafe { getnameinfo((&raw const sa).cast(), std::mem::size_of::<SOCKADDR_IN6>() as i32, buf.as_mut_ptr(), buf.len() as u32, std::ptr::null_mut(), 0, NI_NAMEREQD as i32) }
+            }
+        };
+        if rc != 0 {
+            return None;
+        }
+        let name = std::ffi::CStr::from_bytes_until_nul(&buf).ok()?;
+        Some(name.to_string_lossy().into_owned())
     }
 }
 

@@ -260,18 +260,27 @@ struct Sink {
 
 impl Sink {
     fn open(dir: PathBuf) -> std::io::Result<Sink> {
-        use std::os::unix::fs::{DirBuilderExt as _, PermissionsExt as _};
-        std::fs::DirBuilder::new().recursive(true).mode(0o700).create(&dir)?;
-        // A folder made before (by hand, or by another build) is made the owner's too.
-        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::{DirBuilderExt as _, PermissionsExt as _};
+            std::fs::DirBuilder::new().recursive(true).mode(0o700).create(&dir)?;
+            // A folder made before (by hand, or by another build) is made the owner's too.
+            std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
+        }
+        // Windows: the folder and file take the data directory's access list (D-442).
+        #[cfg(not(unix))]
+        std::fs::create_dir_all(&dir)?;
         let file = Sink::create(&dir)?;
         let size = file.metadata()?.len();
         Ok(Sink { dir, file, size })
     }
 
     fn create(dir: &Path) -> std::io::Result<std::fs::File> {
-        use std::os::unix::fs::OpenOptionsExt as _;
-        std::fs::OpenOptions::new().append(true).create(true).mode(0o600).open(dir.join(FILE_NAME))
+        let mut o = std::fs::OpenOptions::new();
+        o.append(true).create(true);
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o600);
+        o.open(dir.join(FILE_NAME))
     }
 
     fn write(&mut self, line: &[u8]) -> std::io::Result<()> {
@@ -336,11 +345,14 @@ mod tests {
 
     #[test]
     fn the_file_is_put_aside_at_its_limit_and_at_most_five_are_kept() {
-        use std::os::unix::fs::PermissionsExt as _;
         let d = dir("rotate");
         let mut sink = Sink::open(d.clone()).expect("open");
-        assert_eq!(std::fs::metadata(&d).unwrap().permissions().mode() & 0o777, 0o700);
-        assert_eq!(std::fs::metadata(d.join(FILE_NAME)).unwrap().permissions().mode() & 0o777, 0o600);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt as _;
+            assert_eq!(std::fs::metadata(&d).unwrap().permissions().mode() & 0o777, 0o700);
+            assert_eq!(std::fs::metadata(d.join(FILE_NAME)).unwrap().permissions().mode() & 0o777, 0o600);
+        }
         // Lines of 1 KiB: 1024 fill a file exactly; the next begins a new one.
         let mut line = vec![b'a'; 1023];
         line.push(b'\n');

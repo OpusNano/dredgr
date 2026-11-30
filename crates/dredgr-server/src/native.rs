@@ -5444,8 +5444,8 @@ mod tests {
             assert_eq!(ask(s, "GET", &format!("/dredgr/v1/backups/{name}"), Some("k/y+1")).await.status, StatusCode::NOT_FOUND, "{name}");
         }
         std::fs::remove_file(dir.join(&older)).expect("older");
-        use std::os::unix::fs::PermissionsExt as _;
-        assert_eq!(std::fs::metadata(&first).expect("meta").permissions().mode() & 0o777, 0o600);
+        #[cfg(unix)]
+        assert_eq!(std::os::unix::fs::PermissionsExt::mode(&std::fs::metadata(&first).expect("meta").permissions()) & 0o777, 0o600);
         let zip = std::fs::read(&first).expect("backup");
         let members: Vec<String> = crate::import::zip::entries(&zip).expect("a whole zip").into_iter().map(|e| e.name).collect();
         assert_eq!(&members[..2], ["dredgr-backup.json", "dredgr.db"]);
@@ -5468,7 +5468,8 @@ mod tests {
         assert_eq!(send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "backupIntervalDays": 1, "backupFolder": "elsewhere/deeper" })).await.status, StatusCode::OK);
         let third = scheduled::check(s).await.expect("check").written.expect("written");
         assert_eq!(third.parent(), Some(fx.dir.join("elsewhere/deeper").as_path()));
-        assert_eq!(std::fs::metadata(third.parent().expect("dir")).expect("meta").permissions().mode() & 0o777, 0o700);
+        #[cfg(unix)]
+        assert_eq!(std::os::unix::fs::PermissionsExt::mode(&std::fs::metadata(third.parent().expect("dir")).expect("meta").permissions()) & 0o777, 0o700);
         assert!(second.exists(), "the old folder is left alone");
 
         // What was written restores.

@@ -206,12 +206,24 @@ fn escape(v: &str) -> String {
 }
 
 /// The process's resident memory, from `/proc/self/statm` (Linux).
+#[cfg(unix)]
 pub fn resident_bytes() -> Option<u64> {
     let statm = std::fs::read_to_string("/proc/self/statm").ok()?;
     let pages: u64 = statm.split_whitespace().nth(1)?.parse().ok()?;
     // SAFETY: `sysconf` only reads a constant of the system.
     let page = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
     u64::try_from(page).ok().map(|p| pages * p)
+}
+
+/// The process's resident memory: its working set (Windows).
+#[cfg(windows)]
+pub fn resident_bytes() -> Option<u64> {
+    use windows_sys::Win32::System::{ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS}, Threading::GetCurrentProcess};
+    // SAFETY: a zeroed record is valid; the call writes at most its given size.
+    let mut c: PROCESS_MEMORY_COUNTERS = unsafe { std::mem::zeroed() };
+    let size = std::mem::size_of::<PROCESS_MEMORY_COUNTERS>() as u32;
+    // SAFETY: the current process's pseudo-handle and a record of `size` bytes.
+    (unsafe { K32GetProcessMemoryInfo(GetCurrentProcess(), &mut c, size) } != 0).then_some(c.WorkingSetSize as u64)
 }
 
 /// The allocator's bytes in use and free (glibc's `mallinfo2`).

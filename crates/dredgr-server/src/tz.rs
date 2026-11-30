@@ -1,4 +1,5 @@
-//! The host's time zone, read from the system's TZif data (`TZ`, else `/etc/localtime`).
+//! The host's time zone, read from the system's TZif data (`TZ`, else `/etc/localtime`); on
+//! Windows, which has no TZif files, from the system's rule (`GetDynamicTimeZoneInformation`).
 //!
 //! Prowlarr reads zone-less dates and writes `pubDate` in its host's zone (observed), so dredgr
 //! needs the same zone, with its daylight-saving rules, for every instant. The zone database
@@ -41,7 +42,8 @@ impl LocalZone {
         LocalZone { name: format!("UTC{offset_s:+}s"), transitions: Vec::new(), initial: offset_s, rule: None }
     }
 
-    /// The host's zone: `TZ` (a zone name, a file path or a POSIX rule), else `/etc/localtime`.
+    /// The host's zone: `TZ` (a zone name, a file path or a POSIX rule), else `/etc/localtime`
+    /// (Windows: the system's zone).
     pub fn from_host() -> Result<LocalZone, String> {
         match std::env::var("TZ") {
             Ok(tz) if !tz.is_empty() => {
@@ -55,6 +57,9 @@ impl LocalZone {
                     }
                 }
             }
+            #[cfg(windows)]
+            _ => windows::system_zone(),
+            #[cfg(not(windows))]
             _ => {
                 let bytes = std::fs::read("/etc/localtime").map_err(|e| format!("/etc/localtime: {e}"))?;
                 let name = std::fs::read_link("/etc/localtime")
@@ -185,6 +190,72 @@ impl Rule {
         let ends = day_of(end, year) * 86_400 + i64::from(when_time(end)) - i64::from(dst);
         let in_dst = if begins < ends { begins <= utc && utc < ends } else { !(ends <= utc && utc < begins) };
         if in_dst { dst } else { self.std }
+    }
+}
+
+/// A Windows transition date (`SYSTEMTIME` as `TIME_ZONE_INFORMATION` uses it).
+#[cfg(any(windows, test))]
+#[derive(Clone, Copy)]
+struct WinDate {
+    year: u16,
+    month: u16,
+    day_of_week: u16,
+    day: u16,
+    hour: u16,
+    minute: u16,
+    second: u16,
+}
+
+/// The rule of a Windows zone: offsets as biases (minutes west of UTC; standard is `bias +
+/// std_bias`, daylight `bias + dst_bias`), daylight saving from `dst_date` to `std_date`, each
+/// in the local time in effect before it, as POSIX's. A month of 0: no daylight saving. A year
+/// of 0: the `day`-th (5 the last) `day_of_week` of the month, every year (POSIX `Mm.w.d`); else
+/// that date (taken as its day of the year, every year).
+#[cfg(any(windows, test))]
+fn rule_from_windows(bias: i32, std_bias: i32, dst_bias: i32, std_date: WinDate, dst_date: WinDate) -> Option<Rule> {
+    let std = -(bias + std_bias) * 60;
+    if std_date.month == 0 || dst_date.month == 0 {
+        return Some(Rule { std, dst: None });
+    }
+    let when = |d: WinDate| -> Option<When> {
+        let time = i32::from(d.hour) * 3600 + i32::from(d.minute) * 60 + i32::from(d.second);
+        let (m, wd, day) = (u32::from(d.month), u32::from(d.day_of_week), u32::from(d.day));
+        if !(1..=12).contains(&m) {
+            return None;
+        }
+        if d.year == 0 {
+            return ((1..=5).contains(&day) && wd <= 6).then_some(When::Month(m, day, wd, time));
+        }
+        let y = i64::from(d.year);
+        let n = date::days_from_civil(y, m, day) - date::days_from_civil(y, 1, 1);
+        (1..=31).contains(&day).then_some(When::Julian0(n as u32, time))
+    };
+    Some(Rule { std, dst: Some((-(bias + dst_bias) * 60, when(dst_date)?, when(std_date)?)) })
+}
+
+#[cfg(windows)]
+mod windows {
+    use super::{LocalZone, WinDate};
+    use windows_sys::Win32::{Foundation::SYSTEMTIME, System::Time::{DYNAMIC_TIME_ZONE_INFORMATION, GetDynamicTimeZoneInformation}};
+
+    /// The system's zone, with its daylight-saving rule of this year (none if the user turned
+    /// the automatic adjustment off); named by its key (`W. Europe Standard Time`).
+    pub(super) fn system_zone() -> Result<LocalZone, String> {
+        // SAFETY: a zeroed record is valid; the call writes it only.
+        let mut z: DYNAMIC_TIME_ZONE_INFORMATION = unsafe { std::mem::zeroed() };
+        // SAFETY: as above.
+        if unsafe { GetDynamicTimeZoneInformation(&mut z) } == u32::MAX {
+            return Err(format!("the system's time zone: {}", std::io::Error::last_os_error()));
+        }
+        let date = |s: SYSTEMTIME| WinDate { year: s.wYear, month: s.wMonth, day_of_week: s.wDayOfWeek, day: s.wDay, hour: s.wHour, minute: s.wMinute, second: s.wSecond };
+        let (mut std_date, dst_date) = (date(z.StandardDate), date(z.DaylightDate));
+        if z.DynamicDaylightTimeDisabled {
+            std_date.month = 0;
+        }
+        let key = String::from_utf16_lossy(&z.TimeZoneKeyName);
+        let name = key.trim_end_matches('\0');
+        let rule = super::rule_from_windows(z.Bias, z.StandardBias, z.DaylightBias, std_date, dst_date).ok_or_else(|| format!("the system's time zone {name}: a rule out of range"))?;
+        Ok(LocalZone { name: if name.is_empty() { "Windows".into() } else { name.to_string() }, transitions: Vec::new(), initial: rule.std, rule: Some(rule) })
     }
 }
 
@@ -322,6 +393,40 @@ mod tests {
         assert_eq!(syd.offset_at(1_720_000_000), 10 * 3600, "July is winter");
         assert_eq!(rule_zone("<+0530>-5:30").offset_at(0), 19_800);
         assert_eq!(rule_zone("UTC0").offset_at(0), 0);
+    }
+
+    /// Windows' zone records (V13-b1, D-442) as the POSIX rules of the same zones: W. Europe
+    /// (daylight from the last Sunday of March, 02:00 standard time, to the last Sunday of
+    /// October, 03:00 daylight time), Eastern, AUS Eastern (summer across the new year), India
+    /// (no daylight saving: month 0) and one with an absolute date.
+    #[test]
+    fn windows_zone_records_are_the_posix_rules() {
+        let d = |month, day_of_week, day, hour| WinDate { year: 0, month, day_of_week, day, hour, minute: 0, second: 0 };
+        let zone = |bias, std_date, dst_date| {
+            let rule = rule_from_windows(bias, 0, -60, std_date, dst_date).expect("rule");
+            LocalZone { name: "w".into(), transitions: Vec::new(), initial: rule.std, rule: Some(rule) }
+        };
+        let cases = [
+            (zone(-60, d(10, 0, 5, 3), d(3, 0, 5, 2)), "CET-1CEST,M3.5.0,M10.5.0/3"),
+            (zone(300, d(11, 0, 1, 2), d(3, 0, 2, 2)), "EST5EDT,M3.2.0,M11.1.0"),
+            (zone(-600, d(4, 0, 1, 3), d(10, 0, 1, 2)), "AEST-10AEDT,M10.1.0,M4.1.0/3"),
+            (zone(-330, d(0, 0, 0, 0), d(0, 0, 0, 0)), "<+0530>-5:30"),
+        ];
+        for (got, posix) in cases {
+            let want = rule_zone(posix);
+            for t in (1_700_000_000..1_800_000_000).step_by(1_799) {
+                assert_eq!(got.offset_at(t), want.offset_at(t), "{posix} at {t}");
+            }
+            for t in [1_711_846_799, 1_711_846_800, 1_729_990_799, 1_729_990_800] {
+                assert_eq!(got.offset_at(t), want.offset_at(t), "{posix} at {t}");
+            }
+        }
+        // An absolute date: 2024-03-31 and 2024-10-27, as days 90 and 300 of the year.
+        let abs = |month, day, hour| WinDate { year: 2024, month, day_of_week: 0, day, hour, minute: 0, second: 0 };
+        let rule = rule_from_windows(-60, 0, -60, abs(10, 27, 3), abs(3, 31, 2)).expect("rule");
+        assert_eq!(rule, Rule { std: 3600, dst: Some((7200, When::Julian0(90, 7200), When::Julian0(300, 10_800))) });
+        assert_eq!(rule_from_windows(-60, 0, -60, d(13, 0, 5, 3), d(3, 0, 5, 2)), None, "month 13");
+        assert_eq!(rule_from_windows(-60, 0, -60, d(10, 0, 6, 3), d(3, 0, 5, 2)), None, "week 6");
     }
 
     /// A corrupt file's counts are refused, not multiplied past `usize` (V13-a2): four-byte

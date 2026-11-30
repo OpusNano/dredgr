@@ -438,11 +438,19 @@ pub fn random_bytes(buf: &mut [u8]) -> std::io::Result<()> {
     Ok(())
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(all(unix, not(target_os = "linux")))]
 pub fn random_bytes(buf: &mut [u8]) -> std::io::Result<()> {
     urandom(buf)
 }
 
+/// Random bytes from the operating system (Windows: ring's, the system's preferred generator).
+#[cfg(windows)]
+pub fn random_bytes(buf: &mut [u8]) -> std::io::Result<()> {
+    use ring::rand::SecureRandom as _;
+    ring::rand::SystemRandom::new().fill(buf).map_err(|_| std::io::Error::other("the system's random source failed"))
+}
+
+#[cfg(unix)]
 fn urandom(buf: &mut [u8]) -> std::io::Result<()> {
     use std::io::Read as _;
     std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(buf)).map_err(|e| std::io::Error::other(format!("/dev/urandom: {e}")))
