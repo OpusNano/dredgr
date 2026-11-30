@@ -118,7 +118,7 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
 ## Releases (D-C2)
 
 - **Cut a release**: the workspace version in `Cargo.toml` set (`1.2.0` for `v1.2`), committed,
-  quick-checked and benched (the final pass), then an annotated tag pushed: `git tag -a v1.2 -m
+  quick-checked (the final pass; no MB or soak until the owner asks, D-433), then an annotated tag pushed: `git tag -a v1.2 -m
   "<the release notes>" && git push origin v1.2`. `.github/workflows/release.yml` does the rest
   once the repository is public (every job guarded, D-397): arm64 tests, packages and a sanity
   bench on `ubuntu-24.04-arm` (its rows in the job summary), the x86_64 profile-guided packages,
