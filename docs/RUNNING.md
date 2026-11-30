@@ -79,8 +79,10 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   Wine's `services.exe` and the service end with the last other Wine process. Examples are
   Linux-only.
   Tests under Wine (D-443; ~1.5 min once built): `WINEPREFIX=$PWD/.rig/wine WINEDEBUG=-all
-  cargo nextest run --workspace --exclude xtask --lib --bins --tests --target
+  CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUNNER=wine64 cargo nextest run --workspace --exclude xtask --lib --bins --tests --target
   x86_64-pc-windows-gnu`; Wine enforces Windows' share modes, not its 260-character limit.
+  Package (D-445): `cargo xt package x86_64-pc-windows-gnu` (a clean tree; also `zip`), the zip
+  `...-x86_64-windows.zip` and `.debug.zip`, started by `rig/wine.sh`.
 - **Containers** (D-308): Docker needs root here; `rig/in.sh rig/bare.sh <dredgr binary>` runs
   the binary in a bare root (its C libraries, a CA bundle, one zone file, `/etc/hosts`; no
   shell, `/dev` or `/proc`) as PID 1 under bwrap, with an HTTPS site by name, a search and
@@ -143,7 +145,9 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   "<the release notes>" && git push origin v1.2`. `.github/workflows/release.yml` does the rest
   once the repository is public (every job guarded, D-397): arm64 tests, packages and a sanity
   bench on `ubuntu-24.04-arm` (its rows in the job summary), armv7 tests and packages under
-  qemu on `ubuntu-24.04` (`tools/release/setup.sh armv7`, D-440), the x86_64 profile-guided packages,
+  qemu on `ubuntu-24.04` (`tools/release/setup.sh armv7`, D-440), the Windows zip made and run
+  under Wine on `ubuntu-24.04` (`setup.sh windows`), then the tests and the zip's `service.ps1`
+  (`tools/release/windows-check.ps1`) on `windows-2025` (D-445), the x86_64 profile-guided packages,
   `SHA256SUMS`, provenance, a GitHub Release (the tag's message as its notes) and the image
   `ghcr.io/opusnano/dredgr` (`1.2`, `1`, `latest`; a `-rc.1` tag: that tag only, a pre-release).
   A tag that disagrees with `Cargo.toml` stops it at the first job (`tools/release/tags.sh`).

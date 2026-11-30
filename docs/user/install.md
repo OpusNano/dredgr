@@ -32,8 +32,12 @@ server, no runtime, no web server. It keeps its state in one folder, the data di
   the clock fails, and the program stops instead of running with a wrong time. The
   `armv7-linux-gnueabihf` build does not have this limit; on 32-bit ARM take that one (it needs
   glibc 2.34, as above) unless the system has no glibc.
-- Windows (64-bit, x86-64): built, checked under Wine on Linux only, not released yet ("On
-  Windows" below). Other systems are not built yet.
+- Windows 10 and 11, Windows Server 2016 and newer (64-bit, x86-64; the floor of the Rust
+  compiler that builds it): `x86_64-windows`, a zip ("On Windows" below). Built on Linux and
+  checked there under Wine, which runs Windows programs on Linux. The release workflow also
+  tests it on Windows Server 2025 itself (the tests and the service as below), but runs only
+  once the project's repository is public: until then it has not run on Windows itself. Its
+  speed and memory are measured on Linux only. Other systems are not built yet.
 
 ## Getting it
 
@@ -46,6 +50,9 @@ A release is two files per system (`<system>` is `x86_64-linux-gnu`, `aarch64-li
 - `dredgr-<version>-<commit>-<system>.debug.tar.gz`: the program's line tables, only needed to
   read a crash report; leave it out otherwise;
 - `SHA256SUMS`.
+
+For Windows the two archives are zips, `dredgr-<version>-<commit>-x86_64-windows.zip` and
+`.debug.zip` ("On Windows" below).
 
 Check and unpack:
 
@@ -133,8 +140,18 @@ out (drop the `EnvironmentFile=` line).
 
 ## On Windows
 
-The Windows build is `dredgr.exe` (64-bit). Put it in `C:\Program Files\dredgr\`, where only
-administrators can change it. Its data directory must be given, and should be a folder only
+The Windows build is `dredgr.exe` (64-bit), in `dredgr-<version>-<commit>-x86_64-windows.zip`
+with `service.ps1`, this guide and the licence. Check the download against `SHA256SUMS` (the
+two hashes must be the same, in any case) and unpack it, in PowerShell:
+
+```powershell
+(Get-FileHash .\dredgr-*-x86_64-windows.zip).Hash; Select-String x86_64-windows.zip .\SHA256SUMS
+Expand-Archive .\dredgr-*-x86_64-windows.zip -DestinationPath .
+```
+
+The quickest way to a service is `service.ps1` (next); the rest of this section is what it does,
+step by step. Put `dredgr.exe` in `C:\Program Files\dredgr\`, where only administrators can
+change it. Its data directory must be given, and should be a folder only
 dredgr's account and the administrators can read: the store holds the indexers' passwords,
 cookies and API keys. A new folder under `C:\ProgramData` lets every user of the machine read
 it until its inherited permissions are removed, as below.
@@ -150,7 +167,18 @@ Ctrl-C, Ctrl-Break, closing the window and shutting Windows down stop it cleanly
 does on Linux.
 
 As a service, started with Windows and running under its own account (`NT SERVICE\dredgr`,
-which Windows makes for the service), in PowerShell as administrator:
+which Windows makes for the service): in PowerShell as administrator, in the unpacked folder,
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\service.ps1 install
+```
+
+copies `dredgr.exe` to `C:\Program Files\dredgr\`, creates and starts the service, makes
+`C:\ProgramData\dredgr` readable by nobody but the service, SYSTEM and the administrators, and
+writes `dredgr.json` there (next) with a new API key, which it prints (`-ApiKey <key>` to give
+one, `-Listen 127.0.0.1:9696` to take only this machine's connections). An existing
+`dredgr.json` is kept. `.\service.ps1 remove` stops and deletes the service and leaves the
+program and its data. By hand, the same is:
 
 ```powershell
 New-Service -Name dredgr -DisplayName dredgr -Description 'dredgr indexer manager' -StartupType Automatic `
@@ -193,10 +221,16 @@ error 1 (`sc.exe query dredgr`); why is in `C:\ProgramData\dredgr\logs\dredgr.tx
 To have Windows start it again after a crash: `sc.exe failure dredgr reset= 86400 actions=
 restart/60000`.
 
-Checked so far under Wine on Linux only, not yet on Windows itself: the console run with
-Ctrl-C, the service's create, start, stop, restore and failed start through Wine's service
-manager. Windows' own shutdown of a service, the `NT SERVICE` account and the folder's
-permissions wait for a test on Windows.
+For the *arr apps on other machines to reach it, Windows' firewall must let the port in, as
+administrator: `New-NetFirewallRule -DisplayName dredgr -Direction Inbound -Protocol TCP
+-LocalPort 9696 -Action Allow`.
+
+Checked under Wine on Linux for every release: the console run with Ctrl-C, the service's
+create, start, stop, restore and failed start through Wine's service manager. On Windows
+itself (Windows Server 2025, in the release workflow, once the repository is public): the
+tests, and `service.ps1` with the service's account, the folder's permissions, stops and a
+failed start. Windows shutting down with the service running is handled as a stop, but only
+its handler is tested, as is closing the console window.
 
 ## In a container
 

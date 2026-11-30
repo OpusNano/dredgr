@@ -1,6 +1,6 @@
-# dredgr's release (V12-v, D-C2): on a pushed tag `v*` the six builds packaged, tested and
-# checked, a GitHub Release with the archives and SHA256SUMS, the image on ghcr.io, build
-# provenance for both. Run by hand (workflow_dispatch) on a branch, it builds and checks
+# dredgr's release (V12-v, D-C2): on a pushed tag `v*` the seven builds (Windows: D-445)
+# packaged, tested and checked, a GitHub Release with the archives and SHA256SUMS, the image on
+# ghcr.io, build provenance for both. Run by hand (workflow_dispatch) on a branch, it builds and checks
 # everything and publishes nothing.
 #
 # Nothing runs while the repository is private: every job is guarded (D-397). Only the
@@ -186,9 +186,95 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
+  windows:
+    # Windows (V13-b, D-445): cross-built on x86_64 Linux by Ubuntu's mingw-w64 as on the bench machine
+    # (D-442), checked and started under Wine in the rig (`rig/wine.sh`); the tests and the
+    # package on Windows itself are the next job's.
+    name: Windows package (mingw, Wine)
+    needs: version
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          targets: x86_64-pc-windows-gnu
+      - name: Machine
+        run: tools/release/setup.sh windows
+      - name: Package (plain release build)
+        run: cargo xt package x86_64-pc-windows-gnu
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-windows
+          path: target/package/dredgr-*.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  windows-test:
+    # On Windows itself (V13-b4, D-445), what Wine cannot show (D-443, D-444): the tests (NTFS's
+    # renames and removals of held files, the 260-character limit), then the shipped zip's
+    # service.ps1 (the service manager, the NT SERVICE account, the folder's permissions, clean
+    # stops). Built here by MSYS2's mingw-w64 (the image's MSYS2, its signed packages); the
+    # package is the previous job's.
+    name: Windows tests and package check
+    needs: [version, windows]
+    if: github.event.repository.private == false
+    runs-on: windows-2025
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      # The tree byte for byte as on Linux (the fixtures, the scripts), its deep paths too.
+      - name: Git
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          targets: x86_64-pc-windows-gnu
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: cargo-nextest@0.9
+      - name: mingw-w64 (linker and C)
+        run: |
+          C:/msys64/usr/bin/pacman.exe -S --noconfirm --needed mingw-w64-x86_64-gcc
+          echo 'C:\msys64\mingw64\bin' >>"$GITHUB_PATH"
+      - name: Test material
+        run: |
+          rig/fetch.sh definitions
+          rig/fetch.sh html5lib-tests
+      - name: Tests
+        run: |
+          mkdir -p .scratch
+          failed=0
+          cargo nextest run --workspace --exclude xtask --lib --bins --tests --no-fail-fast \
+            --target x86_64-pc-windows-gnu 2>&1 | tee .scratch/nextest-windows.log || failed=1
+          echo "- tests, Windows: $(grep -E '^ +Summary' .scratch/nextest-windows.log | sed 's/^ *//')" >>"$GITHUB_STEP_SUMMARY"
+          exit "$failed"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages-windows
+          path: dist
+      - name: The package's service
+        shell: powershell
+        run: |
+          $zip = (Get-ChildItem dist\dredgr-*-x86_64-windows.zip | Select-Object -First 1).FullName
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools\release\windows-check.ps1 $zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
   release:
     name: Release
-    needs: [version, arm64, armv7, x86_64]
+    needs: [version, arm64, armv7, x86_64, windows, windows-test]
     if: github.event.repository.private == false
     runs-on: ubuntu-24.04
     permissions:

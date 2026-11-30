@@ -39,6 +39,10 @@
 //! (`--target armv7-unknown-linux-gnueabihf` or `-musleabihf`, V13-a, D-437) the same way as
 //! `...-armv7-linux-gnueabihf` or `...-armv7-linux-musleabihf`, through `arm-linux-gnueabihf-*`
 //! and `qemu-arm`; the binary must say ARMv7 and hard-float calls (D-440).
+//!
+//! Windows (`cargo xt package x86_64-pc-windows-gnu`, V13-b4, D-445): a zip, [`windows`].
+
+mod windows;
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -180,7 +184,7 @@ pub fn run(args: &[String]) -> bool {
     }
     let root = rig::root();
     let bin = match args.first().map(String::as_str) {
-        Some(target) if CROSS.contains(&target) => {
+        Some(target) if CROSS.contains(&target) || target == windows::TARGET => {
             if !committed(&root) {
                 return false;
             }
@@ -193,7 +197,8 @@ pub fn run(args: &[String]) -> bool {
                 eprintln!("package: the {target} build failed (above)");
                 return false;
             }
-            root.join("target").join(target).join("release/dredgr")
+            let exe = if target == windows::TARGET { "release/dredgr.exe" } else { "release/dredgr" };
+            root.join("target").join(target).join(exe)
         }
         Some(given) if given != "musl" => PathBuf::from(given),
         // The profile-guided build of a clean tree: glibc's, or the static one (MU-c, D-311).
@@ -239,6 +244,9 @@ fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
     if !bin.is_file() {
         return Err(format!("no binary at {}", bin.display()));
     }
+    if windows::is_windows(bin) {
+        return windows::package(root, bin);
+    }
     let arch = Arch::of(bin)?;
     let version_line = output(launcher(bin)?.arg("--version"))?;
     let label = label(&version_line).ok_or_else(|| format!("{} --version said {version_line:?}", bin.display()))?;
@@ -283,9 +291,7 @@ fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
     }
     tar(&work, &format!("dredgr-{label}"), &mtime, &out.join(&main_archive))?;
     tar(&debug_dir, "dredgr.debug", &mtime, &out.join(&debug_archive))?;
-    let archives = same_release(&out, &label)?;
-    let sums = output(Command::new("sha256sum").args(&archives).current_dir(&out))?;
-    std::fs::write(out.join("SHA256SUMS"), format!("{sums}\n")).map_err(|e| format!("SHA256SUMS: {e}"))?;
+    sums(&out, &label)?;
     for f in [&main_archive, &debug_archive] {
         let len = std::fs::metadata(out.join(f)).map_or(0, |m| m.len());
         lines.push(format!("{}: {} bytes", out.join(f).display(), len));
@@ -299,8 +305,19 @@ fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
     Ok(lines)
 }
 
-/// The archives in `out` of the release `label` (`dredgr-<label>-<system>[.debug].tar.gz`),
-/// sorted: another commit's are left out of its `SHA256SUMS`.
+/// The systems a release is packaged for, as its archives name them (`tools/release/dist.sh`
+/// wants the same).
+const SYSTEMS: [&str; 7] = ["x86_64-linux-gnu", "x86_64-linux-musl", "aarch64-linux-gnu", "aarch64-linux-musl", "armv7-linux-gnueabihf", "armv7-linux-musleabihf", windows::SYSTEM];
+
+/// `SHA256SUMS` in `out` of every archive there of the release `label`.
+fn sums(out: &Path, label: &str) -> Result<(), String> {
+    let archives = same_release(out, label)?;
+    let sums = output(Command::new("sha256sum").args(&archives).current_dir(out))?;
+    std::fs::write(out.join("SHA256SUMS"), format!("{sums}\n")).map_err(|e| format!("SHA256SUMS: {e}"))
+}
+
+/// The archives in `out` of the release `label` (`dredgr-<label>-<system>[.debug].tar.gz`, or
+/// `.zip` for Windows), sorted: another commit's are left out of its `SHA256SUMS`.
 fn same_release(out: &Path, label: &str) -> Result<Vec<String>, String> {
     let names = std::fs::read_dir(out).map_err(|e| format!("{}: {e}", out.display()))?.filter_map(|e| e.ok()?.file_name().into_string().ok());
     Ok(of_release(names, label))
@@ -309,7 +326,10 @@ fn same_release(out: &Path, label: &str) -> Result<Vec<String>, String> {
 fn of_release(names: impl Iterator<Item = String>, label: &str) -> Vec<String> {
     let prefix = format!("dredgr-{label}-");
     let mut found: Vec<String> = names
-        .filter(|n| n.strip_prefix(&prefix).and_then(|rest| rest.strip_suffix(".tar.gz")).is_some_and(|system| system.strip_suffix(".debug").unwrap_or(system).split('-').count() == 3))
+        .filter(|n| {
+            let rest = n.strip_prefix(&prefix).and_then(|r| r.strip_suffix(".tar.gz").or_else(|| r.strip_suffix(".zip")));
+            rest.is_some_and(|system| SYSTEMS.contains(&system.strip_suffix(".debug").unwrap_or(system)))
+        })
         .collect();
     found.sort();
     found
@@ -659,7 +679,10 @@ mod tests {
             "dredgr-0.1.0-4c196789-aarch64-linux-gnu.tar.gz",
             "dredgr-0.1.0-4c196789-aarch64-linux-gnu.debug.tar.gz",
             "dredgr-0.1.0-4c196789-armv7-linux-musleabihf.tar.gz",
+            "dredgr-0.1.0-4c196789-x86_64-windows.zip",
+            "dredgr-0.1.0-4c196789-x86_64-windows.debug.zip",
             "dredgr-0.1.0-0badc0de-x86_64-linux-gnu.tar.gz",
+            "dredgr-0.1.0-0badc0de-x86_64-windows.zip",
             "dredgr-0.1.0-4c196789-x86_64-linux-gnu.tar",
             "SHA256SUMS",
         ];
@@ -672,6 +695,8 @@ mod tests {
                 "dredgr-0.1.0-4c196789-armv7-linux-musleabihf.tar.gz",
                 "dredgr-0.1.0-4c196789-x86_64-linux-gnu.debug.tar.gz",
                 "dredgr-0.1.0-4c196789-x86_64-linux-gnu.tar.gz",
+                "dredgr-0.1.0-4c196789-x86_64-windows.debug.zip",
+                "dredgr-0.1.0-4c196789-x86_64-windows.zip",
             ]
         );
         // A build without a commit is labelled by its version alone; a commit's are not its.

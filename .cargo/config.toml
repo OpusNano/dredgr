@@ -55,9 +55,10 @@ linker = "arm-linux-gnueabihf-gcc"
 runner = ["qemu-arm"]
 
 # Windows (V13-b1, D-442): mingw-w64 from Ubuntu (`gcc-mingw-w64-x86-64-posix`) links and
-# compiles the C (ring, SQLite; found by the target's name); tests and the binary run under
-# Ubuntu's Wine (`wine64`; its prefix from WINEPREFIX, `rig/wine.sh` uses `.rig/wine`). Not the
+# compiles the C (ring, SQLite; found by the target's name). Tests and the binary run under
+# Ubuntu's Wine on Linux with `CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUNNER=wine64` (its prefix from
+# WINEPREFIX; docs/RUNNING.md): no runner here, as the release's Windows job builds and runs the
+# tests on Windows itself with this file (D-445), where cargo takes no empty runner. Not the
 # msvc target: `cargo-xwin` would accept Microsoft's SDK licence on the owner's behalf (D-442).
 [target.x86_64-pc-windows-gnu]
 linker = "x86_64-w64-mingw32-gcc"
-runner = ["wine64"]

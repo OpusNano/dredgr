@@ -2,20 +2,26 @@
 # A release job's machine (V12-v, D-C2): GitHub's Ubuntu 24.04 runner, x86_64 or arm64, made
 # ready for `cargo xt package`, `cargo xtask package` (the profile-guided builds train in the rig)
 # and the tests. The Rust toolchain comes from the workflow (dtolnay/rust-toolchain).
-#   tools/release/setup.sh [armv7]
+#   tools/release/setup.sh [armv7|windows]
 # `armv7` (D-440): the 32-bit ARM builds on the x86_64 runner, as on the bench machine (D-437): Ubuntu's
 # cross gcc (linker, the glibc build's C, binutils), qemu-user to run them, and zig, the static
 # build's C compiler (tools/cc-armv7-musl), from ziglang.org at a pinned checksum.
+# `windows` (D-445): the Windows build on the x86_64 runner, as on the bench machine (D-442): Ubuntu's
+# mingw-w64 (linker, the C), Wine to start the package (rig/wine.sh), zip.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-armv7=${1:-}
-case $armv7 in "" | armv7) ;; *) echo "usage: tools/release/setup.sh [armv7]" >&2; exit 2 ;; esac
+extra=${1:-}
+case $extra in "" | armv7 | windows) ;; *) echo "usage: tools/release/setup.sh [armv7|windows]" >&2; exit 2 ;; esac
 
 # The rig's namespace is bubblewrap's (rig/contain.sh); the static builds' C goes through
 # musl-gcc (x86_64, and arm64 natively: the job sets CC_aarch64_unknown_linux_musl).
 sudo apt-get update -qq
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends bubblewrap musl-tools >/dev/null
-if [ -n "$armv7" ]; then
+if [ "$extra" = windows ]; then
+    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends gcc-mingw-w64-x86-64-posix mingw-w64-x86-64-dev wine64 zip >/dev/null
+    command -v wine64 >/dev/null || { echo "setup: Ubuntu's wine64 gave no wine64 command" >&2; exit 1; }
+fi
+if [ "$extra" = armv7 ]; then
     sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends gcc-arm-linux-gnueabihf libc6-dev-armhf-cross qemu-user >/dev/null
     # SQLite's and ring's C must keep 64-bit time on armhf (D-439 (2)): Ubuntu's cross gcc
     # defaults to `_TIME_BITS=64` since the 24.04 time_t move; a toolchain without it is refused.
