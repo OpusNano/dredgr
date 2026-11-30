@@ -813,6 +813,21 @@ mod tests {
     use super::*;
     use dredgr_engine::date::FixedZone;
 
+    /// Dates past a signed 32-bit `time_t`'s end (2038-01-19 03:14:07 UTC) and a `u32`'s (2106)
+    /// read and served alike on every system (V13-a2): `i64` seconds throughout, no libc call.
+    #[test]
+    fn dates_past_2038_read_and_served() {
+        let c = dredgr_engine::date::Clock { now: Timestamp(1_794_000_000), zone: &FixedZone(0) };
+        for (text, secs, served) in [
+            ("2038-01-19T03:14:08Z", 2_147_483_648, "Tue, 19 Jan 2038 03:14:08 +0000"),
+            ("Sun, 07 Feb 2106 06:28:16 GMT", 4_294_967_296, "Sun, 07 Feb 2106 06:28:16 +0000"),
+        ] {
+            let t = dredgr_engine::date::parse_loose(text, &c).expect(text);
+            assert_eq!(t, Timestamp(secs), "{text}");
+            assert_eq!(pub_date(t, &FixedZone(0)), served);
+        }
+    }
+
     #[test]
     fn dates() {
         let cet = FixedZone(3600);

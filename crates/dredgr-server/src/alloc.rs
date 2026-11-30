@@ -10,17 +10,25 @@
 /// Apply the settings; call once at start, before other threads allocate.
 pub fn tune() {
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    tune_glibc();
+    #[cfg(target_env = "musl")]
+    sqlite_on_mimalloc();
+}
+
+/// glibc's two settings; true when glibc took both (it refuses a value out of its range and
+/// keeps its own, which a fixed trim threshold then stops from rising).
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+fn tune_glibc() -> bool {
     // SAFETY: `mallopt` only changes allocator parameters; called before other threads start.
     unsafe {
         // Blocks below this come from the heap rather than their own mapping (default: 128 kB,
         // rising with use).
-        libc::mallopt(libc::M_MMAP_THRESHOLD, MMAP_THRESHOLD);
+        let mmap = libc::mallopt(libc::M_MMAP_THRESHOLD, MMAP_THRESHOLD);
         // Freed space at the heap top is returned to the kernel only above this (default: 128
         // kB, rising with use).
-        libc::mallopt(libc::M_TRIM_THRESHOLD, TRIM_THRESHOLD);
+        let trim = libc::mallopt(libc::M_TRIM_THRESHOLD, TRIM_THRESHOLD);
+        mmap == 1 && trim == 1
     }
-    #[cfg(target_env = "musl")]
-    sqlite_on_mimalloc();
 }
 
 /// SQLite's memory from mimalloc too in the static build (D-328): on musl's own `malloc` the
@@ -274,6 +282,14 @@ mod tests {
         assert!(!t.due(2, 2, at(5 * q + 15)), "it ended: the spell starts");
         assert!(!t.due(2, 2, at(6 * q + 14)));
         assert!(t.due(2, 2, at(6 * q + 15)));
+    }
+
+    /// glibc takes both settings on every system built (V13-a2): a value above its range is
+    /// refused silently and the large buffers are mapped and unmapped every search again.
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    #[test]
+    fn glibc_takes_the_settings() {
+        assert!(tune_glibc(), "mallopt refused M_MMAP_THRESHOLD {MMAP_THRESHOLD} or M_TRIM_THRESHOLD {TRIM_THRESHOLD}");
     }
 
     /// The counters follow a request's guard.

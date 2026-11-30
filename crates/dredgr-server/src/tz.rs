@@ -80,21 +80,27 @@ impl LocalZone {
             }
             Ok(c)
         };
-        let [isut, isstd, leap, time, typ, chars] = header(b)?;
+        // A data block's length from its counts and its times' size; checked, since four-byte
+        // counts overflow a 32-bit system's sizes (V13-a2): a corrupt file is refused there too.
+        let len = |[isut, isstd, leap, time, typ, chars]: [usize; 6], tsize: usize| -> Option<usize> {
+            let parts = [time.checked_mul(tsize + 1)?, typ.checked_mul(6)?, chars, leap.checked_mul(tsize + 4)?, isstd, isut];
+            parts.into_iter().try_fold(0usize, usize::checked_add)
+        };
+        let counts = header(b)?;
         let version = b[4];
-        let v1_len = time * 5 + typ * 6 + chars + leap * 8 + isstd + isut;
         let (data, wide, counts) = if version >= b'2' {
-            let second = &b.get(44 + v1_len..).ok_or_else(|| bad("truncated"))?;
+            let v1_len = len(counts, 4).ok_or_else(|| bad("counts"))?;
+            let second = &b.get(v1_len.saturating_add(44)..).ok_or_else(|| bad("truncated"))?;
             (&second[44..], true, header(second)?)
         } else {
-            (&b[44..], false, [isut, isstd, leap, time, typ, chars])
+            (&b[44..], false, counts)
         };
-        let [isut, isstd, leap, time, typ, chars] = counts;
         let tsize = if wide { 8 } else { 4 };
-        let need = time * (tsize + 1) + typ * 6 + chars + leap * (tsize + 4) + isstd + isut;
+        let need = len(counts, tsize).ok_or_else(|| bad("counts"))?;
         if data.len() < need {
             return Err(bad("truncated data"));
         }
+        let [_, _, _, time, typ, _] = counts;
         let read_time = |i: usize| -> i64 {
             let o = i * tsize;
             if wide {
@@ -316,6 +322,23 @@ mod tests {
         assert_eq!(syd.offset_at(1_720_000_000), 10 * 3600, "July is winter");
         assert_eq!(rule_zone("<+0530>-5:30").offset_at(0), 19_800);
         assert_eq!(rule_zone("UTC0").offset_at(0), 0);
+    }
+
+    /// A corrupt file's counts are refused, not multiplied past `usize` (V13-a2): four-byte
+    /// counts overflow a 32-bit system's sizes, where 0x3333_3334 transitions of 5 bytes each
+    /// wrapped to 4 and the reader sliced past the data (a panic at start) instead of refusing.
+    #[test]
+    fn counts_past_the_address_space_are_refused() {
+        for version in [0, b'2'] {
+            for at in 0..6 {
+                let mut b = b"TZif".to_vec();
+                b.push(version);
+                b.resize(44, 0);
+                b[20 + at * 4..24 + at * 4].copy_from_slice(&0x3333_3334u32.to_be_bytes());
+                b.resize(200, 0);
+                assert!(LocalZone::from_tzif("bad", &b).is_err(), "version {version}, count {at}");
+            }
+        }
     }
 
     #[test]

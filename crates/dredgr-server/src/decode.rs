@@ -710,7 +710,8 @@ impl Window<'_> {
     #[inline(never)]
     fn grow(&mut self, n: usize) {
         let need = self.at + n;
-        let mut want = (self.buf.len() * 2).max(need).max(1 << 15).min(self.limit + ROOM);
+        // Saturating: a limit near `usize::MAX` (a 32-bit system's, V13-a2) caps nothing.
+        let mut want = (self.buf.len() * 2).max(need).max(1 << 15).min(self.limit.saturating_add(ROOM));
         if self.buf.capacity() >= need {
             want = want.min(self.buf.capacity());
         }

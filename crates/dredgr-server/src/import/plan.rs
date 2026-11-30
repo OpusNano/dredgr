@@ -944,7 +944,8 @@ fn definition_settings(extra: Option<&Value>, def: &Summary, changes: &mut Vec<S
                     dropped("Prowlarr keeps the option's place in its own order, which dredgr cannot work out for these option keys".into(), changes);
                     None
                 }
-                (Some(order), Some(i)) if (i as usize) < order.len() => Some(d.options[order[i as usize]].0.clone()),
+                // Not `i as usize`: 2^32 + 1 was option 1 on a 32-bit system (V13-a2).
+                (Some(order), Some(i)) if usize::try_from(i).is_ok_and(|i| i < order.len()) => Some(d.options[order[i as usize]].0.clone()),
                 _ => {
                     dropped(format!("option {n} is not one of the definition's {}", d.options.len()), changes);
                     None
@@ -1078,6 +1079,17 @@ mod tests {
 
     fn notes_of<'a>(p: &'a Plan, subject: &str) -> Vec<(Outcome, &'a str)> {
         p.notes.iter().filter(|n| n.subject == subject).map(|n| (n.outcome, n.why.as_str())).collect()
+    }
+
+    /// A select's place past `u32` is not one of the options: 2^32 + 1 was option 1 on a 32-bit
+    /// system (V13-a2).
+    #[test]
+    fn a_select_place_past_u32_is_dropped() {
+        let def = summary();
+        let b = Backup { indexers: vec![indexer(1, "Site", "Cardigann", json!({"definitionFile": "site", "extraFieldData": {"order": 4_294_967_297u64}}))], ..Backup::default() };
+        let p = plan(&b, |id| (id == "site").then(|| Arc::clone(&def)), 100_000);
+        let notes = notes_of(&p, "indexer 1 (Site)");
+        assert!(notes.iter().any(|(_, w)| w.contains("\"order\"") && w.contains("option 4294967297")), "{notes:?}");
     }
 
     #[test]

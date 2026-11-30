@@ -18,12 +18,13 @@ fn bad<T>(why: impl Into<String>) -> Result<T, ZipError> {
     Err(ZipError(why.into()))
 }
 
+// Checked: an offset from the archive near `u32::MAX` is past a 32-bit system's `usize` (V13-a2).
 fn u16_at(b: &[u8], at: usize) -> Option<u16> {
-    Some(u16::from_le_bytes(b.get(at..at + 2)?.try_into().ok()?))
+    Some(u16::from_le_bytes(b.get(at..at.checked_add(2)?)?.try_into().ok()?))
 }
 
 fn u32_at(b: &[u8], at: usize) -> Option<u32> {
-    Some(u32::from_le_bytes(b.get(at..at + 4)?.try_into().ok()?))
+    Some(u32::from_le_bytes(b.get(at..at.checked_add(4)?)?.try_into().ok()?))
 }
 
 /// One file of the archive, as the central directory lists it.
@@ -169,6 +170,34 @@ pub(crate) mod tests {
         assert_eq!(e[0].name, "a.txt");
         assert_eq!(read(&z, &e[0], 100).expect("read"), b"hello");
         assert!(read(&z, &e[0], 4).is_err(), "over the limit");
+    }
+
+    /// A deflated file whose directory claims the most a four-byte size says short of ZIP64, read under the
+    /// restore's limit (`u32::MAX as usize`): the inflater's cap plus its room overflowed a
+    /// 32-bit system's `usize` (V13-a2). Its few real bytes are an honest size mismatch.
+    #[test]
+    fn a_deflated_file_claiming_four_gib_is_refused_by_its_size() {
+        let mut z = stored("a.txt", &[&[1, 5, 0, 0xfa, 0xff][..], b"hello"].concat());
+        let dir = u32_at(&z, z.len() - 6).unwrap() as usize;
+        z[dir + 10] = 8;
+        z[dir + 16..dir + 20].copy_from_slice(&decode::crc32(b"hello").to_le_bytes());
+        z[dir + 24..dir + 28].copy_from_slice(&(u32::MAX - 1).to_le_bytes()); // u32::MAX: ZIP64
+        let e = entries(&z).expect("entries");
+        assert!(read(&z, &e[0], u32::MAX as usize).unwrap_err().0.contains("5 bytes where the directory says"));
+        z[dir + 24..dir + 28].copy_from_slice(&5u32.to_le_bytes());
+        let e = entries(&z).expect("entries");
+        assert_eq!(read(&z, &e[0], u32::MAX as usize).expect("read"), b"hello");
+    }
+
+    /// A local header's offset at the top of the four-byte range is refused, not added past
+    /// `usize` (a 32-bit system's, V13-a2).
+    #[test]
+    fn refuses_a_local_header_past_the_address_space() {
+        let mut z = stored("a.txt", b"hello");
+        let dir = u32_at(&z, z.len() - 6).unwrap() as usize;
+        z[dir + 42..dir + 46].copy_from_slice(&0xffff_fffeu32.to_le_bytes());
+        let e = entries(&z).expect("entries");
+        assert!(read(&z, &e[0], 100).is_err());
     }
 
     #[test]

@@ -226,6 +226,13 @@ pub(super) async fn backup_schedule(call: Call) -> Result<BackupSchedule, Proble
 /// Bytes read from a backup's file at a time.
 const PIECE: usize = 64 * 1024;
 
+/// The next piece's length with `left` bytes of the file to send. Not `left as usize`: on a
+/// 32-bit system that dropped a 4 GiB file's high bits, and at exactly 4 GiB left the loop read
+/// nothing for ever (V13-a2).
+fn piece_len(left: u64) -> usize {
+    usize::try_from(left).map_or(PIECE, |left| left.min(PIECE))
+}
+
 pub(super) async fn get_scheduled_backup(call: Call) -> Result<BackupFile, Problem> {
     send_listed(&call.state, call.param("name")).await
 }
@@ -253,7 +260,7 @@ pub(crate) async fn send_listed(state: &crate::api::State, name: &str) -> Result
         use std::io::Read as _;
         let (mut file, mut left) = (file, size);
         while left > 0 {
-            let mut buf = vec![0; PIECE.min(left as usize)];
+            let mut buf = vec![0; piece_len(left)];
             if let Err(e) = file.read_exact(&mut buf) {
                 // The length was sent: the client sees the answer cut short.
                 crate::log!(Error, "sending the backup {shown}: {e}");
@@ -448,5 +455,16 @@ pub(crate) async fn restore_bytes(state: Arc<crate::api::State>, body: Bytes) ->
             Err(Problem::new(status, format!("{refused}. Nothing was changed.")))
         }
         Err(_) => Err(Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The restore stopped; dredgr's log says why. Nothing was changed.")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_piece_is_never_empty_while_bytes_are_left() {
+        use super::{PIECE, piece_len};
+        for left in [1u64, 5, PIECE as u64, 1 << 32, (1 << 32) + 5, u64::MAX] {
+            assert_eq!(piece_len(left) as u64, left.min(PIECE as u64), "{left} left");
+        }
     }
 }
