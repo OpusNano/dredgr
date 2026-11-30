@@ -33,7 +33,8 @@ to change it.
 
 The API key is never taken as a flag: every user of the machine can read a process's command
 line. Without one at start, dredgr uses the key an import of a Prowlarr backup stored; with
-neither it does not start.
+neither it does not start. An empty `DREDGR_API_KEY` counts as none, as container managers
+pass a field left blank (Unraid does).
 
 A `DREDGR_` variable that is no setting (a misspelt name) is named in a warning at start.
 
