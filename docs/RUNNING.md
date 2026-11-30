@@ -26,16 +26,16 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   size recorded for HEAD or the nearest earlier commit in `.rig/g3/<sha>`; with uncommitted
   changes it compares and records nothing; the final pass runs it on the committed tree). No per-change size builds unless a dependency is added; no `git stash` builds of the old
   version (the record is the old version).
-- **MB (milestone bench, final pass)**: every command with `CARGO_BUILD_JOBS=2` in the
-  environment (at most 2 rustc at once, D-381; cargo and the builds xtask starts read it: four at
-  once in `cargo test --release` took 6.7 GB of the bench machine's 8 GB and the OOM killer ended the MB).
+- **MB (milestone bench, final pass)**: every command with `CARGO_BUILD_JOBS=4` in the
+  environment (at most 4 fat-LTO rustc at once, D-434; cargo and the builds xtask starts read it:
+  four took 6.7 GB in `cargo test --release`, D-381; the bench machine has 8 vCPU and 12 GiB plus 4 GiB swap).
   `cargo xtask pgo`, then
   `DREDGR_BIN=$PWD/target/pgo/use/release/dredgr cargo xtask bench` twice, `bench c2`, `bench
   b3`, `bench tls` and `bench z` once (the same `DREDGR_BIN`, the build as shipped: the plain build
   reads 10 to 17% slower, D-389; `bench a3` on a stripped copy of it in `.scratch/`, D-234 (2)),
-  `cargo test --release -j 2`; compare with `bench/TABLE.md` and refresh it.
-  Every other release build of the final pass the same way: `tools/g3.sh` builds with `-j 2`
-  itself, `CARGO_BUILD_JOBS=2 cargo xtask soak start`.
+  `cargo test --release -j 4`; compare with `bench/TABLE.md` and refresh it.
+  Every other release build of the final pass the same way: `tools/g3.sh` builds with `-j 4`
+  itself, `CARGO_BUILD_JOBS=4 cargo xtask soak start`.
   Prowlarr's column is reused from `bench/LOG.md` while its pin and the scenario are unchanged;
   a new scenario gets `cargo xtask bench <row>` and `<row>-prowlarr`. `bench` runs
   `target/release/dredgr` as it is: build it first.
@@ -92,11 +92,11 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   of the login page: start dredgr with `DREDGR_AUTHENTICATION_METHOD=external` (the GUI asks for
   the API key again), or send `PUT /dredgr/v1/auth` with the key. The feeds and the key never
   need a login. Behind a reverse proxy: `docs/user/install.md` "HTTPS and reverse proxies".
-  Time of one check: `cargo run --release -j 2 -p dredgr-server --example login_check`.
+  Time of one check: `cargo run --release -j 4 -p dredgr-server --example login_check`.
 
 ## Scratch files (D-200)
 
-- `/tmp` is a 3.9 GB tmpfs in RAM on an 8 GB machine: never put scratch there. Use `.scratch/` in
+- `/tmp` is a 5.9 GB tmpfs in RAM on a 12 GiB machine: never put scratch there. Use `.scratch/` in
   the repo (gitignored, on disk): `mkdir -p .scratch/<name>`; saved builds `cp target/release/dredgr
   .scratch/dredgr-<sha>`; an old commit `git worktree add .scratch/wt-<sha> <sha>` (its build:
   `CARGO_TARGET_DIR=$PWD/.scratch/wt-<sha>/target`); perf data `perf record -o .scratch/...`;
@@ -614,7 +614,7 @@ FLOOR_PROFILE=html-walk target/prof/release/examples/floor     # the rows' one s
 FLOOR_DUMP=<dir> target/release/examples/floor 10   # also write each page's feed there (byte checks)
 cargo nextest run --workspace && cargo test --workspace --doc && cargo clippy --workspace --all-targets -- -D warnings
                              # the full check's tests and clippy (dev builds; `cargo test --workspace`
-                             # where nextest is missing; `cargo test --release -j 2` at the MB only, D-381)
+                             # where nextest is missing; `cargo test --release -j 4` at the MB only, D-434)
 tools/g3.sh                  # G3 in the final pass (D-344): stripped release binary against the last recorded size
 cargo test --release -p dredgr-server --lib system_store -- --ignored --nocapture   # what reading
                              # the system's root certificates costs (D-147 (3))

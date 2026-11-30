@@ -1922,20 +1922,30 @@ pub fn run() {
     for run in &runs {
         run.append(
             &rig::root().join("bench"),
-            "Baseline of the pinned Prowlarr, default configuration, against `dredgr-mock` on loopback inside the rig namespace. \
-             4-core machine, nothing pinned to cores in this run except in D7. D6, G1-200 and G2-200: a second start with 200 indexers. \
-             D7-B2, D7-D1 and D7-D1w: a third start with 60 indexers on one core alone (the bench client and the mock on the other three).",
+            &format!(
+                "Baseline of the pinned Prowlarr, default configuration, against `dredgr-mock` on loopback inside the rig namespace. \
+                 {}-core machine, nothing pinned to cores in this run except in D7. D6, G1-200 and G2-200: a second start with 200 indexers. \
+                 D7-B2, D7-D1 and D7-D1w: a third start with 60 indexers on one core alone (the bench client and the mock on the other cores).",
+                rig::cores()
+            ),
         );
         eprintln!("appended {} rows to bench/LOG.md and bench/log.jsonl", run.rows.len());
     }
 }
 
-const BENCH_NOTE: &str = "`cargo xtask bench`: the bench scenarios against `dredgr-mock` on loopback inside the rig namespace. \
-                          30 JSON and 30 HTML indexers plus 16 HTML ones for the failure probes, as in the baseline. \
-                          D6, G1-200 and G2-200: a second start with 100 JSON and 100 HTML indexers. \
-                          D7-B2, D7-D1 and D7-D1w: a third start with 30 JSON and 30 HTML indexers, the system on one core alone \
-                          (the bench client and the mock on the other three). \
-                          4-core machine, nothing else pinned to cores.";
+/// The bench's note; the machine's core count read at run time (the bench machine: 4 cores until 2026-11-30,
+/// 8 since, D-434).
+fn bench_note() -> String {
+    format!(
+        "`cargo xtask bench`: the bench scenarios against `dredgr-mock` on loopback inside the rig namespace. \
+         30 JSON and 30 HTML indexers plus 16 HTML ones for the failure probes, as in the baseline. \
+         D6, G1-200 and G2-200: a second start with 100 JSON and 100 HTML indexers. \
+         D7-B2, D7-D1 and D7-D1w: a third start with 30 JSON and 30 HTML indexers, the system on one core alone \
+         (the bench client and the mock on the other cores). \
+         {}-core machine, nothing else pinned to cores.",
+        rig::cores()
+    )
+}
 
 /// `cargo xtask bench [dredgr|b|b3|c2|d5|d6|d7|f2|h1|prowlarr|both|c2-prowlarr|d5-prowlarr|...]`: dredgr alone by
 /// default. Prowlarr's rows change only with its pin or the rig, so it is measured again only when
@@ -1992,8 +2002,8 @@ pub fn bench(which: &str) -> bool {
     // A build other than target/release (DREDGR_BIN: a saved or profile-guided one) is named in
     // the run's note, so its rows are not read as the committed build's.
     let note = match std::env::var("DREDGR_BIN") {
-        Ok(bin) => format!("{BENCH_NOTE} Binary under test: `{bin}` (DREDGR_BIN), not target/release."),
-        Err(_) => BENCH_NOTE.to_string(),
+        Ok(bin) => format!("{} Binary under test: `{bin}` (DREDGR_BIN), not target/release.", bench_note()),
+        Err(_) => bench_note(),
     };
     let note = if std::env::var("BENCH_PROBE").is_ok_and(|v| v == "1") { format!("{note} Probe run (BENCH_PROBE=1): /proc read around every B search.") } else { note };
     let note = if b_only { format!("{note} B rows only (`cargo xtask bench b`), for working on the local overhead; G1 as usual.") } else { note };
@@ -2168,7 +2178,7 @@ pub fn ab(args: &[String]) -> bool {
              measured alongside `{}`. {}",
             b.display(),
             other.display(),
-            BENCH_NOTE.trim_start_matches("`cargo xtask bench`: the bench scenarios ")
+            bench_note().trim_start_matches("`cargo xtask bench`: the bench scenarios ")
         );
         let note = if part == Part::B3 {
             format!("{note} B3: 30 Generic Torznab indexers of the mock's Torznab site per build.")

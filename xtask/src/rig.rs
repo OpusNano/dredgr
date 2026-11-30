@@ -604,7 +604,7 @@ pub fn cpu_split_ms(pid: u32) -> (u64, u64) {
 
 /// CPU time of the whole machine and of the rig's own processes, to tell how much of a
 /// measurement's machine time went to something else (another build, another session): the rig
-/// shares 4 cores with whatever else runs, and the B and D rows follow the CPU that is free.
+/// shares the machine's cores with whatever else runs, and the B and D rows follow the CPU that is free.
 #[derive(Clone, Copy, Debug)]
 pub struct Load {
     /// Busy CPU of all cores since boot (user, nice, system, irq, softirq, steal), ms.
@@ -722,6 +722,11 @@ pub fn start_arr(app: &'static str, data: &Path, fresh: bool) -> Arr {
 /// The core every system under test started from here on runs on alone (`OneCore`); `usize::MAX`
 /// when none.
 static SUT_CORE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(usize::MAX);
+
+/// The machine's cores as the bench notes give them (the bench machine: 4 until 2026-11-30, 8 since, D-434).
+pub fn cores() -> usize {
+    std::thread::available_parallelism().map_or(1, std::num::NonZero::get)
+}
 
 /// The cores a thread (0: the calling one) may run on.
 fn cores_of(tid: libc::pid_t) -> Vec<usize> {

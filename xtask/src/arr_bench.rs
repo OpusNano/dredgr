@@ -582,9 +582,10 @@ pub fn run() -> bool {
          by site number modulo 5. {SEARCHES} timed searches and {RSS_SYNCS} timed RSS syncs per manager and app after {WARM_SEARCHES} and \
          {WARM_RSS} warm-up ones. Search: the app's HTTP answer as its client sees it. RSS: the app's own command duration. \
          `before_first_site`/`after_last_site`: from the start of the operation to the first site request, from the last site \
-         answer to the end, as the mock saw them. 4-core machine, nothing pinned to cores.",
+         answer to the end, as the mock saw them. {}-core machine, nothing pinned to cores.",
         rig::pin("SONARR_VERSION"),
         rig::pin("RADARR_VERSION"),
+        rig::cores(),
     );
     if ok && std::env::var_os("F3_NO_LOG").is_some() {
         for run in &runs {
