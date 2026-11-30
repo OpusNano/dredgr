@@ -51,6 +51,9 @@ mod defs;
 mod entities;
 mod floor;
 mod http;
+// Single-steps x86_64 code through Linux's ptrace (D-095): built there only, so xtask itself
+// builds on the release's arm64 and macOS runners (D-448).
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 mod lines;
 mod login;
 #[cfg(test)]
@@ -165,6 +168,7 @@ fn main() -> std::process::ExitCode {
         "floor-ab" => {
             if floor::ab(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
         "lines" => {
             if lines::run(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }

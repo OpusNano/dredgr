@@ -463,11 +463,17 @@ pub fn cpu_ms(pid: u32) -> u64 {
 /// (`clock_getcpuclockid`), where `/proc/<pid>/stat` counts in 10 ms ticks, as much as a third
 /// of a D burst (D-086). Falls back to the ticks if the clock cannot be read.
 pub fn cpu_us(pid: u32) -> u64 {
-    let mut clock: libc::clockid_t = 0;
-    let mut ts = libc::timespec { tv_sec: 0, tv_nsec: 0 };
-    // SAFETY: both calls only write the out-parameters they are given.
-    let ok = unsafe { libc::clock_getcpuclockid(pid as libc::pid_t, &mut clock) == 0 && libc::clock_gettime(clock, &mut ts) == 0 };
-    if ok { ts.tv_sec as u64 * 1_000_000 + ts.tv_nsec as u64 / 1000 } else { cpu_ms(pid) * 1000 }
+    #[cfg(target_os = "linux")]
+    {
+        let mut clock: libc::clockid_t = 0;
+        let mut ts = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+        // SAFETY: both calls only write the out-parameters they are given.
+        let ok = unsafe { libc::clock_getcpuclockid(pid as libc::pid_t, &mut clock) == 0 && libc::clock_gettime(clock, &mut ts) == 0 };
+        if ok {
+            return ts.tv_sec as u64 * 1_000_000 + ts.tv_nsec as u64 / 1000;
+        }
+    }
+    cpu_ms(pid) * 1000
 }
 
 /// The machine's busy CPU time so far in microseconds, every core summed: `/proc/stat`'s first
@@ -728,7 +734,9 @@ pub fn cores() -> usize {
     std::thread::available_parallelism().map_or(1, std::num::NonZero::get)
 }
 
-/// The cores a thread (0: the calling one) may run on.
+/// The cores a thread (0: the calling one) may run on (Linux's affinity: the benches run there
+/// only; xtask builds elsewhere for `package`, D-448).
+#[cfg(target_os = "linux")]
 fn cores_of(tid: libc::pid_t) -> Vec<usize> {
     // SAFETY: an all-zero cpu_set_t is a valid empty set; the call only writes into it.
     let mut set: libc::cpu_set_t = unsafe { std::mem::zeroed() };
@@ -739,8 +747,21 @@ fn cores_of(tid: libc::pid_t) -> Vec<usize> {
     (0..libc::CPU_SETSIZE as usize).filter(|&c| unsafe { libc::CPU_ISSET(c, &set) }).collect()
 }
 
+/// Every core elsewhere: no affinity to read.
+#[cfg(not(target_os = "linux"))]
+fn cores_of(_tid: libc::pid_t) -> Vec<usize> {
+    (0..cores()).collect()
+}
+
+/// No affinity to set elsewhere: an error, never a pin silently not made.
+#[cfg(not(target_os = "linux"))]
+fn set_cores(_tid: libc::pid_t, _cores: &[usize]) -> std::io::Result<()> {
+    Err(std::io::ErrorKind::Unsupported.into())
+}
+
 /// Restrict a thread (0: the calling one) to these cores. Async-signal-safe (one system call), so
 /// it may run between fork and exec.
+#[cfg(target_os = "linux")]
 fn set_cores(tid: libc::pid_t, cores: &[usize]) -> std::io::Result<()> {
     // SAFETY: an all-zero cpu_set_t is a valid empty set.
     let mut set: libc::cpu_set_t = unsafe { std::mem::zeroed() };
@@ -879,7 +900,7 @@ pub fn cached_bytes(path: &Path) -> u64 {
     let page = 4096usize;
     let mut vec = vec![0u8; len.div_ceil(page)];
     // SAFETY: `vec` has one byte per page of the mapping, as mincore requires.
-    let ok = unsafe { libc::mincore(addr, len, vec.as_mut_ptr()) } == 0;
+    let ok = unsafe { libc::mincore(addr, len, vec.as_mut_ptr().cast()) } == 0;
     // SAFETY: unmaps exactly the mapping made above.
     unsafe { libc::munmap(addr, len) };
     if !ok {
@@ -893,15 +914,17 @@ pub fn cached_bytes(path: &Path) -> u64 {
 /// pages); the answer is (bytes of the files, bytes still cached afterwards, the files most still
 /// cached with their kB), so a cold start can be checked to have been cold.
 pub fn evict(files: &[PathBuf]) -> (u64, u64, Vec<(String, u64)>) {
+    #[cfg(target_os = "linux")]
     use std::os::fd::AsRawFd as _;
     let (mut total, mut left) = (0u64, 0u64);
     let mut kept: Vec<(String, u64)> = Vec::new();
     for p in files {
         let Ok(f) = std::fs::File::open(p) else { continue };
         total += f.metadata().map_or(0, |m| m.len());
-        let fd = f.as_raw_fd();
         // SAFETY: plain system calls on an open descriptor.
+        #[cfg(target_os = "linux")]
         unsafe {
+            let fd = f.as_raw_fd();
             libc::fdatasync(fd);
             libc::posix_fadvise(fd, 0, 0, libc::POSIX_FADV_DONTNEED);
         }

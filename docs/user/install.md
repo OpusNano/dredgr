@@ -37,7 +37,13 @@ server, no runtime, no web server. It keeps its state in one folder, the data di
   checked there under Wine, which runs Windows programs on Linux. The release workflow also
   tests it on Windows Server 2025 itself (the tests and the service as below), but runs only
   once the project's repository is public: until then it has not run on Windows itself. Its
-  speed and memory are measured on Linux only. Other systems are not built yet.
+  speed and memory are measured on Linux only.
+- macOS 11 (Big Sur) or newer on Apple silicon (M1 and later): `arm64-macos`; macOS 10.12
+  (Sierra) or newer on Intel Macs: `x86_64-macos` (the floors of the Rust compiler that builds
+  them), as `.tar.gz` ("On macOS" below). Built and tested on GitHub's macOS 15 runners by the
+  release workflow, which runs only once the project's repository is public: until then
+  neither has run on a Mac. Their speed and memory are measured on Linux only.
+- Other systems are not built.
 
 ## Getting it
 
@@ -52,7 +58,7 @@ A release is two files per system (`<system>` is `x86_64-linux-gnu`, `aarch64-li
 - `SHA256SUMS`.
 
 For Windows the two archives are zips, `dredgr-<version>-<commit>-x86_64-windows.zip` and
-`.debug.zip` ("On Windows" below).
+`.debug.zip` ("On Windows" below); for macOS see "On macOS".
 
 Check and unpack:
 
@@ -231,6 +237,64 @@ itself (Windows Server 2025, in the release workflow, once the repository is pub
 tests, and `service.ps1` with the service's account, the folder's permissions, stops and a
 failed start. Windows shutting down with the service running is handled as a stop, but only
 its handler is tested, as is closing the console window.
+
+## On macOS
+
+`dredgr-<version>-<commit>-arm64-macos.tar.gz` is for Apple silicon, `-x86_64-macos.tar.gz`
+for Intel Macs (`uname -m` prints which); each holds `dredgr`, `dredgr.plist`, these guides and
+the licence, and the `.debug.tar.gz` beside it the line tables (`dredgr.dSYM`). dredgr is
+signed only ad hoc, not notarised by Apple (that takes a paid Apple developer account): macOS
+refuses to start it when it was downloaded with a web browser, which marks the file. Download
+with `curl -LO <link>` in Terminal, which does not, or remove the mark before unpacking. In
+Terminal:
+
+```sh
+xattr -d com.apple.quarantine dredgr-*-macos.tar.gz 2>/dev/null   # only if a browser downloaded it
+grep " dredgr-.*-$(uname -m)-macos.tar.gz$" SHA256SUMS | shasum -a 256 --check
+tar -xzf dredgr-*-$(uname -m)-macos.tar.gz
+sudo mkdir -p /usr/local/bin
+sudo install -m 755 dredgr-*/dredgr /usr/local/bin/dredgr
+dredgr --version
+```
+
+Started by hand it is as on Linux ("Starting it"; Ctrl-C stops it cleanly). To have it start
+when you log in, and again if it fails, it runs as a launchd job of your user, with its data
+in `~/Library/Application Support/dredgr`, a folder only you can read (the store holds the
+indexers' passwords, cookies and API keys):
+
+```sh
+data="$HOME/Library/Application Support/dredgr"
+mkdir -p "$data" ~/Library/LaunchAgents && chmod 700 "$data"
+key=$(openssl rand -hex 16); echo "API key: $key"
+printf '{\n  "data_dir": "%s",\n  "api_key": "%s",\n  "listen": "127.0.0.1:9696"\n}\n' "$data" "$key" >"$data/dredgr.json"
+sed "s|/Users/YOU|$HOME|g" dredgr-*/dredgr.plist >~/Library/LaunchAgents/io.github.opusnano.dredgr.plist
+launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/io.github.opusnano.dredgr.plist
+```
+
+`dredgr.json` holds the key, so it is in no file other users can read. `"listen":
+"0.0.0.0:9696"` lets the apps on other machines in (if the macOS firewall is on, it asks once
+whether dredgr may accept incoming connections). When moving from Prowlarr, import its backup
+before the `launchctl bootstrap` instead of picking a key ([switching.md](switching.md)):
+`dredgr import <backup.zip> --config "$data/dredgr.json"`, with `api_key` left out of the
+file. A Prowlarr on a Mac keeps its backups in `~/.config/Prowlarr/Backups`.
+
+Then, with `job=gui/$(id -u)/io.github.opusnano.dredgr`: `launchctl kill SIGTERM $job` stops it
+cleanly (as SIGTERM on Linux; a clean stop is not followed by a start, a failure is, ten
+seconds later), `launchctl kickstart $job` starts it again, `launchctl print $job` shows its
+state and last exit code, and `launchctl bootout $job` stops it and removes the job until the
+next `bootstrap` (delete the plist to keep it from starting at the next login). A start that
+fails (the port taken, a store that does not open) exits with status 1; why is in
+`logs/dredgr.txt` in the data directory, or for what comes before the log opens, `launchd.err`
+there. A launchd job of your user runs only while you are logged in.
+
+macOS lets 128 connections wait to be accepted, where Linux lets 4096: with more than 128
+apps connecting in the same instant, the rest wait a second. `sudo sysctl
+kern.ipc.somaxconn=1024` raises it until the Mac restarts.
+
+Checked on GitHub's macOS 15 runners (Apple silicon and Intel) for every release, once the
+repository is public: the tests, the package (signature, line tables, the libraries it needs:
+macOS's own only, the oldest macOS it starts on), and these commands, with a stop, a second
+start on the same store and a failed start. Not yet run on a Mac.
 
 ## In a container
 

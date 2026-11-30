@@ -88,7 +88,12 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   by zig through `tools/cc-macos`, given per command (not in `.cargo/config.toml`: on a Mac
   the target's own `cc` builds it): `CC_aarch64_apple_darwin=$PWD/tools/cc-macos
   AR_aarch64_apple_darwin="zig ar" cargo clippy --target aarch64-apple-darwin --workspace
-  --exclude xtask --lib --bins --tests` (`x86_64_apple_darwin` the same; ~2 min each).
+  --exclude xtask --lib --bins --tests` (`x86_64_apple_darwin` the same; ~2 min each); xtask
+  too (`-p xtask --all-targets`: it runs `package` on the Macs). No link here: the binary needs
+  Apple's SDK (Security, CoreFoundation, libiconv), allowed on Apple hardware only (D-448).
+  Package (D-448), on a Mac only: `cargo xt package aarch64-apple-darwin` (or `x86_64-`; needs
+  Homebrew's `gnu-tar`), `...-arm64-macos.tar.gz` (`uname -m`'s names) and `.debug.tar.gz` (the
+  dSYM); `tools/release/macos-check.sh <archive>` runs install.md's launchd steps.
 - **Containers** (D-308): Docker needs root here; `rig/in.sh rig/bare.sh <dredgr binary>` runs
   the binary in a bare root (its C libraries, a CA bundle, one zone file, `/etc/hosts`; no
   shell, `/dev` or `/proc`) as PID 1 under bwrap, with an HTTPS site by name, a search and

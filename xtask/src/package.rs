@@ -41,7 +41,10 @@
 //! and `qemu-arm`; the binary must say ARMv7 and hard-float calls (D-440).
 //!
 //! Windows (`cargo xt package x86_64-pc-windows-gnu`, V13-b4, D-445): a zip, [`windows`].
+//! macOS (`cargo xt package aarch64-apple-darwin` or `x86_64-apple-darwin`, on a Mac only,
+//! V13-c2, D-448): [`macos`].
 
+mod macos;
 mod windows;
 
 use std::path::{Path, PathBuf};
@@ -135,6 +138,9 @@ impl Arch {
 /// root for a foreign build (`gcc-aarch64-linux-gnu`'s `/usr/aarch64-linux-gnu`,
 /// `gcc-arm-linux-gnueabihf`'s `/usr/arm-linux-gnueabihf`; a static build ignores it).
 fn launcher(bin: &Path) -> Result<Command, String> {
+    if macos::is_macho(bin) {
+        return Ok(Command::new(bin));
+    }
     let arch = Arch::of(bin)?;
     if !arch.foreign() {
         return Ok(Command::new(bin));
@@ -184,15 +190,21 @@ pub fn run(args: &[String]) -> bool {
     }
     let root = rig::root();
     let bin = match args.first().map(String::as_str) {
-        Some(target) if CROSS.contains(&target) || target == windows::TARGET => {
+        Some(target) if CROSS.contains(&target) || target == windows::TARGET || macos::TARGETS.contains(&target) => {
+            if macos::TARGETS.contains(&target) && !cfg!(target_os = "macos") {
+                eprintln!("package: {target} links and packs on a Mac only (Apple's SDK, dsymutil): the release's macos jobs (D-448)");
+                return false;
+            }
             if !committed(&root) {
                 return false;
             }
-            let built = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
-                .args(["build", "--release", "--package", "dredgr-server", "--bin", "dredgr", "--target", target])
-                .current_dir(&root)
-                .status()
-                .is_ok_and(|s| s.success());
+            let mut build = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()));
+            build.args(["build", "--release", "--package", "dredgr-server", "--bin", "dredgr", "--target", target]).current_dir(&root);
+            if macos::TARGETS.contains(&target) {
+                // The object files kept: `dsymutil` reads the line tables from them (D-448).
+                build.env("CARGO_PROFILE_RELEASE_SPLIT_DEBUGINFO", "unpacked");
+            }
+            let built = build.status().is_ok_and(|s| s.success());
             if !built {
                 eprintln!("package: the {target} build failed (above)");
                 return false;
@@ -246,6 +258,9 @@ fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
     }
     if windows::is_windows(bin) {
         return windows::package(root, bin);
+    }
+    if macos::is_macho(bin) {
+        return macos::package(root, bin);
     }
     let arch = Arch::of(bin)?;
     let version_line = output(launcher(bin)?.arg("--version"))?;
@@ -307,12 +322,30 @@ fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
 
 /// The systems a release is packaged for, as its archives name them (`tools/release/dist.sh`
 /// wants the same).
-const SYSTEMS: [&str; 7] = ["x86_64-linux-gnu", "x86_64-linux-musl", "aarch64-linux-gnu", "aarch64-linux-musl", "armv7-linux-gnueabihf", "armv7-linux-musleabihf", windows::SYSTEM];
+const SYSTEMS: [&str; 9] = [
+    "x86_64-linux-gnu",
+    "x86_64-linux-musl",
+    "aarch64-linux-gnu",
+    "aarch64-linux-musl",
+    "armv7-linux-gnueabihf",
+    "armv7-linux-musleabihf",
+    windows::SYSTEM,
+    macos::SYSTEMS[0],
+    macos::SYSTEMS[1],
+];
 
 /// `SHA256SUMS` in `out` of every archive there of the release `label`.
 fn sums(out: &Path, label: &str) -> Result<(), String> {
     let archives = same_release(out, label)?;
-    let sums = output(Command::new("sha256sum").args(&archives).current_dir(out))?;
+    // macOS has `shasum` (the same lines), not always `sha256sum`.
+    let mut cmd = if cfg!(target_os = "macos") {
+        let mut c = Command::new("shasum");
+        c.args(["-a", "256"]);
+        c
+    } else {
+        Command::new("sha256sum")
+    };
+    let sums = output(cmd.args(&archives).current_dir(out))?;
     std::fs::write(out.join("SHA256SUMS"), format!("{sums}\n")).map_err(|e| format!("SHA256SUMS: {e}"))
 }
 
@@ -431,7 +464,10 @@ fn link_kind(headers: &str, needed: &[String], bytes: &[u8]) -> Result<Link, Str
 /// Inside the rig: the packaged binary started with no config file (variables only, as in a
 /// container), asked, and stopped.
 fn smoke(bin: &Path) -> bool {
-    rig::ensure_contained();
+    // On macOS (the release's runners, D-448) no namespace: a start with no indexer on loopback.
+    if cfg!(target_os = "linux") {
+        rig::ensure_contained();
+    }
     let dir = rig::run_dir().join("package");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("data")).expect("package run dir");
@@ -580,12 +616,13 @@ fn output(cmd: &mut Command) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
-/// A reproducible archive of `name` under `dir`: GNU tar, sorted, owner 0, the commit's time;
-/// gzip without the file's name or time.
+/// A reproducible archive of `name` under `dir`: GNU tar (`gtar` from Homebrew on macOS, whose
+/// own tar has no `--sort`), sorted, owner 0, the commit's time; gzip without the file's name or
+/// time.
 fn tar(dir: &Path, name: &str, mtime: &str, to: &Path) -> Result<(), String> {
     let tarball = to.with_extension("");
     run_tool(
-        Command::new("tar")
+        Command::new(if cfg!(target_os = "macos") { "gtar" } else { "tar" })
             .args(["--sort=name", "--owner=0", "--group=0", "--numeric-owner", "--mode=u+rwX,go+rX,go-w", "--format=gnu"])
             .arg(format!("--mtime=@{mtime}"))
             .arg("-C")
@@ -681,6 +718,9 @@ mod tests {
             "dredgr-0.1.0-4c196789-armv7-linux-musleabihf.tar.gz",
             "dredgr-0.1.0-4c196789-x86_64-windows.zip",
             "dredgr-0.1.0-4c196789-x86_64-windows.debug.zip",
+            "dredgr-0.1.0-4c196789-arm64-macos.tar.gz",
+            "dredgr-0.1.0-4c196789-arm64-macos.debug.tar.gz",
+            "dredgr-0.1.0-4c196789-aarch64-macos.tar.gz",
             "dredgr-0.1.0-0badc0de-x86_64-linux-gnu.tar.gz",
             "dredgr-0.1.0-0badc0de-x86_64-windows.zip",
             "dredgr-0.1.0-4c196789-x86_64-linux-gnu.tar",
@@ -692,6 +732,8 @@ mod tests {
             [
                 "dredgr-0.1.0-4c196789-aarch64-linux-gnu.debug.tar.gz",
                 "dredgr-0.1.0-4c196789-aarch64-linux-gnu.tar.gz",
+                "dredgr-0.1.0-4c196789-arm64-macos.debug.tar.gz",
+                "dredgr-0.1.0-4c196789-arm64-macos.tar.gz",
                 "dredgr-0.1.0-4c196789-armv7-linux-musleabihf.tar.gz",
                 "dredgr-0.1.0-4c196789-x86_64-linux-gnu.debug.tar.gz",
                 "dredgr-0.1.0-4c196789-x86_64-linux-gnu.tar.gz",
