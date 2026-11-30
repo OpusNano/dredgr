@@ -770,9 +770,19 @@ impl Builder {
     /// other end tag".
     fn adoption_agency(&mut self, subject: T, name: &str) -> bool {
         let cur = self.current();
-        if self.matches_end(cur, subject, name) && self.active_index(cur).is_none() {
-            self.pop();
-            return true;
+        if self.matches_end(cur, subject, name) {
+            // The usual `</a>` or `</b>`: the current node is the last formatting entry. It is
+            // then the formatting element, on the stack, in scope, with nothing above it, so
+            // the algorithm below pops it and removes its entry; that is done straight away.
+            if matches!(self.active.last(), Some(&Formatting::Element(n, _)) if n == cur) {
+                self.open.pop();
+                self.active.pop();
+                return true;
+            }
+            if self.active_index(cur).is_none() {
+                self.pop();
+                return true;
+            }
         }
         for _ in 0..8 {
             // The formatting element: the last entry after the last marker with this name.
@@ -989,6 +999,13 @@ impl Builder {
         if self.ignore_lf {
             self.ignore_lf = false;
         }
+        if self.mode == Mode::InTableText {
+            // The pending table text ends at any token that is not text. Its mode is only
+            // entered with a table element current, and text leaves that so, so the token
+            // would be read in this mode as HTML content: the text is flushed here and the
+            // token read in the mode it returns to.
+            self.flush_table_text();
+        }
         loop {
             let html = match &tok {
                 Tok::Start(s) => self.html_content(Some(s), false),
@@ -1055,7 +1072,9 @@ impl Builder {
                     self.table_text_dirty = false;
                     self.original = self.mode;
                     self.mode = Mode::InTableText;
-                    0
+                    // The run is read in "in table text" right away: the current node stays a
+                    // table element, so the next pass would choose that mode again.
+                    self.text(Mode::InTableText, s)
                 } else {
                     self.foster = true;
                     let n = self.body_text(s);
@@ -1116,8 +1135,12 @@ impl Builder {
     }
 
     fn body_text(&mut self, s: &str) -> usize {
-        // The data state hands U+0000 over alone, so most text has none; `memchr` says so fastest.
-        if memchr::memchr(0, s.as_bytes()).is_some() {
+        // The data state hands U+0000 over alone, so most text has none; `memchr` says so fastest
+        // for long runs, a loop for short ones (most are a line break between tags, and the
+        // call cost more than the look, D-414).
+        let b = s.as_bytes();
+        let nul = if b.len() <= 16 { b.contains(&0) } else { memchr::memchr(0, b).is_some() };
+        if nul {
             for part in s.split('\0') {
                 self.body_text_plain(part);
             }
@@ -1877,6 +1900,13 @@ impl Builder {
     }
 
     fn in_table_text(&mut self, _tok: &Tok<'_>) -> Flow {
+        self.flush_table_text();
+        Again
+    }
+
+    /// "In table text" for anything but text: insert the pending text (foster-parented when it
+    /// is not all whitespace) and return to the original mode.
+    fn flush_table_text(&mut self) {
         let text = std::mem::take(&mut self.table_text);
         if self.table_text_dirty {
             self.foster = true;
@@ -1889,7 +1919,6 @@ impl Builder {
         self.table_text.clear();
         self.table_text_dirty = false;
         self.mode = self.original;
-        Again
     }
 
     fn in_caption(&mut self, tok: &Tok<'_>) -> Flow {
@@ -2525,10 +2554,10 @@ fn quirks_of(d: &Doctype) -> Quirks {
 }
 
 impl Sink for Builder {
-    fn start_tag(&mut self, tag: &mut Tag) -> Option<State> {
-        let tag: &Tag = tag;
+    fn start_tag(&mut self, tag: &mut Tag<'_>) -> Option<State> {
+        let tag: &Tag<'_> = tag;
         let (first, count) = (tag.first_attr(), tag.attr_count() as u32);
-        let t = StartTag { tag: T::of(&tag.name), name: &tag.name, attrs: (first, count), self_closing: tag.self_closing };
+        let t = StartTag { tag: T::of(tag.name()), name: tag.name(), attrs: (first, count), self_closing: tag.self_closing };
         self.switch_to = None;
         self.attrs_taken = false;
         let text_end = self.doc.strings.len();
@@ -2544,9 +2573,9 @@ impl Sink for Builder {
         self.switch_to.take()
     }
 
-    fn end_tag(&mut self, tag: &mut Tag) {
-        let t = T::of(&tag.name);
-        self.dispatch(Tok::End(t, &tag.name));
+    fn end_tag(&mut self, tag: &mut Tag<'_>) {
+        let name = tag.name();
+        self.dispatch(Tok::End(T::of(name), name));
     }
 
     fn text(&mut self, text: &str) {
@@ -2587,6 +2616,21 @@ mod tests {
         }
         for other in ["", "x", "ab", "tablex", "tabl", "Table", "TD", "annotation-xmlx", "foreignObject", "divdivdivdivdivdiv", "td\0"] {
             assert_eq!(T::of(other), T::Other, "{other:?}");
+        }
+        // Every byte of every name changed, and every name a byte shorter or longer: another
+        // known name or none.
+        let known = |n: &str| TAG_NAMES.iter().position(|&k| k == n).map_or(T::Other, |i| TAG_VALUES[i]);
+        for name in TAG_NAMES {
+            let b = name.as_bytes();
+            for at in 0..b.len() {
+                let mut c = b.to_vec();
+                c[at] = if c[at] == b'z' { b'y' } else { b'z' };
+                let c = String::from_utf8(c).expect("ASCII");
+                assert_eq!(T::of(&c), known(&c), "{c}");
+            }
+            for c in [&name[..name.len() - 1], &format!("{name}a"), &format!("{name}\0")] {
+                assert_eq!(T::of(c), known(c), "{c:?}");
+            }
         }
     }
 }

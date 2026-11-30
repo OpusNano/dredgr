@@ -232,13 +232,13 @@ impl TokenSink for Nothing {
 struct Count(usize, String, Vec<[dredgr_engine::html::tokenizer::Span; 2]>);
 
 impl dredgr_engine::html::tokenizer::Sink for Count {
-    fn start_tag(&mut self, tag: &mut dredgr_engine::html::tokenizer::Tag) -> Option<dredgr_engine::html::tokenizer::State> {
+    fn start_tag(&mut self, tag: &mut dredgr_engine::html::tokenizer::Tag<'_>) -> Option<dredgr_engine::html::tokenizer::State> {
         self.0 += tag.attr_count() + 1;
         self.1.clear();
         self.2.clear();
         None
     }
-    fn end_tag(&mut self, _: &mut dredgr_engine::html::tokenizer::Tag) {
+    fn end_tag(&mut self, _: &mut dredgr_engine::html::tokenizer::Tag<'_>) {
         self.0 += 1;
     }
     fn text(&mut self, t: &str) {
@@ -619,7 +619,7 @@ fn main() {
             let doc = Document::parse(&page);
             let (n, a, b) = doc.arena_sizes();
             if !json_mode() {
-                println!("  (arena: {n} nodes, {a} attributes, {b} bytes of strings; reserved {}, {}, {})", page.len() / 24 + 16, page.len() / 28 + 16, page.len() / 4 * 3 + 64);
+                println!("  (arena: {n} nodes, {a} attributes, {b} bytes of strings; reserved {}, {}, {})", page.len() / 24 + 16, page.len() / 28 + 16, page.len() / 8 * 7 + 64);
             }
             let rows_sel = def.definition.search.rows.selector.as_ref().and_then(|s| s.css()).expect("rows selector");
             let rows = rows_sel.select_all(&doc, dredgr_engine::html::DOCUMENT);

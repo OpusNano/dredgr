@@ -20,14 +20,18 @@ pub enum State {
     CdataSection,
 }
 
-/// A start or end tag token. Its name buffer is reused from tag to tag. Its attributes are not
+/// A start or end tag token. Its name is borrowed from the input when it is there as it is (no
+/// upper case, read by the fast path), else built in a buffer reused from tag to tag. Its attributes are not
 /// held here: the tokenizer writes them straight into storage the sink lends it ([`Sink::attrs`];
 /// a tree builder's document arena), so they are written once (D-080). When the sink sees the
 /// tag, they are the last [`Tag::attr_count`] entries of the sink's spans, from
 /// [`Tag::first_attr`] on; an end tag's are removed before the sink sees it.
 #[derive(Clone, Debug, Default)]
-pub struct Tag {
-    pub name: String,
+pub struct Tag<'a> {
+    /// The name as it is in the input (lower case already), when the fast path read it.
+    input_name: Option<&'a str>,
+    /// The name built by the state machine, used when `input_name` is `None`.
+    buf: String,
     pub self_closing: bool,
     /// Index of the tag's first attribute in the sink's spans.
     first: u32,
@@ -35,7 +39,13 @@ pub struct Tag {
     count: u32,
 }
 
-impl Tag {
+impl Tag<'_> {
+    /// The tag name, in lower case.
+    #[inline]
+    pub fn name(&self) -> &str {
+        self.input_name.unwrap_or(&self.buf)
+    }
+
     /// Index of the first attribute in the sink's spans.
     pub fn first_attr(&self) -> u32 {
         self.first
@@ -51,7 +61,8 @@ impl Tag {
     }
 
     fn clear(&mut self) {
-        self.name.clear();
+        self.input_name = None;
+        self.buf.clear();
         self.self_closing = false;
         self.count = 0;
     }
@@ -90,6 +101,17 @@ impl Attrs<'_> {
         self.last()[0].len += s.len() as u32;
     }
 
+    /// The name and the first run of the value of the attribute being built (no value yet),
+    /// with what separates them in the input (`="` and any whitespace), in one copy: `s` holds
+    /// the name in its first `name_len` bytes and the value from `value_at` on. The bytes
+    /// between belong to no span.
+    #[inline]
+    fn push_name_and_value(&mut self, s: &str, name_len: usize, value_at: usize) {
+        let at = self.text.len() as u32;
+        self.text.push_str(s);
+        *self.last() = [Span { start: at, len: name_len as u32 }, Span { start: at + value_at as u32, len: (s.len() - value_at) as u32 }];
+    }
+
     #[inline]
     fn push_value(&mut self, s: &str) {
         let at = self.text.len() as u32;
@@ -99,6 +121,16 @@ impl Attrs<'_> {
         }
         value.len += s.len() as u32;
         self.text.push_str(s);
+    }
+
+    /// A bit for the last attribute's name, from its length and first byte: two names with
+    /// different bits differ, so a name whose bit no earlier name of the tag set is no
+    /// duplicate and is not compared ([`Tokenizer::finish_attr_name`]).
+    #[inline]
+    fn last_name_bit(&self) -> u64 {
+        let [name, _] = *self.spans.last().expect("an attribute is being built");
+        let first = self.text.as_bytes().get(name.start as usize).copied().unwrap_or(0);
+        1 << (u32::from(first).wrapping_add(name.len.wrapping_mul(7)) & 63)
     }
 
     /// Whether the last attribute's name repeats an earlier one of the tag whose attributes
@@ -137,8 +169,8 @@ pub struct Doctype {
 pub trait Sink {
     /// A start tag. The answer switches the tokenizer to another state (for `title`, `script`,
     /// `textarea` and the like).
-    fn start_tag(&mut self, tag: &mut Tag) -> Option<State>;
-    fn end_tag(&mut self, tag: &mut Tag);
+    fn start_tag(&mut self, tag: &mut Tag<'_>) -> Option<State>;
+    fn end_tag(&mut self, tag: &mut Tag<'_>);
     /// Characters. `U+0000` arrives as is from the data state (the tree builder decides).
     fn text(&mut self, text: &str);
     fn comment(&mut self, text: &str);
@@ -303,10 +335,12 @@ pub struct Tokenizer<'a> {
     input: &'a str,
     pos: usize,
     state: S,
-    tag: Tag,
+    tag: Tag<'a>,
     is_end: bool,
     /// The attribute being built is a duplicate and is dropped when it ends.
     attr_dup: bool,
+    /// The bits ([`Attrs::last_name_bit`]) of the names of the tag's attributes so far.
+    attr_bits: u64,
     last_start_tag: String,
     /// The temporary buffer of the spec (end tag names in RCDATA, RAWTEXT and script data, and
     /// double-escape detection).
@@ -359,6 +393,7 @@ impl<'a> Tokenizer<'a> {
             tag: Tag::default(),
             is_end: false,
             attr_dup: false,
+            attr_bits: 0,
             last_start_tag: String::new(),
             temp: String::new(),
             comment: String::new(),
@@ -400,7 +435,7 @@ impl<'a> Tokenizer<'a> {
                 self.state = next.into();
                 if next != State::Data {
                     self.last_start_tag.clear();
-                    self.last_start_tag.push_str(&self.tag.name);
+                    self.last_start_tag.push_str(self.tag.name());
                 }
             }
         }
@@ -409,6 +444,7 @@ impl<'a> Tokenizer<'a> {
 
     fn new_tag<K: Sink>(&mut self, sink: &mut K, end: bool) {
         self.is_end = end;
+        self.attr_bits = 0;
         self.tag.clear();
         self.tag.first = sink.attrs().spans.len() as u32;
     }
@@ -421,7 +457,11 @@ impl<'a> Tokenizer<'a> {
     /// Called when an attribute's name is complete: a later attribute with the same name is
     /// dropped.
     fn finish_attr_name<K: Sink>(&mut self, sink: &mut K) {
-        self.attr_dup = sink.attrs().last_is_duplicate(self.tag.first);
+        // Every attribute name of a tag ends here, so the bits cover all the earlier ones.
+        let attrs = sink.attrs();
+        let bit = attrs.last_name_bit();
+        self.attr_dup = self.attr_bits & bit != 0 && attrs.last_is_duplicate(self.tag.first);
+        self.attr_bits |= bit;
     }
 
     fn finish_attr<K: Sink>(&mut self, sink: &mut K) {
@@ -432,7 +472,7 @@ impl<'a> Tokenizer<'a> {
     }
 
     fn appropriate_end_tag(&self) -> bool {
-        !self.last_start_tag.is_empty() && self.tag.name == self.last_start_tag
+        !self.last_start_tag.is_empty() && self.tag.name() == self.last_start_tag
     }
 
     /// The `</` plus temporary buffer of a failed end tag in a text state, as text.
@@ -528,7 +568,11 @@ impl<'a> Tokenizer<'a> {
         if name_end == len || bytes[name_end] == 0 {
             return self.fast_tag_bail(sink, start);
         }
-        push_lower(&mut self.tag.name, &input[p..name_end], upper);
+        if upper {
+            push_lower(&mut self.tag.buf, &input[p..name_end], true);
+        } else {
+            self.tag.input_name = Some(&input[p..name_end]);
+        }
         p = name_end;
         loop {
             // "Before attribute name", or "after attribute name" when the last attribute had
@@ -565,10 +609,11 @@ impl<'a> Tokenizer<'a> {
                 return self.fast_tag_bail(sink, start);
             }
             self.new_attr(sink);
-            sink.attrs().push_name_lower(&input[p..name_end], upper);
-            self.finish_attr_name(sink);
+            let name_start = p;
             p = scan(bytes, name_end, |b| !is_ws(b));
             if bytes.get(p) != Some(&b'=') {
+                sink.attrs().push_name_lower(&input[name_start..name_end], upper);
+                self.finish_attr_name(sink);
                 // No value: what follows is `/`, `>`, the next name, or the end of the input
                 // (read at the top of the loop).
                 if p < len {
@@ -582,15 +627,25 @@ impl<'a> Tokenizer<'a> {
                 None => return self.fast_tag_bail(sink, start),
                 Some(b'>') => {
                     // A missing value: the tag ends here.
+                    sink.attrs().push_name_lower(&input[name_start..name_end], upper);
+                    self.finish_attr_name(sink);
                     self.finish_attr(sink);
                     p += 1;
                     break;
                 }
                 Some(&q @ (b'"' | b'\'')) => {
                     p += 1;
-                    loop {
-                        let i = find3(bytes, p, q, b'&', 0);
+                    let mut i = find3(bytes, p, q, b'&', 0);
+                    if upper {
+                        sink.attrs().push_name_lower(&input[name_start..name_end], true);
                         sink.attrs().push_value(&input[p..i]);
+                    } else {
+                        // The name, what separates it from the value and the value's first run
+                        // in one copy (D-414).
+                        sink.attrs().push_name_and_value(&input[name_start..i], name_end - name_start, p - name_start);
+                    }
+                    self.finish_attr_name(sink);
+                    loop {
                         match bytes.get(i) {
                             None | Some(0) => return self.fast_tag_bail(sink, start),
                             Some(b'&') => {
@@ -600,6 +655,8 @@ impl<'a> Tokenizer<'a> {
                                     None => sink.attrs().push_value("&"),
                                 }
                                 p = self.pos;
+                                i = find3(bytes, p, q, b'&', 0);
+                                sink.attrs().push_value(&input[p..i]);
                             }
                             Some(_) => {
                                 p = i + 1;
@@ -614,28 +671,32 @@ impl<'a> Tokenizer<'a> {
                         return self.fast_tag_bail(sink, start);
                     }
                 }
-                Some(_) => loop {
-                    // "Attribute value (unquoted)".
-                    let i = scan(bytes, p, |b| is_ws(b) || matches!(b, b'&' | b'>' | 0));
-                    sink.attrs().push_value(&input[p..i]);
-                    match bytes.get(i) {
-                        None | Some(0) => return self.fast_tag_bail(sink, start),
-                        Some(b'&') => {
-                            self.pos = i + 1;
-                            match self.char_ref(true) {
-                                Some(d) => sink.attrs().push_value(d.as_str(&mut [0; 4])),
-                                None => sink.attrs().push_value("&"),
+                Some(_) => {
+                    sink.attrs().push_name_lower(&input[name_start..name_end], upper);
+                    self.finish_attr_name(sink);
+                    loop {
+                        // "Attribute value (unquoted)".
+                        let i = scan(bytes, p, |b| is_ws(b) || matches!(b, b'&' | b'>' | 0));
+                        sink.attrs().push_value(&input[p..i]);
+                        match bytes.get(i) {
+                            None | Some(0) => return self.fast_tag_bail(sink, start),
+                            Some(b'&') => {
+                                self.pos = i + 1;
+                                match self.char_ref(true) {
+                                    Some(d) => sink.attrs().push_value(d.as_str(&mut [0; 4])),
+                                    None => sink.attrs().push_value("&"),
+                                }
+                                p = self.pos;
                             }
-                            p = self.pos;
-                        }
-                        Some(_) => {
-                            // Whitespace or `>`, read at the top of the loop.
-                            self.finish_attr(sink);
-                            p = i;
-                            break;
+                            Some(_) => {
+                                // Whitespace or `>`, read at the top of the loop.
+                                self.finish_attr(sink);
+                                p = i;
+                                break;
+                            }
                         }
                     }
-                },
+                }
             }
         }
         self.pos = p;
@@ -765,7 +826,7 @@ impl<'a> Tokenizer<'a> {
                 S::TagName => {
                     // Fast path: a run of ordinary name characters.
                     let i = scan(bytes, self.pos, |b| is_ws(b) || matches!(b, b'/' | b'>' | 0) || b.is_ascii_uppercase());
-                    self.tag.name.push_str(&input[self.pos..i]);
+                    self.tag.buf.push_str(&input[self.pos..i]);
                     self.pos = i;
                     match self.peek() {
                         None => break,
@@ -783,11 +844,11 @@ impl<'a> Tokenizer<'a> {
                         }
                         Some(0) => {
                             self.pos += 1;
-                            self.tag.name.push_str(REPLACEMENT);
+                            self.tag.buf.push_str(REPLACEMENT);
                         }
                         Some(b) => {
                             self.pos += 1;
-                            self.tag.name.push(b.to_ascii_lowercase() as char);
+                            self.tag.buf.push(b.to_ascii_lowercase() as char);
                         }
                     }
                 }
@@ -838,7 +899,7 @@ impl<'a> Tokenizer<'a> {
                         }
                         Some(b) if b.is_ascii_alphabetic() => {
                             self.pos += 1;
-                            self.tag.name.push(b.to_ascii_lowercase() as char);
+                            self.tag.buf.push(b.to_ascii_lowercase() as char);
                             self.temp.push(b as char);
                         }
                         _ => {
@@ -1841,6 +1902,23 @@ mod tests {
         }
         for miss in ["", "ampx", "amp;x", "passkey", "zzzz;", "Amp;", "c", "ca", "cat", "nda", "ndash", "id", "hit"] {
             assert!(lookup(miss).is_none(), "{miss}");
+        }
+    }
+
+    #[test]
+    fn eq_short_is_slice_equality_at_every_length_and_position() {
+        // Every length up to 40, a difference at every position, and lengths that differ.
+        for n in 0..=40usize {
+            let a: Vec<u8> = (0..n as u8).map(|i| b'a' + i % 26).collect();
+            assert!(eq_short(&a, &a.clone()), "{n}");
+            for at in 0..n {
+                let mut b = a.clone();
+                b[at] ^= 0x20;
+                assert!(!eq_short(&a, &b), "{n} at {at}");
+            }
+            if n > 0 {
+                assert!(!eq_short(&a, &a[..n - 1]), "{n} shorter");
+            }
         }
     }
 }

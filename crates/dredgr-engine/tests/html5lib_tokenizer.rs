@@ -25,28 +25,44 @@ impl Collect {
 }
 
 impl Sink for Collect {
-    fn start_tag(&mut self, tag: &mut Tag) -> Option<State> {
+    fn start_tag(&mut self, tag: &mut Tag<'_>) -> Option<State> {
         self.flush();
         let attrs: serde_json::Map<String, Value> = tag.attrs(&self.attr_text, &self.attr_spans).map(|(n, v)| (n.to_string(), json!(v))).collect();
         // The tag's attributes are all that is in the storage: nothing is left of earlier
-        // tags, dropped duplicates or abandoned reads.
+        // tags, dropped duplicates or abandoned reads. Each name starts where the attribute
+        // before it ended, only what separates a name from its value in the input (`=`,
+        // quotes, whitespace) lies between the two (copied with them, D-414), and nothing
+        // follows the last.
         assert_eq!((tag.first_attr() as usize, tag.attr_count()), (0, self.attr_spans.len()));
-        let written: String = tag.attrs(&self.attr_text, &self.attr_spans).flat_map(|(n, v)| [n, v]).collect();
-        assert_eq!(written, self.attr_text);
+        let base = self.attr_text.as_ptr() as usize;
+        let mut end = 0;
+        for (n, v) in tag.attrs(&self.attr_text, &self.attr_spans) {
+            let (ns, vs) = (n.as_ptr() as usize - base, v.as_ptr() as usize - base);
+            assert_eq!(ns, end, "{:?}", self.attr_text);
+            if vs >= ns + n.len() {
+                let gap = &self.attr_text[ns + n.len()..vs];
+                assert!(gap.bytes().all(|b| matches!(b, b'=' | b'"' | b'\'' | b'\t' | b'\n' | b'\x0C' | b' ')), "{gap:?} in {:?}", self.attr_text);
+            } else {
+                // No value: its empty span stays where the attribute began.
+                assert!(v.is_empty() && vs == ns, "{:?}", self.attr_text);
+            }
+            end = (ns + n.len()).max(vs + v.len());
+        }
+        assert_eq!(end, self.attr_text.len(), "{:?}", self.attr_text);
         self.attr_spans.clear();
         self.attr_text.clear();
         if tag.self_closing {
-            self.out.push(json!(["StartTag", tag.name, attrs, true]));
+            self.out.push(json!(["StartTag", tag.name(), attrs, true]));
         } else {
-            self.out.push(json!(["StartTag", tag.name, attrs]));
+            self.out.push(json!(["StartTag", tag.name(), attrs]));
         }
         None
     }
-    fn end_tag(&mut self, tag: &mut Tag) {
+    fn end_tag(&mut self, tag: &mut Tag<'_>) {
         self.flush();
         // An end tag's attributes are gone by the time the sink sees it.
         assert!(self.attr_spans.len() == tag.first_attr() as usize && tag.attr_count() == 0);
-        self.out.push(json!(["EndTag", tag.name]));
+        self.out.push(json!(["EndTag", tag.name()]));
     }
     fn text(&mut self, text: &str) {
         self.text.push_str(text);

@@ -224,7 +224,7 @@ impl Document {
 
     /// An empty document (just the document node), with room for a page of `input_len` bytes so
     /// that parsing does not grow the arena step by step (each step copies it). The ratios are
-    /// generous for tracker pages (the bench page: 168 kB, 5,817 nodes, 5,212 attributes, 117 kB
+    /// generous for tracker pages (the bench page: 168 kB, 5,817 nodes, 5,212 attributes, 128 kB
     /// of strings). Reserved but untouched memory costs nothing until it is written.
     ///
     /// The buffers come from this thread's spare set when a document was dropped on it before
@@ -234,7 +234,7 @@ impl Document {
     fn with_capacity(input_len: usize) -> Document {
         let (mut nodes, mut strings, mut attrs) = spare::take(&SPARE).unwrap_or_default();
         nodes.reserve(input_len / 24 + 16);
-        strings.reserve(input_len / 4 * 3 + 64);
+        strings.reserve(input_len / 8 * 7 + 64);
         attrs.reserve(input_len / 28 + 16);
         nodes.push(Node::new(NodeData::Document));
         Document { nodes, templates: Vec::new(), strings, attrs, positions_stale: false, doctypes: Vec::new() }
