@@ -1187,6 +1187,7 @@ def prep(args, only):
         untimed = [s["name"] for s in screens if s["name"] not in smoke and budgeted(s)]
         notes.append("shots: nothing timed (--timed none)")
     if args.timed == "plan" and not args.quick:
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # -I leaves this folder out
         import target
         plan = target.repo_plan(False)
         if plan["errors"]:

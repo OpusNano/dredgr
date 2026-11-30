@@ -360,7 +360,7 @@ class Flows(unittest.TestCase):
         _, indexers = dredgr("GET", "indexers")
         self.assertEqual({ix["kind"] for ix in indexers}, {"definition", "torznab", "newznab", "native"})
         for ix in indexers:
-            sent = p.evaluate("async ix => (await import(new URL('input.js', document.baseURI))).inputOf(ix)", ix)
+            sent = p.evaluate("async ix => (await import(new URL('input.js', document.querySelector('script[type=module]').src))).inputOf(ix)", ix)
             self.assertEqual(set(sent), props, ix["name"])  # nothing left to its default by omission
             status, back = dredgr("PUT", f"indexers/{ix['id']}?forceSave=true", sent)
             self.assertEqual(status, 200, (ix["name"], back))
@@ -502,7 +502,7 @@ class Flows(unittest.TestCase):
         p.focus("tr[data-id='5'] [data-part=menu]")
         _, ix = dredgr("GET", "indexers/5")
         ix["priority"] = 3
-        sent = p.evaluate("async ix => (await import(new URL('input.js', document.baseURI))).inputOf(ix)", ix)
+        sent = p.evaluate("async ix => (await import(new URL('input.js', document.querySelector('script[type=module]').src))).inputOf(ix)", ix)
         self.assertEqual(dredgr("PUT", "indexers/5?forceSave=true", sent)[0], 200)
         self.assertEqual(p.text_content("tr[data-id='5'] .c-priority"), "25")
         p.clock.run_for(1_000)  # announced at once; the read waits only for the page's timers
@@ -833,7 +833,9 @@ class Flows(unittest.TestCase):
         p.unroute("**/dredgr/v1/import")
         self.assertTrue(p.url.endswith("#/import/report"))
         self.assertEqual(p.text_content(".count-box:has(dt:text-is('Indexers')) dd"), "11")
-        self.assertEqual(p.locator(".note").count(), 9)
+        # The backup's notes (folder, download clients, listen, log level, grabs, the key's override):
+        # 7 since V11-b built the trackers whose "not imported" notes made it 9 (U-13).
+        self.assertEqual(p.locator(".note").count(), 7)
         p.reload()
         p.wait_for_selector(".import-report")
         self.assertIn("backup.zip", p.text_content(".report-head"))
@@ -965,7 +967,7 @@ class Flows(unittest.TestCase):
         self.assertIn("all results.\nNote:", info)
         self.assertNotIn("<", p.text_content(".add-settings"))
         self.assertIn("Bot protection", p.text_content(".add-settings"))
-        text = p.evaluate("""import('./screens/indexer-form.js').then(m => m.infoText(
+        text = p.evaluate("""import(new URL('screens/indexer-form.js', document.querySelector('script[type=module]').src)).then(m => m.infoText(
             'Go to <a href="https://site.example/x" target="_blank">your <b>profile</b></a>:<ol><li>Copy &lt;it&gt;</li>'
             + '<li>Paste &amp; save&#33;</li></ol>Then\\n  wait.<script>alert(1)</script><img src=x onerror=y>'))""")
         self.assertEqual(text, "Go to your profile (https://site.example/x):\n• Copy <it>\n• Paste & save!\nThen wait.alert(1)")
@@ -1922,7 +1924,7 @@ class Flows(unittest.TestCase):
         _, ix = dredgr("GET", "indexers/5")
         self.assertTrue(ix["enable"])
         ix["enable"] = False
-        sent = p.evaluate("async ix => (await import(new URL('input.js', document.baseURI))).inputOf(ix)", ix)
+        sent = p.evaluate("async ix => (await import(new URL('input.js', document.querySelector('script[type=module]').src))).inputOf(ix)", ix)
         self.assertEqual(dredgr("PUT", "indexers/5", sent)[0], 200)
         p.clock.run_for(1_000)
         p.wait_for_selector("[aria-labelledby=glance-indexers] .tally-row:has-text('Disabled') .n:text-is('2')")
@@ -2031,9 +2033,11 @@ class Flows(unittest.TestCase):
         self.assertTrue(p.url.endswith("#/search?q=mock"))
         self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.rel"), "1.1")
         get = first.locator("a[download]")
-        self.assertTrue(get.get_attribute("download").endswith("-MOCK.torrent"))
+        # Named by dredgr's answer (D-375: `file`, the title, plus .torrent), not by the attribute.
+        self.assertEqual(get.get_attribute("download"), "")
         link = get.get_attribute("href")
         self.assertTrue(link.startswith(self.base + "1/download?link="), link)
+        self.assertTrue(link.endswith("&file=Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK"), link)
         first.locator("[data-part=copy]").click()
         self.assertEqual(p.evaluate("navigator.clipboard.readText()"), link)
         self.assertEqual(first.locator("[data-part=copy]").get_attribute("aria-label"), "Copied")
@@ -2063,13 +2067,13 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.locator(".rel-table tbody tr").count(), rows)
         self.assertNotIn("Slow feed", indexer())
 
-        # A scope with no enabled indexer: said, nothing sent.
+        # A scope with no enabled indexer: said; dredgr's start names no indexer (D-375: it is asked).
         p.click("#search-in")
         p.click(".ip-panel [data-in=usenet]")
         p.click("#search-go")
         p.wait_for_selector(".search[data-end=nothing]")
         self.assertIn("No usenet indexer is enabled", p.text_content(".ss-line"))
-        self.assertEqual(len(searches), 3)
+        self.assertEqual(searches[3:], [self.base + "dredgr/v1/search?query=stop+me&indexerIds=-1"])
 
         # A search dredgr refuses: its problem in the status, the unknown id offered as it is.
         p.goto(self.base + "#/search?q=x&in=999")
@@ -2573,7 +2577,10 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.get_attribute(".stats-ix tbody tr:has-text('Server error site') .c-failed a", "href"),
                          "#/history?in=4&event=query&ok=no")
         self.assertIn("Sonarr 2", p.get_attribute(".stats-ix tbody tr:first-child .c-count a", "title"))
-        self.assertEqual(p.locator(".stats-apps a").count(), 0)  # History has no app filter (U-35's ask)
+        # To History by app (D-377's `app=`; "Not named": no User-Agent); no failure, no link.
+        self.assertEqual(p.locator(".stats-apps a").evaluate_all("as => as.map(a => a.getAttribute('href'))"),
+                         ["#/history?app=&event=query", "#/history?app=&event=query&ok=no",
+                          "#/history?app=Sonarr&event=query", "#/history?app=Radarr&event=query"])
 
         # Sorting: by name ascending, then descending; in the URL, replaced.
         depth = p.evaluate("history.length")
