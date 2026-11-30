@@ -261,7 +261,8 @@ pub async fn make(store: &crate::store::Store, saver: Option<&std::sync::Arc<cra
         }
     }
     crate::store::owner_only(&copy).map_err(io_err(&copy))?;
-    let target = copy.to_str().ok_or_else(|| format!("{}: the path is not UTF-8", copy.display()))?.to_string();
+    let target = crate::os::sqlite_path(&copy).map_err(io_err(&copy))?;
+    let target = target.to_str().ok_or_else(|| format!("{}: the path is not UTF-8", copy.display()))?.to_string();
     let copied = store
         .call(move |c| {
             c.execute("VACUUM INTO ?1", [target])?;

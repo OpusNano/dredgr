@@ -1564,7 +1564,8 @@ mod tests {
     const RIG_DEFS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs");
 
     fn rig_def(name: &str) -> std::path::PathBuf {
-        std::path::PathBuf::from(format!("{RIG_DEFS}/{name}.yml"))
+        // Joined, as the catalogue joins a folder and a file name (`\` on Windows).
+        std::path::Path::new(RIG_DEFS).join(format!("{name}.yml"))
     }
 
     fn setting_pairs(pairs: &[(&str, &str)]) -> Vec<(String, String)> {

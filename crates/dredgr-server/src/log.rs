@@ -293,13 +293,18 @@ impl Sink {
     }
 
     /// `dredgr.txt` becomes `dredgr.1.txt`, each older one moves up one, the oldest goes; a new
-    /// `dredgr.txt` is begun.
+    /// `dredgr.txt` is begun. An older file that cannot move now leaves the rotation to a later
+    /// line, up to twice the limit: Windows refuses to rename over a file a log page being read
+    /// holds open where its POSIX rename is missing (Wine, FAT, some network shares; V13-b2).
+    /// Only the first rename replaces a file, so nothing has moved then; a retry goes on.
     fn rotate(&mut self) -> std::io::Result<()> {
         let numbered = |n: u32| self.dir.join(format!("dredgr.{n}.txt"));
         for n in (1..FILES - 1).rev() {
             match std::fs::rename(numbered(n), numbered(n + 1)) {
-                Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
-                _ => {}
+                Ok(()) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(_) if self.size < 2 * FILE_LIMIT => return Ok(()),
+                Err(e) => return Err(e),
             }
         }
         std::fs::rename(self.dir.join(FILE_NAME), numbered(1))?;
@@ -397,6 +402,35 @@ mod tests {
         sink.write(b"after\n").expect("write");
         assert_eq!(std::fs::metadata(d.join("dredgr.1.txt")).unwrap().len(), FILE_LIMIT + 10);
         assert_eq!(std::fs::read(d.join(FILE_NAME)).unwrap(), b"after\n");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// A log page being read holds the files open (`read::open`); a rotation meanwhile renames
+    /// over the oldest. Windows refuses that rename while the handle is open (where its POSIX
+    /// rename is missing: Wine, FAT, some network shares): the line still goes to the file, the
+    /// rotation is done at a line after the read, and the file stays on (V13-b2).
+    #[test]
+    fn a_rotation_waits_for_a_page_being_read() {
+        let d = dir("held");
+        let mut sink = Sink::open(d.clone()).expect("open");
+        let mut big = vec![b'x'; FILE_LIMIT as usize - 1];
+        big.push(b'\n');
+        for n in 0..5u8 {
+            big[0] = b'0' + n;
+            sink.write(&big).expect("write");
+        }
+        // Files 4 (oldest) to 0 hold '0' to '4'; the reader holds them all.
+        let held: Vec<std::fs::File> = std::iter::once(FILE_NAME.to_string()).chain((1..FILES).map(|n| format!("dredgr.{n}.txt"))).map(|n| std::fs::File::open(d.join(n)).expect("held")).collect();
+        sink.write(b"while read\n").expect("a line while the files are held");
+        drop(held);
+        sink.write(b"after\n").expect("a line after the read");
+        // Rotated at the held line (Linux, Windows' POSIX rename) or at the next (Wine): either
+        // way every line kept in order, five files, the oldest gone.
+        let first = |n: u32| std::fs::read(d.join(format!("dredgr.{n}.txt"))).expect("older")[0];
+        assert_eq!((first(1), first(2), first(3), first(4)), (b'4', b'3', b'2', b'1'));
+        let newest = [std::fs::read(d.join("dredgr.1.txt")).expect("1"), std::fs::read(d.join(FILE_NAME)).expect("0")].concat();
+        assert!(newest.ends_with(b"x\nwhile read\nafter\n"), "every line kept in order");
+        assert!(newest.len() <= 2 * FILE_LIMIT as usize + 20);
         let _ = std::fs::remove_dir_all(&d);
     }
 }

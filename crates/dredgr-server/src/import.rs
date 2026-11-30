@@ -15,7 +15,6 @@ pub mod zip;
 
 use std::path::Path;
 
-use rusqlite::{Connection, OpenFlags};
 use serde_json::Value;
 
 /// What the importer does with a table or setting.
@@ -316,7 +315,7 @@ pub fn unix_seconds(text: &str) -> Option<i64> {
 fn read_db(path: &Path, out: &mut Backup) -> Result<(), ImportError> {
     // Read-write on the scratch copy: a database in WAL mode cannot be opened read-only without
     // its side files.
-    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
+    let conn = crate::os::open_sqlite(path)?;
     let names: Vec<String> = {
         let mut st = conn.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")?;
         st.query_map([], |r| r.get(0))?.collect::<Result<_, _>>()?

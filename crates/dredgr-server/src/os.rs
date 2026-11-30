@@ -1,7 +1,52 @@
 //! The few file calls whose Unix and Windows forms differ (V13-b1, D-442): a file's size and
-//! identity, and a read at an offset. Elsewhere a Unix-only call has its Windows side next to it.
+//! identity, a read at an offset, and the names SQLite is given. Elsewhere a Unix-only call has
+//! its Windows side next to it.
 
+use std::borrow::Cow;
 use std::fs::File;
+use std::path::Path;
+
+/// A SQLite file opened read-write (no mutex: one thread at a time). On Windows through SQLite's
+/// `win32-longpath` VFS and [`sqlite_path`]'s verbatim name (V13-b2): SQLite does not add `\\?\`
+/// itself, so its `CreateFileW` failed past 260 characters, and its default VFS silently cut a
+/// name at 1,040 bytes.
+pub fn open_sqlite(path: &Path) -> rusqlite::Result<rusqlite::Connection> {
+    let flags = rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX;
+    #[cfg(windows)]
+    {
+        let path = sqlite_path(path).map_err(|_| rusqlite::Error::InvalidPath(path.to_path_buf()))?;
+        rusqlite::Connection::open_with_flags_and_vfs(path, flags, "win32-longpath")
+    }
+    #[cfg(not(windows))]
+    rusqlite::Connection::open_with_flags(path, flags)
+}
+
+/// The name SQLite is given for a file (also `VACUUM INTO`'s): the path itself on Unix; on
+/// Windows its absolute verbatim form, `\\?\C:\...` or `\\?\UNC\server\share\...`, which
+/// Windows opens at any length without the system's long-path setting.
+#[cfg(not(windows))]
+pub fn sqlite_path(path: &Path) -> std::io::Result<Cow<'_, Path>> {
+    Ok(Cow::Borrowed(path))
+}
+
+/// The name SQLite is given for a file (also `VACUUM INTO`'s): the path itself on Unix; on
+/// Windows its absolute verbatim form, `\\?\C:\...` or `\\?\UNC\server\share\...`, which
+/// Windows opens at any length without the system's long-path setting.
+#[cfg(windows)]
+pub fn sqlite_path(path: &Path) -> std::io::Result<Cow<'_, Path>> {
+    // `/` turned to `\`, `.` and `..` resolved: a verbatim name is taken as it is.
+    let full = std::path::absolute(path)?;
+    let Some(s) = full.to_str() else {
+        return Err(std::io::Error::other("the path is not UTF-8"));
+    };
+    Ok(Cow::Owned(if s.starts_with(r"\\?\") || s.starts_with(r"\\.\") {
+        full
+    } else if let Some(unc) = s.strip_prefix(r"\\") {
+        format!(r"\\?\UNC\{unc}").into()
+    } else {
+        format!(r"\\?\{s}").into()
+    }))
+}
 
 /// The file's size and what tells it from another on its volume while it exists: the inode on
 /// Unix, the file index on Windows (NTFS's file ID; a rename keeps it, a file put in another's
@@ -79,5 +124,19 @@ mod tests {
         assert_eq!(read_exact_at(&fa, &mut got, 8).unwrap_err().kind(), std::io::ErrorKind::UnexpectedEof);
         drop(fa);
         std::fs::remove_dir_all(&dir).expect("cleanup");
+    }
+
+    /// SQLite's names on Windows: verbatim and absolute, from a drive letter, `/`, `..`, a UNC
+    /// share or a name already verbatim.
+    #[cfg(windows)]
+    #[test]
+    fn sqlite_is_given_verbatim_names() {
+        let v = |p: &str| sqlite_path(Path::new(p)).expect("path").to_str().expect("utf-8").to_string();
+        assert_eq!(v(r"C:\data\dredgr.db"), r"\\?\C:\data\dredgr.db");
+        assert_eq!(v("C:/data/x/../dredgr.db"), r"\\?\C:\data\dredgr.db");
+        assert_eq!(v(r"\\server\share\dredgr\dredgr.db"), r"\\?\UNC\server\share\dredgr\dredgr.db");
+        assert_eq!(v(r"\\?\C:\data\dredgr.db"), r"\\?\C:\data\dredgr.db");
+        let relative = v("dredgr.db");
+        assert!(relative.starts_with(r"\\?\") && relative.ends_with(r"\dredgr.db") && relative.len() > 15, "{relative}");
     }
 }

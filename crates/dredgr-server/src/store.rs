@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, PoisonError, RwLock};
 
 pub use rusqlite;
-use rusqlite::{Connection, OpenFlags};
+use rusqlite::Connection;
 
 /// The store's file name inside the data directory.
 pub const FILE_NAME: &str = "dredgr.db";
@@ -616,8 +616,7 @@ fn open_file(path: &Path) -> Result<Connection, Error> {
         }
     }
     // Opened by one thread at a time (here, then the writer): no mutex in SQLite.
-    let flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX;
-    let conn = Connection::open_with_flags(path, flags)?;
+    let conn = crate::os::open_sqlite(path)?;
     // A dredgr still stopping (a restart) holds the file for a moment: wait for it that long.
     conn.busy_timeout(BUSY_WAIT)?;
     // Exclusive first, so the switch to WAL keeps no shared-memory file and the lock is taken
@@ -711,7 +710,8 @@ fn backup(conn: &Connection, path: &Path, version: usize) -> Result<PathBuf, Err
     };
     // VACUUM INTO writes into an empty existing file; created here so it is owner-only.
     owner_only(&target).map_err(|e| Error::Io(target.clone(), e))?;
-    let name = target.to_str().ok_or_else(|| Error::Io(target.clone(), std::io::Error::other("the path is not UTF-8")))?;
+    let name = crate::os::sqlite_path(&target).map_err(|e| Error::Io(target.clone(), e))?;
+    let name = name.to_str().ok_or_else(|| Error::Io(target.clone(), std::io::Error::other("the path is not UTF-8")))?;
     conn.execute("VACUUM INTO ?1", [name])?;
     Ok(target)
 }
@@ -791,6 +791,28 @@ mod tests {
         assert!(at[0] > 200_000 && at.windows(2).take(6).all(|w| w[1] > w[0]), "the cache fills with what is written: {at:?}");
         assert!(at[12..].iter().all(|&b| b == at[12]), "the cache stays at its limit: {at:?}");
         assert!((2_000 * 1024..=2_150_000).contains(&at[12]), "SQLite's default limit, about 2,000 KiB with each page's header: {at:?}");
+        rt().block_on(store.close());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// A data directory deeper than Windows' old 260-character limit (V13-b2): the store is
+    /// created, written, closed and opened again with its rows. On Windows past 1,040 bytes too,
+    /// where SQLite's default VFS cut the name (on Unix SQLite takes 512 at most).
+    #[test]
+    fn the_store_opens_on_a_long_path() {
+        let d = dir("long");
+        let mut deep = d.clone();
+        let depth = if cfg!(windows) { 1200 } else { 300 };
+        while deep.as_os_str().len() < depth {
+            deep.push("a-folder-whose-name-is-forty-characters");
+        }
+        std::fs::create_dir_all(&deep).expect("deep folder");
+        let store = Store::open_with(&deep.join(FILE_NAME), &[V1]).expect("open on a long path");
+        rt().block_on(store.call(|c| c.execute("INSERT INTO t (name) VALUES ('kept')", []))).expect("insert");
+        rt().block_on(store.close());
+        let store = Store::open_with(&deep.join(FILE_NAME), &[V1]).expect("open again");
+        let n: i64 = rt().block_on(store.call(|c| c.query_row("SELECT count(*) FROM t", [], |r| r.get(0)))).expect("count");
+        assert_eq!(n, 1);
         rt().block_on(store.close());
         let _ = std::fs::remove_dir_all(&d);
     }

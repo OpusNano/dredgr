@@ -74,6 +74,9 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   dredgr-server --target x86_64-pc-windows-gnu`; the binary imports only Windows' own DLLs.
   `rig/in.sh rig/wine.sh <dredgr.exe>` starts it under Wine (prefix `.rig/wine`) on `C:\` and on
   a `Z:` path: `/ping`, the key, a mock indexer's search, Ctrl-C. Examples are Linux-only.
+  Tests under Wine (D-443; ~1.5 min once built): `WINEPREFIX=$PWD/.rig/wine WINEDEBUG=-all
+  cargo nextest run --workspace --exclude xtask --lib --bins --tests --target
+  x86_64-pc-windows-gnu`; Wine enforces Windows' share modes, not its 260-character limit.
 - **Containers** (D-308): Docker needs root here; `rig/in.sh rig/bare.sh <dredgr binary>` runs
   the binary in a bare root (its C libraries, a CA bundle, one zone file, `/etc/hosts`; no
   shell, `/dev` or `/proc`) as PID 1 under bwrap, with an HTTPS site by name, a search and
