@@ -201,12 +201,12 @@ function renderNav() {
 // What it offers is gathered when it opens: the screen's own actions, the screens, the general
 // ones; the indexers are found by typing.
 
-function offer() {
+async function offer() {
   const r = route();
   const ready = frame.content.dataset.state === "ready";
   const screens = SCREENS.filter(s => (s.nav !== false || s.go) && openapi.has(s.op));
   const theme = document.documentElement.dataset.theme || "system";
-  const own = ready && shown?.mod?.commands ? shown.mod.commands() : [];
+  const own = ready && shown?.mod?.commands ? await shown.mod.commands() : []; // a promise from one read on use
   const groups = [
     {name: "Actions", items: [...own.filter(c => c.group !== "View"), ...openapi.has("POST /indexers") && r.name !== "add"
       ? [{label: "Add indexer…", keywords: "new create site tracker definition torznab newznab",
@@ -228,7 +228,8 @@ function offer() {
 async function togglePalette() {
   if (!frame || gating) return;
   const mod = await (palette ||= import("./palette.js"));
-  if (frame) mod.toggle(offer());
+  const what = await offer();
+  if (frame) mod.toggle(what);
 }
 
 document.addEventListener("keydown", e => {

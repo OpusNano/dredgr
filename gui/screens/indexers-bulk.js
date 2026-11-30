@@ -2,19 +2,18 @@
 // tick: enable, disable, test, priority, tags, delete, each over the ticked rows the filters show.
 //
 // A run sends dredgr's bulk calls (PATCH /indexers, POST /indexers/test, DELETE /indexers; U-10,
-// D-371) for CHUNK indexers at a time (indexers.js changeMany, testMany, deleteMany): each part
+// D-371) for CHUNK indexers at a time (changeMany, testMany, deleteMany below): each part
 // shown as it goes, the bar counting, Stop sending no more. One note at the end says what was done
 // and what was not, and why (the first reasons by name). Indexers listed in the config file are left as they
 // are (changed there), and so are those already as asked. An enable is tested by dredgr (D-282):
 // the refused ones can be enabled anyway, untested. Priority and tags are saved untested, as one
 // row's priority: they are not the site's business, and a site down must not keep its old ones.
 
-import {api} from "../api.js";
+import {api, ApiError} from "../api.js";
 import {h, icon, fill, count, plural} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast} from "../toast.js";
-import {changeMany, testMany, deleteMany, indexerOf, nameOf, describe, allTags, learnTag, setRun, isRunning,
-  unpick, reload, restFocus, allCount} from "./indexers.js";
+import {list as L, nameOf, describe} from "./indexers.js";
 
 // Its styles (bulk.css: the bar and its dialogs), read here so no page reads them before a tick
 // (U-40); the module is ready once they are, and indexers.js shows the bar then.
@@ -23,6 +22,219 @@ await new Promise(done => document.head.append(h("link", {rel: "stylesheet", hre
 
 const CHUNK = 50; // indexers per call: dredgr tests them several at once; the bar counts parts
 const NAMED = 3; // failures named in a note; the rest counted
+
+// ---- the bar and what it works on (indexers.js's list; here, off the screen's first load) -----------
+
+const indexerOf = id => L.data?.byId.get(id)?.ix;
+const isRunning = () => L.run !== null;
+const setRun = r => { L.run = r; };
+const restFocus = () => (L.ui?.tbody.querySelector(".row-link") || L.ui?.filter)?.focus();
+
+/** The bar of the list `ui` (made with its first showing, under the list's root). */
+export function bar(ui) {
+  if (!ui.bar) {
+    ui.bar = bulkBar(ui);
+    ui.root.append(ui.bar.el);
+  }
+  return ui.bar;
+}
+
+// At the window's bottom while rows are ticked (fixed: nothing in the list moves): how many, the
+// whole match, the actions; during a run its progress and Stop.
+function bulkBar(ui) {
+  const {picked} = L;
+  const label = h("p", {class: "bulk-count", role: "status"});
+  const all = h("button", {type: "button", class: "btn link-btn", id: "ix-pick-all"});
+  all.addEventListener("click", () => {
+    if (L.run) return;
+    for (const r of ui.shown) picked.add(r.ix.id);
+    L.showPicks();
+  });
+  const PATCH = "PATCH /indexers";
+  const ACTIONS = [
+    ["enable", "Enable", PATCH], ["disable", "Disable", PATCH], ["test", "Test", "POST /indexers/test"],
+    ["priority", "Priority…", PATCH], ["tags", "Tags…", PATCH], ["delete", "Delete…", "DELETE /indexers"],
+  ];
+  const buttons = ACTIONS.filter(a => has(a[2])).map(([key, text]) => {
+    const b = h("button", {type: "button", class: `btn bulk-btn${key === "delete" ? " danger-outline" : ""}`, "data-bulk": key}, text);
+    b.addEventListener("click", () => {
+      if (!L.run && picked.size) start(key, [...picked], b);
+    });
+    return b;
+  });
+  const clear = h("button", {type: "button", class: "btn icon-btn bulk-clear", "aria-label": "Clear the ticks", title: "Clear (Esc)"}, icon("close"));
+  clear.addEventListener("click", () => {
+    if (L.run) L.run.stop = true;
+    else {
+      L.clearPicks();
+      ui.filter.focus();
+    }
+  });
+  const el = h("section", {class: "bulk", "aria-label": "Ticked indexers", hidden: true},
+    h("div", {class: "bulk-what"}, clear, label), h("div", {class: "bulk-actions"}, buttons), all);
+  return {
+    el,
+    show() {
+      const run = L.run;
+      el.hidden = picked.size === 0 && !run;
+      if (el.hidden) return;
+      const n = ui.shown?.length ?? 0;
+      if (run) {
+        fill(label, h("span", {class: "spinner", "aria-hidden": "true"}), ` ${run.label} ${count(run.done)} of ${count(run.total)}…`);
+      } else {
+        // Ticks out of sight (other pages) said, so an action's reach is never a surprise.
+        const here = ui.tbody.querySelectorAll("tr.picked").length;
+        fill(label, `${count(picked.size)} selected`, picked.size > here
+          ? h("span", {class: "muted"}, ` · ${count(picked.size - here)} on other pages`) : null);
+      }
+      all.hidden = !!run || picked.size >= n;
+      fill(all, `Select all ${count(n)}`);
+      for (const b of buttons) b.setAttribute("aria-disabled", String(!!run));
+      clear.setAttribute("aria-label", run ? "Stop after the ones under way" : "Clear the ticks");
+      clear.title = run ? "Stop" : "Clear (Esc)";
+      fill(clear, run ? h("span", {class: "bulk-stop"}, "Stop") : icon("close"));
+      clear.classList.toggle("icon-btn", !run);
+    },
+  };
+}
+
+/** A tag made meanwhile, so its rows name it before the next read. */
+function learnTag(t) {
+  const data = L.data;
+  if (!data || data.labels.has(t.id)) return;
+  data.labels.set(t.id, t.label);
+  data.allTags = [...data.allTags, {...t, indexerIds: []}].sort((a, b) => L.collate(a.label, b.label));
+}
+/** Rows ticked no more (done with, or deleted). */
+function unpick(ids) {
+  for (const id of ids) L.picked.delete(id);
+  L.showPicks();
+}
+// The ids `go` of `ids` that a bulk call may take (shown, not `taken`), and [id, "gone" | "busy"]
+// for the others.
+function split(ids, taken) {
+  const go = [];
+  const left = [];
+  for (const id of ids) {
+    if (!L.data?.byId.has(id)) left.push([id, "gone"]);
+    else if (taken.has(id)) left.push([id, "busy"]);
+    else go.push(id);
+  }
+  return {go, left};
+}
+const problemOf = p => new ApiError("problem", p.status, p);
+// Gone elsewhere meanwhile (a bulk call's 404): out of the list, quietly (the run's note counts it).
+function forget(id) {
+  L.drop(id);
+  L.picked.delete(id);
+  L.tests.delete(id);
+}
+
+/**
+ * Changes the indexers `ids` by one change in one call (PATCH /indexers; `body` {enable},
+ * {priority} or {tagsAdded, tagsRemoved}): each shown at once as `show(ix)` gives it (none for an
+ * enable: dredgr tests first), then as dredgr answers, rolled back where refused. Gives
+ * [id, "saved" | "gone" | "busy" | "failed", the ApiError when failed] for each; throws when the
+ * call itself fails (the rows rolled back).
+ */
+async function changeMany(ids, body, {what, force = false, show = null}) {
+  const {busy, tests, set} = L;
+  const {go, left} = split(ids, busy);
+  if (!go.length) return left;
+  const before = new Map(go.map(id => [id, L.data.byId.get(id).ix]));
+  for (const [id, ix] of before) {
+    busy.set(id, what);
+    if (show) set(show(ix));
+  }
+  L.redraw();
+  const out = [...left];
+  try {
+    const answer = await api("indexers", {method: "PATCH", body: {ids: go, ...body}, query: force ? {forceSave: "true"} : null});
+    for (const {id, indexer, problem} of answer) {
+      if (!before.has(id)) continue;
+      busy.delete(id);
+      if (indexer) set(indexer);
+      else if (problem.status === 404) forget(id);
+      else set(before.get(id));
+      out.push([id, indexer ? "saved" : problem.status === 404 ? "gone" : "failed", indexer ? null : problemOf(problem)]);
+      // A refused enable leaves no trace in dredgr (its test ran on a copy): kept beside Test.
+      if (what !== "enable") continue;
+      if (indexer) tests.get(id)?.refused && tests.delete(id);
+      else if (problemOf(problem).type) tests.set(id, {ok: false, refused: true, reason: describe(problemOf(problem)), at: new Date().toISOString()});
+    }
+  } finally {
+    for (const [id, ix] of before) if (busy.delete(id)) set(ix); // not answered: as it was
+    L.redraw();
+  }
+  return out;
+}
+
+/**
+ * Tests the indexers `ids` in one call (POST /indexers/test): [id, dredgr's TestResult, null] or
+ * [id, null, the ApiError] for each tested or refused (one gone is left out of the list); throws
+ * when the call itself fails.
+ */
+async function testMany(ids) {
+  const {testing, tests, captchas} = L;
+  const {go} = split(ids, testing);
+  if (!go.length) return [];
+  for (const id of go) testing.add(id);
+  L.redraw();
+  const out = [];
+  try {
+    const at = new Date().toISOString();
+    for (const {id, test, problem} of await api("indexers/test", {method: "POST", body: {ids: go}})) {
+      testing.delete(id);
+      if (test) {
+        tests.set(id, {...test, at});
+        if (test.captcha || test.ok) captchas.set(id, has("POST /indexers/{id}/captcha/answer") && test.captcha);
+        out.push([id, test, null]);
+      } else if (problem.status === 404) forget(id);
+      else out.push([id, null, problemOf(problem)]);
+    }
+  } finally {
+    for (const id of go) testing.delete(id);
+    L.redraw();
+  }
+  return out;
+}
+
+/**
+ * Deletes the indexers `ids` in one call (DELETE /indexers): [id, "deleted" | "gone" | "busy" or the
+ * ApiError] for each; the rows go from the list. Throws when the call itself fails.
+ */
+async function deleteMany(ids) {
+  const {busy} = L;
+  const {go, left} = split(ids, busy);
+  if (!go.length) return left;
+  for (const id of go) busy.set(id, "delete");
+  L.redraw();
+  const out = [...left];
+  try {
+    for (const {id, problem} of await api("indexers", {method: "DELETE", body: {ids: go}})) {
+      busy.delete(id);
+      if (!problem || problem.status === 404) forget(id);
+      out.push([id, !problem ? "deleted" : problem.status === 404 ? "gone" : problemOf(problem)]);
+    }
+  } finally {
+    for (const id of go) busy.delete(id);
+    L.redraw();
+  }
+  return out;
+}
+
+/** The list read again now (after a bulk action: tags, statuses); false if it could not be. */
+async function reload() {
+  try {
+    const [indexers, tags, profiles] = await L.load();
+    if (!L.ui) return false;
+    L.data = L.prepare(indexers, tags, profiles, L.data);
+    L.draw();
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
 
 /** Runs the bar's action `key` over the indexers `ids`; `from` is the button pressed (focus returns there). */
 export async function start(key, ids, from) {
@@ -269,7 +481,7 @@ async function tagsAll(ids, back) {
     options.push(o);
     return o;
   }
-  for (const t of allTags()) {
+  for (const t of L.data?.allTags || []) {
     const n = held.get(t.id) || 0;
     addOption(t.id, t.label, n === 0 ? "none" : n === ids.length ? "all" : "some");
   }
@@ -358,7 +570,7 @@ async function deleteAll(ids, back) {
     body: [h("ul", {class: "name-list"}, names, go.length > 5 ? h("li", {class: "muted"}, `and ${count(go.length - 5)} more`) : null),
       h("p", {class: "muted"}, `${go.length === 1 ? "Its feed stops" : "Their feeds stop"} answering and dredgr removes ${go.length === 1 ? "it" : "them"} from the apps. This cannot be undone.`),
       file ? h("p", {class: "muted"}, `${plural(file, "indexer")} listed in the config file ${file === 1 ? "stays" : "stay"}.`) : null,
-      go.length > 1 && go.length === allCount() ? h("p", {class: "danger-note"}, "That is every indexer: the apps will have none left.") : null]});
+      go.length > 1 && go.length === (L.data?.rows.length ?? 0) ? h("p", {class: "danger-note"}, "That is every indexer: the apps will have none left.") : null]});
   if (!yes) return back()?.focus();
   const fails = [];
   let done = 0;

@@ -2,10 +2,10 @@
 // show (/tags, /syncprofiles name the ids); no API paging, so paged here: 50 rows in the DOM at most.
 // The URL holds the state (#/indexers/{id}?q=&status=&tag=&sort=&page=): typing, status, tag, sort
 // replace it; a page and a selection are links. A change PATCHes only its value (D-370), shows at
-// once, rolls back on dredgr's problem. Bulk: the bar here, the rest in indexers-bulk.js (first
-// tick). Verified: GET /definitions (~0.9 MB) on a first detail. Captchas: captcha.js.
+// once, rolls back on dredgr's problem. Bulk: the bar and its calls in indexers-bulk.js (read
+// with the first tick). Verified: GET /definitions (~0.9 MB) on a first detail. Captchas: captcha.js.
 
-import {api, ApiError, watch} from "../api.js";
+import {api, watch} from "../api.js";
 import {h, icon, fill, when, clock, count, plural, pending, path} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast, mount, testReason} from "../toast.js";
@@ -48,12 +48,13 @@ const collate = new Intl.Collator("en", {sensitivity: "base", numeric: true}).co
 const picked = new Set(); // ids ticked for a bulk action
 let anchor = null; // the row ticked last: a shift-click ticks the range from it
 let bulk = null; // indexers-bulk.js once loaded (a promise of it)
-let bulkIn = false; // it and its styles are in: the bar may show (never unstyled)
+let bulkIn = null; // it, once it and its styles are in: the bar (its) may show (never unstyled)
 const loadBulk = () => bulk ||= import("./indexers-bulk.js").then(m => {
-  bulkIn = true;
-  ui?.bar.show();
+  bulkIn = m;
+  showBar();
   return m;
 }, e => { bulk = null; throw e; }); // not read (dredgr down): the next tick asks again
+const showBar = () => ui && bulkIn?.bar(ui).show();
 let run = null; // the bulk action under way: {label, done, total, stop}
 let levels = null; // definition id -> its verification (GET /definitions), once read
 let words = null; // levels.js, read with them (not on the first load: only a detail shows a level)
@@ -293,11 +294,8 @@ function build(el, signal) {
           icon("plus"), h("span", {class: "add-words"}, "Add indexer")) : null),
       tbl, none, pager),
     detail);
-  const menu = rowMenu();
-  const bar = bulkBar();
-  root.append(menu.el, bar.el);
   el.replaceChildren(root);
-  ui = {root, filter, statusButtons, tagSelect, heads, tbody, countLine, pager, none, detail, menu, bar, pickAll, panel: null};
+  ui = {root, filter, statusButtons, tagSelect, heads, tbody, countLine, pager, none, detail, menu: null, bar: null, pickAll, panel: null};
 
   // A row's whole width selects it (its name is the link, for the keyboard and for new tabs); its
   // last cell holds the button of its menu.
@@ -306,7 +304,7 @@ function build(el, signal) {
     const more = e.target.closest("[data-part=menu]");
     if (more) {
       e.preventDefault(); // its popovertarget only keeps a press on it from closing the menu first
-      return menu.open(more, Number(tr.dataset.id));
+      return openMenu(more, Number(tr.dataset.id));
     }
     // The checkbox's whole cell ticks it (a larger target); shift ticks the range from the last.
     if (tr && e.target.closest(".c-pick")) {
@@ -349,87 +347,15 @@ function build(el, signal) {
   });
 }
 
-// ---- a row's menu: one popover for every row, put beside the button that opened it ------------------
-// Each row's button names it as its popovertarget, so a press on a button does not close it first
-// (light dismiss spares its invokers); the click is handled here: open, toggle, or move to its row.
+// ---- a row's menu (indexers-menu.js, read with its first opening) ------------------------------
 
-function rowMenu() {
-  const el = h("div", {class: "menu", id: "ix-menu", role: "menu", popover: "auto", "aria-label": "Indexer actions"});
-  let id = null; // the indexer it is open for
-  const button = () => ui?.tbody.querySelector(`tr[data-id="${id}"] [data-part=menu]`);
-  const items = () => [...el.querySelectorAll("[role=menuitem]")];
-  const close = () => { if (el.matches(":popover-open")) el.hidePopover(); };
-  const onScroll = () => close(); // it would stay where the button was
-  el.addEventListener("toggle", e => {
-    if (e.newState === "open") return;
-    const b = button();
-    b?.setAttribute("aria-expanded", "false");
-    removeEventListener("scroll", onScroll, true);
-    removeEventListener("resize", onScroll);
-    // Closed with Escape, a click elsewhere or an action: focus back on its button, unless the
-    // action took it somewhere (a dialog) or the click went to another control.
-    const a = document.activeElement;
-    if (!a || a === document.body || el.contains(a)) b?.focus({preventScroll: true});
-  });
-  el.addEventListener("keydown", e => {
-    const all = items();
-    const at = all.indexOf(document.activeElement);
-    const to = {ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1}[e.key];
-    if (to !== undefined) {
-      e.preventDefault();
-      all[(to + all.length) % all.length].focus();
-    } else if (e.key === "Tab") {
-      e.preventDefault();
-      close();
-    }
-  });
-  function item(label, run, off, why, cls) {
-    const b = h("button", {type: "button", role: "menuitem", tabindex: "-1", class: `menu-item${cls ? " " + cls : ""}`,
-      "aria-disabled": off ? "true" : null, title: off && why ? why : null}, label);
-    b.addEventListener("click", () => {
-      if (off) return;
-      const back = button();
-      close();
-      run(back);
-    });
-    return b;
-  }
-  return {
-    el,
-    open(anchor, which) {
-      const r = data.byId.get(which);
-      if (!r) return;
-      const was = el.matches(":popover-open") ? id : null;
-      if (was === which) return close(); // its own button again
-      button()?.setAttribute("aria-expanded", "false");
-      id = which;
-      const ix = r.ix;
-      const file = ix.source === "file";
-      const why = file ? "Listed in the config file: change it there." : busy.has(which) ? "A change is being saved." : "";
-      fill(el,
-        // Reads, the state's change, the delete: each after a line.
-        has("PATCH /indexers/{id}") ? item(file ? "Settings" : "Edit", () => { location.hash = `#/edit/${which}`; }) : null,
-        item(testing.has(which) ? "Testing…" : "Test", () => runTest(which), testing.has(which), "A test runs."),
-        has("GET /search") ? item("Search", () => { location.hash = `#/search?in=${which}`; }) : null,
-        h("div", {role: "separator", class: "menu-sep"}),
-        item(ix.enable ? "Disable" : "Enable", () => setEnable(which, !ix.enable), !!why, why),
-        h("div", {role: "separator", class: "menu-sep"}),
-        item("Delete…", back => confirmDelete(which, back), !!why, why, "danger"),
-        file ? h("p", {class: "menu-note"}, "Listed in the config file: change it there.") : null);
-      if (was === null) el.showPopover();
-      anchor.setAttribute("aria-expanded", "true");
-      // Below the button, its right edges level; above it when the window's end is too near.
-      const b = anchor.getBoundingClientRect();
-      const m = el.getBoundingClientRect();
-      const top = b.bottom + 4 + m.height > innerHeight - 8 ? Math.max(8, b.top - 4 - m.height) : b.bottom + 4;
-      el.style.top = `${Math.round(top)}px`;
-      el.style.left = `${Math.round(Math.max(8, Math.min(b.right - m.width, innerWidth - 8 - m.width)))}px`;
-      addEventListener("scroll", onScroll, {capture: true, passive: true});
-      addEventListener("resize", onScroll, {passive: true});
-      items()[0].focus();
-    },
-    get id() { return el.matches(":popover-open") ? id : null; },
-  };
+let menuMod = null;
+function openMenu(anchor, id) {
+  (menuMod ||= import("./indexers-menu.js")).then(m => {
+    if (!ui || !anchor.isConnected) return;
+    if (!ui.menu) ui.root.append((ui.menu = m.rowMenu()).el);
+    ui.menu.open(anchor, id);
+  }, () => { menuMod = null; }); // not read (dredgr down): the next press asks again
 }
 
 function visible() {
@@ -609,7 +535,7 @@ function row(r) {
     : st.lastFailure ? [st.lastFailureReason ? h("bdi", null, st.lastFailureReason) : null, h("span", {class: "muted"}, st.lastFailureReason ? " · " : "", when(st.lastFailure))]
     : [h("span", {class: "muted"}, "—")]));
   const more = actions.firstChild;
-  more.setAttribute("aria-expanded", String(ui.menu.id === ix.id));
+  more.setAttribute("aria-expanded", String(ui.menu?.id === ix.id));
   more.setAttribute("aria-label", `Actions for ${ix.name}`);
   return tr;
 }
@@ -651,67 +577,8 @@ function showPicks() {
   ui.pickAll.checked = rows > 0 && all;
   ui.pickAll.indeterminate = some && !all;
   ui.pickAll.setAttribute("aria-label", rows > 0 && all ? "Clear the ticks on this page" : "Select the indexers on this page");
-  ui.bar.show();
+  showBar();
   if (picked.size) loadBulk().catch(() => {});
-}
-
-// At the window's bottom while rows are ticked (fixed: nothing in the list moves): how many, the
-// whole match, the actions; during a run its progress and Stop.
-function bulkBar() {
-  const label = h("p", {class: "bulk-count", role: "status"});
-  const all = h("button", {type: "button", class: "btn link-btn", id: "ix-pick-all"});
-  all.addEventListener("click", () => {
-    if (run) return;
-    for (const r of ui.shown) picked.add(r.ix.id);
-    showPicks();
-  });
-  const PATCH = "PATCH /indexers";
-  const ACTIONS = [
-    ["enable", "Enable", PATCH], ["disable", "Disable", PATCH], ["test", "Test", "POST /indexers/test"],
-    ["priority", "Priority…", PATCH], ["tags", "Tags…", PATCH], ["delete", "Delete…", "DELETE /indexers"],
-  ];
-  const buttons = ACTIONS.filter(a => has(a[2])).map(([key, text]) => {
-    const b = h("button", {type: "button", class: `btn bulk-btn${key === "delete" ? " danger-outline" : ""}`, "data-bulk": key}, text);
-    b.addEventListener("click", async () => {
-      if (run || !picked.size) return;
-      const mod = await loadBulk();
-      mod.start(key, [...picked], b);
-    });
-    return b;
-  });
-  const clear = h("button", {type: "button", class: "btn icon-btn bulk-clear", "aria-label": "Clear the ticks", title: "Clear (Esc)"}, icon("close"));
-  clear.addEventListener("click", () => {
-    if (run) run.stop = true;
-    else {
-      clearPicks();
-      ui.filter.focus();
-    }
-  });
-  const el = h("section", {class: "bulk", "aria-label": "Ticked indexers", hidden: true},
-    h("div", {class: "bulk-what"}, clear, label), h("div", {class: "bulk-actions"}, buttons), all);
-  return {
-    el,
-    show() {
-      el.hidden = picked.size === 0 && !run || !bulkIn;
-      if (el.hidden) return;
-      const n = ui.shown?.length ?? 0;
-      if (run) {
-        fill(label, h("span", {class: "spinner", "aria-hidden": "true"}), ` ${run.label} ${count(run.done)} of ${count(run.total)}…`);
-      } else {
-        // Ticks out of sight (other pages) said, so an action's reach is never a surprise.
-        const here = ui.tbody.querySelectorAll("tr.picked").length;
-        fill(label, `${count(picked.size)} selected`, picked.size > here
-          ? h("span", {class: "muted"}, ` · ${count(picked.size - here)} on other pages`) : null);
-      }
-      all.hidden = !!run || picked.size >= n;
-      fill(all, `Select all ${count(n)}`);
-      for (const b of buttons) b.setAttribute("aria-disabled", String(!!run));
-      clear.setAttribute("aria-label", run ? "Stop after the ones under way" : "Clear the ticks");
-      clear.title = run ? "Stop" : "Clear (Esc)";
-      fill(clear, run ? h("span", {class: "bulk-stop"}, "Stop") : icon("close"));
-      clear.classList.toggle("icon-btn", !run);
-    },
-  };
 }
 
 // ---- the detail panel: how it is doing, what to do with it, its feed, what it is ------------------
@@ -994,7 +861,10 @@ const captchaWaits = r => {
 };
 
 // What captcha.js learnt ("dredgr:captcha"): a captcha waiting is offered only when it can be answered.
+// An image for one just saved for a captcha keeps that mark: until the list is read again its status
+// says none waits, and the box would lose its prompt and get it back (two shifts under the dialog).
 function learnt({detail: {id, waiting, test}}) {
+  if (waiting && captchas.get(id)?.used) waiting = {...waiting, used: true};
   if (waiting !== undefined) captchas.set(id, has("POST /indexers/{id}/captcha/answer") && waiting);
   if (test) {
     tests.set(id, {...test, at: new Date().toISOString()});
@@ -1083,156 +953,6 @@ async function setEnable(id, on, force = false) {
     action: on && !force && e.type ? {label: "Enable anyway", run: () => setEnable(id, true, true)} : null});
   return result === "saved";
 }
-
-// ---- for indexers-bulk.js ---------------------------------------------------------------------
-
-/** The indexer `id` as on show, or undefined. */
-export const indexerOf = id => data?.byId.get(id)?.ix;
-/** How many indexers dredgr has. */
-export const allCount = () => data?.rows.length ?? 0;
-/** Every tag, by label. */
-export const allTags = () => data?.allTags || [];
-/** A tag made meanwhile, so its rows name it before the next read. */
-export function learnTag(t) {
-  if (!data || data.labels.has(t.id)) return;
-  data.labels.set(t.id, t.label);
-  data.allTags = [...data.allTags, {...t, indexerIds: []}].sort((a, b) => collate(a.label, b.label));
-}
-/** The bulk action under way ({label, done, total, stop}), or null when it ends: shown in the bar. */
-export function setRun(r) {
-  run = r;
-  ui?.bar.show();
-}
-export const isRunning = () => run !== null;
-/** Rows ticked no more (done with, or deleted). */
-export function unpick(ids) {
-  for (const id of ids) picked.delete(id);
-  showPicks();
-}
-// The ids `go` of `ids` that a bulk call may take (shown, not `taken`), and [id, "gone" | "busy"]
-// for the others.
-function split(ids, taken) {
-  const go = [];
-  const left = [];
-  for (const id of ids) {
-    if (!data?.byId.has(id)) left.push([id, "gone"]);
-    else if (taken.has(id)) left.push([id, "busy"]);
-    else go.push(id);
-  }
-  return {go, left};
-}
-const problemOf = p => new ApiError("problem", p.status, p);
-// Gone elsewhere meanwhile (a bulk call's 404): out of the list, quietly (the run's note counts it).
-function forget(id) {
-  drop(id);
-  picked.delete(id);
-  tests.delete(id);
-}
-
-/**
- * Changes the indexers `ids` by one change in one call (PATCH /indexers; `body` {enable},
- * {priority} or {tagsAdded, tagsRemoved}): each shown at once as `show(ix)` gives it (none for an
- * enable: dredgr tests first), then as dredgr answers, rolled back where refused. Gives
- * [id, "saved" | "gone" | "busy" | "failed", the ApiError when failed] for each; throws when the
- * call itself fails (the rows rolled back).
- */
-export async function changeMany(ids, body, {what, force = false, show = null}) {
-  const {go, left} = split(ids, busy);
-  if (!go.length) return left;
-  const before = new Map(go.map(id => [id, data.byId.get(id).ix]));
-  for (const [id, ix] of before) {
-    busy.set(id, what);
-    if (show) set(show(ix));
-  }
-  redraw();
-  const out = [...left];
-  try {
-    const answer = await api("indexers", {method: "PATCH", body: {ids: go, ...body}, query: force ? {forceSave: "true"} : null});
-    for (const {id, indexer, problem} of answer) {
-      if (!before.has(id)) continue;
-      busy.delete(id);
-      if (indexer) set(indexer);
-      else if (problem.status === 404) forget(id);
-      else set(before.get(id));
-      out.push([id, indexer ? "saved" : problem.status === 404 ? "gone" : "failed", indexer ? null : problemOf(problem)]);
-      // A refused enable leaves no trace in dredgr (its test ran on a copy): kept beside Test.
-      if (what !== "enable") continue;
-      if (indexer) tests.get(id)?.refused && tests.delete(id);
-      else if (problemOf(problem).type) tests.set(id, {ok: false, refused: true, reason: describe(problemOf(problem)), at: new Date().toISOString()});
-    }
-  } finally {
-    for (const [id, ix] of before) if (busy.delete(id)) set(ix); // not answered: as it was
-    redraw();
-  }
-  return out;
-}
-
-/**
- * Tests the indexers `ids` in one call (POST /indexers/test): [id, dredgr's TestResult, null] or
- * [id, null, the ApiError] for each tested or refused (one gone is left out of the list); throws
- * when the call itself fails.
- */
-export async function testMany(ids) {
-  const {go} = split(ids, testing);
-  if (!go.length) return [];
-  for (const id of go) testing.add(id);
-  redraw();
-  const out = [];
-  try {
-    const at = new Date().toISOString();
-    for (const {id, test, problem} of await api("indexers/test", {method: "POST", body: {ids: go}})) {
-      testing.delete(id);
-      if (test) {
-        tests.set(id, {...test, at});
-        if (test.captcha || test.ok) captchas.set(id, has("POST /indexers/{id}/captcha/answer") && test.captcha);
-        out.push([id, test, null]);
-      } else if (problem.status === 404) forget(id);
-      else out.push([id, null, problemOf(problem)]);
-    }
-  } finally {
-    for (const id of go) testing.delete(id);
-    redraw();
-  }
-  return out;
-}
-
-/**
- * Deletes the indexers `ids` in one call (DELETE /indexers): [id, "deleted" | "gone" | "busy" or the
- * ApiError] for each; the rows go from the list. Throws when the call itself fails.
- */
-export async function deleteMany(ids) {
-  const {go, left} = split(ids, busy);
-  if (!go.length) return left;
-  for (const id of go) busy.set(id, "delete");
-  redraw();
-  const out = [...left];
-  try {
-    for (const {id, problem} of await api("indexers", {method: "DELETE", body: {ids: go}})) {
-      busy.delete(id);
-      if (!problem || problem.status === 404) forget(id);
-      out.push([id, !problem ? "deleted" : problem.status === 404 ? "gone" : problemOf(problem)]);
-    }
-  } finally {
-    for (const id of go) busy.delete(id);
-    redraw();
-  }
-  return out;
-}
-
-/** The list read again now (after a bulk action: tags, statuses); false if it could not be. */
-export async function reload() {
-  try {
-    const [indexers, tags, profiles] = await load();
-    if (!ui) return false;
-    data = prepare(indexers, tags, profiles, data);
-    draw();
-    return true;
-  } catch (e) {
-    return false;
-  }
-}
-/** Where the focus goes when what had it went away: the first row's link, or the filter. */
-export const restFocus = () => (ui?.tbody.querySelector(".row-link") || ui?.filter)?.focus();
 
 async function savePriority(id, input, error) {
   const ix = data?.byId.get(id)?.ix;
@@ -1360,64 +1080,22 @@ async function remove(id) {
   (next && ui.tbody.querySelector(`tr[data-id="${next.ix.id}"] .row-link`) || ui.filter).focus();
 }
 
+// ---- for indexers-bulk.js (the bar and the bulk calls, read with the first tick) and the menu --------
+
+/** What indexers-bulk.js and indexers-menu.js work on: this list's state and the ways to change and draw it. */
+export const list = {
+  busy, testing, tests, captchas, picked, set, drop, redraw, load, prepare, draw, showPicks, clearPicks, collate,
+  runTest, setEnable, confirmDelete, captchaWaits, answer, href, refine, FILTERS,
+  get want() { return want; },
+  get data() { return data; }, set data(d) { data = d; },
+  get ui() { return ui; },
+  get run() { return run; }, set run(r) { run = r; showBar(); },
+};
+
 // ---- for the command palette (palette.js through main.js; G2d, U-12) -------------------------------
 
-const BULK_WORDS = {enable: ["Enable", ""], disable: ["Disable", ""], test: ["Test", ""],
-  priority: ["Set the priority of", "…"], tags: ["Change the tags of", "…"], delete: ["Delete", "…"]};
-
-/** This screen's actions now: on the indexer whose detail shows, on the ticked ones; then (group
- * "View") the filters, ticking and closing. */
-export function commands() {
-  if (!ui || !data) return [];
-  const out = [];
-  const r = want.id !== null ? data.byId.get(want.id) : null;
-  if (r && ui.panel?.id === r.ix.id) {
-    const ix = r.ix;
-    const p = ui.panel;
-    const free = ix.source !== "file" && !busy.has(ix.id);
-    const on = (label, more) => ({label, target: ix.name, keywords: "indexer", ...more});
-    if (captchaWaits(r)) out.push(on("Answer the captcha of", {after: "…", keywords: "login image", run: () => answer(ix.id)}));
-    if (has("POST /indexers/{id}/test") && !testing.has(ix.id)) out.push(on("Test", {run: () => runTest(ix.id)}));
-    if (has("PATCH /indexers/{id}")) {
-      out.push(on(ix.source === "file" ? "Show the settings of" : "Edit", {keywords: "change settings",
-        run: () => { location.hash = `#/edit/${ix.id}`; }}));
-    }
-    if (has("PATCH /indexers/{id}") && free) {
-      out.push(on(ix.enable ? "Disable" : "Enable", {run: () => setEnable(ix.id, !ix.enable)}));
-      out.push(on("Change the priority of", {run: () => { if (p.prio.isConnected) { p.prio.focus(); p.prio.select(); } }}));
-    }
-    if (has("GET /search")) out.push(on("Search", {keywords: "find releases", run: () => { location.hash = `#/search?in=${ix.id}`; }}));
-    if (p.copy) out.push(on("Copy the feed URL of", {keywords: "torznab newznab api link", run: () => p.copy.click()}));
-    if (has("DELETE /indexers/{id}") && free) out.push(on("Delete", {after: "…", danger: true, run: () => confirmDelete(ix.id, p.del)}));
-    out.push({label: "Close the details", group: "View", run: () => { location.hash = href({...want, id: null}); }});
-  }
-  if (picked.size && !run) {
-    const n = `${count(picked.size)} selected`;
-    for (const b of ui.bar.el.querySelectorAll("[data-bulk]")) {
-      const [verb, after] = BULK_WORDS[b.dataset.bulk];
-      out.push({label: `${verb} ${n}${after}`, icon: b.dataset.bulk === "delete" ? "trash" : "tick", keywords: "ticked bulk",
-        danger: b.dataset.bulk === "delete", run: () => b.click()});
-    }
-    out.push({label: "Clear the ticks", keywords: "unselect selection", run: () => clearPicks()});
-  }
-  if (!data.rows.length && has("POST /import")) {
-    out.push({label: "Import from Prowlarr…", keywords: "backup first run migrate", run: () => { location.hash = "#/import"; }});
-  }
-  const shown = ui.shown || [];
-  if (shown.length && picked.size < shown.length && !run) {
-    out.push({label: shown.length === data.rows.length ? `Select all ${count(shown.length)} indexers` : `Select all ${count(shown.length)} shown`,
-      keywords: "tick bulk", group: "View", run: () => { for (const x of shown) picked.add(x.ix.id); showPicks(); }});
-  }
-  for (const [k, label] of Object.entries(FILTERS)) {
-    if (k === want.status) continue;
-    out.push({label: k === "all" ? "Show every status" : `Show ${k === "ok" ? "OK" : label.toLowerCase()} indexers only`,
-      keywords: "filter status", group: "View", run: () => refine({status: k})});
-  }
-  if (want.q || want.tag !== null || want.status !== "all") {
-    out.push({label: "Clear the filters", keywords: "reset", group: "View", run: () => refine({q: "", status: "all", tag: null})});
-  }
-  return out;
-}
+/** This screen's actions now (indexers-commands.js, read when the palette opens: off the first load). */
+export const commands = () => import("./indexers-commands.js").then(m => m.commands(), () => []);
 
 /** Every indexer for the palette to find by name, definition or tag; opening one shows its detail. */
 export async function findable(signal) {

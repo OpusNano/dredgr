@@ -6,15 +6,17 @@
 // issue as Health shows it, and its backups (GET /backups), newest first, each saved the same way
 // (GET /backups/{name}), restored by name (POST /backups/{name}/restore) or deleted, asked first.
 
-import {api, ApiError} from "../api.js";
+import {api, ApiError, watch as listen} from "../api.js";
 import {h, fill, icon, clock, when, count, plural} from "../dom.js";
 import {read, issueList} from "../health.js";
-import {watch as listen} from "../live.js";
 import {has} from "../openapi.js";
 import {toast} from "../toast.js";
-import {ask, describe} from "./listing.js";
 import {tabs, watch, problemBox, loading, said} from "./settings.js";
 import {settingsForm} from "./settings-form.js";
+
+// listing.js's question, read when asked (off the first load, as live.js through api.js's watch).
+const ask = (...a) => import("./listing.js").then(m => m.ask(...a));
+const describe = e => e.kind === "unreachable" ? "dredgr is not answering." : e.problem?.detail || e.problem?.title || String(e.message || e);
 
 const LIMIT = 268435456; // POST /restore's documented limit (256 MiB)
 const CLI = "dredgr restore <backup.zip> --config <file>";
@@ -30,7 +32,10 @@ const size = n => n >= 1048576 ? `${n < 104857600 ? (n / 1048576).toFixed(1) : M
 
 export async function render({el, signal}) {
   ui = null;
-  const s = has("GET /settings") ? await loading(el, api("settings", {signal}), "backup") : null;
+  const from = Date.now();
+  // The folder read with the settings and drawn with them: nothing moves as its answer comes.
+  const [s, folder] = await loading(el, Promise.all([has("GET /settings") ? api("settings", {signal}) : null,
+    has("GET /backups") ? readMade(signal) : null]), "backup");
   const now = has("GET /backup") ? h("section", {class: "set-section", "aria-labelledby": "bk-now-title"},
     h("div", {class: "set-section-head"}, h("h2", {id: "bk-now-title"}, "Back up now")),
     h("p", {class: "muted"}, "A zip of everything a restore needs: indexers with their credentials, apps, tags, sync profiles, proxies, webhooks, settings, history, the config file and the definitions in use."),
@@ -45,8 +50,8 @@ export async function render({el, signal}) {
   if (schedule) watch(schedule, signal);
   now?.querySelector("#bk-download").addEventListener("click", e => download(e.currentTarget, "backup", "Download backup"));
   if (made) {
-    drawMade();
-    listen(signal, ["backups", "settings"], drawMade, {least: 1000}); // made or removed on the schedule, the schedule changed
+    drawMade(folder);
+    listen(signal, ["backups", "settings"], () => drawMade(), {least: 1000, from}); // made or removed on the schedule, the schedule changed
   }
   if (restore) drawRestore();
   signal.addEventListener("abort", () => { if (ui?.el === el) ui = null; });
@@ -95,19 +100,19 @@ const fact = (t, v) => h("div", {class: "fact"}, h("dt", null, t), h("dd", null,
 
 // The folder (V12-f2): the schedule's status and a backup made into the folder now, the health issue
 // when its last run failed (as Health shows it), and the backups with download, restore and delete.
-async function drawMade() {
-  const box = ui.made, signal = ui.signal, n = ++drawn;
+// [backups, schedule, health issues], or {e} the failure.
+const readMade = signal => Promise.all([api("backups", {signal}),
+  has("GET /backups/schedule") ? api("backups/schedule", {signal}) : null,
+  has("GET /health/checks") ? read(signal).catch(() => null) : null]).catch(e => ({e}));
+
+// `got`: readMade's answer, read with the page (drawn at once); none: read now.
+async function drawMade(got) {
+  const box = ui.made, n = ++drawn;
   const head = h("div", {class: "set-section-head"}, h("h2", {id: "bk-made-title"}, "In the backups' folder"));
-  let list, sc, issues;
-  try {
-    [list, sc, issues] = await Promise.all([api("backups", {signal}),
-      has("GET /backups/schedule") ? api("backups/schedule", {signal}) : null,
-      has("GET /health/checks") ? read(signal).catch(() => null) : null]);
-  } catch (e) {
-    if (e.name === "AbortError" || !box.isConnected || n !== drawn) return;
-    return fill(box, head, h("p", {class: "muted", dir: "auto"}, describe(e)));
-  }
-  if (!box.isConnected || n !== drawn) return;
+  got ||= await readMade(ui.signal);
+  if (!box.isConnected || n !== drawn || got.e?.name === "AbortError") return;
+  if (got.e) return fill(box, head, h("p", {class: "muted", dir: "auto"}, describe(got.e)));
+  const [list, sc, issues] = got;
   const k = document.activeElement?.dataset?.k; // the button with focus, found again once drawn
   const failing = issues ? issues.filter(i => i.check === "backupFailing") : sc?.failure ? [{level: "warning", message: sc.failure}] : [];
   const make = has("POST /backups") ? h("button", {type: "button", class: "btn", id: "bk-make", "data-k": "make"}, h("span", null, "Back up to the folder")) : null;
@@ -197,7 +202,7 @@ async function download(button, path, label) {
     else toast(now ? "Backup made." : "Backup downloaded.", {detail: `${name}, ${size(blob.size)}.`});
   } catch (e) {
     if (e.name === "AbortError" || e.kind === "unauthorized") return;
-    toast(now ? "The backup was not made" : "The backup was not downloaded", {tone: "danger", detail: e.kind === "unreachable" ? "dredgr is not answering." : e.problem?.detail || String(e.message || e)});
+    toast(now ? "The backup was not made" : "The backup was not downloaded", {tone: "danger", detail: describe(e)});
   } finally {
     saving = false;
     if (button.isConnected) {
