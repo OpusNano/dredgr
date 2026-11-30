@@ -102,7 +102,7 @@ pub(crate) async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) ->
         },
         "/v1/search" if method == Method::POST => reply(StatusCode::INTERNAL_SERVER_ERROR, &search::grab_refused()),
         "/v1/search" => match search::search(&state, req.uri().query(), req.headers()).await {
-            Ok(releases) => reply(StatusCode::OK, &releases),
+            Ok(releases) => written(StatusCode::OK, releases),
             Err((status, body)) => reply(StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), &body),
         },
         "/v1/system/backup" => backups::list(&state).await,
@@ -116,7 +116,12 @@ pub(crate) async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) ->
 
 /// `value` as a JSON answer.
 fn reply(status: StatusCode, value: &impl Serialize) -> Answer {
-    let mut r = Response::new(Reply::whole(serde_json::to_vec(value).unwrap_or_default()));
+    written(status, serde_json::to_vec(value).unwrap_or_default())
+}
+
+/// JSON already written.
+fn written(status: StatusCode, json: Vec<u8>) -> Answer {
+    let mut r = Response::new(Reply::whole(json));
     *r.status_mut() = status;
     r.headers_mut().insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
     r

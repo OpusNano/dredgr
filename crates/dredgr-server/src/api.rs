@@ -397,37 +397,56 @@ pub fn params(query: Option<&str>) -> HashMap<String, String> {
 /// are dropped, not answered empty (observed, AnimeBytes `modes-d` `search-imdb`: `q` with
 /// `imdbid` searched by the term, NT-j).
 pub(crate) fn query_from(p: &HashMap<String, String>, kind: SearchType) -> Query {
-    let basic = kind == SearchType::Search;
-    let get = |k: &str| if basic && !matches!(k, "q") { None } else { p.get(k).cloned() };
-    Query {
-        kind,
-        q: get("q"),
-        categories: p.get("cat").map(|c| c.split(',').filter_map(|x| x.trim().parse().ok()).collect()).unwrap_or_default(),
-        season: get("season"),
-        ep: get("ep"),
-        imdbid: get("imdbid"),
-        tvdbid: get("tvdbid"),
-        tmdbid: get("tmdbid"),
-        rid: get("rid"),
-        tvmazeid: get("tvmazeid"),
-        traktid: get("traktid"),
-        doubanid: get("doubanid"),
-        year: get("year"),
-        genre: get("genre"),
-        album: get("album"),
-        artist: get("artist"),
-        label: get("label"),
-        track: get("track"),
-        author: get("author"),
-        title: get("title"),
-        publisher: get("publisher"),
-        limit: p.get("limit").and_then(|v| v.parse().ok()),
-        offset: p.get("offset").and_then(|v| v.parse().ok()),
-        minage: p.get("minage").and_then(|v| v.parse().ok()),
-        maxage: p.get("maxage").and_then(|v| v.parse().ok()),
-        minsize: p.get("minsize").and_then(|v| v.parse().ok()),
-        maxsize: p.get("maxsize").and_then(|v| v.parse().ok()),
+    let mut q = Query { kind, ..Query::default() };
+    for (name, value) in p {
+        set_param(&mut q, name, value);
     }
+    q
+}
+
+/// One feed parameter (`name` in lower case) into `q`, as [`query_from`] reads it: a basic search
+/// (`q.kind` set first) takes the term, the categories, paging, age and size only; a number that
+/// does not parse is no value; an unknown name changes nothing. The aggregate searches build
+/// their `Query` straight through it (V12-p).
+pub(crate) fn set_param(q: &mut Query, name: &str, value: &str) {
+    let number = || value.parse().ok();
+    let field = match name {
+        "q" => {
+            q.q = Some(value.to_string());
+            return;
+        }
+        "cat" => {
+            q.categories = value.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+            return;
+        }
+        "limit" => return q.limit = number(),
+        "offset" => return q.offset = number(),
+        "minage" => return q.minage = number(),
+        "maxage" => return q.maxage = number(),
+        "minsize" => return q.minsize = value.parse().ok(),
+        "maxsize" => return q.maxsize = value.parse().ok(),
+        _ if q.kind == SearchType::Search => return,
+        "season" => &mut q.season,
+        "ep" => &mut q.ep,
+        "imdbid" => &mut q.imdbid,
+        "tvdbid" => &mut q.tvdbid,
+        "tmdbid" => &mut q.tmdbid,
+        "rid" => &mut q.rid,
+        "tvmazeid" => &mut q.tvmazeid,
+        "traktid" => &mut q.traktid,
+        "doubanid" => &mut q.doubanid,
+        "year" => &mut q.year,
+        "genre" => &mut q.genre,
+        "album" => &mut q.album,
+        "artist" => &mut q.artist,
+        "label" => &mut q.label,
+        "track" => &mut q.track,
+        "author" => &mut q.author,
+        "title" => &mut q.title,
+        "publisher" => &mut q.publisher,
+        _ => return,
+    };
+    *field = Some(value.to_string());
 }
 
 /// The identity of a search for sharing (D-022): everything that changes what is asked upstream,

@@ -31,6 +31,16 @@ codegen-units = 1
 [profile.release.package.libsqlite3-sys]
 opt-level = "s"
 
+# V12-q: crates off the search loop built for size (the store's Rust side, a definition's regex
+# compiled at its load, the definitions' YAML read at start). Fat LTO keeps a package's level for
+# the functions made there (D-306 (2)).
+[profile.release.package.rusqlite]
+opt-level = "z"
+[profile.release.package.regex-syntax]
+opt-level = "z"
+[profile.release.package.yaml-rust2]
+opt-level = "z"
+
 # D-170: xtask's tasks that time nothing (`cargo xt`: soak status, compare, login, corpus, defs,
 # arr) built without LTO in parallel units: ~1 min less per rebuild after a server change. The
 # timed ones refuse this build (xtask's `timed`).

@@ -225,7 +225,7 @@ pub struct Search {
     indexers: Vec<Arc<Indexer>>,
     query: Query,
     /// `http://{host}{url base}`, where the download links point.
-    link_root: String,
+    link_root: Arc<str>,
     events: bool,
     /// Who asked, for the history (D-257).
     source: String,
@@ -287,20 +287,19 @@ pub(super) async fn search(call: Call) -> Result<Search, Problem> {
     let offsets = Offsets::read(&call.query_text).map_err(bad)?;
     let categories = numbers::<u32>(&call.query_text, "categories").map_err(bad)?;
     let ids = numbers::<i64>(&call.query_text, "indexerIds").map_err(bad)?;
-    let mut feed: std::collections::HashMap<String, String> = PARAMETERS
-        .iter()
-        .filter_map(|(name, feed)| Some((feed.as_ref()?.to_string(), call.query.get(*name)?.clone())))
-        .collect();
-    feed.insert("cat".into(), categories.iter().map(u32::to_string).collect::<Vec<_>>().join(","));
-    let query = crate::api::query_from(&feed, kind);
+    let mut query = Query { kind, categories, ..Query::default() };
+    for (name, feed) in PARAMETERS {
+        if let (Some(feed), Some(value)) = (feed, call.query.get(*name)) {
+            crate::api::set_param(&mut query, feed, value);
+        }
+    }
     let indexers = chosen(&call.state, &ids).map_err(bad)?;
     if let Some(&(id, _)) = offsets.each.iter().find(|(id, _)| !indexers.iter().any(|ix| ix.id == *id)) {
         return Err(bad(format!("offset: indexer {id} is not one this search asks.")));
     }
-    let accepts = call.headers.get_all(ACCEPT).iter().filter_map(|v| v.to_str().ok()).collect::<Vec<_>>().join(",");
-    let events = accepts.split(',').any(|t| t.split(';').next().unwrap_or("").trim().eq_ignore_ascii_case("text/event-stream"));
+    let events = call.headers.get_all(ACCEPT).iter().filter_map(|v| v.to_str().ok()).flat_map(|v| v.split(',')).any(|t| t.split(';').next().unwrap_or("").trim().eq_ignore_ascii_case("text/event-stream"));
     let host = call.headers.get(HOST).and_then(|v| v.to_str().ok()).unwrap_or("localhost");
-    let link_root = format!("http://{host}{}", call.state.url_base);
+    let link_root = format!("http://{host}{}", call.state.url_base).into();
     let source = crate::history::source_of(call.headers.get(hyper::header::USER_AGENT).and_then(|v| v.to_str().ok()));
     Ok(Search { state: call.state, indexers, query, link_root, events, source, offsets })
 }
@@ -345,9 +344,14 @@ fn chosen(state: &State, ids: &[i64]) -> Result<Vec<Arc<Indexer>>, String> {
     if ids.is_empty() {
         out = all.into_iter().filter(|ix| ix.cfg.options.enable).collect();
     }
-    out.sort_unstable_by_key(|ix| ix.id);
-    out.dedup_by_key(|ix| ix.id);
+    by_id(&mut out);
     Ok(out)
+}
+
+/// Indexers in id order, each once (one sort built for both aggregate searches).
+pub(crate) fn by_id(indexers: &mut Vec<Arc<Indexer>>) {
+    indexers.sort_unstable_by_key(|ix| ix.id);
+    indexers.dedup_by_key(|ix| ix.id);
 }
 
 /// Documented as the JSON answer it writes.
@@ -393,32 +397,26 @@ impl Search {
         }
         for ix in self.indexers {
             let query = Query { offset: self.offsets.of(ix.id), ..self.query.clone() };
-            let (state, link_root, source) = (Arc::clone(&self.state), self.link_root.clone(), self.source.clone());
-            parts.spawn(async move {
-                let part = one(&state, &ix, &query, &link_root, source, started, deadline).await;
-                let releases = part.releases.len() as u32;
-                // Cannot fail: no maps with non-text keys, no failing `Serialize`.
-                (serde_json::to_vec(&part).unwrap_or_default(), releases)
-            });
+            spawn(&mut parts, &self.state, ix, query, &self.link_root, &self.source, started, deadline, write_release);
         }
         let (mut count, mut releases) = (0u32, 0u32);
         if !self.events && tx.send(Bytes::from_static(b"{\"indexers\":[")).await.is_err() {
             return;
         }
         while let Some(done) = parts.join_next().await {
-            let Ok((json, n)) = done else { continue };
-            let piece = if self.events {
-                framed(b"indexer", &json)
-            } else {
-                let mut p = Vec::with_capacity(json.len() + 1);
-                if count > 0 {
-                    p.push(b',');
-                }
-                p.extend_from_slice(&json);
-                p
-            };
+            let Ok(part) = done else { continue };
+            let mut piece = Vec::with_capacity(part.releases.len() + 256);
+            if self.events {
+                piece.extend_from_slice(b"event: indexer\ndata: ");
+            } else if count > 0 {
+                piece.push(b',');
+            }
+            write_part(&part, &mut piece);
+            if self.events {
+                piece.extend_from_slice(b"\n\n");
+            }
             count += 1;
-            releases += n;
+            releases += part.count;
             if tx.send(Bytes::from(piece)).await.is_err() {
                 return;
             }
@@ -444,13 +442,171 @@ fn framed(event: &[u8], data: &[u8]) -> Vec<u8> {
     p
 }
 
-/// One indexer's part, by the deadline.
-pub(crate) async fn one(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_root: &str, source: String, started: std::time::Instant, deadline: Instant) -> SearchIndexer {
-    let protocol = if ix.is_usenet() { SearchProtocol::Usenet } else { SearchProtocol::Torrent };
-    let mut part = SearchIndexer { id: ix.id, name: ix.name.clone(), protocol, status: SearchStatus::Ok, message: None, retry_after_seconds: None, elapsed_ms: 0, next_offset: None, releases: Vec::new() };
-    match tokio::time::timeout_at(deadline, searched(state, ix, query, link_root, source, started, deadline)).await {
-        Ok(Ok((releases, by))) => {
-            let n = u32::try_from(releases.len()).unwrap_or(u32::MAX);
+/// How a route writes one release as a JSON object (this one's [`SearchRelease`], Prowlarr's
+/// ReleaseResource). The releases are written in the indexer's own task, straight from the
+/// engine's rows, so the answer's shape costs no struct per release (V12-p).
+pub(crate) type Writer = fn(&ReleaseRef<'_>, &Around<'_>, &mut Vec<u8>);
+
+/// What a release's JSON takes besides the release itself.
+pub(crate) struct Around<'a> {
+    /// dredgr's grab link for it, empty when it has neither a file nor a magnet link.
+    pub link: &'a str,
+    pub usenet: bool,
+    pub id: u32,
+    pub name: &'a str,
+    /// When the indexer's part was written (Prowlarr's ages).
+    pub now_ms: i64,
+}
+
+/// One indexer's part of a search as it is sent: [`SearchIndexer`] with its releases already
+/// written by the route's [`Writer`].
+pub(crate) struct Part {
+    pub id: u32,
+    pub name: String,
+    pub usenet: bool,
+    pub status: SearchStatus,
+    pub message: Option<String>,
+    pub retry_after_seconds: Option<u64>,
+    pub elapsed_ms: u64,
+    pub next_offset: Option<u32>,
+    /// How many releases `releases` holds.
+    pub count: u32,
+    /// The releases' JSON objects, separated by commas (no brackets).
+    pub releases: Vec<u8>,
+}
+
+/// Search `ix` in a task of its own, its part to `parts`. Both aggregate searches (this one and
+/// Prowlarr's `/api/v1/search`) spawn through here: one task type, built once (V12-p).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn spawn(parts: &mut tokio::task::JoinSet<Part>, state: &Arc<State>, ix: Arc<Indexer>, query: Query, link_root: &Arc<str>, source: &str, started: std::time::Instant, deadline: Instant, write: Writer) {
+    let (state, link_root, source) = (Arc::clone(state), Arc::clone(link_root), source.to_string());
+    parts.spawn(async move { one(&state, &ix, &query, &link_root, source, started, deadline, write).await });
+}
+
+/// A part as [`SearchIndexer`] is written.
+fn write_part(p: &Part, out: &mut Vec<u8>) {
+    let mut o = Obj::new(out);
+    o.u64("id", u64::from(p.id));
+    o.str("name", &p.name);
+    o.str("protocol", if p.usenet { SearchProtocol::Usenet.word() } else { SearchProtocol::Torrent.word() });
+    o.str("status", p.status.word());
+    o.opt_str("message", p.message.as_deref());
+    o.opt_u64("retryAfterSeconds", p.retry_after_seconds);
+    o.u64("elapsedMs", p.elapsed_ms);
+    o.opt_u64("nextOffset", p.next_offset.map(u64::from));
+    let out = o.key("releases");
+    out.push(b'[');
+    out.extend_from_slice(&p.releases);
+    out.push(b']');
+    o.end();
+}
+
+/// A JSON object written straight into a buffer: keys as given (camelCase, nothing to escape),
+/// values as serde_json writes them; `None` is `null`. Each field a call, not inlined: a
+/// release's 40 fields inlined were 10 KB of code a writer (V12-p).
+pub(crate) struct Obj<'a> {
+    out: &'a mut Vec<u8>,
+    first: bool,
+}
+
+impl<'a> Obj<'a> {
+    pub(crate) fn new(out: &'a mut Vec<u8>) -> Self {
+        out.push(b'{');
+        Self { out, first: true }
+    }
+
+    /// `"key":`, after a comma when a field came before; the buffer to write its value to.
+    #[inline(never)]
+    pub(crate) fn key(&mut self, key: &str) -> &mut Vec<u8> {
+        if !self.first {
+            self.out.push(b',');
+        }
+        self.first = false;
+        self.out.push(b'"');
+        self.out.extend_from_slice(key.as_bytes());
+        self.out.extend_from_slice(b"\":");
+        self.out
+    }
+
+    #[inline(never)]
+    pub(crate) fn str(&mut self, key: &str, v: &str) {
+        json_str(self.key(key), v);
+    }
+
+    #[inline(never)]
+    pub(crate) fn opt_str(&mut self, key: &str, v: Option<&str>) {
+        match v {
+            Some(v) => self.str(key, v),
+            None => self.key(key).extend_from_slice(b"null"),
+        }
+    }
+
+    #[inline(never)]
+    pub(crate) fn u64(&mut self, key: &str, v: u64) {
+        let _ = serde_json::to_writer(self.key(key), &v);
+    }
+
+    #[inline(never)]
+    pub(crate) fn opt_u64(&mut self, key: &str, v: Option<u64>) {
+        match v {
+            Some(v) => self.u64(key, v),
+            None => self.key(key).extend_from_slice(b"null"),
+        }
+    }
+
+    #[inline(never)]
+    pub(crate) fn i64(&mut self, key: &str, v: i64) {
+        let _ = serde_json::to_writer(self.key(key), &v);
+    }
+
+    #[inline(never)]
+    pub(crate) fn opt_i64(&mut self, key: &str, v: Option<i64>) {
+        let _ = serde_json::to_writer(self.key(key), &v);
+    }
+
+    /// A number as serde_json writes an `f64` (`null` when not finite).
+    #[inline(never)]
+    pub(crate) fn opt_f64(&mut self, key: &str, v: Option<f64>) {
+        let _ = serde_json::to_writer(self.key(key), &v);
+    }
+
+    /// The lines of a text as a list of texts (none: an empty list).
+    #[inline(never)]
+    pub(crate) fn lines(&mut self, key: &str, v: Option<&str>) {
+        let out = self.key(key);
+        out.push(b'[');
+        for (i, s) in v.into_iter().flat_map(|l| l.split('\n')).enumerate() {
+            if i > 0 {
+                out.push(b',');
+            }
+            json_str(out, s);
+        }
+        out.push(b']');
+    }
+
+    /// A release's text by its accessor, called here, not inlined at each field.
+    #[inline(never)]
+    pub(crate) fn text<'r>(&mut self, key: &str, r: &ReleaseRef<'r>, get: fn(&ReleaseRef<'r>) -> Option<&'r str>) {
+        self.opt_str(key, get(r));
+    }
+
+    pub(crate) fn end(self) {
+        self.out.push(b'}');
+    }
+}
+
+/// `v` as a JSON string, escaped as serde_json escapes it.
+#[inline(never)]
+pub(crate) fn json_str(out: &mut Vec<u8>, v: &str) {
+    let _ = serde_json::to_writer(out, v);
+}
+
+/// One indexer's part, by the deadline, its releases written by `write`.
+#[allow(clippy::too_many_arguments)]
+async fn one(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_root: &str, source: String, started: std::time::Instant, deadline: Instant, write: Writer) -> Part {
+    let mut part = Part { id: ix.id, name: ix.name.clone(), usenet: ix.is_usenet(), status: SearchStatus::Ok, message: None, retry_after_seconds: None, elapsed_ms: 0, next_offset: None, count: 0, releases: Vec::new() };
+    match tokio::time::timeout_at(deadline, searched(state, ix, query, link_root, source, started, deadline, write)).await {
+        Ok(Ok((releases, n, by))) => {
             let full = match (by, query.limit.filter(|&l| l > 0)) {
                 (Paging::No, _) => false,
                 (_, Some(limit)) => n >= limit,
@@ -458,7 +614,7 @@ pub(crate) async fn one(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, li
                 (Paging::Page, None) => false,
             };
             part.next_offset = full.then(|| query.offset.unwrap_or(0).saturating_add(n));
-            part.releases = releases;
+            (part.count, part.releases) = (n, releases);
         }
         Ok(Err((status, message, retry))) => (part.status, part.message, part.retry_after_seconds) = (status, Some(message), retry),
         Err(_) => {
@@ -487,7 +643,7 @@ enum Paging {
 /// the indexer does not page; the search shared with identical ones; counted as a query when let
 /// through.
 #[allow(clippy::too_many_arguments)]
-async fn searched(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_root: &str, source: String, started: std::time::Instant, deadline: Instant) -> Result<(Vec<SearchRelease>, Paging), Skipped> {
+async fn searched(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_root: &str, source: String, started: std::time::Instant, deadline: Instant, write: Writer) -> Result<(Vec<u8>, u32, Paging), Skipped> {
     if !ix.cfg.options.enable {
         return Err((SearchStatus::Disabled, "The indexer is switched off.".into(), None));
     }
@@ -523,7 +679,7 @@ async fn searched(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_roo
     if !pages && query.offset.is_some_and(|o| o > 0) {
         ix.count(Use::Query, state.now());
         remember_query(state, ix, Route::Search, source, started, query.clone(), Upstream::NotAsked, Ok((0, None)));
-        return Ok((Vec::new(), by));
+        return Ok((Vec::new(), 0, by));
     }
     let (searched, led) = ix.search(state, query.clone(), key, deadline).await;
     if searched.result.as_ref().is_ok() || searched.result.as_ref().is_err_and(|f| !f.local && !f.unsupported) {
@@ -532,10 +688,20 @@ async fn searched(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_roo
     }
     match &searched.result {
         Ok(found) => {
-            let usenet = ix.is_usenet();
             let base = format!("{link_root}/{}/download", ix.id);
             let mut links = crate::links::FeedLinks::plain(&state.links, &base, ix.id, &ready.sitelink, ix.cfg.options.prefer_magnet_url);
-            Ok((found.iter().map(|r| release(&r, &mut links, usenet)).collect(), by))
+            let (mut out, mut link, mut n) = (Vec::new(), String::new(), 0u32);
+            let now_ms = state.now_ms().0;
+            for r in found.iter() {
+                link.clear();
+                links.write(&r, &mut link);
+                if n > 0 {
+                    out.push(b',');
+                }
+                write(&r, &Around { link: &link, usenet: ix.is_usenet(), id: ix.id, name: &ix.name, now_ms }, &mut out);
+                n = n.saturating_add(1);
+            }
+            Ok((out, n, by))
         }
         Err(f) => Err(failed(state, ix, f)),
     }
@@ -551,8 +717,78 @@ fn failed(state: &State, ix: &Indexer, f: &Failure) -> Skipped {
     (SearchStatus::Failed, message, ix.disabled(state.now_ms()).map(|(left, _)| left.max(1)))
 }
 
-/// A release as the API sends it.
-fn release(r: &ReleaseRef<'_>, links: &mut crate::links::FeedLinks<'_>, usenet: bool) -> SearchRelease {
+/// A release as [`SearchRelease`] is written.
+fn write_release(r: &ReleaseRef<'_>, a: &Around<'_>, out: &mut Vec<u8>) {
+    let mut o = Obj::new(out);
+    let num = |o: &mut Obj<'_>, key: &str, v: Option<u64>| o.opt_u64(key, v);
+    o.str("title", r.title());
+    o.str("guid", r.guid().or(r.download()).or(r.magnet()).or(r.details()).unwrap_or(""));
+    o.opt_str("downloadUrl", (!a.link.is_empty()).then_some(a.link));
+    o.text("magnetUrl", r, ReleaseRef::magnet);
+    o.text("infoHash", r, ReleaseRef::infohash);
+    o.text("infoUrl", r, ReleaseRef::details);
+    let out = o.key("categories");
+    let _ = serde_json::to_writer(out, r.categories());
+    o.opt_i64("size", r.size);
+    num(&mut o, "files", r.files);
+    num(&mut o, "grabs", r.grabs);
+    num(&mut o, "seeders", r.seeders);
+    num(&mut o, "leechers", r.leechers);
+    num(&mut o, "peers", r.peers());
+    o.str("publishDate", &published(r));
+    o.opt_f64("downloadVolumeFactor", r.download_volume_factor);
+    o.opt_f64("uploadVolumeFactor", r.upload_volume_factor);
+    o.opt_f64("minimumRatio", r.minimum_ratio);
+    num(&mut o, "minimumSeedTime", r.minimum_seed_time);
+    write_flags(&mut o, r, a.usenet);
+    num(&mut o, "imdbId", r.imdb);
+    num(&mut o, "tmdbId", r.tmdb);
+    num(&mut o, "tvdbId", r.tvdb);
+    num(&mut o, "tvRageId", r.tvrage);
+    num(&mut o, "tvMazeId", r.tvmaze);
+    num(&mut o, "traktId", r.trakt);
+    num(&mut o, "doubanId", r.douban);
+    o.text("posterUrl", r, ReleaseRef::poster);
+    o.text("description", r, ReleaseRef::description);
+    o.text("genre", r, ReleaseRef::genre);
+    num(&mut o, "year", r.year.map(u64::from));
+    o.text("author", r, ReleaseRef::author);
+    o.text("bookTitle", r, ReleaseRef::book_title);
+    o.text("publisher", r, ReleaseRef::publisher);
+    o.text("album", r, ReleaseRef::album);
+    o.text("artist", r, ReleaseRef::artist);
+    o.text("label", r, ReleaseRef::label);
+    o.text("track", r, ReleaseRef::track);
+    o.lines("languages", r.languages());
+    o.lines("subtitles", r.subs());
+    o.end();
+}
+
+/// The release's publication time as the API writes a date (RFC 3339).
+pub(crate) fn published(r: &ReleaseRef<'_>) -> String {
+    crate::openapi::rfc3339(UNIX_EPOCH + Duration::from_secs(r.published.0.max(0) as u64))
+}
+
+/// `indexerFlags`: the flags the feed writes as `tag` attributes, in its order; none for usenet.
+pub(crate) fn write_flags(o: &mut Obj<'_>, r: &ReleaseRef<'_>, usenet: bool) {
+    let out = o.key("indexerFlags");
+    out.push(b'[');
+    if !usenet {
+        let mut first = true;
+        crate::torznab::each_tag(r, |t| {
+            if !std::mem::take(&mut first) {
+                out.push(b',');
+            }
+            json_str(out, t);
+        });
+    }
+    out.push(b']');
+}
+
+/// The release as the struct the OpenAPI document describes, through serde (the way it was
+/// written before V12-p): the oracle `write_release` is held to.
+#[cfg(test)]
+pub(crate) fn release(r: &ReleaseRef<'_>, links: &mut crate::links::FeedLinks<'_>, usenet: bool) -> SearchRelease {
     let text = |s: Option<&str>| s.map(str::to_string);
     let lines = |s: Option<&str>| s.into_iter().flat_map(|l| l.split('\n')).map(str::to_string).collect();
     let mut link = String::new();
@@ -603,6 +839,67 @@ fn release(r: &ReleaseRef<'_>, links: &mut crate::links::FeedLinks<'_>, usenet: 
         languages: lines(r.languages()),
         subtitles: lines(r.subs()),
     }
+}
+
+/// Releases for the tests of the written JSON: every field set (texts to escape, a
+/// non-finite factor, a negative size, lines of languages), none set, a magnet alone, a date
+/// before 1970, flags of a native tracker.
+#[cfg(test)]
+pub(crate) fn samples() -> dredgr_engine::release::Releases {
+    use dredgr_engine::date::Timestamp;
+    use dredgr_engine::release::{Release, Releases, tags};
+    let text = |s: &str| Some(s.to_string());
+    let full = Release {
+        title: "A \"quoted\" \\ title\u{1}\t é 😀 </script>".into(),
+        guid: text("guid-1"),
+        download: text("https://site.example/dl.php?id=1&key=x"),
+        magnet: text("magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=A"),
+        infohash: text("0123456789abcdef0123456789abcdef01234567"),
+        details: text("https://site.example/t/1"),
+        categories: vec![5000, 5040, 100_001],
+        size: Some(-1),
+        files: Some(3),
+        grabs: Some(4),
+        seeders: Some(5),
+        leechers: Some(6),
+        published: Timestamp(1_700_000_123),
+        download_volume_factor: Some(0.0),
+        upload_volume_factor: Some(f64::NAN),
+        minimum_ratio: Some(1.25),
+        minimum_seed_time: Some(3600),
+        imdb: Some(111_161),
+        tmdb: Some(278),
+        tvdb: Some(71663),
+        tvrage: Some(6190),
+        tvmaze: Some(83),
+        trakt: Some(1),
+        douban: Some(1_292_052),
+        poster: text("https://site.example/p.jpg"),
+        description: text("line one\nline two \u{7f}"),
+        genre: text("Drama"),
+        year: Some(1994),
+        author: text("Au"),
+        book_title: text("Bt"),
+        publisher: text("Pu"),
+        album: text("Al"),
+        artist: text("Ar"),
+        label: text("La"),
+        track: text("Tr"),
+        languages: text("English\nFrench"),
+        subs: text("German"),
+        tags: tags::STATED | tags::FREELEECH | tags::SCENE,
+    };
+    let mut all = Releases::default();
+    for r in [
+        full.clone(),
+        Release::default(),
+        Release { title: "magnet only".into(), magnet: full.magnet.clone(), published: Timestamp(-86_400), ..Release::default() },
+        Release { title: "Native".into(), download: text("/dl/2"), seeders: Some(2), tags: tags::FREELEECH, ..Release::default() },
+    ] {
+        all.push(&r);
+    }
+    all.push_with_peers(&Release { title: "peers".into(), download: text("/dl/3"), seeders: Some(4), ..Release::default() }, Some(10));
+    all
 }
 
 #[cfg(test)]
@@ -759,6 +1056,38 @@ mod tests {
         assert_eq!([fast.hits.load(SeqCst), slow.hits.load(SeqCst), hung.hits.load(SeqCst)], [1, 1, 1]);
     }
 
+    /// A release written straight from the engine's row (V12-p) is, byte for byte, the
+    /// documented struct as serde writes it; so is a part.
+    #[test]
+    fn releases_are_written_as_the_struct_documents() {
+        let key = LinkKey::from_bytes([7; crate::links::KEY_LEN]);
+        let all = samples();
+        for usenet in [false, true] {
+            let mut links = crate::links::FeedLinks::plain(&key, "http://h:1/7/download", 7, "https://site.example/", false);
+            let mut written = Vec::new();
+            for (i, r) in all.iter().enumerate() {
+                let want = serde_json::to_string(&release(&r, &mut links, usenet)).expect("json");
+                let mut link = String::new();
+                links.write(&r, &mut link);
+                let mut got = Vec::new();
+                write_release(&r, &Around { link: &link, usenet, id: 7, name: "x", now_ms: 0 }, &mut got);
+                assert_eq!(String::from_utf8(got.clone()).expect("UTF-8"), want, "release {i}, usenet {usenet}");
+                if i > 0 {
+                    written.push(b',');
+                }
+                written.extend_from_slice(&got);
+            }
+            let releases: Vec<SearchRelease> = all.iter().map(|r| release(&r, &mut links, usenet)).collect();
+            let count = releases.len() as u32;
+            for (status, message, retry, next) in [(SearchStatus::Ok, None, None, Some(5)), (SearchStatus::Failed, Some("a \"bad\" site"), Some(60), None)] {
+                let want = SearchIndexer { id: 7, name: "Ix \u{2028}".into(), protocol: if usenet { SearchProtocol::Usenet } else { SearchProtocol::Torrent }, status, message: message.map(str::to_string), retry_after_seconds: retry, elapsed_ms: 12, next_offset: next, releases: releases.clone() };
+                let part = Part { id: 7, name: want.name.clone(), usenet, status, message: want.message.clone(), retry_after_seconds: retry, elapsed_ms: 12, next_offset: next, count, releases: written.clone() };
+                let mut got = Vec::new();
+                write_part(&part, &mut got);
+                assert_eq!(String::from_utf8(got).expect("UTF-8"), serde_json::to_string(&want).expect("json"));
+            }
+        }
+    }
     /// A release as the API sends it: its link is dredgr's (as the feed's, to the same site
     /// link), its fields as the definition read them, its flags as the feed's tags.
     #[tokio::test]

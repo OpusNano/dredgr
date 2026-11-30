@@ -1,6 +1,6 @@
 //! `GET /api/v1/search` in Prowlarr's shape (V12-a5, D-401): what mobile apps and dashboards
 //! search through. Each indexer is searched as dredgr's own aggregate search searches it
-//! (`crate::native::search::one`: the same back-off, limits, sharing, counting and deadline), the
+//! (`crate::native::search::spawn`: the same back-off, limits, sharing, counting and deadline), the
 //! parts gathered into one list of Prowlarr's ReleaseResource, indexer by indexer in id order.
 //!
 //! As recorded (`verify/golden/<prowlarr>/api/api.json`): `query` may carry Prowlarr's search
@@ -19,18 +19,17 @@
 use std::sync::Arc;
 
 use dredgr_engine::categories::{STANDARD, parent};
-use dredgr_engine::search::SearchType;
+use dredgr_engine::search::{Query, SearchType};
 use hyper::HeaderMap;
 use hyper::header::HOST;
-use serde::Serialize;
+use dredgr_engine::release::ReleaseRef;
 use serde_json::{Value, json};
 
 use super::stats::invalid;
-use crate::api::State;
+use crate::api::{State, set_param};
 use crate::indexer::Indexer;
 use crate::limits::Use;
-use crate::native::search::{SearchIndexer, SearchRelease, SearchStatus, one, words};
-use crate::openapi::DateTime;
+use crate::native::search::{Around, Obj, Part, SearchStatus, by_id, json_str, published, spawn, words, write_flags};
 
 /// Prowlarr's message when no selected indexer can be asked (recorded).
 pub(super) const UNAVAILABLE: &str = "Search failed due to all selected indexers being unavailable";
@@ -59,60 +58,6 @@ const TOKENS: &[(&str, &str)] = &[
     ("title", "title"),
     ("publisher", "publisher"),
 ];
-
-/// A category of a release as Prowlarr writes it: a standard one with its name (a parent with
-/// all its subcategories), a site's own with its id alone (recorded: `{"id":105000,
-/// "subCategories":[]}`).
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ReleaseCategory {
-    id: u32,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    name: Option<&'static str>,
-    sub_categories: Vec<ReleaseCategory>,
-}
-
-/// Prowlarr's ReleaseResource, the fields dredgr has; the ids and counters it writes as 0 when
-/// unknown written so, the rest left out when unknown, as Prowlarr leaves out its nulls.
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct ReleaseResource {
-    guid: String,
-    age: i64,
-    age_hours: f64,
-    age_minutes: f64,
-    size: i64,
-    files: u64,
-    grabs: u64,
-    indexer_id: u32,
-    indexer: String,
-    title: String,
-    sort_title: String,
-    imdb_id: u64,
-    tmdb_id: u64,
-    tvdb_id: u64,
-    tv_maze_id: u64,
-    publish_date: DateTime,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    download_url: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    info_url: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    poster_url: Option<String>,
-    indexer_flags: Vec<String>,
-    categories: Vec<ReleaseCategory>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    magnet_url: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    info_hash: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    seeders: Option<u64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    leechers: Option<u64>,
-    protocol: &'static str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    file_name: Option<String>,
-}
 
 /// `query` split into its term and its tokens' feed parameters: `{ImdbId:tt1} the term` is
 /// `("the term", [("imdbid", "tt1")])`. A brace that is not a known token stays in the term.
@@ -147,57 +92,97 @@ pub(super) fn tokens(query: &str) -> (Option<String>, Vec<(&'static str, String)
     ((!term.is_empty()).then_some(term), found)
 }
 
-/// The category objects of a release's ids.
-fn categories(ids: &[u32]) -> Vec<ReleaseCategory> {
+/// A release's categories as Prowlarr writes them: a standard one with its name (a parent with
+/// all its subcategories), a site's own with its id alone (recorded: `{"id":105000,
+/// "subCategories":[]}`).
+fn write_categories(out: &mut Vec<u8>, ids: &[u32]) {
     let name = |id: u32| STANDARD.iter().find(|(i, _)| *i == id).map(|(_, n)| *n);
-    ids.iter()
-        .map(|&id| {
-            let subs = if name(id).is_some() && parent(id) == id {
-                STANDARD.iter().filter(|(i, _)| *i != id && parent(*i) == id).map(|&(i, n)| ReleaseCategory { id: i, name: Some(n), sub_categories: Vec::new() }).collect()
-            } else {
-                Vec::new()
-            };
-            ReleaseCategory { id, name: name(id), sub_categories: subs }
-        })
-        .collect()
+    let one = |out: &mut Vec<u8>, id: u32, name: Option<&str>, subs: bool| {
+        let mut o = Obj::new(out);
+        o.u64("id", u64::from(id));
+        if let Some(n) = name {
+            o.str("name", n);
+        }
+        let out = o.key("subCategories");
+        out.push(b'[');
+        if subs {
+            for (i, &(sub, n)) in STANDARD.iter().filter(|(i, _)| *i != id && parent(*i) == id).enumerate() {
+                if i > 0 {
+                    out.push(b',');
+                }
+                let mut s = Obj::new(out);
+                s.u64("id", u64::from(sub));
+                s.str("name", n);
+                s.key("subCategories").extend_from_slice(b"[]");
+                s.end();
+            }
+        }
+        out.push(b']');
+        o.end();
+    };
+    out.push(b'[');
+    for (i, &id) in ids.iter().enumerate() {
+        if i > 0 {
+            out.push(b',');
+        }
+        let n = name(id);
+        one(out, id, n, n.is_some() && parent(id) == id);
+    }
+    out.push(b']');
 }
 
-/// A release of `part` as Prowlarr's resource, its age at `now_ms`.
-fn resource(part: &SearchIndexer, r: SearchRelease, now_ms: i64) -> ReleaseResource {
-    let usenet = matches!(part.protocol, crate::native::search::SearchProtocol::Usenet);
-    let published_ms = r.publish_date.0.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
-    let minutes = (now_ms - published_ms) as f64 / 60_000.0;
-    let ext = if usenet { "nzb" } else { "torrent" };
-    ReleaseResource {
-        guid: r.guid,
-        age: (now_ms - published_ms).div_euclid(86_400_000),
-        age_hours: minutes / 60.0,
-        age_minutes: minutes,
-        size: r.size.unwrap_or(0),
-        files: r.files.unwrap_or(0),
-        grabs: r.grabs.unwrap_or(0),
-        indexer_id: part.id,
-        indexer: part.name.clone(),
-        sort_title: r.title.to_lowercase(),
-        file_name: r.download_url.is_some().then(|| format!("{}.{ext}", r.title)),
-        title: r.title,
-        imdb_id: r.imdb_id.unwrap_or(0),
-        tmdb_id: r.tmdb_id.unwrap_or(0),
-        tvdb_id: r.tvdb_id.unwrap_or(0),
-        tv_maze_id: r.tv_maze_id.unwrap_or(0),
-        publish_date: r.publish_date,
-        download_url: r.download_url,
-        info_url: r.info_url,
-        poster_url: r.poster_url,
-        indexer_flags: r.indexer_flags,
-        categories: categories(&r.categories),
-        magnet_url: r.magnet_url,
-        // A torrent's hash, empty when the site gives none (recorded); none for usenet.
-        info_hash: (!usenet).then(|| r.info_hash.unwrap_or_default()),
-        seeders: r.seeders,
-        leechers: r.leechers.or_else(|| r.peers.zip(r.seeders).map(|(p, s)| p.saturating_sub(s))),
-        protocol: if usenet { "usenet" } else { "torrent" },
+/// A release as Prowlarr's ReleaseResource (the fields dredgr has; the ids and counters it
+/// writes as 0 when unknown written so, the rest left out when unknown, as Prowlarr leaves out
+/// its nulls), its age at the part's time.
+fn write_resource(r: &ReleaseRef<'_>, a: &Around<'_>, out: &mut Vec<u8>) {
+    let published_ms = r.published.0.max(0).saturating_mul(1000);
+    let minutes = (a.now_ms - published_ms) as f64 / 60_000.0;
+    let title = r.title();
+    let mut o = Obj::new(out);
+    o.str("guid", r.guid().or(r.download()).or(r.magnet()).or(r.details()).unwrap_or(""));
+    o.i64("age", (a.now_ms - published_ms).div_euclid(86_400_000));
+    o.opt_f64("ageHours", Some(minutes / 60.0));
+    o.opt_f64("ageMinutes", Some(minutes));
+    o.i64("size", r.size.unwrap_or(0));
+    o.u64("files", r.files.unwrap_or(0));
+    o.u64("grabs", r.grabs.unwrap_or(0));
+    o.u64("indexerId", u64::from(a.id));
+    o.str("indexer", a.name);
+    o.str("title", title);
+    o.str("sortTitle", &title.to_lowercase());
+    o.u64("imdbId", r.imdb.unwrap_or(0));
+    o.u64("tmdbId", r.tmdb.unwrap_or(0));
+    o.u64("tvdbId", r.tvdb.unwrap_or(0));
+    o.u64("tvMazeId", r.tvmaze.unwrap_or(0));
+    o.str("publishDate", &published(r));
+    let given = |o: &mut Obj<'_>, key: &str, v: Option<&str>| {
+        if let Some(v) = v {
+            o.str(key, v);
+        }
+    };
+    given(&mut o, "downloadUrl", (!a.link.is_empty()).then_some(a.link));
+    given(&mut o, "infoUrl", r.details());
+    given(&mut o, "posterUrl", r.poster());
+    write_flags(&mut o, r, a.usenet);
+    write_categories(o.key("categories"), r.categories());
+    given(&mut o, "magnetUrl", r.magnet());
+    // A torrent's hash, empty when the site gives none (recorded); none for usenet.
+    given(&mut o, "infoHash", (!a.usenet).then(|| r.infohash().unwrap_or("")));
+    if let Some(s) = r.seeders {
+        o.u64("seeders", s);
     }
+    if let Some(l) = r.leechers.or_else(|| r.peers().zip(r.seeders).map(|(p, s)| p.saturating_sub(s))) {
+        o.u64("leechers", l);
+    }
+    o.str("protocol", if a.usenet { "usenet" } else { "torrent" });
+    if !a.link.is_empty() {
+        let out = o.key("fileName");
+        let mut name = String::with_capacity(title.len() + 8);
+        name.push_str(title);
+        name.push_str(if a.usenet { ".nzb" } else { ".torrent" });
+        json_str(out, &name);
+    }
+    o.end();
 }
 
 /// The indexers `ids` select (none: every one switched on), each once in id order, and why each
@@ -228,8 +213,7 @@ fn selected(state: &State, ids: &[i64]) -> (Vec<Arc<Indexer>>, Vec<String>) {
             why.push("no indexer is switched on".into());
         }
     }
-    out.sort_unstable_by_key(|ix| ix.id);
-    out.dedup_by_key(|ix| ix.id);
+    by_id(&mut out);
     let now_ms = state.now_ms();
     out.retain(|ix| {
         let reason = if !ix.cfg.options.enable {
@@ -248,30 +232,12 @@ fn selected(state: &State, ids: &[i64]) -> (Vec<Arc<Indexer>>, Vec<String>) {
 }
 
 /// `GET /api/v1/search`: the releases, or (status, body) for a request refused.
-pub(super) async fn search(state: &Arc<State>, query: Option<&str>, headers: &HeaderMap) -> Result<Vec<ReleaseResource>, (u16, Value)> {
+pub(super) async fn search(state: &Arc<State>, query: Option<&str>, headers: &HeaderMap) -> Result<Vec<u8>, (u16, Value)> {
     let text = query.unwrap_or("");
     let p = crate::api::params(query);
     let list = |name: &str| -> Result<Vec<i64>, (u16, Value)> { words(text, name).iter().map(|v| v.parse::<i64>().map_err(|_| (400, invalid(name, v)))).collect() };
     let ids = list("indexerIds")?;
     let cats = list("categories")?;
-    let mut feed = std::collections::HashMap::new();
-    for name in ["limit", "offset"] {
-        if let Some(v) = p.get(name).filter(|v| !v.trim().is_empty()) {
-            let n = v.trim().parse::<i64>().map_err(|_| (400, invalid(name, v)))?;
-            if let Ok(n) = u32::try_from(n) {
-                feed.insert(name.to_string(), n.to_string());
-            }
-        }
-    }
-    let (term, found) = tokens(p.get("query").map_or("", String::as_str));
-    if let Some(term) = term {
-        feed.insert("q".into(), term);
-    }
-    for (name, value) in found {
-        feed.insert(name.into(), value);
-    }
-    let cats: Vec<String> = cats.iter().filter(|&&c| c > 0).map(i64::to_string).collect();
-    feed.insert("cat".into(), cats.join(","));
     let kind = match p.get("type").map(|t| t.to_ascii_lowercase()).as_deref() {
         Some("tvsearch") => SearchType::Tv,
         Some("movie") => SearchType::Movie,
@@ -279,36 +245,54 @@ pub(super) async fn search(state: &Arc<State>, query: Option<&str>, headers: &He
         Some("book") => SearchType::Book,
         _ => SearchType::Search,
     };
-    let q = crate::api::query_from(&feed, kind);
+    let categories = cats.iter().filter(|&&c| c > 0).filter_map(|&c| u32::try_from(c).ok()).collect();
+    let mut q = Query { kind, categories, ..Query::default() };
+    for name in ["limit", "offset"] {
+        if let Some(v) = p.get(name).filter(|v| !v.trim().is_empty()) {
+            let n = v.trim().parse::<i64>().map_err(|_| (400, invalid(name, v)))?;
+            if let Ok(n) = u32::try_from(n) {
+                set_param(&mut q, name, &n.to_string());
+            }
+        }
+    }
+    let (term, found) = tokens(p.get("query").map_or("", String::as_str));
+    if let Some(term) = term {
+        set_param(&mut q, "q", &term);
+    }
+    for (name, value) in found {
+        set_param(&mut q, name, &value);
+    }
     let (indexers, why) = selected(state, &ids);
     if indexers.is_empty() {
         return Err((400, json!({ "message": UNAVAILABLE, "description": format!("No selected indexer can be asked now: {}.", why.join("; ")) })));
     }
     let host = headers.get(HOST).and_then(|v| v.to_str().ok()).unwrap_or("localhost");
-    let link_root = format!("http://{host}{}", state.url_base);
+    let link_root: Arc<str> = format!("http://{host}{}", state.url_base).into();
     let started = std::time::Instant::now();
     let deadline = tokio::time::Instant::now() + state.deadline.get();
     let mut parts = tokio::task::JoinSet::new();
     for ix in indexers {
-        let (state, q, link_root) = (Arc::clone(state), q.clone(), link_root.clone());
-        parts.spawn(async move { one(&state, &ix, &q, &link_root, "Prowlarr".into(), started, deadline).await });
+        spawn(&mut parts, state, ix, q.clone(), &link_root, "Prowlarr", started, deadline, write_resource);
     }
-    let mut done = Vec::new();
+    let mut done: Vec<Part> = Vec::new();
     while let Some(part) = parts.join_next().await {
-        if let Ok(part) = part {
-            done.push(part);
+        if let Ok(part) = part
+            && matches!(part.status, SearchStatus::Ok)
+            && part.count > 0
+        {
+            // In id order as they come (no sort of its own built for a few parts).
+            done.insert(done.partition_point(|p| p.id < part.id), part);
         }
     }
-    done.sort_unstable_by_key(|p| p.id);
-    let now_ms = state.now_ms().0;
-    let mut out = Vec::new();
-    for mut part in done {
-        if !matches!(part.status, SearchStatus::Ok) {
-            continue;
+    let mut out = Vec::with_capacity(done.iter().map(|p| p.releases.len() + 1).sum::<usize>() + 2);
+    out.push(b'[');
+    for (i, part) in done.iter().enumerate() {
+        if i > 0 {
+            out.push(b',');
         }
-        let releases = std::mem::take(&mut part.releases);
-        out.extend(releases.into_iter().map(|r| resource(&part, r, now_ms)));
+        out.extend_from_slice(&part.releases);
     }
+    out.push(b']');
     Ok(out)
 }
 
@@ -323,6 +307,119 @@ pub(super) fn grab_refused() -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::native::search::{SearchIndexer, SearchRelease};
+    use crate::openapi::DateTime;
+    use serde::Serialize;
+
+    // Prowlarr's ReleaseResource as a struct through serde (the way it was written before
+    // V12-p): the oracle `write_resource` and `write_categories` are held to.
+
+    /// A category of a release as Prowlarr writes it: a standard one with its name (a parent with
+    /// all its subcategories), a site's own with its id alone (recorded: `{"id":105000,
+    /// "subCategories":[]}`).
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct ReleaseCategory {
+        id: u32,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        name: Option<&'static str>,
+        sub_categories: Vec<ReleaseCategory>,
+    }
+
+    /// Prowlarr's ReleaseResource, the fields dredgr has; the ids and counters it writes as 0 when
+    /// unknown written so, the rest left out when unknown, as Prowlarr leaves out its nulls.
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub(super) struct ReleaseResource {
+        guid: String,
+        age: i64,
+        age_hours: f64,
+        age_minutes: f64,
+        size: i64,
+        files: u64,
+        grabs: u64,
+        indexer_id: u32,
+        indexer: String,
+        title: String,
+        sort_title: String,
+        imdb_id: u64,
+        tmdb_id: u64,
+        tvdb_id: u64,
+        tv_maze_id: u64,
+        publish_date: DateTime,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        download_url: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        info_url: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        poster_url: Option<String>,
+        indexer_flags: Vec<String>,
+        categories: Vec<ReleaseCategory>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        magnet_url: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        info_hash: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        seeders: Option<u64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        leechers: Option<u64>,
+        protocol: &'static str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        file_name: Option<String>,
+    }
+
+    /// The category objects of a release's ids.
+    fn categories(ids: &[u32]) -> Vec<ReleaseCategory> {
+        let name = |id: u32| STANDARD.iter().find(|(i, _)| *i == id).map(|(_, n)| *n);
+        ids.iter()
+            .map(|&id| {
+                let subs = if name(id).is_some() && parent(id) == id {
+                    STANDARD.iter().filter(|(i, _)| *i != id && parent(*i) == id).map(|&(i, n)| ReleaseCategory { id: i, name: Some(n), sub_categories: Vec::new() }).collect()
+                } else {
+                    Vec::new()
+                };
+                ReleaseCategory { id, name: name(id), sub_categories: subs }
+            })
+            .collect()
+    }
+
+    /// A release of `part` as Prowlarr's resource, its age at `now_ms`.
+    fn resource(part: &SearchIndexer, r: SearchRelease, now_ms: i64) -> ReleaseResource {
+        let usenet = matches!(part.protocol, crate::native::search::SearchProtocol::Usenet);
+        let published_ms = r.publish_date.0.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+        let minutes = (now_ms - published_ms) as f64 / 60_000.0;
+        let ext = if usenet { "nzb" } else { "torrent" };
+        ReleaseResource {
+            guid: r.guid,
+            age: (now_ms - published_ms).div_euclid(86_400_000),
+            age_hours: minutes / 60.0,
+            age_minutes: minutes,
+            size: r.size.unwrap_or(0),
+            files: r.files.unwrap_or(0),
+            grabs: r.grabs.unwrap_or(0),
+            indexer_id: part.id,
+            indexer: part.name.clone(),
+            sort_title: r.title.to_lowercase(),
+            file_name: r.download_url.is_some().then(|| format!("{}.{ext}", r.title)),
+            title: r.title,
+            imdb_id: r.imdb_id.unwrap_or(0),
+            tmdb_id: r.tmdb_id.unwrap_or(0),
+            tvdb_id: r.tvdb_id.unwrap_or(0),
+            tv_maze_id: r.tv_maze_id.unwrap_or(0),
+            publish_date: r.publish_date,
+            download_url: r.download_url,
+            info_url: r.info_url,
+            poster_url: r.poster_url,
+            indexer_flags: r.indexer_flags,
+            categories: categories(&r.categories),
+            magnet_url: r.magnet_url,
+            // A torrent's hash, empty when the site gives none (recorded); none for usenet.
+            info_hash: (!usenet).then(|| r.info_hash.unwrap_or_default()),
+            seeders: r.seeders,
+            leechers: r.leechers.or_else(|| r.peers.zip(r.seeders).map(|(p, s)| p.saturating_sub(s))),
+            protocol: if usenet { "usenet" } else { "torrent" },
+        }
+    }
 
     #[test]
     fn prowlarrs_search_tokens() {
@@ -333,9 +430,34 @@ mod tests {
         assert_eq!(tokens("  "), (None, vec![]));
     }
 
+    /// A release written straight from the engine's row (V12-p) is, byte for byte, the
+    /// resource struct as serde writes it.
+    #[test]
+    fn releases_are_written_as_the_resource_struct() {
+        use crate::native::search::{SearchIndexer, SearchProtocol, release, samples};
+        let key = crate::links::LinkKey::from_bytes([7; crate::links::KEY_LEN]);
+        let now_ms = 1_764_500_000_123;
+        for usenet in [false, true] {
+            let mut links = crate::links::FeedLinks::plain(&key, "http://h:1/7/download", 7, "https://site.example/", false);
+            let protocol = if usenet { SearchProtocol::Usenet } else { SearchProtocol::Torrent };
+            let part = SearchIndexer { id: 7, name: "Ix \"7\"".into(), protocol, status: SearchStatus::Ok, message: None, retry_after_seconds: None, elapsed_ms: 0, next_offset: None, releases: Vec::new() };
+            for (i, r) in samples().iter().enumerate() {
+                let want = serde_json::to_string(&resource(&part, release(&r, &mut links, usenet), now_ms)).expect("json");
+                let mut link = String::new();
+                links.write(&r, &mut link);
+                let mut got = Vec::new();
+                write_resource(&r, &Around { link: &link, usenet, id: 7, name: &part.name, now_ms }, &mut got);
+                assert_eq!(String::from_utf8(got).expect("UTF-8"), want, "release {i}, usenet {usenet}");
+            }
+        }
+    }
+
     #[test]
     fn categories_as_prowlarr_writes_them() {
-        let got = serde_json::to_value(categories(&[5000, 5040, 105000])).expect("json");
+        let mut written = Vec::new();
+        write_categories(&mut written, &[5000, 5040, 105000]);
+        assert_eq!(String::from_utf8(written.clone()).expect("UTF-8"), serde_json::to_string(&categories(&[5000, 5040, 105000])).expect("json"));
+        let got: Value = serde_json::from_slice(&written).expect("json");
         assert_eq!(got[0]["name"], "TV");
         assert_eq!(got[0]["subCategories"].as_array().map(Vec::len), Some(10));
         assert_eq!(got[0]["subCategories"][0], json!({"id": 5010, "name": "TV/WEB-DL", "subCategories": []}));
