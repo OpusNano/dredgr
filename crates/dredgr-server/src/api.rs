@@ -373,16 +373,21 @@ pub fn form_decode(s: &str) -> String {
         }
         i += 1;
     }
-    String::from_utf8_lossy(&out).into_owned()
+    // Valid UTF-8 (the usual case) is taken as it is, without a second copy.
+    String::from_utf8(out).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned())
 }
 
 /// Query parameters with lower-cased names (Newznab names are case-insensitive); the first
 /// value of a repeated name wins.
 pub fn params(query: Option<&str>) -> HashMap<String, String> {
-    let mut out = HashMap::new();
-    for pair in query.unwrap_or("").split('&').filter(|p| !p.is_empty()) {
+    let query = query.unwrap_or("");
+    // Sized once for every pair, so the map never grows.
+    let mut out = HashMap::with_capacity(if query.is_empty() { 0 } else { query.bytes().filter(|&b| b == b'&').count() + 1 });
+    for pair in query.split('&').filter(|p| !p.is_empty()) {
         let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
-        out.entry(form_decode(k).to_ascii_lowercase()).or_insert_with(|| form_decode(v));
+        let mut k = form_decode(k);
+        k.make_ascii_lowercase();
+        out.entry(k).or_insert_with(|| form_decode(v));
     }
     out
 }
@@ -2657,10 +2662,16 @@ mod tests {
         assert_eq!(form_decode("a+b%26c%3d"), "a b&c=");
         assert_eq!(form_decode("%C3%A9%"), "é%");
         assert_eq!(form_decode("01/15"), "01/15");
-        let p = params(Some("T=tvsearch&q=The+Show&ep=01%2F15&q=second&flag"));
+        // Bytes that are not UTF-8 become U+FFFD, the rest kept (V12-k: taken without a copy).
+        assert_eq!(form_decode("a%FFb%C3"), "a\u{FFFD}b\u{FFFD}");
+        let p = params(Some("T=tvsearch&q=The+Show&ep=01%2F15&q=second&flag&%51=x&AP%49KEY=k"));
         assert_eq!(p["t"], "tvsearch");
         assert_eq!(p["q"], "The Show");
         assert_eq!(p["ep"], "01/15");
         assert_eq!(p["flag"], "");
+        // Names are lower-cased after decoding; the first value of a name wins.
+        assert_eq!(p["apikey"], "k");
+        assert_eq!(p.len(), 5);
+        assert!(params(None).is_empty() && params(Some("&&")).is_empty());
     }
 }

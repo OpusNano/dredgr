@@ -1013,13 +1013,6 @@ impl Transport {
                 return Err(refuse(&"failed to parse header value"));
             }
         }
-        // One name's lines together, names in first-seen order.
-        let mut order: Vec<usize> = Vec::with_capacity(lines.len());
-        for (i, (name, _)) in lines.iter().enumerate() {
-            if !order.iter().any(|&j| lines[j].0 == *name) {
-                order.push(i);
-            }
-        }
         let pq = target.path_and_query().map_or("/", |p| p.as_str());
         let mut out = Vec::with_capacity(64 + pq.len() + lines.iter().map(|(k, v)| k.as_str().len() + v.len() + 4).sum::<usize>() + body.map_or(0, <[u8]>::len));
         out.extend_from_slice(method.as_bytes());
@@ -1030,8 +1023,13 @@ impl Transport {
         }
         out.extend_from_slice(pq.as_bytes());
         out.extend_from_slice(b" HTTP/1.1\r\n");
-        for &first in &order {
-            for (name, value) in lines[first..].iter().filter(|(n, _)| *n == lines[first].0) {
+        // One name's lines together, names in first-seen order (a line whose name came earlier
+        // was written with that name's first; no list of first lines kept, V12-k).
+        for (first, (first_name, _)) in lines.iter().enumerate() {
+            if lines[..first].iter().any(|(n, _)| n == first_name) {
+                continue;
+            }
+            for (name, value) in lines[first..].iter().filter(|(n, _)| n == first_name) {
                 out.extend_from_slice(name.as_str().as_bytes());
                 out.extend_from_slice(b": ");
                 out.extend_from_slice(value.as_bytes());

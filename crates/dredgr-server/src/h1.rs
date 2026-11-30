@@ -423,13 +423,13 @@ fn parse_head(buf: &[u8]) -> Result<Option<(usize, Option<Head>)>, TransportErro
         group.push(g);
         headers.push((name, String::from_utf8_lossy(value).into_owned()));
     }
-    if headers.len() > 1 {
+    // Already in groups (each name's lines together, the usual answer) unless a group's index
+    // falls back; only then is the order built.
+    if group.windows(2).any(|w| w[0] > w[1]) {
         let mut order: Vec<usize> = (0..headers.len()).collect();
         order.sort_by_key(|&i| group[i]);
-        if order.windows(2).any(|w| w[0] > w[1]) {
-            let mut taken: Vec<Option<(String, String)>> = headers.into_iter().map(Some).collect();
-            headers = order.into_iter().map(|i| taken[i].take().expect("each header once")).collect();
-        }
+        let mut taken: Vec<Option<(String, String)>> = headers.into_iter().map(Some).collect();
+        headers = order.into_iter().map(|i| taken[i].take().expect("each header once")).collect();
     }
     let framing = match status {
         101 => {
@@ -776,6 +776,10 @@ mod tests {
         let got: Vec<(&str, &str)> = h.headers.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
         assert_eq!(got, [("set-cookie", "a=1"), ("set-cookie", "b=2"), ("x-one", "1"), ("x-one", "2"), ("content-length", "0")]);
         assert_eq!(h.status, 200);
+        // Already grouped: kept as sent (no order built, V12-k).
+        let h = head(b"HTTP/1.1 200 OK\r\nX-A: 1\r\nx-a: 2\r\nX-B: 3\r\nContent-Length: 0\r\n\r\n").unwrap();
+        let got: Vec<(&str, &str)> = h.headers.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+        assert_eq!(got, [("x-a", "1"), ("x-a", "2"), ("x-b", "3"), ("content-length", "0")]);
     }
 
     fn dechunk(input: &[u8]) -> Result<Vec<u8>, TransportError> {
