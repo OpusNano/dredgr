@@ -16,7 +16,7 @@
 //! `--help` under Wine; then started in the rig under Wine by `rig/wine.sh` (a console run on
 //! `C:\` and on `Z:`, a search of the mock, a restore, Ctrl-C; the service through Wine's
 //! `sc.exe`). The archives are reproducible from the same binary: names sorted, the commit's
-//! time (UTC), no extra attributes.
+//! time (UTC; also the PE header's time stamp), no extra attributes.
 
 use std::path::Path;
 use std::process::Command;
@@ -66,9 +66,17 @@ pub fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
 
     let shipped = dir.join("dredgr.exe");
     let debug = debug_dir.join("dredgr.debug");
-    run_tool(tool("objcopy").arg("--only-keep-debug").arg(bin).arg(&debug))?;
-    run_tool(tool("strip").args(["--strip-all", "-o"]).arg(&shipped).arg(bin))?;
-    run_tool(tool("objcopy").arg("--add-gnu-debuglink=dredgr.debug").arg(&shipped).current_dir(&debug_dir))?;
+    // binutils writes the PE header's time stamp as the time it runs unless SOURCE_DATE_EPOCH
+    // gives one: the commit's, so the same build packs to the same bytes.
+    let mtime = output(Command::new("git").args(["log", "-1", "--format=%ct"]).current_dir(root))?;
+    let pe = |name: &str| {
+        let mut cmd = tool(name);
+        cmd.env("SOURCE_DATE_EPOCH", &mtime);
+        cmd
+    };
+    run_tool(pe("objcopy").arg("--only-keep-debug").arg(bin).arg(&debug))?;
+    run_tool(pe("strip").args(["--strip-all", "-o"]).arg(&shipped).arg(bin))?;
+    run_tool(pe("objcopy").arg("--add-gnu-debuglink=dredgr.debug").arg(&shipped).current_dir(&debug_dir))?;
     std::fs::copy(root.join("packaging/windows/service.ps1"), dir.join("service.ps1")).map_err(|e| format!("service.ps1: {e}"))?;
     std::fs::copy(root.join("LICENSE"), dir.join("LICENSE")).map_err(|e| format!("LICENSE: {e}"))?;
     mkdir(&dir.join("docs"))?;
@@ -88,7 +96,6 @@ pub fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
     }
     lines.push("started in the rig under Wine (rig/wine.sh): console on C:\\ and Z:, a search, a restore, Ctrl-C; the service through sc.exe".into());
 
-    let mtime = output(Command::new("git").args(["log", "-1", "--format=%ct"]).current_dir(root))?;
     let name = format!("dredgr-{label}-{SYSTEM}");
     let main_archive = format!("{name}.zip");
     let debug_archive = format!("{name}.debug.zip");
