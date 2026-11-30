@@ -718,10 +718,10 @@ impl Indexer {
     fn note_success(&self, now: UnixMs) {
         let s = now.s().max(1);
         let before = self.last_success.swap(s, std::sync::atomic::Ordering::Relaxed);
-        if before / 60 != s / 60 {
-            if let Some(saver) = &self.saver {
-                saver.events().changed(&[crate::events::List::Indexers]);
-            }
+        if before / 60 != s / 60
+            && let Some(saver) = &self.saver
+        {
+            saver.events().changed(&[crate::events::List::Indexers]);
         }
     }
 
