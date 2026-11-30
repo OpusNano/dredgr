@@ -655,6 +655,126 @@ impl<'d> Node<'d> {
     fn get_bytes(&self, name: &[u8]) -> Option<Node<'d>> {
         self.members().iter().find(|m| self.doc.name_is(m, name)).map(|m| self.at(&m.value))
     }
+
+    /// The value of this object's member number `k` (as [`FirstMembers::run`] gives it).
+    #[inline]
+    pub fn member_value(&self, k: u32) -> Node<'d> {
+        self.at(&self.members()[k as usize].value)
+    }
+}
+
+/// Several member names looked up in one pass over an object's members (a JSON row's fields,
+/// D-415): for each name, the first member of that name, as [`Node::get`] finds it, so the
+/// object is read once instead of once a field. A member is matched by a 64-entry table of
+/// (length, first byte), then by its first and last eight bytes as words (names are short).
+#[derive(Clone, Debug)]
+pub struct FirstMembers {
+    names: Vec<Wanted>,
+    /// Per bucket ([`FirstMembers::bucket`]), its first name's index plus one (0: none).
+    head: [u8; 64],
+}
+
+/// One name a [`FirstMembers`] pass looks up.
+#[derive(Clone, Debug)]
+struct Wanted {
+    /// The first eight bytes (fewer: zero after them), and the last eight when longer.
+    first: u64,
+    last: u64,
+    len: usize,
+    name: Box<[u8]>,
+    /// The next name's index plus one in this one's bucket (0: none).
+    next: u8,
+}
+
+/// Up to eight bytes of `s` from `at`, `len` of them (zero above), as one little-endian word.
+#[inline]
+fn word_at(s: &[u8], at: usize, len: usize) -> u64 {
+    let len = len.min(8);
+    match s.get(at..at + 8) {
+        Some(w) => {
+            let w = u64::from_le_bytes(w.try_into().expect("eight bytes"));
+            if len == 8 { w } else { w & ((1u64 << (len * 8)) - 1) }
+        }
+        None => {
+            let mut b = [0u8; 8];
+            b[..len].copy_from_slice(&s[at..at + len]);
+            u64::from_le_bytes(b)
+        }
+    }
+}
+
+impl Default for FirstMembers {
+    fn default() -> FirstMembers {
+        FirstMembers::new(&[])
+    }
+}
+
+impl FirstMembers {
+    /// The most names one pass looks up (indexes are kept in bytes).
+    pub const MAX: usize = u8::MAX as usize;
+
+    /// A pass for `names`, distinct and at most [`FirstMembers::MAX`] of them.
+    pub fn new(names: &[&[u8]]) -> FirstMembers {
+        assert!(names.len() <= Self::MAX, "too many names for one pass");
+        let mut p = FirstMembers { names: Vec::with_capacity(names.len()), head: [0; 64] };
+        for n in names {
+            let last = if n.len() > 8 { word_at(n, n.len() - 8, 8) } else { 0 };
+            p.names.push(Wanted { first: word_at(n, 0, n.len()), last, len: n.len(), name: (*n).into(), next: 0 });
+        }
+        // Pushed at the front of their bucket, last name first, so each chain is in name order.
+        for j in (0..names.len()).rev() {
+            let b = Self::bucket(p.names[j].len, p.names[j].first);
+            p.names[j].next = p.head[b];
+            p.head[b] = (j + 1) as u8;
+        }
+        p
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.names.is_empty()
+    }
+
+    /// A name's bucket, from its length and first byte (the low byte of its first word).
+    #[inline]
+    fn bucket(len: usize, first: u64) -> usize {
+        (len.wrapping_mul(7) ^ (first as u8 as usize)) & 63
+    }
+
+    /// Per name, the number of the first member of `node` with that name, if any (none when
+    /// `node` is not an object). Stops once every name is found.
+    pub fn run(&self, node: Node<'_>, hits: &mut Vec<Option<u32>>) {
+        hits.clear();
+        hits.resize(self.names.len(), None);
+        let mut left = self.names.len();
+        if left == 0 {
+            return;
+        }
+        let doc = node.doc;
+        for (k, m) in node.members().iter().enumerate() {
+            let s = if m.side { doc.side.as_bytes() } else { doc.text.as_bytes() };
+            let (at, len) = (m.a as usize, m.len as usize);
+            let first = word_at(s, at, len);
+            let mut j = self.head[Self::bucket(len, first)];
+            while j != 0 {
+                let i = usize::from(j - 1);
+                let w = &self.names[i];
+                if w.len == len
+                    && w.first == first
+                    && (len <= 8 || if len <= 16 { w.last == word_at(s, at + len - 8, 8) } else { w.name[8..] == s[at + 8..at + len] })
+                {
+                    if hits[i].is_none() {
+                        hits[i] = Some(k as u32);
+                        left -= 1;
+                        if left == 0 {
+                            return;
+                        }
+                    }
+                    break;
+                }
+                j = w.next;
+            }
+        }
+    }
 }
 
 fn write_json_string(out: &mut String, s: &str) {
@@ -681,11 +801,23 @@ fn write_json_string(out: &mut String, s: &str) {
 /// fraction or exponent as a double printed the .NET way (shortest round-trip digits, scientific
 /// from 1E+17 up and below 1E-04; observed, D-092).
 fn push_number_text(n: &str, out: &mut String) {
-    if !n.contains(['.', 'e', 'E']) {
-        let digits = n.trim_start_matches('-');
-        out.push_str(if digits.bytes().all(|b| b == b'0') { "0" } else { n });
-        return;
+    // One pass: a fraction or exponent makes it a double; an integer of zeros (after a leading
+    // `-`) is written `0`.
+    let mut zero = true;
+    for (i, &b) in n.as_bytes().iter().enumerate() {
+        match b {
+            b'.' | b'e' | b'E' => return push_double_text(n, out),
+            b'0' => {}
+            b'-' if i == 0 => {}
+            _ => zero = false,
+        }
     }
+    out.push_str(if zero { "0" } else { n });
+}
+
+/// [`push_number_text`] of a number with a fraction or exponent.
+#[inline(never)]
+fn push_double_text(n: &str, out: &mut String) {
     match n.parse::<f64>() {
         Ok(v) => push_dotnet_double(v, out),
         Err(_) => out.push_str(n),
@@ -901,12 +1033,46 @@ impl Selector {
         })
     }
 
+    /// The name of the path's first step when it is a member of the row itself (not `..name`,
+    /// not an index): what a [`FirstMembers`] pass can find for [`Selector::select_from_first`].
+    pub fn first_member(&self) -> Option<&[u8]> {
+        if self.parent {
+            return None;
+        }
+        match &self.path {
+            Path::Inline { len, steps, names } => (*len > 0 && steps[0].len > 0).then(|| &names[steps[0].start as usize..][..steps[0].len as usize]),
+            Path::Heap(steps) => match steps.first() {
+                Some(Step::Member(n)) => Some(n.as_bytes()),
+                _ => None,
+            },
+        }
+    }
+
+    /// [`Selector::select`] with the path's first member already found in the row (`first`:
+    /// its value, `None` when the row has none); the same node.
+    #[inline]
+    pub fn select_from_first<'a>(&self, first: Option<Node<'a>>) -> Option<Node<'a>> {
+        let first = first?;
+        // A one-name path without pseudo-classes, as most fields are: the member is the node.
+        if self.pseudos.is_empty() && matches!(&self.path, Path::Inline { len: 1, .. }) {
+            return Some(first);
+        }
+        let node = self.follow_from(first, 1)?;
+        self.passes(node).then_some(node)
+    }
+
     #[inline]
     fn follow<'a>(&self, scope: Scope<'a>) -> Option<Node<'a>> {
-        let mut node = if self.parent { scope.parent? } else { scope.node };
+        let node = if self.parent { scope.parent? } else { scope.node };
+        self.follow_from(node, 0)
+    }
+
+    /// The path followed from `node`, its first `skip` steps left out.
+    #[inline]
+    fn follow_from<'a>(&self, mut node: Node<'a>, skip: usize) -> Option<Node<'a>> {
         match &self.path {
             Path::Inline { len, steps, names } => {
-                for s in &steps[..*len as usize] {
+                for s in steps[..*len as usize].iter().skip(skip) {
                     node = match s.len {
                         0 => node.items()?.nth(s.start as usize)?,
                         n => node.get_bytes(&names[s.start as usize..][..n as usize])?,
@@ -914,7 +1080,7 @@ impl Selector {
                 }
             }
             Path::Heap(steps) => {
-                for step in steps {
+                for step in steps.iter().skip(skip) {
                     node = match step {
                         Step::Member(name) => node.get(name)?,
                         Step::Index(i) => node.items()?.nth(*i)?,
@@ -1080,6 +1246,59 @@ mod tests {
         Selector::new(sel).unwrap().select(Scope { node: json.root(), parent: None }).map(|n| n.text())
     }
 
+    /// The row pass answers every selector exactly as [`Selector::select`] does: the first member
+    /// of a name (duplicates, escaped names, names sharing a bucket), deeper paths and
+    /// pseudo-classes after it, rows that are not objects.
+    #[test]
+    fn first_members_select_what_select_does() {
+        let rows = [
+            r#"{"id": 1, "name": "a", "size": 2, "name": "dup", "na\u006de": "esc", "meta": {"poster": "p", "genres": ["x", "y"]}, "b": 1, "a": 2}"#,
+            r#"{"meta": [1], "size": "s", "id": {"x": 1}, "": 3, "seeders": 4, "seeder": 5}"#,
+            r#"{}"#,
+            r#"[{"id": 1}]"#,
+            r#""text""#,
+            r#"{"x\"y": 1, "id": null}"#,
+            r#"{"created_unit": 1, "created_unix": 2, "a_very_long_name_here_2": 3, "a_very_long_name_here_1": 4, "category_i": 5, "category_id": 6}"#,
+            r#"{"a_very_long_name_here_1": 4, "created_unix": 7, "seeders\u0000": 8, "category_idé": 9, "category_id": 10}"#,
+        ];
+        let sels = ["id", "name", "size", "meta.poster", "meta.genres[1]", "meta[0]", "seeders", "seeder", "b", "a", "x\"y", "missing", "id:has(x)", "id:not(x)", "name:contains(du)", "..id", "[0]", "$.id", "$[0].id", "created_unix", "a_very_long_name_here_1", "category_id", "created_unit"];
+        let compiled: Vec<Selector> = sels.iter().filter_map(|s| Selector::new(s).ok()).collect();
+        assert!(compiled.len() >= sels.len() - 2, "most selectors compile");
+        let names: Vec<&[u8]> = compiled.iter().filter_map(Selector::first_member).fold(Vec::new(), |mut v, n| {
+            if !v.contains(&n) {
+                v.push(n);
+            }
+            v
+        });
+        assert!(names.len() >= 9);
+        let pass = FirstMembers::new(&names);
+        let mut hits = Vec::new();
+        for text in rows {
+            let j = doc(text);
+            let row = j.root();
+            pass.run(row, &mut hits);
+            for c in &compiled {
+                let scope = Scope { node: row, parent: None };
+                let want = c.select(scope);
+                let got = match c.first_member() {
+                    Some(n) => {
+                        let k = names.iter().position(|&have| have == n).unwrap();
+                        c.select_from_first(hits[k].map(|m| row.member_value(m)))
+                    }
+                    None => continue,
+                };
+                assert_eq!(got.map(|n| n.text()), want.map(|n| n.text()), "{c:?} on {text}");
+                assert!(got.zip(want).is_none_or(|(g, w)| g == w), "the same node");
+            }
+        }
+        // More names than a byte holds are refused by the plan's caller, not here.
+        let many: Vec<String> = (0..FirstMembers::MAX).map(|i| format!("n{i}")).collect();
+        let many: Vec<&[u8]> = many.iter().map(|n| n.as_bytes()).collect();
+        let j = doc(r#"{"n254": 1, "n0": 2}"#);
+        FirstMembers::new(&many).run(j.root(), &mut hits);
+        assert_eq!((hits[254], hits[0], hits[1]), (Some(0), Some(1), None));
+    }
+
     #[test]
     fn reads_json_and_rejects_what_is_not() {
         let j = doc(r#"{"a": [1, -2.5, "x\u00e9\ud83d\ude00", true, null], "b": {}, "a2": []}"#);
@@ -1105,6 +1324,9 @@ mod tests {
         assert_eq!(pick(&j, "t").as_deref(), Some("True"));
         assert_eq!(pick(&j, "n").as_deref(), Some(""));
         assert_eq!(pick(&j, "big").as_deref(), Some("123456789012345678901234567890"));
+        let more = doc(r#"{"zero": 0, "neg": -12, "ten": 10, "tens": -100, "e0": 0e0, "ne": -0E2, "x": -0.0}"#);
+        let texts = ["zero", "neg", "ten", "tens", "e0", "ne", "x"].map(|k| pick(&more, k).unwrap());
+        assert_eq!(texts, ["0", "-12", "10", "-100", "0", "-0", "-0"]);
         let ints = doc(r#"{"max": 9223372036854775807, "min": -9223372036854775808, "over": 9223372036854775808, "under": -9223372036854775809, "f": 1e30, "s": "9223372036854775808"}"#);
         let big = |sel: &str| Selector::new(sel).unwrap().select(Scope { node: ints.root(), parent: None }).unwrap().is_big_integer();
         assert_eq!(["max", "min", "over", "under", "f", "s"].map(big), [false, false, true, true, false, false]);

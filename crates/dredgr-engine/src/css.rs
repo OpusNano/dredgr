@@ -194,7 +194,7 @@ impl Selector {
     /// The first descendant of `context` in document order that matches.
     pub fn select_first(&self, doc: &Document, context: NodeId) -> Option<NodeId> {
         let scope = scope_of(doc, context);
-        doc.descendants(context).find(|&el| self.matches(doc, el, scope))
+        doc.descendants(context).find(|&el| self.matches_fast(doc, el, scope))
     }
 
     /// Every descendant of `context` that matches, in document order.
@@ -207,7 +207,8 @@ impl Selector {
     /// [`Selector::select_all`] appended to `out`.
     pub fn select_all_into(&self, doc: &Document, context: NodeId, out: &mut Vec<NodeId>) {
         let scope = scope_of(doc, context);
-        out.extend(doc.descendants(context).filter(|&el| self.matches(doc, el, scope)));
+        // The subject's name first (D-415): most of a page is other elements and text.
+        out.extend(doc.descendants(context).filter(|&el| self.matches_fast(doc, el, scope)));
     }
 }
 

@@ -346,6 +346,8 @@ pub struct CompiledDefinition {
     field_info: Vec<FieldInfo>,
     /// How an HTML page's rows are read: one walk per row answers the field selectors.
     row_plan: RowPlan,
+    /// How a JSON page's rows are read: one pass over a row's members answers the fields.
+    json_plan: JsonPlan,
     /// The definition's `encoding` (UTF-8 when it names one dredgr does not know; such a
     /// definition is refused, [`find_unsupported`]).
     encoding: &'static Encoding,
@@ -382,8 +384,9 @@ impl CompiledDefinition {
             })
             .collect();
         let row_plan = RowPlan::for_fields(fields);
+        let json_plan = JsonPlan::for_fields(fields);
         let encoding = encoding::lookup(&definition.encoding).unwrap_or(&encoding::UTF8);
-        CompiledDefinition { categories: CategoryMap::new(&definition.caps), definition, warnings, unsupported, field_info, row_plan, encoding }
+        CompiledDefinition { categories: CategoryMap::new(&definition.caps), definition, warnings, unsupported, field_info, row_plan, json_plan, encoding }
     }
 
     /// What this definition needs that the search flow cannot do yet, if anything. A search of
@@ -2001,10 +2004,18 @@ impl<'a> SearchRun<'a> {
         {
             plan.walk.run(doc, *row, &mut s.hits);
         }
+        let json_plan = s.json_plan;
+        if let RowSrc::Json(row) = src
+            && let Some(plan) = json_plan
+            && !plan.walk.is_empty()
+        {
+            plan.walk.run(row.node, &mut s.json_hits);
+        }
         for (i, (field, info)) in compiled.definition.search.fields.iter().zip(&compiled.field_info).enumerate() {
             let pre = plan.and_then(|p| p.slot.get(i).copied().flatten()).map(|k| s.hits[k]);
             let case = plan.and_then(|p| p.case.get(i)).filter(|keys| !keys.is_empty()).map(|keys| CaseHits { keys, hits: &s.hits });
-            let mut value = self.field(field, src, &s.fields, &mut s.spare, &mut s.removed, pre, case)?;
+            let first = json_plan.and_then(|p| p.slot.get(i).copied().flatten()).map(|k| s.json_hits[k]);
+            let mut value = self.field(field, src, &s.fields, &mut s.spare, &mut s.removed, pre, case, first)?;
             let append = info.append;
             if let Some(kind) = info.list {
                 let list = if kind == CategoryList::Ids { &mut s.categories } else { &mut s.descs };
@@ -2072,9 +2083,10 @@ impl<'a> SearchRun<'a> {
     /// selected element itself (assumed: only what is below it).
     ///
     /// `pre` is what the field's selector finds on this row, and `case` what its `case` keys
-    /// find, when the row's one walk ([`RowPlan`]) already found it.
+    /// find, when the row's one walk ([`RowPlan`]) already found it; `first`, on a JSON row,
+    /// which member the selector's first name is, when the row's pass ([`JsonPlan`]) found it.
     #[allow(clippy::too_many_arguments)]
-    fn field(&self, field: &Field, src: &mut RowSrc<'_, '_>, result: &[(&str, Option<String>)], spare: &mut Vec<String>, removed: &mut Vec<NodeId>, pre: Option<Option<NodeId>>, case: Option<CaseHits<'_>>) -> Result<Option<String>, String> {
+    fn field(&self, field: &Field, src: &mut RowSrc<'_, '_>, result: &[(&str, Option<String>)], spare: &mut Vec<String>, removed: &mut Vec<NodeId>, pre: Option<Option<NodeId>>, case: Option<CaseHits<'_>>, first: Option<Option<u32>>) -> Result<Option<String>, String> {
         let sel = &field.selector;
         let mut element: Option<NodeId> = None;
         // The value is built in a buffer of an earlier value, so reading it allocates nothing
@@ -2090,15 +2102,12 @@ impl<'a> SearchRun<'a> {
                     Some(s) => {
                         // A plain reference on the usual path (the loader's form), so nothing
                         // passes through memory (D-325).
-                        let now;
-                        let compiled = match s.json() {
-                            Some(c) => c,
-                            None => {
-                                now = self.json_selector_now(s, result).map_err(|e| field_error(&field.name, e))?;
-                                &now
-                            }
+                        let picked = match (s.json(), first) {
+                            (Some(c), Some(hit)) => c.select_from_first(hit.map(|k| row.node.member_value(k))),
+                            (Some(c), None) => c.select(*row),
+                            (None, _) => self.json_selector_now(s, result).map_err(|e| field_error(&field.name, e))?.select(*row),
                         };
-                        match compiled.select(*row) {
+                        match picked {
                             // Prowlarr fails the field (D-092). **Probe**: an optional field.
                             Some(n) if n.is_big_integer() => return Err(field_error(&field.name, "a JSON integer outside the 64-bit range")),
                             // Trimmed as it is read (observed, D-106: `  spaced   out  ` gave the
@@ -2139,10 +2148,17 @@ impl<'a> SearchRun<'a> {
                             // looked up as written, and the corpus has none).
                             // **Probe**: an attribute value is trimmed as it is read, as an
                             // element's text and a JSON value are (assumed).
+                            // With `case` keys the value read here is never used: a key that
+                            // matches gives the value, none gives null (below). Only whether the
+                            // attribute is there counts (D-415: a row's whole text was read for
+                            // a `case` on the row).
+                            let keyed = !sel.case().is_empty();
                             match &sel.attribute {
-                                Some(a) => doc.attr(el, a).map(|v| value.push_str(v.trim())).is_some(),
+                                Some(a) => doc.attr(el, a).map(|v| if !keyed { value.push_str(v.trim()) }).is_some(),
                                 None => {
-                                    push_element_text(doc, el, &mut value);
+                                    if !keyed {
+                                        push_element_text(doc, el, &mut value);
+                                    }
                                     true
                                 }
                             }
@@ -2682,6 +2698,41 @@ impl RowPlan {
     }
 }
 
+/// How a JSON page's rows are read (D-415): the first member name of each field's selector,
+/// looked up in one pass over the row's members, instead of a scan of them per field.
+#[derive(Clone, Debug, Default)]
+struct JsonPlan {
+    /// Per field, the index of its selector's first name among the pass's, when it has one.
+    slot: Vec<Option<usize>>,
+    walk: json::FirstMembers,
+}
+
+impl JsonPlan {
+    fn for_fields(fields: &[Field]) -> JsonPlan {
+        let mut names: Vec<&[u8]> = Vec::new();
+        let mut slot = Vec::with_capacity(fields.len());
+        for f in fields {
+            let sel = &f.selector;
+            // As [`SearchRun::field`] reads it: a `text` wins over the selector.
+            let name = match (&sel.text, &sel.selector) {
+                (None, Some(s)) => s.json().and_then(json::Selector::first_member),
+                _ => None,
+            };
+            slot.push(name.map(|n| match names.iter().position(|&have| have == n) {
+                Some(k) => k,
+                None => {
+                    names.push(n);
+                    names.len() - 1
+                }
+            }));
+        }
+        if names.len() > json::FirstMembers::MAX {
+            return JsonPlan::default();
+        }
+        JsonPlan { slot, walk: json::FirstMembers::new(&names) }
+    }
+}
+
 /// What the row's walk found for a field's `case` keys: per key in order, its index in the
 /// walk's hits.
 #[derive(Clone, Copy)]
@@ -2720,13 +2771,18 @@ struct RowScratch<'d> {
     /// it found on the current row.
     plan: Option<&'d RowPlan>,
     hits: Vec<Option<NodeId>>,
+    /// The JSON rows' pass (the definition's, for a JSON page) and, per name it looks up, the
+    /// member of the current row that has it.
+    json_plan: Option<&'d JsonPlan>,
+    json_hits: Vec<Option<u32>>,
 }
 
 impl<'d> RowScratch<'d> {
     /// Scratch for the rows of a page; an HTML page's rows are read with the one-walk plan.
     fn new(compiled: &'d CompiledDefinition, html: bool) -> RowScratch<'d> {
         let plan = html.then_some(&compiled.row_plan);
-        RowScratch { plan, ..RowScratch::default() }
+        let json_plan = (!html).then_some(&compiled.json_plan);
+        RowScratch { plan, json_plan, ..RowScratch::default() }
     }
 
     fn start_row(&mut self) {
