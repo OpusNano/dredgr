@@ -4868,7 +4868,7 @@
     },
     "summary": "dredgr's own API: everything dredgr does.",
     "title": "dredgr",
-    "version": "1.2.0"
+    "version": "1.3.0"
   },
   "openapi": "3.1.0",
   "paths": {

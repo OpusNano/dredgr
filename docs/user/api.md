@@ -6,7 +6,7 @@ dredgr's own API: everything dredgr does.
 
 Every route but the public ones takes the API key, as the feeds do: the `X-Api-Key` header or the `apikey` query parameter. Under the login method `forms`, the cookie `DredgrAuth` of a login (`POST /auth/login`) opens them too (never the feeds or `/api/v1`); a `POST`, `PUT`, `PATCH` or `DELETE` signed in with it also sends the header `X-Dredgr-Csrf` with the session's `csrf` (`GET /auth`). Errors are RFC 9457 problem details (`application/problem+json`). A JSON answer of 1460 bytes or more is sent gzipped (`Content-Encoding: gzip`) to a client whose `Accept-Encoding` takes gzip.
 
-Every path below is under `/dredgr/v1`, after the URL base when one is set (with `--url-base /x`, `/x/dredgr/v1`). The same API as an OpenAPI 3.1 document, for tools that generate clients: `GET /dredgr/v1/openapi.json`. Version 1.2.0.
+Every path below is under `/dredgr/v1`, after the URL base when one is set (with `--url-base /x`, `/x/dredgr/v1`). The same API as an OpenAPI 3.1 document, for tools that generate clients: `GET /dredgr/v1/openapi.json`. Version 1.3.0.
 
 ## Contents
 
