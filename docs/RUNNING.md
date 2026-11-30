@@ -135,6 +135,11 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   `/ping`, `/data` written, a clean stop; on an `--internal` network, nothing reaches out).
   `linux/arm64` builds the same way with no emulator (the build stage runs on the host's
   platform); running it needs qemu's binfmt.
+- **NAS templates** (V12-w, D-C3): `tools/release/nas-check.sh dredgr:check unraid|truenas`
+  starts that image as Unraid's template (`packaging/unraid/dredgr.xml`, run as 99:100) and the
+  TrueNAS snippet in install.md (`docker compose`, 568:568) run it, after importing the import
+  golden's Prowlarr backup into a bind-mounted folder owned so; closed network. A step changing
+  either, or the image, runs both.
 
 ## Commands
 

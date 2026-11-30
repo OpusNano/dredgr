@@ -225,6 +225,10 @@ jobs:
           sbom: false
       - name: The image starts, runs as 9696, writes /data, answers /ping
         run: tools/release/image-check.sh dredgr:check
+      - name: As Unraid's template and TrueNAS SCALE's snippet run it, after a Prowlarr import
+        run: |
+          tools/release/nas-check.sh dredgr:check unraid
+          tools/release/nas-check.sh dredgr:check truenas
       - name: Log in to ghcr.io
         if: needs.version.outputs.publish == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0

@@ -212,6 +212,78 @@ Then `dredgr` in place of `ghcr.io/opusnano/dredgr:1` above. Any other image wor
 dredgr needs nothing else from the image: no shell, no `/dev` or `/proc` files, no other
 program.
 
+## Unraid
+
+The template is `packaging/unraid/dredgr.xml` in the repository. Until Community Applications
+lists it, add it by hand: in Unraid's terminal (the `>_` icon at the top),
+
+```sh
+curl -fsSL -o /boot/config/plugins/dockerMan/templates-user/my-dredgr.xml \
+  https://raw.githubusercontent.com/OpusNano/dredgr/main/packaging/unraid/dredgr.xml
+```
+
+then Docker, Add Container, and `dredgr` under the user templates. It runs the image as
+`nobody:users` (99:100, `--user 99:100` in its extra parameters), not as root, on port 9696, with
+its data in `/mnt/user/appdata/dredgr`. Unraid makes that folder on the first start and gives it
+to `nobody:users`; Tools, New Permissions (or Docker Safe New Permissions) keeps it so. A folder
+made another way must belong to them too: `chown -R 99:100 /mnt/user/appdata/dredgr`. Give an
+API key in the template (Unraid sets `TZ` itself), or import a Prowlarr backup first.
+
+Moving from Prowlarr: make a backup in Prowlarr (System, Backup), stop Prowlarr's container, and
+before dredgr's first start, in Unraid's terminal:
+
+```sh
+mkdir -p /mnt/user/appdata/dredgr
+cp /mnt/user/<where it is>/prowlarr_backup_<date>.zip /mnt/user/appdata/dredgr/
+chown -R 99:100 /mnt/user/appdata/dredgr
+docker run --rm --user 99:100 -v /mnt/user/appdata/dredgr:/data \
+  ghcr.io/opusnano/dredgr:latest import /data/prowlarr_backup_<date>.zip
+```
+
+Then add the container with the API key left empty: the backup's key is used, and the apps,
+which hold it already, keep working on port 9696 ([switching.md](switching.md)). A URL base
+Prowlarr had comes along: add it to the template's WebUI field
+(`http://[IP]:[PORT:9696]/prowlarr/`). The template has no other variable on purpose: one given
+there wins over what the import brought and over the GUI's settings, which is where the rest
+are changed. The image has no shell, so the container's Console does not open; its Logs do.
+
+## TrueNAS SCALE
+
+TrueNAS SCALE 24.10 and later runs it as a custom app. First a dataset for its data: Datasets,
+Add Dataset (for example `apps/dredgr` on the pool `tank`), Dataset Preset `Apps`, which gives it
+to the `apps` user (568:568). Then Apps, Discover Apps, the menu beside Custom App, Install via
+YAML, with:
+
+```yaml
+services:
+  dredgr:
+    image: ghcr.io/opusnano/dredgr:1
+    user: "568:568"
+    restart: unless-stopped
+    volumes:
+      - /mnt/tank/apps/dredgr:/data
+    ports:
+      - "9696:9696"
+    environment:
+      - DREDGR_API_KEY=<your key>
+      - TZ=Europe/Amsterdam
+```
+
+The `user:` line runs it as `apps`, the owner of the dataset; if the dataset belongs to another
+user, give that one's numbers there instead (System, Shell: `ls -ldn /mnt/tank/apps/dredgr`).
+
+Moving from Prowlarr: copy Prowlarr's backup into the dataset (a share, or System, Shell), and
+before installing the app, in System, Shell:
+
+```sh
+sudo docker run --rm --user 568:568 -v /mnt/tank/apps/dredgr:/data \
+  ghcr.io/opusnano/dredgr:1 import /data/prowlarr_backup_<date>.zip
+```
+
+then install it without the `DREDGR_API_KEY` line: the backup's key is used.
+
+TrueNAS CORE (FreeBSD) is not supported: dredgr is built for Linux only.
+
 ## What is in the data directory
 
 - `dredgr.db` (and, while dredgr runs, its journal `dredgr.db-wal`): the store: indexers, apps,
