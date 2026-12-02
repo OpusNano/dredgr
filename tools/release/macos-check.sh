@@ -74,10 +74,13 @@ up || no "no /ping answer after a second start on the same store"
 check_stop "the second stop" 2
 launchctl bootout "$job"
 
-# A start that fails: the port taken.
-python3 -c 'import socket,time; s=socket.socket(); s.bind(("127.0.0.1",9696)); s.listen(); time.sleep(60)' &
+# A start that fails: the port taken. The holder binds as dredgr does (address reuse): the stops
+# above leave the port in TIME_WAIT for 30 s, where a plain bind failed and dredgr then started
+# (D-470); a listening holder still keeps dredgr's own bind out.
+python3 -c 'import socket,time; s=socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind(("127.0.0.1",9696)); s.listen(); time.sleep(60)' &
 holder=$!
 sleep 1
+kill -0 "$holder" 2>/dev/null || no "the port could not be held for the taken-port start"
 set +e
 # macOS has no `timeout`: perl's alarm ends it if it does not stop by itself.
 DREDGR_CONFIG="$data/dredgr.json" perl -e 'alarm 30; exec @ARGV' dredgr >"$work/taken.out" 2>&1
