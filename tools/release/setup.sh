@@ -15,10 +15,17 @@ case $extra in "" | armv7 | windows) ;; *) echo "usage: tools/release/setup.sh [
 
 # The rig's namespace is bubblewrap's (rig/contain.sh); the static builds' C goes through
 # musl-gcc (x86_64, and arm64 natively: the job sets CC_aarch64_unknown_linux_musl).
-sudo apt-get update -qq
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends bubblewrap musl-tools >/dev/null
+# A stalled mirror or a held dpkg lock fails within minutes, not at the job's limit (a wine64
+# install once sat 34 minutes, D-465); each install says when it is done.
+apt=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o DPkg::Lock::Timeout=300)
+apt_install() {
+    sudo DEBIAN_FRONTEND=noninteractive timeout 900 apt-get "${apt[@]}" install -y -qq --no-install-recommends "$@" >/dev/null
+    echo "setup: installed $*"
+}
+sudo timeout 300 apt-get "${apt[@]}" update -qq
+apt_install bubblewrap musl-tools
 if [ "$extra" = windows ]; then
-    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends gcc-mingw-w64-x86-64-posix mingw-w64-x86-64-dev wine64 zip >/dev/null
+    apt_install gcc-mingw-w64-x86-64-posix mingw-w64-x86-64-dev wine64 zip
     # Ubuntu 24.04's wine64 (9.0) ships only /usr/lib/wine/wine64 and wineserver64; its `wine`
     # package's wrapper runs the first with WINELOADER set, as this one does. Newer Ubuntus
     # (the bench machine's) put wine64 on PATH (D-463).
@@ -32,10 +39,10 @@ if [ "$extra" = windows ]; then
         sudo ln -s /usr/lib/wine/wineserver64 /usr/local/bin/wineserver
     fi
     command -v wine64 >/dev/null || { echo "setup: Ubuntu's wine64 gave no wine64 command" >&2; exit 1; }
-    wine64 --version
+    timeout 120 wine64 --version
 fi
 if [ "$extra" = armv7 ]; then
-    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends gcc-arm-linux-gnueabihf libc6-dev-armhf-cross qemu-user qemu-user-binfmt >/dev/null
+    apt_install gcc-arm-linux-gnueabihf libc6-dev-armhf-cross qemu-user qemu-user-binfmt
     # A test that runs its own binary again (alloc's, the static build) needs the kernel to hand
     # ARM programs to qemu-arm, as the bench machine's does (D-463).
     [ -e /proc/sys/fs/binfmt_misc/qemu-arm ] || sudo systemctl restart systemd-binfmt
