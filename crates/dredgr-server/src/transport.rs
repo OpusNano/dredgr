@@ -384,11 +384,12 @@ fn still_open(stream: &tokio::net::TcpStream) -> bool {
 }
 
 /// A TCP connection to `addr`. Windows answers a refused connection by sending its SYN again,
-/// even to this machine: ~2 s per attempt before the refusal is reported (a stopped local
-/// FlareSolverr then reads as a connect timeout, never as not answering). To a loopback address,
-/// where no SYN is lost, dredgr asks for no retransmission (`SIO_TCP_INITIAL_RTO`), so a refusal
-/// comes at once as on Linux and macOS (D-466). Other addresses keep Windows' retransmissions;
-/// a Windows that refuses the option connects as before.
+/// even to this machine: ~2 s per attempt before the refusal is reported, ~8 s for a request's
+/// four attempts through a stopped local proxy or FlareSolverr. To a loopback address, where no
+/// SYN is lost, dredgr asks for no retransmission (`SIO_TCP_INITIAL_RTO`), so a refusal comes at
+/// once as on Linux and macOS (D-466); a full accept queue, which Windows refuses too, is then
+/// refused at once and left to dredgr's own attempts (D-468). Other addresses keep Windows'
+/// retransmissions; a Windows that refuses the option connects as before.
 pub(crate) async fn connect_tcp(addr: std::net::SocketAddr) -> std::io::Result<tokio::net::TcpStream> {
     #[cfg(windows)]
     if addr.ip().to_canonical().is_loopback() {
@@ -1281,7 +1282,21 @@ pub(crate) mod tests {
         // A listener whose accept queue is full drops further connection attempts, so they
         // neither succeed nor fail: the shape of a site that does not answer at all.
         let socket = tokio::net::TcpSocket::new_v4().expect("socket");
-        socket.bind("127.0.0.1:0".parse().expect("addr")).expect("bind");
+        #[cfg(not(windows))]
+        let ip = std::net::Ipv4Addr::LOCALHOST;
+        // Windows refuses them instead and sends the SYN again, which reads as no answer; but
+        // not on loopback, where dredgr asks for no second SYN ([`connect_tcp`], D-466): this
+        // machine's own address on its network (a UDP `connect` sends nothing) keeps the retries.
+        #[cfg(windows)]
+        let ip = {
+            let probe = std::net::UdpSocket::bind("0.0.0.0:0").expect("udp");
+            probe.connect("192.0.2.1:9").expect("a route out");
+            match probe.local_addr().expect("addr").ip() {
+                std::net::IpAddr::V4(ip) if !ip.is_loopback() && !ip.is_unspecified() => ip,
+                other => panic!("no address of this machine's own: {other}"),
+            }
+        };
+        socket.bind((ip, 0).into()).expect("bind");
         let addr = socket.local_addr().expect("addr");
         let _listener = socket.listen(1).expect("listen");
         let mut held = Vec::new();
