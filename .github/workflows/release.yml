@@ -130,16 +130,19 @@ jobs:
           tool: cargo-nextest@0.9
       - name: Machine
         run: tools/release/setup.sh armv7
-      # One test is left out: under qemu the first loopback answers take ~44 ms (code translated
-      # on first run), past its 250 ms learned-limit floor (D-307, D-437); it runs on x86_64 and
-      # natively on arm64.
+      # Three timing tests are left out, as they measure the emulator: under qemu the first
+      # loopback answers take ~44 ms (code translated on first run), past the learned limit's
+      # 250 ms floor (D-307, D-437); the timer's median lateness (300 us) and a caps fetch with its
+      # search back to back (300 ms) failed on a runner 1.6 times slower than others (the suite
+      # 1116 s against 682 s), passed on the rest (D-471). All three run natively on Linux x86_64
+      # (the checks) and arm64, macOS and Windows.
       - name: Tests, glibc and static builds
         run: |
           mkdir -p .scratch
           failed=0
           for target in armv7-unknown-linux-gnueabihf armv7-unknown-linux-musleabihf; do
             cargo nextest run --workspace --exclude xtask --lib --bins --tests --no-fail-fast \
-              --target "$target" -E 'not test(=transport::tests::the_learned_limit_cuts_a_hung_answer)' \
+              --target "$target" -E 'not (test(=transport::tests::the_learned_limit_cuts_a_hung_answer) | test(=timer::tests::wakes_on_time_never_early) | test(=api::tests::a_torznab_search_follows_its_caps_fetch_at_once))' \
               2>&1 | tee ".scratch/nextest-$target.log" || failed=1
             echo "- tests, $target: $(grep -E '^ +Summary' ".scratch/nextest-$target.log" | sed 's/^ *//')" >>"$GITHUB_STEP_SUMMARY"
           done
