@@ -23,6 +23,10 @@ Scenarios (each starts from an empty data folder):
   with Retry-After, a hang cut by the request timeout, garbage), a captcha waiting
   (rig/defs/dredgrbenchcaptcha.yml: the answer is ACC7Q), an indexer behind a proxy that refuses
   connections, Sonarr down.
+- showcase: the README's screenshots (D-478): twelve indexers named after real ones (public,
+  private and Usenet; one switched off), tags and priorities as a user sets them, all searched
+  once; every site answers a search with its own fixed releases of the open movie Sintel (2010,
+  CC BY), so a search for it reads like a real one. Not used by the GUI's checks.
 `sse` proves, from dredgr as the GUI reads it, that a streaming search's `indexer`
 events arrive as each indexer answers: on `failing`, the quick feed's event before the slow one's.
 
@@ -54,7 +58,7 @@ RUN = STATE / f"run{'' if NS == 'gui' else '-' + NS}.json"
 FIXTURE_KEY = "guifixture0000000000000000000000"
 BACKUP = ROOT / "verify/golden/prowlarr-2.7.0.5723/import/backup.zip"
 DEFS = ROOT / "vendor/indexers/definitions"
-SCENARIOS = ("empty", "imported", "stress", "failing", "apps", "login")
+SCENARIOS = ("empty", "imported", "stress", "failing", "apps", "login", "showcase")
 # The login of `login` (not a secret): the GUI's sign-in under the method forms (V11-b3).
 FIXTURE_USER, FIXTURE_PASSWORD = "fixture", "guifixture-password"
 STRESS_INDEXERS = 500
@@ -384,6 +388,89 @@ def fill_failing(api, mock):
     return out
 
 
+# ---- showcase (the README's screenshots, D-478) ----------------------------------------------
+# name, kind, tags, priority, enabled, the releases its site holds: (title, GiB, days old,
+# seeders (None on Usenet), grabs). The site answers every search with them (a fixed route);
+# caps at its own route first. Sintel (Blender Foundation, 2010) is CC BY 3.0.
+SHOWCASE = (
+    ("1337x", "torznab", ("movies", "tv"), 25, True, (
+        ("Sintel.2010.1080p.BluRay.x264-OPENFILM", 1.62, 820, 412, 3120),
+        ("Sintel.2010.720p.BluRay.x264-OPENFILM", 0.81, 820, 128, 1840),
+        ("Sintel.2010.2160p.WEB-DL.DDP5.1.HEVC-ATMOSPHERE", 9.43, 96, 96, 655))),
+    ("BroadcasTheNet", "torznab", ("tv",), 5, True, ()),
+    ("DrunkenSlug", "newznab", ("usenet",), 15, True, (
+        ("Sintel.2010.720p.BluRay.x264-OPENFILM", 0.81, 815, None, 540),
+        ("Sintel.2010.1080p.BluRay.REMUX.AVC.DTS-HD.MA.5.1-BLENDR", 19.8, 402, None, 96))),
+    ("EZTV", "torznab", ("tv",), 30, True, ()),
+    ("FileList", "torznab", (), 10, True, (
+        ("Sintel.2010.1080p.BluRay.DD5.1.x264-DUSK", 4.37, 9, 38, 211),)),
+    ("NZBFinder", "newznab", ("usenet",), 20, True, (
+        ("Sintel.2010.MULTi.1080p.BluRay.x264-LOST", 2.91, 33, None, 155),)),
+    ("NZBgeek", "newznab", ("usenet",), 15, True, (
+        ("Sintel.2010.1080p.BluRay.x264-OPENFILM", 1.62, 818, None, 862),
+        ("Sintel.2010.2160p.WEB-DL.DDP5.1.HEVC-ATMOSPHERE", 9.43, 95, None, 301))),
+    ("Nyaa.si", "torznab", ("anime",), 25, True, ()),
+    ("PassThePopcorn", "torznab", ("movies",), 5, True, (
+        ("Sintel.2010.2160p.UHD.BluRay.REMUX.HDR.HEVC-BLENDR", 38.6, 142, 54, 210),
+        ("Sintel.2010.1080p.BluRay.REMUX.AVC.DTS-HD.MA.5.1-BLENDR", 19.8, 611, 77, 389))),
+    ("SubsPlease", "torznab", ("anime",), 25, True, ()),
+    ("TorrentGalaxy", "torznab", ("movies", "tv"), 25, False, ()),
+    ("YTS", "torznab", ("movies",), 30, True, (
+        ("Sintel (2010) [1080p] [BluRay] [5.1]", 1.51, 1190, 640, 12480),
+        ("Sintel (2010) [2160p] [4K] [WEB] [5.1]", 4.22, 88, 211, 2034))),
+)
+
+
+def showcase_caps():
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<caps><server title="Feed"/><limits max="100" default="100"/>'
+            '<searching><search available="yes" supportedParams="q"/>'
+            '<tv-search available="yes" supportedParams="q,season,ep"/>'
+            '<movie-search available="yes" supportedParams="q,imdbid"/></searching><categories>'
+            '<category id="2000" name="Movies"><subcat id="2040" name="Movies/HD"/><subcat id="2045" name="Movies/UHD"/></category>'
+            '<category id="5000" name="TV"><subcat id="5040" name="TV/HD"/><subcat id="5070" name="TV/Anime"/></category>'
+            '</categories></caps>\n')
+
+
+def showcase_feed(base, releases, usenet):
+    ns, attr = (("newznab", "http://www.newznab.com/DTD/2010/feeds/attributes/") if usenet
+                else ("torznab", "http://torznab.com/schemas/2015/feed"))
+    now = time.time()
+    items = []
+    for i, (title, gib, days, seeders, grabs) in enumerate(releases, 1):
+        size = int(gib * 1024 ** 3)
+        cat = "2045" if "2160p" in title else "2040"
+        when = time.strftime("%a, %d %b %Y %H:%M:%S +0000", time.gmtime(now - days * 86400 - i * 3907))
+        link = f"{base}download/{i}.{'nzb' if usenet else 'torrent'}"
+        extra = "" if seeders is None else (f'<{ns}:attr name="seeders" value="{seeders}"/>'
+                                            f'<{ns}:attr name="peers" value="{seeders + seeders // 7 + 2}"/>')
+        items.append(f"<item><title>{html.escape(title)}</title><guid>{base}details/{i}</guid><link>{link}</link>"
+                     f"<comments>{base}details/{i}</comments><pubDate>{when}</pubDate><size>{size}</size>"
+                     f'<enclosure url="{link}" length="{size}" type="application/x-{"nzb" if usenet else "bittorrent"}"/>'
+                     f'<{ns}:attr name="category" value="2000"/><{ns}:attr name="category" value="{cat}"/>'
+                     f'<{ns}:attr name="size" value="{size}"/>{extra}<{ns}:attr name="grabs" value="{grabs}"/></item>')
+    return (f'<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:{ns}="{attr}"><channel>'
+            f'<title>Feed</title><link>{base}</link><{ns}:response offset="0" total="{len(releases)}"/>'
+            + "".join(items) + "</channel></rss>\n")
+
+
+def fill_showcase(api, mock):
+    tags = {t: tag(api, t) for t in ("movies", "tv", "anime", "usenet")}
+    ids = []
+    for n, (name, kind, labels, priority, enable, releases) in enumerate(SHOWCASE, 1):
+        slug = re.sub(r"[^a-z0-9]", "", name.lower())
+        usenet = kind == "newznab"
+        url = site(mock, slug, latency_ms=60 + 37 * n, routes=[
+            {"path": "api", "query": "t=caps", "content_type": "application/xml", "body": showcase_caps()},
+            {"path": "api", "content_type": "application/rss+xml",
+             "body": showcase_feed(f"http://{host(n)}:{mock.port}/site/{slug}/", releases, usenet)}])(n)
+        ids.append(indexer(api, name, kind, url, priority=priority, enable=enable, tags=[tags[t] for t in labels]))
+    parts = search(api, query="sintel")
+    bad = {p["name"]: p["status"] for p in parts if p["status"] != "ok"}
+    if bad:
+        die(f"showcase: indexers not answering: {bad}")
+    return {"indexers": len(ids), "searched": len(parts)}
+
+
 # The captcha's image: "ACC7Q" in a 5x7 dot font, 4x, on a light ground with a few grey specks and
 # lines, as a site's would look (152x50 PNG, greyscale; xtask's 1x1 GIF shows nothing to read).
 GLYPHS = {"A": [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
@@ -526,7 +613,8 @@ def main():
         t0 = time.monotonic()
         api, mock = bring_up(a.scenario, a.dredgr_port, a.mock_port)
         filled = {"empty": lambda *_: {}, "imported": fill_imported, "stress": fill_stress,
-                  "failing": fill_failing, "apps": fill_apps, "login": lambda *_: {}}[a.scenario](api, mock)
+                  "failing": fill_failing, "apps": fill_apps, "login": lambda *_: {},
+                  "showcase": fill_showcase}[a.scenario](api, mock)
         # The GUI as before the login screen (D-386): the key gate, under `external` (imported
         # backups bring Prowlarr's forms); `login` signs in with its user.
         api.ok("PUT", f"{V1}/auth", {"method": "forms", "username": FIXTURE_USER, "password": FIXTURE_PASSWORD}
