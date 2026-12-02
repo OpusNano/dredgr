@@ -4,7 +4,7 @@
 //!
 //! - `dredgr-<version>-<commit>-x86_64-windows.zip`: `dredgr-<version>-<commit>/` with
 //!   `dredgr.exe`, `service.ps1` (the service installed as install.md says, from
-//!   `packaging/windows/`), `LICENSE` and the users' guides in `docs/`;
+//!   `packaging/windows/`), `LICENSE`, `NOTICE` and the users' guides in `docs/`;
 //! - `dredgr-<version>-<commit>-x86_64-windows.debug.zip`: `dredgr.debug` (PE has no compressed
 //!   sections; the zip compresses it), the line tables the
 //!   `.exe` names (`.gnu_debuglink`, its CRC); PE files carry no GNU build id;
@@ -79,6 +79,7 @@ pub fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
     run_tool(pe("objcopy").arg("--add-gnu-debuglink=dredgr.debug").arg(&shipped).current_dir(&debug_dir))?;
     std::fs::copy(root.join("packaging/windows/service.ps1"), dir.join("service.ps1")).map_err(|e| format!("service.ps1: {e}"))?;
     std::fs::copy(root.join("LICENSE"), dir.join("LICENSE")).map_err(|e| format!("LICENSE: {e}"))?;
+    std::fs::copy(root.join("NOTICE"), dir.join("NOTICE")).map_err(|e| format!("NOTICE: {e}"))?;
     mkdir(&dir.join("docs"))?;
     for doc in USER_DOCS {
         std::fs::copy(root.join("docs/user").join(doc), dir.join("docs").join(doc)).map_err(|e| format!("docs/user/{doc}: {e}"))?;

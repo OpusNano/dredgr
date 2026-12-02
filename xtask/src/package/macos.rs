@@ -9,7 +9,7 @@
 //!
 //! - `dredgr-<version>-<commit>-arm64-macos.tar.gz` (or `x86_64-macos`; `uname -m`'s names):
 //!   `dredgr-<version>-<commit>/` with `dredgr`, `dredgr.plist` (the launchd job install.md
-//!   describes, from `packaging/macos/`), `LICENSE` and the users' guides in `docs/`;
+//!   describes, from `packaging/macos/`), `LICENSE`, `NOTICE` and the users' guides in `docs/`;
 //! - `...-arm64-macos.debug.tar.gz`: `dredgr.dSYM`, the line tables, sharing the binary's UUID;
 //! - the release's `SHA256SUMS`, as for the other systems.
 //!
@@ -78,6 +78,7 @@ pub fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
     run_tool(Command::new("codesign").args(["--force", "--sign", "-", "--identifier", LABEL]).arg(&shipped))?;
     std::fs::copy(root.join("packaging/macos/dredgr.plist"), dir.join("dredgr.plist")).map_err(|e| format!("dredgr.plist: {e}"))?;
     std::fs::copy(root.join("LICENSE"), dir.join("LICENSE")).map_err(|e| format!("LICENSE: {e}"))?;
+    std::fs::copy(root.join("NOTICE"), dir.join("NOTICE")).map_err(|e| format!("NOTICE: {e}"))?;
     mkdir(&dir.join("docs"))?;
     for doc in USER_DOCS {
         std::fs::copy(root.join("docs/user").join(doc), dir.join("docs").join(doc)).map_err(|e| format!("docs/user/{doc}: {e}"))?;

@@ -41,6 +41,7 @@ ARG CREATED=1970-01-01T00:00:00Z
 COPY --from=files /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=files /usr/share/zoneinfo /usr/share/zoneinfo
 COPY --from=files /out/LICENSE /LICENSE
+COPY --from=files /out/NOTICE /NOTICE
 COPY --from=files /out/dredgr /dredgr
 COPY --from=files --chown=9696:9696 /out/data /data
 USER 9696:9696

@@ -7,7 +7,7 @@
 //! every user. Into `target/package/`:
 //!
 //! - `dredgr-<version>-<commit>-x86_64-linux-gnu.tar.gz`: `dredgr-<version>-<commit>/` with
-//!   `dredgr`, `LICENSE` and the users' guides in `docs/` ([`USER_DOCS`], from `docs/user/`,
+//!   `dredgr`, `LICENSE`, `NOTICE` and the users' guides in `docs/` ([`USER_DOCS`], from `docs/user/`,
 //!   D-275);
 //! - `dredgr-<version>-<commit>-x86_64-linux-gnu.debug.tar.gz`: `dredgr.debug` (compressed
 //!   sections);
@@ -281,6 +281,7 @@ fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
     run_tool(arch.tool("strip").args(["--strip-all", "-o"]).arg(&shipped).arg(bin))?;
     run_tool(arch.tool("objcopy").arg("--add-gnu-debuglink=dredgr.debug").arg(&shipped).current_dir(&debug_dir))?;
     std::fs::copy(root.join("LICENSE"), dir.join("LICENSE")).map_err(|e| format!("LICENSE: {e}"))?;
+    std::fs::copy(root.join("NOTICE"), dir.join("NOTICE")).map_err(|e| format!("NOTICE: {e}"))?;
     mkdir(&dir.join("docs"))?;
     for doc in USER_DOCS {
         std::fs::copy(root.join("docs/user").join(doc), dir.join("docs").join(doc)).map_err(|e| format!("docs/user/{doc}: {e}"))?;

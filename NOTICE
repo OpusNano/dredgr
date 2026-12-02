@@ -1,0 +1,55 @@
+dredgr
+Copyright (c) 2026 the dredgr contributors. Licensed under the MIT License (LICENSE).
+
+dredgr includes or was built with the following material from others.
+
+In the program
+--------------
+
+- The Brotli static dictionary (RFC 7932, appendix A), from google/brotli:
+  crates/dredgr-server/src/decode/brotli.dict.
+  Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors. MIT License (below).
+
+- The HTML named character references (WHATWG data), generated from html5lib-tests'
+  tokenizer/namedEntities.test: crates/dredgr-engine/src/html/entities.rs.
+  Copyright (c) 2006-2013 James Graham, Geoffrey Sneddon, and other contributors.
+  MIT License (below).
+
+- Category tables of several built-in indexers (RuTracker, Toloka and smaller ones; each file
+  names its source) list each site's categories and the standard category they map to as
+  Prowlarr (https://github.com/Prowlarr/Prowlarr, GPL-3.0) maps them. They are taken as data
+  (ids, names, mappings); no Prowlarr code is included.
+
+In the repository only (not in the program or the release packages)
+--------------------------------------------------------------------
+
+- crates/dredgr-server/testdata/oas-3.1-schema.json: the OpenAPI 3.1 schema, from the
+  OpenAPI Initiative (https://spec.openapis.org/oas/3.1/schema/2022-10-07), used by a test.
+  Copyright The Linux Foundation. Licensed under the Apache License, Version 2.0
+  (https://www.apache.org/licenses/LICENSE-2.0); unmodified.
+
+- verify/golden/: output of Prowlarr 2.7.0.5723 (GPL-3.0) recorded through its API while it
+  searched dredgr-mock, dredgr's own synthetic test sites on the local machine, not real
+  trackers. It includes short strings (names, descriptions, setting labels, categories) from
+  the Prowlarr/Indexers definitions as Prowlarr reports them.
+
+- rig/defs/dredgrprobepre.yml and rig/defs/dredgrloginpre.yml: test definitions whose search
+  and login blocks are adapted from Prowlarr/Indexers definitions.
+
+MIT License (Brotli dictionary, html5lib-tests data)
+----------------------------------------------------
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+and associated documentation files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING
+BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
