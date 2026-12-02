@@ -15,12 +15,25 @@ case $extra in "" | armv7 | windows) ;; *) echo "usage: tools/release/setup.sh [
 
 # The rig's namespace is bubblewrap's (rig/contain.sh); the static builds' C goes through
 # musl-gcc (x86_64, and arm64 natively: the job sets CC_aarch64_unknown_linux_musl).
-# A stalled mirror or a held dpkg lock fails within minutes, not at the job's limit (a wine64
-# install once sat 34 minutes, D-465); each install says when it is done.
-apt=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o DPkg::Lock::Timeout=300)
+# A stalled mirror or a held dpkg lock fails within minutes, not at the job's limit (the wine64
+# install sat 34 and 15 minutes in two runs of four, D-465, D-467): an install that runs out of
+# time shows its log's end and is tried once more; each says when it is done and how long it took.
+apt=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o DPkg::Lock::Timeout=300 -o Dpkg::Use-Pty=0)
 apt_install() {
-    sudo DEBIAN_FRONTEND=noninteractive timeout 900 apt-get "${apt[@]}" install -y -qq --no-install-recommends "$@" >/dev/null
-    echo "setup: installed $*"
+    local log="$root/.scratch/apt.log" try status start
+    mkdir -p "$root/.scratch"
+    for try in 1 2; do
+        start=$SECONDS
+        # shellcheck disable=SC2024 # the log is the user's, in .scratch
+        sudo DEBIAN_FRONTEND=noninteractive timeout 600 apt-get "${apt[@]}" install -y --no-install-recommends "$@" >"$log" 2>&1 &&
+            { echo "setup: installed $* in $((SECONDS - start)) s"; return 0; }
+        status=$?
+        echo "setup: installing $* ended with $status after $((SECONDS - start)) s (try $try); the log's end:" >&2
+        tail -n 30 "$log" >&2
+        [ "$status" = 124 ] || return 1
+        sudo dpkg --configure -a >/dev/null 2>&1 || true
+    done
+    return 1
 }
 sudo timeout 300 apt-get "${apt[@]}" update -qq
 apt_install bubblewrap musl-tools
