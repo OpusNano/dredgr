@@ -308,6 +308,9 @@ jobs:
           # The archives are named after the commit, the same length on every job.
           git config core.abbrev 8
           sw_vers; uname -m; sysctl -n machdep.cpu.brand_string hw.ncpu kern.ipc.somaxconn
+          # The tests' other loopback addresses (sites, proxies): macOS answers on 127.0.0.1
+          # alone until each is added to lo0, where Linux and Windows route all of 127/8 (D-463).
+          for a in 127.0.0.2 127.0.0.3 127.0.0.4; do sudo ifconfig lo0 alias "$a" up; done
           rig/fetch.sh definitions
           rig/fetch.sh html5lib-tests
       - name: Tests

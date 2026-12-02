@@ -19,10 +19,27 @@ sudo apt-get update -qq
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends bubblewrap musl-tools >/dev/null
 if [ "$extra" = windows ]; then
     sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends gcc-mingw-w64-x86-64-posix mingw-w64-x86-64-dev wine64 zip >/dev/null
+    # Ubuntu 24.04's wine64 (9.0) ships only /usr/lib/wine/wine64 and wineserver64; its `wine`
+    # package's wrapper runs the first with WINELOADER set, as this one does. Newer Ubuntus
+    # (the bench machine's) put wine64 on PATH (D-463).
+    if ! command -v wine64 >/dev/null && [ -x /usr/lib/wine/wine64 ]; then
+        # shellcheck disable=SC2016 # the wrapper's own expansions, written as they are
+        printf '#!/bin/sh\nexport WINELOADER="${WINELOADER:-/usr/lib/wine/wine64}"\nexec /usr/lib/wine/wine64 "$@"\n' |
+            sudo tee /usr/local/bin/wine64 >/dev/null
+        sudo chmod 755 /usr/local/bin/wine64
+    fi
+    if ! command -v wineserver >/dev/null && [ ! -x /usr/lib/x86_64-linux-gnu/wine/wineserver ] && [ -x /usr/lib/wine/wineserver64 ]; then
+        sudo ln -s /usr/lib/wine/wineserver64 /usr/local/bin/wineserver
+    fi
     command -v wine64 >/dev/null || { echo "setup: Ubuntu's wine64 gave no wine64 command" >&2; exit 1; }
+    wine64 --version
 fi
 if [ "$extra" = armv7 ]; then
-    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends gcc-arm-linux-gnueabihf libc6-dev-armhf-cross qemu-user >/dev/null
+    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends gcc-arm-linux-gnueabihf libc6-dev-armhf-cross qemu-user qemu-user-binfmt >/dev/null
+    # A test that runs its own binary again (alloc's, the static build) needs the kernel to hand
+    # ARM programs to qemu-arm, as the bench machine's does (D-463).
+    [ -e /proc/sys/fs/binfmt_misc/qemu-arm ] || sudo systemctl restart systemd-binfmt
+    [ -e /proc/sys/fs/binfmt_misc/qemu-arm ] || { echo "setup: no binfmt entry for qemu-arm" >&2; exit 1; }
     # SQLite's and ring's C must keep 64-bit time on armhf (D-439 (2)): Ubuntu's cross gcc
     # defaults to `_TIME_BITS=64` since the 24.04 time_t move; a toolchain without it is refused.
     printf '#include <time.h>\n_Static_assert(sizeof(time_t) == 8, "32-bit time_t");\n' |

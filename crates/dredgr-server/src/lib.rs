@@ -50,12 +50,10 @@ pub mod tz;
 pub mod upstream;
 pub mod webhook;
 
-/// A port at 127.0.0.3 that refuses connections for as long as the socket is held: bound, never
-/// listening. A dropped listener's port is free again at once and another test's listener can
-/// be given it, so the "closed" port would answer (D-226).
+/// A port that refuses connections: 127.0.0.3's port 1. No test listens there and none is
+/// given it (a socket bound to port 0 gets one from the ephemeral range, far above), so it
+/// stays refused for the whole run, where a dropped listener's port could be given to another
+/// test's listener and answer (D-226). Not a socket bound and never listening: macOS drops a
+/// connection to one unanswered instead of refusing it (D-463).
 #[cfg(test)]
-pub(crate) fn refusing_port() -> tokio::net::TcpSocket {
-    let s = tokio::net::TcpSocket::new_v4().expect("socket");
-    s.bind("127.0.0.3:0".parse().expect("addr")).expect("bind");
-    s
-}
+pub(crate) const REFUSING_PORT: u16 = 1;

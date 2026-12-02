@@ -4598,8 +4598,7 @@ mod tests {
         assert!(failing.body["reason"].as_str().is_some_and(|r| r.starts_with(&format!("{site}: the http proxy"))), "{}", failing.body);
 
         // Carrying nothing: the proxy alone; one that cannot be reached is not saved.
-        let closed = crate::refusing_port();
-        let closed_port = closed.local_addr().expect("addr").port();
+        let closed_port = crate::REFUSING_PORT;
         let alone = send_json(s, "POST", "/dredgr/v1/proxies", json!({ "name": "alone", "kind": "http", "host": "127.0.0.3", "port": closed_port })).await;
         assert_typed(&doc, &alone, ProblemType::TestFailed, "unreachable");
         assert!(alone.body["detail"].as_str().is_some_and(|d| d.contains("cannot connect to the http proxy") && d.contains("it carries no enabled indexer")), "{}", alone.body);

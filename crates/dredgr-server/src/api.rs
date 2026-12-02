@@ -2244,8 +2244,7 @@ mod tests {
         assert_eq!(get(&state, "/1/api?t=search&q=d&apikey=k").await.0, StatusCode::OK);
         assert_eq!(log.lock().expect("log").len(), 4);
         // Down: the search fails and the indexer backs off.
-        let refusing = crate::refusing_port();
-        let closed = refusing.local_addr().expect("addr").port();
+        let closed = crate::REFUSING_PORT;
         shared.set(Some(global(closed, &[], false)));
         let (status, body) = get(&state, "/1/api?t=search&q=e&apikey=k").await;
         assert!(status == StatusCode::TOO_MANY_REQUESTS && body.contains("Indexer is disabled till"), "{status}: {body}");

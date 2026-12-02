@@ -1324,53 +1324,54 @@ pub(crate) mod tests {
     /// The same, listening at `bind` and reached in its URL as `host`.
     fn tls_site_at(bind: &str, host: &str, config: Arc<rustls::ServerConfig>, answer: &'static [u8]) -> (String, Heads, Arc<std::sync::atomic::AtomicUsize>) {
         use std::io::{Read as _, Write as _};
-        // A name (`localhost`) resolves to `::1` first: the same port there is held bound and not
-        // listening for as long as the site runs, so a connection there is refused and goes on
-        // to this site, never to another test's site that holds that port on `::1` (session 185:
-        // a `[::1]` site of the same test answered a `localhost` request).
-        let (listener, v6_held) = loop {
+        // A name (`localhost`) may resolve to `::1` first: the site listens there too, on the same
+        // port, so a connection by name reaches this site whichever address it takes, never
+        // another test's site on that port at `::1` (session 185: a `[::1]` site of the same test
+        // answered a `localhost` request). Not a socket held bound and not listening at `::1`:
+        // Linux refuses a connection to one, macOS drops it unanswered (D-463).
+        let listeners = loop {
             let listener = std::net::TcpListener::bind((bind, 0)).expect("bind");
             if host.parse::<std::net::IpAddr>().is_ok() || host.starts_with('[') {
-                break (listener, None);
+                break vec![listener];
             }
             let port = listener.local_addr().expect("addr").port();
-            let held = tokio::net::TcpSocket::new_v6().expect("socket");
-            if held.bind(std::net::SocketAddr::from((std::net::Ipv6Addr::LOCALHOST, port))).is_ok() {
-                break (listener, Some(held));
+            if let Ok(v6) = std::net::TcpListener::bind((std::net::Ipv6Addr::LOCALHOST, port)) {
+                break vec![listener, v6];
             }
         };
-        let url = format!("https://{host}:{}/x?a=1", listener.local_addr().expect("addr").port());
+        let url = format!("https://{host}:{}/x?a=1", listeners[0].local_addr().expect("addr").port());
         let heads = Arc::new(Mutex::new(Vec::new()));
         let accepted = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-        let (seen, count) = (Arc::clone(&heads), Arc::clone(&accepted));
-        std::thread::spawn(move || {
-            let _v6_held = v6_held;
-            for s in listener.incoming() {
-                let Ok(s) = s else { return };
-                count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                let (config, seen) = (Arc::clone(&config), Arc::clone(&seen));
-                std::thread::spawn(move || {
-                    let mut s = rustls::StreamOwned::new(rustls::ServerConnection::new(config).expect("server"), s);
-                    let mut buf = Vec::new();
-                    let mut chunk = [0u8; 4096];
-                    loop {
-                        while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
-                            match s.read(&mut chunk) {
-                                Ok(0) => return,
-                                // What the client said when it gave up (its alert), for the tests.
-                                Err(e) => return seen.lock().expect("heads").push(format!("error: {e}")),
-                                Ok(n) => buf.extend_from_slice(&chunk[..n]),
+        for listener in listeners {
+            let (config, seen, count) = (Arc::clone(&config), Arc::clone(&heads), Arc::clone(&accepted));
+            std::thread::spawn(move || {
+                for s in listener.incoming() {
+                    let Ok(s) = s else { return };
+                    count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    let (config, seen) = (Arc::clone(&config), Arc::clone(&seen));
+                    std::thread::spawn(move || {
+                        let mut s = rustls::StreamOwned::new(rustls::ServerConnection::new(config).expect("server"), s);
+                        let mut buf = Vec::new();
+                        let mut chunk = [0u8; 4096];
+                        loop {
+                            while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                                match s.read(&mut chunk) {
+                                    Ok(0) => return,
+                                    // What the client said when it gave up (its alert), for the tests.
+                                    Err(e) => return seen.lock().expect("heads").push(format!("error: {e}")),
+                                    Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                                }
+                            }
+                            seen.lock().expect("heads").push(String::from_utf8_lossy(&buf).into_owned());
+                            buf.clear();
+                            if s.write_all(answer).and_then(|()| s.flush()).is_err() {
+                                return;
                             }
                         }
-                        seen.lock().expect("heads").push(String::from_utf8_lossy(&buf).into_owned());
-                        buf.clear();
-                        if s.write_all(answer).and_then(|()| s.flush()).is_err() {
-                            return;
-                        }
-                    }
-                });
-            }
-        });
+                    });
+                }
+            });
+        }
         (url, heads, accepted)
     }
 
@@ -1910,8 +1911,7 @@ pub(crate) mod tests {
                 other => panic!("{kind:?} {url}: {other:?}"),
             }
         }
-        let closed = crate::refusing_port();
-        let closed_port = closed.local_addr().expect("addr").port();
+        let closed_port = crate::REFUSING_PORT;
         assert!(matches!(Transport::default().through(Some(proxy(Kind::Socks5, closed_port, "", ""))).reach(&plain).await, Err(TransportError::Connection(_))));
         // The proxy alone: SOCKS5's credentials are checked, the others only reached.
         let limit = Duration::from_secs(5);
@@ -2007,8 +2007,7 @@ pub(crate) mod tests {
         }
         assert_eq!(site_accepted.load(std::sync::atomic::Ordering::SeqCst), 0, "no request reached the site");
         // Nothing listens: a broken connection, four attempts, the proxy named.
-        let closed = crate::refusing_port();
-        let port = closed.local_addr().expect("addr").port();
+        let port = crate::REFUSING_PORT;
         let shared = crate::proxy::Shared::default();
         let t = Transport::default().globally(shared.clone()).through(Some(proxy(Kind::Socks5, port, "", "")));
         let mut times = SendTimes::default();
