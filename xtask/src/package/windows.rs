@@ -44,8 +44,10 @@ fn tool(name: &str) -> Command {
     Command::new(format!("x86_64-w64-mingw32-{name}"))
 }
 
-/// `wine64 <exe>` in the rig's Wine prefix (`.rig/wine`, made on first use).
+/// `wine64 <exe>` in the rig's Wine prefix (`.rig/wine`, made on first use). Wine makes the
+/// prefix's own directory only: `.rig` first, which a fresh clone lacks (D-463).
 fn wine(root: &Path, exe: &Path) -> Command {
+    let _ = std::fs::create_dir_all(root.join(".rig"));
     let mut cmd = Command::new("wine64");
     cmd.arg(exe).env("WINEPREFIX", root.join(".rig/wine")).env("WINEDEBUG", "-all").env("WINEDLLOVERRIDES", "mscoree,mshtml=").env("WINEARCH", "win64");
     cmd

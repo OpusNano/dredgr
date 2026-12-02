@@ -16,7 +16,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 exe="$(realpath "$1")"
 D="$root/.scratch/wine"
-rm -rf "$D/run"; mkdir -p "$D/run"
+rm -rf "$D/run"; mkdir -p "$D/run" "$root/.rig"
 export WINEPREFIX="$root/.rig/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" WINEARCH=win64
 # Ubuntu's wineserver is not on PATH. Persistent (-p): Wine's services.exe, and the service with
 # it, would otherwise end a few seconds after the last other Wine process (D-444).

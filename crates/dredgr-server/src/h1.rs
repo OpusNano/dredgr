@@ -846,12 +846,19 @@ mod tests {
         }
     }
 
+    /// A test site's address, and word that it has written every piece and closed or holds the
+    /// connection (or gave up): only then is the connection checked for what came after the
+    /// answer, so that the check does not depend on how soon the site's thread runs again
+    /// (an emulator under load ran it 20 ms late, D-464).
+    type Site = (std::net::SocketAddr, tokio::sync::oneshot::Receiver<()>);
+
     /// A site that answers one connection with `pieces`, a few milliseconds apart, then closes
     /// it or holds it open.
-    async fn one_answer(pieces: Vec<Vec<u8>>, close: bool) -> std::net::SocketAddr {
+    async fn one_answer(pieces: Vec<Vec<u8>>, close: bool) -> Site {
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
         let addr = listener.local_addr().expect("addr");
+        let (done, finished) = tokio::sync::oneshot::channel();
         tokio::spawn(async move {
             let (mut s, _) = listener.accept().await.expect("accept");
             let mut buf = Vec::new();
@@ -868,18 +875,22 @@ mod tests {
                 }
                 tokio::time::sleep(Duration::from_millis(2)).await;
             }
-            if !close {
+            if close {
+                drop(s);
+                let _ = done.send(());
+            } else {
+                let _ = done.send(());
                 let _ = s.read(&mut chunk).await;
             }
         });
-        addr
+        (addr, finished)
     }
 
     fn still_open_now(s: &TcpStream) -> bool {
         crate::transport::tests_still_open(s)
     }
 
-    async fn via_hyper(addr: std::net::SocketAddr) -> Outcome {
+    async fn via_hyper((addr, site_done): Site) -> Outcome {
         use http_body_util::{BodyExt as _, Full};
         let stream = TcpStream::connect(addr).await.expect("connect");
         let (mut sender, mut conn) = hyper::client::conn::http1::Builder::new().handshake::<_, Full<bytes::Bytes>>(hyper_util::rt::TokioIo::new(stream)).await.expect("handshake");
@@ -932,6 +943,7 @@ mod tests {
             if finished {
                 let parts = conn.into_parts();
                 if parts.read_buf.is_empty() {
+                    let _ = site_done.await;
                     tokio::time::sleep(Duration::from_millis(20)).await;
                     reused = still_open_now(&parts.io.into_inner());
                 }
@@ -942,10 +954,11 @@ mod tests {
 
     /// The same site behind TLS (the test CA's certificate for `localhost`), each piece in
     /// records of its own; a site that closes says so first (`close_notify`) when `tidy`.
-    fn one_answer_tls(pieces: Vec<Vec<u8>>, close: bool, tidy: bool) -> std::net::SocketAddr {
+    fn one_answer_tls(pieces: Vec<Vec<u8>>, close: bool, tidy: bool) -> Site {
         use std::io::{Read as _, Write as _};
         let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
         let addr = listener.local_addr().expect("addr");
+        let (done, finished) = tokio::sync::oneshot::channel();
         std::thread::spawn(move || {
             let (s, _) = listener.accept().expect("accept");
             let tls = rustls::ServerConnection::new(crate::tls::testing::pki().site.clone()).expect("server");
@@ -965,27 +978,36 @@ mod tests {
                 std::thread::sleep(Duration::from_millis(2));
             }
             if !close {
+                let _ = done.send(());
                 let _ = s.read(&mut chunk);
-            } else if tidy {
+                return;
+            }
+            if tidy {
                 s.conn.send_close_notify();
                 let _ = s.flush();
             }
+            drop(s);
+            let _ = done.send(());
         });
-        addr
+        (addr, finished)
     }
 
-    async fn via_h1(addr: std::net::SocketAddr) -> Outcome {
-        via_h1_on(Conn::Plain(TcpStream::connect(addr).await.expect("connect")), addr).await
+    async fn via_h1((addr, finished): Site) -> Outcome {
+        via_h1_on(Conn::Plain(TcpStream::connect(addr).await.expect("connect")), addr, finished).await
     }
 
-    async fn via_h1_tls(addr: std::net::SocketAddr) -> Outcome {
+    async fn via_h1_tls((addr, finished): Site) -> Outcome {
         let tcp = TcpStream::connect(addr).await.expect("connect");
         let name = rustls::pki_types::ServerName::try_from("localhost").expect("name");
         let conn = handshake(tcp, crate::tls::testing::pki().client.clone(), name, false).await.expect("handshake");
-        via_h1_on(conn, addr).await
+        via_h1_on(conn, addr, finished).await
     }
 
-    async fn via_h1_on(mut stream: Conn, addr: std::net::SocketAddr) -> Outcome {
+    /// How long a test site's answer may go without a byte. 32-bit ARM's tests run only under
+    /// qemu-user (D-440): on a loaded runner a site there once went unscheduled past 5 s (D-464).
+    const STALL: Duration = if cfg!(target_arch = "arm") { Duration::from_secs(60) } else { Duration::from_secs(5) };
+
+    async fn via_h1_on(mut stream: Conn, addr: std::net::SocketAddr, finished: tokio::sync::oneshot::Receiver<()>) -> Outcome {
         let request = format!("GET /x HTTP/1.1\r\nhost: {addr}\r\n\r\n");
         let mut buf = Vec::new();
         let head = match async {
@@ -997,11 +1019,12 @@ mod tests {
             Ok(h) => h,
             Err(e) => return kind(&e),
         };
-        match read_body(&mut stream, &head, &mut buf, Duration::from_secs(5)).await {
+        match read_body(&mut stream, &head, &mut buf, STALL).await {
             Err(e) => kind(&e),
             Ok((body, clean)) => {
                 let mut reused = false;
                 if head.keep_alive && clean && stream.nothing_buffered() {
+                    let _ = finished.await;
                     tokio::time::sleep(Duration::from_millis(20)).await;
                     reused = still_open_now(stream.tcp());
                 }
