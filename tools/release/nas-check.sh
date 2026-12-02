@@ -20,6 +20,7 @@ set -euo pipefail
 image=${1:?usage: tools/release/nas-check.sh <image> unraid|truenas}
 mode=${2:?usage: tools/release/nas-check.sh <image> unraid|truenas}
 root=$(cd "$(dirname "$0")/../.." && pwd)
+mkdir -p "$root/.scratch" # a fresh clone has none (D-469)
 backup=$root/verify/golden/prowlarr-2.7.0.5723/import/backup.zip
 key=importrigkey-not-a-secret-000001 # the backup's own (config.xml), made for the rig
 base=$(unzip -p "$backup" config.xml | sed -n 's:.*<UrlBase>\(.*\)</UrlBase>.*:\1:p') # kept by the import
