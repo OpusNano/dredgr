@@ -374,8 +374,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
           PRERELEASE: ${{ needs.version.outputs.prerelease }}
+        # The notes are the tag's annotation, read through the API: `--notes-from-tag` needs a
+        # local repository and refuses `--repo` (v1.3.1's first run, D-474). Only this step
+        # runs it: a branch's run (publish false) never gets here.
         run: |
-          flags=(--repo "$GITHUB_REPOSITORY" --verify-tag --title "dredgr ${TAG#v}" --notes-from-tag)
+          notes="$RUNNER_TEMP/notes.md"
+          ref=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG")
+          if [ "$(jq -r .object.type <<<"$ref")" != tag ]; then
+            echo "::error::$TAG is not an annotated tag: no release notes"; exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/git/tags/$(jq -r .object.sha <<<"$ref")" --jq .message >"$notes"
+          if ! grep -q '[^[:space:]]' "$notes"; then
+            echo "::error::$TAG's annotation is empty: no release notes"; exit 1
+          fi
+          flags=(--repo "$GITHUB_REPOSITORY" --verify-tag --title "dredgr ${TAG#v}" --notes-file "$notes")
           if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
           gh release create "$TAG" "${flags[@]}" dist/*
 
