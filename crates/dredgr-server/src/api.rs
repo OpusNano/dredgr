@@ -47,6 +47,17 @@ pub fn listen(addr: std::net::SocketAddr) -> std::io::Result<tokio::net::TcpList
     #[cfg(unix)]
     socket.set_reuseaddr(true)?;
     socket.bind(addr)?;
+    // Windows cuts a plain backlog to 200 (300 connections at once: 100 refused, D-466); the
+    // negative form (`SOMAXCONN_HINT`) asks for the number itself. Listening again, as tokio does
+    // next, succeeds and keeps it (Winsock's `listen`).
+    #[cfg(windows)]
+    {
+        let raw = std::os::windows::io::AsRawSocket::as_raw_socket(&socket) as windows_sys::Win32::Networking::WinSock::SOCKET;
+        // SAFETY: `raw` is the socket just bound, owned by `socket` for the whole call.
+        if unsafe { windows_sys::Win32::Networking::WinSock::listen(raw, -(LISTEN_BACKLOG as i32)) } != 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+    }
     socket.listen(LISTEN_BACKLOG)
 }
 

@@ -383,6 +383,40 @@ fn still_open(stream: &tokio::net::TcpStream) -> bool {
     n < 0 && std::io::Error::last_os_error().kind() == std::io::ErrorKind::WouldBlock
 }
 
+/// A TCP connection to `addr`. Windows answers a refused connection by sending its SYN again,
+/// even to this machine: ~2 s per attempt before the refusal is reported (a stopped local
+/// FlareSolverr then reads as a connect timeout, never as not answering). To a loopback address,
+/// where no SYN is lost, dredgr asks for no retransmission (`SIO_TCP_INITIAL_RTO`), so a refusal
+/// comes at once as on Linux and macOS (D-466). Other addresses keep Windows' retransmissions;
+/// a Windows that refuses the option connects as before.
+pub(crate) async fn connect_tcp(addr: std::net::SocketAddr) -> std::io::Result<tokio::net::TcpStream> {
+    #[cfg(windows)]
+    if addr.ip().to_canonical().is_loopback() {
+        use windows_sys::Win32::Networking::WinSock::{SIO_TCP_INITIAL_RTO, TCP_INITIAL_RTO_DEFAULT_RTT, TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS, TCP_INITIAL_RTO_PARAMETERS, WSAIoctl};
+        let socket = if addr.is_ipv4() { tokio::net::TcpSocket::new_v4()? } else { tokio::net::TcpSocket::new_v6()? };
+        // `MaxSynRetransmissions` is a byte; the header's constant, a `USHORT`, is cast to it there too.
+        let params = TCP_INITIAL_RTO_PARAMETERS { Rtt: TCP_INITIAL_RTO_DEFAULT_RTT as u16, MaxSynRetransmissions: TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS as u8 };
+        let mut returned = 0u32;
+        // SAFETY: the socket is open and owned by `socket` for the call; the input is `params`, a
+        // local of the size given; no output buffer and no overlapped I/O (the call completes).
+        let _ = unsafe {
+            WSAIoctl(
+                std::os::windows::io::AsRawSocket::as_raw_socket(&socket) as _,
+                SIO_TCP_INITIAL_RTO,
+                (&raw const params).cast(),
+                std::mem::size_of::<TCP_INITIAL_RTO_PARAMETERS>() as u32,
+                std::ptr::null_mut(),
+                0,
+                &raw mut returned,
+                std::ptr::null_mut(),
+                None,
+            )
+        };
+        return socket.connect(addr).await;
+    }
+    tokio::net::TcpStream::connect(addr).await
+}
+
 #[cfg(test)]
 pub(crate) fn tests_still_open(stream: &tokio::net::TcpStream) -> bool {
     still_open(stream)
@@ -643,7 +677,7 @@ impl Transport {
         let tcp = async {
             let mut last = None;
             for addr in tokio::net::lookup_host(dial.as_ref()).await? {
-                match tokio::net::TcpStream::connect(addr).await {
+                match connect_tcp(addr).await {
                     Ok(s) => return Ok(s),
                     Err(e) => last = Some(e),
                 }

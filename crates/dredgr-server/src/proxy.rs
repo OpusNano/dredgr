@@ -539,9 +539,21 @@ pub async fn tunnel(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16) -
 /// connection to the proxy within `limit` and, for SOCKS5, its greeting (the method, and the
 /// credentials when it asks for them). An HTTP or SOCKS4 proxy says nothing before it is asked
 /// for a site: for those the connection is all that can be checked without one.
+/// A connection to `target` (`host:port`): each of its addresses in turn, as a request's.
+async fn dial(target: &str) -> std::io::Result<TcpStream> {
+    let mut last = None;
+    for addr in tokio::net::lookup_host(target).await? {
+        match crate::transport::connect_tcp(addr).await {
+            Ok(s) => return Ok(s),
+            Err(e) => last = Some(e),
+        }
+    }
+    Err(last.unwrap_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "the name has no addresses")))
+}
+
 pub async fn greet(proxy: &Proxy, limit: std::time::Duration) -> Result<(), TransportError> {
     let attempt = async {
-        let mut tcp = TcpStream::connect(proxy.address()).await.map_err(|e| TransportError::Connection(format!("cannot connect to the {} proxy {}: {e}", proxy.kind.word(), proxy.address())))?;
+        let mut tcp = dial(&proxy.address()).await.map_err(|e| TransportError::Connection(format!("cannot connect to the {} proxy {}: {e}", proxy.kind.word(), proxy.address())))?;
         if proxy.kind == Kind::Socks5 {
             socks5_greet(&mut tcp, proxy).await?;
         }

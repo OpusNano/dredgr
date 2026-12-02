@@ -86,9 +86,13 @@ fetch_prowlarr_src() {
   echo "prowlarr source: fetched"
 }
 
+# The files byte for byte as upstream has them: their `* text=auto` would give CRLF on Windows
+# (core.eol native), and the record knows definitions by their bytes' SHA-1 (D-466).
+lf=(-c core.eol=lf -c core.autocrlf=false)
+
 fetch_definitions() {
   local dir="$root/vendor/indexers"
-  if [ ! -d "$dir/.git" ]; then git clone -q https://github.com/Prowlarr/Indexers.git "$dir"; fi
+  if [ ! -d "$dir/.git" ]; then git clone -q "${lf[@]}" https://github.com/Prowlarr/Indexers.git "$dir"; fi
   git -C "$dir" fetch -q origin
   git -C "$dir" checkout -q "$DEFINITIONS_COMMIT"
   echo "definitions: at $(git -C "$dir" rev-parse --short HEAD)"
@@ -96,7 +100,7 @@ fetch_definitions() {
 
 fetch_html5lib_tests() {
   local dir="$root/vendor/html5lib-tests"
-  if [ ! -d "$dir/.git" ]; then git clone -q https://github.com/html5lib/html5lib-tests.git "$dir"; fi
+  if [ ! -d "$dir/.git" ]; then git clone -q "${lf[@]}" https://github.com/html5lib/html5lib-tests.git "$dir"; fi
   git -C "$dir" fetch -q origin
   git -C "$dir" checkout -q "$HTML5LIB_TESTS_COMMIT"
   echo "html5lib-tests: at $(git -C "$dir" rev-parse --short HEAD)"
