@@ -1686,3 +1686,10 @@ prowlarr = "asks the same address twice, then fails the search (verify/golden/..
 dredgr = "asks once and fails the search, backing off as Prowlarr's"
 reason = "The same request with the same key is refused the same way; asking again only spends the user's rate limit at the API. As nzbindex-401-once. V12-u, D-429."
 compared = "xtask compare_native::replay (DIFFERENT_STATUS: `e401`)"
+
+[[difference]]
+what = "bare-indexer-path: `HEAD` of an indexer's bare path, and `GET /<id>/` (trailing slash) where no sign-in is needed"
+prowlarr = "answers every `HEAD` 401, signed in, local or not, `/login` included; `GET /<id>/` its web UI's page (200), as `/<id>` (verify/golden/.../api/barepaths.json); its redirects name an absolute URL"
+dredgr = "answers `HEAD` as `GET` without the body (the page, or the 302 to `{base}/login?returnUrl=...` signed out); sends `GET /<id>/` to `{base}/` (302), the GUI's page; its redirects name the path only"
+reason = "A 401 to a `HEAD` the same `GET` would answer is no answer a client can act on (a connection test by `HEAD` would fail on Prowlarr too). The GUI's URLs are relative so they hold under any URL base; one level down (`/<id>/`) they would miss, and the CSP's `base-uri 'none'` rules out a `<base>`, so the page is reached by one redirect. A path-only `Location` is how dredgr's other redirects are written; clients resolve it against the request. D-482."
+compared = "xtask compare_barepaths::replay; dredgr-server gui::tests::bare_indexer_paths_are_the_gui"

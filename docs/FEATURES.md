@@ -42,7 +42,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 | `/{id}/api` and `/api/v1/indexer/{id}/newznab`: caps, search, tvsearch, movie, music, book | V1 | Byte-for-byte path compatibility, same default port, API key by query or header |
 | `/{id}/download` proxy, and redirect mode | V1 | Link format learned from Prowlarr so the apps see the same thing |
 | Indexer id 0 test endpoint | V1 | Done (D-166): fixed caps and one test release for every search mode, as Prowlarr answers the apps' callback when an app is tested |
-| URL base support | V1 | |
+| URL base support | V1 | An indexer's bare path (`/<id>`, `/<id>/`) answers with the web UI, or the sign-in redirect, as Prowlarr (D-482) |
 | Newznab error documents and HTTP statuses that drive the apps' back-off correctly | V1 | Includes fixing the documented "grab limit reached causes an exception in the app" behaviour where the contract allows |
 | Per-indexer query limit, grab limit, unit | V1 | `/definitions` offers each definition's as Prowlarr pre-fills them (D-403: 150 an hour for PassThePopcorn, BroadcasTheNet, FileList; none otherwise); an add that leaves them out has none; the GUI's add form pre-fills them (D-404) |
 | Seed ratio, seed time, pack seed time, minimum seeders, prefer magnet, priority | V1 | Kept, set through the API or the file and synced to the apps (D-183, with the enable switch); prefer magnet in the feed's link: SY-d2 |

@@ -1,0 +1,598 @@
+{
+  "indexer": 1,
+  "modes": [
+    {
+      "answers": [
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F1",
+            "status": 302,
+            "type": null
+          },
+          "method": "GET",
+          "path": "/1"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/1"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F1%2F",
+            "status": 302,
+            "type": null
+          },
+          "method": "GET",
+          "path": "/1/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/1/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F1%3Ft%3Dcaps",
+            "status": 302,
+            "type": null
+          },
+          "method": "GET",
+          "path": "/1?t=caps"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/1?t=caps"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F999",
+            "status": 302,
+            "type": null
+          },
+          "method": "GET",
+          "path": "/999"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/999"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F999%2F",
+            "status": 302,
+            "type": null
+          },
+          "method": "GET",
+          "path": "/999/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/999/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F",
+            "status": 302,
+            "type": null
+          },
+          "method": "GET",
+          "path": "/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/login"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/login"
+        }
+      ],
+      "authenticationMethod": "Forms",
+      "authenticationRequired": "Enabled",
+      "mode": "required",
+      "urlBase": ""
+    },
+    {
+      "answers": [
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/1"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/1"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/1/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/1/"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/1?t=caps"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/1?t=caps"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/999"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/999"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/999/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/999/"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/login"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/login"
+        }
+      ],
+      "authenticationMethod": "Forms",
+      "authenticationRequired": "DisabledForLocalAddresses",
+      "mode": "local",
+      "urlBase": ""
+    },
+    {
+      "answers": [
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F1",
+            "status": 302,
+            "type": null
+          },
+          "method": "GET",
+          "path": "/1"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/1"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F1%2F",
+            "status": 302,
+            "type": null
+          },
+          "method": "GET",
+          "path": "/1/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/1/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F1%3Ft%3Dcaps",
+            "status": 302,
+            "type": null
+          },
+          "method": "GET",
+          "path": "/1?t=caps"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/1?t=caps"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F999",
+            "status": 302,
+            "type": null
+          },
+          "method": "GET",
+          "path": "/999"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/999"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F999%2F",
+            "status": 302,
+            "type": null
+          },
+          "method": "GET",
+          "path": "/999/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/999/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F",
+            "status": 302,
+            "type": null
+          },
+          "method": "GET",
+          "path": "/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/login"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/login"
+        }
+      ],
+      "authenticationMethod": "Forms",
+      "authenticationRequired": "Enabled",
+      "mode": "required-base",
+      "urlBase": "/prowlarr"
+    },
+    {
+      "answers": [
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/1"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/1"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/1/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/1/"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/1?t=caps"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/1?t=caps"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/999"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/999"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/999/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/999/"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/login"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/login"
+        }
+      ],
+      "authenticationMethod": "Forms",
+      "authenticationRequired": "DisabledForLocalAddresses",
+      "mode": "local-base",
+      "urlBase": "/prowlarr"
+    }
+  ],
+  "prowlarr": "2.7.0.5723"
+}

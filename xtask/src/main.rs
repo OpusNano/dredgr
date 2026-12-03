@@ -18,6 +18,7 @@ mod compare_ladder;
 mod compare_restart;
 mod compare_api;
 mod compare_backuproutes;
+mod compare_barepaths;
 mod compare_appdown;
 mod compare_backup;
 mod compare_imported;
@@ -128,6 +129,7 @@ fn main() -> std::process::ExitCode {
                 Some("tags") => compare_tags::run(),
                 Some("api") => compare_api::run(),
                 Some("backuproutes") => compare_backuproutes::run(),
+                Some("barepaths") => compare_barepaths::run(),
                 Some("sync") => compare_sync::run(),
                 Some("syncmore") => compare_syncmore::run(),
                 Some("arrversion") => compare_arrversion::run(),

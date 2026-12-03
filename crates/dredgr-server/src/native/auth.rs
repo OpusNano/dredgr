@@ -145,6 +145,13 @@ pub(super) fn via(state: &State, query: &std::collections::HashMap<String, Strin
     }
 }
 
+/// Whether a page asked by this request must sign in first, as Prowlarr's pages do: the
+/// sessions count (`forms` with a user) and the request is neither signed in (the API key, a
+/// login's cookie) nor let in as local.
+pub(crate) fn sign_in_needed(state: &State, headers: &HeaderMap, peer: Option<std::net::IpAddr>) -> bool {
+    sessions_count(state) && matches!(via(state, &Default::default(), headers, peer), Via::Nobody)
+}
+
 /// The session a cookie of the request's opens.
 fn session(state: &State, headers: &HeaderMap) -> Option<Session> {
     let now = state.now();

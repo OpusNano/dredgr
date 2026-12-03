@@ -359,6 +359,10 @@ cargo xt compare tags     # Prowlarr's tag API (/api/v1/tag, tags on an indexer)
 cargo xt compare api      # Prowlarr's REST API tier 2 (ping, status, health, indexer list and
                              # status, stats, search, testall), three mock sites (~1 min; D-395);
                              # rewrites verify/golden/.../api/api.json
+cargo xt compare barepaths    # Prowlarr's answers to an indexer's bare path (`/<id>`, `/<id>/`,
+                             # GET and HEAD), sign-in required or local, with and without a URL
+                             # base (~1 to 2 min, D-482); to verify/golden/.../api/barepaths.json,
+                             # replayed by `cargo test -p xtask compare_barepaths`
 cargo xt compare backuproutes  # Prowlarr's System, Backup routes (list, file, delete, restore;
                              # ~20 s, D-405); rewrites verify/golden/.../api/backups.json
 cargo xt compare vip      # Prowlarr's VIP expiry: values taken, health checks at clock points

@@ -592,7 +592,7 @@ where
             return prowlarr.await;
         }
         // Only here: what no route takes may be the GUI (D-345); the feeds and grabs never look.
-        _ => return crate::gui::serve(&req, &state.url_base, path),
+        _ => return crate::gui::serve(&req, &state.url_base, path, || crate::native::sign_in_needed(&state, req.headers(), peer)),
     };
     let p = params(req.uri().query());
     let Ok(id) = id.parse::<u32>() else { return answer(StatusCode::NOT_FOUND, None, "") };

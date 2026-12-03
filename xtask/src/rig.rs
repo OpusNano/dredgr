@@ -428,7 +428,10 @@ pub fn start_prowlarr_clocked(data: &Path, clock: Option<&Clock>) -> Prowlarr {
         &mut cmd,
         &run_dir().join("prowlarr.log"),
     );
-    wait_until("Prowlarr", Duration::from_secs(120), || http::get(&prowlarr_url("/ping"), 1).is_ok_and(|r| r.status == 200));
+    // Under the URL base a kept config.xml sets (Prowlarr answers `/ping` only there).
+    let url_base = std::fs::read_to_string(data.join("config.xml")).ok().and_then(|c| c.split_once("<UrlBase>").and_then(|(_, r)| r.split_once("</UrlBase>")).map(|(b, _)| b.to_string())).unwrap_or_default();
+    let ping = prowlarr_url(&format!("{url_base}/ping"));
+    wait_until("Prowlarr", Duration::from_secs(120), || http::get(&ping, 1).is_ok_and(|r| r.status == 200));
     let ready_after = started.elapsed();
     let config = std::fs::read_to_string(data.join("config.xml")).expect("Prowlarr config.xml");
     let key = config

@@ -9,6 +9,11 @@
 //! - The bare URL base (`/base`) is sent to `/base/` (308): the GUI's relative URLs (its assets,
 //!   `dredgr/v1/`) hold under any URL base from there, so the base is never written into it.
 //!   `{base}/login` (Prowlarr's sign-in page, a bookmark) is sent to `{base}/` too (302).
+//! - An indexer's bare path, `{base}/<id>` and `{base}/<id>/` (a client's connection test asks
+//!   it before `/<id>/api`; Prowlarr answers its web UI there, D-482): signed out where sign-in
+//!   is required, Prowlarr's 302 to `{base}/login?returnUrl=<the path>`; else `/<id>` is the
+//!   index page as `{base}/` and `/<id>/` is sent to `{base}/` (302): from one level down the
+//!   GUI's relative URLs would miss, and the CSP's `base-uri 'none'` rules out a `<base>`.
 //! - gzip when the client takes it (Vary), else the file through dredgr's own inflate: only the
 //!   gzipped bytes are in the binary.
 //! - Every answer carries the GUI's headers ([`HEADERS`]); only GET and HEAD, anything else 404 as
@@ -47,8 +52,9 @@ pub const HEADERS: [(&str, &str); 4] = [
 /// A hashed asset's cache life: a year, never revalidated.
 const IMMUTABLE: &str = "public, max-age=31536000, immutable";
 
-/// The answer to `path` (after the URL base) when no other route took it.
-pub fn serve<B>(req: &Request<B>, url_base: &str, path: &str) -> Answer {
+/// The answer to `path` (after the URL base) when no other route took it; `sign_in` tells
+/// whether the request must sign in before a page (asked only for an indexer's bare path).
+pub fn serve<B>(req: &Request<B>, url_base: &str, mut path: &str, sign_in: impl FnOnce() -> bool) -> Answer {
     let empty = |status| {
         let mut r = Response::new(Reply::whole(Bytes::new()));
         *r.status_mut() = status;
@@ -68,6 +74,27 @@ pub fn serve<B>(req: &Request<B>, url_base: &str, path: &str) -> Answer {
             r.headers_mut().insert(LOCATION, v);
         }
         return r;
+    }
+    if let Some(slash) = bare_indexer(path) {
+        let to = if sign_in() {
+            let back = match req.uri().query() {
+                Some(q) => format!("{url_base}{path}?{q}"),
+                None => format!("{url_base}{path}"),
+            };
+            Some(format!("{url_base}/login?returnUrl={}", escape(&back)))
+        } else {
+            slash.then(|| format!("{url_base}/"))
+        };
+        match to {
+            Some(to) => {
+                let mut r = empty(StatusCode::FOUND);
+                if let Ok(v) = HeaderValue::from_str(&to) {
+                    r.headers_mut().insert(LOCATION, v);
+                }
+                return r;
+            }
+            None => path = "/",
+        }
     }
     if path == "/login" || path == "/login/" {
         // Prowlarr's sign-in page (a bookmark, its `?returnUrl=`): the GUI, which shows the login
@@ -104,6 +131,30 @@ pub fn serve<B>(req: &Request<B>, url_base: &str, path: &str) -> Answer {
         }
         None => empty(StatusCode::NOT_FOUND),
     }
+}
+
+/// Whether `path` is an indexer's bare path, `/<id>` or `/<id>/` (then `true`).
+fn bare_indexer(path: &str) -> Option<bool> {
+    let rest = path.strip_prefix('/')?;
+    let (id, slash) = match rest.strip_suffix('/') {
+        Some(id) => (id, true),
+        None => (rest, false),
+    };
+    (!id.is_empty() && id.bytes().all(|b| b.is_ascii_digit())).then_some(slash)
+}
+
+/// `text` as a query value: every byte but the unreserved ones percent-encoded (Prowlarr's
+/// `returnUrl=%2F1%3Ft%3Dcaps`).
+fn escape(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() * 3);
+    for b in text.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
 }
 
 /// `f` gzipped, or inflated for a client that does not take gzip.
@@ -336,6 +387,52 @@ mod tests {
             let (st, _, _) = get(&s, method, "/", &[]).await;
             assert_eq!(st, StatusCode::NOT_FOUND, "{method}");
         }
+    }
+
+    /// An indexer's bare path is the GUI (D-482, issue #2): `/<id>` its index page, `/<id>/`
+    /// sent to it; signed out where sign-in is required, Prowlarr's 302 to its sign-in page.
+    /// Prowlarr's recorded answers: xtask `compare_barepaths::replay`.
+    #[tokio::test]
+    async fn bare_indexer_paths_are_the_gui() {
+        for base in ["", "/prowlarr"] {
+            let s = state(base);
+            let (_, _, index) = get(&s, "GET", &format!("{base}/"), &[]).await;
+            for method in ["GET", "HEAD"] {
+                for path in ["/3", "/3?t=caps", "/999999"] {
+                    let (st, h, body) = get(&s, method, &format!("{base}{path}"), &[]).await;
+                    assert_eq!((st, &body), (StatusCode::OK, &index), "{method} {base}{path}");
+                    assert_eq!(h["content-type"], INDEX.kind);
+                    assert_gui_headers(&h);
+                }
+                let (st, h, _) = get(&s, method, &format!("{base}/3/"), &[]).await;
+                assert_eq!((st, h["location"].to_str().unwrap()), (StatusCode::FOUND, format!("{base}/").as_str()), "{method} {base}/3/");
+                for path in ["/3x", "/x3", "/3//", "/3/x", "/-3", "//3"] {
+                    let (st, _, _) = get(&s, method, &format!("{base}{path}"), &[]).await;
+                    assert_eq!(st, StatusCode::NOT_FOUND, "{method} {base}{path}");
+                }
+            }
+            let (st, _, _) = get(&s, "POST", &format!("{base}/3"), &[]).await;
+            assert_eq!(st, StatusCode::NOT_FOUND);
+            // The feed's routes are not the GUI.
+            let (st, h, _) = get(&s, "GET", &format!("{base}/3/api?t=caps"), &[]).await;
+            assert!(st != StatusCode::OK && st != StatusCode::FOUND && !h.contains_key("content-security-policy"), "{st}");
+        }
+        // Sign-in required (forms with a user), the request from nowhere local.
+        let s = state("/prowlarr");
+        s.system.settings.lock().unwrap().values.authentication_method = crate::auth::Method::Forms;
+        s.system.auth.set(Some(crate::auth::User { username: "u".into(), hash: Arc::new(crate::auth::Hash::new("p").unwrap()) }));
+        for (path, to) in [("/prowlarr/3", "/prowlarr/login?returnUrl=%2Fprowlarr%2F3"), ("/prowlarr/3/", "/prowlarr/login?returnUrl=%2Fprowlarr%2F3%2F"), ("/prowlarr/3?t=caps&q=a b", "/prowlarr/login?returnUrl=%2Fprowlarr%2F3%3Ft%3Dcaps%26q%3Da%20b")] {
+            for method in ["GET", "HEAD"] {
+                let (st, h, body) = get(&s, method, &path.replace(' ', "%20"), &[]).await;
+                assert_eq!((st, h["location"].to_str().unwrap(), body.len()), (StatusCode::FOUND, to.replace("a%20b", "a%2520b").as_str(), 0), "{method} {path}");
+            }
+        }
+        // Signed in with the API key: the page.
+        let (st, _, _) = get(&s, "GET", "/prowlarr/3", &[("x-api-key", "k")]).await;
+        assert_eq!(st, StatusCode::OK);
+        // The GUI's own address stays the GUI, which shows its login (V11-b3).
+        let (st, _, _) = get(&s, "GET", "/prowlarr/", &[]).await;
+        assert_eq!(st, StatusCode::OK);
     }
 
     #[tokio::test]

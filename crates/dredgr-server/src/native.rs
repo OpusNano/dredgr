@@ -29,6 +29,7 @@ type Pending = Pin<Box<dyn Future<Output = Answer> + Send>>;
 
 pub(crate) mod apps;
 mod auth;
+pub(crate) use auth::sign_in_needed;
 pub(crate) mod backup;
 pub(crate) mod events;
 pub(crate) mod health;
