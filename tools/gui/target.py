@@ -40,8 +40,7 @@ checked. An area pattern matching nothing is an error (the plan fails).
 The stamp (as main's tools/check.sh, D-252): a pass on a clean tree records a key of HEAD's tree
 and the toolchains (rustc, Playwright's version, the installed browsers) in .rig/gui/check/stamp,
 with HEAD as the base of the next plan (.rig/gui/check/last-pass). `stamped` holds only for the
-same key, nothing in vendor/gui/ newer than the stamp, and a clean tree: tools/gui/loop.sh then
-skips its own run.
+same key, nothing in vendor/gui/ newer than the stamp, and a clean tree.
 """
 
 import argparse

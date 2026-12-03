@@ -34,7 +34,7 @@ fn tune_glibc() -> bool {
 /// SQLite's memory from mimalloc too in the static build (D-328): on musl's own `malloc` the
 /// store thread mapped and unmapped its page cache and statement buffers on every write (about 7
 /// `mmap`/`munmap` pairs a search) and took 94 against glibc's 17 us of CPU a search in
-/// `tools/fan.py`. Must run before SQLite starts (the first connection), which `tune` does;
+/// a fan-out load test. Must run before SQLite starts (the first connection), which `tune` does;
 /// later SQLite refuses it and keeps `malloc`. True when SQLite took it.
 #[cfg(target_env = "musl")]
 fn sqlite_on_mimalloc() -> bool {

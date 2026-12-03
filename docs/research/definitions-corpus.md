@@ -8,7 +8,7 @@ rather than trust them.
 
 Note on provenance: the wiki format reference is itself synced from Jackett's wiki. It was read as
 the published description of the definition format (the contract), not as a description of how any
-engine is built. See `docs/DECISIONS.md` D-014.
+engine is built.
 
 ## Versions
 
@@ -97,7 +97,7 @@ Prowlarr per the wiki.
 
 1. Template, filter, selector, regex, date and size semantics all have .NET-flavoured edge cases
    that are not written down anywhere. They are the main correctness risk and need a systematic
-   oracle (the probe harness in `docs/VERIFICATION.md`).
+   oracle (the probes in `prowlarr-observed.md`).
 2. 76% of definitions are for private trackers and 86% need a login. Proof that a definition
    works cannot come mainly from live traffic; it has to come from request equivalence, synthetic
    and engine-family fixtures, and whatever the user can record with their own accounts.

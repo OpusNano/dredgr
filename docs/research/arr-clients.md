@@ -2,8 +2,8 @@
 
 Read from the client apps' own source on 2026-11-10: Sonarr (develop c018578 and main bc54afb),
 Radarr (develop 7e3f80c), Lidarr (develop 28ab333), Readarr (develop 0b79d30). Everything is read
-from code unless marked **Inferred**. The apps' release-name parser was not read (one accidental
-three-line exposure is logged in `docs/DECISIONS.md` D-015). File references are to Sonarr;
+from code unless marked **Inferred**. The apps' release-name parser was not read (apart from one accidental
+three-line exposure). File references are to Sonarr;
 the other apps mirror the layout.
 
 ## What this means for dredgr (summary)

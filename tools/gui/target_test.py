@@ -299,13 +299,10 @@ class Stamp(unittest.TestCase):
 
 
 class Shell(unittest.TestCase):
-    def test_check_and_loop_use_the_stamp(self):
+    def test_check_uses_the_stamp(self):
         check = (ROOT / "tools/gui/check.sh").read_text()
-        loop = (ROOT / "tools/gui/loop.sh").read_text()
         self.assertIn("target.py stamped", check)
         self.assertIn("target.py record", check)
-        self.assertIn("tools/gui/check.sh --stamped", loop)
-        self.assertIn("GUI_CHECK_LIMIT=0 tools/gui/check.sh", loop)  # the loop's run is never partial
         self.assertIn("target.py state", check)
         r = subprocess.run(["bash", "-n", str(ROOT / "tools/gui/check.sh")], capture_output=True)
         self.assertEqual(r.returncode, 0, r.stderr)
