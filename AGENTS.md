@@ -5,7 +5,8 @@ Prowlarr. Sonarr, Radarr and the other *arr apps must be able to use dredgr wher
 today and notice only that it is quicker and breaks less.
 
 How to run things: `docs/RUNNING.md`. What dredgr does and does not do: `docs/FEATURES.md`.
-Protocol evidence from outside the repo: `docs/research/`. The work: GitHub Issues (below).
+Protocol evidence from outside the repo: `docs/research/`. Open work: GitHub Issues on
+OpusNano/dredgr, grouped in milestones; a commit that finishes an issue says `Fixes #<n>`.
 
 Layout: `crates/dredgr-engine` runs Cardigann definitions (a standalone library),
 `crates/dredgr-native` holds the trackers written in code, `crates/dredgr-server` is the service
@@ -20,17 +21,16 @@ namespace; `tools/` the checks and helper scripts.
    right, names intact, failures reported honestly so the apps back off; the apps must understand
    everything dredgr sends. Speed as a user feels it: search and RSS latency, tail as much as
    median, also with slow or failing indexers, and startup. In a true conflict correctness wins.
-2. **Lean**, still very important: memory, CPU, binary size, dependencies, nothing external to run.
+2. **Lean**: memory, CPU, binary size, dependencies, nothing external to run.
 3. Everything else.
 
-Measure before optimising, and measure rather than infer whenever a question can be measured;
-every performance claim needs a number measured with `cargo xtask bench` (or another timed
-`cargo xtask` task), cited with its value, date and machine. Reports separate what was verified
+Measure before optimising, and measure rather than infer whenever a question can be measured.
+Every performance claim needs a number measured with `cargo xtask bench` (or another timed
+`cargo xtask` task), cited with its value, date and machine, and says what was verified apart
 from what is assumed. Speed comes only from doing less work per search: no OS priorities,
 reordering, pauses or changes that flatter a bench but not every user. Targets come from the
-measured cost floor (about 1.5x it), not from Prowlarr, and are never loosened: one out of reach is
-a design problem; parking it is the owner's call (a `question` issue with the gain, each lever's
-risk and a recommendation).
+measured cost floor (about 1.5x it), not from Prowlarr, and are never loosened: one out of reach
+is a design problem.
 
 ## What is right, and the source rules
 
@@ -51,7 +51,8 @@ risk and a recommendation).
 
 ## Never
 
-- Send traffic to live trackers or indexers without the user's OK for that specific action.
+- Send traffic to live trackers or indexers, except with explicit permission for that specific
+  action.
 - Put credentials, API keys, cookies or passkeys in the repo. Scrub recordings (passkeys hide in
   download links) before committing. The pre-push check (`tools/hooks/`) refuses what looks like
   a secret: fix the cause, never bypass it.
@@ -74,86 +75,51 @@ risk and a recommendation).
   CPU-heavy meanwhile; a row with `others_cores` above 0.1 is not evidence. Prowlarr is measured
   again only after a pin change (a new version in `rig/pins.env`) or for a new or changed
   scenario; otherwise its recorded column is reused.
-- Scratch goes in `.scratch/` (gitignored, on disk), not `/tmp`: worktrees, binary copies, perf
-  data and logs; anything needed across steps in `.rig/`.
+- Recordings: run independent cases in parallel in one Prowlarr. Never wait on Prowlarr or an app
+  in real time: use the stepped clock (`rig::Clock` in `xtask/src/rig.rs`) or the command API.
+- Scratch goes in `.scratch/` (gitignored), not `/tmp`; anything needed across runs in `.rig/`.
+
+## Building and checking
+
+- Every tracker is recorded against Prowlarr, built and replayed against that recording. The
+  recording and replay are its proof of correctness and are never skipped.
+- Before pushing: `tools/check.sh --quick` on the commit, plus the replays of what changed;
+  `tools/gui/check.sh` when the GUI changed. A correctness problem is fixed before a tag.
+- Dev builds and targeted tests while working; rig end-to-end checks use the debug server unless
+  timing matters. `cargo xt` for what times nothing, `cargo xtask` for timed tasks.
+- Releases are annotated tags, pushed, on quick-checked code.
+- `gui/` is part of dredgr (built into the binary, served by `crates/dredgr-server/src/gui.rs`), a
+  plain client of the public API, changed like the rest.
+- Tests exist to find problems: fix the cause, never loosen the test or special-case the fixture.
 
 ## The repo speaks for itself
 
-The repo holds only what anyone needs to build, test and verify dredgr. How it is worked on (agent
-loops and their prompts), a machine's setup, logs, and results measured on a particular machine
-live outside it. `tools/scope.sh` enforces this in the pre-push hook and the quick check.
-
-No decision logs, session histories, design or plan docs, progress or state files. The code, the
-tests, the commit messages and the issues are the record:
+The repo holds only what anyone needs to build, test and verify dredgr: no process notes, machine
+setup, logs, or results measured on a particular machine (`tools/scope.sh` enforces this). No
+decision logs, design or plan docs, progress or state files. The record is:
 - why a change was made: its commit message;
 - open work, found problems, ideas: a GitHub issue;
-- a question only the owner can answer: an issue labelled `question`;
 - a fact that must stay with the code: a comment next to it.
 
-Old comments cite `D-<n>` entries and docs that were deleted; read them from git history if needed:
+Old comments cite `D-<n>` entries and docs that were deleted; read them from git history:
 `git show $(git log --diff-filter=D -1 --format=%h -- docs/DECISIONS.md)^:docs/DECISIONS.md | grep -n 'D-123\b'`.
 
-## Small context
+## Commits
 
-Steps must not build massive context windows.
-1. Read narrowly: grep first, then line ranges. Never read a whole file over about 300 lines.
-2. Hand large reads to a subagent that returns only what the step needs: Prowlarr's `.cs` of a
-   tracker summarised into the behaviour to build, golden JSON or recording logs summarised into
-   the facts needed, surveys of existing modules.
-3. Keep tool output short: head/tail/cut, quiet flags; check logs with grep, never print them.
-
-## The work
-
-- The backlog is GitHub Issues on OpusNano/dredgr (`gh issue list`), grouped in milestones.
-  Issues without a milestone wait for the owner. A commit that finishes an issue says
-  `Fixes #<n>` in its body.
-- One tracker per step (several only when near-identical variants of a base already built, one
-  small module each): recorded against Prowlarr, built and replayed in the same session. The
-  Prowlarr recording and replay of every tracker is the proof of correctness and is never skipped.
-- Checks per step: `tools/check.sh --quick` after committing, before pushing, plus the step's own
-  replays; `tools/gui/check.sh` when the GUI changed. No full check, no milestone bench and no
-  soak unless the owner asks; a speed or lean step adds only its own bench rows. A correctness
-  problem is fixed before a tag.
-- Builds: dev builds while working, only targeted tests. Rig end-to-end checks use the debug
-  server unless timing matters. `cargo xt` for what times nothing, `cargo xtask` for timed tasks.
-- Recordings: independent cases in parallel in one Prowlarr; start them in the background and
-  keep working, never sleep in `until` loops. No session waits more than 10 min in real time on
-  Prowlarr or an app: use the stepped clock (`rig::Clock` in `xtask/src/rig.rs`) or the command
-  API.
-- Releases are annotated tags, pushed, on quick-checked code.
-- GUI: `gui/` is part of dredgr (built into the binary, served by `crates/dredgr-server/src/gui.rs`), a plain client
-  of the public API, changed like the rest. New GUI features wait for the owner.
+- Subject: imperative plain English, at most ~72 characters, saying what changed. No hashes.
+- Body (optional, wrapped at 72): what changed and why, briefly.
+- Trailers at the end: `Fixes #<n>` when the commit finishes an issue, then any `Co-Authored-By`.
+- Public text (commit messages, issues and comments, PR text, release notes) has no internal
+  codes: no decision numbers (D-123), plan codes or bench row codes (D1, G2-200, MB); say what
+  they mean in plain words. Standard industry terms stay (p50, p99, RSS, PGO, LTO, musl, qemu).
+- Existing history is not rewritten.
 
 ## Scope
 
 In: everything Prowlarr does as an indexer manager. Out: IRC announces, media management,
-downloading, download clients, Postgres, self-update, notification providers. Keep it tight: when
-in doubt, leave it out. API-first, OpenAPI generated from code. The definition engine must be
-usable as a standalone library.
-dredgr always identifies as dredgr, never as Prowlarr (Prowlarr's shapes and routes, `appName`
-`dredgr`); Torznab/Newznab per indexer is the universal surface and must be flawless; push sync
-only to the *arr family, no per-client integrations; a Prowlarr-locked client gets an upstream
-request, not a dredgr change.
-
-## Working agreements
-
-- When done: commit to `main`, `tools/check.sh --quick` passes on that commit (a fix: commit
-  again, re-run), `git push origin main`.
-- Public text has no internal codes: commit messages, issues and their comments, PR text and
-  release notes never contain decision numbers (D-123), step or plan codes, or bench row codes
-  (D1, G2-200, MB). Say what they mean in plain words. Standard industry terms stay (p50, p99,
-  RSS, PGO, LTO, musl, qemu).
-- Commit messages read like a normal project's history:
-  - Subject: imperative plain English, at most ~72 characters, saying what changed. No hashes.
-  - Body (optional, wrapped at 72): what changed and why, briefly. No narration of the session
-    or the decision process.
-  - Trailers at the end: `Fixes #<n>` when the commit finishes an issue, then `Co-Authored-By`.
-  - Existing history is not rewritten.
-- Full autonomy: technical and product decisions are mine, by the priorities; the commit message
-  says why when it is not obvious.
-- Questions only for what absolutely needs the owner: first traffic to a live tracker, accounts
-  and credentials, money, a source rule blocking getting something right. Never build on a
-  guessed answer.
-- Keep this file short.
-- Tests exist to find problems: fix the cause, never loosen the test or special-case the fixture.
-  The code will be attacked later by sessions with no context.
+downloading, download clients, Postgres, self-update, notification providers. When in doubt,
+leave it out. API-first, OpenAPI generated from code. The definition engine must be usable as a
+standalone library. dredgr always identifies as dredgr, never as Prowlarr (Prowlarr's shapes and
+routes, `appName` `dredgr`); Torznab/Newznab per indexer is the universal surface and must be
+flawless; push sync only to the *arr family, no per-client integrations; a Prowlarr-locked client
+gets an upstream request, not a dredgr change.
