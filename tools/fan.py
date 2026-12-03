@@ -14,7 +14,7 @@
 # CARGO_TARGET_DIR=target/fp cargo build --release -p dredgr-server --bin dredgr).
 # REC_WINDOW=1 with REC: record only the timed bursts (`perf record -p` after the warm-up; the
 # process's start and warm-up left out, MB-2f2b). STRACE=1: `strace -f -c` instead.
-# FAN_OLD_CONFIG=1 for builds before `definitions_url` (00c49bf). t0 and t1 in the output: the
+# FAN_OLD_CONFIG=1 for builds before `definitions_url` (3f2dc63). t0 and t1 in the output: the
 # timed window (unix seconds; tools/allocsites.py takes them). Runs in $FAN_DIR (default
 # .scratch/fan in the repo, D-200).
 import json, os, sys, subprocess, time, threading, urllib.request, signal, shutil, random, string
@@ -29,7 +29,7 @@ net = {"json": 1, "html": 2}
 cfg = {"api_key": "benchkey0123456789abcdef", "data_dir": f"{run}/data", "deadline_s": 35, "listen": "127.0.0.1:9697", "definitions_url": "",
        "indexers": [{"id": n + 1, "name": f"{k}{i}", "definition": f"{root}/rig/defs/dredgrbench{k}.yml",
                      "base_url": f"http://127.0.{net[k]}.{i}:18100/site/{k}{i}/"} for n, (k, i) in enumerate(ixs)]}
-if os.environ.get("FAN_OLD_CONFIG"): del cfg["definitions_url"]  # builds before the catalogue (00c49bf)
+if os.environ.get("FAN_OLD_CONFIG"): del cfg["definitions_url"]  # builds before the catalogue (3f2dc63)
 json.dump(cfg, open(f"{run}/dredgr.json", "w"))
 def req(method, url, body=None, timeout=100):
     r = urllib.request.Request(url, data=body.encode() if body else None, method=method)

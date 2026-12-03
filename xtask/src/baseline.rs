@@ -592,7 +592,7 @@ impl Ctx {
             System::Dredgr => {
                 let b = build.expect("a dredgr build");
                 // BENCH_OLD_CONFIG=<part of a binary's path>: that build predates `definitions_url`
-                // (00c49bf, MB-2f2b), so its configuration leaves it out.
+                // (3f2dc63, MB-2f2b), so its configuration leaves it out.
                 let old = std::env::var("BENCH_OLD_CONFIG").is_ok_and(|v| !v.is_empty() && b.bin.to_string_lossy().contains(&v));
                 let config = write_dredgr_config(&all, profile, b.tag, old);
                 let log = if b.tag.is_empty() { "dredgr.log".to_string() } else { format!("dredgr-{}.log", b.tag) };

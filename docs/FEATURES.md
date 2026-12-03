@@ -9,7 +9,7 @@ designed or started until the owner has discussed them (owner, 2026-11-16, D-158
 **2026-11-28 (D-345): the GUI landed** (`gui/`, built on its own branch by the owner's decision,
 U-1; served by dredgr itself). "With the GUI" items still wait for the owner; discussed: the
 Backups screen and the add form's option defaults (D-397, V12-f2, V12-e2).
-**2026-11-19 (D-309): v1 is tagged** (`v1` on `9a501f40`: the 6 h-soaked `c73b8edb` plus a
+**2026-11-19 (D-309): v1 is tagged** (`v1` on `fb39af62`: the 6 h-soaked `a864de54` plus a
 `docs/PROGRESS.md` edit, no code between). Rows marked "after v1" (D-283 onwards) are later. The inventory of what Prowlarr does comes from
 `docs/research/prowlarr-surface.md`.
 

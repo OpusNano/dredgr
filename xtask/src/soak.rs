@@ -1420,7 +1420,7 @@ mod tests {
         assert_eq!(metrics_read(""), (None, None), "a failed scrape");
     }
 
-    /// AC-d's first run (d49a7aaa, D-295) as the store's cache measured apart would judge it: the
+    /// AC-d's first run (45f0497a, D-295) as the store's cache measured apart would judge it: the
     /// bytes in use rose with the history's pages in the cache (about 190 B a use in all), which
     /// stays within its limit; the rest is the lists and noise. The same rise without the cache
     /// measured fails, as that run did; a cache past its limit fails.
