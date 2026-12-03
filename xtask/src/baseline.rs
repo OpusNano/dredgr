@@ -1910,7 +1910,7 @@ pub fn startup_only() {
     let start = || -> Sut { rig::start_prowlarr().into() };
     let (own, listen) = (prowlarr_own(), format!("127.0.0.1:{}", rig::PROWLARR_PORT));
     startup(&mut [Restart { run: &mut run, start: &start, log_name: "prowlarr.log", own: &own, listen: &listen }], p.json + p.html + p.spare, &format!("/{}/api?t=caps", p.json), 12, A1_ROWS);
-    run.append(&rig::root().join("bench"), "Startup scenario only, on the data directory of the previous full baseline run.");
+    run.append("Startup scenario only, on the data directory of the previous full baseline run.");
 }
 
 pub fn run() {
@@ -1921,7 +1921,6 @@ pub fn run() {
     let runs = with_own_starts(runs, &[(System::Prowlarr, None)]);
     for run in &runs {
         run.append(
-            &rig::root().join("bench"),
             &format!(
                 "Baseline of the pinned Prowlarr, default configuration, against `dredgr-mock` on loopback inside the rig namespace. \
                  {}-core machine, nothing pinned to cores in this run except in D7. D6, G1-200 and G2-200: a second start with 200 indexers. \
@@ -1929,7 +1928,6 @@ pub fn run() {
                 rig::cores()
             ),
         );
-        eprintln!("appended {} rows to bench/log.jsonl", run.rows.len());
     }
 }
 
@@ -2086,7 +2084,7 @@ pub fn bench(which: &str) -> bool {
             let runs = run_systems(vec![ctx], if b_only { Part::B } else if main_only { Part::Main } else { Part::All });
             if b_only || main_only { runs } else { with_own_starts(runs, &sut) }
         };
-        let previous = crate::summary::load_log(&rig::root().join("bench/log.jsonl"));
+        let previous = crate::summary::load_log(&rig::bench_log());
         for run in &runs {
             // BENCH_NO_LOG=1: a trial of a new scenario, printed above and appended nowhere (the
             // log is append-only).
@@ -2098,8 +2096,8 @@ pub fn bench(which: &str) -> bool {
                 }
                 continue;
             }
-            run.append(&rig::root().join("bench"), &note);
-            eprintln!("appended {} {} rows to bench/log.jsonl ({:.0} s)", run.rows.len(), run.system, started.elapsed().as_secs_f64());
+            run.append(&note);
+            eprintln!("({:.0} s)", started.elapsed().as_secs_f64());
             if system == System::Dredgr {
                 crate::summary::print(run, &previous);
             }
@@ -2198,12 +2196,12 @@ pub fn ab(args: &[String]) -> bool {
             }
             continue;
         }
-        run.append(&rig::root().join("bench"), &note);
+        run.append(&note);
     }
     if std::env::var("BENCH_NO_LOG").is_ok_and(|v| v == "1") {
         eprintln!("BENCH_NO_LOG=1: {} rows not appended", runs.iter().map(|r| r.rows.len()).sum::<usize>());
     } else {
-        eprintln!("appended {} rows to bench/log.jsonl ({:.0} s)", runs.iter().map(|r| r.rows.len()).sum::<usize>(), started.elapsed().as_secs_f64());
+        eprintln!("{} rows appended ({:.0} s)", runs.iter().map(|r| r.rows.len()).sum::<usize>(), started.elapsed().as_secs_f64());
     }
     crate::summary::print_ab(&runs[0], &runs[1], &bins[0], &bins[1]);
     true

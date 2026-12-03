@@ -1,5 +1,5 @@
 //! The table printed after a dredgr bench: each row next to the latest Prowlarr value and the
-//! previous dredgr run in `bench/log.jsonl`, so a run reads at a glance without opening the log.
+//! previous dredgr run in the bench log (`rig::bench_log`), so a run reads at a glance without opening the log.
 
 use serde_json::Value;
 

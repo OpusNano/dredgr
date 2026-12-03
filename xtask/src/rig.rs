@@ -28,6 +28,21 @@ pub fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("xtask lives in the workspace").to_path_buf()
 }
 
+/// Where bench and soak results go: `$DREDGR_BENCH_DIR` (relative to the workspace when not
+/// absolute), else `bench/` in the workspace, which git ignores. Results measured on a particular
+/// machine are not part of the repo; a missing log only means no earlier run to compare with.
+pub fn bench_dir() -> PathBuf {
+    match std::env::var_os("DREDGR_BENCH_DIR").filter(|d| !d.is_empty()) {
+        Some(d) => root().join(d),
+        None => root().join("bench"),
+    }
+}
+
+/// The bench log, `log.jsonl` in [`bench_dir`].
+pub fn bench_log() -> PathBuf {
+    bench_dir().join("log.jsonl")
+}
+
 pub fn run_dir() -> PathBuf {
     root().join(".rig/run")
 }

@@ -7,8 +7,8 @@
 //! * `status`: whether it runs, how far it is, the last sample, unexpected answers so far.
 //! * `stop`: end it (everything in its namespace).
 //! * `report`: the verdict over what was sampled so far (memory: `memory`).
-//! * `log [dir]`: row I1 (I1, I1-anon, I1-heap) in `bench/log.jsonl` from a finished soak's report
-//!   (its directory, or the copy kept under `bench/soak/`).
+//! * `log [dir]`: row I1 (I1, I1-anon, I1-heap) in the bench log (`rig::bench_log`) from a
+//!   finished soak's report (its directory, or a copy kept with the bench results).
 //!
 //! The soaked dredgr carries a heap probe (`rig/heapshim.c`, preloaded): glibc's count of
 //! the bytes in use, so a leak is told apart from memory the allocator keeps after a busy moment.
@@ -1073,8 +1073,8 @@ fn slope(points: &[(f64, f64)]) -> f64 {
     if den == 0.0 { 0.0 } else { num / den }
 }
 
-/// Row I1 in `bench/log.jsonl` from a finished soak's `report.json` and
-/// `state.json` in `from` (the soak's directory, or its copy under `bench/soak/`).
+/// Row I1 in the bench log from a finished soak's `report.json` and `state.json` in `from` (the
+/// soak's directory, or a copy kept with the bench results).
 fn log(from: PathBuf) -> bool {
     let read = |name: &str| std::fs::read_to_string(from.join(name)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok());
     let (Some(r), Some(state)) = (read("report.json"), read("state.json")) else {
@@ -1119,7 +1119,7 @@ fn log(from: PathBuf) -> bool {
                    "tolerance_kb": if r["heap_tolerance_kb"].is_null() { &r["anon_tolerance_kb"] } else { &r["heap_tolerance_kb"] },
                    "fill_expected_kb": r["fill_expected_kb"], "warm_uses": r["warm_uses"]}));
     }
-    run.append(&rig::root().join("bench"), "`cargo xtask soak` (row I1, D-143): dredgr for the planned time in a namespace of its own under three simulated apps, every site through the mock's faults; quiet samples at each cycle's end. `cargo xt soak log` wrote these rows from the soak's report.");
+    run.append("`cargo xtask soak` (row I1, D-143): dredgr for the planned time in a namespace of its own under three simulated apps, every site through the mock's faults; quiet samples at each cycle's end. `cargo xt soak log` wrote these rows from the soak's report.");
     true
 }
 

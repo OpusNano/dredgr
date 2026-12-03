@@ -166,8 +166,8 @@ fn main() -> std::process::ExitCode {
             eprintln!(
                 "usage: cargo xtask <task>\n\n\
                  tasks:\n  \
-                 baseline   measure the pinned Prowlarr against the mock and append to bench/log.jsonl\n  \
-                 bench      the bench scenarios against dredgr (about 3 min), appended to bench/log.jsonl;\n             \
+                 baseline   measure the pinned Prowlarr against the mock and append to the bench log\n  \
+                 bench      the bench scenarios against dredgr (about 3 min), appended to the bench log;\n             \
                  `bench b` only the B rows (about 90 s); `bench d6` only the 200-indexer rows (30 s);\n             \
                  `bench d7` only the one-core rows; `bench d5` only the 429 rows; `bench f2` only paging;\n             \
                  `bench c2` only logins (3.5 min, not in the full bench);\n             \
@@ -186,7 +186,7 @@ fn main() -> std::process::ExitCode {
                  login      observe and compare how Prowlarr and dredgr log in, on the rig's login probes\n  \
                  defs       run the strict loader over the upstream definitions and list diagnostics\n  \
                  entities   regenerate the HTML character reference table from vendor/html5lib-tests\n  \
-                 floor      time each stage of one search without server or network; appends L rows to bench/log.jsonl\n  \
+                 floor      time each stage of one search without server or network; appends L rows to the bench log\n  \
                  floor-ab   run two saved builds of the floor example in turn and compare their stages\n  \
                  decode     time decoding a compressed bench page (own inflate, CRC, brotli; D-154); appends L rows\n  \
                  soak       row I1: dredgr for a day under light faulted load in a namespace of its own (D-143):\n  \
@@ -198,7 +198,7 @@ fn main() -> std::process::ExitCode {
                             `cargo xt package aarch64-unknown-linux-gnu|-musl`: the arm64 release build (D-307);\n  \
                             `cargo xt package armv7-unknown-linux-gnueabihf|-musleabihf`: 32-bit ARM's (D-440)\n\n\
                  Tasks that start a system under test re-run themselves inside the rig's isolated\n\
-                 network namespace (rig/ns.sh, rig/in.sh). Build first: cargo build --release"
+                 network namespace (rig/ns.sh, rig/in.sh). Build first: cargo build --release\n                 The bench log is log.jsonl in $DREDGR_BENCH_DIR (default bench/, which git ignores)."
             );
             if task.is_empty() || task == "help" || task == "--help" { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::from(2) }
         }

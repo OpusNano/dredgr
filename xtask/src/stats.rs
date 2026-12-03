@@ -104,16 +104,18 @@ impl Run {
         self.dist(area, id, scenario, unit, &[value], extra);
     }
 
-    /// Append the run to `bench/log.jsonl`: one `{"run": ...}` line saying what the run was (date,
-    /// system, version, commit, note), then one JSON object per row.
-    pub fn append(&self, dir: &std::path::Path, heading_note: &str) {
-        std::fs::create_dir_all(dir).expect("bench dir");
-        let mut jsonl = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("log.jsonl")).expect("log.jsonl");
+    /// Append the run to the bench log (`rig::bench_log`): one `{"run": ...}` line saying what the
+    /// run was (date, system, version, commit, note), then one JSON object per row. Says where.
+    pub fn append(&self, heading_note: &str) {
+        let path = crate::rig::bench_log();
+        std::fs::create_dir_all(crate::rig::bench_dir()).expect("bench dir");
+        let mut jsonl = std::fs::OpenOptions::new().create(true).append(true).open(&path).expect("log.jsonl");
         let run = serde_json::json!({"run": {"date": self.date, "system": self.system, "version": self.version, "commit": self.commit, "note": heading_note}});
         writeln!(jsonl, "{}", scrub_api_keys(&run.to_string())).expect("write log.jsonl");
         for row in &self.rows {
             writeln!(jsonl, "{}", scrub_api_keys(&serde_json::to_string(row).expect("row"))).expect("write log.jsonl");
         }
+        eprintln!("appended {} {} rows to {}", self.rows.len(), self.system, path.display());
     }
 }
 
