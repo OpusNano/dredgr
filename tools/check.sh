@@ -6,8 +6,9 @@
 #       after each step. Only what the changes since `base` (default origin/<current branch>,
 #       else origin/main; the working tree and untracked files included) can break: the dev
 #       tests (nextest) of the workspace crates they touch and of the crates depending on them,
-#       with clippy -D warnings on the same crates; shellcheck on changed shell scripts. No doc
-#       tests, no G3. Logs in <prefix>.test, .clippy, .sh (default .scratch/quick).
+#       with clippy -D warnings on the same crates; shellcheck on changed shell scripts; first the
+#       scope check over the whole tree (tools/scope.sh). No doc tests, no G3. Logs in
+#       <prefix>.scope, .test, .clippy, .sh (default .scratch/quick).
 #   tools/check.sh [log-prefix]
 #       The full check, only when the owner asks for one, never per step: the
 #       dev tests of the workspace (nextest, then the doc tests; `cargo test` where nextest is
@@ -18,7 +19,8 @@
 #   tools/check.sh --quick-stamped base  # exit 0 if a quick check covering what changed since
 #                                      # base, or the full check, passed on exactly this tree
 #
-# Exit 0 passed, 1 tests failed, 2 clippy failed, 3 shellcheck failed (quick only).
+# Exit 0 passed, 1 tests failed, 2 clippy failed, 3 shellcheck failed, 4 scope check failed (the
+# last two quick only).
 # A pass on a clean working tree (nothing changed, nothing untracked) leaves a stamp in .rig/check/:
 # a key of HEAD's tree, the toolchain (rustc, clippy, nextest) and RUSTFLAGS; then G3's output
 # (`stamp`, full) or the crates tested and SHELLCHECK (`quick`). tools/loop.sh skips its own run when the stamp
@@ -121,6 +123,11 @@ if [ "${1:-}" = "--quick" ]; then
     git rev-parse -q --verify "$base^{commit}" >/dev/null || { echo "check: no such base: $base"; exit 1; }
     rm -f "$qstamp"
     before=$(key)
+    if ! tools/scope.sh tree "$base" >"$log.scope" 2>&1; then
+        echo "check: scope check fails (see $log.scope)"
+        exit 4
+    fi
+    echo "check: scope clean"
     need=$(crates "$base")
     scripts=$(changed "$base" | grep -E '\.sh$' | while IFS= read -r f; do [ -f "$f" ] && echo "$f"; done)
     if [ -n "$scripts" ]; then
