@@ -24,7 +24,8 @@ namespace; `tools/` the checks and the loop.
 3. Everything else.
 
 Measure before optimising, and measure rather than infer whenever a question can be measured;
-every performance claim needs a number from `bench/log.jsonl`. Reports separate what was verified
+every performance claim needs a number measured with `cargo xtask bench` (or another timed
+`cargo xtask` task), cited with its value, date and machine. Reports separate what was verified
 from what is assumed. Speed comes only from doing less work per search: no OS priorities,
 reordering, pauses or changes that flatter a bench but not every user. Targets come from the
 measured cost floor (about 1.5x it), not from Prowlarr, and are never loosened: one out of reach is
@@ -68,7 +69,8 @@ risk and a recommendation).
 
 - Namespace: `rig/ns.sh up`, then `rig/in.sh <command>`; loopback only. `rig/fetch.sh` fills
   `vendor/` (never committed) with the upstream versions pinned in `rig/pins.env`.
-- Benches: `bench/log.jsonl` is append-only (corrections in `bench/NOTES.md`). Run nothing else
+- Benches: the bench log (`log.jsonl` in `$DREDGR_BENCH_DIR`, default `bench/`, which git
+  ignores) is append-only; a correction is a note beside it, never an edit. Run nothing else
   CPU-heavy meanwhile; a row with `others_cores` above 0.1 is not evidence. Prowlarr is measured
   again only after a pin change (a new version in `rig/pins.env`) or for a new or changed
   scenario; otherwise its recorded column is reused.

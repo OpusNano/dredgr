@@ -1,4 +1,6 @@
 /target/
+# Bench and soak results: where `cargo xtask` writes them unless DREDGR_BENCH_DIR says otherwise
+/bench/
 # Upstream material is fetched, never committed
 /vendor/
 # Rig state: baseline Prowlarr/*arr data dirs, raw unscrubbed recordings must never land here

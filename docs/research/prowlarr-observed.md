@@ -2,8 +2,9 @@
 
 Black-box observations of Prowlarr **2.7.0.5723** (master branch, default configuration) running
 in the rig namespace against `dredgr-mock`. No Prowlarr source was read for any of this. Each item
-says how it was observed; items with numbers are reproducible with `cargo xtask baseline` and the
-numbers are in `bench/log.jsonl`. Re-check after every change of the Prowlarr pin.
+says how it was observed; items with numbers are reproducible with `cargo xtask baseline`, and
+"Timing" below gives them with their date and machine. Re-check after every change of the
+Prowlarr pin.
 
 ## Upstream behaviour (what a tracker sees)
 
@@ -83,8 +84,8 @@ Readings:
 
 ## Timing
 
-Distributions from two full baseline runs on 2026-11-10 (`bench/log.jsonl`); they agree within a few
-percent.
+Distributions from two full baseline runs (`cargo xtask baseline`) on 2026-11-10, on an x86_64 VM
+with 4 vCPU (AMD Ryzen 9 9955HX); they agree within a few percent.
 
 | What | Measured |
 |---|---|

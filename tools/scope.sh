@@ -21,7 +21,6 @@
 #   stay out of the repo without being listed in it. No file: no such check.
 # No rule for private address ranges in general: the tests use them on purpose.
 # verify/golden/ is skipped: only `cargo xtask` recording runs write it, from the rig.
-# The tree check passes over bench/ until the bench results move out of the repo.
 # Exit 0 clean, 1 refused (each hit on stderr).
 set -u
 cd "$(git rev-parse --show-toplevel)" || exit 1
@@ -68,13 +67,13 @@ check_lines() { # what
 
 case ${1:-} in
 tree)
-    check_paths < <(git ls-files | grep -v '^bench/')
+    check_paths < <(git ls-files)
     if [ -n "${2:-}" ]; then
         check_sizes < <(git diff --no-renames --diff-filter=A --name-only "$2" -- . "$skip" |
             while IFS= read -r f; do [ -f "$f" ] && printf '%s\t%s\n' "$f" "$(stat -c %s -- "$f")"; done)
     fi
-    check_lines "home directory" < <(git grep -nIE -- "$home" -- . "$skip" ':(exclude)bench')
-    [ -s "$patterns" ] && check_lines "private pattern" < <(git grep -nIiF -f "$patterns" -- . "$skip" ':(exclude)bench')
+    check_lines "home directory" < <(git grep -nIE -- "$home" -- . "$skip")
+    [ -s "$patterns" ] && check_lines "private pattern" < <(git grep -nIiF -f "$patterns" -- . "$skip")
     ;;
 push)
     shift
