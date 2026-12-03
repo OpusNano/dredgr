@@ -146,17 +146,22 @@ integrations; a Prowlarr-locked client gets an upstream request, not a dredgr ch
   a standing rule changed; commit to the loop's branch (`main`) (message: "Commit messages"
   below); `tools/check.sh --quick` passes on that commit (a fix: commit again, re-run);
   `git push origin <branch>`; stop with a short report.
+- Public text has no internal codes (owner, 2026-12-03): commit messages, GitHub issues and
+  their comments, PR text and release notes never contain decision numbers (D-123), step or
+  plan codes (SC-2, V12-x, Q-5, "v1.3 plan") or internal bench row codes (D1, D2, G1, G2-200,
+  G3, I1, B8, MB for the milestone bench). Say what they mean in plain words ("the full check",
+  "the milestone bench", "the search latency bench"). Link issues with #N and `Fixes #N`.
+  Standard industry terms stay: p50, p99, RSS, PGO, LTO, musl, qemu and the like. D-entries in
+  `docs/DECISIONS.md` stay internal and keep their codes; they cite commits by hash.
 - Commit messages (owner, 2026-12-03, D-480) read like a normal project's history:
   - Subject: imperative plain English, at most ~72 characters, saying what changed ("Answer
-    bare indexer paths with the web UI", "Fix accept queue size on Windows"). No D-numbers,
-    step ids, commit hashes or plan codes (V12-x, SC-2, v1.3 plan) in the subject.
+    bare indexer paths with the web UI", "Fix accept queue size on Windows"). No commit hashes.
   - Body (optional, wrapped at 72): what changed and why, briefly. Never "The owner asked…",
     no narration of the session or the decision process, no bench or process bookkeeping
     unless that is the change itself.
-  - Trailers at the end: `Fixes #<n>` when the commit finishes an issue, optionally one
-    `Refs: D-<n>` line, then the `Co-Authored-By` line.
-  - A D-entry cites its commit by hash when it needs to; the subject never carries the D-number.
-    Existing history is not rewritten.
+  - Trailers at the end: `Fixes #<n>` when the commit finishes an issue, then the
+    `Co-Authored-By` line. No `Refs:` line.
+  - Existing history is not rewritten.
 - Full autonomy (user, 2026-11-15): technical and product decisions are mine, by the priorities,
   recorded in `docs/DECISIONS.md` with alternatives.
 - Questions only for what absolutely needs the user (first traffic to a live tracker, accounts and
