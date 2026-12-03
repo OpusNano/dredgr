@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The GUI's rig namespaces (docs/GUI.md): `up` as rig/ns.sh's, `down` and `status` handed to
-# rig/ns.sh. Why its own `up`: rig/contain.sh runs bwrap with --die-with-parent, and with the second machine's
+# rig/ns.sh. Why its own `up`: rig/contain.sh runs bwrap with --die-with-parent, and with
 # bubblewrap 0.11.1 the holder then dies the moment rig/ns.sh (its parent) exits, so `rig/ns.sh up`
 # reports "up" and leaves nothing. Here the holder is started without that flag, detached
 # (setsid -f), and writes the same pidfile, so rig/in.sh (which re-proves the isolation with

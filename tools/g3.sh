@@ -12,8 +12,8 @@
 set -u
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p .rig/g3
-# -j 4: at most four fat-LTO release rustc at once (the bench machine has 8 vCPU and 12 GiB plus 4 GiB
-# swap; D-381: four at once took 6.7 GB, too much for the 8 GB it had then).
+# -j 4: at most four fat-LTO release rustc at once (four at once took 6.7 GB on the bench
+# machine; more would not fit a host with 8 GB of memory).
 if ! cargo build --quiet --release -j 4 -p dredgr-server --bin dredgr; then
     echo "G3: the release build failed"
     exit 1

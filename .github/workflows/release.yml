@@ -108,7 +108,7 @@ jobs:
 
   armv7:
     # 32-bit ARM: no such runner (GitHub's arm64 ones cannot run 32-bit code), so
-    # cross-built on x86_64 as on the bench machine and run by qemu-arm: tests, packages, the rig's
+    # cross-built on x86_64 as on a Linux host and run by qemu-arm: tests, packages, the rig's
     # start. No speed or memory run under an emulator.
     name: armv7 tests and packages (qemu)
     needs: version
@@ -190,7 +190,7 @@ jobs:
           compression-level: 0
 
   windows:
-    # Windows: cross-built on x86_64 Linux by Ubuntu's mingw-w64 as on the bench machine
+    # Windows: cross-built on x86_64 Linux by Ubuntu's mingw-w64 as on a Linux host,
     # checked and started under Wine in the rig (`rig/wine.sh`); the tests and the
     # package on Windows itself are the next job's.
     name: Windows package (mingw, Wine)

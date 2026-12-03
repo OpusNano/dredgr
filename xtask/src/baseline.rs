@@ -1931,8 +1931,8 @@ pub fn run() {
     }
 }
 
-/// The bench's note; the machine's core count read at run time (the bench machine: 4 cores until 2026-11-30,
-/// 8 since).
+/// The bench's note; the machine's core count read at run time (the bench machine had 4 until
+/// 2026-11-30, 8 since).
 fn bench_note() -> String {
     format!(
         "`cargo xtask bench`: the bench scenarios against `dredgr-mock` on loopback inside the rig namespace. \

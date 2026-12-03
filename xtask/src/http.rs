@@ -106,7 +106,7 @@ pub fn get_pieces(url: &str, accept: &str, timeout_s: u64) -> Result<(Reply, Vec
     Ok((reply, arrivals))
 }
 
-/// A small HTTP/1.1 client for the measured requests (session 11, `bench/NOTES.md`): kept-alive
+/// A small HTTP/1.1 client for the measured requests: kept-alive
 /// plain sockets, one large read per available chunk, the body read straight into its final
 /// buffer. `ureq` cost the bench 10 to 16 ms of CPU per 50-search burst on the same 4 cores the
 /// systems under test use; the bench should measure them, not itself.

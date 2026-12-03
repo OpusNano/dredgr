@@ -2,13 +2,12 @@
 # The checks, as one command.
 #
 #   tools/check.sh --quick [base [log-prefix]]
-#       A step's check: a session runs it after committing, before pushing; tools/loop.sh
-#       after each step. Only what the changes since `base` (default origin/<current branch>,
-#       else origin/main; the working tree and untracked files included) can break: the dev
-#       tests (nextest) of the workspace crates they touch and of the crates depending on them,
-#       with clippy -D warnings on the same crates; shellcheck on changed shell scripts; first the
-#       scope check over the whole tree (tools/scope.sh). No doc tests, no G3. Logs in
-#       <prefix>.scope, .test, .clippy, .sh (default .scratch/quick).
+#       A change's check: run it after committing, before pushing. Only what the changes since
+#       `base` (default origin/<current branch>, else origin/main; the working tree and untracked
+#       files included) can break: the dev tests (nextest) of the workspace crates they touch and
+#       of the crates depending on them, with clippy -D warnings on the same crates; shellcheck
+#       on changed shell scripts; first the scope check over the whole tree (tools/scope.sh). No
+#       doc tests, no G3. Logs in <prefix>.scope, .test, .clippy, .sh (default .scratch/quick).
 #   tools/check.sh [log-prefix]
 #       The full check, only when the owner asks for one, never per step: the
 #       dev tests of the workspace (nextest, then the doc tests; `cargo test` where nextest is
@@ -23,8 +22,8 @@
 # last two quick only).
 # A pass on a clean working tree (nothing changed, nothing untracked) leaves a stamp in .rig/check/:
 # a key of HEAD's tree, the toolchain (rustc, clippy, nextest) and RUSTFLAGS; then G3's output
-# (`stamp`, full) or the crates tested and SHELLCHECK (`quick`). tools/loop.sh skips its own run when the stamp
-# says this tree passed. Any doubt runs the checks: a changed or dirty tree, another toolchain,
+# (`stamp`, full) or the crates tested and SHELLCHECK (`quick`). A caller can skip its own run
+# when the stamp says this tree passed. Any doubt runs the checks: a changed or dirty tree, another toolchain,
 # anything in vendor/ newer than the stamp. Temporary files in .scratch/tmp; the tests run
 # under the usual 1,024 open-file limit whatever the shell's.
 set -u

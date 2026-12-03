@@ -1285,7 +1285,7 @@ fn render(record: &Value) -> String {
 /// Definitions asked at once in L2 and L3 (`CORPUS_THREADS` to change it): each
 /// definition's chain is bound by Prowlarr's 2 s spacing of requests to one indexer, not by its
 /// CPU: at 96, the 96 longest took 181 to 187 s (their spacing alone ~170 s) with Prowlarr at
-/// 0.44 cores, at most 1.34 in a 10 s window, of the rig's 4 (the bench machine then; 8 since D-434).
+/// 0.44 cores, at most 1.34 in a 10 s window, of the rig's 4 (the bench machine then; 8 since).
 const THREADS: usize = 96;
 
 /// How long a definition holds a thread in L2, in requests to its site (each one spaced 2 s by

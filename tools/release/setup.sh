@@ -3,10 +3,10 @@
 # ready for `cargo xt package`, `cargo xtask package` (the profile-guided builds train in the rig)
 # and the tests. The Rust toolchain comes from the workflow (dtolnay/rust-toolchain).
 #   tools/release/setup.sh [armv7|windows]
-# `armv7`: the 32-bit ARM builds on the x86_64 runner, as on the bench machine: Ubuntu's
+# `armv7`: the 32-bit ARM builds on the x86_64 runner, as on a Linux host: Ubuntu's
 # cross gcc (linker, the glibc build's C, binutils), qemu-user to run them, and zig, the static
 # build's C compiler (tools/cc-armv7-musl), from ziglang.org at a pinned checksum.
-# `windows`: the Windows build on the x86_64 runner, as on the bench machine: Ubuntu's
+# `windows`: the Windows build on the x86_64 runner, as on a Linux host: Ubuntu's
 # mingw-w64 (linker, the C), Wine to start the package (rig/wine.sh), zip.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -41,7 +41,7 @@ if [ "$extra" = windows ]; then
     apt_install gcc-mingw-w64-x86-64-posix mingw-w64-x86-64-dev wine64 zip
     # Ubuntu 24.04's wine64 (9.0) ships only /usr/lib/wine/wine64 and wineserver64; its `wine`
     # package's wrapper runs the first with WINELOADER set, as this one does. Newer Ubuntus
-    # (the bench machine's) put wine64 on PATH.
+    # put wine64 on PATH.
     if ! command -v wine64 >/dev/null && [ -x /usr/lib/wine/wine64 ]; then
         # shellcheck disable=SC2016 # the wrapper's own expansions, written as they are
         printf '#!/bin/sh\nexport WINELOADER="${WINELOADER:-/usr/lib/wine/wine64}"\nexec /usr/lib/wine/wine64 "$@"\n' |
@@ -57,7 +57,7 @@ fi
 if [ "$extra" = armv7 ]; then
     apt_install gcc-arm-linux-gnueabihf libc6-dev-armhf-cross qemu-user qemu-user-binfmt
     # A test that runs its own binary again (alloc's, the static build) needs the kernel to hand
-    # ARM programs to qemu-arm, as the bench machine's does.
+    # ARM programs to qemu-arm, as a host with qemu-user-binfmt does.
     [ -e /proc/sys/fs/binfmt_misc/qemu-arm ] || sudo systemctl restart systemd-binfmt
     [ -e /proc/sys/fs/binfmt_misc/qemu-arm ] || { echo "setup: no binfmt entry for qemu-arm" >&2; exit 1; }
     # SQLite's and ring's C must keep 64-bit time on armhf: Ubuntu's cross gcc

@@ -159,7 +159,7 @@ fn spawn(name: &'static str, cmd: &mut Command, log: &Path) -> Proc {
         // SAFETY: the closure makes one system call (async-signal-safe) and allocates nothing.
         unsafe { cmd.pre_exec(move || set_cores(0, &[core])) };
     }
-    // The rig's zone, whatever the host's (the second machine's is UTC): every golden's local dates are
+    // The rig's zone, whatever the host's (often UTC): every golden's local dates are
     // Europe/Amsterdam's (`compare::CentralEurope`).
     if std::env::var_os("TZ").is_none() {
         cmd.env("TZ", "Europe/Amsterdam");
@@ -747,7 +747,7 @@ pub fn start_arr(app: &'static str, data: &Path, fresh: bool) -> Arr {
 /// when none.
 static SUT_CORE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(usize::MAX);
 
-/// The machine's cores as the bench notes give them (the bench machine: 4 until 2026-11-30, 8 since).
+/// The machine's cores as the bench notes give them (the bench machine's: 4 until 2026-11-30, 8 since).
 pub fn cores() -> usize {
     std::thread::available_parallelism().map_or(1, std::num::NonZero::get)
 }

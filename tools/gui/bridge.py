@@ -1,12 +1,14 @@
-"""The preview's only way in (docs/GUI.md, G0d, U-5): a byte-for-byte TCP relay in two halves that
-meet at a unix socket on the shared filesystem. A filesystem unix socket belongs to no network
-namespace, so it crosses from the host into the preview's namespace without giving the namespace
-any network route: nothing inside can open a connection out through it, it can only answer one.
+"""The only way into a GUI namespace (docs/GUI.md, G0d, U-5): a byte-for-byte TCP relay in two
+halves that meet at a unix socket on the shared filesystem: the GUI's warm instances
+(tools/gui/warm.py) and a preview of the GUI on a LAN are reached through it. A filesystem unix
+socket belongs to no network namespace, so it crosses from the host into the namespace without
+giving the namespace any network route: nothing inside can open a connection out through it, it
+can only answer one.
 
     # inside the namespace (refuses elsewhere): the socket to dredgr on its loopback
     RIG_NS=preview rig/in.sh python3 -I tools/gui/bridge.py ns --socket .rig/gui/preview.sock --to 127.0.0.1:9696
-    # on the host: the LAN address to the socket; only private-network peers are served
-    python3 -I tools/gui/bridge.py host --listen 192.168.7.177:9797 --socket .rig/gui/preview.sock
+    # on the host: an address of the host to the socket; only private-network peers are served
+    python3 -I tools/gui/bridge.py host --listen <address>:9797 --socket .rig/gui/preview.sock
 
 Each accepted connection gets one connection on the other side and the bytes are copied both ways
 unchanged (a server-sent event passes at once); a clean end of one direction is passed on as a
@@ -29,7 +31,7 @@ CHUNK = 64 * 1024
 
 def peer_allowed(host):
     """A peer the host half serves: loopback, private, link-local (IPv4-mapped unwrapped). The
-    preview is for the owner's LAN; a router forwarding the port from the internet is refused."""
+    preview is for a LAN; a router forwarding the port from the internet is refused."""
     try:
         ip = ipaddress.ip_address(host.split("%", 1)[0])
     except ValueError:

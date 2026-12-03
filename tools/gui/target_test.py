@@ -1,6 +1,6 @@
-"""Proves tools/gui/target.py (U-26): what a change touches, and the stamp tools/gui/loop.sh skips its
-check by. Host-side, no browser; the stamp's cases in a throwaway git repository under
-.scratch/gui/target_test/.
+"""Proves tools/gui/target.py (U-26): what a change touches, and the stamp (`target.py stamped`)
+that says the GUI check already passed on a tree. Host-side, no browser; the stamp's cases in a
+throwaway git repository under .scratch/gui/target_test/.
 
     python3 -I tools/gui/target_test.py
 """

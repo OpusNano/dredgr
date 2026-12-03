@@ -6,7 +6,7 @@
 //! Torznab indexer per manager and site through its own API (`POST /api/v3/indexer`, which runs
 //! the app's indexer Test), then one RSS sync. Prints per app and manager: whether the Test
 //! passed and how long the add took, the requests each manager received from the app, and what
-//! the app made of the RSS answers (from its log). Nothing is written to `bench/` or `verify/`.
+//! the app made of the RSS answers (from its log). Nothing is written to the bench log or `verify/`.
 //!
 //! Then grabs: the apps start on F3's seeded databases (`arr_bench::start_seeded`), so
 //! they have a series or movie to search, and get the built-in Torrent Blackhole download client,

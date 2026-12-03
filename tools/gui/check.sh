@@ -9,7 +9,7 @@
 #     axe, focus, baselines.
 # Full (`--full`, the polish pass: everything quick leaves out):
 #   - shellcheck on tools/gui/*.sh, Python syntax of tools/gui/*.py;
-#   - the preview relay's tests (tools/gui/bridge_test.py: in-process, loopback and a unix socket);
+#   - the relay's tests (tools/gui/bridge_test.py: in-process, loopback and a unix socket);
 #   - the GUI's static rules (tools/gui/lint.py: no HTML from strings, no inline script or style,
 #     API calls documented, the two dark blocks in step) and their proof (tools/gui/lint_test.py);
 #   - the plan (tools/gui/target.py) and its own proof (tools/gui/target_test.py);

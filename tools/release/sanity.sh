@@ -2,7 +2,7 @@
 # The arm64 job's speed and memory sanity run: `cargo xtask bench b` (G1 and the
 # B rows, ~90 s each) on each arm64 build this commit packaged, as shipped (unpacked from its
 # archive), against the mock in the rig. Markdown on stdout for the job summary: each row's id
-# and measures as the bench prints them with BENCH_NO_LOG (appended nowhere: bench/log.jsonl holds
+# and measures as the bench prints them with BENCH_NO_LOG (appended nowhere: the bench log holds
 # the bench machine's numbers only). Exit 1 if a bench fails. It stands in for a run on arm64 hardware by
 # hand: no target to meet, a record.
 #   tools/release/sanity.sh >>"$GITHUB_STEP_SUMMARY"

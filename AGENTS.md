@@ -11,7 +11,7 @@ Layout: `crates/dredgr-engine` runs Cardigann definitions (a standalone library)
 `crates/dredgr-native` holds the trackers written in code, `crates/dredgr-server` is the service
 around them, `crates/dredgr-mock` the rig's mock indexers; `xtask/` records, compares and benches;
 `gui/` is the web UI; `verify/` holds golden recordings and `EXPLAINED.toml`; `rig/` the test
-namespace; `tools/` the checks and the loop.
+namespace; `tools/` the checks and helper scripts.
 
 ## Priorities, in order
 
@@ -74,11 +74,14 @@ risk and a recommendation).
   CPU-heavy meanwhile; a row with `others_cores` above 0.1 is not evidence. Prowlarr is measured
   again only after a pin change (a new version in `rig/pins.env`) or for a new or changed
   scenario; otherwise its recorded column is reused.
-- Scratch never in `/tmp` (a tmpfs in RAM): worktrees, binary copies, perf data and logs go in
-  `.scratch/` (gitignored, on disk), which `tools/loop.sh` empties after each step; anything
-  needed across steps in `.rig/`.
+- Scratch goes in `.scratch/` (gitignored, on disk), not `/tmp`: worktrees, binary copies, perf
+  data and logs; anything needed across steps in `.rig/`.
 
 ## The repo speaks for itself
+
+The repo holds only what anyone needs to build, test and verify dredgr. How it is worked on (agent
+loops and their prompts), a machine's setup, logs, and results measured on a particular machine
+live outside it. `tools/scope.sh` enforces this in the pre-push hook and the quick check.
 
 No decision logs, session histories, design or plan docs, progress or state files. The code, the
 tests, the commit messages and the issues are the record:
@@ -101,11 +104,9 @@ Steps must not build massive context windows.
 
 ## The work
 
-- The backlog is GitHub Issues on OpusNano/dredgr (`gh issue list`). "proceed" means: take the
-  lowest-numbered open issue of the lowest open milestone (`gh api repos/OpusNano/dredgr/milestones
-  --jq '.[].title' | sort -V | head -1`, then `gh issue list --milestone <it> --state open`), plus
-  the ones right after it that fit the same session. Issues without a milestone wait for the
-  owner. A commit that finishes an issue says `Fixes #<n>` in its body.
+- The backlog is GitHub Issues on OpusNano/dredgr (`gh issue list`), grouped in milestones.
+  Issues without a milestone wait for the owner. A commit that finishes an issue says
+  `Fixes #<n>` in its body.
 - One tracker per step (several only when near-identical variants of a base already built, one
   small module each): recorded against Prowlarr, built and replayed in the same session. The
   Prowlarr recording and replay of every tracker is the proof of correctness and is never skipped.
@@ -136,10 +137,8 @@ request, not a dredgr change.
 
 ## Working agreements
 
-- Unattended runs (`tools/loop.sh`) get their own rules on top of these from
-  `tools/loop-prompt.md`.
 - When done: commit to `main`, `tools/check.sh --quick` passes on that commit (a fix: commit
-  again, re-run), `git push origin main`, stop with a short report.
+  again, re-run), `git push origin main`.
 - Public text has no internal codes: commit messages, issues and their comments, PR text and
   release notes never contain decision numbers (D-123), step or plan codes, or bench row codes
   (D1, G2-200, MB). Say what they mean in plain words. Standard industry terms stay (p50, p99,
@@ -155,6 +154,6 @@ request, not a dredgr change.
 - Questions only for what absolutely needs the owner: first traffic to a live tracker, accounts
   and credentials, money, a source rule blocking getting something right. Never build on a
   guessed answer.
-- Keep this file short. Reports to the user: short and simple.
+- Keep this file short.
 - Tests exist to find problems: fix the cause, never loosen the test or special-case the fixture.
   The code will be attacked later by sessions with no context.

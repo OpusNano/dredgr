@@ -10,10 +10,6 @@
 *.db-shm
 .env
 
-# Unattended loop (tools/loop.sh): its stop file and step logs
-/STOP
-/.loop/
-
-# Sessions' scratch on disk, emptied by tools/loop.sh after each step (D-200)
+# Scratch on disk (worktrees, binary copies, perf data, logs)
 /.scratch/
 __pycache__/

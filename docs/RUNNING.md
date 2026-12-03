@@ -61,10 +61,13 @@ unchanged tracker. Never two native recordings at once.
 
 ## Benches
 
-`bench/log.jsonl` is append-only: a `{"run": ...}` line, then its rows. Rows before
-2026-12-03 have their run notes in `bench/LOG.md` of git history. Read it with jq, e.g.
-`jq -c 'select(.id == "B2") | [.date, .system, .p50, .p99]' bench/log.jsonl`. Run nothing else CPU-heavy meanwhile: a
-row with `others_cores` above 0.1 is not evidence.
+Results go to the bench log, `log.jsonl` in `$DREDGR_BENCH_DIR` (default `bench/`, which git
+ignores: results measured on one machine are not part of the repo); each run prints the path it
+appended to. It is append-only: a `{"run": ...}` line, then its rows. Read it with jq, e.g.
+`jq -c 'select(.id == "B2") | [.date, .system, .p50, .p99]' "${DREDGR_BENCH_DIR:-bench}/log.jsonl"`.
+Without a log, a bench has no earlier run or Prowlarr column to compare with: run
+`cargo xtask bench prowlarr` once. Run nothing else CPU-heavy meanwhile: a row with
+`others_cores` above 0.1 is not evidence. Targets: `docs/TARGETS.md`.
 
 ```
 cargo xtask bench [<scenario>]               # all (about 5 min) or one: a2 a3 b b3 b6 b7 b8 c2 d1 d5 d6 d7 d8 d8t d8v d9 e f2 h1 h1dl px s tls z
@@ -80,7 +83,7 @@ Profiling: the `floor` and `serve_profile` examples; usage in each file's head.
 
 **Milestone bench**, only when the owner asks. Set `CARGO_BUILD_JOBS=4` for every command, or
 fat-LTO builds run out of memory. Bench the PGO build: the plain one reads 10 to 17% slower.
-Compare with `bench/TABLE.md` and refresh it.
+Compare with the previous milestone's runs in the bench log.
 ```
 cargo xtask pgo                              # PGO build: target/pgo/use/release/dredgr
 DREDGR_BIN=$PWD/target/pgo/use/release/dredgr cargo xtask bench      # twice; then c2, b3, tls, z once
@@ -92,7 +95,7 @@ cargo test --release -j 4
 ```
 RIG_NS=soak rig/ns.sh up                     # its own namespace
 cargo xtask soak run|start                   # foreground (SOAK_MINUTES, 45) or detached (360)
-cargo xt soak status|stop|report|log         # files in .rig/soak/; `log` writes rows to bench/log.jsonl
+cargo xt soak status|stop|report|log         # files in .rig/soak/; `log` writes rows to the bench log
 ```
 No benches while a soak runs. Timed xtasks hold `.rig/quiet.lock`; the soak idles meanwhile.
 
@@ -112,15 +115,6 @@ git tag -a vX.Y -m "<release notes>" && git push origin vX.Y   # after setting C
 
 ## Scratch files
 
-`/tmp` is a tmpfs in RAM: never put scratch there. Use `.scratch/` (gitignored, on disk) for
+Never put scratch in `/tmp` (often a tmpfs in RAM). Use `.scratch/` (gitignored, on disk) for
 worktrees, binary copies, perf data and logs, and `TMPDIR=$PWD/.scratch/tmp` for tools. What a
 later step needs goes in `.rig/`. A test that leaves a folder in `TMPDIR` is a bug.
-
-## The loop
-
-`tools/loop.sh [steps]` runs unattended steps in tmux (default 5), a fresh session each, each on
-the lowest open issue of the current milestone, with the prompt in `tools/loop-prompt.md`. It
-stops on the step count, a `STOP` file, 3 open issues labelled `question`, a step without a
-commit, a failing quick check or a refused push. It waits out usage limits and reruns the step;
-ntfy settings in `~/.config/dredgr/ntfy.env`, logs in `.loop/`. After each step it empties `.scratch/`, prunes worktrees and removes what the
-step left in `/tmp` (`CLEAN_DRY=1` prints it instead).
