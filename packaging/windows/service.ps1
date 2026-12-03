@@ -1,5 +1,5 @@
-# dredgr as a Windows service (V13-b4, D-445), as docs\install.md "On Windows" sets it up by
-# hand. In PowerShell as administrator, in the unpacked folder:
+# dredgr as a Windows service (V13-b4, D-445), as docs\install.md "Windows" tells users to set it
+# up. In PowerShell as administrator, in the unpacked folder:
 #
 #   powershell -ExecutionPolicy Bypass -File .\service.ps1 install [-ApiKey <key>] [-Listen <address:port>]
 #   powershell -ExecutionPolicy Bypass -File .\service.ps1 remove

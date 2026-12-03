@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The macOS package as a user installs it (V13-c2, D-448), on the release's macOS runners:
 #   tools/release/macos-check.sh <dredgr-...-<arch>-macos.tar.gz>
-# install.md's "On macOS" commands as written there: unpacked, installed in /usr/local/bin, the
+# install.md's "macOS" commands as written there: unpacked, installed in /usr/local/bin, the
 # data folder closed to other users, dredgr.json with a new key, the plist made the user's and
 # bootstrapped into launchd; then /ping and the API key; a stop through launchd ending cleanly
 # (last exit code 0, not started again, the store closed: no WAL, "stopping on signal" logged);
@@ -39,7 +39,7 @@ cd "$work"
 tar -xzf "$archive"
 ls dredgr-*/dredgr.plist >/dev/null || no "the archive has no dredgr.plist"
 
-# install.md, "On macOS", as written there.
+# install.md, "macOS", as written there.
 sudo mkdir -p /usr/local/bin
 sudo install -m 755 dredgr-*/dredgr /usr/local/bin/dredgr
 dredgr --version
