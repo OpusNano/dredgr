@@ -72,8 +72,8 @@ working unchanged. Step by step: [switching guide](docs/user/switching.md).
 ## Documentation
 
 - [Installing](docs/user/install.md)
-- [Switching from Prowlarr](docs/user/switching.md)
-- [Configuration](docs/user/configuration.md)
+- [Moving from Prowlarr](docs/user/switching.md)
+- [Setting up indexers, apps and settings](docs/user/configuration.md)
 - [API reference](docs/user/api.md)
 - [Features and scope](docs/FEATURES.md)
 

@@ -1,137 +1,97 @@
-# Switching from Prowlarr
+# Move from Prowlarr
 
-dredgr takes over from Prowlarr without changing anything in Sonarr, Radarr, Lidarr or
-Whisparr: it imports Prowlarr's backup, then answers on Prowlarr's address with Prowlarr's API
-key and indexer ids, so the entries the apps hold keep working. The switch takes a few minutes.
+dredgr takes Prowlarr's backup. It keeps Prowlarr's address, API key and indexer ids.
+Sonarr, Radarr, Lidarr and Whisparr keep working. You change nothing in them.
+
+It takes about 5 minutes.
 
 ## Before you start
 
-- **Pending releases go through.** Releases an app holds back (a delay profile, Activity,
-  Queue, "Pending") and its interactive-search results of the last 30 minutes point at
-  Prowlarr's download links. The import takes the key Prowlarr made them with, so dredgr opens
-  them and those grabs go through as they would have with Prowlarr, as long as dredgr answers
-  on Prowlarr's address with Prowlarr's API key (the links carry both). With an API key of your
-  own they fail: the app drops the release without counting it against the indexer and finds it
-  again at the next RSS sync while it is in the site's latest releases (the Torrent Blackhole
-  download client records such a failed grab as done without a file, as it does with Prowlarr).
-- **Custom definitions.** Prowlarr's backup does not hold the files in its own
-  `Definitions/Custom` folder. Copy them into dredgr's data directory first, under
-  `definitions/custom/`, so the indexers made from them are imported.
-- dredgr reads Prowlarr's SQLite backup; a Prowlarr running on PostgreSQL is refused (its
-  backup holds no database).
+- **Custom definitions?** Prowlarr's backup does not hold them. Copy the files from Prowlarr's
+  `Definitions/Custom` folder to `definitions/custom/` in dredgr's data folder.
+- **Prowlarr on PostgreSQL?** dredgr cannot import it. It reads SQLite backups only.
 
-## The switch
+## Steps
 
-1. **Back up Prowlarr**: System, Backup, "Backup Now", then download the zip it lists. (Its
-   scheduled backups, in Prowlarr's data folder under `Backups/`, work too, but take a fresh
-   one.)
-2. **Stop Prowlarr**, and keep it from starting again (disable its service or container): two
-   managers on one address, or both syncing the apps, do not mix.
-3. **Import the backup** into a new data directory, with dredgr not running:
+1. **Back up Prowlarr.**
+   Where: Prowlarr's web page, **System → Backup → Backup Now**. Download the zip.
+2. **Stop Prowlarr.** Keep it from starting again: turn off its service or container.
+3. **Import the backup.** Do this before dredgr's first start.
+   Where: the "From Prowlarr" box of your system in [install.md](install.md#pick-your-system).
+   On Linux it is:
 
    ```sh
    dredgr import prowlarr_backup_<date>.zip --data-dir /var/lib/dredgr
    ```
 
-   The import writes everything in one go or nothing at all, and prints a report: what it took,
-   what it changed, and what it did not take, each with the reason. If an indexer's definition
-   is not downloaded yet, dredgr downloads the definitions first (Prowlarr's source, through
-   Prowlarr's proxy settings).
-4. **Start dredgr** with the same data directory, and nothing else:
+   The import prints what it took, and what it did not take and why.
+4. **Start dredgr.** Do not give it an API key: it uses Prowlarr's.
+5. **Check the apps.** In each app: **Settings → Indexers → Test All**.
 
-   ```sh
-   dredgr --data-dir /var/lib/dredgr
-   ```
+Containers: use the port Prowlarr's container used. If the apps reach it by name (such as
+`prowlarr`), give dredgr's container that name.
 
-   It listens on Prowlarr's port and address (`BindAddress`, `*` meaning every address), with
-   its URL base and API key. A setting you give at start (`DREDGR_LISTEN`, a config file) wins
-   over the imported one, and the report says so.
-5. **Check the apps**: in each, Settings, Indexers, "Test All". dredgr syncs the apps after
-   every change and every 6 hours, as Prowlarr does (`POST /dredgr/v1/apps/<id>/sync` syncs
-   one now); where an app already holds what dredgr would write, it writes nothing.
+### Import from the web page instead
 
-If dredgr runs in a container, map the same port Prowlarr's container used and, if the apps
-reach it by a container name, give dredgr's container that name.
+dredgr is already running and still empty? Go to **Indexers → Import from Prowlarr**. Drop the
+zip. Then restart dredgr: Prowlarr's address and API key take effect at the next start.
 
-## Dashboards and mobile apps
+An API key you give at start (`DREDGR_API_KEY`) wins over Prowlarr's. Remove it before the
+restart, so the apps keep working unchanged.
 
-Tools that read Prowlarr's own API (Homepage, Homarr, mobile apps such as nzb360 or LunaSea)
-keep working on dredgr's address with its API key (`X-Api-Key` or `?apikey=`). dredgr answers,
-in Prowlarr's shapes:
+## What comes over
 
-- `GET /ping`, `GET /api`, `GET /api/v1/system/status`
-- `GET /api/v1/indexer` (the list), `GET /api/v1/indexerstatus`, `POST /api/v1/indexer/testall`
-- `GET /api/v1/health`, `GET /api/v1/indexerstats`
-- `GET /api/v1/search` (`query`, with Prowlarr's `{ImdbId:tt0111161}` tokens; `type`,
-  `indexerIds`, `categories`, `limit`, `offset`)
-- `GET /api/v1/system/backup` (the backups' folder), `DELETE /api/v1/system/backup/{id}`,
-  `POST /api/v1/system/backup/restore/{id}` (dredgr starts again with it by itself), and each
-  backup's file at the `path` the list gives (with the API key)
-
-Not served: sending a release to a download client (`POST /api/v1/search`; dredgr has none, the
-release's `downloadUrl` gets the file), restoring an uploaded backup through Prowlarr's form
-(`POST /dredgr/v1/restore` takes the archive), and adding or editing indexers, apps and settings through
-Prowlarr's routes: use dredgr's own API (`/dredgr/v1`, described at `/dredgr/v1/openapi.json`)
-or its web interface.
-
-## What carries over
-
-- Indexers, with their ids, names, settings, credentials, tags, sync profiles, priority, query
-  and grab limits, redirect and torrent options, VIP expiry (a date written `YYYY-MM-DD`;
-  another form is reported, to be set again). The ids are what the apps' entries hold
-  (`http://prowlarr:9696/<id>/api`).
-- Login sessions of definition indexers that had not expired: the sites see no new login, and a
-  site with a captcha needs no answer.
-- Apps (Sonarr, Radarr, Lidarr, Whisparr) with their sync level, categories, tags and API keys,
-  and which app entry belongs to which indexer.
-- Sync profiles, tags, indexer proxies and FlareSolverr, the global proxy.
-- Webhook notifications, with their address, method, user name, password, tags, health events
-  (issue, restored, warnings too) and grab events: dredgr sends them its health and grab events
-  in Prowlarr's shape.
-- Settings: API key, port, bind address, URL base, log level, certificate validation, days of
-  history kept, days between scheduled backups and days they are kept.
-- The web interface's sign-in: the user and its password (you sign in as on Prowlarr; Basic
-  becomes the sign-in page), whether local addresses need it, and the allowed host names.
-- The last day's queries and grabs, so query and grab limits go on counting.
-- The key of Prowlarr's download links, so the grabs the apps still hold from Prowlarr go
-  through dredgr.
+- Indexers, with their ids, settings, passwords, tags and limits
+- Apps, and which indexer entries in them belong to dredgr
+- Sync profiles, tags, proxies, FlareSolverr and the global proxy
+- Webhooks
+- Settings: API key, port, address, URL base, log level, history and backup days
+- The web page's username and password
+- Logins to the sites that are still valid, so captcha sites need no new answer
+- The last day of searches and grabs, so limits keep counting
+- Grabs the apps still hold from Prowlarr: they go through dredgr
 
 ## What does not
 
-The report lists each of these that your Prowlarr held:
+The import's report names each one your Prowlarr had.
 
-- Download clients: dredgr hands grabs to the apps only.
-- Update events of a webhook: dredgr does not update itself.
-- Notifications other than webhooks (Discord, Telegram, email, ...): point a webhook at a bridge
-  such as Apprise ([configuration.md](configuration.md), Webhooks).
-- Trusted networks of the sign-in: dredgr lets in local addresses only (when set so).
-- A password an older Prowlarr kept unsalted: the GUI asks you to set a login (the API key opens
-  it until then).
-- HTTPS served by Prowlarr itself (one line, only when Prowlarr had it on): dredgr serves plain
-  HTTP; put a reverse proxy in front for HTTPS ([install.md](install.md#https-and-reverse-proxies)).
-- Prowlarr's custom filters, instance name, update branch.
-- Prowlarr's backup folder, when not its default: a folder on Prowlarr's side; dredgr's are in
-  `backups/` in its data directory unless `backup_folder` says otherwise. Prowlarr's backups
-  stay where they are.
-- Indexer failures and back-off: dredgr starts without them; the apps keep their own.
-- Login sessions of native trackers (AvistaZ and its family log in once more).
-- History older than a day.
+| Prowlarr's | Instead |
+|---|---|
+| Download clients | The apps send grabs to their own download clients. |
+| Discord, Telegram, email and other notifications | A webhook to a bridge such as Apprise. See [configuration.md](configuration.md#notifications). |
+| HTTPS | A reverse proxy. See [install.md](install.md#https-and-reverse-proxies). |
+| Basic sign-in | The sign-in page, with the same username and password. |
+| Trusted networks | **Not for local addresses** in the sign-in settings. |
+| An old unsalted password | Set a new one in **Settings → General → Sign-in**. |
+| Custom filters, instance name, update branch | Nothing. |
+| Indexer failures, history older than a day | Nothing. dredgr starts fresh. |
+| Logins to AvistaZ and its family | They log in again once. |
 
 ## dredgr on another address
 
-When dredgr cannot take Prowlarr's address (it runs on another machine or port), tell dredgr
-where the apps reach it, for each app:
+dredgr cannot use Prowlarr's address, for example because it runs on another machine? Tell
+each app where dredgr is:
 
-```sh
-curl -X PUT -H "X-Api-Key: $KEY" -H 'Content-Type: application/json' \
-  http://<dredgr>/dredgr/v1/apps/<id> -d '{"name": "Sonarr", "kind": "sonarr", "baseUrl": "http://sonarr:8989", "dredgrUrl": "http://<dredgr>:9696"}'
-```
+1. Go to **Apps**. Click the app. Click **Edit**.
+2. Fill in **dredgr address**, such as `http://192.168.1.10:9696`. Click **Save**.
 
-(`GET /dredgr/v1/apps/<id>` shows the app's current values; send them all, since what a `PUT`
-leaves out takes its default. The app's API key is kept.) An app at `fullSync` then has its
-entries pointed at the new address; at `addOnly`, change each entry's URL in the app.
+With **Full sync**, dredgr moves the app's entries to the new address. With **Add and remove**,
+change the URL of each entry in the app yourself.
 
-## Going back
+## Dashboards and mobile apps
 
-The import reads Prowlarr's backup and changes nothing of Prowlarr's. To go back, stop dredgr
-and start Prowlarr. Indexers added or changed in dredgr since are not in Prowlarr.
+Homepage, Homarr, nzb360, LunaSea and other tools that use Prowlarr's API keep working. Give
+them dredgr's address and API key.
+
+dredgr answers these of Prowlarr's routes: `/ping`, `/api`, `/api/v1/system/status`,
+`/api/v1/indexer` (the list), `/api/v1/indexerstatus`, `/api/v1/indexer/testall`,
+`/api/v1/health`, `/api/v1/indexerstats`, `/api/v1/search` (`GET`) and
+`/api/v1/system/backup` (list, delete, restore).
+
+Not through Prowlarr's routes: sending a release to a download client, and adding or changing
+indexers, apps or settings. Use dredgr's web page or [its own API](api.md) for those.
+
+## Go back
+
+The import does not change Prowlarr. Stop dredgr and start Prowlarr. Changes you made in dredgr
+are not in Prowlarr.
