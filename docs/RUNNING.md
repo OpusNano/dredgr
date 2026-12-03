@@ -119,8 +119,8 @@ later step needs goes in `.rig/`. A test that leaves a folder in `TMPDIR` is a b
 ## The loop
 
 `tools/loop.sh [steps]` runs unattended steps in tmux (default 5), a fresh session each, each on
-the lowest open issue of the current milestone. It stops on the step count, a `STOP` file, 3
-open issues labelled `question`, a step without a commit, a failing quick check or a refused
-push. It waits out usage limits and reruns the step; ntfy settings in `~/.config/dredgr/ntfy.env`,
-logs in `.loop/`. After each step it empties `.scratch/`, prunes worktrees and removes what the
+the lowest open issue of the current milestone, with the prompt in `tools/loop-prompt.md`. It
+stops on the step count, a `STOP` file, 3 open issues labelled `question`, a step without a
+commit, a failing quick check or a refused push. It waits out usage limits and reruns the step;
+ntfy settings in `~/.config/dredgr/ntfy.env`, logs in `.loop/`. After each step it empties `.scratch/`, prunes worktrees and removes what the
 step left in `/tmp` (`CLEAN_DRY=1` prints it instead).

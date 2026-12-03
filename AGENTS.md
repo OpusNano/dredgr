@@ -134,11 +134,10 @@ request, not a dredgr change.
 
 ## Working agreements
 
-- Steps usually run unattended (`tools/loop.sh`, a fresh session each): nobody answers
-  mid-session, never wait for a reply. A step must fit one session; what does not fit is split
-  into issues.
-- When done: commit to the loop's branch (`main`), `tools/check.sh --quick` passes on that commit
-  (a fix: commit again, re-run), `git push origin <branch>`, stop with a short report.
+- Unattended runs (`tools/loop.sh`) get their own rules on top of these from
+  `tools/loop-prompt.md`.
+- When done: commit to `main`, `tools/check.sh --quick` passes on that commit (a fix: commit
+  again, re-run), `git push origin main`, stop with a short report.
 - Public text has no internal codes: commit messages, issues and their comments, PR text and
   release notes never contain decision numbers (D-123), step or plan codes, or bench row codes
   (D1, G2-200, MB). Say what they mean in plain words. Standard industry terms stay (p50, p99,
@@ -151,10 +150,9 @@ request, not a dredgr change.
   - Existing history is not rewritten.
 - Full autonomy: technical and product decisions are mine, by the priorities; the commit message
   says why when it is not obvious.
-- Questions only for what absolutely needs the user (first traffic to a live tracker, accounts and
-  credentials, money, a source rule blocking getting something right): an issue labelled
-  `question`, then go on with work that does not depend on it; never build on a guessed answer.
-  Nothing unblocked left: write why to `STOP`.
+- Questions only for what absolutely needs the owner: first traffic to a live tracker, accounts
+  and credentials, money, a source rule blocking getting something right. Never build on a
+  guessed answer.
 - Keep this file short. Reports to the user: short and simple.
 - Tests exist to find problems: fix the cause, never loosen the test or special-case the fixture.
   The code will be attacked later by sessions with no context.
