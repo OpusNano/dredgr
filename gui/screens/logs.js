@@ -1,4 +1,4 @@
-// Logs (GUI.md screen 11, U-40; D-372): dredgr's log, newest first (GET /logs, 100 a page, Older
+// Logs (GUI.md screen 11): dredgr's log, newest first (GET /logs, 100 a page, Older
 // adding the next), filtered by level (#/logs?level=warn: that level and the ones above it), and
 // where it is written (GET /system/status's logFile, the 4 older files, standard output) with
 // the level setting (GET /settings: the level and where it is set). New entries come on top as

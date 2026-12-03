@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# What a release is called (V12-v, D-C2): from the ref the release workflow runs on and the
+# What a release is called: from the ref the release workflow runs on and the
 # workspace version in Cargo.toml, the lines for $GITHUB_OUTPUT:
 #   publish=true|false    a tag publishes; a branch (workflow_dispatch) builds and checks only
 #   version=<x.y.z>       the workspace version, which names the archives (`dredgr --version`)

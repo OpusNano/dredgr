@@ -1,4 +1,4 @@
-//! The metrics endpoint (HI-a2, D-258; FEATURES "a metrics endpoint"): what a Prometheus
+//! The metrics endpoint (FEATURES "a metrics endpoint"): what a Prometheus
 //! scrape reads, as its text format (0.0.4).
 //!
 //! - Per indexer: its queries, RSS searches and grabs (worked, failed) and their latency

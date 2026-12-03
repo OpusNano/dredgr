@@ -1,4 +1,4 @@
-//! `cargo xt compare legacy` (AC-b2): what the pinned Prowlarr does with an indexer saved at one
+//! `cargo xt compare legacy`: what the pinned Prowlarr does with an indexer saved at one
 //! of its site's old addresses (a definition's `legacylinks`, a native tracker's `LegacyUrls`):
 //! where its requests go, what its API and its database say the address is, and when that
 //! changes.

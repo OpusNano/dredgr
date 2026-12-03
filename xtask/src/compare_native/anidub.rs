@@ -1,4 +1,4 @@
-//! Anidub (NT2-f): the model of its pages and the case table. The protocol as Prowlarr
+//! Anidub: the model of its pages and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/Anidub.cs` speaks it (read as data, custom-code rule): a
 //! login by form, `GET <base>` for the site's cookies, then `POST <base>index.php` with
 //! `login_name`, `login_password` and `login=submit`; a page without `index.php?action=logout`
@@ -651,7 +651,7 @@ fn clocked() -> Vec<Group> {
 }
 
 /// What the recording shows of Prowlarr's Anidub (goldens `native/anidub.json` and
-/// `native/anidub-clock.json`): the rules dredgr's follows (NT2-f, D-B5) unless a difference is
+/// `native/anidub-clock.json`): the rules dredgr's follows unless a difference is
 /// declared.
 #[cfg(test)]
 mod tests {

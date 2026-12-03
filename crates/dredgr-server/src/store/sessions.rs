@@ -1,6 +1,6 @@
-//! Indexers' sessions in the store (ST-c, D-161): the cookies a definition indexer logged in
+//! Indexers' sessions in the store: the cookies a definition indexer logged in
 //! with, so that after a restart its first search goes out with them and needs no login while
-//! the site still honours them (Prowlarr keeps its cookies across a restart too, row C2).
+//! the site still honours them (Prowlarr keeps its cookies across a restart too).
 //!
 //! - Saved off the request path: a search that changed the session hands a copy to the
 //!   [`Saver`](super::Saver) and goes on; the store's writer thread writes the newest copy of each indexer's
@@ -14,7 +14,7 @@
 //!   needs the compiled definition, and a wrongly kept session costs more than one login.
 //! - An indexer's row goes with it (`ON DELETE CASCADE`); a save for an indexer no longer in the
 //!   store is skipped.
-//! - Not kept: a login page waiting for a captcha answer (D-128): it is only good for minutes.
+//! - Not kept: a login page waiting for a captcha answer: it is only good for minutes.
 
 use std::collections::HashMap;
 
@@ -98,7 +98,7 @@ pub fn write(conn: &mut Connection, sessions: &[(u32, [u8; 32], Cookies)], now: 
     tx.commit()
 }
 
-/// The sessions an import brings (D-270), inside its transaction, after its indexers: each
+/// The sessions an import brings, inside its transaction, after its indexers: each
 /// bound to its indexer as the store now holds it, so the next start (or the API's import)
 /// loads it as one that indexer saved. A session of an indexer that keeps none, or that the
 /// store does not hold, is skipped.

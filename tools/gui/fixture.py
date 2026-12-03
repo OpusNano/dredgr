@@ -50,7 +50,7 @@ import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 STATE = ROOT / ".rig" / "gui"
-# Each namespace runs its own dredgr and mock (the preview's apart from the loop's, U-2): state of
+# Each namespace runs its own dredgr and mock (the preview's apart from the loop's): state of
 # `gui` in .rig/gui/<scenario>/ and run.json, of another in .rig/gui/<ns>-<scenario>/ and run-<ns>.json.
 NS = os.environ.get("RIG_NS") or "gui"
 PREFIX = "" if NS == "gui" else f"{NS}-"
@@ -59,7 +59,7 @@ FIXTURE_KEY = "guifixture0000000000000000000000"
 BACKUP = ROOT / "verify/golden/prowlarr-2.7.0.5723/import/backup.zip"
 DEFS = ROOT / "vendor/indexers/definitions"
 SCENARIOS = ("empty", "imported", "stress", "failing", "apps", "login", "showcase")
-# The login of `login` (not a secret): the GUI's sign-in under the method forms (V11-b3).
+# The login of `login` (not a secret): the GUI's sign-in under the method forms.
 FIXTURE_USER, FIXTURE_PASSWORD = "fixture", "guifixture-password"
 STRESS_INDEXERS = 500
 STRESS_HISTORY = 10_000
@@ -245,7 +245,7 @@ def tag(api, label):
     return api.ok("POST", f"{V1}/tags", {"label": label})["id"]
 
 
-# Saved without the test an enabled indexer gets first (D-282): the failing sites are meant to fail,
+# Saved without the test an enabled indexer gets first: the failing sites are meant to fail,
 # the captcha site's test meets its captcha, and 500 tests would only slow the fill.
 def indexer(api, name, kind, url, **extra):
     return api.ok("POST", f"{V1}/indexers?forceSave=true", {"name": name, "kind": kind, "baseUrl": url, **extra})["id"]
@@ -388,7 +388,7 @@ def fill_failing(api, mock):
     return out
 
 
-# ---- showcase (the README's screenshots, D-478) ----------------------------------------------
+# ---- showcase (the README's screenshots) ----------------------------------------------
 # name, kind, tags, priority, enabled, the releases its site holds: (title, GiB, days old,
 # seeders (None on Usenet), grabs). The site answers every search with them (a fixed route);
 # caps at its own route first. Sintel (Blender Foundation, 2010) is CC BY 3.0.
@@ -615,7 +615,7 @@ def main():
         filled = {"empty": lambda *_: {}, "imported": fill_imported, "stress": fill_stress,
                   "failing": fill_failing, "apps": fill_apps, "login": lambda *_: {},
                   "showcase": fill_showcase}[a.scenario](api, mock)
-        # The GUI as before the login screen (D-386): the key gate, under `external` (imported
+        # The GUI as before the login screen: the key gate, under `external` (imported
         # backups bring Prowlarr's forms); `login` signs in with its user.
         api.ok("PUT", f"{V1}/auth", {"method": "forms", "username": FIXTURE_USER, "password": FIXTURE_PASSWORD}
                if a.scenario == "login" else {"method": "external"})

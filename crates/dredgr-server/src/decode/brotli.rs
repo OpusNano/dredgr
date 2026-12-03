@@ -1,4 +1,4 @@
-//! Brotli (RFC 7932), dredgr's own decoder (Z-d2, D-157).
+//! Brotli (RFC 7932), dredgr's own decoder.
 //!
 //! The whole answer is in memory, so the output is the answer itself: no ring buffer, no wrap
 //! checks; copies and dictionary words go straight into it. Each meta-block states its size
@@ -9,7 +9,7 @@
 //! The bit reader never fails: past the input's end it reads zeros and counts them, and the
 //! decoder checks that none were used at the end of every meta-block and of the stream (a
 //! stream cut short is [`Error::Cut`], whatever the zeros decoded to). So the hot loop has no
-//! data-dependent checks for input (Z-d, D-156 (1)); the one per refill, whether 8 input
+//! data-dependent checks for input; the one per refill, whether 8 input
 //! bytes are left, is always true until the last few bytes.
 //!
 //! RFC 7932's windows only (no large-window streams), as browsers. Bytes after the stream's
@@ -505,7 +505,7 @@ fn read_code(b: &mut Bits<'_>, size: usize, table: &mut Vec<u32>, lengths: &mut 
     let mut repeat = 0u32;
     let mut repeat_len = 0u8;
     // Counted while read: a separate pass over the lengths was 43% of this function, each
-    // `+= 1` waiting on the store before it to the same count (V12-n, D-424).
+    // `+= 1` waiting on the store before it to the same count.
     let mut counts = [0u16; 16];
     while sym < size && space > 0 {
         // 8 bits at most a round: a code length code and its extra bits.
@@ -956,7 +956,7 @@ fn last_two(out: &[u8], start: usize, at: usize) -> (u8, u8) {
 /// `at + len`). Short copies are one fixed move of 16 or 32 bytes (possibly past their end);
 /// longer ones that do not overlap themselves are one `memmove` (glibc's moves 32 or 64 bytes an
 /// instruction; a per-copy branch on its size is cheaper than a loop of 16-byte chunks over a
-/// long copy, D-157); copies that overlap themselves go in chunks ([`copy`]).
+/// long copy); copies that overlap themselves go in chunks ([`copy`]).
 #[inline(always)]
 fn copy_back(out: &mut [u8], at: usize, distance: usize, len: usize) {
     let from = at - distance;
@@ -1000,7 +1000,7 @@ impl<'t> Literals<'t> {
 /// a command code with its insert extra bits 39, its copy extra bits 24, a literal 15, a
 /// distance code with its extra bits 39. Literals go in runs up to the next literal block
 /// switch, each run in a small loop of its own (in one large loop the bit reader did not stay
-/// in registers); a block type whose contexts all use one code skips the context (D-157).
+/// in registers); a block type whose contexts all use one code skips the context.
 #[allow(clippy::too_many_arguments)]
 #[inline(never)]
 fn commands(b: &mut Bits<'_>, t: &Tables, blocks: &mut [Blocks; 3], postfix: u32, s: &mut Stream, out: &mut [u8], start: usize, mut at: usize, end: usize) -> Result<usize, Error> {

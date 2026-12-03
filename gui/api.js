@@ -1,7 +1,7 @@
 // The API client: every call to dredgr goes through api(). Paths are relative to the GUI's own
 // address, so dredgr's URL base holds without being told (the GUI is served at {base}/). Failures
 // come back as ApiError with a kind the shell acts on:
-//   unreachable  no answer at all (dredgr down, the connection cut): never navigator.onLine (U-2)
+//   unreachable  no answer at all (dredgr down, the connection cut): never navigator.onLine
 //   unauthorized 401: the key is missing or wrong
 //   problem      any other non-2xx, with dredgr's problem details (RFC 9457)
 // The shell listens on `events` for "unreachable", "unauthorized" and "reachable" (an answer came).
@@ -30,7 +30,7 @@ async function problem(res) {
   return {title: res.statusText || `HTTP ${res.status}`, status: res.status, detail: ""};
 }
 
-// live.js's watch(), after the paint: off the first load (D-373).
+// live.js's watch(), after the paint: off the first load.
 export const watch = (...a) => requestAnimationFrame(() => setTimeout(() => import("./live.js").then(m => m.watch(...a))));
 
 const signal = (name, detail) => events.dispatchEvent(new CustomEvent(name, {detail}));

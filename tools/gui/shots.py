@@ -113,15 +113,15 @@ FIRST_LOAD = 50 * 1024
 WHOLE_GUI = 243 * 1024  # D-458 (240 since D-406, 235 since D-386, 225 since U-51, 220 since U-39, 190 since U-34)
 INP_MS = 100
 # The 4x CPU runs per screen, a budget held by their median: one run of the same page swings by a third
-# under the emulated throttle (64 to 152 ms for one click, U-11), so one run alone is no verdict.
+# under the emulated throttle (64 to 152 ms for one click), so one run alone is no verdict.
 THROTTLED_RUNS = 5
-# The unthrottled loads per page of a screen with a `ready_ms` budget, held by their median (U-15).
+# The unthrottled loads per page of a screen with a `ready_ms` budget, held by their median.
 READY_RUNS = 5
-# Pages checked at once (U-26): screenshots, axe, focus and the page checks run in this many
+# Pages checked at once: screenshots, axe, focus and the page checks run in this many
 # browsers; every timing (the ready and render budgets, the 4x CPU runs) runs alone afterwards.
 WORKERS = 3
 # A warm instance (tools/gui/warm.py) is used for a screen only while its fill is younger than this:
-# the browser's clock is the fill plus 10 minutes, so dredgr's own time stays behind it (U-27).
+# the browser's clock is the fill plus 10 minutes, so dredgr's own time stays behind it.
 WARM_MAX_S = 540
 # Reads that still make dredgr ask a site (and keep what it answered): a warm instance they reached
 # is not lent again. Every other GET or HEAD of the API only reads (tools/gui/warm_test.py holds the
@@ -670,7 +670,7 @@ class Run:
                 v["nodes"] = page.evaluate(TARGET_UNDER_CHROME_JS, v["nodes"])
                 if not v["nodes"]:
                     continue
-            # axe's own reason for the first node (U-43): a size, an overlap or a contrast says what to fix.
+            # axe's own reason for the first node: a size, an overlap or a contrast says what to fix.
             first = why.get(v["nodes"][0], "")
             failures.append(("axe", f"{v['id']} ({v['impact']}, {len(v['nodes'])}): {'; '.join(v['nodes'][:3])}"
                              + (f" ({first[:240]})" if first else "")))
@@ -689,7 +689,7 @@ class Run:
                 failures.append(("focus", f"{f['what']}: no visible change when focused"))
 
 
-# axe's target-size judges the page at the scroll the steps left (U-43): a target half under a sticky
+# axe's target-size judges the page at the scroll the steps left: a target half under a sticky
 # or fixed bar (the phone's top bar, a table's header), or just below it, is "partially obscured" or
 # too close to the bar's own targets, though the user scrolls it into view before tapping it, and
 # where it lies then depends only on the page's height. So a target axe failed while such a bar was
@@ -1095,7 +1095,7 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
                         flush()
                         results = [f.result() for f in futs]
                     elif fresh and pool and scen.lendable(scenario, len(pages)):
-                        # Each page on a warm instance of its own (U-27): side by side, as quiet pages.
+                        # Each page on a warm instance of its own: side by side, as quiet pages.
                         flush()
                         runs = [fresh_run(browser, scenario) for _ in pages]
                         futs = [pool.submit(lambda br, s=s, vp=vp, th=th, st=storage, rr=rr, sm=light:

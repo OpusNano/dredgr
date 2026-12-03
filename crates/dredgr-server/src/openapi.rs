@@ -1,4 +1,4 @@
-//! OpenAPI 3.1 for dredgr's own API (`/dredgr/v1/`), generated from the handler types (D-163).
+//! OpenAPI 3.1 for dredgr's own API (`/dredgr/v1/`), generated from the handler types.
 //!
 //! A type the API sends implements [`Schema`]: [`api_object!`] declares a struct and derives both
 //! its JSON (camelCase names, through serde) and its schema (from the same fields and their doc
@@ -10,9 +10,9 @@
 //! The document is built by the tests, not by the server: `native::tests` compare it with the
 //! committed `src/openapi.json`, which the server serves as text, and rewrite that file when
 //! asked (`DREDGR_WRITE_OPENAPI=1 cargo test -p dredgr-server --lib native`). So the binary
-//! carries the document's text and none of the code that builds it (D-163 (2): building it at
+//! carries the document's text and none of the code that builds it (building it at
 //! run time cost 91 KB of binary, a derive-based generator, utoipa 5, 209 KB and five crates);
-//! the text deflated, `src/openapi.json.deflate`, written and checked with it (D-276).
+//! the text deflated, `src/openapi.json.deflate`, written and checked with it.
 
 use serde_json::{Map, Value, json};
 

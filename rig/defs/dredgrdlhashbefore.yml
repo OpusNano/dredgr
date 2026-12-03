@@ -1,5 +1,5 @@
 ---
-# Download-block probe for the dredgr rig (DL-a): `infohash` with `usebeforeresponse` read from a `before`
+# Download-block probe for the dredgr rig: `infohash` with `usebeforeresponse` read from a `before`
 # answer in JSON (the magnetdownload shape): is the link's page fetched at all?
 # Served by dredgr-mock; never points at a real site. `cargo xtask login dl-` loads it into Prowlarr
 # and into dredgr and compares the two.

@@ -1,4 +1,4 @@
-//! The HTML parser's spare buffers (D-322): kept per thread for its next parse, freed by
+//! The HTML parser's spare buffers: kept per thread for its next parse, freed by
 //! `release_spares` from any thread. A test binary of its own: `spare_bytes` counts every thread's,
 //! so no other test may parse meanwhile.
 

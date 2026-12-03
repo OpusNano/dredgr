@@ -1,4 +1,4 @@
-//! Prowlarr's System, Backup routes (V12-f, D-405) over the backups' folder dredgr's schedule
+//! Prowlarr's System, Backup routes over the backups' folder dredgr's schedule
 //! writes (`crate::backup::scheduled`): the list (`GET /api/v1/system/backup`), a backup's file
 //! at the `path` the list gives (`/backup/scheduled/{name}`, outside `/api`), its delete and the
 //! restore of a listed one, in the shapes recorded (`verify/golden/<prowlarr>/api/backups.json`).
@@ -111,7 +111,7 @@ pub(super) async fn restore(state: Arc<State>, id: &str) -> Answer {
 }
 
 /// A backup's file at the path the list gives, with the API key as every `/api` route asks for
-/// it (Prowlarr's local exemption is not dredgr's: D-381, D-384).
+/// it (Prowlarr's local exemption is not dredgr's: D-381).
 pub(crate) async fn file<B>(state: Arc<State>, req: hyper::Request<B>, name: &str) -> Answer {
     let p = crate::api::params(req.uri().query());
     if !crate::api::key_given(&state, &p, req.headers()) {

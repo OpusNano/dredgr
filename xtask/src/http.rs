@@ -96,7 +96,7 @@ pub fn get_bytes(url: &str, timeout_s: u64) -> Result<(Reply, Vec<u8>), String> 
     lean::get(url, Duration::from_secs(timeout_s), false)
 }
 
-/// A GET of a body sent in pieces as they are ready (server-sent events, row E2), with the
+/// A GET of a body sent in pieces as they are ready (server-sent events), with the
 /// `Accept` header given: the reply, and for every piece as it came (a chunk of a chunked body,
 /// else the whole body) the body's length once it was read and the Unix microseconds when the
 /// read that completed it returned.

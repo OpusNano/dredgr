@@ -1,4 +1,4 @@
-/* The soak's view of dredgr's heap (D-195): preloaded into the soaked dredgr only
+/* The soak's view of dredgr's heap: preloaded into the soaked dredgr only
  * (`LD_PRELOAD`, set by `cargo xtask soak`), it writes glibc's own count of the bytes in use
  * every 5 s to `$HEAPSHIM_OUT` (replaced whole, through a rename), so a leak (bytes in use
  * growing) is told apart from memory the allocator keeps after a busy moment (RssAnon growing,

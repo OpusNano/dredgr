@@ -165,7 +165,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_down_at_load_then_back(self):
-        # dredgr serves the GUI (D-345): its API refused as a stopped dredgr's, once the files are in.
+        # dredgr serves the GUI: its API refused as a stopped dredgr's, once the files are in.
         p, api = self.page(), re.compile(r"/dredgr/v1/")
         p.route(api, lambda route: route.abort("connectionrefused"))
         p.goto(self.base + "#/system")
@@ -219,7 +219,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_login(self):
-        # V11-b3 (D-386): no login set, so after the key "Set a login"; then signed in with the cookie
+        # V11-b3: no login set, so after the key "Set a login"; then signed in with the cookie
         # (no key kept, changes with the CSRF token), out, in again, and back to the login screen
         # with "Signed out" when the session ends.
         self.fresh()
@@ -280,7 +280,7 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(READY)
         self.assertTrue(p.is_hidden(".nav-link"))
         self.assertEqual(p.get_attribute(".menu-button", "aria-expanded"), "false")
-        # A press on the dimmed page under the open menu closes it (U-48).
+        # A press on the dimmed page under the open menu closes it.
         p.click(".menu-button")
         self.assertTrue(p.evaluate("document.elementFromPoint(195, 800).matches('.side-body')"))
         p.mouse.click(195, 800)
@@ -386,7 +386,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.get_attribute("#ix-enable", "aria-checked"), "false")
         self.assertEqual(p.get_attribute(".toast.tone-danger", "role"), "alert")
         self.assertIn("Failing feed was not enabled", p.text_content(".toast"))
-        # The reason alone (U-46): dredgr's advice to API clients (?forceSave) is the button here.
+        # The reason alone: dredgr's advice to API clients (?forceSave) is the button here.
         self.assertEqual(p.text_content(".toast-detail"), "Site answered HTTP 404.")
         self.assertFalse(dredgr("GET", "indexers/9")[1]["enable"])
         self.assertIn("Not enabled", p.text_content(".test-result"))  # kept after the note goes
@@ -834,10 +834,10 @@ class Flows(unittest.TestCase):
         self.assertTrue(p.url.endswith("#/import/report"))
         self.assertEqual(p.text_content(".count-box:has(dt:text-is('Indexers')) dd"), "11")
         # The backup's notes (folder, download clients, listen, log level, grabs, the key's override):
-        # 7 since V11-b built the trackers whose "not imported" notes made it 9 (U-13).
+        # 7 since V11-b built the trackers whose "not imported" notes made it 9.
         self.assertEqual(p.locator(".note").count(), 7)
         p.reload()
-        # The backup's sign-in came without a user dredgr can read (D-385): a login is set first (D-381).
+        # The backup's sign-in came without a user dredgr can read: a login is set first.
         p.wait_for_selector("#set-user")
         p.fill("#set-user", "owner")
         p.fill("#set-password", "pw-import")
@@ -1521,7 +1521,7 @@ class Flows(unittest.TestCase):
         self.assertRegex(p.text_content(".test-result"), r"^Works: 4\.\d")
         self.assertEqual(p.locator(".toast").count(), 0)  # the detail said it
 
-        # Sync now: an entry deleted in Sonarr is put back; no box before (U-48), the box keeps its height
+        # Sync now: an entry deleted in Sonarr is put back; no box before, the box keeps its height
         # from "Syncing…" to the report.
         _, entries = self.sonarr("GET", "indexer")
         tv = next(e for e in entries if e["name"].startswith("TV feed"))
@@ -1805,7 +1805,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.text_content("tr[data-profile='2'] .c-seeders"), "5")
         self.assertEqual(p.evaluate("document.activeElement.textContent"), "Interactive")
         # A change made elsewhere (GET /events) draws the rows again: the focused one keeps the focus
-        # (lost, a save's own event arriving late failed this flow now and then, D-460).
+        # (lost, a save's own event arriving late failed this flow now and then).
         _, prof = dredgr("GET", "syncprofiles/2")
         self.assertEqual(dredgr("PUT", "syncprofiles/2", {k: prof[k] for k in json.loads(sent[-1][2])} | {"minimumSeeders": 6})[0], 200)
         p.wait_for_selector("tr[data-profile='2'] .c-seeders:text-is('6')")
@@ -1925,7 +1925,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(len(reads), 1)  # the shell's poll after the screen reuses the screen's read
         self.assertEqual(p.get_attribute("a.nav-link[aria-current=page]", "href"), "#/system")
         row = lambda panel, label: p.locator(f"[aria-labelledby=glance-{panel}] .tally-row:has-text('{label}')")  # noqa: E731
-        # Never used since added (D-459): counted apart from OK, quiet, as Apps' Not checked.
+        # Never used since added: counted apart from OK, quiet, as Apps' Not checked.
         self.assertEqual(row("indexers", "Not used yet").locator(".n").text_content(), "10")
         self.assertEqual(row("indexers", "Not used yet").get_attribute("href"), "#/indexers?status=unused")
         self.assertEqual(row("indexers", "OK").evaluate("e => e.tagName"), "SPAN")  # none: no link
@@ -2049,7 +2049,7 @@ class Flows(unittest.TestCase):
         self.assertTrue(p.url.endswith("#/search?q=mock"))
         self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.rel"), "1.1")
         get = first.locator("a[download]")
-        # Named by dredgr's answer (D-375: `file`, the title, plus .torrent), not by the attribute.
+        # Named by dredgr's answer (`file`, the title, plus .torrent), not by the attribute.
         self.assertEqual(get.get_attribute("download"), "")
         link = get.get_attribute("href")
         self.assertTrue(link.startswith(self.base + "1/download?link="), link)
@@ -2083,7 +2083,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.locator(".rel-table tbody tr").count(), rows)
         self.assertNotIn("Slow feed", indexer())
 
-        # A scope with no enabled indexer: said; dredgr's start names no indexer (D-375: it is asked).
+        # A scope with no enabled indexer: said; dredgr's start names no indexer (it is asked).
         p.click("#search-in")
         p.click(".ip-panel [data-in=usenet]")
         p.click("#search-go")
@@ -2108,7 +2108,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(len(searches), n + 1)
         self.assertEqual(self.errors, [])
 
-    # ---- the search's options, narrowing, More, a release's detail (G7b, G7c; G7d, U-33)
+    # ---- the search's options, narrowing, More, a release's detail (G7b, G7c; G7d)
 
     def searching(self, p):
         """The /search requests the page sends, each as its decoded query pairs."""
@@ -3041,7 +3041,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.text_content("#set-urlBase-now"), "In use until the next start: none")
         self.assertEqual(p.locator("#set-listen-now").count(), 0)  # what is set is what is in use
 
-        # Nothing changed: Save idle (G-5; aria-disabled, so Enter in a field still says it), nothing
+        # Nothing changed: Save idle (aria-disabled, so Enter in a field still says it), nothing
         # sent. Refused in place: nothing sent, the focus on the first, how many beside Save; a change
         # clears it. A changed row is marked until saved.
         self.assertEqual(p.get_attribute("#set-save", "aria-disabled"), "true")
@@ -3206,7 +3206,7 @@ class Flows(unittest.TestCase):
                          [str(len(refused)), f"{len(files) - len(refused):,}", f"{len(files):,}"])
         self.assertIn("Refused", p.text_content(".def-table tbody tr:first-child .c-state"))
         # The folders said once, each row's path under them (whole in its title), every state counted;
-        # a refusal's reason without the path, a hidden file's the one used instead (U-51).
+        # a refusal's reason without the path, a hidden file's the one used instead.
         base = os.path.commonpath([f["file"] for f in files]) + "/"
         by = {k: sum(f["state"] == k for f in files) for k in ("refused", "dropped", "hidden", "offered")}
         self.assertEqual(p.text_content(".set-section-head p"), f"{len(files):,} files in {base}: "

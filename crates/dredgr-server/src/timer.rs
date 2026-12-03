@@ -1,4 +1,4 @@
-//! Waits for a host's turn that end on time (V12-l, D-422).
+//! Waits for a host's turn that end on time.
 //!
 //! tokio's timer counts in 1 ms ticks: a wait ends at the first tick after its instant and the
 //! runtime parks for whole milliseconds, so a spaced request went out ~1.1 ms late (p50; D-051,
@@ -58,7 +58,7 @@ mod linux {
             // A zero value disarms the timer: at least 1 ns.
             let after = after.max(Duration::from_nanos(1));
             let zero = libc::timespec { tv_sec: 0, tv_nsec: 0 };
-            // Below 10^9, so it fits `c_long` on every target (32-bit on ARMv7, D-437).
+            // Below 10^9, so it fits `c_long` on every target (32-bit on ARMv7).
             let nanos = after.subsec_nanos() as libc::c_long;
             let spec = libc::itimerspec {
                 it_interval: zero,
@@ -89,7 +89,7 @@ mod tests {
 
     /// On a real clock the wait ends on time: never before the instant, and on Linux (the
     /// `timerfd`) well before tokio's next tick would have ended it (the median of 20 waits under
-    /// 0.3 ms late). Elsewhere tokio's tick ends it: 1.2 ms late under Wine (V13-b2, D-443); a
+    /// 0.3 ms late). Elsewhere tokio's tick ends it: 1.2 ms late under Wine; a
     /// Windows timer of its own waits for a Windows machine to measure it on (issue #11).
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn wakes_on_time_never_early() {

@@ -1,4 +1,4 @@
-//! The service settings in dredgr's own API (API-d2, D-173): `/settings`. What wins where is
+//! The service settings in dredgr's own API: `/settings`. What wins where is
 //! `crate::settings`; here the routes: a change is checked whole, saved in the store, and only
 //! then used, under the edit lock, so the store and the running service never disagree.
 
@@ -281,7 +281,7 @@ pub(super) async fn get_settings(call: Call) -> Result<Settings, Problem> {
 /// Save `changes` (by name: a value, or None for the default) and `user`, when given, to the
 /// store in one transaction, then put them in effect. Under the edit lock, the settings already
 /// checked against the ones in effect. A new user (or password) or another method ends every
-/// login session, in the same transaction (D-383); the answer says whether they were ended.
+/// login session, in the same transaction; the answer says whether they were ended.
 pub(super) async fn apply(call: &Call, changes: Vec<(Name, Option<String>)>, user: Option<crate::auth::User>) -> Result<bool, Problem> {
     let store = match &call.state.system.store {
         Some(s) if s.running() => s.clone(),
@@ -353,7 +353,7 @@ pub(super) async fn apply(call: &Call, changes: Vec<(Name, Option<String>)>, use
     Ok(ends)
 }
 
-/// 400 when the method would be `forms` with no user to sign in as (D-382).
+/// 400 when the method would be `forms` with no user to sign in as.
 pub(super) fn login_needed(method: crate::auth::Method, user: Option<&crate::auth::User>) -> Result<(), Problem> {
     if method == crate::auth::Method::Forms && user.is_none() {
         return Err(Problem::new(StatusCode::BAD_REQUEST, "authenticationMethod: forms needs a login to sign in with: set a username and a password (PUT /dredgr/v1/auth takes them with the method). Nothing was changed."));

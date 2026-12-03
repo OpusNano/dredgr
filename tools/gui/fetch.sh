@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Test-only material for the GUI's checks into vendor/gui/ (gitignored, never committed, never
-# shipped; docs/GUI.md, U-2). Pinned by version and sha256 of the archive; a mismatch aborts and
+# shipped; docs/GUI.md). Pinned by version and sha256 of the archive; a mismatch aborts and
 # leaves nothing in place. Talks to registry.npmjs.org only (a plain HTTPS download of the
 # published tarball; no npm, nothing executed). Nothing here contacts a tracker or indexer.
 #

@@ -1,4 +1,4 @@
-// Settings (GUI.md screen 10, U-39), tabs at #/settings/<tab>: General and Global proxy
+// Settings (GUI.md screen 10), tabs at #/settings/<tab>: General and Global proxy
 // (settings-general.js, rows in settings-form.js), Definitions (definitions.js), Backups (backup.js),
 // Webhooks (webhooks.js, webhook-form.js). A setting from the config file, environment or a flag is
 // shown, not changed; one set here can be reset (DELETE /settings/{name}). A form saves only what
@@ -54,7 +54,7 @@ export const loading = (el, promise, route) => pending(el, promise, () => h("div
     h("div", {class: "set-row"}, h("span", {class: "skeleton-bar"}), h("div", {class: "input skeleton-box"})))))));
 
 /** The tabs over every view of Settings; the current one marked. Too wide (a phone), they scroll,
- *  an edge that has more fading out (U-51). */
+ *  an edge that has more fading out. */
 export function tabs(route) {
   const nav = h("nav", {class: "set-tabs", "aria-label": "Settings"},
     TABS.filter(tabOn).map(t => h("a", {href: `#/settings${t.route ? `/${t.route}` : ""}`, "aria-current": t.route === route ? "page" : null}, t.label)));

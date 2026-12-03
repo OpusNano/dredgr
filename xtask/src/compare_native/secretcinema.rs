@@ -1,4 +1,4 @@
-//! SecretCinema (NT2-c7): the model of its site and the case table, the first tracker on the
+//! SecretCinema: the model of its site and the case table, the first tracker on the
 //! Gazelle base itself (`GazelleBase` with `GazelleSettings`; DICMusic and BrokenStones share
 //! it). The protocol as Prowlarr 2.7.0.5723's `SecretCinema.cs` and
 //! `Indexers/Definitions/Gazelle/*.cs` speak it (read as data, custom-code rule): a login by

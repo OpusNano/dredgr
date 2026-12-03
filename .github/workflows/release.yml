@@ -1,9 +1,9 @@
-# dredgr's release (V12-v, D-C2): on a pushed tag `v*` the nine builds (Windows: D-445; macOS: D-448)
+# dredgr's release: on a pushed tag `v*` the nine builds (Windows: D-445; macOS: D-448)
 # packaged, tested and checked, a GitHub Release with the archives and SHA256SUMS, the image on
 # ghcr.io, build provenance for both. Run by hand (workflow_dispatch) on a branch, it builds and checks
 # everything and publishes nothing.
 #
-# Nothing runs while the repository is private: every job is guarded (D-397). Only the
+# Nothing runs while the repository is private: every job is guarded. Only the
 # workflow's GITHUB_TOKEN, no other secret; every action pinned by commit.
 # How a release is cut: docs/RUNNING.md, "Releases".
 name: release
@@ -107,8 +107,8 @@ jobs:
           compression-level: 0
 
   armv7:
-    # 32-bit ARM (V13-a, D-440): no such runner (GitHub's arm64 ones cannot run 32-bit code), so
-    # cross-built on x86_64 as on the bench machine (D-437) and run by qemu-arm: tests, packages, the rig's
+    # 32-bit ARM: no such runner (GitHub's arm64 ones cannot run 32-bit code), so
+    # cross-built on x86_64 as on the bench machine and run by qemu-arm: tests, packages, the rig's
     # start. No speed or memory run under an emulator.
     name: armv7 tests and packages (qemu)
     needs: version
@@ -132,9 +132,9 @@ jobs:
         run: tools/release/setup.sh armv7
       # Three timing tests are left out, as they measure the emulator: under qemu the first
       # loopback answers take ~44 ms (code translated on first run), past the learned limit's
-      # 250 ms floor (D-307, D-437); the timer's median lateness (300 us) and a caps fetch with its
+      # 250 ms floor; the timer's median lateness (300 us) and a caps fetch with its
       # search back to back (300 ms) failed on a runner 1.6 times slower than others (the suite
-      # 1116 s against 682 s), passed on the rest (D-471). All three run natively on Linux x86_64
+      # 1116 s against 682 s), passed on the rest. All three run natively on Linux x86_64
       # (the checks) and arm64, macOS and Windows.
       - name: Tests, glibc and static builds
         run: |
@@ -177,7 +177,7 @@ jobs:
           components: llvm-tools
       - name: Machine
         run: tools/release/setup.sh
-      # Trained in the rig on this runner against the mock, as on the bench machine (D-075, D-311).
+      # Trained in the rig on this runner against the mock, as on the bench machine.
       - name: Packages, glibc and static
         run: |
           cargo xtask package
@@ -190,8 +190,8 @@ jobs:
           compression-level: 0
 
   windows:
-    # Windows (V13-b, D-445): cross-built on x86_64 Linux by Ubuntu's mingw-w64 as on the bench machine
-    # (D-442), checked and started under Wine in the rig (`rig/wine.sh`); the tests and the
+    # Windows: cross-built on x86_64 Linux by Ubuntu's mingw-w64 as on the bench machine
+    # checked and started under Wine in the rig (`rig/wine.sh`); the tests and the
     # package on Windows itself are the next job's.
     name: Windows package (mingw, Wine)
     needs: version
@@ -220,7 +220,7 @@ jobs:
           compression-level: 0
 
   windows-test:
-    # On Windows itself (V13-b4, D-445), what Wine cannot show (D-443, D-444): the tests (NTFS's
+    # On Windows itself, what Wine cannot show: the tests (NTFS's
     # renames and removals of held files, the 260-character limit), then the shipped zip's
     # service.ps1 (the service manager, the NT SERVICE account, the folder's permissions, clean
     # stops). Built here by MSYS2's mingw-w64 (the image's MSYS2, its signed packages); the
@@ -276,7 +276,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   macos:
-    # macOS (V13-c2, D-448): built natively here, as nowhere else can (the link needs Apple's
+    # macOS: built natively here, as nowhere else can (the link needs Apple's
     # SDK, its line tables Apple's dsymutil), one runner per processor: the tests, the package
     # (`cargo xt package`: stripped, signed ad hoc, the dSYM, started on loopback), then
     # install.md's "On macOS" commands through launchd (tools/release/macos-check.sh).
@@ -312,7 +312,7 @@ jobs:
           git config core.abbrev 8
           sw_vers; uname -m; sysctl -n machdep.cpu.brand_string hw.ncpu kern.ipc.somaxconn
           # The tests' other loopback addresses (sites, proxies): macOS answers on 127.0.0.1
-          # alone until each is added to lo0, where Linux and Windows route all of 127/8 (D-463).
+          # alone until each is added to lo0, where Linux and Windows route all of 127/8.
           for a in 127.0.0.2 127.0.0.3 127.0.0.4; do sudo ifconfig lo0 alias "$a" up; done
           rig/fetch.sh definitions
           rig/fetch.sh html5lib-tests
@@ -375,7 +375,7 @@ jobs:
           TAG: ${{ github.ref_name }}
           PRERELEASE: ${{ needs.version.outputs.prerelease }}
         # The notes are the tag's annotation, read through the API: `--notes-from-tag` needs a
-        # local repository and refuses `--repo` (v1.3.1's first run, D-474). Only this step
+        # local repository and refuses `--repo` (v1.3.1's first run). Only this step
         # runs it: a branch's run (publish false) never gets here.
         run: |
           notes="$RUNNER_TEMP/notes.md"
@@ -447,7 +447,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
       # Every platform; pushed only for a tag (a branch's run builds them and stops). linux/arm/v7
-      # is the static armv7 build, which stops at 2038 (D-439 (3), install.md).
+      # is the static armv7 build, which stops at 2038 (install.md).
       - id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:

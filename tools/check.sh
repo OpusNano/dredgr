@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# The checks, as one command (D-252, D-344).
+# The checks, as one command.
 #
 #   tools/check.sh --quick [base [log-prefix]]
-#       A step's check (D-344): a session runs it after committing, before pushing; tools/loop.sh
+#       A step's check: a session runs it after committing, before pushing; tools/loop.sh
 #       after each step. Only what the changes since `base` (default origin/<current branch>,
 #       else origin/main; the working tree and untracked files included) can break: the dev
 #       tests (nextest) of the workspace crates they touch and of the crates depending on them,
 #       with clippy -D warnings on the same crates; shellcheck on changed shell scripts. No doc
 #       tests, no G3. Logs in <prefix>.test, .clippy, .sh (default .scratch/quick).
 #   tools/check.sh [log-prefix]
-#       The full check, only when the owner asks for one (D-426), never per step: the
+#       The full check, only when the owner asks for one, never per step: the
 #       dev tests of the workspace (nextest, then the doc tests; `cargo test` where nextest is
 #       not installed), clippy with -D warnings, then G3 (tools/g3.sh, reported, never a
 #       failure). Logs in <prefix>.test, .clippy, .g3 (default .scratch/check).
@@ -23,8 +23,8 @@
 # a key of HEAD's tree, the toolchain (rustc, clippy, nextest) and RUSTFLAGS; then G3's output
 # (`stamp`, full) or the crates tested and SHELLCHECK (`quick`). tools/loop.sh skips its own run when the stamp
 # says this tree passed. Any doubt runs the checks: a changed or dirty tree, another toolchain,
-# anything in vendor/ newer than the stamp. Temporary files in .scratch/tmp (D-200); the tests run
-# under the usual 1,024 open-file limit whatever the shell's (D-300).
+# anything in vendor/ newer than the stamp. Temporary files in .scratch/tmp; the tests run
+# under the usual 1,024 open-file limit whatever the shell's.
 set -u
 cd "$(dirname "$0")/.." || exit 1
 stamp=.rig/check/stamp

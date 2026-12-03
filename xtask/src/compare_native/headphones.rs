@@ -1,4 +1,4 @@
-//! Headphones VIP (NT2-h): the model of its API and the case table. The protocol as Prowlarr
+//! Headphones VIP: the model of its API and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/Headphones/` speaks it (read as data, custom-code rule): a
 //! private Usenet indexer for music with a Newznab API behind HTTP Basic credentials (the user's
 //! username and password) and a fixed application key, Headphones' own (not the user's). A search
@@ -433,7 +433,7 @@ fn clocked() -> Vec<Group> {
 }
 
 /// What the recording shows of Prowlarr's Headphones VIP (goldens `native/headphones.json` and
-/// `native/headphones-clock.json`): the rules dredgr's follows (NT2-h, D-B12) unless a
+/// `native/headphones-clock.json`): the rules dredgr's follows unless a
 /// difference is declared.
 #[cfg(test)]
 mod tests {

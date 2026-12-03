@@ -1,8 +1,8 @@
 //! The Gazelle base itself (Prowlarr 2.7.0.5723's `Gazelle/GazelleBase.cs`,
 //! `GazelleRequestGenerator.cs` and `GazelleParser.cs`, read as data, the custom-code rule): the
 //! address every site on it asks (Secret Cinema, DICMusic, BrokenStones, AlphaRatio), when a failed answer
-//! ends the session, and the base's own reader, which DICMusic uses as it is (NT2-c10, D-343)
-//! and BrokenStones too (D-347). The runs (login by form or a cookie, the turned-away retry, grabs) are
+//! ends the session, and the base's own reader, which DICMusic uses as it is
+//! and BrokenStones too. The runs (login by form or a cookie, the turned-away retry, grabs) are
 //! [`GreatPosterWall`]'s.
 //!
 //! - Search: `GET ajax.php?action=browse&order_by=time&order_way=desc[&searchstr=..]
@@ -10,7 +10,7 @@
 //!   music search's `artistname` (not `VA`), `groupname` and `recordlabel` (no year). The term
 //!   sanitized, dots as spaces; a mode the caps lack asks as a basic search with its term. No
 //!   pages but AlphaRatio's: after the categories its `freetorrent=1`, `scene=0` and
-//!   `page=offset/limit+1` (D-362).
+//!   `page=offset/limit+1`.
 //! - Answer ([`read`]): `GazelleApi.cs`'s types (Redacted's readers, [`crate::redacted`]). A
 //!   status other than 200 or a type other than JSON fails, and ends the session but for a 429
 //!   or 5xx (the parser drops its cookies); a `status` other than `success` or no `response` is

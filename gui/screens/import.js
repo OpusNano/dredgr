@@ -1,4 +1,4 @@
-// First run (docs/GUI.md screen 3; G3a, U-13): Prowlarr's backup imported through POST /import, and
+// First run (docs/GUI.md screen 3; G3a): Prowlarr's backup imported through POST /import, and
 // the report of what came over. Not in the navigation: the Indexers empty state and the palette
 // lead here.
 //
@@ -30,7 +30,7 @@ function kept() {
   } catch (e) { return null; }
 }
 
-// As Search writes a release's size (U-45): a decimal only under 100.
+// As Search writes a release's size: a decimal only under 100.
 const size = n => n >= 1048576 ? `${n < 104857600 ? (n / 1048576).toFixed(1) : Math.round(n / 1048576)} MiB`
   : n >= 1024 ? `${Math.round(n / 1024)} KiB` : plural(n, "byte");
 
@@ -68,7 +68,7 @@ export function commands() {
 
 function picker(el, signal, own) {
   const input = h("input", {type: "file", accept: ".zip,application/zip", hidden: true, id: "import-file"});
-  // dredgr known not to be empty (U-47): the way on is the notice's, the file stays a second choice.
+  // dredgr known not to be empty: the way on is the notice's, the file stays a second choice.
   const choose = h("button", {type: "button", class: own ? "btn" : "btn primary", "aria-describedby": "import-hint"},
     h("span", null, "Choose backup file…"));
   const zone = h("div", {class: "drop"},
@@ -78,7 +78,7 @@ function picker(el, signal, own) {
   const status = h("p", {class: "import-status", role: "status"});
   const problem = h("div", {class: "import-problem", role: "alert"});
   // Said before a file is chosen; a refusal under the zone then says it again with dredgr's words,
-  // so this one goes (U-46: two boxes saying one thing).
+  // so this one goes (two boxes saying one thing).
   const notice = own ? h("p", {class: "import-notice"}, icon("warning"), h("span", null,
     `dredgr already has ${plural(own, "indexer")}, so it would refuse the import. Import into a new dredgr (a new data directory).`,
     h("a", {class: "btn primary", href: "#/indexers"}, "Go to Indexers"))) : null;
@@ -210,7 +210,7 @@ function failed(e, file) {
     case 0: return refuse("dredgr is not answering.",
       "The import happens completely or not at all: once dredgr answers, Indexers shows whether it did.", again(), " ", indexers());
     case 400: return refuse("dredgr cannot read this backup.", detail);
-    // The way out first; what dredgr holds (its detail names every one) folded away (U-47).
+    // The way out first; what dredgr holds (its detail names every one) folded away.
     case 409: return refuse("dredgr is not empty, so nothing was imported.",
       ["Import into a dredgr without indexers, apps, tags, sync profiles, proxies or webhooks: a new data directory, or delete them first.",
         detail ? h("details", {class: "problem-more"}, h("summary", null, "What dredgr holds"), h("span", {dir: "auto"}, detail)) : null], indexers());

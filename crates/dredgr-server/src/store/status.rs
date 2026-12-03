@@ -1,4 +1,4 @@
-//! Indexers' back-off and status in the store (API-c3, D-169): a site that asked to be left
+//! Indexers' back-off and status in the store: a site that asked to be left
 //! alone for an hour is not asked again because dredgr restarted, and the status the API shows
 //! (failing since, the last failure and why) is the same after a restart. Prowlarr keeps both
 //! across a restart (observed, `cargo xtask compare restart`, `verify/golden/<prowlarr>/test/
@@ -10,7 +10,7 @@
 //! - Loaded at start ([`load`]), before the socket answers.
 //! - An indexer's row goes with it (`ON DELETE CASCADE`); a save for an indexer no longer in the
 //!   store is skipped. A row back at the ladder's foot with nothing to show is deleted.
-//! - The reason is stored as the status holds it, already redacted (D-167 (4)): no secret is
+//! - The reason is stored as the status holds it, already redacted: no secret is
 //!   written.
 
 use std::collections::HashMap;
@@ -103,7 +103,7 @@ mod tests {
         Backoff { level, until: Some(UnixMs(until * 1000 + 250)), failing_since: Some(until - 60), last: Some((until - 60, "HTTP 500 for /api?apikey=<redacted>".into())) }
     }
 
-    /// A success (G-3, D-453): the indexer list told on the first since the start, then on the
+    /// A success: the indexer list told on the first since the start, then on the
     /// first in each new minute (a site in steady use too); never saved, so not kept across starts (a failure ending is: its status).
     #[test]
     fn a_success_is_told_not_saved() {
@@ -181,7 +181,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// Migration 13 (D-254): a back-off stored in whole seconds comes back ending at the start
+    /// Migration 13: a back-off stored in whole seconds comes back ending at the start
     /// of that second, the rest of the row as it was.
     #[test]
     fn migration_13_takes_whole_seconds_to_milliseconds() {

@@ -1,4 +1,4 @@
-//! AvistaZ (NT-a1, D-235): the model of its site and the first case table. The protocol as
+//! AvistaZ: the model of its site and the first case table. The protocol as
 //! Prowlarr 2.7.0.5723's `Indexers/Definitions/Avistaz/*.cs` and `AvistaZ.cs` speak it (read as
 //! data, custom-code rule): a form login (`POST api/v1/jackett/auth`: `username`, `password`,
 //! `pid`) answering `{"token": ...}`, then `GET api/v1/jackett/torrents?...` with
@@ -269,7 +269,7 @@ fn groups() -> Vec<Group> {
                 search("after", &[("t", "search"), ("q", "x")]),
             ],
         },
-        // What Prowlarr keeps of the session (D-303): after the add (its test's login), after a
+        // What Prowlarr keeps of the session: after the add (its test's login), after a
         // search's login, after the site's new token met by a test, and by a search.
         Group {
             name: "kept",
@@ -298,7 +298,7 @@ fn groups() -> Vec<Group> {
                 Step::Retry,
             ],
         },
-        // The same add saved with `forceSave` (NT-a2b): whether the failing test still refuses it.
+        // The same add saved with `forceSave`: whether the failing test still refuses it.
         Group {
             name: "force-fails",
             settings: login(&[]),
@@ -307,7 +307,7 @@ fn groups() -> Vec<Group> {
         // An add whose test the site answers with no releases (freeleech only, none free now).
         Group { name: "add-empty", settings: login(&[("freeleechOnly", json!(true))]), steps: vec![Step::Site { site: site("tokae", &[]) }, Step::Add { force: false }] },
     ];
-    // Adds without the credentials the schema requires (NT-a2b): none set, only spaces, the PID
+    // Adds without the credentials the schema requires: none set, only spaces, the PID
     // alone empty, and none set with `forceSave`. What Prowlarr refuses before asking the site.
     for (name, settings, force) in [
         ("add-none", Vec::new(), false),
@@ -317,7 +317,7 @@ fn groups() -> Vec<Group> {
     ] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&format!("tok{name}"), &few()) }, Step::Add { force }] });
     }
-    // How Prowlarr cleans the term and reads the other parameters (NT-a2): every ASCII mark,
+    // How Prowlarr cleans the term and reads the other parameters: every ASCII mark,
     // letters and digits beyond ASCII, spaces around and inside, the limit, a daily episode, a
     // season 0, the music and movie extras, ids that are not numbers. Two groups, so they run at
     // once.
@@ -455,7 +455,7 @@ fn site_login_answers(token: &str, status: u16, body: &Value, retry_after: Optio
     s
 }
 
-/// The second phase (NT-a3), on the stepped clock: what follows a failure over time. Each
+/// The second phase, on the stepped clock: what follows a failure over time. Each
 /// group adds on a working site, makes it fail, reads the back-off Prowlarr sets (every step
 /// keeps its status), asks during it, then moves the clock past it and asks again.
 fn clocked() -> Vec<Group> {
@@ -590,7 +590,7 @@ fn clocked() -> Vec<Group> {
 }
 
 /// What the recording shows of Prowlarr's AvistaZ (golden `native/avistaz.json`): the rule
-/// dredgr's AvistaZ follows (NT-a2) unless a difference is declared.
+/// dredgr's AvistaZ follows unless a difference is declared.
 #[cfg(test)]
 mod tests {
     use serde_json::Value;
@@ -773,7 +773,7 @@ mod tests {
         }
     }
 
-    /// An add (NT-a2b) without a required credential (none, spaces only, the PID empty) is
+    /// An add without a required credential (none, spaces only, the PID empty) is
     /// refused naming each one, before the site is asked, `forceSave` or not; with them, an add
     /// whose test fails is refused even with `forceSave`, and so is one whose test finds no
     /// releases (freeleech only).
@@ -825,7 +825,7 @@ mod tests {
         }
     }
 
-    /// The clocked groups (NT-a3, golden `native/avistaz-clock.json`), on a Prowlarr past its
+    /// The clocked groups (golden `native/avistaz-clock.json`), on a Prowlarr past its
     /// start-up window: the site's 429 backs off to the first rung at or above its
     /// `Retry-After` (120 s: 300; 7200 s: 10800), an hour without one; a login answered 429 the
     /// same (600 s: 900); other failures (5xx, a refused login, a token turned away after a

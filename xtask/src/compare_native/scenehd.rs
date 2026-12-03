@@ -1,4 +1,4 @@
-//! SceneHD (V11-b, NT2-d): the model of its JSON API and the case table. The protocol as Prowlarr
+//! SceneHD: the model of its JSON API and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/SceneHD.cs` speaks it (read as data, custom-code rule): no
 //! login; the user's passkey (32 characters) in every search's query; a search is
 //! `GET <base>browse.php?api=&passkey=<key>&search=[<imdb> ]<term>[&cat=<id>,<id>..]`, answered
@@ -500,7 +500,7 @@ fn clocked() -> Vec<Group> {
 }
 
 /// What the recording shows of Prowlarr's SceneHD (goldens `native/scenehd.json` and
-/// `native/scenehd-clock.json`): the rules dredgr's follows (V11-b) unless a difference is
+/// `native/scenehd-clock.json`): the rules dredgr's follows unless a difference is
 /// declared.
 #[cfg(test)]
 mod tests {

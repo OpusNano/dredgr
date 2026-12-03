@@ -1,4 +1,4 @@
-//! TorrentDay (NT-i), whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/TorrentDay.cs`
+//! TorrentDay, whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/TorrentDay.cs`
 //! speaks (read as data, the custom-code rule); no page of the site could be read without an
 //! account. Checked against Prowlarr in the mock: goldens `native/torrentday.json` and
 //! `torrentday-clock.json` (`cargo xt compare native torrentday`), replayed by
@@ -8,7 +8,7 @@
 //! - Search: `GET <base>t.json?<cat>;<cat>..[;free];q=[<imdb>+]<term>`: the site's categories
 //!   (all of them when none is asked), the IMDb id before the term.
 //! - Answer: a JSON list of torrents, read as Newtonsoft's `dynamic` reads it (the conversions
-//!   below, on each field as [`shape`] reads it, D-317); rows in the site's order, no term
+//!   below, on each field as [`shape`] reads it); rows in the site's order, no term
 //!   filter, no paging.
 //! - Files at `download.php/<t>/<t>.torrent`, fetched with the cookie (IPTorrents' grab).
 
@@ -280,7 +280,7 @@ impl SearchRun<'_> {
 /// a byte-order mark or anything after the value not, `bom`, `trailing`, `two-lists`); a list of
 /// objects, or an empty object (`object-empty`); anything else fails (`null`, `empty-body`,
 /// `string`, `object`, `list-numbers`). Read through [`shape`] into the fields Prowlarr converts
-/// (D-317): what is accepted and refused, and each error, is what a `Value` read gives.
+/// what is accepted and refused, and each error, is what a `Value` read gives.
 fn read(t: &TorrentDay, resp: &Response, requested: &[u32]) -> Result<Outcome, SearchError> {
     let body = String::from_utf8_lossy(&resp.body);
     let text = relaxed(&body);
@@ -692,7 +692,7 @@ mod tests {
         assert_eq!(relaxed("[\"a/b\", \"it's\"]"), "[\"a/b\", \"it's\"]");
     }
 
-    /// The typed reader (D-317) keeps what the `Value` reader did: a key given twice keeps its
+    /// The typed reader keeps what the `Value` reader did: a key given twice keeps its
     /// last value (an earlier bad one fails nothing), an escaped key is its text, and each
     /// failure names the value's kind as before.
     #[test]

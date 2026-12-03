@@ -1,4 +1,4 @@
-//! TorrentBytes (V11-b, NT2-d): the model of its pages and the case table. The protocol as
+//! TorrentBytes: the model of its pages and the case table. The protocol as
 //! Prowlarr 2.7.0.5723's `Indexers/Definitions/TorrentBytes.cs` speaks it (read as data,
 //! custom-code rule): a login by form, `POST <base>takelogin.php` with `username`, `password`,
 //! `returnto=/` and `login=Log in!` (ISO-8859-1), redirects followed; logged in when the page holds

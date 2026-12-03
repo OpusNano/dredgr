@@ -561,7 +561,7 @@ pub fn json_page_unit3d(site: &str, base: &str, total: usize, range: std::ops::R
     out
 }
 
-/// An AvistaZ-family API answer (`api/v1/jackett/torrents`, row B7): `data` with one object per
+/// An AvistaZ-family API answer (`api/v1/jackett/torrents`): `data` with one object per
 /// torrent, the fields Prowlarr's `AvistazRelease` reads and the others the site sends (`id`,
 /// `release_title`, `format`), links absolute under `base` with slashes escaped as PHP's
 /// `json_encode` writes them; movies and TV shows of four qualities, every fourth freeleech,
@@ -611,7 +611,7 @@ pub fn json_page_avistaz(site: &str, base: &str, range: std::ops::Range<usize>) 
     out
 }
 
-/// A TorrentDay answer (`t.json`, row B8): a JSON list of torrents, the fields Prowlarr's reader
+/// A TorrentDay answer (`t.json`): a JSON list of torrents, the fields Prowlarr's reader
 /// converts (`t`, `name`, `c`, `size`, `files`, `completed`, `seeders`, `leechers`, `ctime`,
 /// `imdb-id`, `download-multiplier`) and two it does not (`tags`, `comments`), as the recorded
 /// rows (`compare_native::torrentday::torrent`); movies and TV shows of two of the site's
@@ -658,7 +658,7 @@ pub fn ptp_film(i: usize) -> usize {
     i / 10 * 4 + IN_CYCLE[i % 10]
 }
 
-/// A PassThePopcorn API answer (`torrents.php?action=advanced&json=noredirect`, row B6): films
+/// A PassThePopcorn API answer (`torrents.php?action=advanced&json=noredirect`): films
 /// with their torrents, every field of the shape Prowlarr reads (`PassThePopcornResponse`),
 /// numbers as texts where the site sends texts, the freeleech kinds, golden and checked flags,
 /// tags and covers. A film of the range's first or last torrent may hold only part of its

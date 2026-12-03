@@ -1,4 +1,4 @@
-//! `GET /api/v1/search` in Prowlarr's shape (V12-a5, D-401): what mobile apps and dashboards
+//! `GET /api/v1/search` in Prowlarr's shape: what mobile apps and dashboards
 //! search through. Each indexer is searched as dredgr's own aggregate search searches it
 //! (`crate::native::search::spawn`: the same back-off, limits, sharing, counting and deadline), the
 //! parts gathered into one list of Prowlarr's ReleaseResource, indexer by indexer in id order.
@@ -430,7 +430,7 @@ mod tests {
         assert_eq!(tokens("  "), (None, vec![]));
     }
 
-    /// A release written straight from the engine's row (V12-p) is, byte for byte, the
+    /// A release written straight from the engine's row is, byte for byte, the
     /// resource struct as serde writes it.
     #[test]
     fn releases_are_written_as_the_resource_struct() {

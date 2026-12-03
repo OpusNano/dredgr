@@ -1,19 +1,19 @@
-//! `cargo xtask pgo`: a profile-guided build of the server (D-075).
+//! `cargo xtask pgo`: a profile-guided build of the server.
 //!
 //! 1. Build an instrumented `dredgr` (`-Cprofile-generate`) into `target/pgo/gen`.
 //! 2. Train it inside the rig against `dredgr-mock` (`train.rs`): the bench's searches and
 //!    bursts and pages of other shapes read by definitions in the corpus's patterns (`all`, the
 //!    default), or sets joined by `+` (`cargo xtask pgo bench`, `shapes`, `shapes+bench+corpus`;
-//!    D-088, D-111); it writes its counts when it exits on SIGTERM.
+//!    D-088); it writes its counts when it exits on SIGTERM.
 //! 3. Merge them with `llvm-profdata` (`rustup component add llvm-tools`) into
 //!    `target/pgo/dredgr.profdata`.
 //! 4. Build `dredgr` with `-Cprofile-use` into `target/pgo/use`, alone: built with an example,
 //!    Cargo turns on the dev-dependencies' features too (tokio's `test-util`), which changes the
 //!    hash in every dependent crate's symbol names, so no function of dredgr's own crates found
-//!    its counts (D-312: found in D-311's build). [`same_crates`] checks it.
+//!    its counts (found in D-311's build). [`same_crates`] checks it.
 //!
 //! `cargo xtask pgo [set] musl` does the same for the static build (`x86_64-unknown-linux-musl`,
-//! MU-c, D-311): trained on this machine as the glibc build is, the result in
+//! MU-c): trained on this machine as the glibc build is, the result in
 //! `target/pgo/use/x86_64-unknown-linux-musl/release/dredgr`.
 //!
 //! Nothing here leaves loopback: training runs only inside the rig, against the mock.
@@ -23,12 +23,12 @@ use std::process::Command;
 
 use crate::rig;
 
-/// The flags every build of this repo carries (`.cargo/config.toml`, D-070); an explicit
+/// The flags every build of this repo carries (`.cargo/config.toml`); an explicit
 /// `RUSTFLAGS` replaces them, so they are named again.
 const BASE_FLAGS: &str = "-C llvm-args=-align-loops=64";
 
 /// The static build's target (`cargo xtask pgo musl`): its training runs on this processor, so
-/// only x86_64's (the arm64 builds ship plain, D-307).
+/// only x86_64's (the arm64 builds ship plain).
 pub const MUSL: &str = "x86_64-unknown-linux-musl";
 
 pub fn run(args: &[String]) -> bool {
@@ -128,7 +128,7 @@ const OWN_CRATES: [&str; 3] = ["dredgr_engine", "dredgr_native", "dredgr_server"
 /// Whether the instrumented build and the profile-guided one name dredgr's crates alike: a
 /// function's counts are found by its symbol name, and that carries the crate's hash (`Cs<hash>_`
 /// before the crate's name in a v0 name), which changes with the features of anything the crate
-/// depends on. Unequal: no function of that crate gets its counts, without a warning (D-312).
+/// depends on. Unequal: no function of that crate gets its counts, without a warning.
 fn same_crates(trained: &[u8], built: &[u8]) -> Result<(), String> {
     for name in OWN_CRATES {
         let (a, b) = (crate_hash(trained, name), crate_hash(built, name));

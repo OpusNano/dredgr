@@ -1,15 +1,15 @@
-//! `POST /import` (IM-b2b, D-193): a Prowlarr backup, posted as the zip's bytes, written into
+//! `POST /import`: a Prowlarr backup, posted as the zip's bytes, written into
 //! the store by [`crate::import::apply`] and served at once.
 //!
 //! Under the edit lock from the read to the swap, so no indexer, app, tag or profile is added
 //! between the store's check that it holds none and the snapshot taking the imported indexers.
-//! The running service then takes what a start would read from the store: the proxies (D-225),
+//! The running service then takes what a start would read from the store: the proxies,
 //! the indexers (with the last day's uses counted against their limits, each carried as its
 //! proxies say), the live settings (the global proxy among them) (deadline, certificate
 //! validation) where the config file does not set them. Apps, tags and profiles are read from the
 //! store when used. The address, the URL base and the API key are read at start only (D-192
-//! (3)): the answer's settings and notes say so. No app is synced by the import (D-187 (3)).
-//! Indexers whose definition dredgr lacks have the definitions source asked first (D-232).
+//! (3)): the answer's settings and notes say so. No app is synced by the import.
+//! Indexers whose definition dredgr lacks have the definitions source asked first.
 
 use std::sync::Arc;
 
@@ -109,7 +109,7 @@ fn count(n: usize) -> u32 {
 }
 
 /// Read, plan and apply the posted backup, then serve what it brought. When its indexers lack
-/// definitions and a source is set, the source is asked first (DF-a2c, D-232), outside the edit
+/// definitions and a source is set, the source is asked first, outside the edit
 /// lock (a refresh takes it to settle the files the source dropped).
 pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
     let store = super::indexers::store_of(&call)?;
@@ -196,11 +196,11 @@ type Loaded = (Vec<crate::config::IndexerConfig>, std::collections::HashMap<u32,
 
 /// Put what the import wrote in use, as a start reads it from the store: the indexers (returned,
 /// to be compiled), the live settings, the apps' health, the key of Prowlarr's download links.
-/// Under the edit lock. Kept out of [`import_backup`]'s future, which it would grow (D-193).
+/// Under the edit lock. Kept out of [`import_backup`]'s future, which it would grow.
 #[inline(never)]
 fn serve(call: &Call, loaded: Loaded, settings: &[(crate::settings::Name, String)], apps: &[u32], link_key: Option<&str>) -> Vec<Arc<crate::indexer::Indexer>> {
     let sys = &call.state.system;
-    // The links the apps still hold from Prowlarr are served at once (D-290).
+    // The links the apps still hold from Prowlarr are served at once.
     if let Some(key) = link_key.and_then(crate::links::ProwlarrLinks::new) {
         *sys.prowlarr_links.write().expect("Prowlarr links lock") = Some(key);
     }
@@ -219,7 +219,7 @@ fn serve(call: &Call, loaded: Loaded, settings: &[(crate::settings::Name, String
         let by = sys.carriage_for(&cfg);
         let mut ix = crate::indexer::Indexer::new(cfg).validating(sys.validation.clone()).globally(sys.global_proxy.clone()).by(by);
         if let Some(saver) = &sys.saver {
-            // Prowlarr's session, imported (D-270): the first search needs no login.
+            // Prowlarr's session, imported: the first search needs no login.
             ix = ix.saving(saver, sessions.remove(&id), statuses.remove(&id), uses.remove(&id));
         }
         let ix = Arc::new(ix);

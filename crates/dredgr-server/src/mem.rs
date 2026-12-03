@@ -1,4 +1,4 @@
-//! `memcpy` and `memmove` for the static x86_64 musl build (MU-b, D-310).
+//! `memcpy` and `memmove` for the static x86_64 musl build.
 //!
 //! musl's own copy the bytes before an 8-byte boundary and after the last whole word one at a
 //! time and start `rep movsq` for every copy, however short: in the fan-out (D1) its `memcpy`

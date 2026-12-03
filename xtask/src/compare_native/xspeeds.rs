@@ -1,4 +1,4 @@
-//! XSpeeds (V11-b, NT2-d): the model of its pages and the case table. The protocol as Prowlarr
+//! XSpeeds: the model of its pages and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/XSpeeds.cs` speaks it (read as data, custom-code rule): a
 //! login by form, `GET <base>login.php` (the landing page, its cookies kept) then `POST
 //! <base>takelogin.php` with `username` and `password`, redirects followed; logged in when the

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start dredgr's image and check it as a user would meet it (V12-v, D-C2):
+# Start dredgr's image and check it as a user would meet it:
 #   tools/release/image-check.sh <image> [platform]
 # On a Docker network with no way out (`--internal`; the definitions download off as well), with
 # the image's own anonymous /data volume: the process runs as 9696, `/ping` answers, the data

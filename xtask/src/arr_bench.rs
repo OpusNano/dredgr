@@ -1,5 +1,5 @@
-//! `cargo xtask arr bench`: row F3 (VERIFICATION 3.3), the search and RSS wall time a real
-//! Sonarr and Radarr see, through dredgr and through Prowlarr, inside the rig (D-113).
+//! `cargo xtask arr bench`: row F3, the search and RSS wall time a real
+//! Sonarr and Radarr see, through dredgr and through Prowlarr, inside the rig.
 //!
 //! The mock serves 20 sites, JSON and HTML in turn, with latencies from 60 ms to 1.5 s (each with
 //! 10% jitter) and 5 to 90 releases each. dredgr and Prowlarr get an indexer for every site.

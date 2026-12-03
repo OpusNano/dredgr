@@ -1,4 +1,4 @@
-//! What changed, for those watching (`GET /dredgr/v1/events`, D-373): a client (the GUI) reads
+//! What changed, for those watching (`GET /dredgr/v1/events`): a client (the GUI) reads
 //! a list again when it changed, instead of every 30 s.
 //!
 //! A change calls [`Hub::changed`] with the lists it touches: one relaxed add per list and, only
@@ -38,7 +38,7 @@ crate::openapi::api_enum! {
         /// `GET /history` and `GET /stats`: a query or a grab was recorded.
         History = "history",
         /// `GET /backups` and `GET /backups/schedule`: a backup was made or removed, or the
-        /// schedule's hourly check ran (V12-f, D-405).
+        /// schedule's hourly check ran.
         Backups = "backups",
     }
 }

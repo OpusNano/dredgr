@@ -1,4 +1,4 @@
-//! Prowlarr's indexer routes of tier 2 (V12-a3, D-398): `GET /api/v1/indexer` (IndexerResource,
+//! Prowlarr's indexer routes of tier 2: `GET /api/v1/indexer` (IndexerResource,
 //! by name), `GET /api/v1/indexerstatus` (the indexers failing now) and `POST
 //! /api/v1/indexer/testall` (each enabled indexer tested as `POST /dredgr/v1/indexers/{id}/test`
 //! tests it), from the indexers as configured (`crate::native::indexers`). The shapes are the
@@ -547,7 +547,7 @@ mod tests {
 
     /// A definition's indexer as Cardigann's resource: the definition file hidden first, its own
     /// settings after the base ones, a select's value its option's index, a checkbox's a boolean,
-    /// a secret (every text setting, D-164) never shown.
+    /// a secret (every text setting) never shown.
     #[tokio::test]
     async fn a_definition_as_cardigann() {
         let dir = std::env::temp_dir().join(format!("dredgr-prowlarr-api-{}", std::process::id()));

@@ -1,4 +1,4 @@
-//! NorBits (V11-b, NT2-e), a Norwegian general tracker, whose protocol Prowlarr 2.7.0.5723's
+//! NorBits, a Norwegian general tracker, whose protocol Prowlarr 2.7.0.5723's
 //! `Indexers/Definitions/NorBits.cs` speaks (read as data, the custom-code rule); no page of the
 //! site could be read without an account. Checked against Prowlarr in the mock: goldens
 //! `native/norbits.json` and `norbits-clock.json` (`cargo xt compare native norbits`), replayed

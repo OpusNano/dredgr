@@ -1,4 +1,4 @@
-//! Knaben (NT2-g): the model of its API and the case table. The protocol as Prowlarr
+//! Knaben: the model of its API and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/Knaben.cs` speaks it (read as data, custom-code rule): a
 //! public meta-search engine, no login. Every search is `POST https://api.knaben.org/v1`
 //! whatever address the indexer is added at (the harness's [`super::FIXED_API`]: the groups run
@@ -454,7 +454,7 @@ fn clocked() -> Vec<Group> {
 }
 
 /// What the recording shows of Prowlarr's Knaben (goldens `native/knaben.json` and
-/// `native/knaben-clock.json`): the rules dredgr's follows (NT2-g, D-B8) unless a difference is
+/// `native/knaben-clock.json`): the rules dredgr's follows unless a difference is
 /// declared.
 #[cfg(test)]
 mod tests {

@@ -1,4 +1,4 @@
-//! FlareSolverr (PX-b2a, D-221): a service with a browser that gets past a bot check
+//! FlareSolverr: a service with a browser that gets past a bot check
 //! (Cloudflare's, DDoS-Guard's) in front of a site and hands back the cookies and user agent the
 //! site then lets through. An indexer bound to a solver keeps both and sends them with its
 //! requests; a request the check stops is solved once and sent again.
@@ -71,7 +71,7 @@ impl Solver {
     }
 }
 
-/// The titles of the challenge pages that make the solver called (recorded, D-220 (3)).
+/// The titles of the challenge pages that make the solver called (recorded).
 const TITLES: [&[u8]; 3] = [b"<title>Just a moment...</title>", b"<title>Attention Required! | Cloudflare</title>", b"<title>DDoS-Guard</title>"];
 
 /// The `Server` values of the checks (letter case aside).
@@ -132,7 +132,7 @@ pub fn spoke(resp: &Response) -> bool {
     serde_json::from_slice::<serde_json::Value>(&resp.body).is_ok_and(|v| v["status"].is_string())
 }
 
-/// The command a FlareSolverr's test sends (PX-b3, D-224): `sessions.list`, which every
+/// The command a FlareSolverr's test sends: `sessions.list`, which every
 /// FlareSolverr answers at once without opening a page.
 pub const TEST_COMMAND: &[u8] = br#"{"cmd":"sessions.list"}"#;
 

@@ -1,6 +1,6 @@
 ---
 # Login probe for the dredgr rig (form method, windows-1251, HTML search): what a definition's
-# legacy `encoding` does to a login (D-123): the login page and the login's answer decoded, the
+# legacy `encoding` does to a login: the login page and the login's answer decoded, the
 # form's own fields and the configured inputs in the body, selector inputs and their filters,
 # `error` and `test` selectors with text in the encoding. Served by dredgr-mock (pages written in
 # windows-1251 by `cargo xtask login`); never points at a real site.

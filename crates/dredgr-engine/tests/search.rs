@@ -45,7 +45,7 @@ fn q(text: &str) -> Query {
 }
 
 /// `.Today.Year` is the search's local year, as a few definitions' inputs send it when the search
-/// has no keywords (written out only when a template reads it, D-421).
+/// has no keywords (written out only when a template reads it).
 #[test]
 fn today_year_in_an_input() {
     let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchjson.yml")).expect("bench definition");
@@ -248,7 +248,7 @@ fn rich_requests() {
     let query = Query { kind: SearchType::Tv, q: Some("The.Show".into()), season: Some("1".into()), ep: Some("2".into()), imdbid: Some("tt0944947".into()), categories: vec![5000, 6000], ..Query::default() };
     config.set("freeleech", "true");
     // RICH_PAGE holds no free release in these categories: a page that adds no releases ends the
-    // search before the second path (observed in Prowlarr, D-104).
+    // search before the second path (observed in Prowlarr).
     let (sent, _) = run(&def, &config, &query, RICH_PAGE);
     assert_eq!(sent.len(), 1, "the first page added nothing");
     let free_show = r#"{"total": 1, "results": [{"name": "Show C", "cat": 20, "free": true,
@@ -258,7 +258,7 @@ fn rich_requests() {
     assert_eq!(sent.len(), 2, "both paths: one category is adult, one is not");
     assert_eq!(sent[0].url, "https://rich.invalid/api/search?cat[]=20&cat[]=30&q=The+Show+S01E02&imdb=0944947&free=1");
     // A path with a category list sees only its own categories in `.Categories` (observed in
-    // Prowlarr, D-104); the negated list of the first path keeps both (not observed yet).
+    // Prowlarr); the negated list of the first path keeps both (not observed yet).
     assert_eq!(sent[1].url, "https://rich.invalid/api/adult?cat[]=30&q=The+Show+S01E02&imdb=0944947&free=1&adult=1");
 }
 
@@ -328,7 +328,7 @@ fn andmatch_keeps_rows_with_every_word() {
 
 #[test]
 fn unsupported_definitions_make_no_request() {
-    // A captcha of a type no upstream definition has (D-128: only `image` is probed).
+    // A captcha of a type no upstream definition has (only `image` is probed).
     let login = "login:\n  path: login.php\n  method: form\n  captcha:\n    type: recaptcha\n    selector: img.captcha\n    input: code\n  inputs:\n    user: x\n";
     let text = RICH.replace("search:\n  paths:", &format!("{login}search:\n  paths:"));
     let def = CompiledDefinition::compile(&text).unwrap_or_else(|d| panic!("{d:#?}"));
@@ -344,7 +344,7 @@ fn unsupported_definitions_make_no_request() {
 
 /// A search path with `followredirect`: the redirect is followed with the request's headers,
 /// relative to the request's URL, before the answer is read; a fifth redirect fails the search
-/// (D-105: Prowlarr asked a self-redirecting `/login` four times, then failed).
+/// (Prowlarr asked a self-redirecting `/login` four times, then failed).
 #[test]
 fn followredirect_paths_follow_up_to_four_redirects() {
     let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchjson.yml"))
@@ -378,7 +378,7 @@ fn answer(status: u16, headers: &[(&str, &str)], body: &[u8]) -> Response {
     Response { status, headers: headers.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(), body: body.to_vec() }
 }
 
-/// A captcha login (D-128) on the rig's probe definition: the captcha is fetched and kept with its
+/// A captcha login on the rig's probe definition: the captcha is fetched and kept with its
 /// page and cookies, the live cookies untouched; an unanswered one is never submitted, the next
 /// login fetches the page again instead (dredgr's rule, `verify/EXPLAINED.toml`); once answered,
 /// the next login submits the kept page's form with the answer and the page's cookies, without
@@ -469,7 +469,7 @@ fn captcha_logins() {
     assert!(!session.answer_captcha("late"), "no captcha to answer");
 }
 
-/// A grab (D-145) on the rig's `dredgrloginhtml`: redirects are followed, each `Location`
+/// A grab on the rig's `dredgrloginhtml`: redirects are followed, each `Location`
 /// relative to the last URL; the session's cookies and the definition's headers go only to the
 /// site's own host, and cookies another host sets are not kept; a redirect to a magnet link ends
 /// the grab with it; a 404 fails it without a login; a grab the site turns away (a redirect to
@@ -540,7 +540,7 @@ fn grabs_follow_redirects_and_log_in_once_when_turned_away() {
     assert_eq!(sent.len(), 4, "the link, the login (two requests), the link again");
 }
 
-/// A download block on a login site (DL-b, D-202, `rig/defs/dredgrdllogin.yml`): the block's
+/// A download block on a login site (`rig/defs/dredgrdllogin.yml`): the block's
 /// requests carry the session, the cookies its own answers set go nowhere (observed, `dl-login`);
 /// when the page shows the session ended, one login and the block again from `before` (dredgr's
 /// rule; Prowlarr fails the grab, `dl-login-away-*`); a page that shows the session and has no
@@ -619,7 +619,7 @@ fn a_download_block_on_a_login_site_logs_in_once_when_turned_away() {
     assert_eq!(paths(&sent), ["Post thanks.php", "Get details.php?id=1&hit=1"]);
 }
 
-/// P12 (D-285, `verify/EXPLAINED.toml` `no-login-on-429`): a 429 to a search that went with a
+/// P12 (`verify/EXPLAINED.toml` `no-login-on-429`): a 429 to a search that went with a
 /// session is the site's rate limit: the search fails with it after one request, no login, the
 /// session kept. Without a session a 429 still logs in and asks again, as Prowlarr does
 /// (`relogin-429`'s add and first search); so do 5xx and 403 with a session.

@@ -6,7 +6,7 @@
 // (?show=all|offered&q=...).
 // The folders' common part is said once over the list; a row shows its path under it (the whole in
 // its title), and a refusal's reason without the path it starts with: line and field, then the
-// loader's words, a quoted selector or filter in a one-line block that scrolls (U-51).
+// loader's words, a quoted selector or filter in a one-line block that scrolls.
 
 import {api} from "../api.js";
 import {h, fill, icon, when, count, plural, path} from "../dom.js";

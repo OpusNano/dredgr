@@ -1,11 +1,11 @@
 //! HTML documents: tree construction as the WHATWG HTML standard specifies it, by dredgr's own
-//! tokenizer and tree builder (D-050; html5ever until session 8, D-005), into a compact arena.
+//! tokenizer and tree builder (html5ever until session 8), into a compact arena.
 //!
 //! Nodes are indexes into one vector and are linked to their parent, first and last child and
 //! siblings, so inserting, moving and detaching a node is constant time and walking the tree
 //! needs no allocation. Elements keep their lower-case local name, namespace and attributes;
 //! text, comments and the doctype are kept too. Template contents live in a fragment outside the
-//! tree, as in the DOM. XML documents are read into the same arena by [`xml`] (D-120).
+//! tree, as in the DOM. XML documents are read into the same arena by [`xml`].
 
 mod entities;
 mod spare;
@@ -45,7 +45,7 @@ impl Span {
 
 /// An element's local name: one the tree builder knows (by its id, never [`T::Other`]), or text
 /// in the arena (a name the tree builder does not know: start and length). Eight bytes: a tag
-/// name is never empty, so the length's zero tells the variants apart (D-079).
+/// name is never empty, so the length's zero tells the variants apart.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Name {
     Known(T),
@@ -141,7 +141,7 @@ struct Node {
     child_elems: u32,
 }
 
-// Nodes are written once per tag and read by every selector walk: keep them small (D-079).
+// Nodes are written once per tag and read by every selector walk: keep them small.
 const _: () = assert!(std::mem::size_of::<Node>() == 48);
 
 #[inline]
@@ -461,8 +461,8 @@ impl Document {
 
     /// A new node appended to `parent`'s children: what `push_node` and then `link_before`
     /// with no `before` do, with the node written once. Inlined: since the XML reader also calls
-    /// it (D-120) it was a call of its own, the node data copied through it, 92k instructions
-    /// more in the bench's HTML search (MB-2f, D-198).
+    /// it it was a call of its own, the node data copied through it, 92k instructions
+    /// more in the bench's HTML search (MB-2f).
     #[inline]
     fn push_child(&mut self, parent: NodeId, data: NodeData) -> NodeId {
         let id = self.nodes.len();

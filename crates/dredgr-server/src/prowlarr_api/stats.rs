@@ -1,4 +1,4 @@
-//! `GET /api/v1/health` and `GET /api/v1/indexerstats` in Prowlarr's shapes (V12-a4, D-400),
+//! `GET /api/v1/health` and `GET /api/v1/indexerstats` in Prowlarr's shapes,
 //! from dredgr's own health checks (`crate::native::health`) and history summary
 //! (`crate::store::history::summary`). Homepage's Prowlarr widget sums the four counters of
 //! `indexers` (`numberOfGrabs`, `numberOfQueries`, `numberOfFailedGrabs`,

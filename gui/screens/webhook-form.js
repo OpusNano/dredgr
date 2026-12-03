@@ -1,4 +1,4 @@
-// Add or edit a webhook (GUI.md screen 10, U-39): #/settings/webhooks/add, .../edit/{id}. Save sends
+// Add or edit a webhook (GUI.md screen 10): #/settings/webhooks/add, .../edit/{id}. Save sends
 // every value (PUT replaces; no password typed keeps it), only a change; dredgr sends it a test event
 // first, and a failed test offers "Save without testing" (forceSave).
 
@@ -170,7 +170,7 @@ function build(el, signal, hooks, tags, w) {
         say(name, "Another webhook has this name.");
         return name.control.focus();
       }
-      // A failed test (its problem type, D-374): the reason alone, not the words for API clients.
+      // A failed test (its problem type): the reason alone, not the words for API clients.
       const failed = e.type === "test-failed" && testReason(e);
       const anyway = failed ? h("button", {type: "button", class: "btn", id: "wh-anyway"}, "Save without testing") : null;
       anyway?.addEventListener("click", () => save(true));

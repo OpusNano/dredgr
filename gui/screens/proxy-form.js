@@ -1,4 +1,4 @@
-// Add or edit a proxy or a FlareSolverr (GUI.md screen 9, U-38): #/proxies/add (a proxy: HTTP,
+// Add or edit a proxy or a FlareSolverr (GUI.md screen 9): #/proxies/add (a proxy: HTTP,
 // SOCKS4 or SOCKS5), #/proxies/add/flaresolverr, #/proxies/edit/{id}. Save sends every value (PUT
 // replaces; no password typed keeps it), only a change; dredgr tests it first on the indexers it
 // would carry, and a failed test offers "Save without testing". Under the tags, the indexers they
@@ -223,7 +223,7 @@ function build(el, signal, proxies, tags, ixs, p, fs) {
         say(name, "Another proxy has this name.");
         return name.control.focus();
       }
-      // A failed test (its problem type, D-374): the reason alone, not the words for API clients.
+      // A failed test (its problem type): the reason alone, not the words for API clients.
       const failed = e.type === "test-failed" && testReason(e);
       const anyway = failed ? h("button", {type: "button", class: "btn", id: "px-anyway"}, "Save without testing") : null;
       anyway?.addEventListener("click", () => save(true));

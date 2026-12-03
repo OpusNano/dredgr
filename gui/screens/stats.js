@@ -1,4 +1,4 @@
-// Stats (docs/GUI.md screen 8; G8b, U-37): the history summed (GET /stats), one event at a time
+// Stats (docs/GUI.md screen 8; G8b): the history summed (GET /stats), one event at a time
 // (searches, RSS syncs, grabs): how many, how many failed, the mean and 95th percentile time of
 // those that worked, over the last day, week, 30 days or everything kept; in all, by app and by
 // indexer. A view of History (the tabs above both): an indexer's or an app's count leads to its entries there.

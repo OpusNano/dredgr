@@ -1,4 +1,4 @@
-//! Speed.CD (V11-b, NT2-d): the model of its pages and the case table. The protocol as Prowlarr
+//! Speed.CD: the model of its pages and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/SpeedCD.cs` speaks it (read as data, custom-code rule): a
 //! login in two steps, `POST <base>checkpoint/API` with `username` answering JSON whose escaped
 //! HTML holds the form's token (`name=\"a\" value=\"<token>\"`), then `POST <base>checkpoint/`

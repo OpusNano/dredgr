@@ -1,4 +1,4 @@
-//! The SpeedApp family (V11-b, NT2-e): SpeedApp.io and RetroFlix, whose protocol Prowlarr
+//! The SpeedApp family: SpeedApp.io and RetroFlix, whose protocol Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/SpeedApp/SpeedAppBase.cs`, `SpeedApp.cs` and
 //! `RetroFlix.cs` speak (read as data, the custom-code rule); no public API documentation could
 //! be read without an account. Checked against Prowlarr in the mock: goldens
@@ -134,7 +134,7 @@ const TOKEN: &str = "token";
 /// Prowlarr's page size (its caps' limits).
 const PAGE: u32 = 100;
 
-/// dredgr's session holding `token` (Prowlarr's kept one, D-303): `None` when it is empty.
+/// dredgr's session holding `token` (Prowlarr's kept one): `None` when it is empty.
 pub(crate) fn session_of(token: &str) -> Option<Vec<(String, String)>> {
     (!token.is_empty()).then(|| vec![(TOKEN.to_string(), token.to_string())])
 }

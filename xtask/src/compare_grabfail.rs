@@ -1,9 +1,9 @@
 //! `cargo xt compare grabfail`: what the pinned Prowlarr answers when a grab fails, and whether
-//! the failure puts the indexer into back-off (DL-c1, D-205).
+//! the failure puts the indexer into back-off.
 //!
 //! One mock site per case, each on its own loopback address (127.0.18.x, no other xtask uses it,
 //! so Prowlarr's per-host spacing never makes one case wait for another). The indexers are added
-//! in the cases' order, then the cases run side by side (RH-a1; `SERIAL=1` one at a time), each
+//! in the cases' order, then the cases run side by side (`SERIAL=1` one at a time), each
 //! reading its own site's log; cases reaching the same helper site run one after another. A Generic Torznab site
 //! serves a feed of two releases; a public Cardigann site (`dredgrbenchjson`) a JSON page of two.
 //! The first release's link answers the case (a status, a redirect, a page that is not a torrent,
@@ -11,7 +11,7 @@
 //! search, the first release grabbed (Prowlarr's answer, the site's requests), Prowlarr's
 //! `/api/v1/indexerstatus` for it, the second release grabbed and a search again (what a back-off
 //! does to both). Prowlarr is inside its first 15 minutes, where every failure backs off 60 s
-//! (D-167): the back-off is there or not, its length is not the question.
+//! the back-off is there or not, its length is not the question.
 //!
 //! Written to `verify/golden/<prowlarr>/grab/grabfail.json`, checked against the rule by `cargo
 //! test -p xtask compare_grabfail`. Loopback only, inside the rig namespace (~5 min serially).
@@ -301,7 +301,7 @@ pub fn run() -> bool {
     let run = Run { key: key.clone() };
 
     // Every indexer added first, in the cases' order (Prowlarr's ids as when one case ran after
-    // another); then the cases side by side, each on its own site and host (RH-a1). Cases whose
+    // another); then the cases side by side, each on its own site and host. Cases whose
     // grab reaches the same helper site run one after another, so each reads only its own.
     let mut ids = Vec::new();
     for &(site, kind, _) in CASES {
@@ -348,7 +348,7 @@ mod tests {
     use super::{CASES, First, MAGNET, OTHER, RESET, first_link, helper, site_config, site_url};
     use crate::rig;
 
-    /// A case reads the helper sites' log only when its grab can reach them (RH-a1: cases run at
+    /// A case reads the helper sites' log only when its grab can reach them (cases run at
     /// once, so another case's requests to a helper must not be counted as its own), and every
     /// helper its first link, a route or the feed names is the one `helper` gives.
     #[test]
@@ -459,7 +459,7 @@ mod tests {
     }
 }
 
-/// The recording replayed through dredgr's server, in process (DL-c2, D-206): per case, local
+/// The recording replayed through dredgr's server, in process: per case, local
 /// sites built from the case's recorded mock configuration (the site, the other host's and the
 /// closing one, each on its own port, so spacing is per site as in the rig), one indexer as
 /// Prowlarr had it, the search, the first release grabbed through the feed's link, the
@@ -602,7 +602,7 @@ mod replay {
             listeners.push(l);
         }
         // Bound for the whole case but never listening: refused, and no other case's listener
-        // can be given the port (a dropped listener's port was, D-226).
+        // can be given the port (a dropped listener's port was).
         let refusing = tokio::net::TcpSocket::new_v4().expect("socket");
         refusing.bind("127.0.0.1:0".parse().expect("addr")).expect("bind");
         let closed = refusing.local_addr().expect("addr").to_string();

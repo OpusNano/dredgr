@@ -1,4 +1,4 @@
-//! dredgr's own API, under `{url base}/dredgr/v1/` (DESIGN 3.5, D-010, D-163): JSON resources,
+//! dredgr's own API, under `{url base}/dredgr/v1/` (DESIGN 3.5): JSON resources,
 //! errors as RFC 9457 problem details (`application/problem+json`), the API key as the feeds take
 //! it (the `X-Api-Key` header or the `apikey` query parameter), and the OpenAPI document at
 //! `/dredgr/v1/openapi.json`, generated from [`ROUTES`] ([`crate::openapi`]).
@@ -77,12 +77,12 @@ pub struct Call {
     pub headers: hyper::HeaderMap,
     /// How the request is signed in.
     pub via: Via,
-    /// The client's address, when known (a failed login is counted against it, D-384).
+    /// The client's address, when known (a failed login is counted against it).
     pub peer: Option<std::net::IpAddr>,
 }
 
-/// How a request is signed in (D-383): with the API key, with a login session's cookie (only
-/// under `forms`, and only for this API), as local (`disabledForLocalAddresses`, D-384), or not
+/// How a request is signed in: with the API key, with a login session's cookie (only
+/// under `forms`, and only for this API), as local (`disabledForLocalAddresses`), or not
 /// at all (a public route).
 #[derive(Clone, Debug)]
 pub enum Via {
@@ -1051,22 +1051,22 @@ api_object! {
 }
 
 /// The start of every problem type of dredgr's: the name follows, and the URI lands on the type's
-/// words in `docs/user/api.md` (D-374).
+/// words in `docs/user/api.md`.
 pub const PROBLEM_TYPES: &str = "https://github.com/OpusNano/dredgr/blob/main/docs/user/api.md#problem-";
 
-/// A kind of problem a client acts on by itself (D-374): `type` is [`PROBLEM_TYPES`] and its name.
+/// A kind of problem a client acts on by itself: `type` is [`PROBLEM_TYPES`] and its name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ProblemType {
     /// A save (or change) was refused because its test failed: `?forceSave=true` saves it all the same.
     TestFailed,
     /// An indexer's save was refused because its test met a captcha at the site's login.
     Captcha,
-    /// A login was refused: the username or the password is wrong (D-383).
+    /// A login was refused: the username or the password is wrong.
     LoginFailed,
     /// A change signed in with a login lacked the session's CSRF token, or came from another
-    /// site (D-383).
+    /// site.
     Csrf,
-    /// A login was refused unchecked: too many failed ones from the client (D-384).
+    /// A login was refused unchecked: too many failed ones from the client.
     TooManyLogins,
 }
 
@@ -1300,7 +1300,7 @@ where
         }
         Err(_) => return Problem::new(StatusCode::BAD_REQUEST, "The body could not be read to its end.").answer(),
     };
-    // A change through the API is announced once it is made (D-373).
+    // A change through the API is announced once it is made.
     let hub = (route.op.method != "GET").then(|| state.system.events());
     let mut answer = (route.run)(Call { state, params, query, query_text, body, json, headers: head.headers, via, peer }).await;
     if let Some(cookie) = refresh
@@ -1317,11 +1317,11 @@ where
 }
 
 /// The smallest JSON answer sent gzipped: one under an Ethernet TCP segment goes in one packet
-/// either way (D-379).
+/// either way.
 const GZIP_MIN: usize = 1460;
 
 /// A JSON answer this long is gzipped off the runtime's workers: dredgr's encoder takes ~0.3 ms
-/// for 32 KiB of JSON, ~3.7 ms for 345 KB (measured, D-379), time a search's task would wait.
+/// for 32 KiB of JSON, ~3.7 ms for 345 KB (measured), time a search's task would wait.
 const GZIP_OFF_WORKERS: usize = 32 << 10;
 
 /// `answer` gzipped when it is JSON, whole, at least [`GZIP_MIN`] bytes and the client takes gzip;
@@ -1364,7 +1364,7 @@ fn is_json(content_type: &str) -> bool {
 pub fn document(url_base: &str) -> Value {
     let operations: Vec<&Operation> = ROUTES.iter().map(|r| &r.op).collect();
     let mut doc = crate::openapi::document(&operations, &format!("{url_base}{PREFIX}"), Problem::schema);
-    // dredgr's problem types, named and explained where the problem's schema is (D-374).
+    // dredgr's problem types, named and explained where the problem's schema is.
     let types: Vec<Value> = ProblemType::ALL.iter().map(|t| json!({ "type": format!("{PROBLEM_TYPES}{}", t.name()), "name": t.name(), "title": t.title(), "description": t.meaning() })).collect();
     doc["components"]["schemas"]["Problem"]["x-problemTypes"] = Value::Array(types);
     doc
@@ -1433,7 +1433,7 @@ async fn health(call: Call) -> Result<Health, Problem> {
 
 /// The OpenAPI document as the tests built it ([`crate::openapi`]), its server `/dredgr/v1`:
 /// `src/openapi.json` (pretty, as committed and reviewed) as raw deflate data, inflated when asked
-/// for. 33 KB in the binary instead of 261 KB; the answer is the same text (D-276).
+/// for. 33 KB in the binary instead of 261 KB; the answer is the same text.
 const OPENAPI_DEFLATED: &[u8] = include_bytes!("openapi.json.deflate");
 
 /// More than the document will ever be (261 KB at D-276, ~3.6 KB more a route).
@@ -1500,7 +1500,7 @@ fn openapi_with_base(base: &str) -> Result<String, Problem> {
 }
 
 /// The CRC-32 and length of [`openapi_text`], found once: the built-in deflate data is then sent
-/// as it is to a client that takes gzip, wrapped as a gzip member (D-379).
+/// as it is to a client that takes gzip, wrapped as a gzip member.
 fn openapi_sum() -> Result<(u32, usize), Problem> {
     static SUM: std::sync::OnceLock<Option<(u32, usize)>> = std::sync::OnceLock::new();
     let sum = SUM.get_or_init(|| openapi_text().ok().map(|t| (crate::decode::crc32(t.as_bytes()), t.len())));
@@ -1769,7 +1769,7 @@ mod tests {
     }
 
     /// JSON answers go gzipped to a client that takes gzip, from [`GZIP_MIN`] bytes on, and say
-    /// they vary by `Accept-Encoding`; the bytes inflated are the identity answer's (D-379).
+    /// they vary by `Accept-Encoding`; the bytes inflated are the identity answer's.
     #[tokio::test]
     async fn json_answers_gzipped_when_taken() {
         let s = fixture("");
@@ -1805,7 +1805,7 @@ mod tests {
     }
 
     /// `/openapi.json` gzipped is the built-in deflate data as it is (no URL base) or the text with
-    /// the base gzipped; each representation has its ETag, answered 304 when sent back (D-379).
+    /// the base gzipped; each representation has its ETag, answered 304 when sent back.
     #[tokio::test]
     async fn the_document_gzipped_with_an_etag() {
         for base in ["", "/base"] {
@@ -1958,7 +1958,7 @@ mod tests {
             let mut system = system;
             change(&mut system);
             // No download from Prowlarr's real source: an import whose indexers lack their
-            // definitions asks it (D-232); a test that wants a source sets its own.
+            // definitions asks it; a test that wants a source sets its own.
             {
                 let mut s = system.settings.lock().expect("settings");
                 if s.source(crate::settings::Name::DefinitionsUrl) == crate::settings::Source::Default {
@@ -2028,7 +2028,7 @@ mod tests {
     fn the_served_document_is_the_generated_one() {
         let doc = document("");
         let generated = serde_json::to_string_pretty(&doc).expect("JSON") + "\n";
-        // The users' reference, `docs/user/api.md`, is the same document in words (D-275).
+        // The users' reference, `docs/user/api.md`, is the same document in words.
         let reference = crate::api_doc::markdown(&doc) + "\n";
         const REFERENCE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/user/api.md");
         if std::env::var_os("DREDGR_WRITE_OPENAPI").is_some() {
@@ -2048,7 +2048,7 @@ mod tests {
         assert_eq!(generated.matches(OPENAPI_SERVER).count(), 1, "the server entry is not where the URL base goes in");
     }
 
-    /// Every request body the users' guides send (`curl ... -d '...'` in `docs/user/`, D-275)
+    /// Every request body the users' guides send (`curl ... -d '...'` in `docs/user/`)
     /// is one the API takes: valid against its route's input schema, closed to unknown names.
     #[test]
     fn the_guides_request_bodies_match_the_schema() {
@@ -2087,7 +2087,7 @@ mod tests {
         let s = &fx.state;
         // "Refresh now" asks a closed local port, never the real source (it answers the failure).
         s.system.settings.lock().expect("settings").set(crate::settings::Name::DefinitionsUrl, "http://127.0.0.1:9/package.zip", crate::settings::Source::Api).expect("url");
-        // The login routes sign in as the fixture's user (D-383).
+        // The login routes sign in as the fixture's user.
         s.system.auth.set(Some(crate::auth::User { username: "me".into(), hash: Arc::new(crate::auth::Hash::new("pw").expect("hash")) }));
         s.system.settings.lock().expect("settings").set(crate::settings::Name::AuthenticationMethod, "forms", crate::settings::Source::Api).expect("forms");
         let doc = document("/base");
@@ -2197,7 +2197,7 @@ mod tests {
         assert_eq!(got.body["reason"], Value::Null, "{what}");
     }
 
-    /// A 400 of one of dredgr's problem types (D-374): its URI, title and the test's `reason`
+    /// A 400 of one of dredgr's problem types: its URI, title and the test's `reason`
     /// (given back), the detail still saying the way out.
     fn assert_typed<'a>(doc: &Value, got: &'a Got, kind: ProblemType, what: &str) -> &'a str {
         assert_eq!(got.status, StatusCode::BAD_REQUEST, "{what}: {}", got.body);
@@ -2498,7 +2498,7 @@ mod tests {
         fx.store.call(|c| crate::store::logins::load(c, i64::MIN / 4, 0, 0)).await.expect("rows")
     }
 
-    /// Local addresses (V11-b3 step 3, D-384): under `forms` with a user and
+    /// Local addresses (V11-b3 step 3): under `forms` with a user and
     /// `disabledForLocalAddresses`, a request to this API from a local address, with no proxy
     /// header and a `Host` that is an address, `localhost` or allowed, counts as signed in; its
     /// changes need the per-process CSRF token (and this host's `Origin`), a change of the login
@@ -2559,7 +2559,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// Failed logins slowed per client (V11-b3 step 3, D-384), on a paused clock: 3 are free,
+    /// Failed logins slowed per client (V11-b3 step 3), on a paused clock: 3 are free,
     /// the fourth blocks 2 s, the fifth 4 s; a blocked client gets 429 `too-many-logins` with
     /// `Retry-After` even with the right password (nothing is checked), another client does not;
     /// a good login clears the count. Behind a proxy on this machine the client is the last
@@ -2634,7 +2634,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// The GUI's login sessions (V11-b3 step 2, D-383): a login takes JSON only and this host's
+    /// The GUI's login sessions (V11-b3 step 2): a login takes JSON only and this host's
     /// `Origin`, and fails as `login-failed`; its cookie (`HttpOnly; SameSite=Strict`, `Secure`
     /// behind a proxy saying `https`, 7 days with "remember me") opens this API, `/events`
     /// included; a change signed in with it needs the session's CSRF token and this host's
@@ -2725,7 +2725,7 @@ mod tests {
             assert_problem(&doc, &got, StatusCode::FORBIDDEN, what);
         }
         assert!(s.system.auth.check("admin", "pw-1").await.is_some(), "unchanged");
-        // The local rule's settings go with the login (the GUI's one Save, D-387): checked with
+        // The local rule's settings go with the login (the GUI's one Save): checked with
         // the current password too; they end no session.
         let rule = json!({ "required": "disabledForLocalAddresses", "allowedHosts": ["Dredgr.LAN"], "trustCgnatIpAddresses": true });
         assert_problem(&doc, &as_login(s, "PUT", "/dredgr/v1/auth", &a, &[("x-dredgr-csrf", &csrf_a)], Some(rule.clone())).await, StatusCode::FORBIDDEN, "currentPassword");
@@ -2776,7 +2776,7 @@ mod tests {
 
     /// A session ends 7 days unused (sliding with use, a "remember me" cookie sent again so the
     /// browser's slides too) and 30 days after its login however used, by the request path's
-    /// clock (D-383); an imported (10,000-iteration) hash is made stronger at the first login
+    /// clock; an imported (10,000-iteration) hash is made stronger at the first login
     /// without ending a session.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn a_session_ends_unused_or_old_and_an_old_hash_is_upgraded() {
@@ -2822,7 +2822,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// The GUI's login (V11-b3, D-382): anyone reads how it signs in, the username only with
+    /// The GUI's login: anyone reads how it signs in, the username only with
     /// the key; `PUT /auth` refuses `basic`, `forms` without a user, a first user without a
     /// password and values out of bounds, changing nothing; a user set is kept in the store
     /// (lower case, hashed) and checked; nothing secret is in an answer or the log.
@@ -2912,7 +2912,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// The settings (API-d2, D-173): the file's are the file's (409, nothing changed); the others
+    /// The settings: the file's are the file's (409, nothing changed); the others
     /// are checked whole, saved, and the live ones used at once; the address and URL base wait
     /// for the next start, which reads them from the store; the API key is never shown.
     #[tokio::test]
@@ -2977,7 +2977,7 @@ mod tests {
         assert_eq!(send_json(s, "PATCH", "/dredgr/v1/settings", json!({})).await.status, StatusCode::OK);
         assert_eq!(rows().await, saved);
 
-        // The log level (D-260): at once, back to info by DELETE; a level it has not is refused.
+        // The log level: at once, back to info by DELETE; a level it has not is refused.
         let got = send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "logLevel": "warn" })).await;
         assert_eq!((got.status, got.body["logLevel"].clone(), got.body["sources"]["logLevel"].clone()), (StatusCode::OK, json!("warn"), json!("api")));
         assert_eq!(crate::log::level(), crate::log::Level::Warn, "in use at once");
@@ -2987,7 +2987,7 @@ mod tests {
         assert_eq!(crate::log::level(), crate::log::Level::Info);
         assert_eq!(rows().await, saved);
 
-        // The definitions' source (D-229): at once, empty for none, back to Prowlarr's by DELETE.
+        // The definitions' source: at once, empty for none, back to Prowlarr's by DELETE.
         let got = send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "definitionsUrl": "" })).await;
         assert_eq!((got.status, got.body["definitionsUrl"].clone(), got.body["sources"]["definitionsUrl"].clone()), (StatusCode::OK, json!(""), json!("api")));
         assert_eq!(s.system.settings.lock().expect("lock").values.definitions_url, "");
@@ -3011,7 +3011,7 @@ mod tests {
         let next = Settings::resolve(&[(Name::UrlBase, "/f".into(), crate::settings::Source::File)], &saved).expect("the file wins");
         assert_eq!((next.values.url_base.as_str(), next.source(Name::UrlBase)), ("/f", crate::settings::Source::File));
 
-        // A variable's and a flag's (OP-a3, D-261) are fixed as the file's, each named as given.
+        // A variable's and a flag's are fixed as the file's, each named as given.
         let given = [(Name::LogLevel, "warn".to_string(), crate::settings::Source::Environment), (Name::HistoryDays, "7".to_string(), crate::settings::Source::Flag)];
         *s.system.settings.lock().expect("lock") = Settings::resolve(&given, &saved).expect("given");
         assert_problem(&doc, &ask(s, "DELETE", "/dredgr/v1/settings/logLevel", Some("k/y+1")).await, StatusCode::CONFLICT, "Set at start by DREDGR_LOG_LEVEL:");
@@ -3026,7 +3026,7 @@ mod tests {
         assert_eq!((got.status, got.body["sources"]["certificateValidation"].clone()), (StatusCode::OK, json!("api")));
         assert_eq!(s.system.validation.get(), crate::tls::Validation::DisabledForLocalAddresses);
 
-        // The global proxy (PX-a3a, D-218): at once; its password never shown and kept unless
+        // The global proxy: at once; its password never shown and kept unless
         // given; checked whole; back to none by its DELETE.
         let given = json!({ "globalProxy": { "kind": "socks5", "host": "[::1]", "port": 1080, "username": "gu", "password": "gp/9", "bypass": [" *.example.org ", "192.168.1.*"] } });
         let got = send_json(s, "PATCH", "/dredgr/v1/settings", given).await;
@@ -3043,7 +3043,7 @@ mod tests {
         assert_eq!((got.status, got.body["globalProxy"]["bypass"].clone(), got.body["globalProxy"]["passwordSet"].clone()), (StatusCode::OK, json!([]), json!(true)));
         let live = s.system.global_proxy.get().expect("in use");
         assert_eq!((live.proxy.port, live.proxy.password.as_str(), live.carries("localhost")), (1081, "gp/9", true));
-        // Its status, as dredgr's connections through it found it (D-378); the one before
+        // Its status, as dredgr's connections through it found it; the one before
         // (another port) is another proxy.
         s.system.global_proxy.failed(&live.proxy, 20, "refused".into());
         let at = |t: i64| json!(crate::native::indexers::at(t));
@@ -3268,7 +3268,7 @@ mod tests {
         }
         assert_eq!(checks(s).await, json!([{ "check": "indexersFailing", "level": "error", "message": "Indexers failing: login, probe, tz; no indexer works.", "indexers": [1, 2, 7], "definitions": [], "apps": [], "proxies": [], "webhooks": [] }]));
 
-        // A failing indexer switched off is left out (D-184): the others' failures are what
+        // A failing indexer switched off is left out: the others' failures are what
         // the searches meet, and every one of those failing is still an error.
         let off = |ids: &[u32]| -> Vec<IndexerConfig> {
             healthy.iter().cloned().map(|mut c| {
@@ -3294,7 +3294,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// G-2 (D-452): settings waiting for a restart are a notice naming both values; the
+    /// G-2: settings waiting for a restart are a notice naming both values; the
     /// downloaded definitions the loader is known to refuse are left out (not from the custom
     /// folder), other downloaded ones are a notice with nothing to do, the user's own a warning
     /// saying what to do; one issue for the check.
@@ -3613,7 +3613,7 @@ mod tests {
         assert_eq!(ask(s, "DELETE", "/dredgr/v1/webhooks/2", Some("k/y+1")).await.status, StatusCode::NOT_FOUND);
         let listed = ask(s, "GET", "/dredgr/v1/webhooks", Some("k/y+1")).await.body;
         assert_eq!(listed.as_array().map(|a| a.iter().map(|w| w["id"].clone()).collect::<Vec<_>>()), Some(vec![json!(1), json!(3)]));
-        // Each one's status (D-378): /down failing since its first failure, its last check
+        // Each one's status: /down failing since its first failure, its last check
         // failed; `all`, just sent elsewhere untested, unseen.
         let (all, down) = (&listed[0]["status"], &listed[1]["status"]);
         assert_eq!((all["failingSince"].clone(), all["lastCheck"].clone(), all["lastFailure"].clone()), (Value::Null, Value::Null, Value::Null), "{listed}");
@@ -3733,7 +3733,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// The proxies failing (D-219), from what dredgr's connections saw of each: named with why,
+    /// The proxies failing, from what dredgr's connections saw of each: named with why,
     /// by id, the global proxy last and without one; a proxy changed since (other credentials)
     /// or working again is not failing.
     #[tokio::test]
@@ -3827,7 +3827,7 @@ mod tests {
         let (at, until) = (serde_json::to_value(time(now)).expect("time"), serde_json::to_value(time(now + 60)).expect("time"));
         assert_eq!(failed["status"], json!({ "disabledUntil": until, "failingSince": at, "lastFailure": at, "lastFailureReason": "500 for /api?apikey=<redacted>", "lastSuccess": null, "captchaWaiting": false }));
 
-        // The site answers (G-3): `lastSuccess`; the failure kept (`store::status`'s test: what
+        // The site answers: `lastSuccess`; the failure kept (`store::status`'s test: what
         // is announced).
         s.indexer(7).expect("indexer 7").record(&Ok(dredgr_engine::release::Releases::default()), crate::indexer::UnixMs::from_s(now + 1));
         let answered = ask(&s, "GET", "/dredgr/v1/indexers/7", Some("k/y+1")).await.body;
@@ -3917,7 +3917,7 @@ mod tests {
         assert_eq!(s.indexer(11).expect("nz").cfg.newznab.as_ref().and_then(|g| g.api_key.as_deref()), Some("nzk3y-SECRET"));
         assert_eq!(s.indexer(11).expect("nz").cfg.request_timeout_s, None, "left out: none");
         assert_eq!(put_nz(json!({ "apiKey": "" })).await.body["generic"]["apiKeySet"], false);
-        // A site that needs its key (D-233): kept when left out, refused when removed.
+        // A site that needs its key: kept when left out, refused when removed.
         let geek = json!({ "name": "nzb planet", "kind": "newznab", "baseUrl": "https://api.nzbplanet.net", "generic": { "apiKey": "pl4net-SECRET" } });
         assert_eq!(send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", geek).await.status, StatusCode::CREATED);
         let put_planet = |generic: Value| send_json(s, "PUT", "/dredgr/v1/indexers/12?forceSave=true", json!({ "name": "nzb planet", "kind": "newznab", "baseUrl": "https://api.nzbplanet.net", "generic": generic }));
@@ -3939,7 +3939,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// A patch (U-9, D-370) changes only what it gives: settings it does not name keep their
+    /// A patch changes only what it gives: settings it does not name keep their
     /// values (a secret too), null takes the default, objects merge; an empty patch changes
     /// nothing; a change made while the patch waits is kept; bad patches change nothing.
     #[tokio::test]
@@ -4026,7 +4026,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// Several indexers at once (U-10, D-371): each named answered in order, changed, tested or
+    /// Several indexers at once: each named answered in order, changed, tested or
     /// deleted or why not, one refused leaving the others done; bad bodies refused whole, nothing
     /// written; `/indexers/test` is its own route beside `/indexers/{id}`.
     #[tokio::test]
@@ -4132,7 +4132,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// An indexer's options (D-183): Prowlarr's defaults when left out; set ones kept, shown,
+    /// An indexer's options: Prowlarr's defaults when left out; set ones kept, shown,
     /// stored and served; values the apps or Prowlarr refuse, and torrent options on a Newznab
     /// site, refused with the field named and nothing written; a change of options alone keeps
     /// the indexer's back-off.
@@ -4168,7 +4168,7 @@ mod tests {
         assert_eq!(now.cfg.options, want);
         assert_eq!(fx.stored().await.last().map(|c| c.options.clone()), Some(want));
         assert!(now.status(crate::indexer::UnixMs::now()).disabled_until.is_some(), "the back-off is kept");
-        // An empty VIP expiry is none (D-291).
+        // An empty VIP expiry is none.
         assert_eq!(send_json(s, "PUT", &path, tz(json!({ "vipExpiration": "" }))).await.body["vipExpiration"], Value::Null);
         // Left out again: back to the defaults.
         assert_eq!(send_json(s, "PUT", &path, tz(json!({}))).await.body["torrent"]["seedRatio"], Value::Null);
@@ -4203,7 +4203,7 @@ mod tests {
         assert_eq!(got.status, StatusCode::CREATED, "an empty set is no option: {}", got.body);
         assert_eq!((&got.body["torrent"], &got.body["priority"]), (&Value::Null, &json!(25)), "a newznab indexer has none");
         assert_eq!((&got.body["redirect"], &got.body["supportsRedirect"]), (&json!(true), &json!(true)), "a newznab indexer redirects");
-        // A Usenet indexer cannot have redirect off (Prowlarr's rule, D-189).
+        // A Usenet indexer cannot have redirect off (Prowlarr's rule).
         let mut off = nz.clone();
         (off["name"], off["redirect"]) = (json!("nz off"), json!(false));
         let got = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", off).await;
@@ -4219,7 +4219,7 @@ mod tests {
         let got = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", seeded).await;
         assert_problem(&doc, &got, StatusCode::BAD_REQUEST, "torrent options on newznab");
         assert!(got.body["detail"].as_str().expect("detail").starts_with("torrent:"), "{}", got.body);
-        // A native Usenet tracker (NZBIndex, D-B11): no torrent options, its redirect Prowlarr's
+        // A native Usenet tracker (NZBIndex): no torrent options, its redirect Prowlarr's
         // schema's (off; its grabs are sent to the site whatever it says).
         let nzbindex = json!({ "name": "nzbindex opts", "kind": "native", "definition": "nzbindex", "baseUrl": "http://127.0.0.1:9/", "torrent": { "seedRatio": 1 } });
         let got = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", nzbindex.clone()).await;
@@ -4261,7 +4261,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// Proxies (PX-a2b, D-209): an indexer goes through the proxy of lowest id sharing a tag
+    /// Proxies: an indexer goes through the proxy of lowest id sharing a tag
     /// with it, from the request after the change on (its requests reach that proxy), keeping
     /// its back-off; a proxy without a shared tag carries nothing; deleting proxies hands the
     /// indexer to the next, then straight; a password is kept unless given and never shown; a
@@ -4367,11 +4367,11 @@ mod tests {
         (site, solver, site_log, solver_log)
     }
 
-    /// FlareSolverr among the proxies (PX-b2b, D-222): kind `flaresolverr` with its URL and
+    /// FlareSolverr among the proxies: kind `flaresolverr` with its URL and
     /// timeout (60 s when left out), no host or credentials; bound by tags as a proxy, the
-    /// lowest id of its kind (D-223): an indexer it carries passes the site's check (its test
+    /// lowest id of its kind: an indexer it carries passes the site's check (its test
     /// action too, as its searches will run), through the proxy that carries it too, if any;
-    /// values of the other kind refused; tested before each save (PX-b3).
+    /// values of the other kind refused; tested before each save.
     #[tokio::test]
     async fn a_flaresolverr_carries_the_indexers_sharing_its_tags() {
         let fx = Stored::empty("solvers").await;
@@ -4407,7 +4407,7 @@ mod tests {
         assert!(site_log.lock().expect("log").iter().any(|l| l.ends_with(" Solver/1")));
 
         // A proxy of higher id sharing the tag carries the indexer too: its requests through
-        // the proxy, past the check with the solver (D-223); a second proxy of higher id
+        // the proxy, past the check with the solver; a second proxy of higher id
         // carries nothing. The solver's tag changed away, the proxy alone.
         let p2 = send_json(s, "POST", "/dredgr/v1/proxies?forceSave=true", json!({ "name": "web", "kind": "http", "host": "127.0.0.3", "port": 3128, "tags": [1] })).await;
         assert_eq!((p2.status, &p2.body["id"], &p2.body["indexerIds"], &p2.body["url"]), (StatusCode::CREATED, &json!(2), &json!([ix]), &Value::Null), "{}", p2.body);
@@ -4460,7 +4460,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// A FlareSolverr's test (PX-b3, D-224): its API asked `sessions.list`, nothing else (no
+    /// A FlareSolverr's test: its API asked `sessions.list`, nothing else (no
     /// page, no site, no third party), before a save and on demand; a failing one is not saved
     /// (400, why) unless `forceSave`, and its test says why; the health check names the
     /// solvers failing their test or calls, by id, until one answers as FlareSolverr again.
@@ -4509,7 +4509,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// The proxy test (PX-a2b2, D-210): before a save, and on demand, the proxy reaches the site
+    /// The proxy test: before a save, and on demand, the proxy reaches the site
     /// of each enabled indexer it would carry (one try a site; a disabled indexer's site is not
     /// tried); a failing test saves nothing (400, the reason, `forceSave` named), unless
     /// `forceSave`; a proxy carrying nothing is tried alone; a missing tag or a taken name is
@@ -4613,7 +4613,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// Tags as Prowlarr keeps them (D-172): labels of letters, digits and `-` in lower case, a
+    /// Tags as Prowlarr keeps them: labels of letters, digits and `-` in lower case, a
     /// label that exists gives its tag (in any letter case), a rename onto another's label and
     /// the delete of a held tag refused, ids never given again; an indexer holds tags that exist,
     /// each once, in the store and served as saved; a tag-only change keeps the indexer's
@@ -4680,7 +4680,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// Apps (SY-b2a, D-176): Prowlarr's defaults for each kind, the key never shown and kept when
+    /// Apps: Prowlarr's defaults for each kind, the key never shown and kept when
     /// left out, the kind fixed, names unique, Sonarr's own fields refused for Radarr, tags held
     /// as indexers hold them; every refusal writes nothing.
     #[tokio::test]
@@ -4695,7 +4695,7 @@ mod tests {
         assert_eq!(listed.body.as_array().map(Vec::len), Some(1));
 
         // Left out: Prowlarr's schema defaults; dredgr's own address from what it runs with.
-        // Saved without the test (SY-b2b2): nothing listens at the default address here.
+        // Saved without the test: nothing listens at the default address here.
         let port = s.system.listen.port();
         let made = send_json(s, "POST", &apps("?forceSave=true"), json!({ "name": "  Sonarr anime ", "kind": "sonarr", "apiKey": " anime-SECRET " })).await;
         assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
@@ -4772,7 +4772,7 @@ mod tests {
         assert_eq!(ask(s, "DELETE", "/base/dredgr/v1/tags/1", Some("k/y+1")).await.status, StatusCode::NO_CONTENT, "freed by the app's delete");
         assert_eq!(send_json(s, "POST", &apps("?forceSave=true"), json!({ "name": "after", "kind": "radarr", "apiKey": "k" })).await.body["id"], 4, "an id is not given again");
 
-        // An app that cannot be reached (SY-b2b1): the test says why, a sync is a 502 and writes
+        // An app that cannot be reached: the test says why, a sync is a 502 and writes
         // nothing; no app, 404. The executor's own rules: `sync::run::tests`.
         let unmoved = stored().await;
         for (query, says) in [("", "The app's test failed, so it was not saved: GET /api/v3/indexer/schema: connection failed"), ("?forceSave=maybe", "forceSave: \"maybe\" is neither true nor false")] {
@@ -4800,7 +4800,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// Where indexers go (G-1, D-451): `/sync/targets` by the sync's rules, unknown categories
+    /// Where indexers go: `/sync/targets` by the sync's rules, unknown categories
     /// left out (Generic `tz` before its caps, `gone` without its definition), and the notice
     /// naming the enabled indexers no app gets while an app syncs.
     #[tokio::test]
@@ -4844,7 +4844,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// Sync profiles (SY-b2a, D-176): the default is there and never deleted, an indexer names
+    /// Sync profiles: the default is there and never deleted, an indexer names
     /// one (left out: the default), a held profile is kept, an unknown one refuses the indexer.
     #[tokio::test]
     async fn sync_profiles_are_kept_and_held_by_indexers() {
@@ -4942,7 +4942,7 @@ mod tests {
             (json!({ "name": "new", "kind": "torznab", "baseUrl": "http://x/", "settings": [{ "name": "a", "value": "b" }] }), "settings"),
             (json!({ "name": "new", "kind": "torznab", "baseUrl": "http://x/", "generic": { "apiPath": "api" } }), "apiPath"),
             (json!({ "name": "new", "kind": "newznab", "baseUrl": "http://x/", "generic": { "apiPath": "/api?t=x" } }), "apiPath"),
-            // Prowlarr's key rule (D-233): these Newznab sites need an API key.
+            // Prowlarr's key rule: these Newznab sites need an API key.
             (json!({ "name": "new", "kind": "newznab", "baseUrl": "https://API.DogNZB.CR" }), "apiKey"),
             (json!({ "name": "new", "kind": "newznab", "baseUrl": "https://api.nzb.life", "generic": { "apiKey": "" } }), "apiKey"),
         ];
@@ -5009,7 +5009,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// What an AvistaZ-shaped site does now and what it was asked (NT-a2b).
+    /// What an AvistaZ-shaped site does now and what it was asked.
     #[derive(Default)]
     struct TrackerSite {
         /// Tokens handed out (`t<n>`); a search needs the last.
@@ -5084,7 +5084,7 @@ mod tests {
     }
 
     /// Every enabled indexer, not only a native tracker, is tested before an add or a change is
-    /// saved (D-282, as Prowlarr tests every enabled indexer it saves): a definition whose login
+    /// saved (as Prowlarr tests every enabled indexer it saves): a definition whose login
     /// the site refuses or whose search fails, a Generic site that fails, are refused with the
     /// reason (secrets redacted) and nothing stored; the login of a passing test is the saved
     /// indexer's session (its first search logs in no more); a Generic site's test asks the caps
@@ -5222,7 +5222,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// A native tracker through the API (NT-a2b): listed among the definitions at `prowlarrOnly`
+    /// A native tracker through the API: listed among the definitions at `prowlarrOnly`
     /// with its schema; made only with its required settings (all named), tested first unless
     /// `forceSave` (a failing test saves nothing and says why, the site's own words kept), the
     /// token of the test's login kept and saved, so the first search does not log in; the user
@@ -5246,7 +5246,7 @@ mod tests {
         assert_eq!(ask(s, "GET", "/dredgr/v1/definitions/avistaz", Some("k/y+1")).await.body, az);
         let ids: Vec<&str> = all.body.as_array().unwrap().iter().map(|d| d["id"].as_str().unwrap()).collect();
         assert!(ids.is_sorted(), "{ids:?}");
-        // The rest of the AvistaZ family (NT-b1, NT-b2): listed alike, each with its name and site.
+        // The rest of the AvistaZ family: listed alike, each with its name and site.
         for (id, name) in [("cinemaz", "CinemaZ"), ("privatehd", "PrivateHD"), ("exoticaz", "ExoticaZ"), ("animez", "AnimeZ")] {
             let d = all.body.as_array().unwrap().iter().find(|d| d["id"] == id).unwrap_or_else(|| panic!("{id} listed"));
             assert_eq!((d["kind"].as_str(), d["name"].as_str(), d["links"].clone(), d["settings"].clone(), d["verification"]["level"].as_str()), (Some("native"), Some(name), json!([format!("https://{id}.to/")]), az["settings"].clone(), Some("prowlarrOnly")));
@@ -5333,7 +5333,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// A Torrent RSS Feed through the API (TR-b): listed with no site of its own and a number
+    /// A Torrent RSS Feed through the API: listed with no site of its own and a number
     /// setting; its address the feed's full URL, a query kept; refused before any request: no
     /// URL, one with a space, a cookie part without `=`, a default size that is not a number.
     #[tokio::test]
@@ -5373,7 +5373,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// A feed Prowlarr refuses to add (TR-b2, D-299): the add is refused with Prowlarr's reason
+    /// A feed Prowlarr refuses to add: the add is refused with Prowlarr's reason
     /// after one fetch; `forceSave` saves it untested; its test action says why without backing
     /// it off, while a search answers what the feed has; once the feed has sizes the test works.
     #[tokio::test]
@@ -5442,7 +5442,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// The Prowlarr backup `cargo xt compare backup` recorded (D-188).
+    /// The Prowlarr backup `cargo xt compare backup` recorded.
     fn backup() -> Bytes {
         let pins = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/pins.env")).expect("pins");
         let version = pins.lines().find_map(|l| l.strip_prefix("PROWLARR_VERSION=")).expect("pinned").trim().trim_matches('"').to_string();
@@ -5450,7 +5450,7 @@ mod tests {
         Bytes::from(std::fs::read(&path).unwrap_or_else(|_| panic!("{path} is missing: run `cargo xt compare backup`")))
     }
 
-    /// OP-a1 (D-259): `GET /backup` sends the archive with its length and a file name; `POST
+    /// OP-a1: `GET /backup` sends the archive with its length and a file name; `POST
     /// /restore` of it into another dredgr answers what it brings, stages it and rings the
     /// restart once the answer is sent; the next start puts it in place: the indexers, apps, tags,
     /// proxies and settings set through the API as they were, the download-link key and the
@@ -5539,7 +5539,7 @@ mod tests {
             n.sort();
             n
         });
-        // Listed and sent through the API (U-39): only the backups, newest first; a name the
+        // Listed and sent through the API: only the backups, newest first; a name the
         // folder does not list as a backup is not found, nor a path out of it.
         let older = crate::backup::Archive::name_at(t0 - 2 * DAY);
         std::fs::write(dir.join(&older), "older").expect("older");
@@ -5594,7 +5594,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// V12-f (D-405): the backups' folder through the API. A backup made on request is written
+    /// V12-f: the backups' folder through the API. A backup made on request is written
     /// to the folder, listed, counts as the schedule's last; `GET /backups/schedule` says so; one
     /// deleted is gone, other files untouched; no name but a listed backup's is taken (paths out
     /// of the folder refused, native and Prowlarr's routes); a failing folder is the health
@@ -5679,7 +5679,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// DF-a2c (D-232): a backup whose definition indexers lack their definitions (none downloaded
+    /// DF-a2c: a backup whose definition indexers lack their definitions (none downloaded
     /// yet) has the source asked first, through the global proxy the import runs with (here the
     /// config file's, an HTTP proxy, which wins over the backup's). A failing source refuses the
     /// import (502, the indexers named, nothing written); one that serves three of the four has
@@ -5722,8 +5722,8 @@ mod tests {
         let custom = crate::config::custom_dir(&s.system.data_dir);
         assert_eq!(of("definitions"), Some(format!("{}, asked just now, holds none for the 1 indexer(s) that lack theirs (Prowlarr ran a definition its source has since dropped, or one of its own): put their files into {} and add those indexers through the API", src.url, custom.display())));
         let refused: Vec<&str> = notes.iter().filter(|n| n["outcome"] == "notImported").filter_map(|n| n["subject"].as_str()).filter(|s| s.starts_with("indexer ")).collect();
-        // PassThePopcorn and FileList are imported as dredgr's native trackers (NT-c1, D-241;
-        // NT-g, D-246).
+        // PassThePopcorn and FileList are imported as dredgr's native trackers (
+        // NT-g).
         assert_eq!(refused, ["indexer 4 (0DayFiles)"]);
         assert!(ids.contains(&7) && ids.contains(&8), "{ids:?}");
         // Both asks went through the file's HTTP proxy (absolute form), none straight.
@@ -5833,7 +5833,7 @@ mod tests {
     /// A backup posted to a dredgr holding nothing is in the store and served at once: the
     /// indexers in the snapshot as a start reads them (their uses counted), the apps, tags and
     /// profiles listed, the live settings in use where the file does not set them, the key of
-    /// Prowlarr's download links (D-290), its webhook (D-293); the API key at the next start, said so. A body that is no backup, a dredgr that holds something and a
+    /// Prowlarr's download links, its webhook; the API key at the next start, said so. A body that is no backup, a dredgr that holds something and a
     /// second import at the same time are refused, nothing written.
     #[tokio::test]
     async fn a_prowlarr_backup_is_imported_and_served() {
@@ -5862,13 +5862,13 @@ mod tests {
             [&r["indexers"], &r["apps"], &r["appEntries"], &r["tags"], &r["syncProfiles"], &r["proxies"], &r["webhooks"], &r["uses"], &r["apiKey"]],
             [&json!(plan.indexers.len()), &json!(plan.apps.len()), &json!(entries), &json!(plan.tags.len()), &json!(plan.profiles.len()), &json!(plan.proxies.len()), &json!(plan.webhooks.len()), &json!(plan.uses.len()), &json!(true)]
         );
-        // Prowlarr's webhook (D-293), listed with its id, its password not shown.
+        // Prowlarr's webhook, listed with its id, its password not shown.
         let hooks = send(s, "GET", "/dredgr/v1/webhooks", Some("k/y+1"), None).await;
         assert_eq!(hooks.body.as_array().map(|a| a.iter().map(|w| (w["id"].clone(), w["name"].clone(), w["method"].clone(), w["onHealthIssue"].clone())).collect::<Vec<_>>()), Some(vec![(json!(1), json!("Webhook"), json!("POST"), json!(false))]), "{}", hooks.body);
         assert!(!plan.proxies.is_empty(), "the recorded backup brings proxies");
         assert!(!plan.indexers.is_empty() && !plan.apps.is_empty() && !plan.uses.is_empty() && entries > 0, "the recorded backup brings each kind");
         let mut want: Vec<Value> = plan.notes.iter().map(|n| json!({ "subject": n.subject, "outcome": if n.outcome == crate::import::plan::Outcome::Changed { "changed" } else { "notImported" }, "why": n.why })).collect();
-        // The rig's definitions lack the backup's four and no source is set: said so (D-232).
+        // The rig's definitions lack the backup's four and no source is set: said so.
         let lacking = plan.notes.iter().filter(|n| n.why.starts_with("Prowlarr's definition ")).count();
         assert_eq!(lacking, 4, "{:?}", plan.notes);
         let custom = crate::config::custom_dir(&s.system.data_dir);
@@ -5884,7 +5884,7 @@ mod tests {
         assert!(!r.to_string().contains(plan.api_key.as_deref().expect("key")), "the key is never shown");
         let global = plan.settings.iter().find(|(n, _)| *n == crate::settings::Name::GlobalProxy).map(|(_, v)| crate::proxy::Global::from_text(v).expect("a proxy")).expect("the recorded backup's global proxy");
         assert!(!global.proxy.password.is_empty() && !r.to_string().contains(&global.proxy.password), "the global proxy's password is never shown");
-        // Prowlarr's download-link key (D-290): never shown, in its own row, in use at once.
+        // Prowlarr's download-link key: never shown, in its own row, in use at once.
         let link_key = plan.prowlarr_link_key.clone().expect("the recorded backup's download-link key");
         assert!(!r.to_string().contains(&link_key), "the link key is never shown");
         assert_eq!(fx.store.call(|c| crate::store::settings::prowlarr_link_key(c)).await.expect("read").as_deref(), Some(link_key.as_str()));
@@ -5955,7 +5955,7 @@ mod tests {
         // The config file's settings and key win: kept in use, the report says so.
         let file_value = if settings.iter().any(|(n, v, _)| n == "certificateValidation" && v == "enabled") { "disabled" } else { "enabled" };
         let fx = Stored::empty_with("import-file", |sys| {
-            // Given by the environment (OP-a3, D-261): as the file's.
+            // Given by the environment: as the file's.
             sys.settings = std::sync::Mutex::new(crate::settings::Settings::resolve(&[(crate::settings::Name::CertificateValidation, file_value.into(), crate::settings::Source::Environment)], &[]).expect("settings"));
             sys.api_key_given = Some(crate::settings::Source::Environment);
         })
@@ -5976,7 +5976,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// A site for `dredgrlogincaptcha` (CA-a, D-253): the login page with a captcha that is a
+    /// A site for `dredgrlogincaptcha`: the login page with a captcha that is a
     /// new image at each fetch (numbered, with a cookie of its own), a login that takes `XK7P2`
     /// only for the last image shown, a search answered with one release with the session's
     /// cookie and sent to the login page without it.
@@ -6075,7 +6075,7 @@ mod tests {
         }
     }
 
-    /// CA-a (D-253): the captcha offered by a test that met it and by a fetch, an answer taken
+    /// CA-a: the captcha offered by a test that met it and by a fetch, an answer taken
     /// only for the image still waiting, the login it makes kept for the searches after it.
     #[tokio::test]
     async fn a_captcha_is_offered_answered_and_its_session_kept() {
@@ -6107,7 +6107,7 @@ mod tests {
         let first = test.body["captcha"]["id"].clone();
         let got = ask(&s, "GET", "/dredgr/v1/indexers/3/captcha", Some("k/y+1")).await;
         assert_eq!(got.body["captcha"], test.body["captcha"]);
-        // The indexer's status says one waits (D-374), as the list does; asking it asks no site.
+        // The indexer's status says one waits, as the list does; asking it asks no site.
         let waiting = |s: Arc<State>| async move { (ask(&s, "GET", "/dredgr/v1/indexers/3", Some("k/y+1")).await.body["status"]["captchaWaiting"].clone(), ask(&s, "GET", "/dredgr/v1/indexers", Some("k/y+1")).await.body.as_array().and_then(|l| l.iter().find(|i| i["id"] == 3)).map(|i| i["status"]["captchaWaiting"].clone())) };
         assert_eq!(waiting(s.clone()).await, (json!(true), Some(json!(true))));
         assert!(site.asked().is_empty());
@@ -6149,7 +6149,7 @@ mod tests {
         assert_eq!(site.asked(), ["/site/api/torrents", "/site/takelogin.php", "/site/index.php", "/site/api/torrents"]);
         assert_eq!(site.logins.load(SeqCst), 1);
 
-        // The session that login got is the indexer's: an app's search needs no login (D-040).
+        // The session that login got is the indexer's: an app's search needs no login.
         let req = hyper::Request::builder().uri("/3/api?t=search&q=show&apikey=k%2Fy%2B1").body(Full::new(Bytes::new())).expect("request");
         let feed = serve(Arc::clone(&s), req).await;
         assert_eq!(feed.status(), StatusCode::OK);

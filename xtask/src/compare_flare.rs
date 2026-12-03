@@ -1,4 +1,4 @@
-//! `cargo xt compare flare` (PX-b1): what the pinned Prowlarr does with a FlareSolverr proxy. The
+//! `cargo xt compare flare`: what the pinned Prowlarr does with a FlareSolverr proxy. The
 //! mock plays FlareSolverr (`dredgr-mock/src/solver.rs`: its public API at 127.0.22.n, working,
 //! failing, hanging; one address nothing answers at) and the bot check in front of a site
 //! (`clearance` in the site config: every request without the clearance cookie, sent with the
@@ -92,7 +92,7 @@ pub const VARIANTS: &[Variant] = &[
     ("ddos403text", 403, &[("Server", "ddos-guard")], "Forbidden"),
     ("mit403", 403, &[("cf-mitigated", "challenge")], JUST_A_MOMENT),
     ("cf500", 500, &[("Server", "cloudflare")], JUST_A_MOMENT),
-    // A site's own rate limit, no `Retry-After` (PX-b3): with cf429 and `t429cf`, whether the
+    // A site's own rate limit, no `Retry-After`: with cf429 and `t429cf`, whether the
     // page or the solver makes Prowlarr's back-off the ladder's first step, not the hour a
     // Cardigann site's plain 429 got (bench row X).
     ("plain429", 429, &[], "slow down"),
@@ -150,7 +150,7 @@ pub fn cases() -> Vec<Case> {
         case("cnone", 9, Shape::Json, Some("cf403"), None, &[Search]),
         case("cpost", 10, Shape::JsonPost, Some("cf403"), Some("fs"), &[Search, Search]),
         case("clogin", 11, Shape::Login, Some("cf403"), Some("fs"), &[Search, Grab]),
-        // cf429's page on an indexer without a solver (PX-b3).
+        // cf429's page on an indexer without a solver.
         case("t429cf", 12, Shape::Torznab, Some("cf429"), None, &[Search]),
     ];
     // Which pages count as a challenge: each but cf403 (tsolve's) on a site of its own.
@@ -500,7 +500,7 @@ fn shared_host(key: &str, ischema: &[Value], tags: &std::collections::BTreeMap<&
 /// The shared host's last byte (127.0.23.n).
 const SHARED_N: u8 = 60;
 
-/// The mixed binding (PX-b2b2, D-222 (2)): an HTTP proxy and two solvers, each (name, address),
+/// The mixed binding: an HTTP proxy and two solvers, each (name, address),
 /// added in this order so their ids rise: `fsmixb` (tags mixB, mixC), then `pmix` (mixA, mixB),
 /// then `fsmixa` (mixA, mixC). Indexer `mixA` shares tags with `pmix` and the higher `fsmixa`,
 /// `mixB` with the lower `fsmixb` and `pmix`, `mixC` with both solvers: which of them carries
@@ -1036,7 +1036,7 @@ mod tests {
     }
 }
 
-/// PX-b2a (D-221): `flare.json`'s Generic Torznab cases through dredgr's server in process: the
+/// PX-b2a: `flare.json`'s Generic Torznab cases through dredgr's server in process: the
 /// recorded site behind its check (the recorded challenge pages, the clearance cookie, the
 /// solver's agent) and a solver that hands out what the mock's did (or fails as the case's
 /// did), each case's steps as recorded; what dredgr sends the site and the solver held to the
@@ -1135,7 +1135,7 @@ mod replay {
         }
     }
 
-    /// The case's solver: the mock's answers (D-220 (2)), or its fault (changed as the
+    /// The case's solver: the mock's answers, or its fault (changed as the
     /// recording changed the mock's).
     struct Solver {
         fault: Mutex<&'static str>,
@@ -1295,12 +1295,12 @@ mod replay {
 
     /// One step of dredgr's against Prowlarr's recorded `theirs`: what the solver was asked
     /// and what the site was sent; the differences. `kept`: the indexer holds the solver's
-    /// cookies from its test, where Prowlarr's saved indexer did not have its add's (D-221).
+    /// cookies from its test, where Prowlarr's saved indexer did not have its add's.
     fn compare(label: &str, theirs: &Value, hits: &[Hit], calls: &[Value], timeout_ms: u64, first_agent: bool, kept: bool) -> Vec<String> {
         let mut out = Vec::new();
         let their_calls = list(&theirs["solver"]);
         let their_paths: Vec<&str> = their_calls.iter().filter_map(|c| c["request"]["url"].as_str()).map(path).collect();
-        // Called where Prowlarr called, as often or less (its cookies kept, D-221), never more;
+        // Called where Prowlarr called, as often or less (its cookies kept), never more;
         // not at all where the cookies kept from the test got every request past the check.
         let passed = kept && calls.is_empty() && !hits.is_empty() && hits.iter().all(|h| h.status == 200 || h.status == 302);
         if (their_calls.is_empty() != calls.is_empty() && !passed) || calls.len() > their_calls.len() {
@@ -1375,7 +1375,7 @@ mod replay {
 
     /// Where Prowlarr's answer was the site's, dredgr's is the same: searches with as many
     /// releases, grabs with the file; where Prowlarr's failed, dredgr's fails the same way: the
-    /// status and `Retry-After` (PX-b3: a failing solver's search answered 429 with
+    /// status and `Retry-After` (a failing solver's search answered 429 with
     /// `Retry-After` 60, the indexer in back-off, as any failing site's).
     fn same_answer(label: &str, theirs: &Value, answer: (u16, usize), retry_after: Option<&str>) -> Option<String> {
         let (status, n) = (theirs["answer"]["status"].as_u64(), theirs["answer"]["items"].as_u64().or_else(|| theirs["answer"]["torrent"].as_bool().map(u64::from)));

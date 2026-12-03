@@ -1,7 +1,7 @@
-// Settings, General: the Sign-in section (V11-b3 step 6, D-387): how the GUI signs in (forms or
+// Settings, General: the Sign-in section (V11-b3 step 6): how the GUI signs in (forms or
 // external), whether local addresses skip it with the hosts and CGNAT of that rule, the username
 // and the password. One Save, one PUT /auth (all or nothing); signed in with the login, every change
-// needs the current password (D-383). A change of the method reloads the page: who is let in
+// needs the current password. A change of the method reloads the page: who is let in
 // is decided again (login.js). The answer's fresh cookie keeps the changer signed in.
 
 import {api} from "../api.js";
@@ -62,7 +62,7 @@ export function authSection(s, a) {
     const current = login ? pw("au-current", "Current password", "current-password") : null;
     const fresh = pw("au-new", a.passwordSet ? "New password" : "Password", "new-password");
     const again = pw("au-again", "Confirm", "new-password");
-    // Each row by the PUT /auth field it changes: marked while changed and not saved (G-5).
+    // Each row by the PUT /auth field it changes: marked while changed and not saved.
     const marks = {method: group("How to sign in", a.method === "none" ? "None chosen: this browser asks for the API key." : "The API key stays for the apps either way.", method, lockNote("authenticationMethod")),
       required: group("Required", null, required, lockNote("authenticationRequired")),
       allowedHosts: row(hosts, "Host names this machine has on your network, separated by commas; IP addresses and localhost always count. A browser naming another signs in."),

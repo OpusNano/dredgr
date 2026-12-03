@@ -1,6 +1,6 @@
 ---
 # Probe for the dredgr rig: the `andmatch` row filter (60 upstream definitions) and whether
-# Prowlarr filters such a definition's releases by the search term after it (D-245 (4), AC-b1).
+# Prowlarr filters such a definition's releases by the search term after it.
 # One fixed page of titles (`t`) served for every query; the probe's own queries (`and-*` in
 # `cargo xt compare`) and the matrix's keyword cases show which rows each query keeps. Twins:
 # `dredgrprobeandmatchn` (a length), `dredgrprobeandmatchkw` (keywordsfilters).

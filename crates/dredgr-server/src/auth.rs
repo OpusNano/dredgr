@@ -1,7 +1,7 @@
-//! The GUI's login (V11-b3, D-381; this part D-382): the settings' words ([`Method`],
+//! The GUI's login (this part D-382): the settings' words ([`Method`],
 //! [`Required`]), the one user and its password hash ([`Hash`], [`User`]), and the check of a
 //! login ([`Auth::check`]). The feeds, `/api/v1` and every request with the API key never need
-//! a login (D-381): this is only for dredgr's own API as the GUI uses it.
+//! a login: this is only for dredgr's own API as the GUI uses it.
 //!
 //! The hash is PBKDF2-HMAC-SHA512 from `ring` (OWASP's 210,000 iterations, a 16-byte random
 //! salt, 64 bytes out), kept as `pbkdf2-sha512$<iterations>$<salt>$<hash>` (standard base64, as
@@ -181,8 +181,8 @@ pub struct Good {
     pub checked: Arc<Hash>,
 }
 
-/// The user as it stands, the turns of the password checks, the login sessions (D-383), the
-/// failed logins per client and the CSRF token of the requests let in as local (D-384).
+/// The user as it stands, the turns of the password checks, the login sessions, the
+/// failed logins per client and the CSRF token of the requests let in as local.
 pub struct Auth {
     user: RwLock<Option<User>>,
     turns: tokio::sync::Semaphore,

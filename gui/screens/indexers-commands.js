@@ -1,4 +1,4 @@
-// Indexers' actions for the command palette (docs/GUI.md screen 2, G2d, U-12), read when the
+// Indexers' actions for the command palette (docs/GUI.md screen 2, G2d), read when the
 // palette opens (off the list's first load): on the indexer whose detail shows, on the ticked ones;
 // then (group "View") the filters, ticking and closing. The list's state: indexers.js's `list`.
 

@@ -1,6 +1,6 @@
 //! `cargo xtask compare test`: the pinned Prowlarr's indexer test action on a Generic Torznab
 //! indexer, and the feed it answers for indexer id 0 (FEATURES B), recorded as golden data for
-//! dredgr's own (API-b3, D-166). The test action on definition indexers, where sessions and
+//! dredgr's own. The test action on definition indexers, where sessions and
 //! logins matter, is in `cargo xtask login test-`.
 //!
 //! Written to `verify/golden/<prowlarr>/test/`: `id0.json` (each request to `/0/api` and what
@@ -190,7 +190,7 @@ pub fn run() -> bool {
     true
 }
 
-/// Replays of `verify/golden/<prowlarr>/test/` through dredgr's server, in process (API-b3,
+/// Replays of `verify/golden/<prowlarr>/test/` through dredgr's server, in process (
 /// D-166). The test action on definition indexers is replayed by `login`'s replay (its requests,
 /// through the engine), the back-off around it here and in `dredgr-server`'s own tests.
 #[cfg(test)]
@@ -227,7 +227,7 @@ mod replay {
     }
 
     /// A dredgr with a store and no indexer, its requests 20 ms apart: indexers are added
-    /// through the API, tested before they are saved (D-282).
+    /// through the API, tested before they are saved.
     async fn stored_state(tag: &str) -> (Arc<State>, dredgr_server::store::Store, std::path::PathBuf) {
         let dir = std::env::temp_dir().join(format!("dredgr-compare-test-{}-{tag}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -386,7 +386,7 @@ mod replay {
             let theirs: Vec<&str> = step["upstream"].as_array().expect("upstream").iter().filter_map(|u| u["uri"].as_str()).collect();
             site.asked.lock().unwrap().clear();
             match what {
-                // Tested before it is saved, as Prowlarr's add (D-282).
+                // Tested before it is saved, as Prowlarr's add.
                 "add" => {
                     let body = serde_json::json!({ "name": "tztest", "kind": "torznab", "baseUrl": format!("http://{addr}/site/tztest") });
                     let got = ask_with(&s, "POST", "/dredgr/v1/indexers?apikey=k", Some(&body)).await;

@@ -1,5 +1,5 @@
 //! Login: the session a caller keeps per indexer, and the login flow the search runs when the
-//! site turns it away (D-038).
+//! site turns it away.
 //!
 //! Observed in Prowlarr 2.7.0 (`cargo xtask login`, `docs/research/prowlarr-observed.md`): the
 //! search request is always sent first. Only when its answer is not 2xx, or is an HTML page where
@@ -7,7 +7,7 @@
 //! starts from an empty cookie jar; the login answer's redirects are followed; the final page is
 //! checked against `login.error`; `login.test` is never requested.
 //!
-//! The flow is a step machine like the search (D-002) and runs inside it: `LoginFlow::start`
+//! The flow is a step machine like the search and runs inside it: `LoginFlow::start`
 //! gives the first request, `LoginFlow::feed` takes each answer and gives the next request or
 //! says the login is done. Cookies live in the caller's [`Session`].
 
@@ -28,14 +28,14 @@ use crate::template::Context;
 const MAX_REDIRECTS: u32 = 10;
 
 /// The cookies of one indexer, kept by the caller between searches and across restarts, and the
-/// login page kept for its next login, with the captcha it shows (D-128).
+/// login page kept for its next login, with the captcha it shows.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Session {
     cookies: Vec<(String, String)>,
     pending: Option<Box<PendingLogin>>,
 }
 
-/// A `form` login's page, fetched and kept for the next login (D-128): by
+/// A `form` login's page, fetched and kept for the next login: by
 /// [`crate::search::CompiledDefinition::captcha`], or by a login that found a captcha on it. The
 /// next login submits its form with the cookies it came with, without asking for the page again,
 /// and with the answer to its captcha (observed 2026-11-15, `cargo xtask login`, `cap-*`).
@@ -81,7 +81,7 @@ impl Session {
     }
 
     /// What makes the waiting captcha the one it is, for a caller to tell whether an answer
-    /// belongs to the image a user saw (D-253): the kept page's address and bytes, its cookies
+    /// belongs to the image a user saw: the kept page's address and bytes, its cookies
     /// and the image, each fed to `part`; nothing is fed when no captcha waits.
     pub fn captcha_identity(&self, mut part: impl FnMut(&[u8])) {
         if let Some(p) = self.pending.as_ref().filter(|p| p.answer.is_none())
@@ -208,7 +208,7 @@ pub enum LoginError {
     /// Too many redirects (more than 10), or a redirect without a `Location`.
     Redirects(String),
     /// The login page shows a captcha and no answer has been given for it: the page and the
-    /// image are kept in the session ([`Session::captcha`]) for the next login (D-128).
+    /// image are kept in the session ([`Session::captcha`]) for the next login.
     Captcha,
     /// A template, selector or filter failed.
     Definition(String),
@@ -232,7 +232,7 @@ impl fmt::Display for LoginError {
 /// What the login flow needs from the search that runs it.
 pub(crate) struct LoginEnv<'a> {
     pub def: &'a Definition,
-    /// The definition's encoding: login pages are read and form bodies written in it (D-123).
+    /// The definition's encoding: login pages are read and form bodies written in it.
     pub encoding: &'static Encoding,
     pub config: &'a Config,
     pub ctx: &'a dyn Context,
@@ -306,7 +306,7 @@ fn request(method: Method, url: String, body: Option<String>, headers: &[(String
 }
 
 /// `name=value&...` as a login sends it, in the definition's encoding (observed 2026-11-15,
-/// `cargo xtask login`, `enc-*` and `form-names`, D-123): values form-encoded as query inputs
+/// `cargo xtask login`, `enc-*` and `form-names`): values form-encoded as query inputs
 /// are, with the encoding's best fit and `?` for the rest (`pa ss&word` went out as
 /// `pa+ss%26word`, `Ü` as `U` on a windows-1251 site), whether typed in the settings, written
 /// in the definition or read from the login page; names as [`Encoding::push_form_name`] writes
@@ -326,7 +326,7 @@ fn encode_pairs(pairs: &[(String, String)], encoding: &Encoding) -> String {
 
 /// A login page's text: decoded by the definition's encoding, whatever the page's
 /// `Content-Type` says (observed, D-123: a windows-1251 page sent as `charset=utf-8`, as
-/// `charset=windows-1251` and without a charset read the same), as search pages are (D-122),
+/// `charset=windows-1251` and without a charset read the same), as search pages are,
 /// unless the page says UTF-8 and is (P17, D-289: `Encoding::page`).
 fn page_text<'b>(encoding: &Encoding, body: &'b [u8], content_type: Option<&str>) -> std::borrow::Cow<'b, str> {
     encoding.page(body, content_type)
@@ -341,7 +341,7 @@ impl LoginFlow {
             session.set_header_text(&cookie_setting(env)?);
             return Ok(None);
         }
-        // A kept login page (D-128): its form is submitted right away, with the cookies it came
+        // A kept login page: its form is submitted right away, with the cookies it came
         // with (observed, `cap-ok`, `cap-retry`: no request for the page, `pre=1; capsess=c7` from
         // the page and the image). One whose captcha has no answer is dropped and the login starts
         // afresh, so that it meets the captcha again (a new image kept) or, when the site no
@@ -538,7 +538,7 @@ impl LoginFlow {
     /// or inputs without a `name`; an empty name is sent as one (`=e1`); a name twice is one field
     /// in the first one's place with the last one's value; a checked checkbox without a value is
     /// sent empty, an `image` input empty too (observed 2026-11-15, `cargo xtask login`,
-    /// `sel-dupfield`, `sel-formkinds`, `sel-unnamed`, D-126). **Probe**: the form's own `method`.
+    /// `sel-dupfield`, `sel-formkinds`, `sel-unnamed`). **Probe**: the form's own `method`.
     /// The captcha's answer, when given, goes in after the configured and selector inputs, in
     /// place of a field of its name or else appended (observed, `cap-ok`: `code=XK7P2` in the
     /// form's place; `cap-noinput`: after `keeplogged=1`); with `login.selectors` its `input` is
@@ -634,7 +634,7 @@ fn captcha_source(env: &LoginEnv<'_>, doc: &Document) -> Result<Option<String>, 
 }
 
 /// The cookies of `login.cookies` entries, as Prowlarr reads them (observed 2026-11-15, `cargo
-/// xtask login`, `cookies-odd`, `cookies-odd2` and `cookies-tpl`, D-125): every run of
+/// xtask login`, `cookies-odd`, `cookies-odd2` and `cookies-tpl`): every run of
 /// `name=value` in an entry is a cookie, the name and the value each at least one character, the
 /// name without `=`, the value with it (`h=x=y`); whitespace, `;`, `,`, `"` and `\` end either
 /// (`a=1 b=2`, `c=3;d=4` and `f=6,g=7` give two cookies each, `o=a"b` gives `o=a`, `t=a\b`
@@ -710,7 +710,7 @@ fn select_value(env: &LoginEnv<'_>, doc: &Document, sel: &Selector) -> Result<St
         env.render(t)?
     } else if let Some(s) = &sel.selector {
         let found = compiled(s)?.select_first(doc, DOCUMENT);
-        // The attribute name is not a template (observed in the search flow; D-048).
+        // The attribute name is not a template (observed in the search flow).
         match (found, &sel.attribute) {
             (Some(el), Some(a)) => doc.attr(el, a).unwrap_or("").to_string(),
             (Some(el), None) => element_text(doc, el),

@@ -47,7 +47,7 @@ UNDER_BAR_JS = """addEventListener('load', () => {
   document.body.dataset.at = 'set';
 });"""
 
-# Text cut short (U-45): fine with a title to read it whole; a planted one without fails, on one line
+# Text cut short: fine with a title to read it whole; a planted one without fails, on one line
 # (an ellipsis) or on two (a clamp).
 CUT_CSS = ".cut { width: 80px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }"
 CLAMP_CSS = (".cut { width: 80px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;"
@@ -78,7 +78,7 @@ PAGES = {
     "rows": ('<ul id="l" aria-label="Many"></ul>', """const ul = document.getElementById('l');
               for (let i = 0; i < 201; i++) { const li = document.createElement('li'); li.textContent = i; ul.append(li); }""", ""),
     "axe": ('<p>x</p><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">', "", ""),
-    # target-size (U-43): two 10 px links side by side fail; so do they half under a sticky bar (judged
+    # target-size: two 10 px links side by side fail; so do they half under a sticky bar (judged
     # again in view, still too small); a 32 px button half under that bar passes (fine once in view).
     "target-small": ('<div class="pair"><a href="#a">a</a><a href="#b">b</a></div>', "",
                      ".pair { display: flex; } .pair a { width: 10px; height: 10px; font-size: 8px; line-height: 10px; overflow: hidden; }"),
@@ -340,7 +340,7 @@ def main():
     css_read, pairs = shots.contrast_pairs(tokens)
     check("contrast: pairs read from the declaring stylesheet only", css_read == css and len(pairs) == 5,
           str(pairs))
-    # The GUI's way (U-45): the pairs in a list of their own, the tokens' stylesheet without any.
+    # The GUI's way: the pairs in a list of their own, the tokens' stylesheet without any.
     listed = SCRATCH / "tokens-listed"
     listed.mkdir()
     (listed / "tokens.css").write_text(TOKENS.replace("/* @contrast --fg on --bg 4.5 */", ""))
@@ -376,7 +376,7 @@ def main():
           and all(p.get("smoke") and not p["metrics"].get("ready_runs") for p in sm["pages"]),
           str(sorted(f.name for f in (SCRATCH / "out-smoke/current").glob("*.png"))))
 
-    # 2c. The quick pass (U-30): each viewport in light; loads, console, requests caught; CLS, axe,
+    # 2c. The quick pass: each viewport in light; loads, console, requests caught; CLS, axe,
     # focus, budgets and the viewport meta not judged; a shot of each page, no baseline compared.
     caught = {"console-error", "exception", "csp", "status", "request-failed", "openapi", "ready"}
     q = shots.run(registry(some | caught), WEB, SCRATCH / "out-quick", upstream, fixture=False, quick=True)

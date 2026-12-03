@@ -1,6 +1,6 @@
 ---
 # Login probe for the dredgr rig (get method, XML search): shows when Prowlarr logs in for an XML
-# (Torznab-style RSS) search path, as 19 upstream definitions have (D-121). Served by dredgr-mock;
+# (Torznab-style RSS) search path, as 19 upstream definitions have. Served by dredgr-mock;
 # never points at a real site.
 # `cargo xtask login` loads it into Prowlarr and into dredgr and compares the two.
 id: dredgrloginxml

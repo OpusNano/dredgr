@@ -1,4 +1,4 @@
-//! TorrentDay (NT-i): the model of its JSON search and the case table. The protocol as Prowlarr
+//! TorrentDay: the model of its JSON search and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/TorrentDay.cs` speaks it (read as data, custom-code rule):
 //! no login; the user's browser cookie (a setting) on every request; a search is
 //! `GET <base>t.json?<cat>;<cat>..[;free];q=[<imdb>+]<term>`, answered with a JSON list of
@@ -516,7 +516,7 @@ fn clocked() -> Vec<Group> {
 }
 
 /// What the recording shows of Prowlarr's TorrentDay (goldens `native/torrentday.json` and
-/// `native/torrentday-clock.json`): the rules dredgr's follows (NT-i) unless a difference is
+/// `native/torrentday-clock.json`): the rules dredgr's follows unless a difference is
 /// declared.
 #[cfg(test)]
 mod tests {

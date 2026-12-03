@@ -57,7 +57,7 @@ pub struct Release {
     /// Languages the site names, one per line (a Torznab feed's `language` attributes).
     pub languages: Option<String>,
     /// Subtitle languages the site names, one per line (a native tracker's, written as `subs`
-    /// attributes, NT-a2).
+    /// attributes).
     pub subs: Option<String>,
     /// Indexer flags the site states itself ([`tags`]); 0 when they are derived from the
     /// description and the factors, as for definitions. Without [`tags::STATED`] a native
@@ -66,7 +66,7 @@ pub struct Release {
     pub tags: u16,
 }
 
-/// Indexer flags a site states itself (Generic Torznab, D-138), written as `tag` attributes in
+/// Indexer flags a site states itself (Generic Torznab), written as `tag` attributes in
 /// the order of these bits; [`STATED`] marks the set as given.
 pub mod tags {
     pub const STATED: u16 = 0x80;
@@ -77,13 +77,13 @@ pub mod tags {
     pub const SCENE: u16 = 16;
     /// Each flag with its tag text, in the order they are written.
     pub const NAMES: [(u16, &str); 5] = [(DOUBLE_UPLOAD, "doubleupload"), (HALF_LEECH, "halfleech"), (FREELEECH, "freeleech"), (INTERNAL, "internal"), (SCENE, "scene")];
-    /// A native tracker's flags, set without [`STATED`] (PassThePopcorn's, NT-c1): written
+    /// A native tracker's flags, set without [`STATED`] (PassThePopcorn's): written
     /// `golden`, `approved` before the tags derived from the factors and `scene` after them
     /// (observed, `native/ptp.json` `rows`: `golden,approved,freeleech,neutralleech`,
     /// `approved,halfleech,scene`).
     pub const GOLDEN: u16 = 32;
     pub const APPROVED: u16 = 64;
-    /// A native tracker's exclusive flag (HDBits', NT-e): written `exclusive` after `internal`,
+    /// A native tracker's exclusive flag (HDBits'): written `exclusive` after `internal`,
     /// before the tags derived from the factors (observed, `native/hdbits.json` `rows`:
     /// `internal,exclusive,halfleech`).
     pub const EXCLUSIVE: u16 = 0x100;
@@ -99,7 +99,7 @@ impl Release {
     }
 }
 
-/// The releases of one search (D-077): their text in one buffer and their category ids in one
+/// The releases of one search: their text in one buffer and their category ids in one
 /// list, so a search makes a few allocations for all its releases instead of about five per
 /// release, and the thread that writes the feed frees three blocks instead of hundreds that
 /// another thread allocated. Read them through [`Releases::iter`]; [`Releases::to_vec`] gives
@@ -495,7 +495,7 @@ const FOREIGN_DIGIT: NumberError = "a digit other than 0 to 9";
 const NO_DIGIT: NumberError = "separators without a digit";
 
 /// Read a decimal number the way Prowlarr reads sizes and factors (observed with the rig's value
-/// probes, D-092): every digit and every `.` and `,` of the text is kept, wherever it stands, and
+/// probes): every digit and every `.` and `,` of the text is kept, wherever it stands, and
 /// everything else is dropped, signs included. The last separator kept is the decimal point and
 /// the other separators are dropped: `1.024,5` and `1,024.5` are 1024.5, `1,024` is 1.024,
 /// `1.234.567` is 1234.567, `1E-05` is 105, `0.5 (50%)` is 0.55, `-0.5` is 0.5, `.5` is 0.5 and
@@ -564,7 +564,7 @@ const FOREIGN_DIGITS: [u16; 36] = [
 ];
 
 /// A size such as `1.5 GB`, `700MiB`, `1,024.4 MB` or a plain byte count, in bytes, read the way
-/// Prowlarr reads it (observed, D-092). The number is [`parse_decimal`] of the whole text. The
+/// Prowlarr reads it (observed). The number is [`parse_decimal`] of the whole text. The
 /// unit is found anywhere in the text, ignoring case, as `kb` or `kib` (1024), else `mb` or `mib`,
 /// else `gb` or `gib`, else `tb` or `tib`; so `1 GB 512 MB` is 1512 MB, `5 numbers` is 5 MB and
 /// `GB 5` is 5 GB, while `5 G`, `5 PB` and `5 gigabytes` are 5 bytes. The bytes are truncated;
@@ -603,7 +603,7 @@ pub fn parse_size(text: &str) -> Result<i64, NumberError> {
 /// A count (seeders, leechers, grabs, files, minimum seed time): the digits of the text,
 /// everything else dropped, so `1,234` and `1.234` are 1234, `3.0` is 30, `-5` is 5, and text
 /// without digits is 0. It fails, as Prowlarr's field does, beyond 2147483647 (a 32-bit count)
-/// and on a decimal digit other than 0 to 9 (all observed, D-092).
+/// and on a decimal digit other than 0 to 9 (all observed).
 /// **Probe**: the 32-bit limit for fields other than seeders.
 pub fn parse_count(text: &str) -> Result<u64, NumberError> {
     // Bytes, not chars: no byte of a multi-byte character is an ASCII digit.
@@ -679,7 +679,7 @@ pub fn parse_date(text: &str, clock: &Clock<'_>) -> Result<Timestamp, date::Date
     // `today`, `yesterday` and `tomorrow` count from the UTC date of now, and the day is read
     // in local wall-clock time: at midnight, or at the time of day that follows the word
     // (`yesterday 10:00`, `today at 23:30`). Observed at 00:23 local time (+0100), while the UTC
-    // date was still the day before: `today` was the UTC date at 00:00 +0100 (D-073).
+    // date was still the day before: `today` was the UTC date at 00:00 +0100.
     // ASCII case folding gives what full lower-casing gave: the only non-ASCII characters whose
     // lower case holds an ASCII letter are the Kelvin sign (`k`) and `İ` (`i`), and none of
     // these words holds a `k` or an `i`.
@@ -712,7 +712,7 @@ pub fn parse_date(text: &str, clock: &Clock<'_>) -> Result<Timestamp, date::Date
             None => {}
         }
     }
-    // `just now` too (observed, `dredgrprobefilter` row 62, AC-b1); a text with `ago` is read by
+    // `just now` too (observed, `dredgrprobefilter` row 62); a text with `ago` is read by
     // Prowlarr's time-ago reader (rows 51 to 63: `an hour ago` is now, `1.5 months ago` 45 days),
     // one without fails (`3 days`, `3 hours`, `sometime`: the search fails).
     if t.eq_ignore_ascii_case("now") || t.eq_ignore_ascii_case("just now") {
@@ -742,12 +742,12 @@ pub fn parse_id(text: &str, imdb: bool) -> Option<u64> {
     digits.parse().ok().filter(|&v| v > 0)
 }
 
-/// A genre as Prowlarr keeps it (observed, D-106): split at `,`, `|`, `/`, `;`, `.` and spaces,
+/// A genre as Prowlarr keeps it (observed): split at `,`, `|`, `/`, `;`, `.` and spaces,
 /// empty pieces dropped, each piece's `_` made a space, a piece equal to an earlier one dropped
 /// (case counts), joined with `, `. Tabs and line breaks are not separators.
 pub fn push_genre(raw: &str, out: &mut String) {
     // Bytes, not chars: every separator and `_` is ASCII, so the pieces end on character
-    // boundaries (2,400 instructions a genre with the `char` pattern split, D-106).
+    // boundaries (2,400 instructions a genre with the `char` pattern split).
     let is_sep = |c: u8| matches!(c, b',' | b'|' | b'/' | b';' | b'.' | b' ');
     let b = raw.as_bytes();
     let start = out.len();
@@ -795,7 +795,7 @@ pub fn is_info_hash(hash: &str) -> bool {
 }
 
 /// The trackers Prowlarr 2.7.0 puts on the magnet link it makes from an info hash, in its order
-/// and as it encodes them (observed, D-106).
+/// and as it encodes them (observed).
 const MAGNET_TRACKERS: &str = concat!(
     "&tr=http%3a%2f%2ftracker.opentrackr.org%3a1337%2fannounce",
     "&tr=udp%3a%2f%2ftracker.auctor.tv%3a6969%2fannounce",
@@ -845,7 +845,7 @@ pub fn push_magnet(hash: &str, title: &str, out: &mut String) {
 /// through a folded multiply (the product's halves joined), so each of its bits reaches the low
 /// bits the table keeps: a plain product carries a byte's change only upward, so links whose id
 /// ends high in the last word (`https://tracker.example/torrent/100042`) shared a few slots and
-/// a 100-row page's dedup took 2.75 instead of 0.98 us (D-327).
+/// a 100-row page's dedup took 2.75 instead of 0.98 us.
 fn guid_hash(s: &str) -> u64 {
     const K: u64 = 0x9E37_79B9_7F4A_7C15;
     let b = s.as_bytes();
@@ -938,7 +938,7 @@ impl<'a> UrlBase<'a> {
     /// with .NET's `Uri`, appended to `out`. Returns where, in what was appended, the part to
     /// encode as a request address begins (after the host, which keeps letters outside ASCII), or
     /// `None`, with nothing appended, for a link Prowlarr refuses: the release then has no such
-    /// link. All observed 2026-11-14, `cargo xtask compare`, `dredgrprobelinks` (D-110):
+    /// link. All observed 2026-11-14, `cargo xtask compare`, `dredgrprobelinks`:
     /// - a link in the base's own scheme (any case) without `//` is relative (`http:/a.jpg` is
     ///   `/a.jpg`, `HTTP:a.jpg` is `a.jpg`, against an `http` page); `\` in a relative link reads
     ///   as `/` (`\a.jpg` is `/a.jpg`);
@@ -956,7 +956,7 @@ impl<'a> UrlBase<'a> {
     /// - other schemes are kept as written (`javascript:void(0)`, `mailto:...`, `data:...`, `xy:z`).
     ///
     ///
-    /// Observed 2026-11-18 (D-280, the same probe): the default ports of [`default_port`]; `\` in
+    /// Observed 2026-11-18 (the same probe): the default ports of [`default_port`]; `\` in
     /// an absolute link's path as [`converts_path_slashes`] says, in a relative one and after a
     /// drive letter `/`, in a query `%5C`; a drive letter keeps its case (`C:\a.jpg` is
     /// `file:///C:/a.jpg`); a host is lowered only when it holds a capital in ASCII (below).
@@ -1171,7 +1171,7 @@ fn plain_authority(scheme: &str, authority: &str) -> bool {
         })
 }
 
-/// The port a scheme's links leave out (0 for none). Observed (D-110, D-280): `http` and `ws` 80,
+/// The port a scheme's links leave out (0 for none). Observed: `http` and `ws` 80,
 /// `https` and `wss` 443, `ftp` 21, `gopher` 70, `telnet` 23, `ldap` 389, `nntp` 119; `news:119`,
 /// `ws:443`, `ftp:80` and an unknown scheme's `:80` are kept.
 fn default_port(scheme: &str) -> u32 {
@@ -1196,7 +1196,7 @@ fn default_port(scheme: &str) -> u32 {
 }
 
 /// Whether `\` in the path of a link with `//` in this scheme reads as `/`; where not, and in a
-/// query, it is encoded (`%5C`). Observed (D-280): `/` for `http`, `https`, `ws`, `wss`, `ftp`
+/// query, it is encoded (`%5C`). Observed: `/` for `http`, `https`, `ws`, `wss`, `ftp`
 /// and an unknown `xy`; `%5C` for `gopher`, `telnet`, `ldap`, `nntp` and `news`.
 fn converts_path_slashes(scheme: &str) -> bool {
     !["gopher", "telnet", "ldap", "nntp", "news"].iter().any(|s| s.eq_ignore_ascii_case(scheme))
@@ -1294,7 +1294,7 @@ mod tests {
     }
 
     /// Releases kept in one buffer read back as the owned releases they were built from, and a
-    /// release taken back leaves nothing behind (D-077).
+    /// release taken back leaves nothing behind.
     #[test]
     fn releases_share_a_buffer() {
         let a = Release { title: "A".into(), download: Some("http://x/a".into()), categories: vec![2000, 100_001], size: Some(7), ..Release::default() };
@@ -1315,7 +1315,7 @@ mod tests {
         assert_eq!(one.to_vec(), [a]);
     }
 
-    /// Every value here is from Prowlarr 2.7.0's answers to the rig's value probes (D-092).
+    /// Every value here is from Prowlarr 2.7.0's answers to the rig's value probes.
     #[test]
     fn decimals_as_prowlarr_reads_them() {
         for (text, v) in [
@@ -1607,7 +1607,7 @@ mod tests {
         assert_eq!(resolve_url(base, "magnet:?xt=urn:btih:abc"), "magnet:?xt=urn:btih:abc");
     }
 
-    /// Release links as Prowlarr resolves or refuses them (`dredgrprobelinks`, D-110).
+    /// Release links as Prowlarr resolves or refuses them (`dredgrprobelinks`).
     #[test]
     fn release_links_resolve_like_dotnet() {
         let base = UrlBase::new("http://127.0.9.1:18100/site/p/api/links");
@@ -1733,7 +1733,7 @@ mod tests {
         assert_eq!(read("11/07/2024 10:00:00"), Some(1_730_970_000));
         assert_eq!(read("Thu, 07 Nov 2024 10:00:00 GMT"), Some(1_730_970_000), "GMT is ignored");
         assert_eq!(read("2024-11-07T10:00:00Z"), Some(1_730_970_000), "Z is ignored");
-        // Read from a page, an offset is ignored too (D-106). Session 12 saw 09:00 local here
+        // Read from a page, an offset is ignored too. Session 12 saw 09:00 local here
         // because its text came through a setting, which Prowlarr's JSON layer had turned into
         // `11/07/2024 09:00:00` first.
         assert_eq!(read("2024-11-07T10:00:00+02:00"), Some(1_730_970_000), "+02:00 is ignored");

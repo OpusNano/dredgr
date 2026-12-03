@@ -1,4 +1,4 @@
-//! SceneHD (V11-b, NT2-d), an HD scene tracker, whose protocol Prowlarr 2.7.0.5723's
+//! SceneHD, an HD scene tracker, whose protocol Prowlarr 2.7.0.5723's
 //! `Indexers/Definitions/SceneHD.cs` speaks (read as data, the custom-code rule); no page of the
 //! site could be read without an account. Checked against Prowlarr in the mock: goldens
 //! `native/scenehd.json` and `scenehd-clock.json` (`cargo xt compare native scenehd`), replayed
@@ -286,7 +286,7 @@ fn torrent(t: &SceneHd, row: &Obj<Row>, clock: &Clock<'_>, requested: &[u32]) ->
         Obj::Other(v) => return Err(SearchError::Row(format!("a torrent that is {}", kind(v)))),
     };
     // In Prowlarr's order, each failing as its conversion does (there the search; here the
-    // torrent, D-287).
+    // torrent).
     let title = text(row.name.as_ref(), "name")?;
     let id = whole(row.id.as_ref(), "id", |_| true)?;
     let added = text(row.added.as_ref(), "added")?.ok_or_else(|| SearchError::Row("a torrent without `added`".into()))?;

@@ -1,5 +1,5 @@
 //! `cargo xt arr grabfail`: what real Sonarr 4 and Radarr 6 do with each answer an indexer
-//! manager can give a grab (DL-c1, D-205): whether the app counts it as the indexer's failure
+//! manager can give a grab: whether the app counts it as the indexer's failure
 //! (and backs the indexer off), drops the release as gone, or takes the file.
 //!
 //! No manager in between: each case is a Torznab site on the mock added to the app as its own
@@ -12,9 +12,9 @@
 //! [`EXPECTED`] here and by `cargo test -p xtask arr_grabfail`. Loopback only, inside the rig
 //! namespace (~2 min).
 //!
-//! `cargo xt arr grabfail dredgr` (DL-c2, D-206): the same sites as Generic Torznab indexers in
+//! `cargo xt arr grabfail dredgr`: the same sites as Generic Torznab indexers in
 //! dredgr (debug server: `DREDGR_BIN`), the apps' indexers on dredgr's feed; what dredgr makes of
-//! each site answer (D-205 (4)) and what the apps then do, checked against [`EXPECTED_DREDGR`]
+//! each site answer and what the apps then do, checked against [`EXPECTED_DREDGR`]
 //! (a release gone at the site never fails the indexer, in Sonarr either; a file that is not a
 //! torrent does). Nothing written to `verify/`; the record in `.rig/run/arr-grabfail-dredgr.json`.
 
@@ -215,7 +215,7 @@ pub const EXPECTED: &[(&str, &str, u16, bool)] = &[
     ("radarr", "agftext", 500, false),
 ];
 
-/// What each app gets from dredgr for each site answer (D-205 (4)): (site, dredgr's status).
+/// What each app gets from dredgr for each site answer: (site, dredgr's status).
 /// A release gone at the site (404 or 410) is 404, which both apps take as "no longer
 /// available" without failing the indexer ([`EXPECTED`]'s `agf404`); the site's 5xx and a file
 /// that is not a torrent are 500, its 429 is 429, both the indexer's failure in both apps. The

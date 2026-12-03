@@ -5,7 +5,7 @@
 #   rig/fetch.sh            # everything
 #   rig/fetch.sh prowlarr   # one item: prowlarr | sonarr | radarr | lidarr | whisparr | definitions | html5lib-tests
 #                           #   | sonarr3-src (not in `all`: read as data for D-180 only)
-#                           #   | prowlarr-src (not in `all`: the native trackers, read as data, D-235)
+#                           #   | prowlarr-src (not in `all`: the native trackers, read as data)
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=rig/pins.env
@@ -87,7 +87,7 @@ fetch_prowlarr_src() {
 }
 
 # The files byte for byte as upstream has them: their `* text=auto` would give CRLF on Windows
-# (core.eol native), and the record knows definitions by their bytes' SHA-1 (D-466).
+# (core.eol native), and the record knows definitions by their bytes' SHA-1.
 lf=(-c core.eol=lf -c core.autocrlf=false)
 
 fetch_definitions() {

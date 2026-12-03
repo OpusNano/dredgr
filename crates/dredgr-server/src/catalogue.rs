@@ -1,4 +1,4 @@
-//! The definitions the API offers (API-b, D-164): every `.yml` file in the definition folders
+//! The definitions the API offers: every `.yml` file in the definition folders
 //! (the custom folder in the data directory first, then the configured ones), each read as far as
 //! the API needs it: name, description, links and the settings a user fills in.
 //!
@@ -29,13 +29,13 @@ pub struct Summary {
     pub privacy: Option<Privacy>,
     pub links: Vec<String>,
     pub settings: Vec<definition::Setting>,
-    /// How far this file is verified against Prowlarr (D-168).
+    /// How far this file is verified against Prowlarr.
     pub verification: crate::coverage::Verification,
 }
 
 impl Summary {
     /// Whether a setting's value is a secret: written, never shown (DESIGN 3.5), and redacted
-    /// from logs (D-160 (3)). Only checkbox and select values are not (they are the definition's
+    /// from logs. Only checkbox and select values are not (they are the definition's
     /// own option keys); a name the definition does not declare is.
     pub fn is_secret(&self, name: &str) -> bool {
         is_secret(&self.settings, name)
@@ -69,8 +69,8 @@ pub enum FileState {
     Refused(String),
     /// An earlier folder holds a file of the same id (that file's path): this one is not read.
     Hidden(PathBuf),
-    /// Its folder names it in [`DROPPED`]: the source it was downloaded from holds it no more
-    /// (DF-a2b, D-231). Not offered, and it claims no id (a later folder's file of the same id is
+    /// Its folder names it in [`DROPPED`]: the source it was downloaded from holds it no more.
+    /// Not offered, and it claims no id (a later folder's file of the same id is
     /// offered); kept only for the indexers that use it, which still read it by its path.
     Dropped,
 }
@@ -84,8 +84,8 @@ pub fn dropped_in(dir: &Path) -> std::collections::HashSet<String> {
     std::fs::read_to_string(dir.join(DROPPED)).map(|t| t.lines().filter(|l| !l.is_empty()).map(str::to_string).collect()).unwrap_or_default()
 }
 
-/// The downloaded definitions dredgr's loader is known to refuse (D-431; `compare_schema`'s
-/// `NOT_OFFERED` gives why): Health does not report them (G-2, D-452). Exactly the upstream ones
+/// The downloaded definitions dredgr's loader is known to refuse (`compare_schema`'s
+/// `NOT_OFFERED` gives why): Health does not report them. Exactly the upstream ones
 /// refused (`upstream_definitions_carry_the_records_level`).
 pub const EXPECTED_REFUSALS: &[&str] = &["hawke-uno", "puntotorrent"];
 
@@ -218,9 +218,9 @@ fn refresh(files: &mut HashMap<PathBuf, Cached>, wanted: &[(String, PathBuf)]) {
         loaded = true;
     }
     // Reading a definition allocates far more than its summary keeps (the whole definition, its
-    // regexes). Measured after a first listing of the 581 upstream definitions (D-164): 2.6 MB
+    // regexes). Measured after a first listing of the 581 upstream definitions: 2.6 MB
     // in use in the whole process, 7.8 MB freed but kept by the allocator (this server keeps
-    // freed memory for the next search, D-077); this returns what it can of that.
+    // freed memory for the next search); this returns what it can of that.
     if loaded {
         crate::alloc::trim();
     }
@@ -304,7 +304,7 @@ mod tests {
         assert_eq!(refused, EXPECTED_REFUSALS, "Health leaves out exactly these");
         assert_eq!(levels.values().sum::<usize>(), 579);
         // The settings an indexer must choose (a select's default not among its options,
-        // D-165 (4), D-281): exactly these two upstream; a new one is a question for the API's
+        // D-165 (4)): exactly these two upstream; a new one is a question for the API's
         // and the compile's rule, not a silent default.
         let unchosen: Vec<(String, String)> = files.iter().filter_map(|f| if let FileState::Offered(s) = &f.state { Some(s) } else { None }).flat_map(|s| s.settings.iter().filter(|d| !d.default_offered()).map(|d| (s.id.clone(), d.name.clone()))).collect();
         assert_eq!(unchosen, [("korsar".to_string(), "sort".to_string()), ("rousi-pro".into(), "type".into())]);

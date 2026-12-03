@@ -1,4 +1,4 @@
-//! `cargo xt compare presets` (DF-a3): the pinned Prowlarr's Generic Newznab and Torznab presets
+//! `cargo xt compare presets`: the pinned Prowlarr's Generic Newznab and Torznab presets
 //! (its list of known Usenet sites and two torrent sites), recorded as golden data for dredgr's
 //! own presets (`dredgr_server::presets`).
 //!
@@ -10,7 +10,7 @@
 //! caps at the preset's API path (`nzcaps-main.xml` for Usenet, `tzcaps-all.xml` for torrents)
 //! and a fixed feed to everything else (`nz-items.xml`, `tz-items.xml`).
 //!
-//! Per preset, all presets at once (RH-a): an add without an API key (`forceSave`: the settings'
+//! Per preset, all presets at once: an add without an API key (`forceSave`: the settings'
 //! own checks only; deleted again when Prowlarr takes it), the add with a key (Prowlarr's test
 //! included), its caps document, and [`CASES`] through its feed. Written to
 //! `verify/golden/<prowlarr>/presets/presets.json` (answer bodies in `bodies/<sha1>`), replayed
@@ -288,7 +288,7 @@ mod replay {
     /// description, language; every one private. The schema's own fields are only those dredgr
     /// takes (base URL, API path, key, additional parameters), the limits and options it has
     /// elsewhere, and the VIP expiry it leaves for later (FEATURES V1.x). Its categories are
-    /// left out (D-233 (2)): an added indexer has the site's.
+    /// left out: an added indexer has the site's.
     #[test]
     fn the_presets_are_prowlarrs() {
         let (_, doc) = golden();
@@ -313,7 +313,7 @@ mod replay {
         assert_eq!(generic, ["Generic Newznab", "Generic Torznab"]);
     }
 
-    /// Prowlarr's key rule (D-233 (3)): every add it refused for its API key, and only those, is
+    /// Prowlarr's key rule: every add it refused for its API key, and only those, is
     /// one dredgr refuses: the presets added without a key and the probes of the rule.
     #[test]
     fn the_key_rule_is_prowlarrs() {
@@ -337,7 +337,7 @@ mod replay {
     /// dredgr's preset (its API path, the site's key), the site played locally with the recorded
     /// answers. Its caps request and caps document, and for every case the requests the site got
     /// (path and query), the answer's status and its items equal Prowlarr's; item differences only
-    /// those the Generic replay declares for the same page (`nzitems`, `tzitems`: D-138, D-140).
+    /// those the Generic replay declares for the same page (`nzitems`, `tzitems`: D-138).
     #[tokio::test]
     async fn every_preset_asks_and_answers_as_prowlarr() {
         use dredgr_server::api::{self, State};

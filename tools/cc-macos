@@ -1,5 +1,5 @@
 #!/bin/sh
-# The C compiler for checking and cross-building the macOS targets on Linux (V13-c): ring's
+# The C compiler for checking and cross-building the macOS targets on Linux: ring's
 # and SQLite's C against the macOS headers zig carries. cc-rs passes Apple's own spelling
 # (`--target=arm64-apple-macosx`, `-arch arm64`), which zig cannot read; both become zig's
 # `-target` (aarch64-macos or x86_64-macos) at the floor cc-rs asks for

@@ -1,5 +1,5 @@
 // The key gate (docs/GUI.md, Auth; shown by login.js's enter()): one screen asking for dredgr's API key, read
-// with gate.css only when it shows, so a page with a kept key loads neither (U-48).
+// with gate.css only when it shows, so a page with a kept key loads neither.
 
 import {h, icon} from "./dom.js";
 

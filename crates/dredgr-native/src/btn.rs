@@ -1,4 +1,4 @@
-//! BroadcasTheNet (NT-d), whose protocol Prowlarr 2.7.0.5723's
+//! BroadcasTheNet, whose protocol Prowlarr 2.7.0.5723's
 //! `Indexers/Definitions/BroadcastheNet/*.cs` speaks (read as data, the custom-code rule); the
 //! answer's shape from the recorded answer in Sonarr 3's test files; no public API documentation
 //! could be read without an account. Checked against Prowlarr in the mock: goldens
@@ -15,7 +15,7 @@
 //! - Rows: one release per torrent, in the object's order; the resolution as the category; files
 //!   at the torrent's `DownloadURL` (the passkey in it), fetched as linked. A torrent Prowlarr
 //!   cannot convert (a value of the wrong kind, a key no whole number, not an object) is left
-//!   out (P11, `rows-left-out`; V12-g3).
+//!   out (P11, `rows-left-out`).
 
 use std::fmt;
 use std::time::Duration;
@@ -249,7 +249,7 @@ pub struct SearchRun<'a> {
     /// The torrents already taken: a season's two calls answer some of them twice, and Prowlarr
     /// keeps the first (observed `tv-season`, `tv-season-paged`).
     seen: Vec<i32>,
-    /// The torrents of every call, read or left out (D-287).
+    /// The torrents of every call, read or left out.
     rows: Rows,
 }
 
@@ -400,7 +400,7 @@ fn torrent(map: &CategoryMap, t: Result<Torrent, String>, requested: &[u32], sch
 
 /// The torrent's link with the request's scheme in place of `http:` or `https:` (Prowlarr's
 /// `^https?:`, case kept); one that is not absolute fails the torrent, which is left out, where
-/// Prowlarr's API fails the search with a 500 (EXPLAINED `btn-relative-link`, D-287).
+/// Prowlarr's API fails the search with a 500 (EXPLAINED `btn-relative-link`).
 fn download_link(link: &str, scheme: &str) -> Result<String, SearchError> {
     let rest = link.strip_prefix("https:").or_else(|| link.strip_prefix("http:"));
     let link = match rest {
@@ -554,7 +554,7 @@ impl<'de> serde::Deserialize<'de> for Torrents {
                 let mut out: Vec<Result<Torrent, String>> = Vec::new();
                 while let Some(k) = a.next_key::<std::borrow::Cow<'de, str>>()? {
                     let Each(t) = a.next_value::<Each<Torrent>>()?;
-                    // A key that is no whole number leaves out its torrent (V12-g3).
+                    // A key that is no whole number leaves out its torrent.
                     let key = parse_int32(&k);
                     let t = if key.is_some() { t } else { Err(format!("a torrent's key {k:?} is not a whole number")) };
                     match keys.iter().position(|&x| key.is_some() && x == key) {
@@ -697,7 +697,7 @@ mod tests {
         }
         for bad in [r#","TorrentID":"x1""#, r#","Size":"5.5""#, r#","Snatched":"many""#, r#","TvdbID":"abc""#, r#","Origin":null"#, r#","Container":null"#, r#","Category":null"#, r#","ReleaseName":null"#, r#","DownloadURL":null"#, r#","DownloadURL":"d?id=1""#, r#","Series":{}"#] {
             assert!(read_page(&page(&[torrent(1, bad)], "1"), &[]).is_err(), "{bad}");
-            // A wrong kind leaves out only its torrent (V12-g3; Prowlarr fails the answer).
+            // A wrong kind leaves out only its torrent (Prowlarr fails the answer).
             let (mut out, mut rows) = (Releases::default(), Rows::default());
             read(&t.caps.map, &json("application/json", &page(&[torrent(1, bad), torrent(2, "")], "2")), &[], &t.base, &mut Vec::new(), &mut out, &mut rows).expect(bad);
             let kept = rows.end(out).expect(bad);
@@ -734,7 +734,7 @@ mod tests {
     }
 
     /// A torrent that cannot be read is left out over every call of a search: the search fails
-    /// only when none of its calls had a torrent that could be read (D-287).
+    /// only when none of its calls had a torrent that could be read.
     #[test]
     fn a_torrent_that_cannot_be_read_is_left_out_over_the_calls() {
         let t = btn();

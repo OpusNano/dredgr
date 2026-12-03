@@ -1,4 +1,4 @@
-//! The model against Prowlarr's recordings of Sonarr down (`cargo xt compare appdown`, D-181),
+//! The model against Prowlarr's recordings of Sonarr down (`cargo xt compare appdown`),
 //! and its rules one by one.
 
 use serde_json::Value;

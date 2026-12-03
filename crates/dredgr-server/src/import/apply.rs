@@ -1,4 +1,4 @@
-//! Applying an import's [`Plan`] to the store (IM-b2, D-192): everything in one transaction, or
+//! Applying an import's [`Plan`] to the store: everything in one transaction, or
 //! nothing.
 //!
 //! - Only into a store without indexers, apps, tags, profiles, proxies or webhooks of its own (the default
@@ -11,7 +11,7 @@
 //! - Settings and the API key go into the store's `setting` table: the config file wins over
 //!   them where it sets the same ([`file_wins`] says so in the report).
 //! - Indexers whose definition dredgr lacks (none downloaded yet) have the definitions source
-//!   asked first; a failed ask refuses the import ([`lacking_outcome`], DF-a2c, D-232).
+//!   asked first; a failed ask refuses the import ([`lacking_outcome`]).
 
 use rusqlite::Connection;
 
@@ -103,13 +103,13 @@ pub fn apply(conn: &mut Connection, plan: &Plan, now: i64) -> Result<(), Refused
         settings.extend(crate::store::settings::user_rows(Some((user.username.clone(), user.hash.text()))));
     }
     crate::store::settings::save_in(&tx, &settings).map_err(|e| sqlite("the settings", &e))?;
-    // The sign-in may have changed: no session from before outlives it (D-383).
+    // The sign-in may have changed: no session from before outlives it.
     crate::store::logins::clear(&tx).map_err(|e| sqlite("the login sessions", &e))?;
     tx.commit().map_err(|e| sqlite("committing", &e))
 }
 
 /// The report's lines for what is given at start over the import (the config file, the
-/// environment, the flags; D-261): `given` the settings (name, value, source; a later one wins),
+/// environment, the flags): `given` the settings (name, value, source; a later one wins),
 /// `given_key` the API key and where it was given.
 pub fn file_wins(plan: &Plan, given: &[(Name, String, crate::settings::Source)], given_key: Option<(&str, crate::settings::Source)>) -> Vec<Note> {
     let mut out = Vec::new();
@@ -171,7 +171,7 @@ pub fn report(plan: &Plan, notes: &[Note]) -> String {
     out
 }
 
-/// Where an import's indexers that lack their definition send it for them (DF-a2c, D-232): the
+/// Where an import's indexers that lack their definition send it for them: the
 /// source (`definitionsUrl`; empty: none) and the transport, as [`values_after`] says.
 pub fn source_for(current: &crate::settings::Settings, plan: &Plan) -> (String, crate::transport::Transport) {
     let v = values_after(current, plan);
@@ -390,7 +390,7 @@ mod tests {
         assert_eq!(entries, p.entries[0].1);
         assert_eq!((uses.get(&2).map(|u| (u.queries.clone(), u.grabs.len())), uses.get(&9).map(|u| (u.queries.len(), u.grabs.clone()))), (Some(([99_000].into(), 0)), Some((0, [99_500].into()))));
         assert_eq!(settings, [("certificateValidation".to_string(), "disabled".to_string()), ("globalProxy".into(), GLOBAL.into()), ("listen".into(), "0.0.0.0:9797".into())]);
-        // The keys in their own rows, not among the settings (D-192, D-290).
+        // The keys in their own rows, not among the settings.
         assert_eq!((key.0.as_deref(), key.1.as_deref()), (Some("prowlarrkey"), Some("0123456789abcdef0123456789abcdef")));
         // A second import is refused: the store holds the first's rows; nothing changes.
         let q = p.clone();
@@ -480,7 +480,7 @@ mod tests {
         format!("{root}/verify/golden/prowlarr-{version}/import/backup.zip").into()
     }
 
-    /// V13-b3 (D-444): a Windows Prowlarr's backup, the recorded one as Prowlarr on Windows
+    /// V13-b3: a Windows Prowlarr's backup, the recorded one as Prowlarr on Windows
     /// writes it: `config.xml` with CRLF lines (.NET's newline there) and a byte-order mark, a
     /// certificate and a backup folder under `C:\ProgramData\Prowlarr`. It imports exactly as the
     /// recorded one; nothing in it is a path dredgr maps (Prowlarr's folders stay Prowlarr's);
@@ -535,7 +535,7 @@ mod tests {
         ids
     }
 
-    /// DF-a2c (D-232): `dredgr import` into a new data directory asks the source for the
+    /// DF-a2c: `dredgr import` into a new data directory asks the source for the
     /// definitions its indexers lack first, through the config file's global proxy: a failing
     /// source refuses the import with nothing written, naming the indexers; a source serving
     /// them has them imported. With no source set, those indexers are not imported and the

@@ -1,4 +1,4 @@
-/* The GUI's layout and components (G0f, U-7). Colours, type and space only from tokens.css. */
+/* The GUI's layout and components (G0f). Colours, type and space only from tokens.css. */
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; } /* over any display a class gives */
@@ -66,7 +66,7 @@ code { background: var(--bg-muted); box-shadow: inset 0 0 0 1px var(--border); b
 .btn:hover { background: var(--bg-muted); }
 .btn:disabled { cursor: progress; opacity: 0.7; }
 .btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
-/* Filled buttons darken on hover: lightening took the indigo under 4.5:1 with white (U-45). */
+/* Filled buttons darken on hover: lightening took the indigo under 4.5:1 with white. */
 .btn:is(.primary, .danger-btn):hover { filter: brightness(0.92); }
 .btn.quiet { border-color: transparent; background: transparent; color: var(--fg-muted); justify-content: flex-start; padding: 0 var(--s2); font-weight: normal; }
 .btn.danger-btn { background: var(--danger-fill); border-color: var(--danger-fill); color: var(--on-danger); }
@@ -334,7 +334,7 @@ td.c-kind, td.c-failure { color: var(--fg-muted); } /* second to the name and st
 @container ixlist (max-width: 32rem) { .c-priority, .status-more { display: none; } col.c-status { width: 7.5rem; } }
 
 /* ---- a detail panel beside a list ---- */
-/* --list: as wide as its columns read well, the detail adding its own (D-457). */
+/* --list: as wide as its columns read well, the detail adding its own. */
 .ix { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-items: start; max-width: var(--list, 80rem); }
 .ix[data-detail="true"] { grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem); max-width: calc(var(--list, 80rem) + 27rem); }
 /* Taller than the window, it scrolls inside: a shade at its foot while more is below (the cover, at
@@ -347,7 +347,7 @@ td.c-kind, td.c-failure { color: var(--fg-muted); } /* second to the name and st
 }
 .back-link { display: none; color: var(--fg-muted); }
 .back-link:hover { color: var(--fg); }
-/* Muted words alone read as a caption (U-46). */
+/* Muted words alone read as a caption. */
 .back-link::before { content: ""; width: 0.375rem; height: 0.375rem; margin-left: 0.25rem; border: solid currentColor; border-width: 0 0 1.5px 1.5px; transform: rotate(45deg); }
 .detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s2); padding: var(--s3) var(--s3) var(--s3) var(--s4); border-bottom: 1px solid var(--border); }
 .detail-head h2 { min-width: 0; padding-top: 0.3rem; font-size: var(--text-lg); overflow-wrap: anywhere; }
@@ -454,7 +454,7 @@ col.c-actions { width: 2.75rem; }
   .spinner { animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(1turn); } }
   .switch-thumb { transition: transform 0.12s ease-out; }
-  /* What opens over the screen grows in from where it stands (P5, U-45); hovers stay instant. */
+  /* What opens over the screen grows in from where it stands (P5); hovers stay instant. */
   dialog[open], :popover-open, .side-body.open { animation: pop 0.12s ease-out; }
   dialog[open]::backdrop { animation: fade 0.12s; }
   @keyframes pop { from { opacity: 0; transform: scale(0.98); } }
@@ -467,7 +467,7 @@ col.c-pick { width: 2.5rem; }
 .table tbody tr.picked td { background: var(--accent-bg); }
 .table tbody tr.picked:hover td { background: var(--accent-bg); }
 .table tbody tr.picked.selected td { background: var(--bg-muted); } /* the open one, not ticked-looking */
-/* The bar itself and its dialogs: bulk.css, read with indexers-bulk.js at the first tick (U-40). */
+/* The bar itself and its dialogs: bulk.css, read with indexers-bulk.js at the first tick. */
 .link-btn { min-height: var(--control); padding: 0 var(--s1); border-color: transparent; background: transparent; color: var(--accent); font-weight: normal; }
 .link-btn:hover { background: transparent; text-decoration: underline; }
 .field-hint { margin-top: var(--s1); font-size: var(--text-sm); }
@@ -546,7 +546,7 @@ select.input:not(#add-site):has(option[value=""]:checked) { color: var(--fg-mute
 .add-settings .check-field .check .pick { flex: none; margin-top: calc((var(--text) * var(--leading) - 1rem) / 2); }
 .add-settings + .check-field { padding-top: var(--s4); border-top: 1px solid var(--border); }
 #add-site { text-overflow: ellipsis; }
-/* The options every kind shares (G4c, U-19): tags as boxes that wrap, a new one typed beside Add;
+/* The options every kind shares (G4c): tags as boxes that wrap, a new one typed beside Add;
    a group's numbers side by side; the rarely changed ones behind "More options". */
 .tag-picks { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .tag-picks:empty { display: none; }

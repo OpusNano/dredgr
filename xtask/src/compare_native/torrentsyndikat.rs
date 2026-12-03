@@ -1,4 +1,4 @@
-//! TorrentSyndikat (NT2-e): the model of its API and the case table. The protocol as Prowlarr
+//! TorrentSyndikat: the model of its API and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/TorrentSyndikat.cs` speaks it (read as data, custom-code
 //! rule): no login; every search is one `GET <base>api_9djWe8Tb2NE3p6opyqnh/v1/browse.php?
 //! apikey=..&limit=50&ponly=..[&release_type=..][&imdbId=..|&searchstring=..][&cats=..]`, the API
@@ -537,7 +537,7 @@ fn clocked() -> Vec<Group> {
 }
 
 /// What the recording shows of Prowlarr's TorrentSyndikat (goldens `native/torrentsyndikat.json`
-/// and `native/torrentsyndikat-clock.json`): the rules dredgr's follows (NT2-e) unless a
+/// and `native/torrentsyndikat-clock.json`): the rules dredgr's follows unless a
 /// difference is declared.
 #[cfg(test)]
 mod tests {

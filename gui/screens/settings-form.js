@@ -1,4 +1,4 @@
-// Settings' form of rows (GUI.md screen 10, U-39): each setting a row, its source said (one set at
+// Settings' form of rows (GUI.md screen 10): each setting a row, its source said (one set at
 // start is shown, not changed; one set here can be reset), only what changed saved, all or nothing.
 // The General tab, the Definitions' source and the Backups' schedule are made of it.
 
@@ -16,7 +16,7 @@ const LATER = new Set(["listen", "urlBase"]); // at the next start
 export const describe = e => e.kind === "unreachable" ? "dredgr is not answering. Nothing was saved; try again once it is back."
   : e.problem?.detail || e.problem?.title || String(e.message || e);
 
-/** A Save button idle until something changes (G-5): aria-disabled keeps its focus; a press says "Nothing changed". */
+/** A Save button idle until something changes: aria-disabled keeps its focus; a press says "Nothing changed". */
 export function idle(b, yes, words = "Save") {
   fill(b, words);
   b.setAttribute("aria-disabled", String(yes));
@@ -48,7 +48,7 @@ function control(r, id, value, locked) {
 /**
  * The form of `sections` (each {title, note, rows}; no title: rows under the caller's heading) over the settings `start`: built again from the
  * settings each save or reset answers, keeping what was typed in the other rows. `onSaved(s)` after. `save`: the button's
- * words, then a secondary button (a page whose primary is another, Backups). A save's answer is said beside it (U-51).
+ * words, then a secondary button (a page whose primary is another, Backups). A save's answer is said beside it.
  */
 export function settingsForm(start, sections, id, onSaved, save_) {
   let s = start;

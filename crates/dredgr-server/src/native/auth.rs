@@ -1,15 +1,15 @@
-//! The GUI's login in dredgr's own API (V11-b3, D-381, D-382): `GET /auth`, which anyone may
+//! The GUI's login in dredgr's own API: `GET /auth`, which anyone may
 //! read (the GUI asks it before it has a key or a login), and `PUT /auth`, with the key, which
 //! sets the method, when the login is asked for, and the one user. The hash is
 //! `crate::auth`'s; the method and `required` are settings (`crate::settings`), saved with the
 //! user in one transaction ([`super::settings::apply`]). Neither the password nor its hash is
 //! ever in an answer or the log.
 //!
-//! The sessions (D-383): `POST /auth/login` opens one (`crate::auth::logins`) and sends its
+//! The sessions: `POST /auth/login` opens one (`crate::auth::logins`) and sends its
 //! cookie; [`via`] finds it again for each request to this API (never the feeds), and [`csrf`]
 //! holds a change signed in with it to its CSRF token and to this host's `Origin`.
 //!
-//! Local addresses and slowed failures (D-384): under `disabledForLocalAddresses`, [`via`] lets
+//! Local addresses and slowed failures: under `disabledForLocalAddresses`, [`via`] lets
 //! a request in as local by `crate::auth::local`'s rule, its changes held to a per-process CSRF
 //! token; a failed login (or a wrong `currentPassword`) is counted per client
 //! (`crate::auth::failures`), and a blocked client gets 429 `too-many-logins` before any hash.
@@ -248,7 +248,7 @@ pub(super) fn set_cookie(state: &State, headers: &HeaderMap, value: &str, max_ag
 }
 
 /// The cookie of `session` as the request sent it, sent again for 7 more days when it is a
-/// "remember me" one whose use was just written (D-383: the 7 days slide in the browser too).
+/// "remember me" one whose use was just written (the 7 days slide in the browser too).
 pub(super) fn refreshed(state: &State, headers: &HeaderMap, session: &Session) -> Option<HeaderValue> {
     if !session.remember {
         return None;
@@ -327,7 +327,7 @@ pub(super) async fn login(call: Call, input: LoginInput) -> Result<LoggedIn, Pro
     Ok(LoggedIn { auth: view(&call, &Via::Login(session)), cookie: Some(cookie) })
 }
 
-/// The check of a login (or of a `currentPassword`) in the client's turn (D-384): 429
+/// The check of a login (or of a `currentPassword`) in the client's turn: 429
 /// `too-many-logins` while it is blocked, with no hash computed; a failure counted and logged
 /// naming the client, never the username or the password; a success clearing its count.
 async fn checked(call: &Call, username: &str, password: &str) -> Result<Option<crate::auth::Good>, Problem> {

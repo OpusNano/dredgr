@@ -1,4 +1,4 @@
-//! TorrentsCSV (NT2-g): the model of its API and the case table. The protocol as Prowlarr
+//! TorrentsCSV: the model of its API and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/TorrentsCSV.cs` speaks it (read as data, custom-code rule):
 //! a public search engine over a torrent database, no login, no RSS. A search is `GET
 //! <base>service/search?size=100&q=<term>` (a term of 3 characters at least; none: not asked),
@@ -438,7 +438,7 @@ fn clocked() -> Vec<Group> {
 }
 
 /// What the recording shows of Prowlarr's TorrentsCSV (goldens `native/torrentscsv.json` and
-/// `native/torrentscsv-clock.json`): the rules dredgr's follows (NT2-g, D-B9) unless a difference
+/// `native/torrentscsv-clock.json`): the rules dredgr's follows unless a difference
 /// is declared.
 #[cfg(test)]
 mod tests {

@@ -46,7 +46,7 @@ SCENARIOS = ("empty", "imported", "stress", "failing", "apps", "login")
 # in its first minute (the 60 s back-offs of dredgr's start grace end, as they do while a fresh
 # scenario's pages run) and then not before the browser's clock (the fill plus 10 minutes, shots.py)
 # or dredgr's start grace (15 minutes: a failure then climbs the ladder further) are passed; the 429's
-# back-off (3 h) and the apps' schedule (6 h) later still (measured on `failing`, U-27). A targeted
+# back-off (3 h) and the apps' schedule (6 h) later still (measured on `failing`). A targeted
 # run lent an instance this old ends inside both; shots.py leaves one older than its WARM_MAX_S (9
 # minutes) for a fresh one.
 REUSE_S = 420

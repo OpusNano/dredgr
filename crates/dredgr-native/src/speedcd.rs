@@ -1,4 +1,4 @@
-//! Speed.CD (V11-b, NT2-d), a general tracker, whose protocol Prowlarr 2.7.0.5723's
+//! Speed.CD, a general tracker, whose protocol Prowlarr 2.7.0.5723's
 //! `Indexers/Definitions/SpeedCD.cs` speaks (read as data, the custom-code rule); no page of the
 //! site could be read without an account. Checked against Prowlarr in the mock: goldens
 //! `native/speedcd.json` and `speedcd-clock.json` (`cargo xt compare native speedcd`), replayed

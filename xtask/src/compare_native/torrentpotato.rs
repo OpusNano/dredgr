@@ -1,4 +1,4 @@
-//! TorrentPotato (V12-u): the model of its API and the case table. The protocol as Prowlarr
+//! TorrentPotato: the model of its API and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/TorrentPotato/*.cs` speaks it (read as data, custom-code
 //! rule): CouchPotato's torrent provider API, no site of its own (the indexer's address is the
 //! API URL, `{BASE}api/potato` here), no login. A search is `GET <API URL>?passkey=..&user=..
@@ -480,7 +480,7 @@ fn clocked() -> Vec<Group> {
 }
 
 /// What the recording shows of Prowlarr's TorrentPotato (goldens `native/torrentpotato.json` and
-/// `native/torrentpotato-clock.json`): the rules dredgr's follows (V12-u, D-429) unless a
+/// `native/torrentpotato-clock.json`): the rules dredgr's follows unless a
 /// difference is declared.
 #[cfg(test)]
 mod tests {

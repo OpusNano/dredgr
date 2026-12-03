@@ -1,7 +1,7 @@
 //! `cargo xt compare vip` (~4 min, stepped clock): the pinned Prowlarr's VIP expiry (FEATURES
-//! V1.x, D-291): which indexer kinds carry `vipExpiration` (its schema), which values an add
+//! V1.x): which indexer kinds carry `vipExpiration` (its schema), which values an add
 //! takes (refused, a warning, saved as written), and its health issues for dates around today
-//! and a week ahead: with every value (one its checks cannot read breaks them, D-291), after
+//! and a week ahead: with every value (one its checks cannot read breaks them), after
 //! deleting those one by one, then at points of its stepped clock (half past noon, the last
 //! minute of the day, the first of the next, its noon, a week later).
 //!
@@ -198,7 +198,7 @@ pub fn run() -> bool {
         checks.push(json!({"step": label, "day": (t + local_offset(t)).div_euclid(86_400) - day0, "local_s": (t + local_offset(t)).rem_euclid(86_400), "health": issues}));
     };
     let noon = at(0, 12 * 3600 + 1800);
-    // A value its checks cannot read throws in both, for every indexer (D-291): the answer
+    // A value its checks cannot read throws in both, for every indexer: the answer
     // stays as the last run that worked. Those indexers deleted one by one.
     health("every value", noon);
     let mut deleted = Vec::new();

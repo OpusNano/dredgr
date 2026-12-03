@@ -5,7 +5,7 @@
 //! to values ([`Filter::apply`]). Compiling checks everything that can be checked without a
 //! value: the name, the number and form of the arguments, regular expressions, templates and date
 //! formats. Anything outside what the format reference describes is a compile error, never a
-//! guess (D-003).
+//! guess.
 //!
 //! Arguments that hold `{{` are templates, rendered against the caller's [`Context`] each time the
 //! filter runs (the corpus templates `append`, `prepend`, and the replacement of `replace` and
@@ -30,7 +30,7 @@ pub struct Env<'a> {
     pub ctx: &'a dyn Context,
     /// "Now" and the local zone, for the date filters.
     pub clock: Clock<'a>,
-    /// The definition's encoding, for `urlencode` (D-122).
+    /// The definition's encoding, for `urlencode`.
     pub encoding: &'static crate::encoding::Encoding,
 }
 
@@ -510,8 +510,8 @@ fn simple_case(input: &str, upper: bool) -> String {
 impl Filter {
     /// [`Filter::apply`], or `None` for a `querystring` filter whose key `input` lacks. Its value
     /// is then no value at all rather than empty text: an optional field's `default` does not
-    /// stand in for it (observed 2026-11-14, `cargo xtask compare`, `dredgrprobeselres`; D-108).
-    /// The query is read once for both (D-199).
+    /// stand in for it (observed 2026-11-14, `cargo xtask compare`, `dredgrprobeselres`).
+    /// The query is read once for both.
     pub fn apply_present(&self, input: String, env: &Env<'_>) -> Result<Option<String>, FilterError> {
         match self {
             Filter::QueryString(key) => Ok(query_lookup(input, key)),
@@ -629,7 +629,7 @@ fn escape_at(b: &[u8], i: usize) -> Option<u8> {
 }
 
 /// How `querystring` decodes a key or value, in every encoding (observed 2026-11-15, `cargo
-/// xtask compare`, `dredgrprobeenc` mode `dec`, D-124): `+` is a space, a run of `%XX` escapes
+/// xtask compare`, `dredgrprobeenc` mode `dec`): `+` is a space, a run of `%XX` escapes
 /// is UTF-8, and the escapes of bytes that are not valid UTF-8 stay as written (`%CF%F0%E8`
 /// stays, `%C3x` too); characters stand for themselves, and a `%` not followed by two hex
 /// digits stays.
@@ -723,7 +723,7 @@ pub fn push_url_encoded(text: &str, out: &mut String) {
     }
 }
 
-/// One byte as [`push_url_encoded`] writes it (a byte of a legacy encoding, D-122).
+/// One byte as [`push_url_encoded`] writes it (a byte of a legacy encoding).
 pub(crate) fn push_url_encoded_byte(c: u8, out: &mut String) {
     const HEX: &[u8; 16] = b"0123456789ABCDEF";
     if URL_KEEP[usize::from(c)] {
@@ -894,7 +894,7 @@ const HTML4_ENTITIES: &[(&str, u32)] = &[
 ];
 
 /// A date filter's output in the buffer its input came in, in Prowlarr's text form for a date
-/// it has read (local time, observed, D-106). **Probe**: `fuzzytime` of `now`, which Prowlarr may
+/// it has read (local time, observed). **Probe**: `fuzzytime` of `now`, which Prowlarr may
 /// keep in UTC as it does a `date` field's `now`.
 fn reuse_for_date(mut buf: String, t: date::Timestamp, zone: &dyn date::Zone) -> String {
     buf.clear();
@@ -1000,7 +1000,7 @@ mod tests {
         assert_eq!(run("querystring", &["category[0]"], "b.php?category%5B0%5D=7"), "7");
         assert_eq!(run("querystring", &["cat"], "browse.php"), "");
         assert_eq!(run("querystring", &["cat"], "browse.php?dog=1"), "");
-        // Observed in Prowlarr 2.7.0, the same in every encoding (D-124): escapes of bytes that
+        // Observed in Prowlarr 2.7.0, the same in every encoding: escapes of bytes that
         // are not UTF-8 stay as written.
         let rows = [
             ("%CF%F0%E8+%E2%E5%F2", "%CF%F0%E8 %E2%E5%F2"),
@@ -1091,11 +1091,11 @@ mod tests {
     #[test]
     fn date_filters_on_unreadable_values() {
         let none = Vars(Vec::new());
-        // `dateparse` and `timeparse` pass what they cannot read through (D-108).
+        // `dateparse` and `timeparse` pass what they cannot read through.
         assert_eq!(run_with("dateparse", &["yyyy-MM-dd"], "yesterday", &none).unwrap(), "yesterday");
         assert_eq!(run_with("timeparse", &["HH:mm zzz"], " 8:05 +08:00", &none).unwrap(), " 8:05 +08:00");
         assert_eq!(run("timeparse", &["yyyy-MM-dd HH:mm:ss zzz"], " 2017-09-18 19:17:24 +00:00 "), "Mon, 18 Sep 2017 19:17:24 +0");
-        // `timeago` fails on a unit it does not know; `fuzzytime` gives an empty value (AC-b1).
+        // `timeago` fails on a unit it does not know; `fuzzytime` gives an empty value.
         assert!(run_with("timeago", &[], "2 fortnights ago", &none).is_err());
         assert_eq!(run_with("fuzzytime", &[], "soon", &none).unwrap(), "");
     }

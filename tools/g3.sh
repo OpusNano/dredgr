@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# G3 (install size) once a step (D-170): the release build of the server, stripped, its size in
+# G3 (install size) once a step: the release build of the server, stripped, its size in
 # bytes compared with the nearest size recorded for an earlier commit.
 #
 #   tools/g3.sh
@@ -12,7 +12,7 @@
 set -u
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p .rig/g3
-# -j 4: at most four fat-LTO release rustc at once (D-434: the bench machine has 8 vCPU and 12 GiB plus 4 GiB
+# -j 4: at most four fat-LTO release rustc at once (the bench machine has 8 vCPU and 12 GiB plus 4 GiB
 # swap; D-381: four at once took 6.7 GB, too much for the 8 GB it had then).
 if ! cargo build --quiet --release -j 4 -p dredgr-server --bin dredgr; then
     echo "G3: the release build failed"

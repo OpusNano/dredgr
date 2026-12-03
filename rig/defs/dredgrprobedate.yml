@@ -1,6 +1,6 @@
 ---
 # Probe for the dredgr rig: how Prowlarr reads a `date` field whose text names a zone or an
-# offset (D-106). The text comes from an HTML page, so no JSON reader turns it into a date first;
+# offset. The text comes from an HTML page, so no JSON reader turns it into a date first;
 # each row's title is its date text. One mode per page (`rig/pages/probedate-<mode>.html`).
 # Served by dredgr-mock; never points at a real site.
 id: dredgrprobedate

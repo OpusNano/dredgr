@@ -1,4 +1,4 @@
-//! L3 of the corpus run for JSON definitions (D-106): a page of rows generated from the
+//! L3 of the corpus run for JSON definitions: a page of rows generated from the
 //! definition's own selectors, which Prowlarr and dredgr then both read.
 //!
 //! The page follows the rows selector's path to an array of rows (each wrapped in an outer object
@@ -405,7 +405,7 @@ pub(crate) fn role(field: &str, member: &str) -> (Role, bool) {
     }
 }
 
-/// The fourth title of a page: text in the site's own script, written in its encoding (D-122), and
+/// The fourth title of a page: text in the site's own script, written in its encoding, and
 /// `Ünïcode`, which windows-1251, -1255, -1256 and -874 lack (written as character references
 /// there). UTF-8 sites keep the title they always had.
 fn local_title(encoding: &str) -> &'static str {
@@ -512,7 +512,7 @@ pub(crate) fn candidates(fields: &[&Field], member: &str, cats: &CategoryMap, si
             let first = if unix { DateShape::Unix } else { DateShape::Iso };
             let then = if unix { DateShape::Iso } else { DateShape::Unix };
             // With a `dateparse` layout its own form first: text it does not read passes through
-            // (D-108), and another reader may then take it without the layout being tried.
+            // and another reader may then take it without the layout being tried.
             let order = if layout.is_some() {
                 [DateShape::Layout(false), DateShape::Layout(true), first, then, DateShape::Plain, DateShape::Rfc, DateShape::Ago, DateShape::Time]
             } else {

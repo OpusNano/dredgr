@@ -290,7 +290,7 @@ fn the_rows_left_out_of_a_page_meaning_log_in_first_are_forgotten() {
 /// P17, D-289: a windows-1251 definition reads a page as UTF-8 when the page says so (a UTF-8
 /// charset header or byte order mark) and its bytes are UTF-8: search rows, the login `test`
 /// on a search page and a login's error check. A UTF-8 page that does not say so, and a page in
-/// windows-1251 under a wrong UTF-8 header, read in windows-1251 as in Prowlarr (D-122).
+/// windows-1251 under a wrong UTF-8 header, read in windows-1251 as in Prowlarr.
 #[test]
 fn a_page_that_says_utf8_and_is_reads_as_utf8_on_a_legacy_definition() {
     let login = "login:\n  method: post\n  path: login.php\n  inputs:\n    u: x\n  error:\n    - selector: div.error\n  test:\n    path: index.php\n    selector: \"a:contains(\\\"Выход\\\")\"\n";

@@ -1,4 +1,4 @@
-// Live updates (D-373): dredgr's event stream (GET /events) for the whole GUI, one connection. A
+// Live updates: dredgr's event stream (GET /events) for the whole GUI, one connection. A
 // screen says which lists it shows (watch) and is called when one changed, instead of reading
 // them every 30 s. While the tab is hidden the call waits and runs once when it shows again.
 // Events are not kept: each time the stream is up (at first, after a cut) its `ready` says how

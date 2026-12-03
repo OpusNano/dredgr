@@ -1,4 +1,4 @@
-//! .NET regular expressions, as definitions write them, run on a Rust engine (D-006).
+//! .NET regular expressions, as definitions write them, run on a Rust engine.
 //!
 //! Definitions document their patterns as .NET regular expressions. A pattern is translated once,
 //! at compile time, into the syntax of `fancy-regex`, which runs it on a linear-time engine when
@@ -12,7 +12,7 @@
 //! - `\p{IsBlock}` names a Unicode block; any other `\p{...}` must be one of .NET's general
 //!   category names, written as .NET writes them (`L`, `Lu`, `P`...). Scripts, long names, binary
 //!   properties and loose spellings, which the Rust engine would accept, do not compile in .NET
-//!   and do not compile here (D-090: the engine is built without their tables).
+//!   and do not compile here (the engine is built without their tables).
 //! - Capture groups are numbered the .NET way: unnamed groups first, then named groups.
 //!
 //! Replacement strings use .NET substitution syntax and are expanded by [`Replacement`], not by

@@ -1,4 +1,4 @@
-//! BroadcasTheNet (NT-d): the model of its API and the case table. The protocol as Prowlarr
+//! BroadcasTheNet: the model of its API and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/BroadcastheNet/*.cs` speaks it (read as data, custom-code
 //! rule), the answer's shape from the recorded answer in Sonarr 3's test files
 //! (`NzbDrone.Core.Test/Files/Indexers/BroadcastheNet/RecentFeed.json`): no login; every search
@@ -416,7 +416,7 @@ fn clocked() -> Vec<Group> {
 }
 
 /// What the recording shows of Prowlarr's BroadcasTheNet (goldens `native/btn.json` and
-/// `native/btn-clock.json`): the rules dredgr's follows (NT-d) unless a difference is declared.
+/// `native/btn-clock.json`): the rules dredgr's follows unless a difference is declared.
 #[cfg(test)]
 mod tests {
     use serde_json::Value;

@@ -1,4 +1,4 @@
-//! Grabs through download blocks in the corpus run (DL-b2, D-203): for an upstream definition
+//! Grabs through download blocks in the corpus run: for an upstream definition
 //! with a `download` block whose L3 page is generated, the mock site also answers the grab of one
 //! release, with pages built from the block's own selectors.
 //!

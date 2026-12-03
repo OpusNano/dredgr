@@ -1,7 +1,7 @@
-//! Knaben (NT2-g), whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/Knaben.cs` speaks
+//! Knaben, whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/Knaben.cs` speaks
 //! (read as data, the custom-code rule); a public meta-search engine, no login. Checked against
 //! Prowlarr in the mock: goldens `native/knaben.json` and `knaben-clock.json` (`cargo xt compare
-//! native knaben`, D-B8), replayed by `compare_native::replay` (the API at its own name through
+//! native knaben`), replayed by `compare_native::replay` (the API at its own name through
 //! a proxy).
 //!
 //! - Search: `POST https://api.knaben.org/v1` whatever address the indexer has (the address is

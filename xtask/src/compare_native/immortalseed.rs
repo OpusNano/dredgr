@@ -1,4 +1,4 @@
-//! ImmortalSeed (V11-b, NT2-e): the model of its pages and the case table. The protocol as
+//! ImmortalSeed: the model of its pages and the case table. The protocol as
 //! Prowlarr 2.7.0.5723's `Indexers/Definitions/ImmortalSeed.cs` speaks it (read as data,
 //! custom-code rule): a login by form, `POST <base>takelogin.php` with `username` and `password`,
 //! redirects followed; logged in when the page holds `logout.php`, otherwise "ImmortalSeed Auth

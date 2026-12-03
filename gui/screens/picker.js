@@ -1,4 +1,4 @@
-// The Add screen's picker (docs/GUI.md screen 4; G4a, U-16): one list of everything an indexer can
+// The Add screen's picker (docs/GUI.md screen 4; G4a): one list of everything an indexer can
 // be made of (screens/add.js reads it), found by name, id or description, filtered by protocol,
 // privacy and language, all in the URL; pages of 50. Typing and the filters replace the URL (no
 // history entry each), a page is a link; a row opens its form.

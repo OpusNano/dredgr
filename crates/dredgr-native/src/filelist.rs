@@ -1,4 +1,4 @@
-//! FileList (NT-g), whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/FileList/*.cs`
+//! FileList, whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/FileList/*.cs`
 //! speaks (read as data, the custom-code rule); no API documentation could be read without an
 //! account. Checked against Prowlarr in the mock: goldens `native/filelist.json` and
 //! `filelist-clock.json` (`cargo xt compare native filelist`), replayed by
@@ -556,7 +556,7 @@ mod tests {
         }
         for bad in [r#","id":"3""#, r#","id":-1"#, r#","id":null"#, r#","id":3.5"#, r#","name":42"#, r#","imdb":111161"#, r#","freeleech":"1""#, r#","freeleech":null"#, r#","freeleech":2"#, r#","doubleup":"true""#, r#","internal":null"#, r#","upload_date":null"#, r#","upload_date":"yesterday""#, r#","upload_date":"2026-11-10T12:34:56Z""#, r#","upload_date":"2026-11-10 12:34:56 +01:00""#, r#","upload_date":1762770000"#, r#","category":4"#, r#","small_description":null"#, r#","small_description":5"#, r#","size":"1234""#, r#","size":5.5"#, r#","size":null"#, r#","seeders":"30""#, r#","seeders":null"#, r#","leechers":3000000000"#, r#","times_completed":-1"#, r#","times_completed":null"#, r#","files":-1"#, r#","files":null"#] {
             assert!(read_page(&t, &page(&[torrent(1, bad)]), None).is_err(), "{bad}");
-            // A wrong kind leaves out only its torrent (V12-g2; Prowlarr fails the answer).
+            // A wrong kind leaves out only its torrent (Prowlarr fails the answer).
             let kept = read(&t, &json("application/json", &page(&[torrent(1, bad), torrent(2, "")])), &[], None).expect(bad);
             assert_eq!((kept.releases.len(), kept.unread.map(|u| u.rows)), (1, Some(1)), "{bad}");
         }
@@ -614,7 +614,7 @@ mod tests {
     }
 
     /// A torrent that cannot be read is left out and the others kept; one dropped by a filter
-    /// counts as read; an answer of only such torrents fails with the first one's error (D-287).
+    /// counts as read; an answer of only such torrents fails with the first one's error.
     #[test]
     fn a_torrent_that_cannot_be_read_is_left_out() {
         let t = fl(&[]);
@@ -626,7 +626,7 @@ mod tests {
         let dropped = answer(&[torrent(2, r#","upload_date":"yesterday""#), torrent(5, r#","category":"Filme HD""#)]).expect("one read");
         assert_eq!((dropped.releases.len(), dropped.unread.map(|u| u.rows)), (0, Some(1)));
         assert_eq!(answer(&[torrent(1, "")]).expect("read").unread, None);
-        // A torrent not an object, or of a value of the wrong kind (V12-g2).
+        // A torrent not an object, or of a value of the wrong kind.
         let kinds = answer(&["null".into(), torrent(2, ""), "7".into(), torrent(4, r#","seeders":"9""#)]).expect("read");
         assert_eq!(kinds.unread, Some(Unread { rows: 3, first: "row 0: a torrent is not an object, null".into() }));
     }

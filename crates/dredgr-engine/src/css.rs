@@ -1,4 +1,4 @@
-//! CSS selectors over [`crate::html::Document`], compiled once (D-005, D-029).
+//! CSS selectors over [`crate::html::Document`], compiled once.
 //!
 //! The subset is what the definition corpus uses (surveyed 2026-11-11 over 6,595 selectors in an
 //! HTML context): type, universal, `#id`, `.class`, attribute selectors with `=`, `^=`, `$=`,
@@ -8,7 +8,7 @@
 //! `:first-child`, `:last-child`, `:only-child`, `:first-of-type`, `:last-of-type`, `:root`,
 //! `:scope`, `:empty`, `:not()`, `:has()` (relative selectors) and the non-standard
 //! `:contains("text")` (the element's text holds the text, case-sensitive). Anything else is a
-//! compile error, never silently ignored (D-003).
+//! compile error, never silently ignored.
 //!
 //! Queries have the DOM's `querySelector` meaning: a selector is matched against whole-document
 //! structure, and only descendants of the context node are candidates. `:scope` is the context
@@ -207,7 +207,7 @@ impl Selector {
     /// [`Selector::select_all`] appended to `out`.
     pub fn select_all_into(&self, doc: &Document, context: NodeId, out: &mut Vec<NodeId>) {
         let scope = scope_of(doc, context);
-        // The subject's name first (D-415): most of a page is other elements and text.
+        // The subject's name first: most of a page is other elements and text.
         out.extend(doc.descendants(context).filter(|&el| self.matches_fast(doc, el, scope)));
     }
 }
@@ -218,7 +218,7 @@ impl Selector {
 /// Several selectors answered by one walk of an element and its descendants, each finding its
 /// first match in document order (as [`select_first_each`]), built once for a page's rows: each
 /// candidate is tested only against the selectors whose subject can have its name. It holds its
-/// own copies of the selectors, so it can be built once with a definition (D-096).
+/// own copies of the selectors, so it can be built once with a definition.
 #[derive(Clone, Debug, Default)]
 pub struct FirstEach {
     sels: Vec<Selector>,

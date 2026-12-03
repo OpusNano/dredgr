@@ -1,4 +1,4 @@
-//! `cargo xt compare schema` (V12-e): what the pinned Prowlarr pre-fills when a user adds an
+//! `cargo xt compare schema`: what the pinned Prowlarr pre-fills when a user adds an
 //! indexer, from its indexer schema (`/api/v1/indexer/schema`), recorded as golden data for the
 //! option defaults dredgr's `/definitions` offers (`tests::definition_defaults_as_prowlarr`).
 //!
@@ -130,7 +130,7 @@ mod tests {
     const INFO_VARIANTS: &[&str] = &["info_cookie", "info_flaresolverr", "info_useragent", "info_category_8000"];
 
     /// The defaults dredgr's `/definitions` offers are what Prowlarr pre-fills when a user adds
-    /// an indexer (V12-e): for every upstream definition and native tracker, the query and grab
+    /// an indexer: for every upstream definition and native tracker, the query and grab
     /// limits and their unit (`baseSettings`; 150 an hour for PassThePopcorn, BroadcasTheNet and
     /// FileList, none otherwise), and every setting's default. Prowlarr's Generic Newznab and
     /// Torznab items (presets, not definitions) pre-fill no limit.

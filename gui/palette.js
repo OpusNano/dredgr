@@ -1,4 +1,4 @@
-// The command palette (docs/GUI.md, design direction "Keyboard"; G2d, U-12): Ctrl-K or Cmd-K, or
+// The command palette (docs/GUI.md, design direction "Keyboard"; G2d): Ctrl-K or Cmd-K, or
 // the "Go to" button, opens one field over the page that finds a screen, an indexer or an action and
 // runs it with Enter. Loaded at its first opening (first load stays as it was).
 //

@@ -1,12 +1,12 @@
 //! How Prowlarr reads a search's term and ids and a site's numbers and dates for its native
 //! trackers, as observed through AvistaZ (golden `native/avistaz.json`, groups `terms-a`,
-//! `terms-b`, `dates`, `rows`; NT-a2, D-236). Shared by every native tracker.
+//! `terms-b`, `dates`, `rows`). Shared by every native tracker.
 
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::search::Query;
 
 /// The search term as Prowlarr sends it to a native tracker (observed, `terms-a`, `terms-c`,
-/// `modes-cats`; Anidub's `q-dashes`, D-B5): its standard dashes and quotes first
+/// `modes-cats`; Anidub's `q-dashes`): its standard dashes and quotes first
 /// (`SearchCriteriaBase`: a run of dashes, `\p{Pd}+`, is one `-`, so `Re—Zero` is `Re-Zero`;
 /// `` ` `` `´` `‘` `’` are `'`); then word characters and spaces as
 /// .NET has them (letters, digits and marks of every script; a tab, a no-break space) and
@@ -69,7 +69,7 @@ mod tests {
         assert_eq!(sanitized("Ünïcödé 日本語 ٣５ ß"), "Ünïcödé 日本語 ٣５ ß");
         assert_eq!(sanitized("a’b–c…d«e»f¿g¡h·i©j€k§l°m×n†o"), "a'b-cdefghijklmno");
         assert_eq!(sanitized("a\tb\u{7f}c\u{a0}d"), "a\tbc\u{a0}d");
-        // Prowlarr's standard dashes and quotes (Anidub's `q-dashes`, D-B5).
+        // Prowlarr's standard dashes and quotes (Anidub's `q-dashes`).
         assert_eq!(sanitized("Re—Zero a--b c‐–―d"), "Re-Zero a-b c-d");
         assert_eq!(sanitized("a´b‘c"), "a'b'c");
     }

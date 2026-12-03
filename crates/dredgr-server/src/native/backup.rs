@@ -1,4 +1,4 @@
-//! `GET /backup` and `POST /restore` (OP-a1, D-259): what goes in a backup and how a restore is
+//! `GET /backup` and `POST /restore`: what goes in a backup and how a restore is
 //! staged and taken is `crate::backup`.
 //!
 //! A backup holds the edit lock while the store is copied (so two backups never share the copy's
@@ -228,7 +228,7 @@ const PIECE: usize = 64 * 1024;
 
 /// The next piece's length with `left` bytes of the file to send. Not `left as usize`: on a
 /// 32-bit system that dropped a 4 GiB file's high bits, and at exactly 4 GiB left the loop read
-/// nothing for ever (V13-a2).
+/// nothing for ever.
 fn piece_len(left: u64) -> usize {
     usize::try_from(left).map_or(PIECE, |left| left.min(PIECE))
 }
@@ -360,7 +360,7 @@ fn report(s: Staged) -> RestoreReport {
 }
 
 /// The configuration the next start reads, read now: the config file as it is now, the
-/// environment and the flags as dredgr started with them (a restart keeps them, D-261).
+/// environment and the flags as dredgr started with them (a restart keeps them).
 fn next(launch: &crate::config::Launch) -> Result<backup::Next, Refused> {
     let bytes = launch.config.as_deref().map(|path| std::fs::read(path).map_err(|e| Refused::WouldNotStart(format!("{}: {e}", path.display())))).transpose()?;
     let config = crate::config::ServiceConfig::assemble(launch).map_err(Refused::WouldNotStart)?;
@@ -438,7 +438,7 @@ pub(crate) async fn restore_bytes(state: Arc<crate::api::State>, body: Bytes) ->
         let _ = told.send(Ok((staged, sent)));
         let _ = tokio::time::timeout(ANSWER_WAIT, gone).await;
         sys.restart.notify_one();
-        // The edit lock is kept until the process is replaced (Windows: its runtime ended, D-444).
+        // The edit lock is kept until the process is replaced (Windows: its runtime ended).
         std::future::pending::<()>().await;
     });
     match answer.await {

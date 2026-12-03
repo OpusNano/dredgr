@@ -1,4 +1,4 @@
-//! One HTTP/1.1 exchange with a site on a connection the transport holds (D-084).
+//! One HTTP/1.1 exchange with a site on a connection the transport holds.
 //!
 //! Replaces hyper's client codec on the search path: the request is written in one piece, the
 //! answer's head is parsed by `httparse` (the parser hyper uses, with hyper's defaults: 100
@@ -67,7 +67,7 @@ fn io_broken(e: io::Error) -> TransportError {
     TransportError::Connection(e.to_string())
 }
 
-/// A connection to a site: a plain socket, or TLS on one (D-147). Both are driven in the
+/// A connection to a site: a plain socket, or TLS on one. Both are driven in the
 /// search's own task, as before: no connection task, no copy through a stream adapter.
 pub enum Conn {
     Plain(TcpStream),
@@ -166,7 +166,7 @@ async fn flush_tls(t: &mut Tls) -> Result<(), TransportError> {
     Ok(())
 }
 
-/// The most one socket read takes for rustls (D-149).
+/// The most one socket read takes for rustls.
 const TLS_RECV: usize = 64 * 1024;
 
 /// Hand rustls the next TLS records and process them: how many bytes it took (0: the end of the
@@ -197,7 +197,7 @@ fn take_records(t: &mut Tls) -> Result<Option<usize>, TransportError> {
         Ok(state) => t.plain = state.plaintext_bytes_to_read(),
         Err(e) => {
             // rustls queued the alert that says why (a certificate it refused: `bad_certificate`,
-            // `unknown_ca`); written without waiting, as the connection is dropped next (D-148).
+            // `unknown_ca`); written without waiting, as the connection is dropped next.
             while t.tls.wants_write() && matches!(t.tls.write_tls(&mut Sock(&t.tcp)), Ok(1..)) {}
             return Err(tls_failed(e));
         }
@@ -207,7 +207,7 @@ fn take_records(t: &mut Tls) -> Result<Option<usize>, TransportError> {
 
 /// The TLS handshake on a new socket, as the client for `name`. It ends with the client's last
 /// flight (TLS 1.3: its Finished) still queued: `write_all` sends it with the request, in one
-/// write (D-149).
+/// write.
 pub async fn handshake(tcp: TcpStream, config: std::sync::Arc<rustls::ClientConfig>, name: rustls::pki_types::ServerName<'static>, unchecked: bool) -> Result<Conn, TransportError> {
     let tls = rustls::ClientConnection::new(config, name).map_err(tls_failed)?;
     let mut t = Box::new(Tls { tcp, tls, inbox: Vec::new(), taken: 0, plain: 0, unchecked });
@@ -776,7 +776,7 @@ mod tests {
         let got: Vec<(&str, &str)> = h.headers.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
         assert_eq!(got, [("set-cookie", "a=1"), ("set-cookie", "b=2"), ("x-one", "1"), ("x-one", "2"), ("content-length", "0")]);
         assert_eq!(h.status, 200);
-        // Already grouped: kept as sent (no order built, V12-k).
+        // Already grouped: kept as sent (no order built).
         let h = head(b"HTTP/1.1 200 OK\r\nX-A: 1\r\nx-a: 2\r\nX-B: 3\r\nContent-Length: 0\r\n\r\n").unwrap();
         let got: Vec<(&str, &str)> = h.headers.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
         assert_eq!(got, [("x-a", "1"), ("x-a", "2"), ("x-b", "3"), ("content-length", "0")]);
@@ -849,7 +849,7 @@ mod tests {
     /// A test site's address, and word that it has written every piece and closed or holds the
     /// connection (or gave up): only then is the connection checked for what came after the
     /// answer, so that the check does not depend on how soon the site's thread runs again
-    /// (an emulator under load ran it 20 ms late, D-464).
+    /// (an emulator under load ran it 20 ms late).
     type Site = (std::net::SocketAddr, tokio::sync::oneshot::Receiver<()>);
 
     /// A site that answers one connection with `pieces`, a few milliseconds apart, then closes
@@ -1004,7 +1004,7 @@ mod tests {
     }
 
     /// How long a test site's answer may go without a byte. 32-bit ARM's tests run only under
-    /// qemu-user (D-440): on a loaded runner a site there once went unscheduled past 5 s (D-464).
+    /// qemu-user: on a loaded runner a site there once went unscheduled past 5 s.
     const STALL: Duration = if cfg!(target_arch = "arm") { Duration::from_secs(60) } else { Duration::from_secs(5) };
 
     async fn via_h1_on(mut stream: Conn, addr: std::net::SocketAddr, finished: tokio::sync::oneshot::Receiver<()>) -> Outcome {

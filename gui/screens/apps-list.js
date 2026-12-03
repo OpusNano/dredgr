@@ -356,7 +356,7 @@ function testLine(id) {
   const t = tests.get(id);
   if (!t) return null;
   const tip = `Tested ${absFmt.format(new Date(t.at))}`;
-  // Muted, no dot: the box holds one status (as Indexers', U-47).
+  // Muted, no dot: the box holds one status (as Indexers').
   return t.ok
     ? h("span", {class: "test-line ok", title: tip}, t.version ? `Works: ${t.version}` : "Works")
     : h("span", {class: "test-line danger", title: [tip, t.reason].filter(Boolean).join(". ")}, "Test failed",

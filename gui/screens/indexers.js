@@ -1,7 +1,7 @@
 // Indexers (docs/GUI.md screen 2: G2a to G2c, G4e). GET /indexers holds what the list and detail
 // show (/tags, /syncprofiles name the ids); no API paging, so paged here: 50 rows in the DOM at most.
 // The URL holds the state (#/indexers/{id}?q=&status=&tag=&sort=&page=): typing, status, tag, sort
-// replace it; a page and a selection are links. A change PATCHes only its value (D-370), shows at
+// replace it; a page and a selection are links. A change PATCHes only its value, shows at
 // once, rolls back on dredgr's problem. Bulk: the bar and its calls in indexers-bulk.js (read
 // with the first tick). Verified: GET /definitions (~0.9 MB) on a first detail. Captchas: captcha.js.
 
@@ -245,7 +245,7 @@ function build(el, signal) {
   const filter = h("input", {type: "search", id: "ix-filter", class: "input", placeholder: "Filter by name or tag", "aria-label": "Filter indexers",
     "aria-keyshortcuts": "/", autocomplete: "off", spellcheck: "false", value: want.q});
   // The keystroke paints first, the list right after (500 rows at 4x CPU took 120 ms in the same
-  // task, over the 100 ms budget; U-8); keystrokes typed meanwhile are taken together.
+  // task, over the 100 ms budget); keystrokes typed meanwhile are taken together.
   let typed = false;
   filter.addEventListener("input", () => {
     if (typed) return;
@@ -394,7 +394,7 @@ function draw(closed, soon = false) {
     b.classList.toggle("severe", b.dataset.status === "failing" && counts.backoff > 0);
   }
   // The tags' options and the headers' arrows only when they change (each redraw is on the clock of
-  // the click that caused it, U-11).
+  // the click that caused it).
   if (ui.tagsDrawn !== data.tags || ui.tagDrawn !== want.tag) {
     fill(tagSelect, h("option", {value: ""}, "All tags"),
       data.tags.map(t => h("option", {value: String(t.id), selected: t.id === want.tag}, t.label)));
@@ -491,7 +491,7 @@ function statusCell(r) {
 }
 
 // A row is a clone of one built once, filled in: a sort or a page redraws 50 of them, and cloning
-// takes about half the script time of building each element (U-11).
+// takes about half the script time of building each element.
 let rowShape = null;
 
 function row(r) {
@@ -728,7 +728,7 @@ function statusBox(r, result) {
   const st = ix.status;
   // A captcha waiting is what the user acts on: its word over dredgr's status (OK until a login fails).
   // Until captcha.js has asked, dredgr's reason decides (as the row's), so the box has its final
-  // shape from the first paint: the prompt arriving later moved what is below (CLS, U-52).
+  // shape from the first paint: the prompt arriving later moved what is below (CLS).
   const cap = captchaWaits(r);
   const s = cap ? CAPTCHA : STATUS[r.status];
   const failingNow = r.status === "backoff" || r.status === "failing";
@@ -844,7 +844,7 @@ function facts(r) {
 
 // ---- the captcha (G4e) ------------------------------------------------------------------------
 
-// A captcha waiting (`captchaWaiting`, D-374): its image asked once per failure.
+// A captcha waiting (`captchaWaiting`): its image asked once per failure.
 const captcha = () => import("../captcha.js");
 function askCaptcha(ix) {
   const st = ix.status;
@@ -880,7 +880,7 @@ const answer = id => captcha().then(m => m.answerCaptcha({id, name: nameOf(id), 
 
 // dredgr's own words for a failure: the detail (the note's title already says what failed; the
 // problem's title is mostly the status's phrase, "Bad Request").
-// A refused test: its reason alone (U-46, D-374).
+// A refused test: its reason alone.
 export const describe = e => e.kind === "unreachable" ? "dredgr is not answering."
   : testReason(e) || e.problem?.detail || e.problem?.title || String(e.message || e);
 export const nameOf = id => data?.byId.get(id)?.ix.name ?? `Indexer ${id}`;
@@ -1092,7 +1092,7 @@ export const list = {
   get run() { return run; }, set run(r) { run = r; showBar(); },
 };
 
-// ---- for the command palette (palette.js through main.js; G2d, U-12) -------------------------------
+// ---- for the command palette (palette.js through main.js; G2d) -------------------------------
 
 /** This screen's actions now (indexers-commands.js, read when the palette opens: off the first load). */
 export const commands = () => import("./indexers-commands.js").then(m => m.commands(), () => []);

@@ -1,12 +1,12 @@
 //! `cargo xtask compare restart`: whether the pinned Prowlarr keeps an indexer's back-off and
-//! its place on the ladder across a restart (API-c3, D-169), recorded as golden data for dredgr's
+//! its place on the ladder across a restart, recorded as golden data for dredgr's
 //! own.
 //!
 //! Four Generic Torznab indexers, each on a mock site of its own host (Prowlarr spaces requests
 //! per host), all added while their sites work, then:
 //! - `restarta` answers 429 with `Retry-After: 3600`: one search at the start;
 //! - `restartb` answers 500: one search at the start, one 16 minutes after it (past Prowlarr's
-//!   15 minutes without climbing, D-167), so it is in a 300 s back-off when Prowlarr stops;
+//!   15 minutes without climbing), so it is in a 300 s back-off when Prowlarr stops;
 //! - `restartc` answers 500: two searches from 16 minutes on (60 s, then 300 s), so it stands on
 //!   the ladder's second step when Prowlarr stops;
 //! - `restartd` works throughout: the control, searched at once after the restart.
@@ -207,7 +207,7 @@ pub fn run() -> bool {
 }
 
 /// A replay of `restart.json` through dredgr's indexers and store, on the recorded times
-/// (D-169): before the stop each back-off as long as Prowlarr's; then a clean stop, a new start
+/// before the stop each back-off as long as Prowlarr's; then a clean stop, a new start
 /// on the same store; after it every status as before the stop, the sites Prowlarr did not ask
 /// in back-off (with the time left that Prowlarr's `Retry-After` gave), and the failure after
 /// the restart backing off as long as Prowlarr's (the step kept, the new start's window applied).
@@ -296,7 +296,7 @@ mod replay {
                 grace_at(secs - since);
                 let (store2, saver2, ix2) = start(&dir, &ids).await;
                 for (s, ix) in &ix2 {
-                    // All of it kept but the last success, which lives in memory only (G-3, D-453).
+                    // All of it kept but the last success, which lives in memory only.
                     let kept = dredgr_server::indexer::Status { last_success: None, ..before[s].clone() };
                     assert_eq!(ix.status(UnixMs::from_s(START + stopped)), kept, "{s}: the status after the restart");
                 }

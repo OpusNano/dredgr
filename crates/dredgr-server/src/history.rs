@@ -1,4 +1,4 @@
-//! The history of queries and grabs (HI-a1, D-257; FEATURES "History of queries and grabs",
+//! The history of queries and grabs (FEATURES "History of queries and grabs",
 //! P9): what each indexer was asked, by whom, and what came of it.
 //!
 //! - One [`Entry`] for every query and grab counted against an indexer's limits
@@ -8,7 +8,7 @@
 //!   a request refused (limit, back-off, switched off).
 //! - Off the request path: the handler builds the entry from what it holds anyway and hands it
 //!   to the [`Saver`](crate::store::Saver), which packs it (the query's text put together then,
-//!   the entry freed with the request, D-319) and writes many in one transaction on the store's
+//!   the entry freed with the request) and writes many in one transaction on the store's
 //!   writer thread ([`crate::store::history`]).
 //! - P9: a search that found nothing keeps a glimpse of the site's last answer ([`Glimpse`]:
 //!   status, content type, size and its first [`GLIMPSE_BYTES`] bytes), so a "no results" that
@@ -147,7 +147,7 @@ pub struct Entry {
 }
 
 /// The event of a search: RSS when it has nothing to search for but categories (an app's RSS
-/// sync asks with no term and no ids; Prowlarr's history has a kind of its own for it, D-188 (2)).
+/// sync asks with no term and no ids; Prowlarr's history has a kind of its own for it).
 pub fn event_of(q: &Query) -> Event {
     let blank = |v: &Option<String>| v.as_deref().is_none_or(|s| s.trim().is_empty());
     let fields = [&q.q, &q.season, &q.ep, &q.imdbid, &q.tvdbid, &q.tmdbid, &q.rid, &q.tvmazeid, &q.traktid, &q.doubanid, &q.year, &q.genre, &q.album, &q.artist, &q.label, &q.track, &q.author, &q.title, &q.publisher];

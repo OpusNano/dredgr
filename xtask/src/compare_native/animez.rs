@@ -1,4 +1,4 @@
-//! AnimeZ (NT-b2): Prowlarr 2.7.0.5723's `AnimeZ.cs` on the AvistaZ base
+//! AnimeZ: Prowlarr 2.7.0.5723's `AnimeZ.cs` on the AvistaZ base
 //! (`Indexers/Definitions/Avistaz/*.cs`, read as data, custom-code rule). The same login and
 //! failures as the base (AvistaZ's model reused); what AnimeZ does differently, and so what this
 //! table asks:
@@ -12,7 +12,7 @@
 //!   again once when the site answers 401 (the only member whose files need the token).
 //!
 //! A failed grab is followed by a search in its group: whether the grab backed the indexer off.
-//! No clocked groups: the back-off code is the base's (D-238).
+//! No clocked groups: the back-off code is the base's.
 
 use serde_json::{Value, json};
 
@@ -244,7 +244,7 @@ fn groups() -> Vec<Group> {
 }
 
 /// What the recording shows of Prowlarr's AnimeZ (golden `native/animez.json`): the rule
-/// dredgr's AnimeZ follows (NT-b2) unless a difference is declared.
+/// dredgr's AnimeZ follows unless a difference is declared.
 #[cfg(test)]
 mod tests {
     use serde_json::Value;

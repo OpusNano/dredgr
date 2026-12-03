@@ -45,7 +45,7 @@ export function healthIndicator() {
     hidden: true});
   const panel = h("section", {id: "health-panel", class: "health-panel", popover: "auto", "aria-labelledby": "health-title"});
   const slot = h("div", {class: "health-slot"}, button);
-  // On Health the issues are on the page: pressed, it leads there instead of covering them (U-51).
+  // On Health the issues are on the page: pressed, it leads there instead of covering them.
   button.addEventListener("click", e => {
     const card = document.getElementById("sys-issues");
     if (!card || offline) return;
@@ -88,7 +88,7 @@ export function healthIndicator() {
     const said = plural(issues.length, worst === "notice" ? "notice" : "issue");
     fill(button, icon(worst), h("span", null, said));
     button.setAttribute("aria-label", `Health: ${said} (${n.map(([l, c]) => plural(c, l)).join(", ")})`);
-    // What it counts: dredgr's health checks (one for all the failing indexers), not indexers (U-47).
+    // What it counts: dredgr's health checks (one for all the failing indexers), not indexers.
     button.title = `dredgr's health checks: ${said}. Press for the list.`;
     fill(panel, title(`Health: ${said}`), issueList(issues));
   }

@@ -1,4 +1,4 @@
-// Add or edit an app (GUI.md screen 5, G5b, U-23): #/apps/add, #/apps/add/{kind}, #/apps/edit/{id}.
+// Add or edit an app (GUI.md screen 5, G5b): #/apps/add, #/apps/add/{kind}, #/apps/edit/{id}.
 // Save sends every value (PUT replaces; no key keeps it), only a change; dredgr tests it unless its
 // sync is off: a failed test offers "Save without testing". Leaving with changes asks first.
 
@@ -270,7 +270,7 @@ function form(el, signal, apps, tags, a, kind) {
         say(name, e.problem?.detail || "Another app has this name.");
         return name.control.focus();
       }
-      // A failed test (its problem type, D-374): the reason alone, and a way to save untested; any
+      // A failed test (its problem type): the reason alone, and a way to save untested; any
       // other 400 is a value, shown as dredgr says it.
       const failed = e.type === "test-failed" && testReason(e);
       const anyway = failed ? h("button", {type: "button", class: "btn", id: "app-anyway"}, "Save without testing") : null;

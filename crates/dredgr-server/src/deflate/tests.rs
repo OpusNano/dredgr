@@ -149,7 +149,7 @@ fn runs_of_lengths_spell_the_lengths() {
     assert_eq!(back, lens);
 }
 
-/// A gzip member as the native API sends it (D-379) reads back whole with another decoder
+/// A gzip member as the native API sends it reads back whole with another decoder
 /// (flate2's) and with dredgr's own, its CRC and length checked by both.
 #[test]
 fn gzip_members_read_back() {

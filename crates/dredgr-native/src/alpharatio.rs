@@ -1,11 +1,11 @@
-//! AlphaRatio (V11-b), a general tracker (0day, TV, movies) on the Gazelle base, whose protocol
+//! AlphaRatio, a general tracker (0day, TV, movies) on the Gazelle base, whose protocol
 //! Prowlarr 2.7.0.5723's `Indexers/Definitions/AlphaRatio.cs` and `Gazelle/*.cs` speak (read as
 //! data, the custom-code rule); no API documentation could be read without an account.
 //! Checked against Prowlarr in the mock: goldens `native/alpharatio.json` and
 //! `alpharatio-clock.json` (`cargo xt compare native alpharatio`), replayed by
 //! `compare_native::replay`.
 //!
-//! BrokenStones' in all but these (D-347): it logs in, keeps its session and grabs on
+//! BrokenStones' in all but these: it logs in, keeps its session and grabs on
 //! GreatPosterWall's runs ([`GreatPosterWall`](crate::greatposterwall::GreatPosterWall) of
 //! `Kind::AlphaRatio`), asks the base's address and reads with the base's parser
 //! ([`crate::gazelle`]). Its own: the settings (`freeleechOnly` asks `freetorrent=1`,

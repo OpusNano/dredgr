@@ -1,8 +1,8 @@
-//! `cargo xt package aarch64-apple-darwin` or `x86_64-apple-darwin`: the macOS package (V13-c2,
+//! `cargo xt package aarch64-apple-darwin` or `x86_64-apple-darwin`: the macOS package (
 //! D-448), made on a Mac only: the binary needs Apple's SDK to link (its Security and
 //! CoreFoundation frameworks, through `rustls-native-certs`), whose licence allows it on Apple
 //! hardware only, and its line tables need Apple's `dsymutil`. The release's `macos` jobs run it
-//! on GitHub's macOS runners, one per processor; the bench machine checks the code only (D-447).
+//! on GitHub's macOS runners, one per processor; the bench machine checks the code only.
 //!
 //! The plain release build (its object files kept, `split-debuginfo=unpacked`, for `dsymutil`),
 //! into `target/package/`:

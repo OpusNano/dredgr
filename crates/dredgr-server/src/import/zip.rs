@@ -18,7 +18,7 @@ fn bad<T>(why: impl Into<String>) -> Result<T, ZipError> {
     Err(ZipError(why.into()))
 }
 
-// Checked: an offset from the archive near `u32::MAX` is past a 32-bit system's `usize` (V13-a2).
+// Checked: an offset from the archive near `u32::MAX` is past a 32-bit system's `usize`.
 fn u16_at(b: &[u8], at: usize) -> Option<u16> {
     Some(u16::from_le_bytes(b.get(at..at.checked_add(2)?)?.try_into().ok()?))
 }
@@ -174,7 +174,7 @@ pub(crate) mod tests {
 
     /// A deflated file whose directory claims the most a four-byte size says short of ZIP64, read under the
     /// restore's limit (`u32::MAX as usize`): the inflater's cap plus its room overflowed a
-    /// 32-bit system's `usize` (V13-a2). Its few real bytes are an honest size mismatch.
+    /// 32-bit system's `usize`. Its few real bytes are an honest size mismatch.
     #[test]
     fn a_deflated_file_claiming_four_gib_is_refused_by_its_size() {
         let mut z = stored("a.txt", &[&[1, 5, 0, 0xfa, 0xff][..], b"hello"].concat());
@@ -190,7 +190,7 @@ pub(crate) mod tests {
     }
 
     /// A local header's offset at the top of the four-byte range is refused, not added past
-    /// `usize` (a 32-bit system's, V13-a2).
+    /// `usize` (a 32-bit system's).
     #[test]
     fn refuses_a_local_header_past_the_address_space() {
         let mut z = stored("a.txt", b"hello");

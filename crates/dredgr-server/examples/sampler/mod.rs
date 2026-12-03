@@ -2,7 +2,7 @@
 //! allowed (`perf_event_paranoid` above 2). A CPU-time timer interrupts the process every
 //! millisecond of CPU time: by default one for the process (`setitimer(ITIMER_PROF)`), which is
 //! exact for one busy thread but loses about 30% of the samples when several threads run at
-//! once (one pending SIGPROF per process; D-086); threads that called [`sample_this_thread`]
+//! once (one pending SIGPROF per process); threads that called [`sample_this_thread`]
 //! instead each have their own timer and signal, and only they are sampled. The handler records
 //! the interrupted instruction and the
 //! return addresses found by walking frame pointers (build with

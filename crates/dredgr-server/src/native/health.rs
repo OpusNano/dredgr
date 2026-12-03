@@ -1,9 +1,9 @@
-//! Health checks (API-c2, D-168): what keeps dredgr, an indexer, an app or a definition from
+//! Health checks: what keeps dredgr, an indexer, an app or a definition from
 //! working, as a list of issues, empty when nothing does. Worked out when asked, from what dredgr
 //! already holds (the back-offs, the apps' health, the store's writer) and the definition folders
 //! (read as the definitions list reads them: the first answer after a start reads every file,
 //! later ones a stat each). An app's failure is reported as soon as a sync or test of it fails,
-//! and cleared as soon as one works (Prowlarr waits for the back-off and lags an event, D-182).
+//! and cleared as soon as one works (Prowlarr waits for the back-off and lags an event).
 
 use std::sync::Arc;
 
@@ -35,19 +35,19 @@ api_enum! {
         /// While one is in back-off, its searches are answered at once with the back-off notice
         /// the apps understand; its `status` says why it failed.
         IndexersFailing = "indexersFailing",
-        /// Proxies failing (PX-a3b, D-219): the last connection dredgr made through each failed
+        /// Proxies failing: the last connection dredgr made through each failed
         /// at the proxy (no connection to it, no answer in time, credentials refused, an answer
         /// that is not its protocol), and none has worked through it since. The global proxy is
         /// named too. A site a working proxy cannot reach is that indexer's failure, not the
         /// proxy's. Seen on the connections the indexers and apps make anyway, never tested
         /// for the check; nothing is known of a proxy after a start until dredgr uses it.
-        /// A FlareSolverr (PX-b3, D-224): its last call or test found it failing (not asked,
+        /// A FlareSolverr: its last call or test found it failing (not asked,
         /// no answer in its own time, an answer that is not FlareSolverr's, or an error to its
         /// test), and it has not answered as FlareSolverr since; a challenge it answered it
         /// cannot pass is that indexer's failure.
         ProxiesFailing = "proxiesFailing",
         /// Indexers whose VIP (`vipExpiration`) has expired: the day it expires is today or
-        /// before, in dredgr's host's zone (Prowlarr's rule, D-291). Searches may find less, or
+        /// before, in dredgr's host's zone (Prowlarr's rule). Searches may find less, or
         /// the site may limit the account. Indexers switched off are left out.
         IndexersVipExpired = "indexersVipExpired",
         /// Indexers whose VIP expires within a week: the day it expires is one of the next 7.
@@ -63,24 +63,24 @@ api_enum! {
         /// worked since.
         AppsFailingLong = "appsFailingLong",
         /// Apps failing: their last sync or test failed, and none has worked since (each app
-        /// that syncs is tested once at start, G-2, D-452). While one is in back-off, the automatic syncs leave it alone; its `status` says why it failed.
+        /// that syncs is tested once at start). While one is in back-off, the automatic syncs leave it alone; its `status` says why it failed.
         AppsFailing = "appsFailing",
-        /// Indexers switched on that no app is sent (G-1, D-451): while an app syncs, every
+        /// Indexers switched on that no app is sent: while an app syncs, every
         /// app that syncs leaves them out by its tags or sync categories (`/sync/targets`), so
         /// the apps never search them. Indexers whose categories cannot be known without
         /// asking the site are left out. Prowlarr has no such check.
         IndexersNotSynced = "indexersNotSynced",
-        /// Webhooks failing (D-294): the last sending of an event or test to each failed (no
+        /// Webhooks failing: the last sending of an event or test to each failed (no
         /// connection, no answer in time, an answer other than 2xx), and none has worked since;
         /// the events that failed are not sent again. An error when every webhook that wants
         /// events is failing. Not kept across starts.
         WebhooksFailing = "webhooksFailing",
-        /// The last scheduled backup failed (V12-f, D-405): it could not be made or written to
+        /// The last scheduled backup failed: it could not be made or written to
         /// the folder in use, or expired ones could not be removed; the message says why. dredgr
         /// tries again within the hour; cleared once a check or a backup made on request
         /// (`POST /backups`) works. Not kept across starts. Prowlarr has no such check.
         BackupFailing = "backupFailing",
-        /// Settings saved that wait for a restart (G-2, D-452): the address dredgr listens on
+        /// Settings saved that wait for a restart: the address dredgr listens on
         /// or the URL base differs from the one in use (`listen` and `listenInUse`, `urlBase`
         /// and `urlBaseInUse` of `/settings`). Prowlarr has no such check.
         RestartPending = "restartPending",
@@ -88,7 +88,7 @@ api_enum! {
         /// (`/definition-files` says why). A warning when a folder of the user's own holds one
         /// (the custom folder, or one the config lists), a notice when only downloaded ones are
         /// refused. The downloaded definitions the loader is known to refuse
-        /// (`catalogue::EXPECTED_REFUSALS`, D-431) are left out, except from the custom folder.
+        /// (`catalogue::EXPECTED_REFUSALS`) are left out, except from the custom folder.
         DefinitionsRefused = "definitionsRefused",
     }
 }
@@ -145,7 +145,7 @@ pub(super) async fn health_checks(call: Call) -> Result<Vec<HealthIssue>, Proble
 
 /// The issues as they stand: what `GET /health/checks` answers, and what the webhooks watch
 /// (`crate::webhook`). Boxed: each caller elsewhere would build its own copy of the future's
-/// code (two copies, ~22 KB each, D-292).
+/// code (two copies, ~22 KB each).
 pub(crate) fn issues(state: &State) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Vec<HealthIssue>, Problem>> + Send + '_>> {
     Box::pin(worked_out(state))
 }
@@ -179,7 +179,7 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
         let message = format!("Indexers that cannot search, their definition file missing or refused: {}.", names(&broken));
         issues.push(issue(HealthCheck::IndexerDefinitionUnusable, HealthLevel::Error, message, broken.iter().map(|b| b.0).collect(), Vec::new()));
     }
-    // Prowlarr's error when every indexer is switched off (observed with one, D-184).
+    // Prowlarr's error when every indexer is switched off (observed with one).
     let enabled = all.iter().filter(|ix| ix.cfg.options.enable).count();
     if enabled == 0 && !all.is_empty() {
         issues.push(issue(HealthCheck::NoIndexersEnabled, HealthLevel::Error, "No indexer is enabled: searches find nothing.".into(), Vec::new(), Vec::new()));
@@ -201,7 +201,7 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
         let (level, message) = if every { (HealthLevel::Error, format!("Indexers failing: {}; no indexer works.", names(&failing))) } else { (HealthLevel::Warning, format!("Indexers failing: {}.", names(&failing))) };
         issues.push(issue(HealthCheck::IndexersFailing, level, message, failing.iter().map(|b| b.0).collect(), Vec::new()));
     }
-    // P11 (D-286): the searches still work, so a warning; failing indexers are named above.
+    // P11: the searches still work, so a warning; failing indexers are named above.
     let partial = named(&mut all.iter().filter(|ix| ix.left_out_rows() && ix.cfg.options.enable && since(ix).is_none()));
     if !partial.is_empty() {
         let message = format!("Indexers leaving out rows of the site's answer they could not read: {}; the log says which and why.", names(&partial));
@@ -266,7 +266,7 @@ fn restart(state: &State, issues: &mut Vec<HealthIssue>) {
 }
 
 /// Where a VIP that expires on the day `day` stands on the day `today` (both days since
-/// 1970-01-01, dates in the host's zone), as Prowlarr's checks put it (D-291, golden
+/// 1970-01-01, dates in the host's zone), as Prowlarr's checks put it (golden
 /// `vip/vip.json`): expired from that day on, expiring in the 7 days before.
 pub fn vip_standing(day: i64, today: i64) -> Option<HealthCheck> {
     if day <= today {
@@ -304,7 +304,7 @@ fn proxies(state: &State, issues: &mut Vec<HealthIssue>) {
     let sys = &state.system;
     let all = sys.proxies.lock().expect("proxies lock").clone();
     let shared = &sys.global_proxy;
-    // A FlareSolverr as its calls and tests found it (PX-b3, D-224).
+    // A FlareSolverr as its calls and tests found it.
     let seen = |via: &crate::proxy::Via| match via {
         crate::proxy::Via::Proxy(p) => shared.seen(p),
         crate::proxy::Via::Solver(s) => shared.solver_seen(s),

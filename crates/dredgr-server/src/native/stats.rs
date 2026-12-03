@@ -1,4 +1,4 @@
-//! Per-indexer statistics from the history (HI-a2, D-258): `GET /stats`; and the metrics
+//! Per-indexer statistics from the history: `GET /stats`; and the metrics
 //! endpoint, `GET /metrics` (`crate::metrics`).
 
 use hyper::StatusCode;
@@ -88,7 +88,7 @@ pub(super) async fn stats(call: Call) -> Result<Stats, Problem> {
     let bad = |detail: String| Problem::new(StatusCode::BAD_REQUEST, detail);
     let indexers = super::search::numbers::<u32>(&call.query_text, "indexerIds").map_err(bad)?;
     let since = moment(&call, "since")?;
-    // Without one, every entry until now, one that ended in this millisecond too (V12-a4).
+    // Without one, every entry until now, one that ended in this millisecond too.
     let until = moment(&call, "until")?.unwrap_or_else(|| call.state.now_ms().0 + 1);
     if since.is_some_and(|s| s >= until) {
         return Err(Problem::new(StatusCode::BAD_REQUEST, "since: it must be before until (now when left out)."));

@@ -12,7 +12,7 @@
 //!   as written for `Z` (UTC), converted to the local zone for an offset.
 //! - Integers are their decimal digits; other numbers are .NET doubles in .NET's shortest form
 //!   (`1.0` is `1`, `1e16` is `10000000000000000`, `1e17` is `1E+17`, `1e-5` is `1E-05`;
-//!   observed, D-092). An integer outside the 64-bit range is a `BigInteger` in Newtonsoft, which
+//!   observed). An integer outside the 64-bit range is a `BigInteger` in Newtonsoft, which
 //!   Prowlarr cannot turn into a field's text: the field fails ([`Node::is_big_integer`]).
 //! - `true`/`false` are `True`/`False`; `null` is the empty string.
 //! - Arrays and objects are indented JSON text.
@@ -640,7 +640,7 @@ impl<'d> Node<'d> {
 
     /// An integer outside the 64-bit range: Newtonsoft reads it as a `BigInteger`, and a field
     /// that selects one fails in Prowlarr ("Object must implement IConvertible", observed with
-    /// 9223372036854775808 and -9223372036854775809; D-092).
+    /// 9223372036854775808 and -9223372036854775809).
     pub fn is_big_integer(&self) -> bool {
         let n = self.n();
         if n.kind != Kind::Number {
@@ -880,7 +880,7 @@ fn write_json_string(out: &mut String, s: &str) {
 
 /// The text of a JSON number as Newtonsoft holds it: integers as integers, anything with a
 /// fraction or exponent as a double printed the .NET way (shortest round-trip digits, scientific
-/// from 1E+17 up and below 1E-04; observed, D-092).
+/// from 1E+17 up and below 1E-04; observed).
 fn push_number_text(n: &str, out: &mut String) {
     // One pass: a fraction or exponent makes it a double; an integer of zeros (after a leading
     // `-`) is written `0`.
@@ -1022,7 +1022,7 @@ const INLINE_NAMES: usize = 22;
 /// [`INLINE_NAMES`] bytes is held inline (in the corpus, 97% of JSON field selectors have at
 /// most 16 bytes of names and 88% have one step), so following it reads no memory beyond the
 /// selector itself. Held as a list of owned names, a cold search waited on two dependent cache
-/// misses per field: the list, then the name (D-097).
+/// misses per field: the list, then the name.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Path {
     Inline { len: u8, steps: [InlineStep; INLINE_STEPS], names: [u8; INLINE_NAMES] },

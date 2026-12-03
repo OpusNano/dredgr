@@ -1,4 +1,4 @@
-//! BeyondHD (NT-f), whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/BeyondHD.cs`
+//! BeyondHD, whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/BeyondHD.cs`
 //! speaks (read as data, the custom-code rule); no API documentation could be read without an
 //! account. Checked against Prowlarr in the mock: goldens `native/beyondhd.json` and
 //! `beyondhd-clock.json` (`cargo xt compare native beyondhd`), replayed by
@@ -676,7 +676,7 @@ mod tests {
         }
         for bad in [r#","name":42"#, r#","info_hash":12"#, r#","category":1"#, r#","type":3"#, r#","size":"1234""#, r#","size":5.5"#, r#","size":null"#, r#","times_completed":null"#, r#","seeders":"30""#, r#","seeders":2.5"#, r#","leechers":3000000000"#, r#","audios":1"#, r#","subtitles":["English"]"#, r#","created_at":null"#, r#","created_at":"yesterday""#, r#","created_at":1762770000"#, r#","download_url":7"#, r#","imdb_id":111161"#, r#","tmdb_id":278"#, r#","freeleech":"true""#, r#","freeleech":null"#, r#","limited":"1""#, r#","exclusive":null"#] {
             assert!(read_page(&t, &page(&[torrent(1, bad)]), &[], None).is_err(), "{bad}");
-            // A wrong kind leaves out only its torrent (V12-g2; Prowlarr fails the answer).
+            // A wrong kind leaves out only its torrent (Prowlarr fails the answer).
             let kept = read(&t, &json("application/json", &page(&[torrent(1, bad), torrent(2, "")])), &[], None).expect(bad);
             assert_eq!((kept.releases.len(), kept.unread.map(|u| u.rows)), (1, Some(1)), "{bad}");
         }

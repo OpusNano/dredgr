@@ -1,4 +1,4 @@
-//! Definition refresh (DF-a1, D-229; product decision P4): the upstream definitions downloaded
+//! Definition refresh (product decision P4): the upstream definitions downloaded
 //! into the data directory, kept there, and refreshed on a schedule.
 //!
 //! The source is Prowlarr's: `package.zip` of the `Prowlarr/Indexers` definitions as Prowlarr
@@ -19,13 +19,13 @@
 //! is done again at the next start. Offline, the folder is used as it is and the download is tried
 //! again after 5 min, doubling up to the 24 h.
 //!
-//! A file the archive no longer holds that a configured indexer uses is kept (DF-a2b, D-231):
+//! A file the archive no longer holds that a configured indexer uses is kept:
 //! named in the folder's `.dropped` (`catalogue::DROPPED`), it is no longer offered, as
 //! Prowlarr's list no longer offers it, while its indexers go on reading it by their path, a
 //! restart included; it goes at the first refresh after no indexer uses it. A file a refresh
 //! changed (or a user changed: a custom definition) is taken by the indexers that use it at once
 //! ([`take_changed`], also on the idle sweep), where Prowlarr's keep the old one until an idle
-//! spell or a restart (D-230 (2)). "Refresh now" and the refresh's state are the API's
+//! spell or a restart. "Refresh now" and the refresh's state are the API's
 //! `/definition-refresh`.
 //!
 //! Nothing here runs on the request path or before the socket listens (DESIGN 3.8).
@@ -38,7 +38,7 @@ use crate::import::zip;
 use crate::transport::Transport;
 
 /// Prowlarr's source (2.7.0.5723: `https://indexers.prowlarr.com/` `master` `/` 12
-/// `/package.zip`, read from its binary, D-229).
+/// `/package.zip`, read from its binary).
 pub const DEFAULT_URL: &str = "https://indexers.prowlarr.com/master/12/package.zip";
 /// How often the source is asked (Prowlarr's 1440 min).
 pub const EVERY_S: i64 = 24 * 3600;
@@ -204,7 +204,7 @@ pub fn once<'a>(state: &'a std::sync::Arc<crate::api::State>, url: &'a str, when
 }
 
 /// [`once`] at once (not only when due), through `via` rather than the apps' transport: an
-/// import asks with the certificate validation and global proxy it brings (DF-a2c, D-232).
+/// import asks with the certificate validation and global proxy it brings.
 pub fn once_via<'a>(state: &'a std::sync::Arc<crate::api::State>, via: &'a Transport, url: &'a str) -> std::pin::Pin<Box<dyn std::future::Future<Output = Status> + Send + 'a>> {
     Box::pin(once_now(state, via, url, false))
 }
@@ -302,7 +302,7 @@ pub async fn refresh(state: &std::sync::Arc<crate::api::State>, via: &Transport,
     fetch(via, &state.system.data_dir, url, meta, now, settle).await
 }
 
-/// [`refresh`] for a dredgr that is not running (`dredgr import`, DF-a2c): no indexer runs, so
+/// [`refresh`] for a dredgr that is not running (`dredgr import`): no indexer runs, so
 /// every file the source dropped is removed.
 pub async fn refresh_stopped(via: &Transport, data_dir: &Path, url: &str, now: i64) -> Result<Done, String> {
     let meta = read_meta(data_dir);
@@ -359,7 +359,7 @@ async fn fetch_now(transport: &Transport, data_dir: &Path, url: &str, meta: Opti
         };
         let files = if let Done::Installed(i) = done { i.files } else { files };
         // The archive and the files read freed: given back now, not kept at the peak until a
-        // quiet spell's trim (measured: RssAnon +1.7 MB after a download without this, D-229).
+        // quiet spell's trim (measured: RssAnon +1.7 MB after a download without this).
         crate::alloc::trim();
         write_meta(&data_dir, &Meta { url, last_modified, checked: now, files }).map_err(|e| format!("cannot record the download: {e}"))?;
         Ok(done)

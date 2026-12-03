@@ -10,7 +10,7 @@ publish.workspace = true
 dredgr-engine = { path = "../crates/dredgr-engine" }
 dredgr-server = { path = "../crates/dredgr-server" }
 libc = "0.2"
-# The soak counts the uses dredgr stored (`indexer_use`) at each quiet end (I1e2, D-214); the
+# The soak counts the uses dredgr stored (`indexer_use`) at each quiet end (I1e2); the
 # server links it already.
 rusqlite = { version = "0.42", default-features = false, features = ["bundled"] }
 regex-syntax = { version = "0.8.11", default-features = false, features = ["std", "unicode-case", "unicode-gencat", "unicode-perl"] }
@@ -19,14 +19,14 @@ serde_json.workspace = true
 ureq = { version = "2", default-features = false }
 
 [dev-dependencies]
-# The native trackers' specs, checked against their goldens by the native replay (NT-a2b).
+# The native trackers' specs, checked against their goldens by the native replay.
 dredgr-native = { path = "../crates/dredgr-native" }
-# The server's routes called in-process by the Generic Torznab replay (D-139).
+# The server's routes called in-process by the Generic Torznab replay.
 http-body-util.workspace = true
 hyper.workspace = true
 tokio = { workspace = true, features = ["rt", "macros", "net", "io-util", "sync", "time"] }
 # The native replay's sites at names over HTTPS behind a CONNECT proxy (M-Team's API host,
-# NT2-b2, D-333): a throwaway certificate; all three in the lock already through the mock.
+# NT2-b2): a throwaway certificate; all three in the lock already through the mock.
 rcgen = "0.14.10"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }

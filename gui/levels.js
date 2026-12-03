@@ -1,5 +1,5 @@
 // How far a definition is verified (GET /definitions' `verification`), in words: shared by the
-// Indexers detail (G2c, U-10) and the picker of Add indexer (G4a, U-14).
+// Indexers detail (G2c) and the picker of Add indexer (G4a).
 
 export const LEVELS = {
   L3: "Same releases as Prowlarr",

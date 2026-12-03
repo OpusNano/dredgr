@@ -1,4 +1,4 @@
-//! HDBits (NT-e), whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/HDBits/*.cs`
+//! HDBits, whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/HDBits/*.cs`
 //! speaks (read as data, the custom-code rule); no API documentation could be read without an
 //! account. Checked against Prowlarr in the mock: goldens `native/hdbits.json` and
 //! `hdbits-clock.json` (`cargo xt compare native hdbits`), replayed by `compare_native::replay`.
@@ -13,7 +13,7 @@
 //!   `.torrent` (unless switched off, for XXX and full discs the name); the factors from
 //!   freeleech, category, medium and origin; files at `download.php?id=&passkey=`, fetched as
 //!   linked. A torrent Prowlarr cannot convert (a value of the wrong kind, its own or in its
-//!   `imdb` or `tvdb`; not an object) is left out (P11, `rows-left-out`; V12-g3).
+//!   `imdb` or `tvdb`; not an object) is left out (P11, `rows-left-out`).
 
 use std::fmt;
 use std::time::Duration;
@@ -821,7 +821,7 @@ mod tests {
         }
         for bad in [r#","id":null"#, r#","seeders":"many""#, r#","seeders":null"#, r#","leechers":3000000000"#, r#","times_completed":-1"#, r#","size":"500 MB""#, r#","size":null"#, r#","added":null"#, r#","added":"yesterday""#, r#","added":1762770000"#, r#","utadded":"soon""#, r#","comments":-1"#, r#","type_category":null"#, r#","imdb":{"id":"tt0111161"}"#, r#","imdb":{"id":null}"#, r#","imdb":{"id":1,"genres":"Drama"}"#, r#","imdb":"tt0111161""#, r#","tvdb":{"id":"x"}"#] {
             assert!(read_page(&t, &page(&[torrent(1, bad)]), &[]).is_err(), "{bad}");
-            // A wrong kind leaves out only its torrent (V12-g3; Prowlarr fails the answer).
+            // A wrong kind leaves out only its torrent (Prowlarr fails the answer).
             let kept = read(&t, &json("application/json", &page(&[torrent(1, bad), torrent(2, "")])), &clock, &[]).expect(bad);
             assert_eq!((kept.releases.len(), kept.unread.map(|u| u.rows)), (1, Some(1)), "{bad}");
         }

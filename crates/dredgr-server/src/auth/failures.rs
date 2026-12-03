@@ -1,4 +1,4 @@
-//! Failed logins slowed per client (V11-b3 step 3, D-384). [`FREE`] failures cost nothing; each
+//! Failed logins slowed per client (V11-b3 step 3). [`FREE`] failures cost nothing; each
 //! further one blocks the client 2^(n-3) seconds, at most [`LONGEST_MS`]. A blocked client is
 //! answered at once (429 with `Retry-After`) and no hash is computed. A good login clears the
 //! count, [`QUIET_MS`] without a failure forgets it, and at most [`MOST`] clients are held, the

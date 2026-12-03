@@ -13,23 +13,23 @@
 //!
 //! Instead of the profile (sequential searches only): `SERVE_STACK=1` counts the stack lines the
 //! workers write per search (module `stack`); `SERVE_COUNTERS=1` reads hardware counters of the
-//! workers (cycles, instructions, lines from beyond L2) per search (D-101); `SERVE_COUNTER_SET=1`
+//! workers (cycles, instructions, lines from beyond L2) per search; `SERVE_COUNTER_SET=1`
 //! the second set of `counters::SETS` instead (branches mispredicted, op cache misses, TLB walks).
 //!
 //! `SERVE_ENCODING=gzip` (or `br`, any of the mock's `encoding`s): every site's pages sent
-//! compressed (D-155).
+//! compressed.
 //!
 //! `SERVE_TLS=1`: every site over HTTPS, on the mock's TLS listener with the rig CA
-//! (`.rig/tls`), which the run trusts through `SSL_CERT_FILE` (D-149).
+//! (`.rig/tls`), which the run trusts through `SSL_CERT_FILE`.
 
 mod counters;
 mod sampler;
 
 /// `SERVE_COUNTERS=1`: hardware counters of every runtime worker (user space), summed over the
-/// timed searches; no sampler (D-101).
+/// timed searches; no sampler.
 static WORKER_COUNTERS: std::sync::Mutex<Vec<counters::Group>> = std::sync::Mutex::new(Vec::new());
 
-/// Stack lines the runtime's workers write while they run tasks (`SERVE_STACK=1`, D-101): on
+/// Stack lines the runtime's workers write while they run tasks (`SERVE_STACK=1`): on
 /// waking, a worker paints `DEPTH` bytes below its stack pointer with a pattern; before parking it
 /// counts the 64-byte lines no longer holding it. The connection's future is wrapped
 /// ([`Watched`]) so its polls (routing, `api::handle`, hyper, the feed) are also counted alone;
@@ -252,7 +252,7 @@ const KEY: &str = "profilekey";
 
 fn main() {
     assert_eq!(std::env::var("DREDGR_CONTAINED").as_deref(), Ok("1"), "run inside the rig: rig/in.sh ...");
-    // As `dredgr` starts (D-077); SERVE_GLIBC_DEFAULTS=1 keeps glibc's defaults, for comparison.
+    // As `dredgr` starts; SERVE_GLIBC_DEFAULTS=1 keeps glibc's defaults, for comparison.
     if std::env::var_os("SERVE_GLIBC_DEFAULTS").is_none() {
         dredgr_server::alloc::tune();
     }
@@ -295,7 +295,7 @@ fn main() {
         .expect("start dredgr-mock");
     std::thread::sleep(Duration::from_millis(300));
 
-    // Only the server's threads are sampled, each by its own timer (D-086).
+    // Only the server's threads are sampled, each by its own timer.
     // `SERVE_STACK=1`: no sampler; count the stack lines the workers write instead (`stack`).
     let stack_mode = std::env::var_os("SERVE_STACK").is_some();
     let mut builder = tokio::runtime::Builder::new_multi_thread();
@@ -416,7 +416,7 @@ fn main() {
         let mut rounds = 0;
         let mut walls = Vec::new();
         // `SERVE_GAP_MS=n`: idle n ms before every burst, as the bench's D rows do (about 1 to 2 s
-        // between bursts), instead of the groups' bursts back to back (D-086).
+        // between bursts), instead of the groups' bursts back to back.
         let gap = std::env::var("SERVE_GAP_MS").ok().and_then(|v| v.parse().ok()).map(Duration::from_millis);
         sampler::profile(&format!("server, {kind} bursts of {burst}"), || {
             while t.elapsed().as_secs() < secs {
@@ -517,7 +517,7 @@ fn main() {
     let delta: Vec<String> = after.iter().map(|(k, v)| format!("{k} {:.1}", (v - threads_before.get(k).copied().unwrap_or(0)) as f64 / n.max(1) as f64)).collect();
     eprintln!("minor faults per search by thread: {}", delta.join(", "));
     // Exact CPU per thread name (the scheduler's run time, ns), to check the sampler's count
-    // against: the runtime's workers are the server, unnamed threads the clients (D-086).
+    // against: the runtime's workers are the server, unnamed threads the clients.
     let cpu_after = cpu_by_thread();
     let per = if burst > 0 { burst } else { 1 };
     let cpu: Vec<String> = cpu_after

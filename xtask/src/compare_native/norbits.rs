@@ -1,4 +1,4 @@
-//! NorBits (V11-b, NT2-e): the model of its pages and the case table. The protocol as Prowlarr
+//! NorBits: the model of its pages and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/NorBits.cs` speaks it (read as data, custom-code rule): a
 //! login in three requests, `GET <base>` (its cookies kept), `GET <base>login.php` (the site's
 //! checks want the visit) and `POST <base>takelogin.php` with `username`, `password`, `code` (the

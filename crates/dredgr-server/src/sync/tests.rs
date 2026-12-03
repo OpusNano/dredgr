@@ -189,7 +189,7 @@ fn a_disabled_indexer_is_not_added_but_kept_with_its_flags_off() {
     }
 }
 
-/// A disabled indexer whose categories dredgr cannot know without asking its site (D-183): its
+/// A disabled indexer whose categories dredgr cannot know without asking its site: its
 /// entries keep their own categories and get every other value, searches off; it is never
 /// added; a tag the app no longer shares still deletes it. An enabled one of unknown categories
 /// is left alone, never deleted on a guess.
@@ -339,7 +339,7 @@ fn caps_categories_are_the_mapped_standard_ones_with_their_parents() {
     assert_eq!(caps_categories(&map), [2000, 3000, 3010, 5000, 5040]);
 }
 
-/// A Torrent RSS Feed lists every release in Other (8000) only (TR-c, D-301): an app whose sync
+/// A Torrent RSS Feed lists every release in Other (8000) only: an app whose sync
 /// categories lack 8000 (the apps' defaults) gets no entry for it, one that has it an entry with
 /// 8000 alone, as Prowlarr syncs it.
 #[test]
@@ -356,7 +356,7 @@ fn a_torrent_rss_feed_goes_only_to_apps_that_sync_other() {
     assert_eq!((value(entry, "categories"), value(entry, "animeCategories")), (json!([8000]), json!([])));
 }
 
-/// Where an indexer goes (`/sync/targets`, G-1): exactly the apps a sync adds or keeps a
+/// Where an indexer goes (`/sync/targets`): exactly the apps a sync adds or keeps a
 /// searching entry for it in, by the same rules (Prowlarr's recorded steps replayed against it:
 /// `xtask compare_sync`).
 #[test]

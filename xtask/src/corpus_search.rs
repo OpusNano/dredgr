@@ -1,4 +1,4 @@
-//! L2 of the corpus run (`cargo xtask corpus`, D-104): the requests each definition makes.
+//! L2 of the corpus run (`cargo xtask corpus`): the requests each definition makes.
 //!
 //! Every definition in scope is asked a query matrix trimmed to its own modes and categories,
 //! through Prowlarr's Torznab feed, while its mock site answers every request with one page of the
@@ -30,7 +30,7 @@ const SPACING: Duration = Duration::from_millis(2100);
 #[derive(Clone, Debug)]
 pub(crate) struct Page {
     pub content_type: String,
-    /// The bytes as sent: in the definition's encoding (D-122).
+    /// The bytes as sent: in the definition's encoding.
     pub body: Vec<u8>,
 }
 
@@ -339,7 +339,7 @@ pub(crate) struct Answer {
     pub status: u16,
     pub body: String,
     pub upstream: Vec<Value>,
-    /// The digest of each of `upstream`'s answers in full (`answer_digest`, RH-a3).
+    /// The digest of each of `upstream`'s answers in full (`answer_digest`).
     pub answers: Vec<String>,
 }
 
@@ -377,7 +377,7 @@ pub(crate) fn run_prowlarr(jobs: &[Job<'_>], key: &str, threads: usize) -> Vec<V
         }
     });
     let mut results = results.into_inner().unwrap();
-    // The slowest definitions bound a run that asks few of them (D-131).
+    // The slowest definitions bound a run that asks few of them.
     let mut slowest: Vec<(f64, usize, &str)> = results.iter().map(|(&i, (a, took))| (*took, a.len(), jobs[i].site.as_str())).collect();
     slowest.sort_by(|a, b| b.0.total_cmp(&a.0));
     let shown: Vec<String> = slowest.iter().take(3).map(|(took, n, site)| format!("{site} {took:.0} s for {n} cases")).collect();
@@ -472,7 +472,7 @@ pub(crate) fn request_of(e: &Value) -> Value {
 }
 
 /// The digest of a logged answer in full, as a recording site logs it: status, every header
-/// (the mock's sequence number aside, added after logging) and the body (RH-a3, D-216).
+/// (the mock's sequence number aside, added after logging) and the body.
 pub(crate) fn answer_digest(e: &Value) -> String {
     let answer = json!([e["status"], e["resp_headers"], e["resp_body"], e["resp_body_latin1"]]);
     crate::corpus::hex(&dredgr_engine::sha1::sha1(answer.to_string().as_bytes()))
@@ -524,7 +524,7 @@ pub(crate) fn first_case_on(g: &Value, compiled: &CompiledDefinition, page: &Pag
     let upstream = first["upstream"].as_array().expect("upstream");
     let now = g["now"].as_i64().expect("now");
     let outcome = dredgr_case(compiled, g["url"].as_str().expect("url"), &pairs(&g["settings"]), &pairs(&first["params"]), page, now, zone, &mut Session::new(), upstream).1;
-    // A row dredgr leaves out (P11, D-286) fails the whole search in Prowlarr: a generated page
+    // A row dredgr leaves out (P11) fails the whole search in Prowlarr: a generated page
     // must have none, so the generator moves on from it as from a failed search.
     match outcome {
         Ok(o) if o.unread.is_some() => Err(SearchError::Row(o.unread.map(|u| u.first).unwrap_or_default())),
@@ -582,7 +582,7 @@ pub(crate) fn par_map<T: Sync, R: Send>(items: &[T], threads: usize, f: impl Fn(
 }
 
 /// Definitions Prowlarr cannot search at all: its template code throws before any request
-/// (`verify/EXPLAINED.toml`, D-120 (5)). Their record must show exactly that (no request, every
+/// (`verify/EXPLAINED.toml`). Their record must show exactly that (no request, every
 /// case failed), and they stay at L1; dredgr's rendering is pinned by its own tests.
 const PROWLARR_CANNOT_SEARCH: &[&str] = &["world-of-tomorrow-api"];
 
@@ -602,7 +602,7 @@ pub(crate) fn replay(g: &Value, compiled: &CompiledDefinition, zone: &dyn Zone) 
     let mut failures = Vec::new();
     let cases = g["cases"].as_array().expect("cases");
     let mut session = Session::new();
-    // The last search's releases, for a grab case (DL-b2: Prowlarr's item `item` is dredgr's
+    // The last search's releases, for a grab case (Prowlarr's item `item` is dredgr's
     // release of that place, as L3 compares them in order).
     let mut last: Option<Outcome> = None;
     for c in cases {

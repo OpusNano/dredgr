@@ -1,4 +1,4 @@
-//! `cargo xt compare proxy` (PX-a1, D-207): which of the pinned Prowlarr's requests go through
+//! `cargo xt compare proxy`: which of the pinned Prowlarr's requests go through
 //! which proxy. The mock plays every proxy (`dredgr-mock/src/proxy.rs`: one listener, one proxy
 //! per loopback address 127.0.21.n, HTTP, SOCKS4 and SOCKS5, with or without credentials, down or
 //! refusing) and logs each tunnel or proxied request; the site requests it carried carry `via`.
@@ -9,14 +9,14 @@
 //! credentials; what a proxy that is down or refuses does to the answer, the indexer's status and
 //! the health checks; a proxy without tags; then the global proxy (`/api/v1/config/host`): which
 //! requests it carries next to the indexer proxies, its bypass list and "bypass local addresses",
-//! its types, and when it is down; last, a Sonarr entry's test under it (PX-a3b, D-219).
+//! its types, and when it is down; last, a Sonarr entry's test under it.
 //! Written to `verify/golden/<prowlarr>/proxy/proxy.json`; the rule it shows is replayed by
 //! `cargo test -p xtask compare_proxy`. Loopback only, inside the rig namespace (~3.2 min;
 //! `SERIAL=1` ~5.5 min).
 //!
 //! Steps whose order decides ids (the proxies' and indexers' adds) or that change what every
 //! request takes (the global proxy, health checks) run alone; the rest run side by side, one
-//! site's steps after another (RH-a2, D-215; `SERIAL=1`: one site at a time). The mock's logs are
+//! site's steps after another (`SERIAL=1`: one site at a time). The mock's logs are
 //! never cleared: each step keeps the window of sequence numbers it ran in and claims from it
 //! (`claim`) its site's requests and the proxy entries that carried them, or for a proxy test its
 //! proxy's entries for the test page; what no step of a phase claims (Prowlarr's own proxy health
@@ -111,7 +111,7 @@ fn login_url() -> String {
     format!("http://127.0.20.6:{}/site/{LOGIN_SITE}/", rig::MOCK_PORT)
 }
 
-/// The app the global proxy's app steps test (PX-a3b): served by the mock as `appip` under a
+/// The app the global proxy's app steps test: served by the mock as `appip` under a
 /// loopback address and as `appname` at the dotted host [`APP_HOST`]; its API key.
 pub const APP_HOST: &str = "sonarr.example";
 pub const APP_KEY: &str = "rig-app-key";
@@ -148,7 +148,7 @@ fn path_of(uri: &str) -> String {
 
 /// The mock's next sequence numbers in its request log and its proxy log: what it logs from
 /// now on has these or later ones. Steps read their traffic from the shared logs by these,
-/// which are never cleared (RH-a2, D-215).
+/// which are never cleared.
 #[derive(Clone, Copy, Debug)]
 struct Mark {
     log: u64,
@@ -355,7 +355,7 @@ impl Run {
         self.steps.extend(steps);
     }
 
-    /// Searches side by side, one site's one after another (RH-a2): each site's steps read only
+    /// Searches side by side, one site's one after another: each site's steps read only
     /// that site's requests and the proxy entries that carried them. `leading`: a step per site
     /// recorded before the phase (its add), which ends where the site's first search begins.
     fn side_by_side(&mut self, phase: &str, from: Mark, actions: &[Action], mut leading: std::collections::BTreeMap<String, Pending>) {
@@ -568,7 +568,7 @@ pub fn run() -> bool {
         proxy_ids.push((name, id));
     }
     // Prowlarr's download-link key written while it is stopped: searches at once would race to
-    // save it (D-213 (3)).
+    // save it.
     rig::write_download_key(&data);
     let _prowlarr = rig::start_prowlarr_at(&data);
     eprintln!("Prowlarr restarted with the SOCKS4 proxies");
@@ -709,7 +709,7 @@ pub fn run() -> bool {
     set(&mut run, "off", None, "", true);
     both(&mut run, "global off", &["tdirect", "tdirect2"], &[]);
 
-    // The apps under the global proxy (PX-a3b): does Prowlarr's traffic to an app (its test,
+    // The apps under the global proxy: does Prowlarr's traffic to an app (its test,
     // the same client as its syncs) go through it, and does the bypass apply? A Sonarr entry
     // tested, not saved, at a loopback address and at a dotted name (the mock serves it by its
     // host; it can be reached only through a proxy, the namespace has no DNS).
@@ -789,7 +789,7 @@ mod tests {
         /// dredgr's own: the indexer's proxy by `dredgr_server::proxy::Proxies::carrying`, the
         /// global proxy as the recorded host settings become dredgr's `globalProxy` setting
         /// (`settings::Values::set`), each request routed by the indexer's transport
-        /// (`Transport::route_of`), as the server builds it (PX-a3a, D-218).
+        /// (`Transport::route_of`), as the server builds it.
         Dredgr,
         GlobalFirst,
         UntaggedForAll,
@@ -942,10 +942,10 @@ mod tests {
         }
     }
 
-    /// PX-a3b (D-219): the proxies Prowlarr's health check named failing are those dredgr
+    /// PX-a3b: the proxies Prowlarr's health check named failing are those dredgr
     /// names (its own failures: no connection, credentials refused) and the declared
     /// differences: a proxy refusing the site (EXPLAINED `proxies-failing-from-use`) and the
-    /// SOCKS4 proxies, failing Prowlarr's ping only in the rig (D-207).
+    /// SOCKS4 proxies, failing Prowlarr's ping only in the rig.
     #[test]
     fn the_proxies_failing_differ_only_as_explained() {
         let doc = golden();
@@ -964,11 +964,11 @@ mod tests {
         assert_eq!(dredgr, ["pdown", "pbadauth"]);
     }
 
-    /// PX-a3b (D-219): Prowlarr's requests to an app go through the global proxy, under the
+    /// PX-a3b: Prowlarr's requests to an app go through the global proxy, under the
     /// same bypass list and local rule as an indexer's (recorded: an app's test at a loopback
     /// address and at a dotted name, the local rule off and on, the name on the list, the proxy
     /// off; a bypassed name the rig cannot resolve sent nothing). dredgr's apps transport
-    /// (`System::apps`) routes each the same; going straight, as before (D-218 (4)), would not.
+    /// (`System::apps`) routes each the same; going straight, as before, would not.
     #[test]
     fn the_apps_go_through_the_global_proxy_as_recorded() {
         let doc = golden();

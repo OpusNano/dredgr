@@ -1,5 +1,5 @@
 //! Tree construction of the WHATWG HTML standard ("13.2.6 Tree construction"), building
-//! dredgr's arena [`Document`] straight from the tokenizer (D-050). Whole documents only (no
+//! dredgr's arena [`Document`] straight from the tokenizer. Whole documents only (no
 //! fragment parsing), no scripting other than the scripting flag's effect on `<noscript>`, no
 //! form association. Parse errors are not reported.
 //!
@@ -20,7 +20,7 @@ macro_rules! tags {
         const TAG_VALUES: &[T] = &[$(T::$v,)*];
         impl T {
             /// The id of a lower-case tag name: one hash, one probe or two, one compare, all
-            /// in one cache line for every known name but one (D-096).
+            /// in one cache line for every known name but one.
             #[inline]
             pub(crate) fn of(name: &str) -> T {
                 let b = name.as_bytes();
@@ -152,7 +152,7 @@ struct StartTag<'a> {
     name: &'a str,
     tag: T,
     /// First entry and count of its attributes in the document's attribute table, where the
-    /// tokenizer wrote them (D-080).
+    /// tokenizer wrote them.
     attrs: (u32, u32),
     self_closing: bool,
 }
@@ -1137,7 +1137,7 @@ impl Builder {
     fn body_text(&mut self, s: &str) -> usize {
         // The data state hands U+0000 over alone, so most text has none; `memchr` says so fastest
         // for long runs, a loop for short ones (most are a line break between tags, and the
-        // call cost more than the look, D-414).
+        // call cost more than the look).
         let b = s.as_bytes();
         let nul = if b.len() <= 16 { b.contains(&0) } else { memchr::memchr(0, b).is_some() };
         if nul {

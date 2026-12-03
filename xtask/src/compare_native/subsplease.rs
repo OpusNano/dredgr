@@ -1,4 +1,4 @@
-//! SubsPlease (NT2-f): the model of its API and the case table. The protocol as Prowlarr
+//! SubsPlease: the model of its API and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/SubsPlease.cs` speaks it (read as data, custom-code rule):
 //! a public site, no login. A search is `GET <base>api/?tz=UTC&f=search&s=<term>` (the latest
 //! releases: `f=latest`), answered with a JSON object keyed by release (`[]` or nothing when
@@ -459,7 +459,7 @@ fn clocked() -> Vec<Group> {
 }
 
 /// What the recording shows of Prowlarr's SubsPlease (goldens `native/subsplease.json` and
-/// `native/subsplease-clock.json`): the rules dredgr's follows (NT2-f, D-B3) unless a difference
+/// `native/subsplease-clock.json`): the rules dredgr's follows unless a difference
 /// is declared.
 #[cfg(test)]
 mod tests {

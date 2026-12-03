@@ -1,5 +1,5 @@
 //! The engine's HTML tree construction against the html5lib tree-construction tests (WHATWG
-//! conformance data, pinned in `rig/pins.env`, fetched by `rig/fetch.sh html5lib-tests`; D-050).
+//! conformance data, pinned in `rig/pins.env`, fetched by `rig/fetch.sh html5lib-tests`).
 //! Whole-document tests only: dredgr never parses fragments, so `#document-fragment` tests are
 //! counted as skipped. Parse errors are not compared.
 

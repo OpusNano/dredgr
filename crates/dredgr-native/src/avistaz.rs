@@ -1,4 +1,4 @@
-//! The AvistaZ family (NT-a2, D-236; NT-b1, D-239; NT-b2, D-240): AvistaZ, CinemaZ, PrivateHD,
+//! The AvistaZ family: AvistaZ, CinemaZ, PrivateHD,
 //! ExoticaZ and AnimeZ,
 //! whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/Avistaz/` and each member's file
 //! speak (read as data, the custom-code rule); no public API documentation could be read
@@ -64,7 +64,7 @@ pub struct Member {
     bare_episode: bool,
     /// The book search's parameters: AnimeZ offers it (`q`) but asks the site nothing for it.
     book: &'static [&'static str],
-    /// AnimeZ's own ways (NT-b2): its query, its title rule and its files fetched with the token.
+    /// AnimeZ's own ways: its query, its title rule and its files fetched with the token.
     animez: bool,
 }
 
@@ -158,7 +158,7 @@ pub const ANIMEZ: Member = Member {
     animez: true,
 };
 
-/// Every member, in Prowlarr's alphabetical order of the batch (AvistaZ first, D-158 (4)).
+/// Every member, in Prowlarr's alphabetical order of the batch (AvistaZ first).
 pub const MEMBERS: &[&Member] = &[&AVISTAZ, &CINEMAZ, &PRIVATEHD, &EXOTICAZ, &ANIMEZ];
 
 /// The tracker's own limit between requests (Prowlarr's `RateLimit` for the family).
@@ -171,10 +171,10 @@ const LOGIN_PATH: &str = "api/v1/jackett/auth";
 const SEARCH_PATH: &str = "api/v1/jackett/torrents";
 /// The session value the token is kept under.
 const TOKEN: &str = "token";
-/// The stored setting Prowlarr keeps the last login's token in (D-303).
+/// The stored setting Prowlarr keeps the last login's token in.
 pub(crate) const STORED_TOKEN: &str = "token";
 
-/// dredgr's session holding `token` (Prowlarr's kept one, D-303): `None` when it is empty.
+/// dredgr's session holding `token` (Prowlarr's kept one): `None` when it is empty.
 pub(crate) fn session_of(token: &str) -> Option<Vec<(String, String)>> {
     (!token.is_empty()).then(|| vec![(TOKEN.to_string(), token.to_string())])
 }
@@ -481,7 +481,7 @@ fn read_login(session: &mut Session, resp: &Response) -> Result<(), SearchError>
     }
 }
 
-/// Redirects a grab follows (Prowlarr's: the fifth ends it, as for any grab, D-205 (2)).
+/// Redirects a grab follows (Prowlarr's: the fifth ends it, as for any grab).
 const MAX_GRAB_REDIRECTS: u32 = 4;
 
 impl AvistaZ {
@@ -613,7 +613,7 @@ fn auth_token(body: &[u8]) -> Result<Option<String>, ()> {
     Ok(v.get("token").and_then(Value::as_str).map(str::to_string))
 }
 
-/// The answer as read (`crate::shape`, D-315): the rows of its last `data`, each field Prowlarr's
+/// The answer as read (`crate::shape`): the rows of its last `data`, each field Prowlarr's
 /// `AvistazRelease` reads in its place, the rest skipped.
 #[derive(Default)]
 struct Page<'a> {
@@ -981,7 +981,7 @@ mod tests {
 
     /// ExoticaZ's categories are its `category` keys in the answer's order, each key's standard
     /// and custom category (twice where two keys give one); none mapped drops the row; its type
-    /// is not read. A `category` null, a list or with a number leaves the row out (D-411), the
+    /// is not read. A `category` null, a list or with a number leaves the row out, the
     /// other rows read; a page of only such rows fails the search; the reader is shared.
     #[test]
     fn categories_by_key_keep_the_answers_order() {
@@ -998,7 +998,7 @@ mod tests {
 
     /// ExoticaZ's row whose `category` is of the wrong kind (a list, a number, a text, an object
     /// with a number) or null, or a row that is not an object, is left out and counted; the rows
-    /// around it are read (V12-g5; Prowlarr: the search fails, `cat-list`, `cat-number-key`,
+    /// around it are read (Prowlarr: the search fails, `cat-list`, `cat-number-key`,
     /// `cat-null`). Only the answer's own `data` not a list still fails it.
     #[test]
     fn a_torrent_that_cannot_be_read_is_left_out() {
@@ -1109,12 +1109,12 @@ mod tests {
         }
     }
 
-    /// The typed read (`crate::shape`, D-315) says what the `Value` reader before it said: a
+    /// The typed read (`crate::shape`) says what the `Value` reader before it said: a
     /// field of another kind named with the value as a `Value` prints it (an object's keys
     /// sorted, a key given twice its last), numbers sorted into kinds as `as_i64` and `as_f64`
     /// do, odd language entries and ids passed over, and ExoticaZ's ordered keys (a key twice
     /// counted twice), read from the last `data` and the last `category` as every other field
-    /// (D-411: an earlier one no longer fails the answer).
+    /// (an earlier one no longer fails the answer).
     #[test]
     fn shape_errors_name_the_value() {
         let good = r#"{"url":"u","category":{"1":"a"},"created_at_iso":"2026-11-10T12:00:00Z","file_name":"t","type":"Movie","file_size":1}"#;

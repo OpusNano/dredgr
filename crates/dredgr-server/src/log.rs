@@ -1,4 +1,4 @@
-//! The log (OP-a2, D-260): lines with a level, to stdout and to `logs/dredgr.txt` in the data
+//! The log: lines with a level, to stdout and to `logs/dredgr.txt` in the data
 //! directory.
 //!
 //! - Four levels ([`Level`]): `error` (something failed that the user must see: the store, a
@@ -12,11 +12,11 @@
 //!   lines from many threads never interleave.
 //! - The file grows to [`FILE_LIMIT`]; then it becomes `dredgr.1.txt` (the older ones moving
 //!   up to `dredgr.4.txt`; the oldest dropped): at most [`FILES`] files, 5 MiB. Prowlarr keeps
-//!   `prowlarr.txt` and numbered older files of 1 MB each the same way (D-260).
+//!   `prowlarr.txt` and numbered older files of 1 MB each the same way.
 //! - The folder and the files are the owner's alone, as the store (lines name indexers and
 //!   sites; secrets are redacted where they are written, `Indexer::redact`).
 //! - A file that cannot be written is let go after one line on stdout saying why; stdout goes on.
-//! - While someone follows the log ([`tail`]: `GET /events?log=`, D-373), each line is also
+//! - While someone follows the log ([`tail`]: `GET /events?log=`), each line is also
 //!   handed to them; with nobody following, that costs one relaxed load.
 
 use std::io::Write as _;
@@ -267,7 +267,7 @@ impl Sink {
             // A folder made before (by hand, or by another build) is made the owner's too.
             std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
         }
-        // Windows: the folder and file take the data directory's access list (D-442).
+        // Windows: the folder and file take the data directory's access list.
         #[cfg(not(unix))]
         std::fs::create_dir_all(&dir)?;
         let file = Sink::create(&dir)?;
@@ -295,7 +295,7 @@ impl Sink {
     /// `dredgr.txt` becomes `dredgr.1.txt`, each older one moves up one, the oldest goes; a new
     /// `dredgr.txt` is begun. An older file that cannot move now leaves the rotation to a later
     /// line, up to twice the limit: Windows refuses to rename over a file a log page being read
-    /// holds open where its POSIX rename is missing (Wine, FAT, some network shares; V13-b2).
+    /// holds open where its POSIX rename is missing (Wine, FAT, some network shares).
     /// Only the first rename replaces a file, so nothing has moved then; a retry goes on.
     fn rotate(&mut self) -> std::io::Result<()> {
         let numbered = |n: u32| self.dir.join(format!("dredgr.{n}.txt"));
@@ -408,7 +408,7 @@ mod tests {
     /// A log page being read holds the files open (`read::open`); a rotation meanwhile renames
     /// over the oldest. Windows refuses that rename while the handle is open (where its POSIX
     /// rename is missing: Wine, FAT, some network shares): the line still goes to the file, the
-    /// rotation is done at a line after the read, and the file stays on (V13-b2).
+    /// rotation is done at a line after the read, and the file stays on.
     #[test]
     fn a_rotation_waits_for_a_page_being_read() {
         let d = dir("held");

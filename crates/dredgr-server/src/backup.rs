@@ -1,4 +1,4 @@
-//! Backup and restore (OP-a1, D-259; FEATURES F, "Backup and restore through the API").
+//! Backup and restore (FEATURES F, "Backup and restore through the API").
 //!
 //! A backup is a zip archive, its files deflated ([`crate::deflate`], D-304; stored when that
 //! would not make one smaller), of:
@@ -355,7 +355,7 @@ pub enum ConfigFile {
     Differs,
     /// The backup holds none (dredgr ran without one, or it was taken out).
     Absent,
-    /// The backup holds one, but dredgr runs without a config file (OP-a3, D-261): it is not
+    /// The backup holds one, but dredgr runs without a config file: it is not
     /// put in place (a restore never writes the config file).
     NoneInUse,
 }
@@ -386,7 +386,7 @@ pub struct Staged {
 pub struct Next {
     pub config: crate::config::ServiceConfig,
     /// The config file's bytes, to tell whether the backup's copy is the same; none: dredgr
-    /// runs without a config file (OP-a3, D-261).
+    /// runs without a config file.
     pub bytes: Option<Vec<u8>>,
 }
 
@@ -499,7 +499,7 @@ async fn stage_in(zip: Bytes, data_dir: &Path, stage: &Path, next: Option<Next>,
             if old_defs != new_defs {
                 c.execute("UPDATE indexer SET definition = ?2 || substr(definition, length(?1) + 1) WHERE kind = 'definition' AND substr(definition, 1, length(?1)) = ?1", [&old_defs, &new_defs])?;
             }
-            // A restore ends the GUI's login sessions, the backup's included (D-383).
+            // A restore ends the GUI's login sessions, the backup's included.
             crate::store::logins::clear(c)?;
             let start = match crate::store::read_start(c, &file, &file_proxies, now_s)? {
                 Ok(s) => s,

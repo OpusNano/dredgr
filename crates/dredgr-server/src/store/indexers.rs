@@ -1,4 +1,4 @@
-//! The indexers in the store (ST-b, D-160).
+//! The indexers in the store.
 //!
 //! Indexers come from two places: the config file (the bench, the rig, the tests and people who
 //! keep their setup in a file) and, from API-b on, the API. The file is the authority for the
@@ -71,7 +71,7 @@ pub fn sync_file(conn: &mut Connection, file: &[IndexerConfig]) -> Result<(Vec<I
     let tx = conn.transaction()?;
     let mut done = FileSync::default();
     // Every row read once, before: a start whose file changed nothing reads the store once and
-    // compiles no statement per indexer (V12-j, D-419: a lookup compiled per indexer was most of a
+    // compiles no statement per indexer (a lookup compiled per indexer was most of a
     // start with 500). The file's ids are unique (`config`), and only the API's indexers hold
     // tags, so a file indexer's row compares as it is.
     let held = load(&tx)?;
@@ -134,7 +134,7 @@ pub fn insert(conn: &mut Connection, ix: &IndexerConfig) -> Result<u32, SyncErro
     Ok(id)
 }
 
-/// Add an imported indexer (IM-b2, D-192) with the id it has (`ix.id`: Prowlarr's, which the
+/// Add an imported indexer with the id it has (`ix.id`: Prowlarr's, which the
 /// apps' feed URLs hold) as the API's, inside the caller's transaction. AUTOINCREMENT's counter
 /// moves past it, so an indexer added later gets a higher id.
 pub(crate) fn import(conn: &Connection, ix: &IndexerConfig) -> Result<(), SyncError> {
@@ -145,7 +145,7 @@ pub(crate) fn import(conn: &Connection, ix: &IndexerConfig) -> Result<(), SyncEr
 }
 
 /// Write `ix` over the API's indexer of its id. False when the store holds no indexer of that id
-/// that the API made (the config file's are changed only in the file, D-160 (2)): nothing was
+/// that the API made (the config file's are changed only in the file): nothing was
 /// written.
 pub fn update(conn: &mut Connection, ix: &IndexerConfig) -> Result<bool, SyncError> {
     let row = Stored::of(ix)?;
@@ -440,7 +440,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// A start whose file changed nothing returns its first read (D-419): the same list a full
+    /// A start whose file changed nothing returns its first read: the same list a full
     /// read gives, the API's indexers with their tags among it.
     #[test]
     fn a_file_that_changed_nothing_gives_what_the_store_holds() {
@@ -519,7 +519,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// A store from before migration 7 (D-183): its indexers, Newznab ones too, come back with
+    /// A store from before migration 7: its indexers, Newznab ones too, come back with
     /// the default options (enabled, priority 25, nothing set, no limits, a day: migration 8
     /// too; redirect unset: migration 9), and the new columns' rules hold for the rows it had.
     #[test]
@@ -542,7 +542,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// Migration 12 (D-236): the indexer table made anew for native trackers keeps its rows,
+    /// Migration 12: the indexer table made anew for native trackers keeps its rows,
     /// its id counter, and its indexers' sessions, status, tags and uses; a native indexer is
     /// stored and read back; the new rules hold.
     #[test]
@@ -584,7 +584,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// The API's indexers (D-165): ids above every id the store ever held, never given again
+    /// The API's indexers: ids above every id the store ever held, never given again
     /// after a delete; an update or delete reaches the API's indexers only; the file's sync
     /// leaves them as they are.
     #[test]

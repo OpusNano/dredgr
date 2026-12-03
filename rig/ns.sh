@@ -2,7 +2,7 @@
 # Manage the long-lived isolated network namespace that the whole rig runs in.
 #   rig/ns.sh up | down | status
 # RIG_NS=<name> manages a second namespace of that name instead (lowercase letters and digits):
-# its own loopback, so the same ports, apart from the rig's. The soak (row I1, D-143) runs in
+# its own loopback, so the same ports, apart from the rig's. The soak runs in
 # RIG_NS=soak for a day while other sessions use the rig; `rig/ns.sh down` leaves it alone.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

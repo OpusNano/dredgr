@@ -1,7 +1,7 @@
-//! NZBIndex (NT2-h), whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/NzbIndex.cs`
+//! NZBIndex, whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/NzbIndex.cs`
 //! speaks (read as data, the custom-code rule); a public Usenet search engine, no login, an
 //! optional API key; the first native Usenet tracker (its releases nzb files, written as
-//! Newznab's, D-B11). Checked against Prowlarr in the mock: goldens `native/nzbindex.json` and
+//! Newznab's). Checked against Prowlarr in the mock: goldens `native/nzbindex.json` and
 //! `nzbindex-clock.json` (`cargo xt compare native nzbindex`), replayed by
 //! `compare_native::replay`.
 //!

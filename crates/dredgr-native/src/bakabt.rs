@@ -1,7 +1,7 @@
-//! BakaBT (NT2-f), whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/BakaBT.cs` speaks
+//! BakaBT, whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/BakaBT.cs` speaks
 //! (read as data, the custom-code rule); no page of the site could be read without an account.
 //! Checked against Prowlarr in the mock: goldens `native/bakabt.json` and `bakabt-clock.json`
-//! (`cargo xt compare native bakabt`, D-B1), replayed by `compare_native::replay`.
+//! (`cargo xt compare native bakabt`), replayed by `compare_native::replay`.
 //!
 //! - Login: `GET login.php` for the form's `loginKey` and the page's cookies, then `POST
 //!   login.php` with `loginKey` (when the page has one), `username`, `password`,

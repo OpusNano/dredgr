@@ -1,5 +1,5 @@
 ---
-# Probe for the dredgr rig: what a definition's `encoding` does (legacy encodings, D-122).
+# Probe for the dredgr rig: what a definition's `encoding` does (legacy encodings).
 # Served by dredgr-mock (pages in rig/pages/probeenc-*.html, written in the encoding they are
 # named after); never points at a real site. `cargo xtask compare` loads it into Prowlarr and
 # into dredgr and compares what each does with it, and also loads one variant per upstream
@@ -15,11 +15,11 @@
 # Sending: the keywords go out in a query input, in the path, and in a POST form body (the second
 # path); a fixed text goes through the `urlencode` filter into the description, with the title's
 # C1 controls made visible and the title as it is (whether the feed drops them there too). Not
-# `$raw`: Prowlarr encodes keywords there twice, which dredgr does not follow (D-122).
+# `$raw`: Prowlarr encodes keywords there twice, which dredgr does not follow.
 # Mode `fit` (only with COMPARE_ENC_FIT=1: large) sends every character of the Basic Multilingual
 # Plane as a character reference through `urlencode`: how each encoding writes the characters it
 # lacks (`tools/gen_encodings.py` makes dredgr's tables from that run).
-# Mode `dec` (D-124): text in `td.dec` read through `urldecode` (`_ud`) and through `querystring`
+# Mode `dec`: text in `td.dec` read through `urldecode` (`_ud`) and through `querystring`
 # (`_qs`, argument `n`): percent escapes of windows-1251, ISO-8859-1 and UTF-8 bytes, characters
 # written as the page's bytes, character references to characters the encoding lacks, and
 # malformed escapes (`compare.rs` `dec_page`).

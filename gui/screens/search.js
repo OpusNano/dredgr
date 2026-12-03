@@ -1,10 +1,10 @@
-// Search (docs/GUI.md screen 7; G7a, U-29): each indexer's part on screen the moment dredgr sends
+// Search (docs/GUI.md screen 7; G7a): each indexer's part on screen the moment dredgr sends
 // it: GET /search as server-sent events through fetch (the key as a header, which EventSource cannot
 // send). Its `start` event names who is searched, so the status says who is still awaited.
 //
 // The URL holds the search (#/search?q=term&in=all|torrent|usenet|{id},{id}&type=tv&season=1&cats=5000&limit=100,
 // then &find=text&from={id}&cat=5040&sort=-size&page=2 narrowing what came, &rel=3.1 the release open); a URL with `q` (empty:
-// the latest releases) searches. G7b (U-31): the options, the narrowing, More (the next releases). The last 5 finished searches are kept for the
+// the latest releases) searches. G7b: the options, the narrowing, More (the next releases). The last 5 finished searches are kept for the
 // visit: Back shows one without asking the sites again (each query counts against their limits); the
 // Search button always asks anew. Leaving, Stop or a new search stops reading one under way (dredgr
 // finishes it, as for an app). Nothing moves as parts arrive (CLS 0): the status has fixed lines,
@@ -155,7 +155,7 @@ function show() {
   draw(true);
 }
 
-// ---- the indexers to search (G-4): every enabled one, a protocol's, or those ticked; a tag ticks its
+// ---- the indexers to search: every enabled one, a protocol's, or those ticked; a tag ticks its
 // enabled indexers. Disabled ones last (named, dredgr says it did not ask them). A menu under its button.
 function pickBox(tags, signal) {
   const name = new Map(indexers.map(ix => [String(ix.id), ix.name]));
@@ -448,7 +448,7 @@ function ask(r, p) {
   stream(r, p);
 }
 
-// Each indexer that may have more, as dredgr says (U-31): its last part's nextOffset. One request asks
+// Each indexer that may have more, as dredgr says: its last part's nextOffset. One request asks
 // each from its own offset.
 const further = r => r.parts.filter(p => p.status === "ok" && p.nextOffset != null);
 function askMore(r) {
@@ -553,7 +553,7 @@ function take(r, part) {
     for (const c of cats) r.cats.set(c, (r.cats.get(c) || 0) + 1);
     const age = Date.parse(rel.publishDate);
     // Text keys lower-cased once and compared by code point: a collator over 6,000 titles took 88 ms
-    // to the next paint at 4x CPU (budget 100, U-29), this a third of it.
+    // to the next paint at 4x CPU (budget 100), this a third of it.
     const x = {rel, part, n: r.rows.length, ref: `${part.id}.${++k}`, title: rel.title.toLowerCase(), indexer: part.name.toLowerCase(), size: rel.size,
       age: Number.isNaN(age) ? null : -age,
       peers: rel.seeders, grabs: rel.grabs, cats};
@@ -601,7 +601,7 @@ function say(text) {
 let frame = 0;
 const soon = () => { frame ||= requestAnimationFrame(() => { frame = 0; if (ui) draw(); }); };
 
-// As History and Stats write a time taken (U-45).
+// As History and Stats write a time taken.
 const secs = ms => ms < 1000 ? `${count(Math.round(ms))} ms` : ms < 10_000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms / 1000)} s`;
 // "2 h", "12 min", "45 s": how long until an indexer is asked again.
 const span = s => s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : s < 172800 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 86400)} d`;

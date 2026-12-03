@@ -1,5 +1,5 @@
 //! Where the local CPU time of one search goes, without a server or a network: the cost floor of
-//! VERIFICATION 3.3 (D-049). The bench pages are the mock's own (`dredgr-mock/src/sites.rs`,
+//! VERIFICATION 3.3. The bench pages are the mock's own (`dredgr-mock/src/sites.rs`,
 //! included as source so the bytes are the ones the bench serves).
 //!
 //! `cargo run --release -p dredgr-server --example floor [-- iterations]`
@@ -15,18 +15,17 @@
 //! - `feed`: writing the Torznab feed for the releases, links sealed as the server does;
 //! - `search+feed`: both, which is the local work of one search apart from the HTTP layers;
 //! - `search cold`, `search+feed cold`: the same with every line of the process's memory flushed
-//!   from the caches and the TLBs emptied before each run (D-095), what a lone search meets.
+//!   from the caches and the TLBs emptied before each run, what a lone search meets.
 //!
-//! `FLOOR_STACK=1 floor 10` instead prints the stack lines the search and the feed each write
-//! (D-101).
+//! `FLOOR_STACK=1 floor 10` instead prints the stack lines the search and the feed each write.
 //!
-//! `FLOOR_CORPUS=all|even|odd` also times the corpus definitions on their L3 pages (D-111);
+//! `FLOOR_CORPUS=all|even|odd` also times the corpus definitions on their L3 pages;
 //! `FLOOR_PAGES=none` leaves the other pages out.
 //!
 //! `FLOOR_PAGES=bench FLOOR_PROFILE=<html|json>-touch floor 10` instead lists which lines of the
 //! heap, the anonymous mappings, the stack and the writable data one cold search touches, credits
 //! them to the blocks that hold them (the search's own, by allocation site, and older ones such
-//! as the compiled definition), and times each group cold on its own (D-097; needs
+//! as the compiled definition), and times each group cold on its own (needs
 //! `perf_event_paranoid` 2 for the last part). `TOUCH_CLASSES`, `TOUCH_PASSES`,
 //! `TOUCH_THRESHOLD`, `TOUCH_COST_N` and `TOUCH_NOSEARCH` (the probe alone, as a control) adjust it.
 
@@ -165,7 +164,7 @@ fn print_sites(label: &str, f: impl FnOnce()) {
 // Each method out of line: one copy, called from every site, as the server calls glibc's
 // `malloc` and `free`. Inlined (with LTO, into every allocation and drop in the engine) the
 // probes' checks made `floor`'s search wider than the server's: 82 of a JSON search's 1,133
-// code lines, and its search 5 to 6% slower, warm and cold (D-421).
+// code lines, and its search 5 to 6% slower, warm and cold.
 unsafe impl std::alloc::GlobalAlloc for Counting {
     #[inline(never)]
     unsafe fn alloc(&self, layout: std::alloc::Layout) -> *mut u8 {
@@ -334,7 +333,7 @@ fn field_selectors(def: &CompiledDefinition) -> Vec<&dredgr_engine::css::Selecto
     all
 }
 
-/// `FLOOR_HUGETEXT=1` (experiment, D-093): the 2 MB-aligned part of this program's code copied
+/// `FLOOR_HUGETEXT=1` (experiment): the 2 MB-aligned part of this program's code copied
 /// onto transparent huge pages and mapped over the original (same bytes, same addresses), so a
 /// cold core needs one TLB entry per 2 MB of code instead of one per 4 kB. Needs a build linked
 /// with `-z max-page-size=2097152` for a whole huge page to fit. Returns the bytes covered.
@@ -393,7 +392,7 @@ fn huge_text() -> Result<usize, String> {
     Ok(huge)
 }
 
-/// Empties the caches and TLBs before a cold search, with the clock kept up (D-095): what a
+/// Empties the caches and TLBs before a cold search, with the clock kept up: what a
 /// search meets on a core that idled while its tracker answered, apart from the host's clock and
 /// the branch predictors. Flushes every line of this process's own memory (code, data, heap,
 /// stacks) out of every cache level, then touches one line per page of a 64 MB buffer so the TLBs
@@ -498,7 +497,7 @@ fn main() {
     for (name, site, page) in [
         ("dredgrbenchhtml", "benchhtml", sites::html_page("benchhtml", 1000, 0..100)),
         ("dredgrbenchjson", "benchjson", sites::json_page("benchjson", 1000, 0..100)),
-        // The second shapes of profile-guided training (D-088): UNIT3D's HTML list and API.
+        // The second shapes of profile-guided training: UNIT3D's HTML list and API.
         ("dredgrtrainhtml", "trainhtml", sites::html_page_unit3d("trainhtml", 1000, 0..100)),
         ("dredgrtrainjson", "trainjson", sites::json_page_unit3d("trainjson", "http://127.0.0.1:18100/site/trainjson/", 1000, 0..100)),
     ] {
@@ -534,7 +533,7 @@ fn main() {
         };
 
         let releases = search().releases;
-        // `FLOOR_STACK=1`: the stack lines each stage writes (D-101), then the next page.
+        // `FLOOR_STACK=1`: the stack lines each stage writes, then the next page.
         if std::env::var_os("FLOOR_STACK").is_some() {
             let feed_only = || drop(black_box(feed(&releases)));
             let (s, s_kib) = stack_lines(&mut || drop(black_box(search())));
@@ -557,7 +556,7 @@ fn main() {
             match stage.strip_prefix(kind).and_then(|s| s.strip_prefix('-')) {
                 Some("search") => sampler::profile(&stage, || run_for(&mut || drop(black_box(search())))),
                 // Which lines of memory one cold search touches, by mapping and, for the heap,
-                // by allocation site (D-097): flush everything, search, then time one load of
+                // by allocation site: flush everything, search, then time one load of
                 // every line (`touch`).
                 Some("touch") => touch_report(&evictor, &mut || drop(black_box(search()))),
                 Some("parse") => sampler::profile(&stage, || run_for(&mut || drop(black_box(Document::parse(black_box(&page)))))),
@@ -694,7 +693,7 @@ fn main() {
             measure("parse (json)", iters, || drop(black_box(dredgr_engine::json::parse(black_box(&page), &clock).expect("JSON"))));
         }
         measure("search", iters, || drop(black_box(search())));
-        // The same cold: caches and TLBs emptied before every run (D-095), as a lone search meets
+        // The same cold: caches and TLBs emptied before every run, as a lone search meets
         // its core after the tracker's 100 ms or more. A standing row, so `floor-ab` judges a
         // change cold as well as warm.
         measure_cold("search cold", cold_n, &evictor, || drop(black_box(search())));
@@ -702,7 +701,7 @@ fn main() {
         // D-076), which is what separates `floor` from the server's paced engine stage.
         // `FLOOR_SPIN_US=<n>`: spin that long after the pause, before the timed search, so the
         // core's clock is up again (this VM's host runs an idle core at a third of its speed for
-        // the first 0.25 to 0.7 ms of work, D-093) and what is left is cold caches alone.
+        // the first 0.25 to 0.7 ms of work) and what is left is cold caches alone.
         let spin = std::env::var("FLOOR_SPIN_US").ok().and_then(|v| v.parse::<u64>().ok()).map(std::time::Duration::from_micros);
         if let Some(ms) = std::env::var("FLOOR_PACE_MS").ok().and_then(|v| v.parse::<u64>().ok()) {
             let mut samples: Vec<f64> = (0..(iters / 4).max(50))
@@ -723,11 +722,11 @@ fn main() {
             let spun = spin.map(|d| format!(", {} us spin", d.as_micros())).unwrap_or_default();
             println!("search, {ms} ms idle before{spun}  p50 {:>9.1} us", samples[samples.len() / 2]);
         }
-        // `FLOOR_COUNTERS=1`: hardware counters per search (D-094), warm (back to back) and cold
+        // `FLOOR_COUNTERS=1`: hardware counters per search, warm (back to back) and cold
         // (caches emptied as for `search cold`; `FLOOR_COLD_BY=idle`: after `FLOOR_PACE_MS`,
         // default 500 ms, idle and `FLOOR_SPIN_US`, default 1500 us, of spinning so the clock is
         // up): medians of `FLOOR_COLD_N` (default 30) searches each. `FLOOR_COUNTERS=feed`: the
-        // same for the feed of the page's releases instead of the search (D-417).
+        // same for the feed of the page's releases instead of the search.
         let count_feed = std::env::var("FLOOR_COUNTERS").as_deref() == Ok("feed");
         if count_feed || std::env::var("FLOOR_COUNTERS").as_deref() == Ok("1") {
             let pace = std::time::Duration::from_millis(std::env::var("FLOOR_PACE_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(500));
@@ -810,7 +809,7 @@ fn main() {
             print_sites(&format!("{name} feed"), || drop(black_box(feed(&releases))));
         }
     }
-    // `FLOOR_CORPUS=all|even|odd`: the corpus's L3 pages too (D-111).
+    // `FLOOR_CORPUS=all|even|odd`: the corpus's L3 pages too.
     if let Ok(part) = std::env::var("FLOOR_CORPUS") {
         corpus_floor(&part, iters, &key);
     }
@@ -990,7 +989,7 @@ fn touch_report(evictor: &Evictor, search: &mut dyn FnMut()) {
     }
     // The probe's own buffers would otherwise leave the heap's top free after each search, and
     // glibc would hand those pages back and fault them in again in the next one (the timed rows
-    // see no page faults, the server none either, D-093).
+    // see no page faults, the server none either).
     // SAFETY: a malloc tunable, set before the measured runs.
     #[cfg(target_env = "gnu")]
     unsafe { libc::mallopt(libc::M_TRIM_THRESHOLD, 1 << 30) };
@@ -1275,7 +1274,7 @@ fn touch_report(evictor: &Evictor, search: &mut dyn FnMut()) {
 }
 
 /// 64-byte stack lines `f` writes, and how deep (KiB): the 96 KiB below this frame are painted
-/// with a pattern first, and lines no longer holding it are counted (FLOOR_STACK, D-101).
+/// with a pattern first, and lines no longer holding it are counted (FLOOR_STACK).
 #[inline(never)]
 fn stack_lines(f: &mut dyn FnMut()) -> (usize, usize) {
     const DEPTH: usize = 96 * 1024;

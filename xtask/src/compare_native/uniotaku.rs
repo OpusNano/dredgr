@@ -1,4 +1,4 @@
-//! UniOtaku (V11-b, NT2-e): the model of its pages and the case table. The protocol as Prowlarr
+//! UniOtaku: the model of its pages and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/Uniotaku.cs` speaks it (read as data, custom-code rule): a
 //! login by form, `POST <base>account-login.php` with `username`, `password` and `manter=1`, the
 //! session the `uid` and `pass` cookies it sets; every search is `GET <base>torrents_.php?

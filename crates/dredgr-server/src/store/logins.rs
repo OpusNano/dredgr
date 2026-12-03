@@ -1,4 +1,4 @@
-//! The GUI's login sessions (V11-b3 step 2, D-383): one row per session, keyed by the SHA-256 of
+//! The GUI's login sessions (V11-b3 step 2): one row per session, keyed by the SHA-256 of
 //! its cookie (the cookie itself is never stored), with its times, its CSRF token and whether
 //! it was a "remember me" login. `crate::auth::logins` holds them in memory and writes through.
 

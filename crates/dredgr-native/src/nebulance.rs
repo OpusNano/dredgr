@@ -1,4 +1,4 @@
-//! Nebulance (NT2-a), whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/Nebulance.cs`
+//! Nebulance, whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/Nebulance.cs`
 //! speaks (read as data, the custom-code rule); no API documentation could be read without an
 //! account. Checked against Prowlarr in the mock: goldens `native/nebulance.json` and
 //! `nebulance-clock.json` (`cargo xt compare native nebulance`), replayed by
@@ -787,7 +787,7 @@ mod tests {
     }
 
     /// A torrent that cannot be read is left out and the others kept; one dropped by the
-    /// requested categories counts as read (D-287).
+    /// requested categories counts as read.
     #[test]
     fn a_torrent_that_cannot_be_read_is_left_out() {
         let body = answer(&[torrent(1, ""), torrent(2, r#","rls_utc":"yesterday""#), torrent(3, r#","rls_name":null"#), torrent(4, r#","cat":null"#), torrent(5, r#","file_list":null"#), torrent(6, r#","imdb_id":"tt٣٢٠٠٣٧""#), torrent(7, r#","download":"torrents.php?id=7""#), torrent(8, r#","rls_name":"","group_name":null"#), torrent(9, "")]);
@@ -798,7 +798,7 @@ mod tests {
         assert_eq!((hd.releases.len(), hd.unread), (1, None));
         assert_eq!(read(&nbl(), answer(&[torrent(1, "")]).as_bytes(), &[5000]).expect("read").releases.len(), 1);
         // A value of the wrong kind (Prowlarr, System.Text.Json: the answer fails) leaves out its
-        // torrent, inside a list of texts too; the torrents after it are read (V12-g2).
+        // torrent, inside a list of texts too; the torrents after it are read.
         for bad in [r#","rls_name":42"#, r#","group_name":7"#, r#","cat":2"#, r#","size":"1234""#, r#","size":5.5"#, r#","size":null"#, r#","seed":"30""#, r#","seed":null"#, r#","seed":3.0"#, r#","leech":3000000000"#, r#","snatch":null"#, r#","file_list":[1,2]"#, r#","file_list":{"a":"b"}"#, r#","group_id":"5""#, r#","group_id":4000000000"#, r#","group_id":null"#, r#","imdb_id":320037"#, r#","tvmaze_id":"83""#, r#","tvmaze_id":83.5"#, r#","tvmaze_id":3000000000"#, r#","rls_utc":1762770000"#, r#","tags":"scene""#, r#","tags":[1]"#] {
             let got = read(&nbl(), answer(&[torrent(1, bad), torrent(2, "")]).as_bytes(), &[]).expect(bad);
             assert_eq!((got.releases.len(), got.unread.map(|u| u.rows)), (1, Some(1)), "{bad}");

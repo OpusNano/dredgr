@@ -1,5 +1,5 @@
 //! `cargo xtask compare options`: what the pinned Prowlarr's feed answers for a Generic Torznab
-//! indexer as its options change (SY-d2, D-184): prefer magnet off and on (each release's guid and
+//! indexer as its options change: prefer magnet off and on (each release's guid and
 //! where its download link leads: the site's file or a redirect to the magnet), then the indexer
 //! disabled (caps, searches and a grab of a link handed out before), then failing while enabled,
 //! disabled and enabled again (Prowlarr's health after a `CheckHealth`, and whether the back-off
@@ -218,7 +218,7 @@ pub fn run() -> bool {
 }
 
 /// Replays `verify/golden/<prowlarr>/options/feed.json` through dredgr's server, in process
-/// (SY-d2, D-184): the same steps against a local site serving the same page, the indexer's
+/// the same steps against a local site serving the same page, the indexer's
 /// options changed as Prowlarr's were (the way the API's change does it: a new indexer taking
 /// over the old one's back-off).
 #[cfg(test)]

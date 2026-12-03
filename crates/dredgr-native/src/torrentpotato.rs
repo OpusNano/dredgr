@@ -1,4 +1,4 @@
-//! TorrentPotato (V12-u), the JSON protocol CouchPotato's torrent providers spoke, whose client
+//! TorrentPotato, the JSON protocol CouchPotato's torrent providers spoke, whose client
 //! Prowlarr 2.7.0.5723's `Indexers/Definitions/TorrentPotato/*.cs` is (read as data, the
 //! custom-code rule). No site of its own: the indexer's address is the provider's API URL (a
 //! self-hosted bridge or a tracker's endpoint). Checked against Prowlarr in the mock: goldens

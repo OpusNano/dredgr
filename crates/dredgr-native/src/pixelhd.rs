@@ -1,4 +1,4 @@
-//! PiXELHD (V11-b, NT2-d), an HD movie tracker, whose protocol Prowlarr 2.7.0.5723's
+//! PiXELHD, an HD movie tracker, whose protocol Prowlarr 2.7.0.5723's
 //! `Indexers/Definitions/PixelHD.cs` speaks (read as data, the custom-code rule); no page of the
 //! site could be read without an account. Checked against Prowlarr in the mock: goldens
 //! `native/pixelhd.json` and `pixelhd-clock.json` (`cargo xt compare native pixelhd`), replayed

@@ -1,4 +1,4 @@
-//! The training load of the profile-guided build (D-075, D-088), run inside the rig by
+//! The training load of the profile-guided build, run inside the rig by
 //! `cargo xtask pgo train <set>` against the build `rig::dredgr_bin` names.
 //!
 //! Two sets: `bench`, the bench's own searches and bursts (`baseline::train`; with B3's Generic
@@ -10,7 +10,7 @@
 //! kinds of search, with downloads. `all` runs both. Training `shapes` alone and benching the
 //! result shows how much of the gain is specific to the bench pages.
 //!
-//! A third set, `corpus`, runs every corpus definition with an L3 page through the server (D-111).
+//! A third set, `corpus`, runs every corpus definition with an L3 page through the server.
 //! Measured, it is not in `all`: no gain on definitions it was not trained on, a larger binary.
 //! Sets combine with `+` (`shapes+bench+corpus`).
 //!
@@ -129,7 +129,7 @@ pub fn shapes() {
         "listen": format!("127.0.0.1:{}", rig::DREDGR_PORT),
         "api_key": "trainkey0123456789abcdef",
         "data_dir": dir.join("data"),
-        // No download of the upstream definitions in the rig (D-229).
+        // No download of the upstream definitions in the rig.
         "definitions_url": "",
         "indexers": indexers,
     });
@@ -296,7 +296,7 @@ pub fn corpus() -> bool {
         "listen": format!("127.0.0.1:{}", rig::DREDGR_PORT),
         "api_key": "trainkey0123456789abcdef",
         "data_dir": dir.join("data"),
-        // No download of the upstream definitions in the rig (D-229).
+        // No download of the upstream definitions in the rig.
         "definitions_url": "",
         "indexers": indexers,
     });

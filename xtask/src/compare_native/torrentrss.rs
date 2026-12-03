@@ -1,4 +1,4 @@
-//! Torrent RSS Feed (TR-a, D-297): the model of a site's torrent RSS feed and the case table.
+//! Torrent RSS Feed: the model of a site's torrent RSS feed and the case table.
 //! The protocol as Prowlarr 2.7.0.5723's `Indexers/Definitions/TorrentRss/*.cs`,
 //! `Indexers/TorrentRssParser.cs`, `EzrssTorrentRssParser.cs` and `RssParser.cs` read it (read as
 //! data, custom-code rule): one `GET` of the feed's full URL (the `baseUrl` setting, trailing
@@ -406,7 +406,7 @@ fn clocked() -> Vec<Group> {
 
 /// What the recording shows of Prowlarr's Torrent RSS Feed (goldens `native/torrentrss.json` and
 /// `native/torrentrss-clock.json`; `docs/research/torrent-rss.md`): the rules dredgr's follows
-/// (TR-b) unless a difference is declared there.
+/// unless a difference is declared there.
 #[cfg(test)]
 mod tests {
     use serde_json::Value;

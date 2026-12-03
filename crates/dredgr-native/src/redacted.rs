@@ -1,10 +1,10 @@
-//! Redacted (NT2-c4) and Orpheus (NT2-c6), the Gazelle base's music trackers, whose protocol
+//! Redacted and Orpheus, the Gazelle base's music trackers, whose protocol
 //! Prowlarr 2.7.0.5723's `Indexers/Definitions/Redacted.cs`, `Orpheus.cs` and
 //! `Gazelle/GazelleApi.cs` speak (read as data, the custom-code rule); no API documentation could
 //! be read without an account. Checked against Prowlarr in the mock: goldens
 //! `native/redacted.json`, `orpheus.json` and their `-clock.json` (`cargo xt compare native
-//! redacted|orpheus`, D-336, D-338), replayed by `compare_native::replay`. One reader for both:
-//! Orpheus is Redacted's protocol but for what its [`Site`] sets (D-339).
+//! redacted|orpheus`), replayed by `compare_native::replay`. One reader for both:
+//! Orpheus is Redacted's protocol but for what its [`Site`] sets.
 //!
 //! - No login: every request to the site carries the API key, trimmed, as `Authorization`
 //!   (Orpheus: `token <key>`; files and their redirects too; never to another host).

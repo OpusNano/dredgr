@@ -1,4 +1,4 @@
-//! BitHDTV (V11-b, NT2-d): the model of its pages and the case table. The protocol as Prowlarr
+//! BitHDTV: the model of its pages and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/BitHDTV.cs` speaks it (read as data, custom-code rule): no
 //! login, the user's browser cookie (a setting) on every request, never a check of being logged
 //! in; every search is `GET <base>torrents.php?cat=<one site id or 0>&search=<term>&options=0`, an

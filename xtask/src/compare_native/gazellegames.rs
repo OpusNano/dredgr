@@ -1,4 +1,4 @@
-//! GazelleGames (NT2-i2): the model of its JSON API and the case table. The protocol as Prowlarr
+//! GazelleGames: the model of its JSON API and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/GazelleGames.cs` speaks it (read as data, custom-code rule;
 //! not the Gazelle base): no login; every request carries the API key as `X-API-Key`; the test
 //! first asks `api.php?request=quick_user` for the user's passkey, which the file links carry

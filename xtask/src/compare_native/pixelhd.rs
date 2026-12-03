@@ -1,4 +1,4 @@
-//! PiXELHD (V11-b, NT2-d): the model of its pages and the case table. The protocol as Prowlarr
+//! PiXELHD: the model of its pages and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/PixelHD.cs` speaks it (read as data, custom-code rule): no
 //! login, the user's browser cookie and its user agent (settings) on every search, never a check
 //! of being logged in; every search is `GET <base>torrents.php?order_by=time&order_way=desc`, an

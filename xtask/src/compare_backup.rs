@@ -1,4 +1,4 @@
-//! `cargo xt compare backup`: a Prowlarr backup to read, for the importer (IM-a, D-188). The
+//! `cargo xt compare backup`: a Prowlarr backup to read, for the importer. The
 //! pinned Prowlarr in the rig gets everything a user's Prowlarr holds: tags, sync profiles,
 //! indexer proxies of each kind, a download client (a blackhole folder) and a notification, indexers of every kind
 //! (Cardigann public, form login, cookie and API key definitions rewritten to the mock; Generic
@@ -26,7 +26,7 @@ use crate::rig;
 /// Prowlarr's API key in this recording: made up, not hex (so no secret check mistakes it).
 pub(crate) const KEY: &str = "importrigkey-not-a-secret-000001";
 
-/// The password of Prowlarr's user in this recording (made up; V11-b3's import proof, D-385).
+/// The password of Prowlarr's user in this recording (made up; V11-b3's import proof).
 pub(crate) const PASSWORD: &str = "rigpassword1";
 
 /// The Generic Torznab site's key (made up).
@@ -419,9 +419,9 @@ pub fn run() -> bool {
         ("proxyBypassFilter", json!("127.0.14.*,localhost")),
         ("proxyBypassLocalAddresses", json!(true)),
         ("certificateValidation", json!("disabledForLocalAddresses")),
-        // Not Prowlarr's default (30), so its Config table holds it (D-258).
+        // Not Prowlarr's default (30), so its Config table holds it.
         ("historyCleanupDays", json!(45)),
-        // Not Prowlarr's defaults (Backups, 7, 28): the scheduled backups' settings (D-283). A
+        // Not Prowlarr's defaults (Backups, 7, 28): the scheduled backups' settings. A
         // relative folder is under Prowlarr's data folder.
         ("backupFolder", json!("RigBackups")),
         ("backupInterval", json!(3)),
@@ -602,7 +602,7 @@ mod replay {
             }
             diffs.extend(fields(&format!("proxy {}", got.id), want, &got.settings));
         }
-        // Notifications (D-293): every flag and setting as the API shows them.
+        // Notifications: every flag and setting as the API shows them.
         let notifications = api["notifications"].as_array().expect("notifications");
         assert_eq!(b.notifications.len(), notifications.len());
         for want in notifications {
@@ -669,7 +669,7 @@ mod replay {
     }
 }
 
-/// IM-b1 (D-191): what `import::plan` makes of the recorded backup, against Prowlarr's own API
+/// IM-b1: what `import::plan` makes of the recorded backup, against Prowlarr's own API
 /// view of the same indexers and apps; and Prowlarr's order of a select's options against every
 /// select of the corpus run's recorded schemas.
 #[cfg(test)]
@@ -716,8 +716,8 @@ pub(crate) mod plan_replay {
         let api = &doc["api"];
         let mut diffs = Vec::new();
         // Indexers: all (the native trackers FileList, 7, and PassThePopcorn, 8, are dredgr's since
-        // NT-g, D-246, and NT-c1, D-241), each on or off as in Prowlarr: the proxies that carried
-        // them are imported (PX-c1, D-225).
+        // NT-g, D-246, and NT-c1), each on or off as in Prowlarr: the proxies that carried
+        // them are imported.
         let ids: Vec<u32> = p.indexers.iter().map(|i| i.id).collect();
         assert_eq!(ids, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
         let switched_off: [u32; 0] = [];
@@ -803,7 +803,7 @@ pub(crate) mod plan_replay {
                 _ => panic!("{what}: two kinds"),
             }
         }
-        // Apps: Sonarr, Radarr and Lidarr (AR-a2), each value as Prowlarr's API shows it.
+        // Apps: Sonarr, Radarr and Lidarr, each value as Prowlarr's API shows it.
         assert_eq!(p.apps.iter().map(|a| a.id).collect::<Vec<_>>(), [1, 2, 3]);
         for got in &p.apps {
             let want = api["applications"].as_array().unwrap().iter().find(|a| a["id"] == got.id).expect("in the API view");
@@ -864,7 +864,7 @@ pub(crate) mod plan_replay {
             }
             diffs.extend(checks.into_iter().filter(|(_, ok)| !ok).map(|(n, _)| format!("{what}: {n}: API {want}")));
         }
-        // Webhooks (D-293, D-296): each Webhook notification with its id, url, method, user,
+        // Webhooks: each Webhook notification with its id, url, method, user,
         // flags and tags; the recorded one wants grab events only, which dredgr sends since D-296:
         // nothing to report.
         let shown_hooks = api["notifications"].as_array().expect("notifications");
@@ -909,7 +909,7 @@ pub(crate) mod plan_replay {
         assert_eq!(settings, ["listen", "urlBase", "authenticationMethod", "authenticationRequired", "certificateValidation", "historyDays", "backupIntervalDays", "backupRetentionDays", "globalProxy"]);
         let values: Vec<&str> = p.settings.iter().take(8).map(|(_, v)| v.as_str()).collect();
         assert_eq!(values, ["0.0.0.0:9696", "/prowlarr", "forms", "enabled", "disabledForLocalAddresses", "45", "3", "60"]);
-        // The sign-in as Prowlarr's API shows it (V11-b3, D-385): its user, and its hash (which
+        // The sign-in as Prowlarr's API shows it: its user, and its hash (which
         // Prowlarr's answer carries, dredgr's never) as the one imported; the password the
         // recording set signs in, another does not.
         assert_eq!((&host["authenticationMethod"], &host["authenticationRequired"], &host["allowedHosts"]), (&serde_json::json!("forms"), &serde_json::json!("enabled"), &serde_json::json!("")));
@@ -920,7 +920,7 @@ pub(crate) mod plan_replay {
         assert!(user.hash.verify(super::PASSWORD) && user.hash.outdated(), "the recording's password signs in, and is rehashed at the first sign-in");
         assert!(!user.hash.verify("rigpassword2") && !user.hash.verify(""), "another password does not");
         assert_eq!(host["historyCleanupDays"], 45, "the days of history kept, as Prowlarr's API shows them");
-        // The scheduled backups' settings (D-283), as Prowlarr's API shows them.
+        // The scheduled backups' settings, as Prowlarr's API shows them.
         assert_eq!((&host["backupInterval"], &host["backupRetention"], &host["backupFolder"]), (&serde_json::json!(3), &serde_json::json!(60), &serde_json::json!("RigBackups")));
         assert_eq!(p.tags, b.tags);
         assert_eq!(p.profiles.iter().map(|q| (q.id, q.name.as_str(), q.profile.rss, q.profile.automatic, q.profile.interactive, q.profile.minimum_seeders)).collect::<Vec<_>>(), [(1, "Standard", true, true, true, 1), (2, "Interactive", false, false, true, 7), (3, "RSS only", true, false, false, 1)]);
@@ -977,7 +977,7 @@ pub(crate) mod plan_replay {
     }
 }
 
-/// IM-b2 (D-192): the recorded backup through `dredgr import`'s own code
+/// IM-b2: the recorded backup through `dredgr import`'s own code
 /// (`import::apply::command`) into a new data directory: the store then holds exactly the plan
 /// (every row with Prowlarr's id), the report names everything the plan noted, Prowlarr's API key
 /// is the one a start without `api_key` takes, and a second import is refused.
@@ -1079,7 +1079,7 @@ mod apply_replay {
     }
 }
 
-/// IM-b2b (D-193): the recorded backup posted to `POST /dredgr/v1/import` of a dredgr in process
+/// IM-b2b: the recorded backup posted to `POST /dredgr/v1/import` of a dredgr in process
 /// with the upstream definitions: the answer is the plan's, the store holds the plan, and the
 /// running service serves every planned indexer (the definitions among them compiled and ready)
 /// with the uses the plan counts; a second post is refused.

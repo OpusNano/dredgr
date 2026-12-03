@@ -1,4 +1,4 @@
-//! IPTorrents (NT-h), whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/IPTorrents.cs`
+//! IPTorrents, whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/IPTorrents.cs`
 //! speaks (read as data, the custom-code rule); no page of the site could be read without an
 //! account. Checked against Prowlarr in the mock: goldens `native/iptorrents.json` and
 //! `iptorrents-clock.json` (`cargo xt compare native iptorrents`), replayed by
@@ -263,7 +263,7 @@ impl IpTorrents {
 /// The cookie setting as the `Cookie` header Prowlarr sends (observed `cookie-*`): the
 /// `name=value` parts between `;`, trimmed, split at the first `=`; a part without `=` dropped; a
 /// name given twice takes the last value at the first one's place; a `Set-Cookie` attribute's
-/// name ([`COOKIE_ATTRIBUTES`], any case) dropped (observed BitHDTV `cookie-attrs`, D-354).
+/// name ([`COOKIE_ATTRIBUTES`], any case) dropped (observed BitHDTV `cookie-attrs`).
 pub(crate) fn cookie_header(cookie: &str) -> String {
     let mut pairs: Vec<(&str, &str)> = Vec::new();
     for part in cookie.split(';') {
@@ -281,7 +281,7 @@ pub(crate) fn cookie_header(cookie: &str) -> String {
 }
 
 /// The names a pasted cookie may carry that are a `Set-Cookie`'s attributes, not cookies:
-/// Prowlarr's cookie reader leaves them out (read in its `CookieUtil`, D-354).
+/// Prowlarr's cookie reader leaves them out (read in its `CookieUtil`).
 const COOKIE_ATTRIBUTES: &[&str] = &["comment", "commenturl", "discord", "domain", "expires", "max-age", "path", "port", "secure", "version", "httponly", "samesite"];
 
 /// Redirects followed for one request, as .NET's client allows.

@@ -1,4 +1,4 @@
-//! DICMusic (NT2-c9): the model of its site and the case table, the second tracker on the
+//! DICMusic: the model of its site and the case table, the second tracker on the
 //! Gazelle base itself and the first read by the base's own `GazelleParser` (BrokenStones shares
 //! both). The protocol as Prowlarr 2.7.0.5723's `DICMusic.cs` and
 //! `Indexers/Definitions/Gazelle/*.cs` speak it (read as data, custom-code rule): a login by

@@ -391,7 +391,7 @@ macro_rules! double_attr {
 /// A torrent's indexer flags, in Prowlarr's order, as the feed writes them as `tag` attributes
 /// (and the aggregate search lists them, `native::search`). A site that states its flags
 /// (Generic Torznab) has them in the order of `tags::NAMES` (observed 2026-11-16, `tzitems`:
-/// doubleupload, halfleech, internal; freeleech, scene). Otherwise (observed, D-106): `internal`
+/// doubleupload, halfleech, internal; freeleech, scene). Otherwise (observed): `internal`
 /// for a description that starts with `Internal` (case counts: `Internals` too, `internal` and
 /// `x | Internal` not), then from the download factor 0 freeleech and 0.5 halfleech (0.25 and
 /// 0.75 none), from the upload factor 0 neutralleech and 2 doubleupload (1.5 and 3 none). A
@@ -451,7 +451,7 @@ fn write_item<const USENET: bool>(out: &mut String, source: &str, r: &ReleaseRef
         }
         None => out.push_str(concat!(close!("title"), "      <description />\n")),
     }
-    // The guid is the site's own when it gives one (Generic Torznab, observed 2026-11-16, D-137),
+    // The guid is the site's own when it gives one (Generic Torznab, observed 2026-11-16),
     // else the site's download link, else the magnet (observed for both); a release with neither
     // has its details page, and one with none of them an empty guid (observed 2026-11-14,
     // `cargo xtask compare`, `dredgrprobenolink`).
@@ -470,7 +470,7 @@ fn write_item<const USENET: bool>(out: &mut String, source: &str, r: &ReleaseRef
         Some(size) => {
             out.push_str(concat!(close!("pubDate"), open!("size")));
             let start = out.len();
-            // Negative only beyond the 64-bit range, written as Prowlarr writes it (D-092).
+            // Negative only beyond the 64-bit range, written as Prowlarr writes it.
             if size < 0 {
                 out.push('-');
             }
@@ -588,7 +588,7 @@ fn mode_params(params: &[String], order: &[&str]) -> String {
 }
 
 fn search_element(out: &mut String, element: &str, params: Option<&Vec<String>>, order: &[&str], raw: bool) {
-    // `allowrawsearch` marks every mode, available or not (corpus run, D-103); Sonarr reads it.
+    // `allowrawsearch` marks every mode, available or not (corpus run); Sonarr reads it.
     let engine = if raw { " searchEngine=\"raw\"" } else { "" };
     match params {
         Some(p) => {
@@ -603,7 +603,7 @@ fn search_element(out: &mut String, element: &str, params: Option<&Vec<String>>,
 /// Sort key for custom category names: lower-cased text, then case, lower case first (observed:
 /// `D-a`, `D-A`, `D-ab`, `D-other`, `D-Other`). Prowlarr uses the host's ICU collation, which
 /// differs for accents, punctuation, Cyrillic, Thai and Han (52 of 579 corpus definitions); the
-/// user chose to keep this order and declare it (`verify/EXPLAINED.toml`, D-103).
+/// user chose to keep this order and declare it (`verify/EXPLAINED.toml`).
 fn culture_key(name: &str) -> (String, Vec<bool>) {
     (name.to_lowercase(), name.chars().map(char::is_uppercase).collect())
 }
@@ -675,7 +675,7 @@ fn write_caps_of(out: &mut String, limits: (u32, u32), modes: &Modes, raw: bool,
     }
     // Custom categories, sorted by name, equal names in the definition's order; every mapping
     // is listed, also two that land on one id (observed: `7` and `007`, and one tracker id
-    // mapped twice with one description in the corpus run, D-103).
+    // mapped twice with one description in the corpus run).
     let mut custom: Vec<(u32, &str)> = map.mappings.iter().filter_map(|m| Some((m.custom?, m.desc.as_deref()?))).collect();
     custom.sort_by_cached_key(|(_, n)| culture_key(n));
     for (id, n) in custom {
@@ -762,7 +762,7 @@ pub fn write_error(out: &mut String, code: u32, description: &str) {
 mod tests {
     /// The escaping before it scanned bytes, kept as the reference.
     fn reference(s: &str, attr: bool) -> String {
-        // XML 1.0 characters, without DEL and the C1 controls Prowlarr drops (D-122, D-247).
+        // XML 1.0 characters, without DEL and the C1 controls Prowlarr drops.
         let xml_char = |c: char| matches!(c, '\t' | '\n' | '\r' | '\u{20}'..='\u{7E}' | '\u{A0}'..='\u{D7FF}' | '\u{E000}'..='\u{FFFD}' | '\u{10000}'..='\u{10FFFF}');
         let mut out = String::new();
         for c in s.chars() {
@@ -814,7 +814,7 @@ mod tests {
     use dredgr_engine::date::FixedZone;
 
     /// Dates past a signed 32-bit `time_t`'s end (2038-01-19 03:14:07 UTC) and a `u32`'s (2106)
-    /// read and served alike on every system (V13-a2): `i64` seconds throughout, no libc call.
+    /// read and served alike on every system: `i64` seconds throughout, no libc call.
     #[test]
     fn dates_past_2038_read_and_served() {
         let c = dredgr_engine::date::Clock { now: Timestamp(1_794_000_000), zone: &FixedZone(0) };

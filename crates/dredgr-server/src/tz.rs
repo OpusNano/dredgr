@@ -86,7 +86,7 @@ impl LocalZone {
             Ok(c)
         };
         // A data block's length from its counts and its times' size; checked, since four-byte
-        // counts overflow a 32-bit system's sizes (V13-a2): a corrupt file is refused there too.
+        // counts overflow a 32-bit system's sizes: a corrupt file is refused there too.
         let len = |[isut, isstd, leap, time, typ, chars]: [usize; 6], tsize: usize| -> Option<usize> {
             let parts = [time.checked_mul(tsize + 1)?, typ.checked_mul(6)?, chars, leap.checked_mul(tsize + 4)?, isstd, isut];
             parts.into_iter().try_fold(0usize, usize::checked_add)
@@ -395,7 +395,7 @@ mod tests {
         assert_eq!(rule_zone("UTC0").offset_at(0), 0);
     }
 
-    /// Windows' zone records (V13-b1, D-442) as the POSIX rules of the same zones: W. Europe
+    /// Windows' zone records as the POSIX rules of the same zones: W. Europe
     /// (daylight from the last Sunday of March, 02:00 standard time, to the last Sunday of
     /// October, 03:00 daylight time), Eastern, AUS Eastern (summer across the new year), India
     /// (no daylight saving: month 0) and one with an absolute date.
@@ -429,7 +429,7 @@ mod tests {
         assert_eq!(rule_from_windows(-60, 0, -60, d(10, 0, 6, 3), d(3, 0, 5, 2)), None, "week 6");
     }
 
-    /// A corrupt file's counts are refused, not multiplied past `usize` (V13-a2): four-byte
+    /// A corrupt file's counts are refused, not multiplied past `usize`: four-byte
     /// counts overflow a 32-bit system's sizes, where 0x3333_3334 transitions of 5 bytes each
     /// wrapped to 4 and the reader sliced past the data (a panic at start) instead of refusing.
     #[test]

@@ -1,4 +1,4 @@
-//! Anidex (NT2-f): the model of its pages and the case table. The protocol as Prowlarr
+//! Anidex: the model of its pages and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/Anidex.cs` speaks it (read as data, custom-code rule): a
 //! public site, no login. A search is `GET <base>?page=search&s=upload_timestamp&o=desc
 //! &group_id=0&q=<term>[&a=1][&id=<cats>][&lang_id=<langs>]`, answered with an HTML page whose
@@ -491,7 +491,7 @@ fn clocked() -> Vec<Group> {
 }
 
 /// What the recording shows of Prowlarr's Anidex (goldens `native/anidex.json` and
-/// `native/anidex-clock.json`): the rules dredgr's follows (NT2-f, D-B2) unless a difference is
+/// `native/anidex-clock.json`): the rules dredgr's follows unless a difference is
 /// declared.
 #[cfg(test)]
 mod tests {

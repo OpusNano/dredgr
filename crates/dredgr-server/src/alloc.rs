@@ -1,5 +1,5 @@
-//! glibc malloc settings for this server's allocation pattern (D-077); the static build's
-//! allocator is mimalloc (`main.rs`, D-310).
+//! glibc malloc settings for this server's allocation pattern; the static build's
+//! allocator is mimalloc (`main.rs`).
 //!
 //! Every search allocates and frees a few large buffers: the site's answer (up to a few hundred
 //! kB), the release list, the feed it writes (about 150 kB for 100 items). With glibc's defaults
@@ -31,7 +31,7 @@ fn tune_glibc() -> bool {
     }
 }
 
-/// SQLite's memory from mimalloc too in the static build (D-328): on musl's own `malloc` the
+/// SQLite's memory from mimalloc too in the static build: on musl's own `malloc` the
 /// store thread mapped and unmapped its page cache and statement buffers on every write (about 7
 /// `mmap`/`munmap` pairs a search) and took 94 against glibc's 17 us of CPU a search in
 /// a fan-out load test. Must run before SQLite starts (the first connection), which `tune` does;
@@ -85,7 +85,7 @@ const MMAP_THRESHOLD: libc::c_int = 4 << 20;
 const TRIM_THRESHOLD: libc::c_int = 32 << 20;
 
 /// Requests begun and ended (`api::serve_connection`), read by the idle sweep to tell a quiet
-/// spell (I1e, D-211): two relaxed additions a request.
+/// spell (I1e): two relaxed additions a request.
 static BEGUN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static ENDED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
@@ -117,8 +117,8 @@ impl Drop for Busy {
 /// search has been dropped (`Indexer::close_idle`) by then, and what they held goes back too.
 pub const QUIET_BEFORE_TRIM: std::time::Duration = crate::transport::IDLE_TIMEOUT;
 
-/// Gives the memory kept for the next search (`tune`'s thresholds, D-077) back to the system once
-/// per quiet spell (I1e, D-211), with the HTML parser's spare buffers (D-322): after a burst, the heap stays at its peak (D-195 (3): RssAnon
+/// Gives the memory kept for the next search (`tune`'s thresholds) back to the system once
+/// per quiet spell (I1e), with the HTML parser's spare buffers: after a burst, the heap stays at its peak (RssAnon
 /// 13.6 MB with 9.0 MB of it free) until the process ends. The search after a trim faults its
 /// pages in again (measured in D-211); one that comes sooner finds them kept.
 pub struct Trim {
@@ -165,7 +165,7 @@ impl Trim {
     }
 }
 
-/// Frees the buffers the HTML parser keeps on each thread for its next page (D-322), so that the
+/// Frees the buffers the HTML parser keeps on each thread for its next page, so that the
 /// trim after it can give them back. A thread's spares are often the top of its glibc arena,
 /// which `malloc_trim` never returns (only the main arena's top; measured with glibc 2.43,
 /// D-322): freed under glibc's default trim threshold instead of [`tune`]'s, a top freed whole
@@ -228,7 +228,7 @@ mod tests {
     use super::*;
     use std::time::{Duration, Instant};
 
-    /// The static build's SQLite allocates from mimalloc (D-328). In a process of its own (this
+    /// The static build's SQLite allocates from mimalloc. In a process of its own (this
     /// test binary run again for this test alone), since SQLite takes its allocator only before
     /// it starts and other tests in this process may have started it.
     #[cfg(target_env = "musl")]
@@ -284,7 +284,7 @@ mod tests {
         assert!(t.due(2, 2, at(6 * q + 15)));
     }
 
-    /// glibc takes both settings on every system built (V13-a2): a value above its range is
+    /// glibc takes both settings on every system built: a value above its range is
     /// refused silently and the large buffers are mapped and unmapped every search again.
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
     #[test]

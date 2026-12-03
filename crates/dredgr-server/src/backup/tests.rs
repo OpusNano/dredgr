@@ -110,7 +110,7 @@ async fn a_backup_holds_the_store_and_the_files_beside_it() {
     assert_eq!(&member(&z, DB)[..16], b"SQLite format 3\0");
     assert_eq!(member(&z, LINK_KEY), [7; crate::links::KEY_LEN]);
     assert_eq!(member(&z, "definitions/upstream/x.yml"), b"id: x (the backup's)");
-    // The store deflated (D-304); a file deflate would not make smaller stored.
+    // The store deflated; a file deflate would not make smaller stored.
     let method = |name: &str| zip::entries(&z).expect("entries").into_iter().find(|e| e.name == name).expect(name).method;
     assert_eq!((method(DB), method("definitions/custom/mine.yml")), (8, 0));
     let db_len = member(&z, DB).len();
@@ -169,7 +169,7 @@ async fn a_backup_restores_into_another_data_directory() {
     assert_eq!(std::fs::read(b.join("link.key")).expect("key"), [7; crate::links::KEY_LEN]);
     let store = Store::open(&b).expect("restored store");
     let ix = store.call(|c| crate::store::indexers::load(c)).await.expect("indexers");
-    // The GUI's user comes back; the backup's login sessions do not (V11-b3, D-383, D-385).
+    // The GUI's user comes back; the backup's login sessions do not.
     let (user, logins) = store.call(|c| Ok((crate::store::settings::user(c)?, c.query_row("SELECT count(*) FROM login_session", [], |r| r.get::<_, i64>(0))?))).await.expect("user");
     assert_eq!((user.map(|u| u.0), logins), (Some("riguser".to_string()), 0));
     assert_eq!(ix.iter().map(|i| (i.id, i.definition.clone())).collect::<Vec<_>>(), [(3, Some(crate::upstream::dir(&b).join("x.yml"))), (4, Some(crate::upstream::dir(&b).join("gone.yml"))), (9, None)]);
@@ -183,7 +183,7 @@ async fn a_backup_restores_into_another_data_directory() {
     std::fs::remove_file(crate::upstream::dir(&b).join("x.yml")).expect("rm");
     let staged = stage(z.clone().into(), &b, None, 1_800_000_100).await.expect("staged");
     assert_eq!((staged.upstream_definitions, staged.config_file), (1, ConfigFile::Differs));
-    // Checked against a start without a config file (OP-a3, D-261): the backup's file unused.
+    // Checked against a start without a config file: the backup's file unused.
     let no_file = Next { bytes: None, ..config(&b, "") };
     let again = stage(z.into(), &b, Some(no_file), 1_800_000_100).await.expect("staged again over the staged one");
     assert_eq!(again.config_file, ConfigFile::NoneInUse);

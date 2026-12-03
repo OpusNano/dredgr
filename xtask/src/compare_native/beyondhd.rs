@@ -1,4 +1,4 @@
-//! BeyondHD (NT-f): the model of its API and the case table. The protocol as Prowlarr 2.7.0.5723's
+//! BeyondHD: the model of its API and the case table. The protocol as Prowlarr 2.7.0.5723's
 //! `Indexers/Definitions/BeyondHD.cs` speaks it (read as data, custom-code rule): no login; every
 //! search is `POST <base>api/torrents/<api key>` with a JSON body holding `action`, the RSS key,
 //! the settings' filters (freeleech, limited, refund, rewind, types), the term, one id (IMDb, or
@@ -554,7 +554,7 @@ fn clocked() -> Vec<Group> {
 }
 
 /// What the recording shows of Prowlarr's BeyondHD (goldens `native/beyondhd.json` and
-/// `native/beyondhd-clock.json`): the rules dredgr's follows (NT-f) unless a difference is
+/// `native/beyondhd-clock.json`): the rules dredgr's follows unless a difference is
 /// declared.
 #[cfg(test)]
 mod tests {

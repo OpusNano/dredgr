@@ -1,8 +1,8 @@
-//! The text encodings a definition can name (`encoding:`), as Prowlarr applies them (D-122).
+//! The text encodings a definition can name (`encoding:`), as Prowlarr applies them.
 //!
 //! Observed with the probe `dredgrprobeenc` (`cargo xtask compare`): the definition's encoding
 //! alone decodes a page (a `Content-Type` charset, a `<meta>` and a byte order mark are ignored;
-//! dredgr reads a page that says UTF-8 and is as UTF-8: [`Encoding::page`], P17, D-289),
+//! dredgr reads a page that says UTF-8 and is as UTF-8: [`Encoding::page`], P17),
 //! and it encodes the values of query inputs, form bodies and the `urlencode` filter, with .NET's
 //! best-fit replacements (`Ü` becomes `U` on a windows-1251 site) and `?` for any other character
 //! the encoding lacks (one per UTF-16 unit: `😀` becomes `??`). Paths and `$raw` stay UTF-8.
@@ -90,9 +90,9 @@ impl Encoding {
 
     /// A fetched page's text (search, login and download pages). UTF-8: a leading byte order
     /// mark dropped, bytes that are not UTF-8 replaced. A single-byte encoding: the page is read
-    /// as UTF-8 when it says so itself and its bytes are UTF-8 (P17, D-289): it starts with a
+    /// as UTF-8 when it says so itself and its bytes are UTF-8 (P17): it starts with a
     /// UTF-8 byte order mark, or its `Content-Type` charset is UTF-8; else the definition's
-    /// encoding decodes every byte, as Prowlarr does whatever the page says (D-122). A wrong
+    /// encoding decodes every byte, as Prowlarr does whatever the page says. A wrong
     /// charset header on a page in the definition's encoding, the case definitions name their
     /// encoding for, is not valid UTF-8 once it has a letter outside ASCII, so it reads as before.
     pub fn page<'a>(&self, bytes: &'a [u8], content_type: Option<&str>) -> Cow<'a, str> {
@@ -142,7 +142,7 @@ impl Encoding {
     }
 
     /// The `urldecode` filter in this encoding (observed 2026-11-15, `cargo xtask compare`,
-    /// `dredgrprobeenc` mode `dec`, D-124): the text is first written in the encoding as a form
+    /// `dredgrprobeenc` mode `dec`): the text is first written in the encoding as a form
     /// value is (best fit, `?` for the rest, `??` outside the Basic Multilingual Plane; on a
     /// windows-1251 site `Þó` becomes `?o`), then `+` is a space and `%XX` a byte, and the bytes
     /// are read in the encoding (`%CF%F0%E8` is `При` there). UTF-8: [`crate::filter::url_decode`].
@@ -164,7 +164,7 @@ impl Encoding {
         Cow::Owned(self.decode(&crate::filter::percent_decode(&bytes)).into_owned())
     }
 
-    /// A form field's name as a login sends it, appended to `out` (D-123). Prowlarr writes names
+    /// A form field's name as a login sends it, appended to `out`. Prowlarr writes names
     /// unescaped, its bytes in this encoding (observed: `a b&c+d=e%41` went out as written, a
     /// Cyrillic name as raw windows-1251 bytes); dredgr does too, except for what would make the
     /// site read another name: `%`, `&`, `+` and `=` are escaped, and a character outside ASCII
@@ -208,7 +208,7 @@ fn charset_is_utf8(content_type: &str) -> bool {
 mod tests {
     use super::*;
 
-    /// What Prowlarr 2.7.0's `urldecode` gave in `dredgrprobeenc` mode `dec` (D-124).
+    /// What Prowlarr 2.7.0's `urldecode` gave in `dredgrprobeenc` mode `dec`.
     #[test]
     fn url_decode_reads_bytes_in_the_encoding() {
         let dec = |name: &str, text: &str| lookup(name).unwrap().url_decode(text).into_owned();
@@ -259,7 +259,7 @@ mod tests {
         }
     }
 
-    /// What Prowlarr sent for the probe's `urlencode` field (`cargo xtask compare`, D-122).
+    /// What Prowlarr sent for the probe's `urlencode` field (`cargo xtask compare`).
     #[test]
     fn url_encoding_as_observed() {
         let text = "Ёж Üß€ ½ 日 Łą";
@@ -297,7 +297,7 @@ mod tests {
         assert_eq!(lookup("windows-1255").unwrap().decode(b"\xd9"), "\u{F88D}");
     }
 
-    /// P17 (D-289): a page in a single-byte encoding's definition reads as UTF-8 only when it
+    /// P17: a page in a single-byte encoding's definition reads as UTF-8 only when it
     /// says so (byte order mark or charset header) and its bytes are UTF-8.
     #[test]
     fn a_page_that_says_it_is_utf8_and_is_reads_as_utf8() {

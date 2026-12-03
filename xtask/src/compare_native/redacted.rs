@@ -1,4 +1,4 @@
-//! Redacted (NT2-c3): the model of its site and the case table, the second of the Gazelle
+//! Redacted: the model of its site and the case table, the second of the Gazelle
 //! base's trackers. The protocol as Prowlarr 2.7.0.5723's `Redacted.cs` and
 //! `Indexers/Definitions/Gazelle/GazelleApi.cs` speak it (read as data, custom-code rule): no
 //! login; every request carries the API key as the `Authorization` header; a search is `GET

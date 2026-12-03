@@ -1,5 +1,5 @@
 ---
-# Bench definition for the dredgr rig (row C2): the bench HTML site behind a login, as a private
+# Bench definition for the dredgr rig: the bench HTML site behind a login, as a private
 # tracker of the classic PHP family: `post` login, a session cookie, a login test on index.php
 # that looks for the logout link the site's pages carry. Served by dredgr-mock; never points at a
 # real site.

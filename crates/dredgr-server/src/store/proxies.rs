@@ -1,5 +1,5 @@
-//! Proxies in the store (PX-a2b, D-209; FlareSolverr among them, D-222): the config file's,
-//! written from it at each start (it stays their authority, as for indexers, D-160), and the
+//! Proxies in the store (FlareSolverr among them): the config file's,
+//! written from it at each start (it stays their authority, as for indexers), and the
 //! API's. Which indexers a proxy
 //! carries is `crate::proxy::Proxies::carrying`: by the tags it holds (`proxy_tag`), or for a
 //! file's proxy by the indexers it names (`proxy.indexers`).
@@ -163,7 +163,7 @@ pub fn sync_file(conn: &mut Connection, file: &[Configured]) -> Result<(Vec<Conf
 }
 
 /// What [`add`] (`p.id` 0) or [`update`] would refuse `p` for, its name taken or a tag
-/// unknown, checked without writing (before the proxy's test, D-210).
+/// unknown, checked without writing (before the proxy's test).
 pub fn check(conn: &Connection, p: &Configured) -> Result<(), Error> {
     if let Some(other) = named(conn, &p.name, p.id)? {
         return Err(Error::NameTaken(other));
@@ -191,7 +191,7 @@ pub fn add(conn: &mut Connection, p: &Configured) -> Result<Configured, Error> {
     Ok(stored)
 }
 
-/// Add an imported proxy (PX-c1, D-225) with the id it has (Prowlarr's: the one of lowest id
+/// Add an imported proxy with the id it has (Prowlarr's: the one of lowest id
 /// carries an indexer) as the API's, inside the caller's transaction. AUTOINCREMENT's counter
 /// moves past it, so a proxy added later gets a higher id.
 pub(crate) fn import(conn: &Connection, p: &Configured) -> Result<(), Error> {
@@ -248,7 +248,7 @@ mod tests {
         Configured { via: Via::Solver(s), ..proxy(id, name, source, indexers) }
     }
 
-    /// A FlareSolverr is kept as a proxy (D-222): from the file and the API, its URL and
+    /// A FlareSolverr is kept as a proxy: from the file and the API, its URL and
     /// timeout as written, changed to a proxy and back; the table refuses a solver with a
     /// host or without its URL, and a proxy with a URL.
     #[test]

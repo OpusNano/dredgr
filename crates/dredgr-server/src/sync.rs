@@ -1,4 +1,4 @@
-//! App sync's planner (DESIGN 3.7, SY-b1, D-175): what dredgr must write into one app (Sonarr,
+//! App sync's planner (DESIGN 3.7): what dredgr must write into one app (Sonarr,
 //! Radarr, Lidarr, Whisparr) so that the app holds an indexer entry for each indexer it should,
 //! set as it should, and none it should not. Pure: it reads the app's entries as the app's API
 //! lists them (`GET {api}/indexer`, [`AppKind::api`]) and the app's indexer schema
@@ -93,7 +93,7 @@ impl AppKind {
         }
     }
 
-    /// The root of the app's API: Lidarr's is v1, the others' v3 (recorded, D-262).
+    /// The root of the app's API: Lidarr's is v1, the others' v3 (recorded).
     pub fn api(self) -> &'static str {
         match self {
             AppKind::Lidarr => "/api/v1",
@@ -114,7 +114,7 @@ impl AppKind {
     }
 
     /// The entry field an indexer's pack seed time goes to (minutes): Sonarr's and Whisparr's
-    /// season packs, Lidarr's discographies; Radarr has none (recorded, D-174, D-262).
+    /// season packs, Lidarr's discographies; Radarr has none (recorded).
     fn pack_seed_field(self) -> Option<&'static str> {
         match self {
             AppKind::Sonarr | AppKind::Whisparr => Some("seedCriteria.seasonPackSeedTime"),
@@ -124,7 +124,7 @@ impl AppKind {
     }
 
     /// Whether the app's torrent entries have "reject blocklisted torrent hashes while
-    /// grabbing" (Whisparr v2's do not, D-262).
+    /// grabbing" (Whisparr v2's do not).
     fn has_blocklist_flag(self) -> bool {
         self != AppKind::Whisparr
     }
@@ -292,7 +292,7 @@ impl App {
         Some(Wanted { indexer: ix, implementation, top, fields })
     }
 
-    /// Whether a sync gives the app an entry for `ix` that searches (G-1, D-451): the app syncs
+    /// Whether a sync gives the app an entry for `ix` that searches: the app syncs
     /// (its level not `disabled`), `ix` is switched on, and the app should hold its entry (tags,
     /// categories). A disabled indexer's entry is kept with its searches off, so it goes nowhere.
     pub fn sends(&self, ix: &Indexer) -> bool {
@@ -398,7 +398,7 @@ pub fn plan_keyed(app: &App, indexers: &[Indexer], actual: &[Value], schema: &[V
 pub const TEST_NAME: &str = "Test";
 
 /// The entry the app test asks the app to test (`POST {api}/indexer/test`), as Prowlarr's
-/// (recorded, D-174 (2)): a Newznab entry from the app's schema at dredgr's indexer 0, which
+/// (recorded): a Newznab entry from the app's schema at dredgr's indexer 0, which
 /// answers the test feed (`api::test_answer`), with every category the app syncs and its three
 /// search flags off. None when the app's schema has no Newznab entry.
 pub fn test_entry(app: &App, schema: &[Value]) -> Option<Value> {

@@ -1,4 +1,4 @@
-// History (docs/GUI.md screen 8; G8a, U-35): what the indexers were asked, newest first: every
+// History (docs/GUI.md screen 8; G8a): what the indexers were asked, newest first: every
 // search, RSS sync and grab that counted against a site's limits (GET /history), who asked, what
 // came of it, how long it took; for a search that found nothing, the site's last answer (a true
 // "nothing found" told from a login page). Styles: history.css.

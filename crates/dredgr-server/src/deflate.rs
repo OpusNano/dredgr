@@ -1,4 +1,4 @@
-//! Deflate (RFC 1951), the encoder: the backups' zip archives are compressed with it (D-304).
+//! Deflate (RFC 1951), the encoder: the backups' zip archives are compressed with it.
 //! Inflate is [`crate::decode`]'s.
 //!
 //! LZ77 over a 32 KiB window, positions found by a hash of their first three bytes and a chain
@@ -94,7 +94,7 @@ pub fn deflate(data: &[u8]) -> Vec<u8> {
 }
 
 /// `data` as one gzip member (RFC 1952: no name, no time, the OS unknown), as the native API
-/// sends a JSON answer to a client that takes gzip (D-379).
+/// sends a JSON answer to a client that takes gzip.
 pub fn gzip(data: &[u8]) -> Vec<u8> {
     gzip_member(&deflate(data), crate::decode::crc32(data), data.len())
 }

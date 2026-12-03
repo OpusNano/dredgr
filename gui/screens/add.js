@@ -1,9 +1,9 @@
-// Add an indexer (docs/GUI.md screen 4; G4a, U-16), reached from Indexers and the palette.
+// Add an indexer (docs/GUI.md screen 4; G4a), reached from Indexers and the palette.
 // #/add?q=&protocol=&privacy=&lang=&page= is the picker (picker.js): Generic Torznab and Newznab, the
 // presets (GET /presets), the definitions and natives (GET /definitions, ~0.9 MB, read on first
 // open, kept). A choice opens #/add/{kind}[/{id}] (torznab, newznab, preset/, definition/, native/):
 // indexer-form.js, shared with edit (G4d). Routes to the one the URL names (each loaded alone: the
-// forms' first load, U-20); holds what both read: presets, catalogue, one definition.
+// forms' first load); holds what both read: presets, catalogue, one definition.
 
 import {api} from "../api.js";
 import {has} from "../openapi.js";

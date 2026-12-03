@@ -1,22 +1,22 @@
-//! HTTPS to the sites: rustls on the transport's own sockets (D-007, D-147).
+//! HTTPS to the sites: rustls on the transport's own sockets.
 //!
 //! Trust is the system's, as Prowlarr's is (.NET on Linux asks OpenSSL): `SSL_CERT_FILE` and
 //! `SSL_CERT_DIR` when set, else the distribution's bundle and certificate directory
 //! (`rustls-native-certs`, OpenSSL's rules). A CA the user added to the system is trusted; a
 //! system without CA certificates cannot reach HTTPS sites, and the failure says so. The store
 //! is read once, on the first HTTPS connection (not at start: most of a start's cost would be
-//! this read, D-147 (3)), on a blocking thread.
+//! this read), on a blocking thread.
 //!
 //! What the site sees: TLS 1.3 or 1.2, ring's default suites (AES-GCM and ChaCha20-Poly1305,
 //! ECDHE only), SNI for names (not for IP addresses), ALPN `http/1.1`, session resumption from an
 //! in-memory cache shared by all indexers ([`Sessions`]: two tickets a site for up to 1,024 sites). Not offered, unlike OpenSSL under .NET: CBC suites and
-//! RSA key exchange (D-147 (2)).
+//! RSA key exchange.
 //!
 //! A definition's `certificates` (SHA-1 thumbprints, 15 upstream definitions: sites with an
 //! expired, self-signed or misnamed certificate) let its indexer accept exactly those
-//! certificates where the system's trust refuses them (D-150). Only the site's own certificate
+//! certificates where the system's trust refuses them. Only the site's own certificate
 //! counts, not an issuer's; the handshake's signature is still checked against it; other
-//! indexers keep full validation. Prowlarr 2.7.0 ignores the list (row D8t): a deliberate
+//! indexers keep full validation. Prowlarr 2.7.0 ignores the list: a deliberate
 //! difference (`verify/EXPLAINED.toml`).
 //!
 //! The service's certificate validation setting ([`Validation`], Prowlarr's three values, D-151,
@@ -64,10 +64,10 @@ pub const SITES: usize = 1024;
 /// hand out two a handshake, rustls's and OpenSSL's default).
 pub const TICKETS: usize = 2;
 
-/// The sessions a client configuration keeps for resumption (V12-m, D-423). rustls's own cache
+/// The sessions a client configuration keeps for resumption. rustls's own cache
 /// (`in_memory_sessions(256)`) keeps 8 tickets for each of 32 sites and forgets the site it added
 /// first: with more than 32 HTTPS sites asked in turn, as the schedule and the apps do, it never
-/// held the one asked next, and every new connection was a full handshake (D-149 (6)). Each
+/// held the one asked next, and every new connection was a full handshake. Each
 /// ticket holds its own copy of the site's certificate chain, so this keeps [`TICKETS`] a site,
 /// for up to `sites` sites, forgetting the one used longest ago.
 pub struct Sessions {
@@ -217,7 +217,7 @@ crate::openapi::api_enum! {
     /// Which sites' certificates are checked (Prowlarr's setting, Settings, General, and its
     /// values). Under every value, sites addressed as this machine (`localhost`, `127.0.0.1`,
     /// `[::1]`, and reached at a loopback address) are not checked, as Prowlarr does not check
-    /// `localhost` and `127.0.0.1` (row D8v, D-152).
+    /// `localhost` and `127.0.0.1`.
     pub enum Validation {
         /// Every other certificate is checked.
         Enabled = "enabled",
@@ -238,7 +238,7 @@ impl Default for Validation {
 }
 
 /// The setting as the running service holds it, shared by every indexer's transport and
-/// changed through the API without a restart (API-d2, D-173): one relaxed load a new
+/// changed through the API without a restart: one relaxed load a new
 /// connection, nothing on a pooled one.
 #[derive(Clone, Debug, Default)]
 pub struct Shared(Arc<std::sync::atomic::AtomicU8>);
@@ -284,7 +284,7 @@ impl Validation {
 
 impl Validation {
     /// [`Validation::checks`] for a site whose address may not be known: reached through a
-    /// proxy that resolves its name (D-208). An address in the URL is the site's; otherwise
+    /// proxy that resolves its name. An address in the URL is the site's; otherwise
     /// only "disabled" skips the checks (whether the site is local, or this machine, cannot be
     /// told from here).
     pub fn checks_site(self, host: &str, site: Option<IpAddr>) -> bool {
@@ -295,7 +295,7 @@ impl Validation {
     }
 }
 
-/// A local address as Prowlarr's "disabled for local addresses" counts them (row D8v):
+/// A local address as Prowlarr's "disabled for local addresses" counts them:
 /// loopback, 10/8, 172.16/12, 192.168/16, 169.254/16, fc00::/7, fe80::/10; IPv4-mapped IPv6
 /// addresses as their IPv4 address. Not 100.64/10 (shared address space: the carrier's network
 /// as often as the user's, D-151 (5b)).
@@ -415,7 +415,7 @@ mod tests {
         assert_eq!(parsed, [want, want]);
     }
 
-    /// Local as Prowlarr counts it (row D8v), IPv4-mapped addresses as IPv4.
+    /// Local as Prowlarr counts it, IPv4-mapped addresses as IPv4.
     #[test]
     fn local_addresses_are_prowlarrs() {
         let local = ["127.0.0.1", "127.0.2.4", "10.77.0.1", "172.16.5.1", "172.31.255.255", "192.168.7.1", "169.254.9.1", "::1", "fd12:3456::1", "fc00::1", "fe80::1", "::ffff:192.168.7.1", "::ffff:127.0.0.1"];
@@ -428,7 +428,7 @@ mod tests {
         }
     }
 
-    /// Which connections each setting checks (D-152): sites addressed as this machine and reached
+    /// Which connections each setting checks: sites addressed as this machine and reached
     /// at loopback never; local peers under "disabled for local addresses"; none under "disabled".
     /// The peer decides locality, the URL's host only the exemption for this machine.
     #[test]
@@ -562,7 +562,7 @@ pub(crate) mod testing {
 /// Sessions are resumed for every one of many sites asked in turn, where rustls's own cache
 /// (32 sites, the first added forgotten) resumes none of 60; two tickets a site, so two new
 /// connections at once resume and a third does not; past `sites` the site used longest ago is
-/// the one forgotten (V12-m, D-423). In memory, no sockets.
+/// the one forgotten. In memory, no sockets.
 #[cfg(test)]
 #[test]
 fn sessions_resume_across_many_sites() {
@@ -621,7 +621,7 @@ fn sessions_resume_across_many_sites() {
     assert!(!visit("b.sites.test"), "b forgotten");
 }
 
-/// What reading this system's store costs (D-147 (3)): `cargo test --release -p dredgr-server
+/// What reading this system's store costs: `cargo test --release -p dredgr-server
 /// --lib system_store -- --ignored --nocapture`.
 #[cfg(test)]
 #[tokio::test]
@@ -640,7 +640,7 @@ async fn system_store_cost() {
     println!("system() first call {:?}", t.elapsed());
 }
 
-/// What a TLS handshake costs the client in CPU (H-b2, D-149), without sockets: client and server
+/// What a TLS handshake costs the client in CPU, without sockets: client and server
 /// exchange records in memory on one thread, and only the client's calls are timed (thread CPU
 /// clock). Full handshakes (the site keeps no sessions) and resumed ones (the client's cache, the
 /// site's defaults), each with the test CA's ECDSA P-256 chain:

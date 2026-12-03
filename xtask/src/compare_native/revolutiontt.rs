@@ -1,4 +1,4 @@
-//! RevolutionTT (V11-b, NT2-d): the model of its pages and the case table. The protocol as
+//! RevolutionTT: the model of its pages and the case table. The protocol as
 //! Prowlarr 2.7.0.5723's `Indexers/Definitions/RevolutionTT.cs` speaks it (read as data,
 //! custom-code rule): a login by form, `GET <base>login.php` (its cookies kept) then `POST
 //! <base>takelogin.php` with `username` and `password`, redirects followed; logged in when the

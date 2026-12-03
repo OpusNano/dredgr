@@ -1,6 +1,6 @@
 //! XML documents (definitions' `response: type: xml`), read into the same arena [`Document`] as
 //! HTML pages so that the CSS selectors, the row walk and the field rules work on both
-//! unchanged (D-120).
+//! unchanged.
 //!
 //! A strict, non-validating reader of XML 1.0: elements, attributes, text, CDATA sections,
 //! comments, the five predefined entities, character references, and the general entities a

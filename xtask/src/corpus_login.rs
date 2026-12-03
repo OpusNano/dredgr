@@ -1,4 +1,4 @@
-//! The mock site of a corpus definition with a `get`, `post` or `form` login (L2, D-105).
+//! The mock site of a corpus definition with a `get`, `post` or `form` login (L2).
 //!
 //! The site holds a session: every search request without the session cookie is turned away
 //! with a redirect, as a tracker does once its session has expired. The login itself gets routes
@@ -10,7 +10,7 @@
 //!   own, which the submission must carry;
 //! - the login request (the form's submission, or the `get`/`post` request): it hands out the
 //!   session cookie and redirects to a welcome page; a `get` login, whose redirect is its final
-//!   answer (D-105), gets the welcome page itself with status 200;
+//!   answer, gets the welcome page itself with status 200;
 //! - the welcome page, which needs the session and which no `error` selector may match;
 //! - the page the logged-out redirect points to, a page without rows (asked only by search paths
 //!   with `followredirect`).
@@ -120,7 +120,7 @@ pub(crate) fn site(compiled: &CompiledDefinition, url: &str, settings: &[(String
     if (path.as_str(), q.as_str()) == (search_path.as_str(), search_q.as_str()) && m == method_name(&sent[0]) {
         return Err(format!("the login request is the search request ({m} /{path}?{q})"));
     }
-    // Pages in the definition's encoding, sent with its charset (D-122).
+    // Pages in the definition's encoding, sent with its charset.
     let with_page = |mut route: Value, text: &str| {
         for (k, v) in Page::html(def, text).to_mock().as_object().expect("mock route") {
             route[k] = v.clone();
@@ -193,7 +193,7 @@ fn login_page(def: &Definition) -> Result<String, String> {
         }
     }
     for (n, (key, _)) in login.inputs.iter().enumerate() {
-        // `login.selectors` (D-126): the key is a selector, the field the `name` of the element
+        // `login.selectors`: the key is a selector, the field the `name` of the element
         // it finds; the element is written with the attributes that make it match, and a name
         // of its own when the selector does not give one.
         let mut attrs = vec![("type".to_string(), "text".to_string())];

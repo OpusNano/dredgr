@@ -1,4 +1,4 @@
-//! Tags in dredgr's own API (API-d1, D-172): `/tags`, and the `tags` an indexer holds
+//! Tags in dredgr's own API: `/tags`, and the `tags` an indexer holds
 //! (`indexers.rs`). Tags live in the store alone (`store::tags`): the request path does not read
 //! them, and every change is one transaction of the store's writer, so a tag deleted while an
 //! indexer is saved with it is refused on one side or the other, never lost between them.

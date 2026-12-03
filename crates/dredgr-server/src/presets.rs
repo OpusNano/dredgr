@@ -1,4 +1,4 @@
-//! Prowlarr's presets of Generic Newznab and Torznab (DF-a3, D-233): the Usenet sites (and two
+//! Prowlarr's presets of Generic Newznab and Torznab: the Usenet sites (and two
 //! torrent sites) it knows by name, each a base URL and API path to start an indexer from. Data
 //! from Prowlarr's public schema API (`/api/v1/indexer/schema`, recorded by `cargo xt compare
 //! presets`, checked against it by `compare_presets::replay`). A preset is only where an add

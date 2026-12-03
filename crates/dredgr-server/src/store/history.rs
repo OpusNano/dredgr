@@ -1,4 +1,4 @@
-//! The history of queries and grabs in the store (`crate::history`, D-257): table `history`.
+//! The history of queries and grabs in the store (`crate::history`): table `history`.
 //!
 //! - Written off the request path, many entries in one transaction ([`write`]) by the
 //!   [`Saver`](super::Saver): with its next job, queued by the idle sweep every 15 s or as soon
@@ -10,11 +10,11 @@ use rusqlite::{Connection, params, params_from_iter};
 
 use crate::history::{Entry, Event, Route, Upstream, What};
 
-/// History entries waiting for the store, packed (D-319): each one's fixed fields a [`Row`],
+/// History entries waiting for the store, packed: each one's fixed fields a [`Row`],
 /// its texts one after another in one buffer. The [`Saver`](super::Saver) keeps two and reuses
 /// them from write to write, so an entry waiting holds no allocation of its own: the request's
 /// query and strings are freed with the request, not up to 15 s later amid the heap the next
-/// searches reuse (as `Entry`s they kept ~0.7 MB more of it resident in the bench, D-319).
+/// searches reuse (as `Entry`s they kept ~0.7 MB more of it resident in the bench).
 #[derive(Debug, Default)]
 pub struct Packed {
     rows: Vec<Row>,
@@ -337,7 +337,7 @@ pub fn page(conn: &Connection, filter: &Filter) -> rusqlite::Result<Page> {
     Ok(Page { entries, older, newer, total })
 }
 
-/// One kind of entry's counts and times (HI-a2, D-258).
+/// One kind of entry's counts and times.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Tally {
     pub count: u64,
@@ -527,7 +527,7 @@ mod tests {
         assert_eq!(ids(Filter { since_ms: Some(3_000), limit: 10, ..Filter::default() }), [4_000, 3_000]);
         let first = all(Filter { limit: 2, ..Filter::default() });
         assert_eq!(ids(Filter { before: Some(first[1].id), limit: 2, ..Filter::default() }), [2_000, 1_000], "the next page");
-        // Pages both ways, each saying whether older and newer entries are picked (U-35).
+        // Pages both ways, each saying whether older and newer entries are picked.
         let pages = |f: Filter| {
             let p = rt.block_on(store.call(move |c| page(c, &f))).expect("page");
             (p.entries.iter().map(|l| l.at_ms).collect::<Vec<_>>(), p.older, p.newer, p.total)
@@ -554,7 +554,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// Entries waiting hold no allocation of their own (D-319): they are packed into two sets
+    /// Entries waiting hold no allocation of their own: they are packed into two sets
     /// of buffers the saver swaps at each write and reuses, so after the first two batches every
     /// batch of the same entries lands in the same two buffers without growing them, and every
     /// entry is written.

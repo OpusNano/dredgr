@@ -28,7 +28,7 @@
 .set-what > legend { padding: 0; } /* a legend not first in its fieldset: a block, without the browser's 2 px */
 .set-what { display: grid; gap: 2px; min-width: 0; }
 .set-what .field-hint { margin-top: 0; }
-/* A row changed and not saved yet (G-5): a bar at its start, the words beside its name (a line of
+/* A row changed and not saved yet: a bar at its start, the words beside its name (a line of
    their own moved what is below: CLS); Save idle until one is. */
 .set-row.changed { border-inline-start: 3px solid var(--accent); padding-inline-start: calc(var(--s4) - 3px); }
 .set-row.changed > .set-what { grid-template-columns: auto 1fr; }
@@ -38,7 +38,7 @@
 .set-control { display: grid; gap: var(--s1); min-width: 0; }
 .set-control .input { width: 100%; }
 .set-control .input:disabled, .set-control .pick:disabled { cursor: not-allowed; }
-/* Disabled and read-only: filled, a dim edge, dim words; in both themes (U-51). */
+/* Disabled and read-only: filled, a dim edge, dim words; in both themes. */
 .set-control .input:disabled, .add-all:disabled .input { background: var(--bg-muted); border-color: var(--border); color: var(--fg-muted); }
 .set .pick:disabled, .add-form .pick:disabled { opacity: 0.5; cursor: not-allowed; }
 .set .check:has(.pick:disabled), .add-form .check:has(.pick:disabled) { color: var(--fg-muted); cursor: not-allowed; }

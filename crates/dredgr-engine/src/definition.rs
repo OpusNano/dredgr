@@ -5,7 +5,7 @@
 //! definition that is only half understood fails without anyone noticing.
 //!
 //! Everything that can be compiled is compiled once, here, and kept in the model next to the text
-//! that was written (D-029): values the flows render are [`Tpl`]s, filters carry their compiled
+//! that was written: values the flows render are [`Tpl`]s, filters carry their compiled
 //! [`crate::filter::Filter`], and the selectors of JSON definitions their compiled
 //! [`crate::json::Selector`] or CSS [`crate::css::Selector`]. A definition that loads clean
 //! therefore has no template, filter or selector that fails to compile, and nothing is compiled a
@@ -125,7 +125,7 @@ impl fmt::Debug for Tpl {
 pub struct Sel {
     pub text: Tpl,
     /// One of the two forms at most, so they share their space (the field array a search reads
-    /// stays smaller, D-098).
+    /// stays smaller).
     compiled: CompiledSel,
 }
 
@@ -215,7 +215,7 @@ pub enum Privacy {
 
 /// The address an indexer at `base` reaches its site at: the first of `links` when `base` is
 /// exactly one of `legacy` (letter case, the trailing slash and the scheme count, as Prowlarr
-/// compares: `compare_legacy`, D-267), else `base` itself. Definitions (`links`, `legacylinks`)
+/// compares: `compare_legacy`), else `base` itself. Definitions (`links`, `legacylinks`)
 /// and native trackers (`links`, `legacy`) follow the same rule.
 pub fn current_link<'a>(base: &'a str, links: &'a [impl AsRef<str>], legacy: &[impl AsRef<str>]) -> &'a str {
     match links.first() {
@@ -292,7 +292,7 @@ impl Setting {
     /// Whether a select's or multi-select's default is among its options (any other kind: true).
     /// Upstream, korsar's `sort` (default `t`) and rousi-pro's `type` (`DESC`; options `desc`,
     /// `asc`) are not: Prowlarr fails every search of such an indexer until the user picks an
-    /// option, so an indexer of them must choose one (D-165 (4), D-281).
+    /// option, so an indexer of them must choose one.
     pub fn default_offered(&self) -> bool {
         let offered = |v: &str| self.options.iter().any(|(o, _)| o == v);
         match self.kind.as_str() {
@@ -332,11 +332,11 @@ impl Eq for Filter {}
 ///
 /// The keys most fields leave out (`default`, `case`, `remove`) are held in one block of their
 /// own, [`SelectorMore`], so a definition's field array stays small: a search reads every
-/// field's selector on every row, and a cold search waited on its lines (D-097, D-098).
+/// field's selector on every row, and a cold search waited on its lines.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Selector {
     pub selector: Option<Sel>,
-    /// Taken as written, never rendered (observed in Prowlarr, D-048).
+    /// Taken as written, never rendered (observed in Prowlarr).
     pub attribute: Option<String>,
     pub optional: bool,
     pub text: Option<Tpl>,
@@ -392,7 +392,7 @@ pub struct Login {
     pub captcha: Option<Captcha>,
     pub inputs: TplPairs,
     /// When true, on a `form` login, the keys of `inputs` are CSS selectors over the login page
-    /// and each field is the `name` of the element one finds (D-126); a `post` login sends them
+    /// and each field is the `name` of the element one finds; a `post` login sends them
     /// as names.
     pub selectors: bool,
     pub selector_inputs: Vec<(String, Selector)>,
@@ -598,7 +598,7 @@ impl Loader {
         }
     }
 
-    /// Values holding `{{` are templates; they must compile (D-003). Which keys Prowlarr renders
+    /// Values holding `{{` are templates; they must compile. Which keys Prowlarr renders
     /// as templates is settled per key by the search flow; here every value that looks like one
     /// has to be one. Values the flows render are kept compiled ([`Loader::tpl`]); this check is
     /// for the rest, which are never rendered.
@@ -1199,7 +1199,7 @@ impl Loader {
         if search.paths.is_empty() {
             self.error("search.paths", r.line, "at least one search path is required");
         }
-        // JSON definitions select with JSON paths; those must compile (D-029). Mixed response types
+        // JSON definitions select with JSON paths; those must compile. Mixed response types
         // do not occur in the corpus.
         let json = search.paths.iter().all(|p| p.response == ResponseKind::Json) && !search.paths.is_empty();
         search.allow_empty_inputs = self.boolean(&mut r, "allowEmptyInputs", false);

@@ -1,5 +1,5 @@
 //! The store (`docs/DESIGN.md` 3.6): one SQLite file, `dredgr.db` in the data directory, compiled
-//! in (D-159).
+//! in.
 //!
 //! - One writer thread owns the only connection; everything else hands it work through
 //!   [`Store::call`] and awaits the answer. The request path never touches the store: it reads a
@@ -45,7 +45,7 @@ pub use saver::Saver;
 /// The schema, as forward-only steps: step `i` takes the file from version `i` to `i + 1`. Never
 /// edit or remove a step once committed; add one.
 pub const MIGRATIONS: &[&str] = &[
-    // 1 (D-160): the indexers. `id` is the one in the apps' feed URLs; AUTOINCREMENT so an id is
+    // 1: the indexers. `id` is the one in the apps' feed URLs; AUTOINCREMENT so an id is
     // never given again after its indexer is deleted (an app still holding the old feed URL must
     // not reach another indexer). `kind` says which of the other columns apply: a definition's
     // file and its `settings` (a JSON array of [name, value] pairs, in order), or a Generic
@@ -68,7 +68,7 @@ pub const MIGRATIONS: &[&str] = &[
         CHECK ((kind = 'definition') = (api_path IS NULL)),
         CHECK (kind <> 'definition' OR (api_key IS NULL AND additional_parameters IS NULL))
     ) STRICT;",
-    // 2 (D-161): a definition indexer's session cookies, so a restart needs no login while the
+    // 2: a definition indexer's session cookies, so a restart needs no login while the
     // site still honours them. `credentials`: the SHA-256 of what the session was got with (the
     // definition's file, base URL and settings, `sessions::credentials`); a session whose
     // indexer now has other values is dropped at the next start, not sent. `cookies`: a JSON
@@ -79,7 +79,7 @@ pub const MIGRATIONS: &[&str] = &[
         cookies TEXT NOT NULL,
         saved INTEGER NOT NULL
     ) STRICT;",
-    // 3 (D-169): an indexer's back-off and status, so a restart neither asks a site that is in
+    // 3: an indexer's back-off and status, so a restart neither asks a site that is in
     // back-off nor forgets what the API shows about it (Prowlarr keeps both, observed). `level`:
     // the step on the back-off ladder (`indexer::LADDER`); times are Unix seconds; the reason
     // is stored redacted, as the status holds it. No row: at the ladder's foot, nothing to show.
@@ -92,7 +92,7 @@ pub const MIGRATIONS: &[&str] = &[
         last_reason TEXT,
         CHECK ((last_failure IS NULL) = (last_reason IS NULL))
     ) STRICT;",
-    // 4 (D-172): tags, and the tags each indexer holds. A label is Prowlarr's kind (letters,
+    // 4: tags, and the tags each indexer holds. A label is Prowlarr's kind (letters,
     // digits and `-`, recorded in `verify/golden/<prowlarr>/tags/`), kept in lower case, once.
     // AUTOINCREMENT: a deleted tag's id is never given again (as in Prowlarr, recorded), so an
     // id an app or an import still holds never names another tag. A tag an indexer holds cannot
@@ -108,7 +108,7 @@ pub const MIGRATIONS: &[&str] = &[
         PRIMARY KEY (indexer, tag)
     ) STRICT, WITHOUT ROWID;
     CREATE INDEX indexer_tag_by_tag ON indexer_tag (tag);",
-    // 5 (D-173): the service settings set through the API, by their API name, as text
+    // 5: the service settings set through the API, by their API name, as text
     // (`settings::Values::set` reads them). No row: the default, or the config file's value,
     // which wins over the row (the row is kept and applies again once the file drops the
     // setting). Names are not listed in a CHECK: a later setting needs no migration.
@@ -116,7 +116,7 @@ pub const MIGRATIONS: &[&str] = &[
         name TEXT PRIMARY KEY CHECK (name <> ''),
         value TEXT NOT NULL
     ) STRICT, WITHOUT ROWID;",
-    // 6 (D-176): app sync (DESIGN 3.7). `sync_profile`: Prowlarr's app profiles; row 1 is the
+    // 6: app sync (DESIGN 3.7). `sync_profile`: Prowlarr's app profiles; row 1 is the
     // default ("Standard", Prowlarr's values), which an indexer without a profile of its own
     // has (`indexer.sync_profile` NULL: SQLite adds a column with a reference only with a NULL
     // default) and which is never deleted; a profile an indexer holds cannot be deleted (no ON
@@ -163,7 +163,7 @@ pub const MIGRATIONS: &[&str] = &[
         key BLOB NOT NULL CHECK (length(key) = 32),
         PRIMARY KEY (app, entry)
     ) STRICT, WITHOUT ROWID;",
-    // 7 (D-183): an indexer's options (`config::IndexerOptions`): the enable switch, Prowlarr's
+    // 7: an indexer's options (`config::IndexerOptions`): the enable switch, Prowlarr's
     // priority (1 to 50), and the torrent options the apps are given; NULL: unset (the sync
     // profile's minimum seeders, the download client's seeding). Within the apps' whole-number
     // range; a Generic Newznab indexer has no torrent options.
@@ -174,7 +174,7 @@ pub const MIGRATIONS: &[&str] = &[
     ALTER TABLE indexer ADD COLUMN seed_time INTEGER CHECK (seed_time IS NULL OR (seed_time BETWEEN 1 AND 2147483647 AND kind <> 'newznab'));
     ALTER TABLE indexer ADD COLUMN pack_seed_time INTEGER CHECK (pack_seed_time IS NULL OR (pack_seed_time BETWEEN 1 AND 2147483647 AND kind <> 'newznab'));
     ALTER TABLE indexer ADD COLUMN prefer_magnet INTEGER NOT NULL DEFAULT 0 CHECK (prefer_magnet IN (0, 1) AND (prefer_magnet = 0 OR kind <> 'newznab'));",
-    // 8 (D-186): an indexer's query and grab limits (NULL: none; Prowlarr's 1 or more, an
+    // 8: an indexer's query and grab limits (NULL: none; Prowlarr's 1 or more, an
     // `int`) and their window; and the uses counted against them (`crate::limits`), the last
     // day's, kept whether a limit is set or not: `at` when the query or grab ended, Unix
     // seconds; `grab` 0 for a query. Not unique: two uses may end in the same second.
@@ -188,10 +188,10 @@ pub const MIGRATIONS: &[&str] = &[
     ) STRICT;
     CREATE INDEX indexer_use_by_at ON indexer_use (at);
     CREATE INDEX indexer_use_by_indexer ON indexer_use (indexer);",
-    // 9 (D-190): an indexer's redirect option (`IndexerOptions::redirect`); NULL: the kind's
-    // default. A Newznab indexer cannot have it off (Prowlarr's rule, D-189).
+    // 9: an indexer's redirect option (`IndexerOptions::redirect`); NULL: the kind's
+    // default. A Newznab indexer cannot have it off (Prowlarr's rule).
     "ALTER TABLE indexer ADD COLUMN redirect INTEGER CHECK (redirect IS NULL OR (redirect IN (0, 1) AND (redirect = 1 OR kind <> 'newznab')));",
-    // 10 (D-209): proxies (`crate::proxy::Configured`). AUTOINCREMENT: a deleted proxy's id is
+    // 10: proxies (`crate::proxy::Configured`). AUTOINCREMENT: a deleted proxy's id is
     // never given again (the binding rule orders by id). `username` and `password` empty: none.
     // `indexers`: a JSON array of the indexer ids a config file's proxy names (the file's
     // indexers hold no tags), NULL for the API's, which are bound by `proxy_tag` (as
@@ -214,7 +214,7 @@ pub const MIGRATIONS: &[&str] = &[
         PRIMARY KEY (proxy, tag)
     ) STRICT, WITHOUT ROWID;
     CREATE INDEX proxy_tag_by_tag ON proxy_tag (tag);",
-    // 11 (D-222): FlareSolverr among the proxies (`crate::proxy::Via::Solver`): `kind`
+    // 11: FlareSolverr among the proxies (`crate::proxy::Via::Solver`): `kind`
     // 'flaresolverr' with its `url` and `timeout` (seconds), no host, port or credentials. The
     // table is made anew (SQLite cannot change a CHECK): its rows, the tags they hold (the
     // drop's cascade takes them) and its AUTOINCREMENT counter (ids never given again) kept.
@@ -248,7 +248,7 @@ pub const MIGRATIONS: &[&str] = &[
     INSERT INTO proxy_tag (proxy, tag) SELECT proxy, tag FROM temp.proxy_tag_kept;
     DROP TABLE temp.proxy_tag_kept;
     DROP TABLE temp.proxy_seq_kept;",
-    // 12 (D-236): native trackers among the indexers (`dredgr-native`): `kind` 'native' with the
+    // 12: native trackers among the indexers (`dredgr-native`): `kind` 'native' with the
     // tracker's id in `native` and its settings in `settings`, no definition, API path, key or
     // additional parameters. The table is made anew (SQLite cannot change a CHECK), as the
     // proxies' in 11: its rows, its AUTOINCREMENT counter, and the sessions, status, tags and
@@ -304,11 +304,11 @@ pub const MIGRATIONS: &[&str] = &[
     DROP TABLE temp.indexer_tag_kept;
     DROP TABLE temp.indexer_use_kept;
     DROP TABLE temp.indexer_seq_kept;",
-    // 13 (D-254): the back-off's end to the millisecond (`indexer::UnixMs`), so the time left
+    // 13: the back-off's end to the millisecond (`indexer::UnixMs`), so the time left
     // it tells the apps is never short of it; whole seconds before, taken as their start.
     "ALTER TABLE indexer_status RENAME COLUMN disabled_until TO disabled_until_ms;
     UPDATE indexer_status SET disabled_until_ms = disabled_until_ms * 1000 WHERE disabled_until_ms IS NOT NULL;",
-    // 14 (D-257): the history of queries and grabs (`crate::history`): `at_ms` when it ended,
+    // 14: the history of queries and grabs (`crate::history`): `at_ms` when it ended,
     // Unix milliseconds; `query` the query's feed parameters or a grab's release title; the
     // words of `history::Event`, `Route` and `Upstream`; `status`, `content_type`, `bytes` and
     // `excerpt` the site's answer to a search that found nothing (P9), `status` alone a
@@ -333,7 +333,7 @@ pub const MIGRATIONS: &[&str] = &[
     ) STRICT;
     CREATE INDEX history_by_at ON history (at_ms);
     CREATE INDEX history_by_indexer ON history (indexer, id);",
-    // 15 (D-263): Lidarr and Whisparr among the apps (`sync::AppKind`). The table is made anew
+    // 15: Lidarr and Whisparr among the apps (`sync::AppKind`). The table is made anew
     // (SQLite cannot change a CHECK), as the proxies' in 11: its rows, its AUTOINCREMENT counter
     // and its apps' tags and entries (the drop's cascade takes them) kept.
     "CREATE TABLE app_new (
@@ -362,10 +362,10 @@ pub const MIGRATIONS: &[&str] = &[
     DROP TABLE temp.app_tag_kept;
     DROP TABLE temp.app_entry_kept;
     DROP TABLE temp.app_seq_kept;",
-    // 16 (D-291): an indexer's VIP expiry (`IndexerOptions::vip_expiration`), its last day as
+    // 16: an indexer's VIP expiry (`IndexerOptions::vip_expiration`), its last day as
     // `YYYY-MM-DD`; NULL: none.
     "ALTER TABLE indexer ADD COLUMN vip_expiration TEXT CHECK (vip_expiration IS NULL OR vip_expiration GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]');",
-    // 17 (D-292): webhooks for health events (`store::webhooks`). AUTOINCREMENT: a deleted
+    // 17: webhooks for health events (`store::webhooks`). AUTOINCREMENT: a deleted
     // webhook's id is never given again.
     "CREATE TABLE webhook (
         id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id BETWEEN 1 AND 4294967295),
@@ -378,7 +378,7 @@ pub const MIGRATIONS: &[&str] = &[
         include_health_warnings INTEGER NOT NULL CHECK (include_health_warnings IN (0, 1)),
         on_health_restored INTEGER NOT NULL CHECK (on_health_restored IN (0, 1))
     ) STRICT;",
-    // 18 (D-296): grab events (`webhook::grab`) and a webhook's tags, which pick the indexers
+    // 18: grab events (`webhook::grab`) and a webhook's tags, which pick the indexers
     // whose grabs it is sent (Prowlarr's rule; health events go to every webhook).
     "ALTER TABLE webhook ADD COLUMN on_grab INTEGER NOT NULL DEFAULT 0 CHECK (on_grab IN (0, 1));
     CREATE TABLE webhook_tag (
@@ -387,7 +387,7 @@ pub const MIGRATIONS: &[&str] = &[
         PRIMARY KEY (webhook, tag)
     ) STRICT, WITHOUT ROWID;
     CREATE INDEX webhook_tag_by_tag ON webhook_tag (tag);",
-    // 19 (D-383): the GUI's login sessions (`store::logins`), keyed by the SHA-256 of the
+    // 19: the GUI's login sessions (`store::logins`), keyed by the SHA-256 of the
     // cookie, which is never stored.
     "CREATE TABLE login_session (
         key BLOB PRIMARY KEY CHECK (length(key) = 32),
@@ -399,7 +399,7 @@ pub const MIGRATIONS: &[&str] = &[
 ];
 
 /// What a start reads from the store, after writing the config file's indexers and proxies to
-/// it (D-160, D-209).
+/// it.
 pub struct Start {
     pub indexers: Vec<crate::config::IndexerConfig>,
     pub indexers_done: indexers::FileSync,
@@ -410,16 +410,16 @@ pub struct Start {
     pub uses: std::collections::HashMap<u32, crate::limits::Uses>,
     pub settings: Vec<(String, String)>,
     pub api_key: Option<String>,
-    /// The key of Prowlarr's download links an import brought (D-290).
+    /// The key of Prowlarr's download links an import brought.
     pub prowlarr_link_key: Option<String>,
-    /// The GUI's user, as stored: its username and hash text (D-382).
+    /// The GUI's user, as stored: its username and hash text.
     pub user: Option<(String, String)>,
-    /// The GUI's login sessions not yet ended (D-383).
+    /// The GUI's login sessions not yet ended.
     pub logins: Vec<logins::Row>,
 }
 
 /// The start's reads (`main`), also run by a restore on the store it stages, so a backup the
-/// next start would refuse is refused before anything is replaced (D-259). `Err` inside: why
+/// next start would refuse is refused before anything is replaced. `Err` inside: why
 /// the start would be refused (the config file's indexers or proxies against the store's).
 pub fn read_start(c: &mut Connection, file: &[crate::config::IndexerConfig], file_proxies: &[crate::proxy::Configured], now: i64) -> rusqlite::Result<Result<Start, String>> {
     let (indexers, indexers_done) = match indexers::sync_file(c, file) {
@@ -590,7 +590,7 @@ impl Store {
 /// The bytes SQLite's page cache of `conn` holds (`SQLITE_DBSTATUS_CACHE_USED`): the store's
 /// pages as written and read, kept up to SQLite's default limit (`cache_size` -2000, about
 /// 2 MB; `tests::the_page_cache_stops_at_its_limit`). The soak judges dredgr's memory without
-/// it and this against the limit (D-295).
+/// it and this against the limit.
 pub fn cache_bytes(conn: &Connection) -> u64 {
     let (mut cur, mut high) = (0, 0);
     // SAFETY: the handle is this open connection's; the call only reads a counter.
@@ -628,7 +628,7 @@ fn open_file(path: &Path) -> Result<Connection, Error> {
     }
     conn.pragma_update(None, "synchronous", "FULL")?;
     // macOS's `fsync` leaves the data in the drive's cache; only `F_FULLFSYNC` makes a change
-    // the API confirmed survive a power cut, as `fsync` does on Linux (V13-c1, D-447). The
+    // the API confirmed survive a power cut, as `fsync` does on Linux. The
     // store is off the request path, so the slower sync costs no search anything.
     #[cfg(target_vendor = "apple")]
     conn.pragma_update(None, "fullfsync", "ON")?;
@@ -770,7 +770,7 @@ mod tests {
     }
 
     /// The writer's page cache grows with the pages it writes and stops at SQLite's default
-    /// limit, however much more is written: the soak's bound for it (D-295; xtask's
+    /// limit, however much more is written: the soak's bound for it (xtask's
     /// `soak::STORE_CACHE_LIMIT_KB`). Measured: 2,102,786 bytes from about 2 MB written on.
     #[test]
     fn the_page_cache_stops_at_its_limit() {
@@ -800,7 +800,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// A data directory deeper than Windows' old 260-character limit (V13-b2): the store is
+    /// A data directory deeper than Windows' old 260-character limit: the store is
     /// created, written, closed and opened again with its rows. On Windows past 1,040 bytes too,
     /// where SQLite's default VFS cut the name (on Unix SQLite takes 512 at most).
     #[test]
@@ -840,7 +840,7 @@ mod tests {
             }))
             .expect("pragmas");
         assert_eq!((mode.as_str(), sync, app), ("wal", 2, APPLICATION_ID));
-        // `F_FULLFSYNC` where `fsync` stops at the drive's cache (macOS, D-447).
+        // `F_FULLFSYNC` where `fsync` stops at the drive's cache (macOS).
         assert_eq!(full, i64::from(cfg!(target_vendor = "apple")));
         #[cfg(unix)]
         {
@@ -954,7 +954,7 @@ mod tests {
         assert_eq!(c.with(|v| v.clone()), vec![3]);
     }
 
-    /// What opening the store costs a start (D-159): a new file (created, WAL, marked; its
+    /// What opening the store costs a start: a new file (created, WAL, marked; its
     /// directory's sync included) and an existing one, with this build's schema, until the
     /// writer runs:
     /// `cargo test --release -p dredgr-server --lib store_open_cost -- --ignored --nocapture`.

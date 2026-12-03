@@ -1,4 +1,4 @@
-//! Anidex (NT2-f), whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/Anidex.cs` speaks
+//! Anidex, whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/Anidex.cs` speaks
 //! (read as data, the custom-code rule); a public site, no login. Checked against Prowlarr in the
 //! mock: goldens `native/anidex.json` and `anidex-clock.json` (`cargo xt compare native anidex`,
 //! D-B2), replayed by `compare_native::replay`.

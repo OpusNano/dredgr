@@ -1,4 +1,4 @@
-//! The history of queries and grabs in dredgr's own API (HI-a1, D-257): `GET /history`, newest
+//! The history of queries and grabs in dredgr's own API: `GET /history`, newest
 //! first, filtered and paged. What is kept: `crate::history`.
 
 use hyper::StatusCode;

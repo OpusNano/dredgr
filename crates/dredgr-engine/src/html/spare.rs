@@ -1,8 +1,8 @@
-//! Buffers kept per thread for the next parse, which any thread can free (D-322).
+//! Buffers kept per thread for the next parse, which any thread can free.
 //!
 //! Each thread reuses the set it last gave back, so a parse writes into memory that is mapped and
 //! still in that core's cache (a set shared by all threads was measured slower under bursts:
-//! D1 +4.5 to 6.6%, D-322). A thread's slot is also listed in its [`Spares`], so that
+//! D1 +4.5 to 6.6%). A thread's slot is also listed in its [`Spares`], so that
 //! [`Spares::release`] can empty every thread's slot from one thread (a plain thread-local slot
 //! can be emptied only by its own thread).
 

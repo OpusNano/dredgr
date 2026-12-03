@@ -1,5 +1,5 @@
 #!/bin/sh
-# The C compiler for the static arm64 build (aarch64-unknown-linux-musl; AR-a, D-307): ring's
+# The C compiler for the static arm64 build (aarch64-unknown-linux-musl): ring's
 # and SQLite's C against musl's headers, which zig carries (Ubuntu has no arm64 musl-gcc).
 # cc-rs takes zig for clang and adds `--target=aarch64-unknown-linux-musl`, a triple zig cannot
 # read: dropped, zig's own `-target` says the same. zig cc builds unoptimised code with UBSan

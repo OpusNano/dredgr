@@ -1,4 +1,4 @@
-//! TorrentSyndikat (V11-b, NT2-e), a German general tracker, whose protocol Prowlarr
+//! TorrentSyndikat, a German general tracker, whose protocol Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/TorrentSyndikat.cs` speaks (read as data, the custom-code
 //! rule); no page of the site could be read without an account. Checked against Prowlarr in the
 //! mock: goldens `native/torrentsyndikat.json` and `torrentsyndikat-clock.json` (`cargo xt
@@ -401,7 +401,7 @@ fn torrent(t: &TorrentSyndikat, row: &Obj<Row>, requested: &[u32]) -> Result<Opt
         Obj::Is(row) => row,
         Obj::Other(v) => return Err(SearchError::Row(format!("a torrent that is {}", kind(v)))),
     };
-    // Each conversion failing as Prowlarr's does (there the search; here the torrent, D-287).
+    // Each conversion failing as Prowlarr's does (there the search; here the torrent).
     let id = text(row.id.as_ref(), "id")?;
     let seeders = int(row.seeders.as_ref(), "seeders")?;
     let title = text(row.name.as_ref(), "name")?;

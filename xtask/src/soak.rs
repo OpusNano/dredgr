@@ -1,16 +1,16 @@
 //! `cargo xtask soak`: row I1, dredgr run for a day under a light, varied load with every site
-//! going through the mock's faults, sampled every minute (D-143).
+//! going through the mock's faults, sampled every minute.
 //!
 //! * `run`: the soak in the foreground for `SOAK_MINUTES` (45 by default), then its report.
-//! * `start`: the same detached for `SOAK_MINUTES` (360 by default, AC-d's 6 h, D-212); read it
+//! * `start`: the same detached for `SOAK_MINUTES` (360 by default, AC-d's 6 h); read it
 //!   later.
 //! * `status`: whether it runs, how far it is, the last sample, unexpected answers so far.
 //! * `stop`: end it (everything in its namespace).
-//! * `report`: the verdict over what was sampled so far (D-143 (5); memory: `memory`, D-214).
+//! * `report`: the verdict over what was sampled so far (memory: `memory`).
 //! * `log [dir]`: row I1 (I1, I1-anon, I1-heap) in `bench/log.jsonl` from a finished soak's report
 //!   (its directory, or the copy kept under `bench/soak/`).
 //!
-//! The soaked dredgr carries a heap probe (`rig/heapshim.c`, preloaded, D-195): glibc's count of
+//! The soaked dredgr carries a heap probe (`rig/heapshim.c`, preloaded): glibc's count of
 //! the bytes in use, so a leak is told apart from memory the allocator keeps after a busy moment.
 //!
 //! It runs in a network namespace of its own (`RIG_NS=soak`, `rig/ns.sh`), apart from the rig's,
@@ -40,55 +40,55 @@ use crate::rig;
 /// The namespace's name (`RIG_NS`).
 const NS: &str = "soak";
 
-/// dredgr's default deadline (D-024): the soak runs as a user's dredgr does.
+/// dredgr's default deadline: the soak runs as a user's dredgr does.
 const DEADLINE_S: u64 = 95;
 
 /// Length of a cycle: the active phase, then the quiet window.
 const ACTIVE_S: u64 = 450;
-/// Longer than dredgr's client limit (130 s, D-143 (7)), its upstream pool (90 s) and nothing in
+/// Longer than dredgr's client limit (130 s), its upstream pool (90 s) and nothing in
 /// flight (every request of the active phase has ended before it starts).
 const QUIET_S: u64 = 150;
 
 /// How long a client waits for an answer: the deadline and a margin.
 const CLIENT_TIMEOUT_S: u64 = DEADLINE_S + 30;
 
-/// Quiet samples taken before this much time has passed are warm-up (D-143 (5)).
+/// Quiet samples taken before this much time has passed are warm-up.
 const WARM_UP_S: u64 = 3600;
 
-/// The pass rule's memory tolerance: quiet RssAnon after warm-up may span at most this much
-/// (D-143 (5)). Set before the 24 h run from session 76's 40 min trial, never fitted to it: its
+/// The pass rule's memory tolerance: quiet RssAnon after warm-up may span at most this much.
+/// Set before the 24 h run from session 76's 40 min trial, never fitted to it: its
 /// quiet samples rose 7,332 to 8,372 kB (1,040 kB, all within warm-up), and 2 MB is about twice
 /// that; a leak of 100 bytes a feed request (217 a cycle, 138 cycles after warm-up: 3 MB)
-/// would exceed it (D-144 (4)). The bytes in use (the heap probe, D-195) are held to the same.
+/// would exceed it. The bytes in use (the heap probe) are held to the same.
 const RSS_ANON_TOLERANCE_KB: u64 = 2048;
 
 /// Bytes of memory a stored use holds: the last day's queries and grabs fill SQLite's page cache
-/// and the indexers' lists for a day, then level (D-211 (3), D-214). Measured 63.5 B a use at
+/// and the indexers' lists for a day, then level. Measured 63.5 B a use at
 /// 8 h and 58.6 B at a day (`store::uses::tests::a_day_of_uses_fills_then_levels_off`); rounded
 /// up. The rule for soaks without the store's cache in their samples (before D-295), which
-/// predates the history (D-257): its rows fill the same cache, about 130 B a use more.
+/// predates the history: its rows fill the same cache, about 130 B a use more.
 const FILL_B_PER_USE: u64 = 64;
 
-/// Bytes a use holds outside the store's page cache, once that cache is measured apart (D-295):
+/// Bytes a use holds outside the store's page cache, once that cache is measured apart:
 /// the indexers' lists of the day's queries and grabs, 8 B a use and up to twice that by the
-/// lists' capacity (D-211 (3): 9 B a use at 8 h, 12 B at a day).
+/// lists' capacity (9 B a use at 8 h, 12 B at a day).
 const LISTS_B_PER_USE: u64 = 16;
 
-/// The most the store's page cache may hold (D-295): SQLite's default limit as dredgr's store
+/// The most the store's page cache may hold: SQLite's default limit as dredgr's store
 /// reaches it, measured 2,102,786 B (`dredgr-server`'s
 /// `store::tests::the_page_cache_stops_at_its_limit`), rounded up. A cache above it is not
 /// SQLite's bounded cache and fails the soak.
 const STORE_CACHE_LIMIT_KB: u64 = 2100;
 
-/// The bytes-in-use rule's tolerance on top of that fill (D-214): D-144 (4)'s 2 MB over the 24 h
+/// The bytes-in-use rule's tolerance on top of that fill: D-144 (4)'s 2 MB over the 24 h
 /// run's 23 judged hours, per hour, so a leak of 100 B an answer (~1,270 answers an hour) fails
-/// a 6 h run (AC-d, D-212) as it failed a day; at least 512 kB, the noise of a short run.
+/// a 6 h run as it failed a day; at least 512 kB, the noise of a short run.
 const HEAP_TOLERANCE_KB_PER_H: f64 = 100.0;
 const HEAP_TOLERANCE_MIN_KB: u64 = 512;
 
 const API_KEY: &str = "soakkey0123456789abcdef";
 
-/// The heap probe's library in `bin_dir()` and the file it keeps current in `dir()` (D-195).
+/// The heap probe's library in `bin_dir()` and the file it keeps current in `dir()`.
 const HEAPSHIM: &str = "libheapshim.so";
 const HEAP_FILE: &str = "heap.json";
 
@@ -250,7 +250,7 @@ fn prepare(detached: bool) -> bool {
     }
     let _ = std::fs::remove_dir_all(dir());
     std::fs::create_dir_all(bin_dir()).expect("soak dir");
-    // The heap probe preloaded into the soaked dredgr (`rig/heapshim.c`, D-195).
+    // The heap probe preloaded into the soaked dredgr (`rig/heapshim.c`).
     let shim = Command::new("cc").args(["-O2", "-shared", "-fPIC", "-o"]).arg(bin_dir().join(HEAPSHIM)).arg(root.join("rig/heapshim.c")).arg("-lpthread").status();
     if !shim.is_ok_and(|s| s.success()) {
         eprintln!("soak: could not build rig/heapshim.c with cc");
@@ -359,7 +359,7 @@ fn proc_sample(pid: u32) -> Value {
     })
 }
 
-/// From dredgr's metrics at a quiet end (D-295): the uses it counted since its start (every
+/// From dredgr's metrics at a quiet end: the uses it counted since its start (every
 /// query and grab counted against an indexer's limits, as the store keeps them: the summed
 /// `dredgr_indexer_requests_total`; none leave the store in a run shorter than a day) and its
 /// store's page cache in kB (`dredgr_store_cache_bytes`). D-214 read the store's file instead,
@@ -520,12 +520,12 @@ fn ask(sh: &Shared, ix: &Ix, what: Ask, fault: Fault) {
         (_, "dropped" | "other") => false,
         (Ask::Caps, "caps") => true,
         // Caps are refused during back-off, as Prowlarr refuses them (D-044's captured
-        // signals); a Generic site's are fetched on first need (D-139) and may fail then.
+        // signals); a Generic site's are fetched on first need and may fail then.
         (Ask::Caps, "backoff") => !ix.control,
         (Ask::Caps, "error") => ix.generic() && !ix.control,
         (Ask::Caps, _) => false,
         (_, "caps") => false,
-        // Paged by dredgr: the second page of a definition's search is empty (D-133).
+        // Paged by dredgr: the second page of a definition's search is empty.
         (Ask::Page2, "empty") if !ix.generic() => true,
         (_, "backoff" | "error") => !ix.control,
         (_, "feed" | "empty") if ix.kind == "never" => false,
@@ -619,7 +619,7 @@ fn hang_up(sh: &Shared, ix: &Ix) {
 }
 
 /// Connections that go quiet (silent, an unfinished request head, kept alive after an answer):
-/// dredgr must close each about 130 s after it went quiet (D-143 (7)). Returns seconds until each
+/// dredgr must close each about 130 s after it went quiet. Returns seconds until each
 /// was closed.
 fn quiet_connections(sh: &Shared) -> Vec<f64> {
     let addr = sh.base.trim_start_matches("http://").to_string();
@@ -734,7 +734,7 @@ fn setup_indexers() -> (Vec<Ix>, PathBuf) {
         "listen": format!("127.0.0.1:{}", rig::DREDGR_PORT),
         "api_key": API_KEY,
         "data_dir": dir().join("data"),
-        // No download of the upstream definitions in the rig (D-229).
+        // No download of the upstream definitions in the rig.
         "definitions_url": "",
         "indexers": indexers,
     });
@@ -750,7 +750,7 @@ fn inner() -> bool {
         return false;
     }
     let minutes = std::env::var("SOAK_MINUTES").ok().and_then(|v| v.parse::<u64>().ok()).unwrap_or(45);
-    // Inherited by dredgr (the probe stays out of every other program, D-195).
+    // Inherited by dredgr (the probe stays out of every other program).
     // SAFETY: no other thread runs yet.
     unsafe {
         std::env::set_var("LD_PRELOAD", bin_dir().join(HEAPSHIM));
@@ -901,7 +901,7 @@ fn cycle(sh: &Arc<Shared>, c: u64) -> (BTreeMap<String, &'static str>, Vec<f64>)
             std::thread::sleep(t - now);
         }
     };
-    // Before every new action: idle while a measurement holds the lock (D-197 (6)).
+    // Before every new action: idle while a measurement holds the lock.
     let go = |s: f64| {
         let idled = plan.go(s, &|| Duration::from_secs(wait_quiet()));
         sh.idled_s.fetch_add(idled.as_secs(), Ordering::Relaxed);
@@ -913,7 +913,7 @@ fn cycle(sh: &Arc<Shared>, c: u64) -> (BTreeMap<String, &'static str>, Vec<f64>)
             quiet_connections(sh)
         });
         // RSS syncs: three apps, each every indexer at once, 300 ms apart (their requests share
-        // one upstream request each, D-066).
+        // one upstream request each).
         let faults_rss = faults.clone();
         s.spawn(move || {
             std::thread::scope(|s| {
@@ -928,7 +928,7 @@ fn cycle(sh: &Arc<Shared>, c: u64) -> (BTreeMap<String, &'static str>, Vec<f64>)
                 }
             })
         });
-        // The login site ends its session halfway (D-134): the next searches log in again.
+        // The login site ends its session halfway: the next searches log in again.
         let login = sh.ixs.iter().find(|ix| ix.kind == "login").cloned();
         // Searches with fresh words, every 3 s, round the indexers; grabs, bad requests and
         // hang-ups among them.
@@ -973,7 +973,7 @@ fn cycle(sh: &Arc<Shared>, c: u64) -> (BTreeMap<String, &'static str>, Vec<f64>)
 /// measurement holds the quiet lock: every later action moves by the time idled, so the plan
 /// resumes where it stopped. Without this the actions due meanwhile all fired at once on release:
 /// a burst the plan does not have, and once the login site's session reset at the cycle's start
-/// and its end at 200 s a few ms apart, between dredgr's login and its retried search (D-197 (6)).
+/// and its end at 200 s a few ms apart, between dredgr's login and its retried search.
 struct Plan {
     t0: Instant,
     /// The time idled so far; held while one thread idles, so a lock hold counts once.
@@ -1129,7 +1129,7 @@ fn span(v: &[&Value], who: &str, f: &str) -> Option<(u64, u64)> {
     Some((*xs.iter().min()?, *xs.iter().max()?))
 }
 
-/// The memory rules over the quiet samples after warm-up (D-143 (5), D-195, D-214, D-295).
+/// The memory rules over the quiet samples after warm-up.
 #[derive(Debug)]
 struct Memory {
     judged_h: f64,
@@ -1137,7 +1137,7 @@ struct Memory {
     uses: Option<(u64, u64)>,
     /// Every warm sample carries its uses.
     uses_counted: bool,
-    /// Every warm sample carries the store's page cache (D-295): the rules judge the memory
+    /// Every warm sample carries the store's page cache: the rules judge the memory
     /// without it, and it against [`STORE_CACHE_LIMIT_KB`].
     store_measured: bool,
     /// The store's page cache over the warm samples, in kB.
@@ -1158,8 +1158,8 @@ struct Memory {
     heap_slope_kb_per_h: f64,
 }
 
-/// A quiet sample's uses: from dredgr's metrics (D-295) or, in soaks before it, the store's
-/// count (D-214).
+/// A quiet sample's uses: from dredgr's metrics or, in soaks before it, the store's
+/// count.
 fn uses_of(s: &Value) -> Option<u64> {
     s["store"]["uses"].as_u64().or_else(|| s["uses"].as_u64())
 }
@@ -1167,7 +1167,7 @@ fn uses_of(s: &Value) -> Option<u64> {
 /// Quiet RssAnon may span the fill expected from the uses gained plus 2 MB, the bytes in use the
 /// same fill plus [`HEAP_TOLERANCE_KB_PER_H`] for each judged hour (at least
 /// [`HEAP_TOLERANCE_MIN_KB`]); every warm sample must carry the bytes in use. With the store's
-/// page cache in every warm sample (D-295) both are judged without it, the fill is the lists'
+/// page cache in every warm sample both are judged without it, the fill is the lists'
 /// alone ([`LISTS_B_PER_USE`]) and the cache must stay within [`STORE_CACHE_LIMIT_KB`]; before
 /// that, the fill per use includes the cache ([`FILL_B_PER_USE`]). Without the uses no fill is
 /// allowed. The fill counts the most uses, not the last: past a day old uses leave the store,
@@ -1218,7 +1218,7 @@ fn memory(warm: &[&Value]) -> Memory {
     }
 }
 
-/// The verdict over the samples so far (D-143 (5)), printed and written to `report.json`.
+/// The verdict over the samples so far, printed and written to `report.json`.
 fn report(print: bool) -> bool {
     let state: Value = std::fs::read_to_string(dir().join("state.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
     let samples = read_lines("samples.jsonl");
@@ -1272,7 +1272,7 @@ fn report(print: bool) -> bool {
         "anon_tolerance_kb": RSS_ANON_TOLERANCE_KB,
         "pass": pass,
     });
-    // The store's cache judged apart (D-295); one macro call would pass its recursion limit.
+    // The store's cache judged apart; one macro call would pass its recursion limit.
     let mut r = r;
     if let Some(o) = r.as_object_mut() {
         o.extend(json!({
@@ -1297,7 +1297,7 @@ mod tests {
 
     /// A measurement during the plan moves every later action by the time idled, counted once
     /// however many threads waited, and an action waiting meanwhile fires at its moved time, not
-    /// at once on release (D-197 (6)).
+    /// at once on release.
     #[test]
     fn a_pause_moves_the_rest_of_the_plan() {
         let ms = Duration::from_millis;
@@ -1366,7 +1366,7 @@ mod tests {
         memory(&samples.iter().collect::<Vec<_>>())
     }
 
-    /// AC-d's 6 h run as the 8 h trial behaved (D-214): ~1,000 uses an hour at 64 B each, plus
+    /// AC-d's 6 h run as the 8 h trial behaved: ~1,000 uses an hour at 64 B each, plus
     /// the ~20 kB an hour not attributed, passes; the same with a leak of 100 B an answer
     /// (~1,270 answers an hour) fails, as D-144 (4) wanted of the day's run.
     #[test]
@@ -1411,7 +1411,7 @@ mod tests {
         assert!(m.heap_ok, "{m:?}");
     }
 
-    /// The uses and the store's cache read from a scrape as dredgr writes it (D-295).
+    /// The uses and the store's cache read from a scrape as dredgr writes it.
     #[test]
     fn uses_and_the_store_cache_from_the_metrics() {
         let text = "# TYPE dredgr_indexer_requests_total counter\ndredgr_indexer_requests_total{indexer=\"1\",event=\"query\",outcome=\"success\"} 40\ndredgr_indexer_requests_total{indexer=\"1\",event=\"query\",outcome=\"failure\"} 2\ndredgr_indexer_requests_total{indexer=\"3\",event=\"grab\",outcome=\"success\"} 5\ndredgr_indexer_request_duration_seconds_count{indexer=\"1\",event=\"query\"} 42\ndredgr_store_cache_bytes 413696\n";
@@ -1420,7 +1420,7 @@ mod tests {
         assert_eq!(metrics_read(""), (None, None), "a failed scrape");
     }
 
-    /// AC-d's first run (45f0497a, D-295) as the store's cache measured apart would judge it: the
+    /// AC-d's first run (45f0497a) as the store's cache measured apart would judge it: the
     /// bytes in use rose with the history's pages in the cache (about 190 B a use in all), which
     /// stays within its limit; the rest is the lists and noise. The same rise without the cache
     /// measured fails, as that run did; a cache past its limit fails.

@@ -1,7 +1,7 @@
-//! Shazbat (NT2-g), whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/Shazbat.cs`
+//! Shazbat, whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/Shazbat.cs`
 //! speaks (read as data, the custom-code rule); no page of the site could be read without an
 //! account. Checked against Prowlarr in the mock: goldens `native/shazbat.json` and
-//! `shazbat-clock.json` (`cargo xt compare native shazbat`, D-B10), replayed by
+//! `shazbat-clock.json` (`cargo xt compare native shazbat`), replayed by
 //! `compare_native::replay`.
 //!
 //! - Login: `POST <base>login` with `referer`, `query`, `tv_timezone=0`, `username`, `password`,

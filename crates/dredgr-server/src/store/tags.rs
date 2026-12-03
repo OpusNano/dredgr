@@ -1,4 +1,4 @@
-//! Tags in the store (API-d1, D-172): labels an indexer, an app, a proxy or a webhook holds, so
+//! Tags in the store: labels an indexer, an app, a proxy or a webhook holds, so
 //! that what goes together can be bound by one word (Prowlarr's tags: a proxy serves the indexers
 //! that share one of its tags, an app gets the indexers that share one of its tags).
 //!
@@ -22,7 +22,7 @@ pub struct Tag {
     pub apps: Vec<u32>,
     /// The proxies that hold it, by id (`store::proxies`).
     pub proxies: Vec<u32>,
-    /// The webhooks that hold it, by id (`store::webhooks`, D-296).
+    /// The webhooks that hold it, by id (`store::webhooks`).
     pub webhooks: Vec<u32>,
 }
 
@@ -55,7 +55,7 @@ pub fn label(given: &str) -> Result<String, &'static str> {
     Ok(given.to_ascii_lowercase())
 }
 
-/// Add an imported tag (IM-b2, D-192) with the id it has, inside the caller's transaction;
+/// Add an imported tag with the id it has, inside the caller's transaction;
 /// `label` as [`label`] stores it.
 pub(crate) fn import(conn: &Connection, id: u32, label: &str) -> rusqlite::Result<()> {
     conn.execute("INSERT INTO tag (id, label) VALUES (?1, ?2)", params![id, label]).map(drop)

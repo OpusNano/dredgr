@@ -73,7 +73,7 @@ function draw(el, [s, issues, indexers, apps]) {
 }
 
 // A Failing count's dot says what the health checks make of it: red when an issue naming those
-// indexers (apps) is an error, as the Issues list above says it (U-51); amber otherwise.
+// indexers (apps) is an error, as the Issues list above says it; amber otherwise.
 const worst = (rest, k, issues, of) => k === "failing" && issues?.some(i => i.level === "error" && i[of]?.length)
   ? [rest[0], "error", "danger"] : rest;
 

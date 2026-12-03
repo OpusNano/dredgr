@@ -1,4 +1,4 @@
-//! Toloka.to (NT2-g): the model of its pages and the case table. The protocol as Prowlarr
+//! Toloka.to: the model of its pages and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/Toloka.cs` speaks it (read as data, custom-code rule): a
 //! login by form, `POST <base>login.php` with `username`, `password`, `autologin=on`, `ssl=on`,
 //! `redirect=` and `login=Вхід`, redirects followed; a page without `logout=true` means the

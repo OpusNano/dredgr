@@ -1,9 +1,9 @@
-//! A Prowlarr backup, read as data (IM-a, D-188): the zip Prowlarr writes (System, Backup, or
+//! A Prowlarr backup, read as data: the zip Prowlarr writes (System, Backup, or
 //! its scheduled backups) holds `INFO` (its version), `config.xml` (the host settings) and
 //! `prowlarr.db` (SQLite: everything else). Prowlarr's API cannot replace it: the API shows every
 //! secret field as `********` (`verify/golden/<prowlarr>/import/api.json`), the backup has them.
 //!
-//! [`read`] takes every table apart into plain rows; what the importer (IM-b) makes of each
+//! [`read`] takes every table apart into plain rows; what the importer makes of each
 //! table and `config.xml` key, and what it reports as not imported, is [`TABLES`] and
 //! [`CONFIG_XML`], checked against the recorded backup so that a Prowlarr version with a new
 //! table fails a test instead of being skipped without a word. A Prowlarr on Postgres has no
@@ -20,7 +20,7 @@ use serde_json::Value;
 /// What the importer does with a table or setting.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Use {
-    /// Taken into dredgr (IM-b; the proxies PX-c1, D-225).
+    /// Taken into dredgr (the proxies PX-c1).
     Imported,
     /// Not taken; the import report lists it when it holds anything.
     Reported,
@@ -177,7 +177,7 @@ pub struct Event {
     pub successful: bool,
 }
 
-/// A row of `Notifications` (D-293).
+/// A row of `Notifications`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Notification {
     pub id: u32,
@@ -191,11 +191,11 @@ pub struct Notification {
     pub on_health_restored: bool,
     pub on_grab: bool,
     pub on_application_update: bool,
-    /// Its tags (D-296): with any, Prowlarr sends it only the grabs of indexers sharing one.
+    /// Its tags: with any, Prowlarr sends it only the grabs of indexers sharing one.
     pub tags: Vec<u32>,
 }
 
-/// The session cookies of a row of `IndexerStatus` (D-270).
+/// The session cookies of a row of `IndexerStatus`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Session {
     pub indexer_id: u32,

@@ -1,4 +1,4 @@
-//! An indexer's query and grab limits (SY-e2, D-186; Prowlarr's rule as recorded, D-185):
+//! An indexer's query and grab limits (Prowlarr's rule as recorded):
 //! at most `query_limit` queries and `grab_limit` grabs in the last hour or day, counted back
 //! from now (a rolling window, not the calendar hour or day).
 //!
@@ -57,7 +57,7 @@ pub struct Refused {
 }
 
 impl Refused {
-    /// Prowlarr's text (observed, D-185).
+    /// Prowlarr's text (observed).
     pub fn text(&self) -> String {
         format!("User configurable Indexer {} Limit of {} in last {} hour(s) reached.", self.kind.word(), self.limit, self.unit.seconds() / 3600)
     }

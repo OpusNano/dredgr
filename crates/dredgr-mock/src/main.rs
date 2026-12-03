@@ -20,12 +20,12 @@
 //!   on `[::1]`, and the plain listener takes `CONNECT host:port` as an HTTP proxy would and
 //!   serves the TLS site of that host itself (`proxied` in the handshake log): a client
 //!   configured with the mock as its proxy reaches "sites" at addresses the namespace does not
-//!   have (private and public ones, H-c2, D-151).
+//!   have (private and public ones).
 //!
 //! * Proxies (`--proxy-listen`, `proxy.rs`): HTTP, SOCKS4 and SOCKS5 proxies, one per loopback
-//!   address, that serve the mock's own sites and log which proxy carried what (PX-a1, D-207).
+//!   address, that serve the mock's own sites and log which proxy carried what.
 //! * FlareSolverr (`solver.rs`): its API at each configured address on the plain port, its
-//!   browser getting past the challenge a site's `clearance` puts in front of it (PX-b1).
+//!   browser getting past the challenge a site's `clearance` puts in front of it.
 //!
 //! It must only ever be run inside the rig's isolated namespace or on loopback.
 
@@ -54,7 +54,7 @@ use serde::{Deserialize, Serialize};
 const MAX_REQUEST_BODY: usize = 1 << 20;
 const MAX_LOG_ENTRIES: usize = 200_000;
 
-/// What a log entry says, as a number the corpus run keys its records on (RH-a3, D-216): it
+/// What a log entry says, as a number the corpus run keys its records on: it
 /// reuses a record when the mock logs the record's requests as recorded and gives them answers
 /// that log byte-identical (status, every header, body). Bump it when the mock answers a site
 /// differently in a way its log does not show (framing, connection handling, delays) for a
@@ -79,16 +79,16 @@ enum Style {
     Classic,
     /// UNIT3D: its JSON API (`api/torrents/filter`) or its HTML torrent list.
     Unit3d,
-    /// PassThePopcorn's JSON API (kind `json` only, row B6): `torrents.php` answers films with
+    /// PassThePopcorn's JSON API (kind `json` only): `torrents.php` answers films with
     /// their torrents (`sites::json_page_ptp`), its `page` counted from 1;
     /// `torrents.php?action=download&id=<id>` is a torrent's file.
     Ptp,
-    /// The AvistaZ family's JSON API (kind `json` only, row B7): every listing path answers
+    /// The AvistaZ family's JSON API (kind `json` only): every listing path answers
     /// `sites::json_page_avistaz`, links absolute at the request's origin (a site at a `host` of
     /// its own, as the tracker's paths start at its root); `download/<id>.torrent` is a file. The
     /// login (`api/v1/jackett/auth`) is a route.
     Avistaz,
-    /// TorrentDay's JSON search (kind `json` only, row B8): every listing path answers
+    /// TorrentDay's JSON search (kind `json` only): every listing path answers
     /// `sites::json_page_torrentday`; `download.php/<t>/<t>.torrent` is a file.
     Torrentday,
 }
@@ -156,22 +156,22 @@ struct SiteConfig {
     /// The size in bytes of the torrent files the site serves; about 260 bytes when absent
     /// (`sites::torrent_file`). The grab row H1 asks for 50 kB.
     torrent_bytes: Option<usize>,
-    /// The certificate of HTTPS connections to `host` (the TLS listener; D-148). Changing it
+    /// The certificate of HTTPS connections to `host` (the TLS listener). Changing it
     /// closes that host's idle HTTPS connections, so that the next request meets the new one.
     tls: tls::Cert,
     /// HTTPS connections to `host` may resume an earlier session (the default, as most sites
-    /// allow); `false`: every handshake is a full one (H-b2, D-149).
+    /// allow); `false`: every handshake is a full one.
     tls_resume: bool,
     /// HTTPS connections to `host` get the certificate made for this name instead of their own:
-    /// one certificate at two addresses (whose thumbprint exceptions count where: H-c, D-150).
+    /// one certificate at two addresses (whose thumbprint exceptions count where: H-c).
     tls_as: Option<String>,
     /// Every answer says `Connection: close`, so every request comes on a new connection (and
     /// over HTTPS with a new handshake), as from a site that keeps no connection alive.
     close: bool,
-    /// The site's generated pages and torrent files go compressed this way (row D9, D-153),
+    /// The site's generated pages and torrent files go compressed this way,
     /// whatever the request's `Accept-Encoding`.
     encoding: Option<encode::Encoding>,
-    /// A bot check in front of the whole site, as Cloudflare's (PX-b1): every request without
+    /// A bot check in front of the whole site, as Cloudflare's: every request without
     /// its cookie (and agent) gets the challenge, whatever its path; the mock's FlareSolverr
     /// (`solver.rs`) gets past it.
     clearance: Option<Clearance>,
@@ -606,7 +606,7 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
     match (method, rest) {
         (&Method::GET, "health") => respond(StatusCode::OK, "text/plain", "ok"),
         // A body of the given size with no work behind it: the bench's reference for what an
-        // HTTP exchange through this stack costs the client (row B0, D-062).
+        // HTTP exchange through this stack costs the client.
         (&Method::GET, r) if r.starts_with("blob/") => {
             static BLOB: std::sync::OnceLock<Bytes> = std::sync::OnceLock::new();
             let blob = BLOB.get_or_init(|| Bytes::from((0..1usize << 20).map(|i| b"<item>abc</item>\n"[i % 17]).collect::<Vec<u8>>()));
@@ -634,7 +634,7 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
             json_response(StatusCode::OK, &entries)
         }
         // The SHA-1 thumbprints of the certificates HTTPS connections to `name` get with `tls`
-        // (the site's own first, then its issuers), made now if not yet (H-c, D-150).
+        // (the site's own first, then its issuers), made now if not yet.
         (&Method::GET, "cert") => {
             let Some(pki) = state.pki.get() else {
                 return respond(StatusCode::NOT_FOUND, "text/plain", "no HTTPS listener");
@@ -1078,7 +1078,7 @@ async fn blackhole(mut addr: SocketAddr) {
 
 /// A listener with room for a burst to every site: one listener stands in for every site, each of
 /// which would have its own accept queue; a burst to 200 sites must not overflow tokio's default
-/// backlog of 128 (D-114).
+/// backlog of 128.
 fn listener(listen: SocketAddr) -> std::io::Result<tokio::net::TcpListener> {
     let socket = if listen.is_ipv4() { tokio::net::TcpSocket::new_v4()? } else { tokio::net::TcpSocket::new_v6()? };
     socket.set_reuseaddr(true)?;
@@ -1133,7 +1133,7 @@ async fn serve(listen: SocketAddr, state: Arc<State>) -> std::io::Result<()> {
     }
 }
 
-/// The HTTPS listener: each connection gets the certificate its host's site asks for (D-148).
+/// The HTTPS listener: each connection gets the certificate its host's site asks for.
 async fn serve_tls(listen: SocketAddr, state: Arc<State>, pki: Arc<tls::Pki>) -> std::io::Result<()> {
     let listener = listener(listen)?;
     eprintln!("dredgr-mock listening for HTTPS on {}", listener.local_addr()?);
@@ -1418,7 +1418,7 @@ mod ptp_tests {
     use super::*;
     use serde_json::Value;
 
-    /// A PassThePopcorn-style site (row B6): its search page counted from 1, its files at
+    /// A PassThePopcorn-style site: its search page counted from 1, its files at
     /// `torrents.php?action=download&id=<id>`, which are not listings (not cached as pages).
     #[test]
     fn ptp_site_serves_pages_and_files() {

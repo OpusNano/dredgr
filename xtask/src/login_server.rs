@@ -1,12 +1,12 @@
-//! The download-block recordings (`verify/golden/<prowlarr>/login/dl-*.json`, D-201, D-202)
-//! replayed through dredgr's server, in process (DL-b): a local site answers every request with
+//! The download-block recordings (`verify/golden/<prowlarr>/login/dl-*.json`)
+//! replayed through dredgr's server, in process: a local site answers every request with
 //! the answer the mock gave Prowlarr's same request in the same step; the search goes through the
 //! Torznab feed and the grab through the feed's own link, as an app sends them. Per grab: what the
 //! app gets (the file, the magnet link it is sent to, or a failure) is what Prowlarr's app got,
 //! and dredgr's site requests are Prowlarr's in Prowlarr's order with repeats left out
 //! (`verify/EXPLAINED.toml` `download-block-requests`), so a POST asked again after a 5xx, or a
 //! request Prowlarr never sent, is a difference. A failure's status is Prowlarr's, but 404 for a
-//! release gone at the site (D-205 (4), EXPLAINED `grab-gone-404`).
+//! release gone at the site (EXPLAINED `grab-gone-404`).
 
 use std::sync::{Arc, Mutex};
 
@@ -179,9 +179,9 @@ async fn call(state: &Arc<State>, method: &str, path: &str, body: Option<Value>)
     (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
 }
 
-/// The captcha recordings (`cap-*`, D-128) through dredgr's API in process (CA-a, D-253), as a
+/// The captcha recordings (`cap-*`) through dredgr's API in process, as a
 /// user of dredgr does what the recorded user did in Prowlarr: Prowlarr's `checkCaptcha` is
-/// `POST /indexers/{id}/captcha`; its add (a test, D-166) is the answer route when an answer was
+/// `POST /indexers/{id}/captcha`; its add (a test) is the answer route when an answer was
 /// typed and a captcha waits (`GET .../captcha` gives its id), else `POST .../test`; its test
 /// and searches are dredgr's. Per step: the captcha offered (type and image), the site's requests
 /// (method, URI, body) in Prowlarr's order, and the outcome (works, stopped at a captcha, the

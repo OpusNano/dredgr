@@ -4,9 +4,9 @@
 //! and data directory, `DREDGR_*` environment variables, and over those command-line flags
 //! (`DESIGN.md` 3.6; OP-a3, D-261; [`Launch`]); the file is optional when they give what is
 //! needed, as in a container. A setting none of them sets may be set through the API (kept in
-//! the store); one they set is fixed (`crate::settings`, D-173). The indexers live in the
+//! the store); one they set is fixed (`crate::settings`). The indexers live in the
 //! store (`docs/DESIGN.md` 3.6): those the file lists are written to it at each start and the
-//! file stays their authority (`store::indexers`, D-160); the bench, the comparison harness and
+//! file stays their authority (`store::indexers`); the bench, the comparison harness and
 //! the tests configure dredgr this way.
 
 use std::ffi::OsString;
@@ -25,7 +25,7 @@ pub enum Command {
     Import(PathBuf),
     /// `dredgr restore <dredgr-backup.zip>`.
     Restore(PathBuf),
-    /// `dredgr service`: as a Windows service, started by the service manager (V13-b3, D-444).
+    /// `dredgr service`: as a Windows service, started by the service manager.
     #[cfg(windows)]
     Service,
     /// `dredgr --version`.
@@ -34,7 +34,7 @@ pub enum Command {
     Help,
 }
 
-/// What the command line and the environment give at start (OP-a3, D-261): the config file,
+/// What the command line and the environment give at start: the config file,
 /// the data directory, the API key and the service settings, each over the config file's;
 /// a flag over a variable. A restart (`main::restart`) runs with the same arguments and
 /// environment, so a restore checks against this as the next start will read it.
@@ -85,7 +85,7 @@ impl Launch {
                 "DREDGR_CONFIG" => launch.config = Some(path(key, text()?)?),
                 "DREDGR_DATA_DIR" => launch.data_dir = Some(path(key, text()?)?),
                 "DREDGR_API_KEY" => {
-                    // Empty counts as not given (D-C3): container managers pass an optional
+                    // Empty counts as not given: container managers pass an optional
                     // variable left blank as `-e DREDGR_API_KEY=` (Unraid's template does), and
                     // the key then comes from the file or an imported backup; with neither,
                     // the start fails saying so.
@@ -172,7 +172,7 @@ pub struct ServiceConfig {
     #[serde(default)]
     pub listen: Option<SocketAddr>,
     /// The API key the apps send (`apikey=` or `X-Api-Key`). Left out: the one an import of a
-    /// Prowlarr backup stored (D-192); one of the two is needed.
+    /// Prowlarr backup stored; one of the two is needed.
     #[serde(default)]
     pub api_key: Option<String>,
     /// Where dredgr keeps its state: the store, the download-link key. Left out of the file:
@@ -182,11 +182,11 @@ pub struct ServiceConfig {
     /// A path prefix when dredgr sits behind a reverse proxy under a sub-path (`/dredgr`).
     #[serde(default)]
     pub url_base: Option<String>,
-    /// How long a feed request may take before dredgr answers with a failure (D-024).
+    /// How long a feed request may take before dredgr answers with a failure.
     #[serde(default)]
     pub deadline_s: Option<u64>,
     /// Which sites' certificates are checked (Prowlarr's setting and values: `enabled`, the
-    /// default; `disabledForLocalAddresses`; `disabled`; D-152). Sites addressed as this machine
+    /// default; `disabledForLocalAddresses`; `disabled`). Sites addressed as this machine
     /// (`localhost`, `127.0.0.1`, `[::1]`) are not checked under any.
     #[serde(default)]
     pub certificate_validation: Option<crate::tls::Validation>,
@@ -197,43 +197,43 @@ pub struct ServiceConfig {
     pub definitions: Vec<PathBuf>,
     #[serde(default)]
     pub indexers: Vec<IndexerConfig>,
-    /// Proxies to reach sites through (PX-a2b, D-209), each naming the file's indexers it
+    /// Proxies to reach sites through, each naming the file's indexers it
     /// carries; written to the store at each start like the indexers, and changed only here.
     #[serde(default)]
     pub proxies: Vec<ProxyConfig>,
-    /// The global proxy (PX-a3a, D-218), carrying the requests of indexers without a proxy of
+    /// The global proxy, carrying the requests of indexers without a proxy of
     /// their own: `{"kind": "http", "host": "proxy.lan", "port": 3128, "username": "",
     /// "password": "", "bypass": ["*.example.org"], "bypass_local": true}` (`crate::proxy::Global`;
     /// checked by `crate::settings`). Left out: none, or the one set through the API.
     #[serde(default)]
     pub global_proxy: Option<serde_json::Value>,
-    /// Where the upstream definitions are downloaded from (DF-a1, D-229): a zip archive of
+    /// Where the upstream definitions are downloaded from: a zip archive of
     /// `<id>.yml` files, Prowlarr's `package.zip` by default; `""`: none downloaded. Left out:
     /// the default, or the one set through the API.
     #[serde(default)]
     pub definitions_url: Option<String>,
-    /// How many days of history are kept (D-257): 30 by default, 0 keeps everything. Left
+    /// How many days of history are kept: 30 by default, 0 keeps everything. Left
     /// out: the default, or the one set through the API.
     #[serde(default)]
     pub history_days: Option<u32>,
-    /// How much is logged (OP-a2, D-260): `error`, `warn`, `info` (the default) or `debug`.
+    /// How much is logged: `error`, `warn`, `info` (the default) or `debug`.
     /// Left out: the default, or the one set through the API.
     #[serde(default)]
     pub log_level: Option<String>,
-    /// Where scheduled backups are written (D-283): `""` is `backups` in the data directory, a
+    /// Where scheduled backups are written: `""` is `backups` in the data directory, a
     /// relative path is relative to the data directory. Left out: the default, or the one set
     /// through the API.
     #[serde(default)]
     pub backup_folder: Option<String>,
-    /// Days between scheduled backups (D-283), 7 by default; 0 makes none. Left out: the
+    /// Days between scheduled backups, 7 by default; 0 makes none. Left out: the
     /// default, or the one set through the API.
     #[serde(default)]
     pub backup_interval_days: Option<u32>,
-    /// Days a scheduled backup is kept (D-283), 28 by default. Left out: the default, or the one
+    /// Days a scheduled backup is kept, 28 by default. Left out: the default, or the one
     /// set through the API.
     #[serde(default)]
     pub backup_retention_days: Option<u32>,
-    /// How the GUI signs in (V11-b3, D-382): `none` (the default), `forms` or `external`. Left
+    /// How the GUI signs in: `none` (the default), `forms` or `external`. Left
     /// out: the default, or the one set through the API.
     #[serde(default)]
     pub authentication_method: Option<String>,
@@ -255,8 +255,8 @@ pub struct ServiceConfig {
 }
 
 /// A proxy the config file lists. The API's proxies are bound by tags; the file's indexers
-/// hold none (D-172), so a file's proxy names the indexers it carries. A FlareSolverr is one
-/// (D-222): `{"id": 1, "name": "fs", "kind": "flaresolverr", "url": "http://localhost:8191/",
+/// hold none, so a file's proxy names the indexers it carries. A FlareSolverr is one
+/// `{"id": 1, "name": "fs", "kind": "flaresolverr", "url": "http://localhost:8191/",
 /// "timeout": 60, "indexers": [4]}`.
 #[derive(Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -352,13 +352,13 @@ pub struct IndexerConfig {
     #[serde(default)]
     pub definition: Option<PathBuf>,
     /// A Generic Torznab indexer: the site answers the Torznab API, so searches are passed
-    /// through instead of run by a definition (D-138, D-139).
+    /// through instead of run by a definition.
     #[serde(default)]
     pub torznab: Option<TorznabConfig>,
-    /// A Generic Newznab indexer: the same for a Usenet site and its nzb files (D-140).
+    /// A Generic Newznab indexer: the same for a Usenet site and its nzb files.
     #[serde(default)]
     pub newznab: Option<TorznabConfig>,
-    /// A native tracker (`dredgr-native`, NT-a2): its id (`avistaz`), its settings in `settings`.
+    /// A native tracker (`dredgr-native`): its id (`avistaz`), its settings in `settings`.
     #[serde(default)]
     pub native: Option<String>,
     /// The site address to use (one of the definition's `links`, or another mirror; for
@@ -372,17 +372,17 @@ pub struct IndexerConfig {
     #[serde(default)]
     pub request_timeout_s: Option<u64>,
     /// The tags the indexer holds (`store::tags`), by id, ascending, each once. Set through the
-    /// API only: the config file's indexers hold none (D-172).
+    /// API only: the config file's indexers hold none.
     #[serde(skip)]
     pub tags: Vec<u32>,
     /// The sync profile (`store::apps`) that says which of the apps' searches it serves. Set
-    /// through the API only: the config file's indexers have the default (D-176).
+    /// through the API only: the config file's indexers have the default.
     #[serde(skip, default = "default_sync_profile")]
     pub sync_profile: u32,
-    /// The enable switch, the priority and the torrent options the apps are given (SY-d1).
+    /// The enable switch, the priority and the torrent options the apps are given.
     #[serde(default)]
     pub options: IndexerOptions,
-    /// Where the indexer was made: the config file (its authority, D-160) or the API. Not read
+    /// Where the indexer was made: the config file (its authority) or the API. Not read
     /// from the file: everything the file lists is the file's.
     #[serde(skip)]
     pub source: Source,
@@ -393,7 +393,7 @@ fn default_sync_profile() -> u32 {
 }
 
 /// An indexer's options besides the site's own (Prowlarr's `enable`, `priority` and torrent
-/// settings, SY-d1, D-183): whether it is used, and what the apps are told about it when it is
+/// settings): whether it is used, and what the apps are told about it when it is
 /// synced to them. The torrent options are for torrent indexers only (a definition, Generic
 /// Torznab); a Generic Newznab indexer leaves them unset.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -426,7 +426,7 @@ pub struct IndexerOptions {
     pub prefer_magnet_url: bool,
     /// At most this many queries (searches of any kind, RSS and paging, failed ones too; not
     /// caps) in the last `limits_unit`; unset: no limit. Past it every feed request is answered
-    /// 429 without asking the site (Prowlarr's, D-185).
+    /// 429 without asking the site (Prowlarr's).
     #[serde(default)]
     pub query_limit: Option<u32>,
     /// At most this many grabs (files and magnets) in the last `limits_unit`; unset: no limit.
@@ -436,22 +436,22 @@ pub struct IndexerOptions {
     #[serde(default)]
     pub limits_unit: LimitsUnit,
     /// Whether a grab answers the app with a redirect to the site's own link instead of
-    /// fetching the file through dredgr (Prowlarr's `redirect`, RD-a2, D-190). Unset: the kind's
+    /// fetching the file through dredgr (Prowlarr's `redirect`). Unset: the kind's
     /// default, on for Newznab (and it cannot be off there: Prowlarr refuses it), off for the
     /// rest. Honoured where Prowlarr honours it (Generic Torznab and Newznab); a definition keeps
-    /// it without effect, as Prowlarr's do (D-189).
+    /// it without effect, as Prowlarr's do.
     #[serde(default)]
     pub redirect: Option<bool>,
     /// The day the user's VIP (or other paid) standing at the site expires, `YYYY-MM-DD` in the
     /// host's zone: the health checks warn in the 7 days before and report it expired from
-    /// that day on, as Prowlarr's (FEATURES V1.x, D-291). Unset: none. Searches are not changed
+    /// that day on, as Prowlarr's (FEATURES V1.x). Unset: none. Searches are not changed
     /// by it.
     #[serde(default)]
     pub vip_expiration: Option<String>,
 }
 
 /// The window an indexer's query and grab limits count back over from now (rolling, not the
-/// calendar hour or day; observed, D-185).
+/// calendar hour or day; observed).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum LimitsUnit {
@@ -534,7 +534,7 @@ impl IndexerOptions {
         if self.pack_seed_time_minutes.is_some_and(|m| m == 0 || m > APP_INT_MAX) {
             return p("pack_seed_time_minutes", "torrent.packSeedTimeMinutes", "give 1 to 2147483647 minutes, or leave it out for the download client's default");
         }
-        // Prowlarr refuses 0 and below ("Should be greater than zero", D-185); its field is an
+        // Prowlarr refuses 0 and below ("Should be greater than zero"); its field is an
         // `int`.
         if self.query_limit.is_some_and(|n| n == 0 || n > APP_INT_MAX) {
             return p("query_limit", "queryLimit", "should be greater than zero (at most 2147483647); leave it out for no limit");
@@ -542,7 +542,7 @@ impl IndexerOptions {
         if self.grab_limit.is_some_and(|n| n == 0 || n > APP_INT_MAX) {
             return p("grab_limit", "grabLimit", "should be greater than zero (at most 2147483647); leave it out for no limit");
         }
-        // Prowlarr's rule and text (D-189): "Redirect must be enabled for Usenet indexers".
+        // Prowlarr's rule and text: "Redirect must be enabled for Usenet indexers".
         if usenet && self.redirect == Some(false) {
             return p("redirect", "redirect", "redirect must be enabled for Usenet indexers (a Newznab grab goes to the site's own link); give true or leave it out");
         }
@@ -574,7 +574,7 @@ pub struct OptionProblem {
     pub why: &'static str,
 }
 
-/// Where an indexer was made, which decides who may change it (D-160 (2)).
+/// Where an indexer was made, which decides who may change it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Source {
     /// Listed in the config file, written to the store at each start; changed only there.
@@ -674,7 +674,7 @@ impl IndexerConfig {
     }
 
     /// Whether the indexer's releases are nzb files: a Generic Newznab indexer, or a native
-    /// tracker of Usenet's (NZBIndex, D-B11).
+    /// tracker of Usenet's (NZBIndex).
     pub fn usenet(&self) -> bool {
         self.newznab.is_some() || self.native.as_deref().is_some_and(dredgr_native::usenet)
     }
@@ -704,7 +704,7 @@ impl ServiceConfig {
             if let Some(p) = i.options.problem(i.newznab.is_some()) {
                 return Err(format!("{}: indexer {} options ({}): {}", path.display(), i.id, p.file, p.why));
             }
-            // A native Usenet tracker's releases are nzb files (D-B11); its redirect is not
+            // A native Usenet tracker's releases are nzb files; its redirect is not
             // asked (its grabs go through dredgr).
             if i.native.is_some() && i.usenet() && i.options.has_torrent_options() {
                 return Err(format!("{}: indexer {} options (minimum_seeders, seed_ratio, seed_time_minutes, pack_seed_time_minutes, prefer_magnet_url): a Usenet indexer's releases are nzb files: these are for torrent indexers only; leave them out", path.display(), i.id));
@@ -744,7 +744,7 @@ impl ServiceConfig {
         Ok(c)
     }
 
-    /// The configuration a start reads (OP-a3, D-261): the config file if one is named, with
+    /// The configuration a start reads: the config file if one is named, with
     /// `launch`'s data directory, API key and settings over the file's.
     pub fn assemble(launch: &Launch) -> Result<ServiceConfig, String> {
         let mut c = match &launch.config {
@@ -796,7 +796,7 @@ impl ServiceConfig {
 
     /// The folders of definition files the API offers, in order: the custom folder in the data
     /// directory first (FEATURES: "Custom definitions folder"), then the downloaded ones
-    /// (`crate::upstream`, D-229), then the configured ones.
+    /// (`crate::upstream`), then the configured ones.
     pub fn definition_dirs(&self) -> Vec<PathBuf> {
         [custom_dir(&self.data_dir), crate::upstream::dir(&self.data_dir)].into_iter().chain(self.definitions.iter().cloned()).collect()
     }
@@ -821,7 +821,7 @@ mod tests {
         c
     }
 
-    /// The service settings are optional in the file (the store's or the default apply, D-173);
+    /// The service settings are optional in the file (the store's or the default apply);
     /// those it sets are handed on as written, for `settings` to check.
     #[test]
     fn the_file_lists_only_the_settings_it_sets() {
@@ -846,9 +846,9 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// A native tracker by its id, its settings checked when the file is read (NT-a2): an
+    /// A native tracker by its id, its settings checked when the file is read: an
     /// unknown tracker, an unknown setting, a missing credential are refused; one kind only.
-    /// Every config file the users' guide shows (`docs/user/configuration.md`, D-275) loads,
+    /// Every config file the users' guide shows (`docs/user/configuration.md`) loads,
     /// and its settings are taken.
     #[test]
     fn the_guides_config_files_load() {
@@ -898,7 +898,7 @@ mod tests {
         assert!(load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "torznab": {}, "newznab": {}}"#).is_err(), "torznab and newznab");
     }
 
-    /// The file's proxies (D-209): each names the file's indexers it carries; ids and names
+    /// The file's proxies: each names the file's indexers it carries; ids and names
     /// once; what a proxy's protocol cannot take refuses the file; the password never in `Debug`.
     #[test]
     fn the_files_proxies_name_the_files_indexers() {
@@ -942,7 +942,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// An indexer's options (D-183): Prowlarr's defaults when left out; set ones as written;
+    /// An indexer's options: Prowlarr's defaults when left out; set ones as written;
     /// values the apps or Prowlarr refuse, and torrent options on a Newznab site, refuse the file.
     #[test]
     fn an_indexers_options_are_checked() {
@@ -955,14 +955,14 @@ mod tests {
         assert_eq!((c.indexers[0].options.query_limit, c.indexers[0].options.grab_limit, c.indexers[0].options.limits_unit), (None, None, LimitsUnit::Day), "no limits, a day");
         let c = load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "newznab": {}, "options": {"query_limit": 1, "grab_limit": 2147483647, "limits_unit": "hour"}}"#).expect("loads");
         assert_eq!((c.indexers[0].options.query_limit, c.indexers[0].options.grab_limit, c.indexers[0].options.limits_unit), (Some(1), Some(2_147_483_647), LimitsUnit::Hour));
-        // Redirect (D-190): unset is the kind's default (on for Usenet only); set as written, but
+        // Redirect: unset is the kind's default (on for Usenet only); set as written, but
         // a Newznab indexer cannot have it off.
         assert_eq!(c.indexers[0].options.redirect, None);
         assert!(c.indexers[0].options.redirect_on(true) && !c.indexers[0].options.redirect_on(false));
         let c = load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "newznab": {}, "options": {"redirect": true}}, {"id": 2, "name": "b", "base_url": "http://y/", "torznab": {}, "options": {"redirect": true}}, {"id": 3, "name": "c", "base_url": "http://z/", "definition": "c.yml", "options": {"redirect": false}}"#).expect("loads");
         assert_eq!(c.indexers.iter().map(|i| i.options.redirect).collect::<Vec<_>>(), [Some(true), Some(true), Some(false)]);
         assert!(c.indexers[1].options.redirect_on(false) && !c.indexers[2].options.redirect_on(false));
-        // The VIP's expiry (D-291): a calendar date, any kind of indexer.
+        // The VIP's expiry: a calendar date, any kind of indexer.
         let c = load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "definition": "a.yml", "options": {"vip_expiration": "2028-02-29"}}"#).expect("loads");
         assert_eq!((c.indexers[0].options.vip_expiration.as_deref(), vip_day("2028-02-29")), (Some("2028-02-29"), Some(dredgr_engine::date::days_from_civil(2028, 2, 29))));
         assert_eq!(vip_day("1970-01-02"), Some(1));
@@ -1004,7 +1004,7 @@ mod tests {
         v.iter().map(|(k, v)| (OsString::from(k), OsString::from(v))).collect()
     }
 
-    /// The command line and the environment (OP-a3, D-261): the commands, the config file and
+    /// The command line and the environment: the commands, the config file and
     /// data directory from either (a flag over a variable), the settings as given (variables
     /// first, then flags), the API key from the environment only, misspelt variables kept for
     /// the warning and the tools' own left alone.
@@ -1028,7 +1028,7 @@ mod tests {
         assert!(!format!("{l:?}").contains("envkey"), "the key in Debug");
         assert_eq!(Launch::read(os(&["restore", "r.zip"]), env(&[])).expect("reads").0, Command::Restore("r.zip".into()));
         assert_eq!(Launch::read(os(&["--version"]), env(&[])).expect("reads").0, Command::Version);
-        // `service` is a command on Windows only (D-444).
+        // `service` is a command on Windows only.
         #[cfg(windows)]
         assert_eq!(Launch::read(os(&["service", "--data-dir", r"C:\d"]), env(&[])).expect("reads").0, Command::Service);
         #[cfg(not(windows))]
@@ -1078,7 +1078,7 @@ mod tests {
         assert_eq!(c.settings(), [(Name::HistoryDays, "3".into(), Flag)]);
         assert!(ServiceConfig::assemble(&launch(&["--data-dir", "/d"], &[])).expect("no key: the store's").api_key_given().is_none());
         for blank in ["", " "] {
-            // As container managers pass an optional variable left blank (D-C3): not given.
+            // As container managers pass an optional variable left blank: not given.
             assert!(ServiceConfig::assemble(&launch(&["--data-dir", "/d"], &[("DREDGR_API_KEY", blank)])).expect("blank: the store's").api_key_given().is_none());
         }
 

@@ -1,9 +1,9 @@
-//! `cargo xt compare arrversion` (SY-b3b, D-180; Lidarr and Whisparr since AR-a3, D-264): which
+//! `cargo xt compare arrversion` (Lidarr and Whisparr since AR-a3): which
 //! app versions the pinned Prowlarr syncs, and what it sends an app that says it is Sonarr v3.
 //!
-//! Sonarr v3 runs on Mono only, which the rig does not have; its source (fetched as data, D-180)
+//! Sonarr v3 runs on Mono only, which the rig does not have; its source (fetched as data)
 //! settles its API. What remains is Prowlarr's side: the app's version is read from the
-//! `X-Application-Version` header of its answers (D-174 (2)), so a proxy in front of the real,
+//! `X-Application-Version` header of its answers, so a proxy in front of the real,
 //! pinned app says another version (`Proxy::start_as`) and Prowlarr's app test is asked for
 //! each version of `VERSIONS`. Then, with Sonarr saying it is the last v3, the app is added and
 //! Prowlarr's writes are recorded (do they differ from those to v4?); and, with Sonarr saying a
@@ -135,7 +135,7 @@ pub fn run() -> bool {
             let d = api(&base, &key, "DELETE", &format!("/api/v1/applications/{id}"), None);
             assert!(d.status < 300, "removing the app: {}", d.status);
         }
-        // The entries it made, gone again (an app removed from Prowlarr keeps them, D-174 (2)).
+        // The entries it made, gone again (an app removed from Prowlarr keeps them).
         let list = api(&sonarr.arr.url(""), &sonarr.arr.key, "GET", "/api/v3/indexer", None).json();
         for e in list.as_array().into_iter().flatten() {
             let id = e["id"].as_u64().expect("entry id");

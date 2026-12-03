@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The macOS package as a user installs it (V13-c2, D-448), on the release's macOS runners:
+# The macOS package as a user installs it, on the release's macOS runners:
 #   tools/release/macos-check.sh <dredgr-...-<arch>-macos.tar.gz>
 # install.md's "macOS" commands as written there: unpacked, installed in /usr/local/bin, the
 # data folder closed to other users, dredgr.json with a new key, the plist made the user's and
@@ -76,7 +76,7 @@ launchctl bootout "$job"
 
 # A start that fails: the port taken. The holder binds as dredgr does (address reuse): the stops
 # above leave the port in TIME_WAIT for 30 s, where a plain bind failed and dredgr then started
-# (D-470); a listening holder still keeps dredgr's own bind out.
+# a listening holder still keeps dredgr's own bind out.
 python3 -c 'import socket,time; s=socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind(("127.0.0.1",9696)); s.listen(); time.sleep(60)' &
 holder=$!
 sleep 1

@@ -1,4 +1,4 @@
-//! dredgr's log in its own API (U-40, D-372): `GET /logs`, the newest entries first, read from
+//! dredgr's log in its own API: `GET /logs`, the newest entries first, read from
 //! the files (`crate::log::read`).
 
 use hyper::StatusCode;

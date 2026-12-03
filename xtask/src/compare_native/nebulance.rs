@@ -1,4 +1,4 @@
-//! Nebulance (NT2-a): the model of its API and the case table. The protocol as Prowlarr
+//! Nebulance: the model of its API and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/Nebulance.cs` speaks it (read as data, custom-code rule):
 //! no login; every search is `GET <base>api.php?action=search&age=%3E0[&tvmaze=..|&imdb=..]
 //! [&release=..][&name=..][&season=..][&episode=..]&api_key=..&per_page=..[&page=..]`, the API
@@ -512,7 +512,7 @@ fn clocked() -> Vec<Group> {
 }
 
 /// What the recording shows of Prowlarr's Nebulance (goldens `native/nebulance.json` and
-/// `native/nebulance-clock.json`): the rules dredgr's follows (NT2-a) unless a difference is
+/// `native/nebulance-clock.json`): the rules dredgr's follows unless a difference is
 /// declared.
 #[cfg(test)]
 mod tests {

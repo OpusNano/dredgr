@@ -1,7 +1,7 @@
-//! A grab through a definition's `download` block (DL-a): the `before` request, the link's page,
+//! A grab through a definition's `download` block: the `before` request, the link's page,
 //! its `selectors` or `infohash`, and the file. What Prowlarr 2.7.0 does was recorded with the
 //! download probes (`rig/defs/dredgrdl*.yml`, `cargo xtask login dl-`, goldens
-//! `verify/golden/<prowlarr>/login/dl-*.json`, D-201):
+//! `verify/golden/<prowlarr>/login/dl-*.json`):
 //!
 //! - Headers: the block's `headers` when it has any, else the search's, on every request of the
 //!   block; no `Referer` but on `before`, which carries the download link as one.
@@ -25,7 +25,7 @@
 //!   itself is the file (`dl-hash-notitle`, `dl-hash-nohash`: then a web page, the grab fails).
 //! - Neither: the link itself, with the block's `method` (`post`: no body, `Content-Length: 0`,
 //!   `dl-post`).
-//! - Cookies (D-202): every request of the block carries the session's; cookies the block's own
+//! - Cookies: every request of the block carries the session's; cookies the block's own
 //!   answers set go with no later request and are not kept, on a public site or a login one
 //!   (`dl-sel-first`, `dl-login`). A POST answered 5xx is not asked again (`dl-before-500`,
 //!   `dl-post-500`; the transport's rule).
@@ -36,7 +36,7 @@
 //! the file. The same releases, half the requests or fewer. A `before` path that already holds
 //! a `?` gets its query after a `&` (Prowlarr appends it with no separator: `dl-beforeget-abs`).
 //! On a login site whose page shows the session ended, dredgr logs in once and runs the block
-//! again where Prowlarr fails the grab (`download-block-relogin`, `dl-login-away-*`, D-202).
+//! again where Prowlarr fails the grab (`download-block-relogin`, `dl-login-away-*`).
 
 use super::{Grabbed, Method, Request, Response, SearchError, SearchRun, State, is_web_page, uri_normalize};
 use crate::definition::DownloadSelector;
@@ -204,7 +204,7 @@ pub fn is_bencode_dict(body: &[u8]) -> bool {
 }
 
 /// Whether `body` is a torrent file as Prowlarr's grab checks one (observed, `cargo xt compare
-/// grabfail`, D-205 (2)): a bencoded dictionary holding an `info` dictionary (`d3:fooi1ee` was
+/// grabfail`): a bencoded dictionary holding an `info` dictionary (`d3:fooi1ee` was
 /// refused: "did not contain BitTorrent info"; `hello` and an empty answer too). Bytes after the
 /// dictionary are let through (assumed: a client reads the dictionary; refusing a real torrent
 /// with a trailing line break would cost the user the release).
@@ -431,7 +431,7 @@ impl SearchRun<'_> {
     }
 
     /// Whether the link's page (after any redirects) shows the site turned the grab away, by
-    /// the plain grab's rule (D-145): a redirect not followed, 401 or 403, a page reached through
+    /// the plain grab's rule: a redirect not followed, 401 or 403, a page reached through
     /// a redirect, or one that fails the login's `test` selector.
     fn page_turned_away(&self, resp: &Response) -> Result<bool, SearchError> {
         Ok(match resp.status {
@@ -458,8 +458,8 @@ impl SearchRun<'_> {
         loop {
             let dl = self.dl.as_ref().expect("a download run");
             let Some(sel) = block.selectors.get(dl.next) else {
-                // The page showed no session: log in once and run the block again (D-202;
-                // Prowlarr fails the grab, `dl-login-away-*`, as it fails a plain grab, D-145).
+                // The page showed no session: log in once and run the block again (
+                // Prowlarr fails the grab, `dl-login-away-*`, as it fails a plain grab).
                 if dl.page_away && !self.logged_in {
                     self.logged_in = true;
                     self.dl.as_mut().expect("a download run").phase = Phase::Restart;

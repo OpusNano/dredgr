@@ -1,4 +1,4 @@
-/* The bar of ticked indexers and its dialogs (screens/indexers-bulk.js; G2c, U-10): read with that
+/* The bar of ticked indexers and its dialogs (screens/indexers-bulk.js; G2c): read with that
    module at the first tick, so no page reads it before (U-40: 0.5 KB off every first load). */
 /* The bar floats over the list's bottom, at its left edge (a count or a button that changes moves only
    what is after it); the list makes room so its end stays reachable. */

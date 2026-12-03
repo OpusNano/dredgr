@@ -1,4 +1,4 @@
-//! RuTracker (NT2-g): the model of its pages and the case table. The protocol as Prowlarr
+//! RuTracker: the model of its pages and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/RuTracker.cs` speaks it (read as data, custom-code rule): a
 //! login by form, `POST <base>forum/login.php` with `login_username`, `login_password`,
 //! `login=Login`, `redirect=index.php` (windows-1251), redirects followed; a page without

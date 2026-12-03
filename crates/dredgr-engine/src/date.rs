@@ -170,7 +170,7 @@ const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "Jun
 const DAYS: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 /// The text Prowlarr gives a date it has read wherever a template or a later filter sees it: the
-/// output of the date filters and `.Result.date` (observed, D-106). It is .NET's
+/// output of the date filters and `.Result.date` (observed). It is .NET's
 /// `ddd, dd MMM yyyy HH:mm:ss z`: local wall-clock time and the zone's offset in signed whole
 /// hours, e.g. `Thu, 07 Nov 2024 09:00:00 +1`. Read back, the offset is ignored (as Prowlarr's
 /// date reader ignores every zone), which gives the same instant.
@@ -199,7 +199,7 @@ fn push_wall(wall: i64, offset: i32, out: &mut String) {
         return push_wall_wide(c, wall, offset, out);
     }
     // Written into a fixed buffer and appended once: a push per character cost a capacity check
-    // each, and 2.9 KB of code on every dated row's path (D-199).
+    // each, and 2.9 KB of code on every dated row's path.
     let mut b = *b"Thu, 01 Jan 1970 00:00:00 +00";
     let two = |b: &mut [u8; 29], at: usize, v: u32| {
         b[at] = b'0' + (v / 10 % 10) as u8;
@@ -263,7 +263,7 @@ pub fn parse_local_form(text: &str, clock: &Clock<'_>) -> Option<Timestamp> {
         return None;
     }
     // Inlined: every row of a search with a date filter reads one of these (out of line, the
-    // closure cost about 60 instructions a date, D-199).
+    // closure cost about 60 instructions a date).
     #[inline(always)]
     fn num(t: &[u8]) -> Option<u32> {
         t.iter().all(u8::is_ascii_digit).then(|| t.iter().fold(0, |n, d| n * 10 + u32::from(d - b'0')))
@@ -737,7 +737,7 @@ impl Fields {
 
 /// A time-ago text as Prowlarr reads it, for the `timeago` filter, the date field's texts with
 /// `ago` and IPTorrents (observed, `cargo xt compare`, `dredgrprobefilter` rows 34 to 52, AC-b1;
-/// the same reader as IPTorrents' `ago-*`, `sub-*`, D-247): lowercased; any text holding `now`,
+/// the same reader as IPTorrents' `ago-*`, `sub-*`): lowercased; any text holding `now`,
 /// or without an amount, is now (`Just now`, `yesterday`, `sometime`, `an hour ago`); `,`, `ago`
 /// and `and` dropped (`1,5 hours` is 15); then each amount (digits and points) and the unit
 /// after it, spaces between them allowed, words before and between them skipped (`Uploaded 3
@@ -1160,7 +1160,7 @@ mod tests {
         push_utc(Timestamp(NOW), &mut utc);
         assert_eq!(utc, "Mon, 18 Sep 2017 19:17:24 +0");
         // Written as the formatter writes it, across the years (four digits and not), the
-        // zones' signs and one- and two-digit hours (D-199: no longer digit by digit).
+        // zones' signs and one- and two-digit hours (no longer digit by digit).
         for offset in [3600i32, 0, -1800, -36_000, 50_400] {
             let mut t = -70_000_000_000i64;
             while t < 300_000_000_000 {
@@ -1250,7 +1250,7 @@ mod tests {
         }
     }
 
-    /// Prowlarr's reader (`cargo xt compare`, `dredgrprobefilter`, AC-b1), on its recorded
+    /// Prowlarr's reader (`cargo xt compare`, `dredgrprobefilter`), on its recorded
     /// clock: 2026-11-18 16:46:39 in the rig's zone, after the end of summer time.
     #[test]
     fn timeago_as_prowlarr_reads_it() {
@@ -1282,7 +1282,7 @@ mod tests {
     #[test]
     fn fuzzytime_forms_from_the_reference() {
         let c = clock(&UTC);
-        // Midnight, as Prowlarr gives it (D-108); the reference keeps the time of day.
+        // Midnight, as Prowlarr gives it; the reference keeps the time of day.
         assert_eq!(fuzzytime("Yesterday", &c), Ok(ts(2017, 9, 17, 0, 0, 0)));
         assert_eq!(fuzzytime("Today, 22:30", &c), Ok(ts(2017, 9, 18, 22, 30, 0)));
         assert_eq!(fuzzytime("Today 22:30 +08:00", &c), Ok(ts(2017, 9, 18, 14, 30, 0)));
@@ -1294,7 +1294,7 @@ mod tests {
         assert_eq!(fuzzytime("1 Jan", &c), Ok(ts(2017, 1, 1, 0, 0, 0)));
         assert_eq!(fuzzytime("Wednesday at 15:30", &c), Ok(ts(2017, 9, 13, 15, 30, 0)));
         assert_eq!(fuzzytime("Monday at 15:30", &c), Ok(ts(2017, 9, 18, 15, 30, 0)));
-        // 365-day years (AC-b1): 2016 had 366 days.
+        // 365-day years: 2016 had 366 days.
         assert_eq!(fuzzytime("4 years ago", &c), Ok(ts(2013, 9, 19, 19, 17, 24)));
         assert!(fuzzytime("3 days", &c).is_err(), "no `ago`: no time-ago text");
         assert!(fuzzytime("not a date", &c).is_err());
@@ -1322,7 +1322,7 @@ mod tests {
 
     #[test]
     fn loose_reads_common_shapes_and_its_own_output() {
-        // ASCII text is lower-cased byte by byte (D-251): the same characters as `to_lowercase`.
+        // ASCII text is lower-cased byte by byte: the same characters as `to_lowercase`.
         for b in 0..=127u8 {
             assert_eq!(char::from(b).to_lowercase().collect::<String>(), char::from(b.to_ascii_lowercase()).to_string());
         }
@@ -1338,7 +1338,7 @@ mod tests {
         assert_eq!(parse_loose("18 Sep 17", &c), Ok(ts(2017, 9, 18, 0, 0, 0)));
         assert!(parse_loose("31/31/2017", &c).is_err());
         assert!(parse_loose("hello", &c).is_err());
-        // Every zone ignored, the time read as local (D-106).
+        // Every zone ignored, the time read as local.
         let cet = FixedZone(3600);
         let c = clock(&cet);
         let ten_local = ts(2024, 11, 7, 9, 0, 0);

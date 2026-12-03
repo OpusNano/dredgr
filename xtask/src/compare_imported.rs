@@ -1,5 +1,5 @@
-//! `cargo xt compare imported` (IM-b3, D-194; PX-c2, D-227): the recorded Prowlarr backup
-//! (`compare backup`, D-188) imported into dredgr and checked against Prowlarr restored from the
+//! `cargo xt compare imported`: the recorded Prowlarr backup
+//! (`compare backup`) imported into dredgr and checked against Prowlarr restored from the
 //! same backup: for every indexer both hold, the same id answers the same caps, and the query
 //! matrix makes the same requests to the site (method, path and query, body, the login's and the
 //! definition's headers) through the same proxy, and the same outcome.
@@ -10,7 +10,7 @@
 //! switched off (every mock site is on loopback: with it on the global proxy would carry
 //! nothing) while the bypass list (`127.0.14.*`, the Generic sites) is kept, TorrentLeech
 //! (disabled in the recording) switched on and the URL base emptied. A disabled indexer answers
-//! 410 on both sides (D-184) and its login would go unchecked. Everything else is the
+//! 410 on both sides and its login would go unchecked. Everything else is the
 //! recording's. So the definition sites go through the HTTP proxy (13City, by its tag) or the
 //! global SOCKS5 proxy, the Newznab indexer through the SOCKS5 proxy (its tag; the FlareSolverr
 //! it also holds is asked only on a challenge, none here), the other Generic sites straight
@@ -18,14 +18,14 @@
 //!
 //! The mock serves the recording's Generic sites (`compare_backup::generic_sites`) and, for each
 //! definition, a page without rows at its recorded address, with a session and login routes where
-//! the definition logs in with `get`, `post` or `form` (the corpus' login site, D-105). Prowlarr
+//! the definition logs in with `get`, `post` or `form` (the corpus' login site). Prowlarr
 //! runs first on the derived backup's data; then `dredgr import` writes it into a new data
 //! directory and dredgr serves it. Generic sites' caps fetches are compared as a set over the run
 //! (Prowlarr fetches them on first use, dredgr when it starts). Each site request's proxy (`via`
 //! in the mock's log) is compared with the request, and per site the proxies' tunnels and
 //! proxied requests (address, protocol, the credentials sent) as a set over each side's run.
 //!
-//! The web interface's user (V11-b3, D-385) is tried on both after the searches ([`SIGN_INS`]):
+//! The web interface's user is tried on both after the searches ([`SIGN_INS`]):
 //! Prowlarr's sign-in page and dredgr's `POST /dredgr/v1/auth/login` must take the recorded
 //! password (twice: dredgr rehashes it at the first) and refuse a wrong one.
 //!
@@ -528,7 +528,7 @@ pub fn run() -> bool {
         }
         docs.push(doc);
     }
-    // The web interface's user (V11-b3, D-385): signs in on both with the recorded password,
+    // The web interface's user: signs in on both with the recorded password,
     // again after dredgr rehashed it, and not with another.
     let sign_ins: Vec<Value> = SIGN_INS.iter().zip(&their_logins).map(|((what, _), ok)| json!({"password": what, "signedIn": ok})).collect();
     let same = their_logins == our_logins && their_logins == [true, false, true];

@@ -1,4 +1,4 @@
-//! The native goldens replayed through dredgr's server in process (NT-a2, D-236): every group's
+//! The native goldens replayed through dredgr's server in process: every group's
 //! site played from the tracker's model (the mock's route and session rules, here in a small
 //! local server), an indexer of dredgr's native tracker with the group's settings, and each
 //! search, caps request and grab of the group asked of dredgr as Prowlarr was asked. What must
@@ -52,7 +52,7 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
 /// `download-relative`, Prowlarr 500, is a torrent left out since D-287:
 /// [`LEFT_OUT_WHERE_PROWLARR_FAILS`].)
 const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
-    // ship-b (D-344): half B's trackers.
+    // ship-b: half B's trackers.
     ("myanonamouse", "json-upper", "keyword", 429, 200, 3, "EXPLAINED myanonamouse-json-type: `Application/JSON` read as JSON; Prowlarr fails the search"),
     ("myanonamouse", "json-upper", "after", 429, 200, 3, "EXPLAINED myanonamouse-json-type: `Application/JSON` read as JSON; Prowlarr fails the search: no back-off after it"),
     ("myanonamouse", "author-empty-list", "author-empty-list", 429, 200, 3, "EXPLAINED myanonamouse-author-info: an `author_info` that is no object of names read as no author; Prowlarr fails the search"),
@@ -119,7 +119,7 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
 /// Searches whose items differ from Prowlarr's in these attributes only, on purpose: (tracker,
 /// group, case, attributes, why). The attributes must differ; the rest is compared.
 const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
-    // ship-b (D-344): half B's trackers.
+    // ship-b: half B's trackers.
     ("gazellegames", "size-neg", "size-neg", &["size", "enclosure"], "EXPLAINED gazellegames-out-of-range: a size below 0 written as 0; Prowlarr writes -5"),
     ("gazellegames", "seed-neg", "seed-neg", &["attr:seeders", "attr:peers"], "EXPLAINED gazellegames-out-of-range: seeders below 0 written as 0, peers never below 0; Prowlarr writes -3 and -1"),
     ("gazellegames", "leech-sum", "leech-sum", &["attr:peers"], "EXPLAINED gazellegames-out-of-range: the sum past 32 bits as it is; Prowlarr writes its overflow"),
@@ -320,7 +320,7 @@ const FEWER_ITEMS: &[(&str, &str, &str, &[usize], &str)] = &[
     ("uniotaku", "two-no-link", "two-no-link", &[0], "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
 ];
 
-/// As [`MORE_ITEMS`], half B's (ship-b, D-B12).
+/// As [`MORE_ITEMS`], half B's (ship-b).
 const MORE_ITEMS_B: &[(&str, &str, &str, usize, &str)] = &[
     ("headphones", "cats-standard", "keyword", 2, "EXPLAINED headphones-standard-categories: items in standard categories Prowlarr does not map kept; Prowlarr drops them"),
     ("headphones", "usenetdate-bad", "keyword", 2, "EXPLAINED headphones-bad-usenetdate: an item whose usenetdate is no date dated by its pubDate; Prowlarr drops it"),
@@ -337,14 +337,14 @@ const DIFFERENT_GROUPS: &[(&str, &str, &str)] = &[
 ];
 
 /// Searches Prowlarr failed on one torrent it could not read, where dredgr leaves that torrent out
-/// and answers the others (EXPLAINED `rows-left-out`, P11, D-287): (tracker, group, case, the
+/// and answers the others (EXPLAINED `rows-left-out`, P11): (tracker, group, case, the
 /// releases dredgr keeps, whether the rest of the group is left uncompared). dredgr must answer
 /// 200 with exactly that many items and name the indexer in `indexersLeavingRowsOut`. The rest
 /// of a clocked group follows the back-off Prowlarr took after its failure, which dredgr does
 /// not take (a page none of whose torrents can be read still backs off as any failure: the
 /// other clocked groups).
 const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
-    // ship-b (D-344): half B's trackers.
+    // ship-b: half B's trackers.
     ("gazellegames", "time-text", "time-text", 1, false),
     ("gazellegames", "time-number", "time-number", 1, false),
     ("gazellegames", "time-zero", "time-zero", 1, false),
@@ -1231,21 +1231,21 @@ const FAILED_WHERE_PROWLARR_EMPTY: &[(&str, &str, &str, &str)] = &[
 /// Prowlarr refuses them (429, the indexer disabled): (tracker, why). Nothing is asked of the
 /// site and the back-off is not touched, so the rest of the group is compared.
 const MAGNET_GRABS_IN_BACKOFF: &[(&str, &str)] = &[
-    // ship-b (D-344): half B's trackers.
+    // ship-b: half B's trackers.
     ("subsplease", "EXPLAINED magnet-in-backoff: a magnet grabbed while the indexer is backed off is handed out; Prowlarr answers 429"),
 ];
 
-/// Trackers whose add is asked by the clock of the group's first timed step (ship-b, D-B13):
+/// Trackers whose add is asked by the clock of the group's first timed step (ship-b):
 /// MyAnonamouse keeps the user's class an hour by it, from the add's test on.
 const ADD_AT_FIRST_TIMED_STEP: &[&str] = &[
-    // ship-b (D-344): half B's trackers.
+    // ship-b: half B's trackers.
     "myanonamouse",
 ];
 
 /// Grabs of an item whose link Prowlarr's server does not serve (the recording keeps it as
-/// written, D-B9): (tracker, group, Prowlarr's link, the status dredgr's grab answers, why).
+/// written): (tracker, group, Prowlarr's link, the status dredgr's grab answers, why).
 const DIFFERENT_LINKS: &[(&str, &str, &str, u16, &str)] = &[
-    // ship-b (D-344): half B's trackers.
+    // ship-b: half B's trackers.
     ("torrentscsv", "rows", "", 301, "EXPLAINED torrentscsv-magnet: Prowlarr writes an empty link, dredgr the magnet of the info hash"),
 ];
 
@@ -1253,7 +1253,7 @@ const DIFFERENT_LINKS: &[(&str, &str, &str, u16, &str)] = &[
 /// status, dredgr's, why); the group's first grab Prowlarr answered so. Prowlarr backed the
 /// indexer off for its failure and dredgr does not, so the rest of the group is left uncompared.
 const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
-    // ship-b (D-344): half B's trackers.
+    // ship-b: half B's trackers.
     ("gazellegames", "passkey-reset", 500, 200, "EXPLAINED gazellegames-passkey: the test after a passkey reset at the site keeps the new passkey; Prowlarr's links keep the add's, the site refuses it and Prowlarr backs off"),
     ("gazellegames", "user-passkey-spaces", 500, 200, "EXPLAINED gazellegames-passkey: the passkey kept trimmed; Prowlarr sends `%20<passkey>`, the site refuses it and Prowlarr backs off"),
     ("anidex", "grab-magnet-only", 500, 301, "EXPLAINED anidex-magnet-only: a row with a magnet and no `/dl/` link; dredgr hands out the magnet, Prowlarr fetches the site's page, fails the grab and backs off"),
@@ -1306,7 +1306,7 @@ const GRAB_LOGINS: &[(&str, &str, &str)] = &[
 /// Prowlarr's status, dredgr's, why). The site is not asked for them by dredgr where `forceSave`
 /// was given.
 const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
-    // ship-b (D-344): half B's trackers.
+    // ship-b: half B's trackers.
     ("gazellegames", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search with its failure object, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
     ("myanonamouse", "cookie-spaces", 400, 201, "EXPLAINED myanonamouse-cookie-setting: the `mam_id` sent trimmed and without its name; Prowlarr sends it as pasted and the site refuses it"),
     ("myanonamouse", "cookie-named", 400, 201, "EXPLAINED myanonamouse-cookie-setting: the `mam_id` sent trimmed and without its name; Prowlarr sends it as pasted and the site refuses it"),
@@ -1411,7 +1411,7 @@ impl Drop for Served {
 
 /// Serve `site` on a loopback port: HTTP/1.1 with keep-alive, bodies by `Content-Length`. Served
 /// while the [`Served`] lives: a run replays about 1,000 groups, and sites left open past their
-/// group exhaust a 1,024 file limit (D-300).
+/// group exhaust a 1,024 file limit.
 async fn serve(site: Arc<Site>) -> Served {
     listen(site, None).await
 }
@@ -1419,7 +1419,7 @@ async fn serve(site: Arc<Site>) -> Served {
 /// Serve `site` as the site at `authority` (`api.<group>.mteamtp.test:443`) behind an HTTP proxy
 /// on a loopback port: a `CONNECT` to that name and port is tunnelled into TLS (a throwaway
 /// certificate: the replay's indexers do not check it) and served as [`serve`] serves; any other
-/// request is refused, so a request to another host fails as it would (D-333). A tracker whose
+/// request is refused, so a request to another host fails as it would. A tracker whose
 /// API is at another host is replayed through it with its recorded names ([`Tracker::api_host`]).
 async fn serve_behind_proxy(site: Arc<Site>, authority: String) -> Served {
     listen(site, Some(authority)).await
@@ -1514,7 +1514,7 @@ async fn conversation<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin>(m
             buf.drain(..end + 4 + length);
             let (method, target) = (first.first().copied().unwrap_or("").to_string(), first.get(1).copied().unwrap_or("").to_string());
             let (status, ct, data, extra) = site.answer(&method, &target, &headers, &body);
-            // ship-b (D-B12): public application keys named as the goldens name them.
+            // ship-b: public application keys named as the goldens name them.
             let target = super::named_app_keys(&target).into_owned();
             site.asked.lock().unwrap().push(Asked { method, uri: target, headers, body, status, answer: String::from_utf8_lossy(&data).into_owned() });
             let extra: String = extra.iter().map(|(k, v)| format!("{k}: {v}\r\n")).collect();
@@ -1655,7 +1655,7 @@ fn searches<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, Option<&'a str
     out
 }
 
-/// The site's requests of a step of BakaBT's that count (D-B1, EXPLAINED `native-login-first`):
+/// The site's requests of a step of BakaBT's that count (EXPLAINED `native-login-first`):
 /// its login is a page (`GET login.php`) and a form (`POST login.php`), redirects followed, so
 /// neither counts, nor the page a login's redirect lands on, nor a request right before the
 /// login page (a search turned away: a redirect to `login.php?returnto=..` or a page holding
@@ -1684,7 +1684,7 @@ fn login_dance<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, u16)>, logi
     out
 }
 
-/// The site's requests of a step of RuTracker's that count (D-B6, EXPLAINED `native-login-first`):
+/// The site's requests of a step of RuTracker's that count (EXPLAINED `native-login-first`):
 /// its login is a form (`POST /forum/login.php`) whose redirects are followed, so neither the
 /// form nor the pages its redirects land on count, nor the request right before the form (a
 /// search turned away: no user's name on it). Where Prowlarr logged in after a search answered
@@ -1697,7 +1697,7 @@ fn rutracker_dance<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, u16)>, 
 
 /// Prowlarr's requests of a Shazbat search with each show tab answered 5xx counted three times:
 /// Prowlarr asks a tab once, dredgr's transport three times as any GET (EXPLAINED
-/// `native-5xx-asked-again`; ship-b, D-B10).
+/// `native-5xx-asked-again`; ship-b).
 fn shazbat_tabs<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, u16)>) -> Vec<(&'a str, &'a str, u16)> {
     let mut out = Vec::new();
     for r in upstream {
@@ -1708,7 +1708,7 @@ fn shazbat_tabs<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, u16)>) -> 
 }
 
 /// [`rutracker_dance`] for a tracker whose login form is `POST <form>` (Toloka's
-/// `/login.php`, D-B7).
+/// `/login.php`).
 fn form_dance<'a>(form: &str, upstream: impl Iterator<Item = (&'a str, &'a str, u16)>, prowlarr: bool) -> Vec<String> {
     let all: Vec<_> = upstream.collect();
     let is_form = |m: &str, uri: &str| m == "POST" && uri == form;
@@ -1729,7 +1729,7 @@ fn form_dance<'a>(form: &str, upstream: impl Iterator<Item = (&'a str, &'a str, 
             }
         } else {
             skip[before] = true;
-            // A search turned away at the end of the redirects it followed (Toloka's, D-B7):
+            // A search turned away at the end of the redirects it followed (Toloka's):
             // those too.
             let mut b = before;
             while b > 0 && !skip[b - 1] && (300..=399).contains(&all[b - 1].2) && all[b - 1].0 == "GET" {
@@ -1752,7 +1752,7 @@ fn form_dance<'a>(form: &str, upstream: impl Iterator<Item = (&'a str, &'a str, 
     out
 }
 
-/// The site's requests of a step of Anidub's that count (D-B5, EXPLAINED `native-login-first`):
+/// The site's requests of a step of Anidub's that count (EXPLAINED `native-login-first`):
 /// its login is the front page (`GET /`, right before the form) and a form (`POST /index.php`),
 /// redirects followed, so neither counts, nor the page a login's redirect lands on, nor the
 /// request right before the front page of a login (a list turned away: no logout link), nor the
@@ -1822,7 +1822,7 @@ fn without_call_id(body: &str) -> String {
 /// again on a 5xx; dredgr's test, a search, asks a 5xx three times as every search.
 fn their_upstream(t: &Tracker, step: &Step, s: &Value) -> Vec<Value> {
     let mut theirs = s["upstream"].as_array().cloned().unwrap_or_default();
-    // ship-b (D-B14): GazelleGames' user data answered 5xx, which Prowlarr asks once and dredgr
+    // ship-b: GazelleGames' user data answered 5xx, which Prowlarr asks once and dredgr
     // three times as every request of a search (EXPLAINED `gazellegames-passkey`).
     if t.name == "gazellegames" && theirs.iter().any(|u| u["uri"].as_str().is_some_and(|x| x.ends_with("request=quick_user")) && u["status"].as_u64().is_some_and(|c| c >= 500)) {
         return theirs.iter().flat_map(|u| if u["status"].as_u64().is_some_and(|c| c >= 500) { vec![u.clone(); 1 + dredgr_server::transport::RETRIES_5XX as usize] } else { vec![u.clone()] }).collect();
@@ -1868,13 +1868,12 @@ pub(crate) fn settings(g: &Group, spec: &dredgr_native::Spec) -> Vec<(String, St
 }
 
 /// The spacing between requests to one host in the replays (Prowlarr's is 2 s): also how long
-/// a finished search is shared (D-022), so an identical search waits out only this.
+/// a finished search is shared, so an identical search waits out only this.
 const SPACING: Duration = Duration::from_millis(5);
 
 /// A data directory's store as a new one's, made once a phase and copied for each group: its
-/// migrations' syncs cost ~90 ms a group in a dev build (D-252). Named apart per call: both
-/// phases' tests run at once in one `cargo test` process, and one's must not remove the other's
-/// (D-272).
+/// migrations' syncs cost ~90 ms a group in a dev build. Named apart per call: both
+/// phases' tests run at once in one `cargo test` process, and one's must not remove the other's.
 async fn template_store() -> std::path::PathBuf {
     static MADE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let n = MADE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -1908,8 +1907,8 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
 
     let site = Arc::new(Site::default());
     let theirs_base = rec["base"].as_str().expect("base").to_string();
-    // The group's site, closed when the group ends (D-300): at a loopback port, or for a tracker
-    // whose API is at another host at its recorded names behind a proxy (D-333).
+    // The group's site, closed when the group ends: at a loopback port, or for a tracker
+    // whose API is at another host at its recorded names behind a proxy.
     let (served, base) = if t.api_host {
         let api = super::api_of(&theirs_base);
         let authority = format!("{}:443", api.trim_start_matches("https://").trim_end_matches('/'));
@@ -1927,8 +1926,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
     let _ = std::fs::remove_dir_all(&dir);
     copy_store(template, &dir);
     let store = dredgr_server::store::Store::open(&dir).expect("store");
-    // No syncs: nothing here must outlast a power cut, and 973 groups' syncs queue on one disk
-    // (D-252).
+    // No syncs: nothing here must outlast a power cut, and 973 groups' syncs queue on one disk.
     store.call(|c| c.pragma_update(None, "synchronous", "OFF")).await.expect("synchronous=OFF");
     let system = dredgr_server::api::System {
         store: Some(store.clone()),
@@ -1950,7 +1948,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
     });
     if t.api_host {
         // Names reach the site through the proxy, as Prowlarr's through the mock's; its
-        // certificate is the replay's own, not checked (D-333).
+        // certificate is the replay's own, not checked.
         let proxy = dredgr_server::proxy::Proxy { kind: dredgr_server::proxy::Kind::Http, host: "127.0.0.1".into(), port: served.addr.port(), username: String::new(), password: String::new() };
         state.system.global_proxy.set(Some(dredgr_server::proxy::Global { proxy: Arc::new(proxy), bypass: Vec::new(), bypass_local: true }));
         state.system.validation.set(dredgr_server::tls::Validation::Disabled);
@@ -2001,7 +1999,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         if s["skipped"] == true || s["missing"] == true {
             continue;
         }
-        // ship-b (D-B13): the add of a tracker that keeps something by the clock asked when
+        // ship-b: the add of a tracker that keeps something by the clock asked when
         // Prowlarr's was, just before the group's first timed step (the clocked phase's clock
         // runs ahead of the real one).
         if matches!(step, Step::Add { .. }) && ADD_AT_FIRST_TIMED_STEP.contains(&t.name)
@@ -2114,7 +2112,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                 };
                 let query = s["query"].as_str().expect("query").replace("{APIKEY}", "k").replacen(&format!("/{theirs_id}/"), &format!("/{ours_id}/"), 1);
                 // Prowlarr's searches were 6.1 s apart: one identical to the last would share its
-                // result here (D-022) unless it waits out the spacing too.
+                // result here unless it waits out the spacing too.
                 if last_query.as_deref() == Some(query.as_str()) {
                     tokio::time::sleep(SPACING + Duration::from_millis(100)).await;
                 }
@@ -2255,7 +2253,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
             Step::Grab { item } => {
                 let links = super::links(&last_feed);
                 let link = links.get(*item).unwrap_or_else(|| panic!("{label}: no item {item} in dredgr's last feed"));
-                // A link Prowlarr's server does not serve, kept as written (D-B9): declared, with
+                // A link Prowlarr's server does not serve, kept as written: declared, with
                 // what dredgr's grab of the item must answer.
                 if let Some(theirs) = s["link"].as_str() {
                     let path = link.split_once("://").and_then(|(_, rest)| rest.split_once('/')).map(|(_, p)| format!("/{p}")).expect("a link with a path");
@@ -2292,7 +2290,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                     }
                 }
             }
-            // What Prowlarr's database keeps of the session: the import's to read (D-303,
+            // What Prowlarr's database keeps of the session: the import's to read (
             // `avistaz::tests::the_token_is_kept_in_the_stored_settings`); dredgr's own session is
             // the token its requests carry, compared with every step's.
             Step::Stored => {}
@@ -2333,7 +2331,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         let their_answer = |u: &Value| u["body_file"].as_str().and_then(|f| std::fs::read(golden_dir().join(f)).ok()).is_some_and(|b| bad_credentials(&String::from_utf8_lossy(&b)));
         let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""), their_answer(u))), login_path, true, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes" | "revolutiontt" | "norbits" | "immortalseed" | "pretome" | "uniotaku"), t.name != "uniotaku");
         let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str(), bad_credentials(&a.answer))), login_path, false, matches!(t.name, "libble" | "hdtorrents" | "speedcd" | "xspeeds" | "torrentbytes" | "revolutiontt" | "norbits" | "immortalseed" | "pretome" | "uniotaku"), t.name != "uniotaku");
-        // BakaBT's login is a page and a form, its redirects followed (D-B1).
+        // BakaBT's login is a page and a form, its redirects followed.
         let (theirs, ours) = if t.name == "bakabt" {
             (
                 login_dance(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"].as_u64().unwrap_or(0) as u16)), login_path, true),
@@ -2342,7 +2340,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         } else {
             (theirs, ours)
         };
-        // ship-b: Shazbat's login is a form whose redirects are followed (D-B10).
+        // ship-b: Shazbat's login is a form whose redirects are followed.
         let (theirs, ours) = if t.name == "shazbat" {
             (
                 form_dance("/login", shazbat_tabs(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"].as_u64().unwrap_or(0) as u16))).into_iter(), true),
@@ -2351,7 +2349,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         } else {
             (theirs, ours)
         };
-        // ship-b: Toloka's login is a form whose redirects are followed (D-B7).
+        // ship-b: Toloka's login is a form whose redirects are followed.
         let (theirs, ours) = if t.name == "toloka" {
             (
                 form_dance("/login.php", upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"].as_u64().unwrap_or(0) as u16)), true),
@@ -2360,7 +2358,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         } else {
             (theirs, ours)
         };
-        // ship-b: RuTracker's login is a form whose redirects are followed (D-B6).
+        // ship-b: RuTracker's login is a form whose redirects are followed.
         let (theirs, ours) = if t.name == "rutracker" {
             (
                 rutracker_dance(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"].as_u64().unwrap_or(0) as u16)), true),
@@ -2369,7 +2367,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         } else {
             (theirs, ours)
         };
-        // ship-b: Anidub's login is the front page and a form (D-B5).
+        // ship-b: Anidub's login is the front page and a form.
         let (theirs, ours) = if t.name == "anidub" {
             (
                 anidub_dance(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""))), true),
@@ -2444,7 +2442,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
 }
 
 /// Held by an AnimeBytes lane for its whole run: one at a time in the process, so the kept
-/// answers each of its groups starts by forgetting are its own (D-300).
+/// answers each of its groups starts by forgetting are its own.
 static ANIMEBYTES_LANE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// Every group of one phase of every tracker through dredgr's server: the differences beyond
@@ -2477,7 +2475,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
             assert!(spec.declared.contains(&"rows-left-out"), "{}: leaves torrents out but does not declare `rows-left-out`", t.name);
         }
         let login_path = match t.name {
-            // ship-b (D-344): half B's trackers.
+            // ship-b: half B's trackers.
             "gazellegames" => "-",
             "myanonamouse" => "-",
             "headphones" => "-",
@@ -2563,7 +2561,7 @@ async fn every_group_answers_as_prowlarr() {
     assert!(diffs.is_empty(), "{} differences from Prowlarr:\n{}", diffs.len(), diffs.join("\n"));
 }
 
-/// The clocked groups (NT-a3) on dredgr's request-path clock, moved past each back-off as
+/// The clocked groups on dredgr's request-path clock, moved past each back-off as
 /// Prowlarr's was: the same answers, `Retry-After` values and back-offs (within
 /// [`CLOCK_SLACK`]), the same requests to the site.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

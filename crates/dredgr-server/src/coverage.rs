@@ -1,5 +1,5 @@
-//! How far each definition file is verified (API-c2, D-168): the coverage record of the last
-//! `cargo xtask corpus` run (`coverage/definitions.json`, VERIFICATION 2.1), compiled in by
+//! How far each definition file is verified: the coverage record of the last
+//! `cargo xtask corpus` run (`coverage/definitions.json`), compiled in by
 //! `build.rs` and looked up by the SHA-1 of a file's text. A file the record does not hold (a
 //! custom definition, an upstream one changed since the run) was never compared with Prowlarr: it
 //! is at L0, which loading it shows.

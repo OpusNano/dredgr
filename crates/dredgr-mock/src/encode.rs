@@ -1,4 +1,4 @@
-//! Compressed answers (row D9, D-153): a site's generated pages and torrent files sent with a
+//! Compressed answers: a site's generated pages and torrent files sent with a
 //! `Content-Encoding`, well-formed or broken in one of the ways a client meets. The mock sends
 //! the site's encoding whatever the request's `Accept-Encoding` says, as a server that ignores it
 //! does; the log shows what the client asked for.

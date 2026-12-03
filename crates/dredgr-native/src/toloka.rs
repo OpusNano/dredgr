@@ -1,7 +1,7 @@
-//! Toloka.to (NT2-g), whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/Toloka.cs`
+//! Toloka.to, whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/Toloka.cs`
 //! speaks (read as data, the custom-code rule); no page of the site could be read without an
 //! account. Checked against Prowlarr in the mock: goldens `native/toloka.json` and
-//! `toloka-clock.json` (`cargo xt compare native toloka`, D-B7), replayed by
+//! `toloka-clock.json` (`cargo xt compare native toloka`), replayed by
 //! `compare_native::replay`.
 //!
 //! - Login: `POST <base>login.php` with `username`, `password`, `autologin=on`, `ssl=on`,

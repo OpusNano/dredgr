@@ -1,8 +1,8 @@
-//! Torrent RSS Feed (TR-b, D-298): a site's own RSS feed of torrents (showRSS, a tracker's
+//! Torrent RSS Feed: a site's own RSS feed of torrents (showRSS, a tracker's
 //! personal feed), read as Prowlarr 2.7.0.5723's `TorrentRssIndexer` reads it. Its protocol and
 //! edge cases were learnt from Prowlarr's implementation (`Indexers/Definitions/TorrentRss/*.cs`,
 //! `TorrentRssParser.cs`, `EzrssTorrentRssParser.cs`, `RssParser.cs`, `XmlCleaner.cs`; read as
-//! data, the custom-code rule, D-297) and recorded against the mock: goldens
+//! data, the custom-code rule) and recorded against the mock: goldens
 //! `native/torrentrss.json` and `torrentrss-clock.json` (`cargo xt compare native torrentrss`);
 //! notes `docs/research/torrent-rss.md`.
 //!
@@ -18,9 +18,9 @@
 //! - What Prowlarr refuses at the add (no items, no sizes, repeated guids, a title or a file
 //!   missing, an item without a date) is found from the same answer and given by
 //!   [`SearchRun::refusal`]: the add's test and the test action fail with it, backing nothing
-//!   off (D-299); a search answers what it can read.
+//!   off; a search answers what it can read.
 //! - `maxage` drops older releases; a file on the feed's own host is fetched with the cookie
-//!   (Prowlarr sends it with every file; dredgr not to another host, D-299).
+//!   (Prowlarr sends it with every file; dredgr not to another host).
 //!
 //! Declared differences (`verify/EXPLAINED.toml`): `torrentrss-shape-per-answer`,
 //! `torrentrss-stable-guid` (an item without a guid keeps its link as one, not a new random id
@@ -30,7 +30,7 @@
 //! read, characters beyond the Basic Multilingual Plane kept, `&frac12;` read),
 //! `torrentrss-html-first` (an HTML page refused as HTML), `torrentrss-cookie-secret` (the
 //! cookie is a secret, never shown, as IPTorrents' and TorrentDay's). Replayed against the goldens by
-//! `xtask compare_native::replay` (TR-b2).
+//! `xtask compare_native::replay`.
 
 use std::time::Duration;
 
@@ -68,7 +68,7 @@ pub const SPEC: Spec = Spec {
     query_limit: None,
 };
 
-/// Prowlarr's showRSS preset of the same feed reader (V12-u3, D-431): the settings as its schema
+/// Prowlarr's showRSS preset of the same feed reader: the settings as its schema
 /// pre-fills them (golden `schema/schema.json`): Allow Zero Size ticked, a default release size
 /// of 512 MB (showRSS's feeds give no size).
 const SHOWRSS_SETTINGS: &[Setting] = &[
@@ -163,15 +163,14 @@ impl TorrentRss {
     }
 
     pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
-        // `maxage` (observed `paging` `maxage`) is applied by dredgr's server, for every indexer
-        // (D-302).
+        // `maxage` (observed `paging` `maxage`) is applied by dredgr's server, for every indexer.
         SearchRun { t: self, state: if self.asks(query) { State::Ask } else { State::Done }, result: None, refusal: None, now: clock.now }
     }
 
     /// The grab of a file the feed links: with the cookie where one is set and the file is on
     /// the feed's own host (scheme, host and port), as Prowlarr sends it with the file (observed
     /// `cookie`); none (fetched as linked, without it) otherwise. A user's login cookie for the
-    /// feed's site is not sent to another (D-299).
+    /// feed's site is not sent to another.
     pub(crate) fn grab<'a>(&'a self, link: &str) -> Option<crate::iptorrents::GrabRun<'a>> {
         let header = self.cookie.as_deref()?;
         (origin(link).is_some() && origin(link) == origin(&self.base)).then(|| crate::iptorrents::GrabRun::with_header(header, link))

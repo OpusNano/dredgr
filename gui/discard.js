@@ -1,4 +1,4 @@
-// The question before a form's changes are discarded (G4d, U-20). A module of its own since U-43,
+// The question before a form's changes are discarded (G4d). A module of its own since U-43,
 // read when a form with changes is left, so the forms' first loads do not carry it.
 
 import {h} from "./dom.js";

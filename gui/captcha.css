@@ -1,4 +1,4 @@
-/* The captcha dialog (G4e, U-21), loaded with captcha.js (not on every first load). Colours, type
+/* The captcha dialog (G4e), loaded with captcha.js (not on every first load). Colours, type
    and space only from tokens.css. */
 
 /* The site's image in a box of fixed size, read larger than sent (captchas are
@@ -22,5 +22,5 @@
 .captcha-note .icon { vertical-align: -0.05em; margin-right: var(--s1); }
 .captcha-note.tone-danger { color: var(--danger); }
 .captcha-note.tone-danger span { color: var(--fg); }
-/* Nothing to type until a new image is in (U-47): the field looks it. */
+/* Nothing to type until a new image is in: the field looks it. */
 .captcha-dialog .input:disabled { background: var(--bg-subtle); cursor: not-allowed; }

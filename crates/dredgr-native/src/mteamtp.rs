@@ -1,8 +1,8 @@
-//! M-Team - TP (NT2-b2), whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/MTeamTp.cs`
+//! M-Team - TP, whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/MTeamTp.cs`
 //! speaks (read as data, the custom-code rule); no API documentation could be read without an
 //! account. Checked against Prowlarr in the mock: goldens `native/mteamtp.json` and
 //! `mteamtp-clock.json` (`cargo xt compare native mteamtp`), replayed by
-//! `compare_native::replay` (the site at names over HTTPS through a proxy, D-332 (4)).
+//! `compare_native::replay` (the site at names over HTTPS through a proxy).
 //!
 //! - The API is at another host than the site: `https://api.` and the base URL past its first
 //!   dot ([`api_of`]; `https://kp.m-team.cc/` asks `https://api.m-team.cc/`), always HTTPS.
@@ -18,7 +18,7 @@
 //!   as UTC+8 in exactly `yyyy-MM-dd HH:mm:ss`; one without a readable date last, dated by the
 //!   search. A torrent of no known category or with a blank name is dropped (as Prowlarr); one
 //!   Prowlarr cannot convert (an id, count or size that is no number, no name, no status, a
-//!   value of the wrong kind, null) is left out (P11, `rows-left-out`; V12-g3).
+//!   value of the wrong kind, null) is left out (P11, `rows-left-out`).
 //! - A grab: `POST <link>` (the token, no body), its `data` the file's address, then that file
 //!   with the agent only. A token answered otherwise than 2xx or 429, or an address that is not
 //!   absolute, fails the grab without a back-off (observed `token-401`, `token-500`,
@@ -339,7 +339,7 @@ fn read(t: &MTeamTp, resp: &Response, requested: &[u32], now: Timestamp, rows: &
 /// name, the requested categories). A torrent Prowlarr cannot convert ([`SearchError::Row`]) is
 /// left out (P11, D-287; Prowlarr fails the search on it).
 fn torrent(t: &MTeamTp, r: Result<Torrent, String>, requested: &[u32], now: Timestamp) -> Result<Option<(i64, Release, u64)>, SearchError> {
-    // A torrent null, not an object or with a value of the wrong kind is left out (V12-g3).
+    // A torrent null, not an object or with a value of the wrong kind is left out.
     let r = r.map_err(SearchError::Row)?;
     // .NET's `int.Parse` and `long.Parse` of the text (spaces around and a sign allowed).
     let unread = |v: &Option<String>, what: &str| {
@@ -829,7 +829,7 @@ mod tests {
         // Keys without case; a key twice: the last.
         assert_eq!(page(&answer(&[torrent(5101, "x", "419", "2026-11-10 12:34:56", "").to_uppercase()])).expect("read")[0].grabs, Some(140));
         assert_eq!(one(r#","name":"Last""#).title, "Last");
-        // A value of the wrong kind leaves out its torrent (V12-g3; System.Text.Json fails the
+        // A value of the wrong kind leaves out its torrent (System.Text.Json fails the
         // answer); a page of only such torrents still fails.
         for bad in [r#","id":5101"#, r#","name":42"#, r#","smallDescr":5"#, r#","category":419"#, r#","numfiles":3"#, r#","size":1234"#, r#","imdb":7"#, r#","status":"x""#, r#","status":[]"#, r#","status":{"seeders":25}"#, r#","status":{"createdDate":1762770000}"#] {
             let kept = read_all(&json(&answer(&[torrent(5101, "x", "419", "2026-11-10 12:34:56", bad), torrent(5102, "y", "419", "2026-11-10 12:34:56", "")])), &[]).expect(bad);
@@ -866,7 +866,7 @@ mod tests {
         // Every torrent unreadable fails the search with the first one's reason.
         assert!(matches!(read_all(&json(&answer(&[t(1, "x", "419", "", r#","status":null"#)])), &[]), Err(SearchError::Row(_))));
         assert!(matches!(read_all(&json(r#"{"data":{"data":[null]}}"#), &[]), Err(SearchError::Row(_))));
-        // A torrent null or not an object is left out alone (V12-g3).
+        // A torrent null or not an object is left out alone.
         let kinds = read_all(&json(&format!(r#"{{"data":{{"data":[null,7,{},"x",[]]}}}}"#, t(1, "Kept", "419", "2026-11-10 12:34:56", ""))), &[]).expect("read");
         assert_eq!((kinds.releases.len(), kinds.unread), (1, Some(Unread { rows: 4, first: "row 0: a torrent is not an object, null".into() })));
     }

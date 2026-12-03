@@ -1,5 +1,5 @@
 //! The engine's HTML tokenizer against the html5lib tokenizer tests (WHATWG conformance data,
-//! pinned in `rig/pins.env`, fetched by `rig/fetch.sh html5lib-tests`; D-050). Parse errors are
+//! pinned in `rig/pins.env`, fetched by `rig/fetch.sh html5lib-tests`). Parse errors are
 //! not compared: the tokenizer does not report them.
 
 use dredgr_engine::html::tokenizer::{Attrs, Doctype, Sink, Span, State, Tag, Tokenizer, preprocess};
@@ -31,7 +31,7 @@ impl Sink for Collect {
         // The tag's attributes are all that is in the storage: nothing is left of earlier
         // tags, dropped duplicates or abandoned reads. Each name starts where the attribute
         // before it ended, only what separates a name from its value in the input (`=`,
-        // quotes, whitespace) lies between the two (copied with them, D-414), and nothing
+        // quotes, whitespace) lies between the two (copied with them), and nothing
         // follows the last.
         assert_eq!((tag.first_attr() as usize, tag.attr_count()), (0, self.attr_spans.len()));
         let base = self.attr_text.as_ptr() as usize;

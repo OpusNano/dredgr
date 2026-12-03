@@ -1,5 +1,5 @@
 //! `cargo xt compare sync`: what the pinned Prowlarr's application sync writes into the pinned
-//! Sonarr (v4) and Radarr (SY-a, D-174), recorded as golden data for dredgr's own sync (SY-b on).
+//! Sonarr (v4) and Radarr, recorded as golden data for dredgr's own sync (SY-b on).
 //!
 //! The mock serves the two Cardigann bench sites of `cargo xt arr` and Generic Torznab and
 //! Newznab sites whose caps cover different categories (TV with anime, movies, audio only, all of
@@ -917,7 +917,7 @@ pub(crate) mod replay {
         }
 
         /// As dredgr has it when a Generic indexer is disabled: the change rebuilt it, and a
-        /// disabled indexer's sync does not fetch its caps (D-183): its categories unknown, the
+        /// disabled indexer's sync does not fetch its caps: its categories unknown, the
         /// entries' own kept.
         pub(crate) fn disable(&mut self, id: u64) {
             let i = self.ix(id);
@@ -1019,7 +1019,7 @@ pub(crate) mod replay {
                 // A PUT that changes nothing in dredgr's world (a name dredgr keeps where Prowlarr
                 // renamed) is not sent.
                 want.retain(|(m, id, body)| m != "PUT" || actual.iter().find(|e| e["id"] == *id).is_none_or(|e| !differences(body, e).is_empty()));
-                // Where each indexer goes (`/sync/targets`, G-1, D-451): the enabled indexers
+                // Where each indexer goes (`/sync/targets`): the enabled indexers
                 // whose entry Prowlarr's app holds after the step; the app's tags lag a step
                 // there (declared above).
                 if app.level != Level::Disabled && !(tags_before[a].is_empty() && !app.tags.is_empty()) {

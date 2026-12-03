@@ -1,4 +1,4 @@
-//! BakaBT (NT2-f): the model of its pages and the case table. The protocol as Prowlarr
+//! BakaBT: the model of its pages and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/BakaBT.cs` speaks it (read as data, custom-code rule): a
 //! login by form, `GET <base>login.php` for its `loginKey`, then `POST <base>login.php` with
 //! `loginKey`, `username`, `password` and `returnto=/index.php` and the login page's cookies,
@@ -698,7 +698,7 @@ fn clocked() -> Vec<Group> {
 }
 
 /// What the recording shows of Prowlarr's BakaBT (goldens `native/bakabt.json` and
-/// `native/bakabt-clock.json`): the rules dredgr's follows (NT2-f, D-B1) unless a difference is
+/// `native/bakabt-clock.json`): the rules dredgr's follows unless a difference is
 /// declared.
 #[cfg(test)]
 mod tests {

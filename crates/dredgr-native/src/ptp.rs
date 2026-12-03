@@ -1,4 +1,4 @@
-//! PassThePopcorn (NT-c1), whose protocol Prowlarr 2.7.0.5723's
+//! PassThePopcorn, whose protocol Prowlarr 2.7.0.5723's
 //! `Indexers/Definitions/PassThePopcorn/*.cs` speaks (read as data, the custom-code rule); no
 //! public API documentation could be read without an account. Checked against Prowlarr in the
 //! mock: golden `native/ptp.json` (`cargo xt compare native ptp`), replayed by
@@ -217,7 +217,7 @@ impl SearchRun<'_> {
     }
 }
 
-/// Redirects a grab follows (Prowlarr's: the fifth ends it, D-205 (2)).
+/// Redirects a grab follows (Prowlarr's: the fifth ends it).
 const MAX_GRAB_REDIRECTS: u32 = 4;
 
 /// A grab of a file, which needs the key's headers.
@@ -527,7 +527,7 @@ fn read(map: &CategoryMap, resp: &Response, clock: &Clock<'_>, requested: &[u32]
     // One release whose texts are written in place for each torrent, its buffers kept (the
     // values are copied into `releases`); the film's values set once a film.
     let mut r = Release { minimum_ratio: Some(1.0), minimum_seed_time: Some(345_600), ..Release::default() };
-    // Each torrent read or left out (D-287); a film without its torrents left out as one.
+    // Each torrent read or left out; a film without its torrents left out as one.
     let mut tally = Rows::default();
     for film in films {
         let f = match film {
@@ -732,7 +732,7 @@ mod tests {
         assert!(read_page(&t, &json(200, "text/html", "<html>"), &[]).is_err());
     }
 
-    /// The typed read (`crate::shape`, D-251) says what the `Value` reader said: the field named
+    /// The typed read (`crate::shape`) says what the `Value` reader said: the field named
     /// with the value as JSON, the first in the lists' order; a key given twice counts by its
     /// last value; an answer that is not JSON fails with serde_json's own error.
     #[test]
@@ -744,7 +744,7 @@ mod tests {
         };
         assert_eq!(err(r#"{"Page":1,"TotalResults":2}"#), "`TotalResults` is not what the API sends: 2");
         assert_eq!(err(r#"{"TotalResults":"1","Movies":{"b":1,"a":[2.5]}}"#), r#"`Movies` is not a list: {"a":[2.5],"b":1}"#);
-        // A film's or torrent's: left out, here the answer's only one (V12-g).
+        // A film's or torrent's: left out, here the answer's only one.
         let row = |body: &str| match read_page(&t, &json(200, "application/json", body), &[]) {
             Err(SearchError::Row(m)) => m,
             other => panic!("{other:?}"),
@@ -814,7 +814,7 @@ mod tests {
     }
 
     /// A torrent that cannot be read is left out, a film without its torrents as one; an answer
-    /// of only such torrents fails with the first one's error (D-287).
+    /// of only such torrents fails with the first one's error.
     #[test]
     fn a_torrent_that_cannot_be_read_is_left_out() {
         let t = ptp(false, false);
@@ -825,7 +825,7 @@ mod tests {
         assert_eq!(got.releases.iter().map(|r| r.title().to_string()).collect::<Vec<_>>(), ["R2"]);
         assert_eq!(got.unread, Some(Unread { rows: 2, first: "row 0: a film without its torrents".into() }));
         assert!(matches!(answer(&[film(&format!("[{}]", torrent(1, r#","UploadTime":"yesterday""#)))]), Err(SearchError::Row(m)) if m.contains("yesterday")));
-        // A value of the wrong kind (V12-g): a torrent's leaves out that torrent, even one the
+        // A value of the wrong kind: a torrent's leaves out that torrent, even one the
         // freeleech filter would drop; a film's, all of its torrents. The others are kept.
         let wrong = film(&format!("[{},{},{}]", torrent(1, r#","Seeders":7"#), torrent(2, r#","Size":{"a":1}"#), torrent(3, "")));
         let got = answer(&[wrong, film(&format!("[{},{}]", torrent(4, ""), torrent(5, ""))).replace(r#""Year":"2006""#, r#""Year":2006"#), film(&format!("[{}]", torrent(6, "")))]).expect("read");

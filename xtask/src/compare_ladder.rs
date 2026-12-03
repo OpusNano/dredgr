@@ -1,5 +1,5 @@
 //! `cargo xtask compare ladder`: the pinned Prowlarr's back-off ladder on repeated failures,
-//! each one sent after the back-off of the one before has run out (API-c1, D-167), recorded as
+//! each one sent after the back-off of the one before has run out, recorded as
 //! golden data for dredgr's `indexer::LADDER`.
 //!
 //! Two Generic Torznab indexers on two mock sites whose caps always work and whose searches
@@ -22,7 +22,7 @@
 //! `disabledTill` less its `mostRecentFailure`. Nothing leaves loopback; the run happens inside
 //! the rig namespace.
 //!
-//! Prowlarr runs on the stepped clock (CLK-a, D-171; `rig::Clock`): the waits for a back-off to
+//! Prowlarr runs on the stepped clock (`rig::Clock`): the waits for a back-off to
 //! run out are clock steps, about 2 minutes a recording, written to `<stem>-stepped.json`. With
 //! `real` it waits in real time as D-167 did (`ladder.json` about 45 minutes, `ladder-grace.json`
 //! about 16); the test `the_stepped_clock_records_the_ladder_as_real_time_does` holds the two
@@ -339,7 +339,7 @@ pub fn run() -> bool {
         Mode::Ladder
     };
     // Real time only when asked (D-167's recordings, about 45 and 16 minutes); the stepped
-    // clock otherwise (CLK-a, D-171).
+    // clock otherwise.
     let stepped = !has("real");
     if mode == Mode::Long && !stepped {
         eprintln!("compare ladder long: days of real time; only on the stepped clock");
@@ -420,7 +420,7 @@ pub fn run() -> bool {
 }
 
 /// Replays of `ladder.json` and `ladder-grace.json` through dredgr's back-off, on the recorded
-/// times (D-167): each failure's back-off as long as Prowlarr's, a success ending it.
+/// times: each failure's back-off as long as Prowlarr's, a success ending it.
 #[cfg(test)]
 pub(crate) mod replay {
     use dredgr_server::config::IndexerConfig;
@@ -498,7 +498,7 @@ pub(crate) mod replay {
             .collect()
     }
 
-    /// The stepped clock (CLK-a, D-171) is valid for Prowlarr's back-off: the recordings made on it
+    /// The stepped clock is valid for Prowlarr's back-off: the recordings made on it
     /// equal D-167's in real time rung for rung, the window after start included.
     #[test]
     fn the_stepped_clock_records_the_ladder_as_real_time_does() {

@@ -1,4 +1,4 @@
-// The parts every form of the GUI builds its fields from (G4a, U-16; shared since G4c, U-19): a
+// The parts every form of the GUI builds its fields from (G4a, U-16; shared since G4c): a
 // labelled field with its hint and error tied to the control, the error said or cleared, a text
 // input, a secret's input with its show button, "(optional)" after a label, the whole-number
 // check the option fields share, the tags (the question before changes are discarded: discard.js).
@@ -10,7 +10,7 @@ import {has} from "./openapi.js";
 export const optional = label => [label, " ", h("span", {class: "optional"}, "(optional)")];
 
 /**
- * Focuses the first field a save found wrong (U-43): opened if a closed <details> holds it, and
+ * Focuses the first field a save found wrong: opened if a closed <details> holds it, and
  * scrolled only as far as needed to show its whole box, its label just under a sticky top bar
  * (scroll-padding). `focus()` alone centres a field out of view, which on a phone leaves what is
  * above it, such as the form's back link, a sliver under the top bar where a tap leaves the form.

@@ -7,9 +7,9 @@ use std::time::{Duration, Instant};
 use crate::http;
 
 pub const MOCK_PORT: u16 = 18100;
-/// The mock's HTTPS listener: the same sites over TLS (D-148).
+/// The mock's HTTPS listener: the same sites over TLS.
 pub const MOCK_TLS_PORT: u16 = 18443;
-/// The mock's proxy listener (PX-a1, D-207): every loopback address is a proxy of its own.
+/// The mock's proxy listener: every loopback address is a proxy of its own.
 pub const MOCK_PROXY_PORT: u16 = 18200;
 
 /// The rig's throwaway CA (made by the first mock that starts, kept under `.rig/`, never
@@ -60,8 +60,8 @@ pub fn ensure_contained() {
 }
 
 /// Measurements that time something (bench, baseline, ab, arr, floor, floor-ab, pgo) hold this
-/// lock exclusively for their whole run; the soak (row I1), which runs for a day in a namespace of
-/// its own, sends nothing new while it is held (D-143). Its CPU still counts in `others_cores`.
+/// lock exclusively for their whole run; the soak, which runs for a day in a namespace of
+/// its own, sends nothing new while it is held. Its CPU still counts in `others_cores`.
 pub fn quiet_lock_path() -> PathBuf {
     root().join(".rig/quiet.lock")
 }
@@ -145,13 +145,13 @@ fn spawn(name: &'static str, cmd: &mut Command, log: &Path) -> Proc {
         unsafe { cmd.pre_exec(move || set_cores(0, &[core])) };
     }
     // The rig's zone, whatever the host's (the second machine's is UTC): every golden's local dates are
-    // Europe/Amsterdam's (`compare::CentralEurope`, D-B1).
+    // Europe/Amsterdam's (`compare::CentralEurope`).
     if std::env::var_os("TZ").is_none() {
         cmd.env("TZ", "Europe/Amsterdam");
     }
     if matches!(name, "dredgr" | "prowlarr") {
         // Both read OpenSSL's variable: dredgr through rustls-native-certs, .NET on Linux through
-        // OpenSSL itself (D-147 (1), measured in D-148). Only HTTPS connections read it.
+        // OpenSSL itself (measured in D-148). Only HTTPS connections read it.
         cmd.env("SSL_CERT_FILE", rig_ca());
     }
     let child = cmd
@@ -169,7 +169,7 @@ fn wait_until(what: &str, timeout: Duration, ready: impl FnMut() -> bool) -> Dur
 
 /// [`wait_until`], polling every `every`. dredgr's start is timed by its first `/ping` (A0, A2's
 /// start): a 5 ms poll rounded a start of about 6 ms up to the 2nd or the 3rd poll, 6.x or 11.x ms
-/// by a few tenths of a ms either way (A2's "two modes", V12-j). A refused connection costs
+/// by a few tenths of a ms either way (A2's "two modes"). A refused connection costs
 /// microseconds, so dredgr is polled every 0.25 ms; the others (starts of seconds) every 5 ms.
 fn wait_every(what: &str, timeout: Duration, every: Duration, mut ready: impl FnMut() -> bool) -> Duration {
     let start = Instant::now();
@@ -182,7 +182,7 @@ fn wait_every(what: &str, timeout: Duration, every: Duration, mut ready: impl Fn
     panic!("{what} did not become ready within {timeout:?}");
 }
 
-/// How many independent cases a recorder runs at once in one Prowlarr (RH-a, D-212): every
+/// How many independent cases a recorder runs at once in one Prowlarr: every
 /// case, at most 32 (`RECORD_THREADS` to change it); `SERIAL=1` one at a time, as before.
 pub fn record_threads(cases: usize) -> usize {
     if std::env::var_os("SERIAL").is_some_and(|v| v == "1") {
@@ -260,7 +260,7 @@ pub fn start_dredgr_at(bin: &Path, config: &Path, log: &str) -> Sut {
     start_dredgr_logged(bin, config, &run_dir().join(log))
 }
 
-/// [`start_dredgr_at`] with its output in a file anywhere (the soak keeps its own, D-143).
+/// [`start_dredgr_at`] with its output in a file anywhere (the soak keeps its own).
 pub fn start_dredgr_logged(bin: &Path, config: &Path, log: &Path) -> Sut {
     assert!(bin.exists(), "no dredgr binary at {}: cargo build --release -p dredgr-server", bin.display());
     let started = Instant::now();
@@ -268,7 +268,7 @@ pub fn start_dredgr_logged(bin: &Path, config: &Path, log: &Path) -> Sut {
     // Read while the process starts, as before the first `/ping`.
     let text = std::fs::read_to_string(config).expect("dredgr config");
     let cfg = serde_json::from_str::<serde_json::Value>(&text).expect("config json");
-    // Without `api_key` the store's (an imported Prowlarr key, D-192): the caller knows it.
+    // Without `api_key` the store's (an imported Prowlarr key): the caller knows it.
     let key = cfg["api_key"].as_str().unwrap_or_default().to_string();
     let base = format!("http://{}", cfg["listen"].as_str().expect("listen"));
     wait_every("dredgr", Duration::from_secs(30), Duration::from_micros(250), || http::get(&format!("{base}/ping"), 1).is_ok_and(|r| r.status == 200));
@@ -302,15 +302,15 @@ pub fn start_prowlarr_at(data: &Path) -> Prowlarr {
     start_prowlarr_clocked(data, None)
 }
 
-/// Start Prowlarr on a fresh data directory for cases run at once (RH-a1): started, stopped, its
+/// Start Prowlarr on a fresh data directory for cases run at once: started, stopped, its
 /// download-link key (`downloadprotectionkey`, else made and saved by the first feed with
 /// releases) written, started again. Without it, first feeds at once race to insert the key and
-/// all but one answer 500 "UNIQUE constraint failed: Config.Key" (D-213 (3)).
+/// all but one answer 500 "UNIQUE constraint failed: Config.Key".
 pub fn start_prowlarr_for_cases(data: &Path) -> Prowlarr {
     start_prowlarr_for_cases_clocked(data, None)
 }
 
-/// [`start_prowlarr_for_cases`] on the stepped `clock` when one is given (NT-a3).
+/// [`start_prowlarr_for_cases`] on the stepped `clock` when one is given.
 pub fn start_prowlarr_for_cases_clocked(data: &Path, clock: Option<&Clock>) -> Prowlarr {
     let mut first = start_prowlarr_clocked(data, clock);
     first.proc.stop();
@@ -319,7 +319,7 @@ pub fn start_prowlarr_for_cases_clocked(data: &Path, clock: Option<&Clock>) -> P
 }
 
 /// Prowlarr's download-link key (`downloadprotectionkey`) written into its stopped database,
-/// so that first searches at once do not race to save it (D-213 (3)).
+/// so that first searches at once do not race to save it.
 pub fn write_download_key(data: &Path) {
     let seed = format!("{:?}{}", Instant::now(), std::process::id());
     let key: String = dredgr_engine::sha1::sha1(seed.as_bytes())[..16].iter().map(|b| format!("{b:02x}")).collect();
@@ -330,7 +330,7 @@ pub fn write_download_key(data: &Path) {
 
 /// libfaketime as Ubuntu installs it (`apt install faketime`, 0.9.10): it replaces the C
 /// library's wall-clock calls (`clock_gettime(CLOCK_REALTIME)`, `gettimeofday`, `time`) in the
-/// process it is preloaded into. .NET reads the wall clock through them (CLK-a, D-171: Kestrel's
+/// process it is preloaded into. .NET reads the wall clock through them (Kestrel's
 /// `Date` header and the back-off times moved with the file).
 pub const FAKETIME_LIB: &str = "/usr/lib/x86_64-linux-gnu/faketime/libfaketime.so.1";
 
@@ -339,7 +339,7 @@ pub const FAKETIME_LIB: &str = "/usr/lib/x86_64-linux-gnu/faketime/libfaketime.s
 /// read, so up to 2 s), plus a margin.
 const CLOCK_CACHE: Duration = Duration::from_millis(2200);
 
-/// A stepped wall clock for Prowlarr and the apps in the rig (CLK-a, D-171), never for dredgr or
+/// A stepped wall clock for Prowlarr and the apps in the rig, never for dredgr or
 /// the mock: the process sees real time plus an offset kept in a file (`+N`, seconds), which only
 /// grows. Timers, HTTP timeouts and Kestrel's own clocks stay real (`DONT_FAKE_MONOTONIC=1`), so
 /// a wait measured on the monotonic clock still takes real time. One clock per data directory,
@@ -464,7 +464,7 @@ pub fn cpu_ms(pid: u32) -> u64 {
 
 /// Cumulative CPU time of a process in microseconds, exact: the kernel's per-process CPU clock
 /// (`clock_getcpuclockid`), where `/proc/<pid>/stat` counts in 10 ms ticks, as much as a third
-/// of a D burst (D-086). Falls back to the ticks if the clock cannot be read.
+/// of a D burst. Falls back to the ticks if the clock cannot be read.
 pub fn cpu_us(pid: u32) -> u64 {
     #[cfg(target_os = "linux")]
     {
@@ -492,7 +492,7 @@ pub fn machine_busy_us() -> u64 {
     busy * 1_000_000 / hz
 }
 
-/// CPU in cores over a span (RH-a4): for each watched process and the machine, the mean and the
+/// CPU in cores over a span: for each watched process and the machine, the mean and the
 /// most over any window of `WINDOW_S` seconds.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CpuUse {
@@ -544,7 +544,7 @@ impl CpuUse {
 }
 
 /// Runs `f` while sampling the CPU of `procs` (name, pid) and of the machine (`machine`) once a
-/// second (RH-a4).
+/// second.
 pub fn watch_cpu<R>(procs: &[(&str, u32)], f: impl FnOnce() -> R) -> (R, CpuUse) {
     let stop = std::sync::atomic::AtomicBool::new(false);
     let start = Instant::now();
@@ -732,13 +732,13 @@ pub fn start_arr(app: &'static str, data: &Path, fresh: bool) -> Arr {
 /// when none.
 static SUT_CORE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(usize::MAX);
 
-/// The machine's cores as the bench notes give them (the bench machine: 4 until 2026-11-30, 8 since, D-434).
+/// The machine's cores as the bench notes give them (the bench machine: 4 until 2026-11-30, 8 since).
 pub fn cores() -> usize {
     std::thread::available_parallelism().map_or(1, std::num::NonZero::get)
 }
 
 /// The cores a thread (0: the calling one) may run on (Linux's affinity: the benches run there
-/// only; xtask builds elsewhere for `package`, D-448).
+/// only; xtask builds elsewhere for `package`).
 #[cfg(target_os = "linux")]
 fn cores_of(tid: libc::pid_t) -> Vec<usize> {
     // SAFETY: an all-zero cpu_set_t is a valid empty set; the call only writes into it.

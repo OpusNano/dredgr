@@ -1,4 +1,4 @@
-//! Webhooks in dredgr's own API (D-292): `/webhooks`, where dredgr sends its health and grab
+//! Webhooks in dredgr's own API: `/webhooks`, where dredgr sends its health and grab
 //! events (`crate::webhook`), in the store alone (`store::webhooks`). The values are Prowlarr's
 //! Webhook notification's (goldens `webhook/webhook.json`, `webhook/grab.json`), but the events
 //! it cannot send (updates, grabs through its own UI) are not offered.

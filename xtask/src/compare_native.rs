@@ -1,24 +1,24 @@
-//! `cargo xt compare native [<tracker>...]` (NT-a1, D-235): Prowlarr's native trackers (the
+//! `cargo xt compare native [<tracker>...]`: Prowlarr's native trackers (the
 //! indexers it implements in code, not in definitions) recorded against the mock, as golden data
 //! for `dredgr-native`.
 //!
 //! One Prowlarr for every tracker. A tracker is a model and a case table (`compare_native/*.rs`):
 //! groups of steps, each group on its own host (from a hash of its name in `127.11.0.0/16`) and
-//! its own indexer, the groups of all trackers at once (RH-a, D-212); inside a group the steps run
+//! its own indexer, the groups of all trackers at once; inside a group the steps run
 //! in order: the site as the mock plays it ([`Step::Site`], the model's answers with `{BASE}` for
 //! the group's base URL), the add, searches, caps, grabs, test actions. The site models come from
 //! reading Prowlarr's implementation of the tracker (custom-code rule, AGENTS.md) and the
 //! tracker's public API documentation where there is any; the check finds where dredgr differs
-//! from Prowlarr, not where both misread the site (coverage level `prowlarr-only`, D-158 (4)).
+//! from Prowlarr, not where both misread the site (coverage level `prowlarr-only`).
 //!
 //! Written per tracker to `verify/golden/<prowlarr>/native/<tracker>.json` (answer bodies in
 //! `native/<tracker>/<sha1>`, emptied when the tracker is recorded again), with a digest of its model and table: a tracker whose
 //! digest is unchanged is not recorded again (`NATIVE_FRESH=1` records it anyway). Nothing
 //! leaves loopback; the run happens inside the rig namespace.
 //!
-//! The second phase (NT-a3, D-238): a tracker's clocked groups ([`Tracker::clocked`]), what
+//! The second phase: a tracker's clocked groups ([`Tracker::clocked`]), what
 //! follows a failure over time (back-off, `Retry-After`, the next search once it ran out), in a
-//! Prowlarr of its own on the stepped clock (CLK-a, D-171), moved past its start-up window
+//! Prowlarr of its own on the stepped clock, moved past its start-up window
 //! (15 min) first; one group after another, since [`Step::Past`] moves the one clock. After
 //! every step Prowlarr's status of the indexer is kept (`indexer_status`: its back-off in seconds).
 //! Written to `native/<tracker>-clock.json` (bodies in `native/<tracker>-clock/`), hosts in
@@ -36,7 +36,7 @@ use crate::corpus::hex;
 use crate::http;
 use crate::rig;
 
-// Half B (ship-b, D-344) adds its trackers' modules here, at the start.
+// Half B (ship-b) adds its trackers' modules here, at the start.
 mod gazellegames;
 mod myanonamouse;
 mod headphones;
@@ -102,7 +102,7 @@ pub struct Tracker {
     /// Prowlarr's schema implementation (`AvistaZ`).
     pub implementation: &'static str,
     pub groups: fn() -> Vec<Group>,
-    /// The groups of the second phase, on the stepped clock (NT-a3); their names start `c-`.
+    /// The groups of the second phase, on the stepped clock; their names start `c-`.
     pub clocked: fn() -> Vec<Group>,
     /// Request headers that are the tracker's protocol beyond those every golden keeps, kept
     /// too (IPTorrents' `cookie` and `user-agent`, both settings: NT-h).
@@ -112,11 +112,11 @@ pub struct Tracker {
     /// none: the first.
     pub preset: Option<&'static str>,
     /// The tracker's API is at another host than its address: `https://api.<the address past
-    /// its first dot>` (M-Team's, NT2-b1). Its groups' addresses are names
+    /// its first dot>` (M-Team's). Its groups' addresses are names
     /// (`https://kp.<group>.<tracker>.test/`, [`site_at`]), the mock site at the API's host,
     /// reached over HTTPS through Prowlarr's global proxy (the mock's HTTP proxy, as `compare
     /// legacy` reaches its hosts); models write the API's address as `{API}`. The replay plays
-    /// them at the same names behind a `CONNECT` proxy of its own (NT2-b2, D-333).
+    /// them at the same names behind a `CONNECT` proxy of its own.
     pub api_host: bool,
 }
 
@@ -152,10 +152,10 @@ impl Phase {
     }
 }
 
-/// Every tracker the harness records, in the v1 batch's order (D-158 (4)), then the second
-/// batch's (D-331).
+/// Every tracker the harness records, in the v1 batch's order, then the second
+/// batch's.
 pub const TRACKERS: &[Tracker] = &[
-    // Half B (ship-b, D-344) adds its trackers here, at the start; half A at the end.
+    // Half B (ship-b) adds its trackers here, at the start; half A at the end.
     gazellegames::TRACKER,
     myanonamouse::TRACKER,
     headphones::TRACKER,
@@ -214,15 +214,15 @@ pub const TRACKERS: &[Tracker] = &[
 
 /// Trackers recorded whose dredgr side is not built yet: `compare native` records them with the
 /// others; they move to [`TRACKERS`] (replayed, their settings checked) once `dredgr-native`
-/// has them (Torrent RSS was one from TR-a to TR-b2, D-297, D-299).
+/// has them (Torrent RSS was one from TR-a to TR-b2).
 pub const RECORDED_ONLY: &[Tracker] = &[];
 
 /// Trackers whose API is at one fixed name whatever address the indexer is added at (Knaben's
-/// `https://api.knaben.org/v1`, D-B8): the tracker, the API's host, the base URL its groups are
+/// `https://api.knaben.org/v1`): the tracker, the API's host, the base URL its groups are
 /// added at. Every group reaches the same name through the mock's proxy, so the groups run one
 /// after another, each group's site removed when it ends ([`Tracker::api_host`] is set too).
 pub const FIXED_API: &[(&str, &str, &str)] = &[
-    // ship-b (D-344): half B's trackers.
+    // ship-b: half B's trackers.
     ("knaben", "api.knaben.org", "https://knaben.org/"),
 ];
 
@@ -276,7 +276,7 @@ pub enum Step {
     Search { case: &'static str, params: Vec<(&'static str, &'static str)> },
     /// The indexer's caps document.
     Caps,
-    /// What Prowlarr keeps of the indexer's session in its database (D-303): the stored
+    /// What Prowlarr keeps of the indexer's session in its database: the stored
     /// settings' `token` (AvistaZ's family writes its login's token there) and the indexer's
     /// `IndexerStatus` row's `Cookies` and `CookiesExpirationDate` (where definitions keep theirs).
     Stored,
@@ -400,7 +400,7 @@ fn upstream(log: &[Value], bodies: &Path, kept: &[&str]) -> Vec<Value> {
 
 /// The public application keys trackers' protocols send in their requests (Headphones VIP's,
 /// not a user's: the same for every user), as the goldens write them: by name, so the
-/// pre-push check's rule for 32-digit API keys holds (D-B12). The replay names dredgr's the
+/// pre-push check's rule for 32-digit API keys holds. The replay names dredgr's the
 /// same way.
 pub(crate) const APP_KEYS: &[(&str, &str)] = &[("{HEADPHONES_APP_KEY}", headphones::APP_KEY)];
 
@@ -570,7 +570,7 @@ fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &st
                     continue;
                 };
                 let url = link.replace("{APIKEY}", key);
-                // A link Prowlarr's server does not serve (empty, a magnet): kept as written (D-B9).
+                // A link Prowlarr's server does not serve (empty, a magnet): kept as written.
                 let Some(path) = url.split_once("://").and_then(|(_, rest)| rest.split_once('/')).map(|(_, p)| format!("/{p}")) else {
                     steps.push(json!({"step": "grab", "item": n, "link": link}));
                     continue;
@@ -596,7 +596,7 @@ fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &st
         std::thread::sleep(SETTLE);
         rec["ms"] = json!(started.elapsed().as_millis() as u64);
         rec["upstream"] = json!(upstream(&mock_log(&site, seq), bodies, t.request_headers));
-        // ship-b (D-B12): a public application key the protocol sends (Headphones') kept out of
+        // ship-b: a public application key the protocol sends (Headphones') kept out of
         // the golden as a name.
         scrub_app_keys(&mut rec);
         if let (Some(clock), Some(id)) = (clock, id) {
@@ -655,7 +655,7 @@ pub fn run() -> bool {
 /// `prowlarr.db`, as a backup holds them; FORMAT 2): what the importer reads, which is not always
 /// the schema's field name (PassThePopcorn's `apiUser` is `aPIUser` in the schema). Every
 /// indexer's names, the first's order first: an unset optional setting is not stored (Shazbat's
-/// `showPagesFetchLimit`, D-B10), and which group's indexer is first is a race.
+/// `showPagesFetchLimit`), and which group's indexer is first is a race.
 fn stored_settings(data: &Path, implementation: &str) -> Value {
     let db = dredgr_server::store::rusqlite::Connection::open_with_flags(data.join("prowlarr.db"), dredgr_server::store::rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).expect("Prowlarr's database");
     let mut rows = db.prepare("SELECT Settings FROM Indexers WHERE Implementation = ?1 ORDER BY Id").expect("the query");
@@ -672,7 +672,7 @@ fn stored_settings(data: &Path, implementation: &str) -> Value {
     json!(names)
 }
 
-/// What Prowlarr's database `db` keeps of indexer `id`'s session (D-303, [`Step::Stored`]): its
+/// What Prowlarr's database `db` keeps of indexer `id`'s session ([`Step::Stored`]): its
 /// stored settings' `token` (null when it has none) and its `IndexerStatus` row's `Cookies`
 /// (as JSON) and `CookiesExpirationDate` (null without a row).
 fn kept_session(db: &Path, id: u64) -> Value {
@@ -705,7 +705,7 @@ fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
     let prowlarr = rig::start_prowlarr_for_cases_clocked(&data, clock.as_ref());
     eprintln!("Prowlarr {} is up{}", prowlarr.version, if clock.is_some() { " on the stepped clock" } else { "" });
     if let Some(clock) = &clock {
-        // Past Prowlarr's start-up window, in which failures do not climb its ladder (D-167):
+        // Past Prowlarr's start-up window, in which failures do not climb its ladder:
         // a long-running Prowlarr is what the users have.
         clock.advance_to(clock.now() + dredgr_server::indexer::GRACE_S + 60);
     }
@@ -824,7 +824,7 @@ mod tests {
     /// backup holds) by name, and fields of Prowlarr's schema for it (the golden's `schema`, its
     /// API) by kind, the schema's name matched without case (PassThePopcorn's stored `apiUser` is
     /// the schema's `aPIUser`), so a Prowlarr backup's settings are read by the importer as they
-    /// are (`import::plan`, NT-a3). An API key is a secret in dredgr where Prowlarr's schema has a
+    /// are (`import::plan`). An API key is a secret in dredgr where Prowlarr's schema has a
     /// text box marked `apiKey`, and so is a cookie.
     #[test]
     fn native_settings_are_prowlarrs_fields() {
@@ -864,7 +864,7 @@ mod tests {
                 }
             }
             // A hidden field holding the login's session is the session's (the SpeedApp
-            // family's `apiKey`, D-359), not a setting.
+            // family's `apiKey`), not a setting.
             let session = dredgr_native::stored_session(t.implementation, &Value::Null).map(|(n, _)| n);
             for f in fields.iter().filter(|f| !(f["hidden"] == "hidden" && f["name"].as_str() == session)).filter_map(|f| f["name"].as_str()) {
                 assert!(spec.settings.iter().any(|s| s.name.eq_ignore_ascii_case(f)) || f == "baseUrl" || f.starts_with("baseSettings.") || f.starts_with("torrentBaseSettings."), "{}: Prowlarr's field {f} is not one of dredgr's settings", t.name);

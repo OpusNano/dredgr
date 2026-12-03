@@ -1,4 +1,4 @@
-//! Prowlarr's own REST API, its read-mostly part (tier 2: FEATURES P3, V12-a, D-395, D-396), so
+//! Prowlarr's own REST API, its read-mostly part (tier 2: FEATURES P3), so
 //! that tools reading Prowlarr's API (dashboards such as Homarr and Homepage, mobile apps) work
 //! with dredgr: `/api` and the routes under `/api/v1` in Prowlarr's shapes, from the same data as
 //! dredgr's own API (`crate::native`). The feed (`/api/v1/indexer/{id}/newznab`) is not here: it
@@ -6,7 +6,7 @@
 //!
 //! As Prowlarr: the API key in the `X-Api-Key` header or the `apikey` query parameter, asked
 //! before anything else, a 401 with an empty body without it (never a login's cookie or the local
-//! rule: those open only the GUI's API, D-381, D-384); JSON in camelCase, values dredgr does not
+//! rule: those open only the GUI's API); JSON in camelCase, values dredgr does not
 //! have left out as Prowlarr leaves out its nulls. A route of Prowlarr's that dredgr does not
 //! serve (its providers' editing, tier 3, out of scope) is a JSON 404 naming those it does.
 

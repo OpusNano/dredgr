@@ -12,8 +12,8 @@
 #   - the preview relay's tests (tools/gui/bridge_test.py: in-process, loopback and a unix socket);
 #   - the GUI's static rules (tools/gui/lint.py: no HTML from strings, no inline script or style,
 #     API calls documented, the two dark blocks in step) and their proof (tools/gui/lint_test.py);
-#   - the plan (tools/gui/target.py, U-26) and its own proof (tools/gui/target_test.py);
-#   - the warm scenarios' rules (tools/gui/warm_test.py, U-27);
+#   - the plan (tools/gui/target.py) and its own proof (tools/gui/target_test.py);
+#   - the warm scenarios' rules (tools/gui/warm_test.py);
 #   - the page checks' own proof (tools/gui/shots_test.py: each planted fault caught, in the `gui`
 #     namespace's Chromium), then the screens of tools/gui/screens.json through
 #     `tools/gui/shots.sh run` (console, requests, openapi.json paths, overflow, CLS, rows, axe-core,
@@ -44,7 +44,7 @@ exec 9>.rig/gui/check.lock
 flock -n 9 || { echo "check: another tools/gui/check.sh, or what is left of one, runs: $(pgrep -af 'shots\.py|flows_test\.py|fixture\.py' | head -n 3 | tr '\n' ' ')"; exit 1; }
 # Cut short (a timeout, Ctrl-C): nothing of the check runs on. Each part runs in the background and
 # is waited for, so the trap fires at once; their own `timeout`s start new process groups, which a
-# signal to this one does not reach (U-26: a cut check's shots.py ran on and broke the next check).
+# signal to this one does not reach (a cut check's shots.py ran on and broke the next check).
 kill_tree() { local c; for c in $(pgrep -P "$1"); do kill_tree "$c"; done; kill -TERM "$1" 2>/dev/null; }
 trap 'for c in $(pgrep -P $$); do kill_tree "$c"; done; exit 143' TERM INT HUP
 bg() { "$@" & wait $!; }
@@ -86,7 +86,7 @@ started=$SECONDS
 
     # 3. The plan's parts (tests, flows, the screens by scenario), each recorded when it passes for
     # this exact tree and plan; a call that has run past its time limit stops between parts (exit 3)
-    # and the next call goes on from there (U-26: a session's foreground call stays under 10 min).
+    # and the next call goes on from there (a session's foreground call stays under 10 min).
     state=$(python3 -I tools/gui/target.py state "$plan" 2>/dev/null)
     progress=.rig/gui/check/progress
     times=.rig/gui/check/times # each part's last time, the estimate whether one more fits
@@ -130,7 +130,7 @@ started=$SECONDS
                 only=$(jq -r ".parts[$i].only | join(\",\")" "$plan")
                 smoke=$(jq -r ".parts[$i].smoke | join(\",\")" "$plan")
                 # Every timing budget of the full matrix measured (--timed all): the plan's full screens
-                # are those the changes can affect; the scenarios come warm (U-27, tools/gui/warm.py).
+                # are those the changes can affect; the scenarios come warm (tools/gui/warm.py).
                 bg timeout 1800 tools/gui/shots.sh run --keep --report "report-${part#screens-}.json" \
                     --timed all --only "$only" ${smoke:+--smoke "$smoke"} ||
                     bad "tools/gui/shots.sh run: $part (.rig/gui/shots/current/report-${part#screens-}.json)" ;;

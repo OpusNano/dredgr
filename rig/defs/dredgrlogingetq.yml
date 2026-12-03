@@ -1,5 +1,5 @@
 ---
-# Login probe for the dredgr rig (get method, a query in the login path, D-105): shows when and how Prowlarr logs in, which requests
+# Login probe for the dredgr rig (get method, a query in the login path): shows when and how Prowlarr logs in, which requests
 # it sends and what it makes of the answers. Served by dredgr-mock; never points at a real site.
 # `cargo xtask login` loads it into Prowlarr and into dredgr and compares the two.
 id: dredgrlogingetq

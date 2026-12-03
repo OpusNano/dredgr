@@ -1,4 +1,4 @@
-//! HTTPS for the mock's sites (D-147 (1), H-b; D-148).
+//! HTTPS for the mock's sites.
 //!
 //! The rig's CA is made by the first mock started with `--tls-dir` and kept there (`ca.pem`, the
 //! certificate the systems under test trust through `SSL_CERT_FILE`, and `ca.key`); every later
@@ -45,7 +45,7 @@ pub struct Pki {
     other_ca_der: CertificateDer<'static>,
     configs: Mutex<HashMap<(String, Cert, bool), Arc<ServerConfig>>>,
     /// Each name's certificate of each kind, made once: the same certificate whether sessions
-    /// resume or not, so its thumbprint can be asked for before any connection (H-c, D-150).
+    /// resume or not, so its thumbprint can be asked for before any connection.
     chains: Mutex<HashMap<(String, Cert), Chain>>,
 }
 
@@ -95,7 +95,7 @@ impl Pki {
 
     /// The server configuration for a connection to `name` (a host name or an address). With
     /// `resume` it remembers sessions and hands out TLS 1.3 tickets (rustls's defaults, as most
-    /// sites do); without, every handshake is a full one (H-b2, D-149).
+    /// sites do); without, every handshake is a full one.
     pub fn config(&self, name: &str, cert: Cert, resume: bool) -> Result<Arc<ServerConfig>, String> {
         let key = (name.to_string(), cert, resume);
         if let Some(c) = self.configs.lock().unwrap().get(&key) {
@@ -121,7 +121,7 @@ impl Pki {
     }
 
     /// The SHA-1 of each certificate a connection to `name` is served, the site's own first, in
-    /// lowercase hex: what the definitions' `certificates` list (H-c, D-150).
+    /// lowercase hex: what the definitions' `certificates` list.
     pub fn thumbprints(&self, name: &str, cert: Cert) -> Result<Vec<String>, String> {
         let (chain, _) = self.chain(name, cert)?;
         Ok(chain.iter().map(|c| ring::digest::digest(&ring::digest::SHA1_FOR_LEGACY_USE_ONLY, c).as_ref().iter().map(|b| format!("{b:02x}")).collect()).collect())

@@ -69,7 +69,7 @@ fn main() -> std::process::ExitCode {
         );
         return std::process::ExitCode::from(2);
     }
-    // Timed measurements keep the soak quiet while they run (D-143).
+    // Timed measurements keep the soak quiet while they run.
     let _quiet = (matches!(task.as_str(), "baseline" | "bench" | "ab" | "arr" | "floor" | "floor-ab" | "pgo" | "decode") || (task == "package" && matches!(sub.as_str(), "" | "musl"))).then(rig::hold_quiet);
     match task.as_str() {
         "baseline" => {
@@ -207,7 +207,7 @@ fn main() -> std::process::ExitCode {
 
 /// Tasks whose numbers depend on how this program was built (it is the bench client) or that
 /// copy it for a timed run (the soak): the release build only. The rest also run as the faster to
-/// build `tool` profile (`cargo xt`, D-170). `pgo train` is run by `pgo` itself.
+/// build `tool` profile (`cargo xt`). `pgo train` is run by `pgo` itself.
 fn timed(task: &str, sub: &str) -> bool {
     match task {
         "baseline" | "bench" | "ab" | "floor" | "floor-ab" | "decode" => true,

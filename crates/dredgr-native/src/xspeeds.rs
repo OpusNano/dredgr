@@ -1,4 +1,4 @@
-//! XSpeeds (V11-b, NT2-d), a general UK tracker, whose protocol Prowlarr 2.7.0.5723's
+//! XSpeeds, a general UK tracker, whose protocol Prowlarr 2.7.0.5723's
 //! `Indexers/Definitions/XSpeeds.cs` speaks (read as data, the custom-code rule); no page of the
 //! site could be read without an account. Checked against Prowlarr in the mock: goldens
 //! `native/xspeeds.json` and `xspeeds-clock.json` (`cargo xt compare native xspeeds`), replayed

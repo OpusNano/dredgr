@@ -208,12 +208,12 @@ impl CategoryMap {
     /// without building it first).
     ///
     /// `out[from..]` is the release's list so far (the list before `from` belongs to other
-    /// releases, D-077); an id already in it is not added again.
+    /// releases); an id already in it is not added again.
     ///
     /// The tracker category is matched without regard to case (observed 2026-11-14, `cargo xtask
     /// compare`, `dredgrprobefilter`: `other` and `OTHER` both found the mapping `Other`, as
     /// torrentby's `text: other` does), letters outside ASCII too (`ärger` and `ÄRGER` found
-    /// `Ärger`; D-110).
+    /// `Ärger`).
     pub fn add_release_categories(&self, tracker: &str, out: &mut Vec<u32>, from: usize) {
         for m in self.mappings.iter().filter(|m| eq_ignore_case(&m.tracker, tracker)) {
             if !out[from..].contains(&m.standard) {
@@ -245,7 +245,7 @@ impl CategoryMap {
     /// `TV` both map id 401; `Movie` gave 2000, 100401 and `TV` 5000, 100401). The description
     /// is matched without regard to case, as the id is (observed 2026-11-14, `cargo xtask
     /// compare`, `dredgrprobefilter`: `séries hd`, `SéRIES HD` and `SÉRIES HD` all found
-    /// `Séries HD`; D-110).
+    /// `Séries HD`).
     pub fn add_desc_categories(&self, desc: &str, out: &mut Vec<u32>, from: usize) {
         for m in self.mappings.iter().filter(|m| m.desc.as_deref().is_some_and(|d| eq_ignore_case(d, desc))) {
             if !out[from..].contains(&m.standard) {
@@ -262,7 +262,7 @@ impl CategoryMap {
 
 /// Whether two names are equal without regard to case, one character against one by their
 /// simple lower-case forms, `İ` (U+0130) kept as it is (.NET's invariant `ToLower`). Observed
-/// (D-110, D-280, `dredgrprobefilter`): `ärger` and `ÄRGER` found `Ärger`, `straße` and `STRAẞE`
+/// (`dredgrprobefilter`): `ärger` and `ÄRGER` found `Ärger`, `straße` and `STRAẞE`
 /// found `Straße`, the Kelvin sign `\u{212a}ino` found `Kino`; `STRASSE` (not `Straße`), dotless
 /// `ıris` and dotted `İRİS` (not `Iris`), long `ſub` (not `Sub`) found nothing.
 fn eq_ignore_case(a: &str, b: &str) -> bool {
@@ -366,7 +366,7 @@ mod tests {
         assert_eq!(map.release_categories("3"), [5030]);
         assert_eq!(map.release_categories("x"), [3000, 162_993], "a non-numeric id gets a hashed custom id");
         assert!(map.release_categories("9").is_empty());
-        // In a list shared by the releases of a search (D-077), each release gets its ids even
+        // In a list shared by the releases of a search, each release gets its ids even
         // when an earlier release already has them, and none twice.
         let mut shared = Vec::new();
         map.add_release_categories("1", &mut shared, 0);

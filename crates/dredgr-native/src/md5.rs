@@ -1,5 +1,5 @@
 //! MD5 (RFC 1321), used only for the guids AnimeBytes' releases carry, as Prowlarr makes them (a
-//! title's digest in lowercase hex, NT-j). Not used for anything that needs a secure hash. A
+//! title's digest in lowercase hex). Not used for anything that needs a secure hash. A
 //! published algorithm in a few lines, checked against the RFC's test vectors, instead of a
 //! dependency (as `dredgr_engine::sha1`).
 

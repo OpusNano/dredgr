@@ -1,4 +1,4 @@
-//! Reaching a site through a proxy (PX-a2a, D-208): how each protocol is spoken, as Prowlarr
+//! Reaching a site through a proxy: how each protocol is spoken, as Prowlarr
 //! 2.7.0 speaks it to the mock's proxies (`cargo xt compare proxy`, D-207 (3); the wire in
 //! `compare_proxy::tests::each_protocol_is_spoken_as_recorded`), with one difference.
 //!
@@ -22,7 +22,7 @@
 //! retried, as Prowlarr asks a refusing proxy once (recorded `tprefuse`, `tpbadauth`). A proxy
 //! that cannot be reached or breaks the connection is a broken connection, retried as a site's.
 //!
-//! **What dredgr has seen of each proxy** (PX-a3b, D-219; [`Shared::seen`], the health check
+//! **What dredgr has seen of each proxy** ([`Shared::seen`], the health check
 //! `proxiesFailing`): every new connection through a proxy tells, without a request of its own.
 //! The proxy failed when dredgr could not get its way to the site from it: no connection to it,
 //! no answer in time, its credentials refused, an answer that is not its protocol. It worked
@@ -137,7 +137,7 @@ impl Proxy {
 }
 
 /// What a configured proxy is: a proxy the requests go through, or a FlareSolverr that gets
-/// them past a site's bot check (PX-b2b, D-222; Prowlarr's indexer proxies of either kind).
+/// them past a site's bot check (Prowlarr's indexer proxies of either kind).
 #[derive(Clone, Debug, PartialEq)]
 pub enum Via {
     Proxy(Proxy),
@@ -179,11 +179,11 @@ impl Via {
 /// The kind word of a FlareSolverr (config file, store, API).
 pub const SOLVER_WORD: &str = "flaresolverr";
 
-/// A proxy as configured (PX-a2b, D-209): what carries an indexer's requests is the proxy of
+/// A proxy as configured: what carries an indexer's requests is the proxy of
 /// the lowest id that shares a tag with the indexer (Prowlarr's rule, recorded: D-207 (3),
 /// `compare_proxy::tests`; a proxy without tags carries nothing) or, for the config file's
-/// proxies, names the indexer (the file's indexers hold no tags, D-172). A FlareSolverr is one
-/// of them (D-222), bound the same way but chosen apart from the proxies (D-223, recorded:
+/// proxies, names the indexer (the file's indexers hold no tags). A FlareSolverr is one
+/// of them, bound the same way but chosen apart from the proxies (recorded:
 /// `compare_flare::tests::a_proxy_and_a_solver_carry_an_indexer_together`): an indexer has
 /// the proxy of lowest id binding it and the FlareSolverr of lowest id binding it, either,
 /// both or neither ([`Carriage`]).
@@ -246,7 +246,7 @@ impl Proxies {
     }
 }
 
-/// What carries an indexer (D-223): the proxy its requests go through (none: straight, or the
+/// What carries an indexer: the proxy its requests go through (none: straight, or the
 /// global proxy's way) and the FlareSolverr that gets them past a site's bot check (none: not
 /// passed); the call to the solver does not go through the indexer's proxy (recorded).
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -255,8 +255,8 @@ pub struct Carriage {
     pub solver: Option<crate::solver::Solver>,
 }
 
-/// The global proxy (PX-a3a, D-218): it carries the request of every indexer that no proxy of
-/// its own carries (an indexer's proxy wins, D-207 (3)), unless the site's host is on its bypass
+/// The global proxy: it carries the request of every indexer that no proxy of
+/// its own carries (an indexer's proxy wins), unless the site's host is on its bypass
 /// list or, with `bypass_local`, a local address; those go straight. A service setting
 /// (`crate::settings`, `globalProxy`), live: [`Shared`] hands it to every indexer's transport.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -340,12 +340,12 @@ pub fn wildcard(pattern: &str, host: &str) -> bool {
 }
 
 /// A local address as the global proxy's `bypass_local` takes it: a loopback address, or a
-/// name without a dot (recorded: `127.0.20.1`, `localhost`; D-207 (3)).
+/// name without a dot (recorded: `127.0.20.1`, `localhost`).
 pub fn local(host: &str) -> bool {
     host.parse::<IpAddr>().map_or(!host.contains('.'), |ip| ip.to_canonical().is_loopback())
 }
 
-/// What dredgr has seen of a proxy since it started (PX-a3b, D-219): from the connections made
+/// What dredgr has seen of a proxy since it started: from the connections made
 /// through it (searches, logins, grabs, caps, tests). Times are unix seconds. A FlareSolverr's
 /// and a webhook's (`crate::webhook::record`) are kept the same way.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -379,7 +379,7 @@ struct SharedState {
     /// Few: one per proxy dredgr has connected through and FlareSolverr it has asked (kept to
     /// those in use by [`Shared::keep_seen`]).
     seen: std::sync::Mutex<Vec<(Watched, Seen)>>,
-    /// The user agent a FlareSolverr last solved each host's challenge with (PX-b2a, D-221), by
+    /// The user agent a FlareSolverr last solved each host's challenge with, by
     /// host (bare, lower case): every indexer bound to a solver sends it there (recorded: the
     /// agent stays with the host, `crate::solver`). Few: one per challenged host.
     agents: std::sync::Mutex<Vec<(String, Arc<str>)>>,
@@ -417,7 +417,7 @@ impl Shared {
         self.clear(|w| matches!(w, Watched::Proxy(p) if p == proxy), || Watched::Proxy(proxy.clone()), now);
     }
 
-    /// What has been seen of the FlareSolverr `solver` (PX-b3, D-224; nothing: the default).
+    /// What has been seen of the FlareSolverr `solver` (nothing: the default).
     pub fn solver_seen(&self, solver: &crate::solver::Solver) -> Seen {
         self.seen_of(|w| matches!(w, Watched::Solver(s) if s == solver))
     }
@@ -535,7 +535,7 @@ pub async fn tunnel(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16) -
     }
 }
 
-/// The proxy test's first step (PX-a2b2, D-210), for a proxy that carries no site: a
+/// The proxy test's first step, for a proxy that carries no site: a
 /// connection to the proxy within `limit` and, for SOCKS5, its greeting (the method, and the
 /// credentials when it asks for them). An HTTP or SOCKS4 proxy says nothing before it is asked
 /// for a site: for those the connection is all that can be checked without one.
@@ -988,7 +988,7 @@ mod tests {
         assert_eq!(Proxy { kind: Kind::Socks5, ..p }.basic(), None);
     }
 
-    /// The global proxy's bypass (D-207 (3), the patterns `compare proxy` recorded): a pattern
+    /// The global proxy's bypass (the patterns `compare proxy` recorded): a pattern
     /// matches the whole host, `*` any run, letter case aside; local addresses are loopback
     /// ones and names without a dot; [`Shared::route`] takes hosts as URLs give them.
     #[test]

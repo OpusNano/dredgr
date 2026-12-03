@@ -2,7 +2,7 @@
 // edit.js; G4d): Generic and presets (G4a), definitions and natives from the settings schema (G4b),
 // shared options (options.js, G4c). New: POST /indexers, only what differs from the defaults. Edit:
 // filled from GET /indexers/{id}; secrets show as set (empty keeps, typed replaces, "Remove" empties);
-// PATCH with only what changed (input.js, D-370). dredgr tests an enabled indexer and refuses a
+// PATCH with only what changed (input.js). dredgr tests an enabled indexer and refuses a
 // failing one; only the text tells a failed test from a bad value, so after a 400 to an enabled one
 // "Save without testing" is offered (forceSave). 409: the name (editing: its detail). A config-file
 // indexer is read only. Leaving with changes asks first (`leave()`, main.js).
@@ -480,7 +480,7 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
 
   // Done: the indexer's detail, with a note (left meanwhile: the note leads there). Saved for a
   // captcha: no note (the dialog says it), and the detail told in the entry's state that one waits,
-  // so it shows the captcha from its first paint, not once the image comes (that moved it, U-52).
+  // so it shows the captcha from its first paint, not once the image comes (that moved it).
   const finish = (saved, words, captcha = false) => {
     done = true;
     if (signal.aborted) {

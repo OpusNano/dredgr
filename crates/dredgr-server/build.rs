@@ -1,11 +1,11 @@
 //! The coverage record (`coverage/definitions.json`, written only by `cargo xtask corpus`) as a
-//! table compiled into the binary (API-c2, D-168): per definition file, by the SHA-1 of its text,
+//! table compiled into the binary: per definition file, by the SHA-1 of its text,
 //! the verification level it reached against Prowlarr, the differences from Prowlarr declared for
 //! it, and why it stopped below the next level. ~23 bytes a definition instead of the record's
 //! ~300; a file the record does not know (a custom definition, one changed since the corpus run)
 //! is found in none.
 //!
-//! And the GUI (`gui/`, V11-a, D-345): every file gzipped (`gui.rs` in `OUT_DIR`, served by
+//! And the GUI (`gui/`): every file gzipped (`gui.rs` in `OUT_DIR`, served by
 //! `src/gui.rs`), `index.html` pointing at the assets under `ui/<hash>/`, the hash of all of them.
 
 use std::fmt::Write as _;

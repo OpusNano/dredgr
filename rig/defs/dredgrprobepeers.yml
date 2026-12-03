@@ -1,5 +1,5 @@
 ---
-# Probe for the dredgr rig: seeders and leechers around the 5,000,000 cap (D-092: seeders at or
+# Probe for the dredgr rig: seeders and leechers around the 5,000,000 cap (seeders at or
 # above it read 0), and the peers Prowlarr writes from them (found by `cargo xtask corpus`, L3:
 # seeders and leechers of 310801080 gave peers 0). One row per page, seeders `s` and leechers
 # `l` as the site writes them. Served by dredgr-mock; never points at a real site.

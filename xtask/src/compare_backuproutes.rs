@@ -132,7 +132,7 @@ pub fn run() -> bool {
     true
 }
 
-/// The recording replayed against dredgr's routes (V12-f, D-405): each step asked of dredgr as
+/// The recording replayed against dredgr's routes: each step asked of dredgr as
 /// it was of Prowlarr, Prowlarr's "Backup Now" (the command API, not served) through `POST
 /// /dredgr/v1/backups`, the backups' `manual` folder as dredgr's `scheduled` one; the
 /// differences are `verify/EXPLAINED.toml`'s `prowlarr-api-backups`.

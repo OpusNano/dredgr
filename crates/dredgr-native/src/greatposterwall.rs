@@ -1,8 +1,8 @@
-//! GreatPosterWall (NT2-c2), the first tracker of the Gazelle base, whose protocol Prowlarr
+//! GreatPosterWall, the first tracker of the Gazelle base, whose protocol Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/GreatPosterWall.cs` and `Gazelle/*.cs` speak (read as data,
 //! the custom-code rule); no API documentation could be read without an account. Checked against
 //! Prowlarr in the mock: goldens `native/greatposterwall.json` and `greatposterwall-clock.json`
-//! (`cargo xt compare native greatposterwall`, D-334), replayed by `compare_native::replay`.
+//! (`cargo xt compare native greatposterwall`), replayed by `compare_native::replay`.
 //!
 //! - Login: `POST login.php` with the form `username`, `password`, `keeplogged=1` as given,
 //!   asking for JSON; whatever cookies a 2xx or 3xx answer sets are the session (none: the
@@ -27,7 +27,7 @@
 //!
 //! Secret Cinema, DICMusic, BrokenStones and AlphaRatio log in and ask the same way and run on these runs
 //! too ([`Kind`]): the address and session rules are the Gazelle base's (`gazelle.rs`), the
-//! answer Secret Cinema's own (`secretcinema.rs`, D-341) or the base's (DICMusic, D-343;
+//! answer Secret Cinema's own (`secretcinema.rs`) or the base's (DICMusic, D-343;
 //! BrokenStones, D-347; AlphaRatio).
 
 use std::time::Duration;
@@ -277,7 +277,7 @@ impl GreatPosterWall {
         GrabRun { t: self, session, link: link.to_string(), url: link.to_string(), hops: 0, asked_again: false, login, logged_in: false, waiting: false, result: None }
     }
 
-    /// Whether a grab the site turns away to its login page logs in and asks again (V12-d):
+    /// Whether a grab the site turns away to its login page logs in and asks again:
     /// never with a `cookie` setting, which no login renews.
     fn logs_in_for_grabs(&self) -> bool {
         self.cookie.is_none()
@@ -654,7 +654,7 @@ fn china_time(time: &Newton) -> Option<Timestamp> {
     term::date(text, &Clock { now: Timestamp(0), zone: &CHINA })
 }
 
-/// Where a grab's login stands (GreatPosterWall's, V12-d).
+/// Where a grab's login stands (GreatPosterWall's).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum GrabLogin {
     None,

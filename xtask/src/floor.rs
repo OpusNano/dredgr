@@ -1,5 +1,5 @@
-//! `cargo xtask floor`: the local cost of one search, stage by stage, without server or network
-//! (VERIFICATION 3.3, D-049, D-053). Builds and runs `crates/dredgr-server/examples/floor.rs`
+//! `cargo xtask floor`: the local cost of one search, stage by stage, without server or network.
+//! Builds and runs `crates/dredgr-server/examples/floor.rs`
 //! on the bench pages (the mock's own HTML and JSON pages, 100 rows) and appends one row per
 //! stage to `bench/log.jsonl` (area `L`, microseconds). Nothing is sent
 //! anywhere, so this runs outside the rig. Run nothing else CPU-heavy meanwhile. Since D-088 it
@@ -13,7 +13,7 @@ use crate::stats::Run;
 
 pub fn run(iterations: Option<usize>) -> bool {
     let root = rig::root();
-    // `FLOOR_BIN=<path>`: a saved build of the example instead (a profile-guided one, D-088),
+    // `FLOOR_BIN=<path>`: a saved build of the example instead (a profile-guided one),
     // named in the run's version.
     let saved = std::env::var("FLOOR_BIN").ok();
     if saved.is_none() {
@@ -56,7 +56,7 @@ pub fn run(iterations: Option<usize>) -> bool {
             continue;
         }
         let kind = if page.ends_with("html") { "HTML" } else { "JSON" };
-        // The bench pages keep their ids from before the training pages came (D-088).
+        // The bench pages keep their ids from before the training pages came.
         let (prefix, what) = match page {
             "dredgrbenchhtml" | "dredgrbenchjson" => (kind.to_lowercase(), format!("{kind} bench page")),
             other => (other.trim_start_matches("dredgr").to_string(), format!("UNIT3D-style {kind} training page")),
@@ -77,7 +77,7 @@ pub fn run(iterations: Option<usize>) -> bool {
 
 /// `cargo xtask floor-ab <a> <b> [rounds] [iterations]`: two saved builds of the `floor` example
 /// run in turn (`a b`, then `b a`, ...), and per stage the median over rounds of each run's p50,
-/// with the change from `a` to `b` (D-070). A single run moves by 5 to 7% with the machine's load,
+/// with the change from `a` to `b`. A single run moves by 5 to 7% with the machine's load,
 /// and code layout moved untouched stages by up to 15% before loops were aligned, so a change of
 /// a few percent needs this; both builds must come from the configured profile (loop alignment).
 /// Save a build with `cp target/release/examples/floor <path>` after
@@ -150,7 +150,7 @@ pub fn ab(args: &[String]) -> bool {
     true
 }
 
-/// `cargo xtask decode [iterations]`: what decoding a compressed bench page costs (Z-b, D-154).
+/// `cargo xtask decode [iterations]`: what decoding a compressed bench page costs.
 /// Builds and runs `crates/dredgr-server/examples/inflate.rs` on one core: dredgr's gzip, zlib
 /// and raw inflate, CRC-32 and Adler-32, against flate2 on `miniz_oxide` with `crc32fast`, and
 /// brotli, on the mock's bench pages compressed as its D9 sites send them; once hot and once with

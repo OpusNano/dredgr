@@ -2,7 +2,7 @@
 # Probe for the dredgr rig: which link values Prowlarr writes and which it refuses, given as the
 # poster (`po`), download link (`dl`), details page (`dt`) or comments page (`cm`) of the page's
 # one row (found by `cargo xtask corpus`, L3: a poster `https:http://...` was dropped). One
-# indexer per page (D-110). The description shows `.Result` of the four links, refused ones too.
+# indexer per page. The description shows `.Result` of the four links, refused ones too.
 # Served by dredgr-mock; never points at a real site.
 id: dredgrprobelinks
 name: dredgr probe links

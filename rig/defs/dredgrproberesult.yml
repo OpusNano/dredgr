@@ -1,6 +1,6 @@
 ---
 # Probe for the dredgr rig: what `.Result.<field>` holds once a release field has been read
-# (D-106: Prowlarr puts its parsed value back, the size in bytes, the date as text...). Every
+# (Prowlarr puts its parsed value back, the size in bytes, the date as text...). Every
 # release field gets a fixed value, plain (mode `plain`) or awkward (mode `odd`), and the
 # description, read last, echoes them all. Served by dredgr-mock; never points at a real site.
 id: dredgrproberesult

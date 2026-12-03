@@ -1,4 +1,4 @@
-//! `cargo xt compare api`: the pinned Prowlarr's REST API tier 2 (V12-a, D-395), recorded as
+//! `cargo xt compare api`: the pinned Prowlarr's REST API tier 2, recorded as
 //! golden data for dredgr's Prowlarr-shaped routes: `/ping`, `/api`, `/api/v1/system/status`,
 //! `/api/v1/health`, `/api/v1/indexer`, `/api/v1/indexerstatus`, `/api/v1/indexerstats`,
 //! `/api/v1/search` (GET, and POST's refusal without a download client), `/api/v1/indexer/testall`;
@@ -205,7 +205,7 @@ pub fn run() -> bool {
     true
 }
 
-/// The recording replayed against dredgr's routes (V12-a2 to V12-a5, D-396): each step asked of
+/// The recording replayed against dredgr's routes: each step asked of
 /// dredgr as it was of Prowlarr (the key where it was sent), the answers compared route by route.
 /// A route not served yet answers the router's 404 (401 without the key, as every `/api` route).
 #[cfg(test)]

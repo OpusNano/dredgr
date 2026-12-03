@@ -1,4 +1,4 @@
-//! Apps and sync profiles in dredgr's own API (SY-b2a, D-176): `/apps` (the Sonarr, Radarr,
+//! Apps and sync profiles in dredgr's own API: `/apps` (the Sonarr, Radarr,
 //! Lidarr and Whisparr instances dredgr keeps in step with its indexers) and `/syncprofiles` (which of an app's
 //! searches an indexer serves; an indexer names its profile, `syncProfileId`). They live in the
 //! store alone (`store::apps`): the request path does not read them. The sync that writes the
@@ -413,7 +413,7 @@ enum Found {
 }
 
 /// Run `op` on the store's writer: every route goes through this one call (each closure type
-/// and future costs its own copy of the store's and tokio's code, D-165).
+/// and future costs its own copy of the store's and tokio's code).
 async fn run(call: &Call, op: Op) -> Result<Result<Found, Error>, Problem> {
     let store = match &call.state.system.store {
         Some(s) if s.running() => s.clone(),
@@ -539,7 +539,7 @@ async fn save_app(call: Call, input: AppInput, change: bool) -> Result<App, Prob
     };
     let id = app.id;
     let mut saved = apps(&call, Op::SaveApp(app, change), id).await.map(one)?;
-    // A changed app starts afresh: its failures were another app's (D-182).
+    // A changed app starts afresh: its failures were another app's.
     {
         let mut health = sync::run::health(&call.state);
         health.forget(saved.id);
@@ -637,7 +637,7 @@ pub(super) async fn sync_app(call: Call) -> Result<SyncReport, Problem> {
     }
 }
 
-/// Where a sync sends each indexer (`GET /sync/targets`, G-1, D-451): by indexer id, the apps.
+/// Where a sync sends each indexer (`GET /sync/targets`): by indexer id, the apps.
 pub struct SyncTargets(Vec<(u32, Vec<u32>)>);
 
 impl serde::Serialize for SyncTargets {

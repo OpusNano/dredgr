@@ -1,7 +1,7 @@
-//! Anidub (NT2-f), whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/Anidub.cs` speaks
+//! Anidub, whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/Anidub.cs` speaks
 //! (read as data, the custom-code rule); no page of the site could be read without an account.
 //! Checked against Prowlarr in the mock: goldens `native/anidub.json` and `anidub-clock.json`
-//! (`cargo xt compare native anidub`, D-B5), replayed by `compare_native::replay`.
+//! (`cargo xt compare native anidub`), replayed by `compare_native::replay`.
 //!
 //! - Login: `GET <base>` for the site's cookies, then `POST <base>index.php` with `login_name`,
 //!   `login_password`, `login=submit` and those cookies, redirects followed; an answer without

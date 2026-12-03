@@ -1,6 +1,6 @@
 //! `cargo xt compare syncmore`: what the pinned Prowlarr's application sync writes into the
-//! pinned Lidarr and Whisparr (AR-a1, D-262), recorded as golden data for dredgr's sync of those
-//! two apps, as `cargo xt compare sync` (SY-a, D-174) records it for Sonarr and Radarr.
+//! pinned Lidarr and Whisparr, recorded as golden data for dredgr's sync of those
+//! two apps, as `cargo xt compare sync` records it for Sonarr and Radarr.
 //!
 //! SY-a settled the rules that do not depend on the app (levels, tags, adoption, names); this
 //! run records what does: each app's API root (Lidarr's is v1), its entries' fields (Lidarr's
@@ -391,7 +391,7 @@ pub fn run() -> bool {
     run.step("a full sync with nothing changed", |run, actions| full_sync(run, actions));
     run.step(&format!("{second} set to add and remove only"), |run, actions| edit_app(run, actions, 2, |a| a["syncLevel"] = json!("addOnly")));
     // Apart, as in SY-a: the two in one step make Prowlarr run two syncs at once, and one wrote
-    // indexer 9's feed URL into indexer 7's entry in Lidarr (D-262).
+    // indexer 9's feed URL into indexer 7's entry in Lidarr.
     run.step("add and remove only: indexer 7 renamed", |run, actions| edit_indexer(run, actions, 7, |i| i["name"] = json!("syncall renamed")));
     run.step("add and remove only: indexer 9 added", |run, actions| add_generic(run, actions, 6));
     run.step(&format!("{first} tagged"), |run, actions| {

@@ -1,4 +1,4 @@
-//! Libble (V11-b): the model of its site and the case table. The protocol as Prowlarr
+//! Libble: the model of its site and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/Libble.cs` speaks it (read as data, custom-code rule): a
 //! login by form, `POST <base>login.php` with `username`, `password`, `code` (the 2FA code, sent
 //! blank), `keeplogged=1` and `login=Login`, redirects followed; logged in when the page has

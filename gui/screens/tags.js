@@ -1,4 +1,4 @@
-// Tags (GUI.md screen 9, U-38): every tag (GET /tags) with what holds it, the detail beside the list
+// Tags (GUI.md screen 9): every tag (GET /tags) with what holds it, the detail beside the list
 // (#/tags/{id}): what the tag binds there, by name and linked, a rename, and a delete, which dredgr
 // refuses while anything holds the tag (the button says so first). A tag is added from the toolbar
 // (POST /tags answers the tag already of that label, which is then shown). Read again when it
@@ -26,7 +26,7 @@ const HOLDERS = [["indexerIds", "Indexers", "indexer", "indexers", "ix", id => `
   ["proxyIds", "Proxies", "proxy", "proxies", "proxy", id => `#/proxies/${id}`],
   ["webhookIds", "Webhooks", "webhook", "webhooks", "hook", null]];
 const held = t => HOLDERS.reduce((n, [m]) => n + t[m].length, 0);
-// What a tag links (G-1): an indexer and an app, proxy or webhook holding it; else why it links nothing.
+// What a tag links: an indexer and an app, proxy or webhook holding it; else why it links nothing.
 const unlinked = t => !t.indexerIds.length ? held(t) ? "No indexer has it: an app with tags gets only the indexers sharing one." : null
   : held(t) > t.indexerIds.length ? null : "No app, proxy or webhook has it: it changes nothing for its indexers.";
 const href = id => `#/tags${id === null ? "" : `/${id}`}`;

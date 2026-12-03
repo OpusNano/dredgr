@@ -1,5 +1,5 @@
 //! `cargo xt compare webhook` (~5 min, stepped clock): what the pinned Prowlarr's Webhook
-//! notification sends (FEATURES V1.x "webhook for health events", D-292): its schema, the test
+//! notification sends (FEATURES V1.x "webhook for health events"): its schema, the test
 //! an add and `notification/test` send, health issues and their end (VIP checks, an indexer
 //! failing and working again), inside Prowlarr's start-up grace and after it, to three
 //! receivers: every event by POST, errors only by PUT with a user and password, one that
@@ -127,7 +127,7 @@ pub fn run() -> bool {
     let url = |site: &str| format!("http://127.0.7.1:{}/site/{site}", rig::MOCK_PORT);
     // Prowlarr's services (`prowlarr.servarr.com`) through a global proxy to the mock: without
     // them its update check throws when the start-up grace ends, which leaves it in the grace
-    // for good and no health webhook is ever sent (read: `HealthCheckService.cs`, D-292).
+    // for good and no health webhook is ever sent (read: `HealthCheckService.cs`).
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).expect("clock").as_secs() as i64;
     let (y, mo, d) = civil(now.div_euclid(86_400));
     let time = format!("{{\"dateTimeUtc\": \"{y:04}-{mo:02}-{d:02}T12:00:00Z\"}}");

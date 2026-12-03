@@ -1,5 +1,5 @@
 //! `cargo xt compare redirect`: what the pinned Prowlarr does with an indexer's `redirect` option
-//! (RD-a1, D-189): the default and `supportsRedirect` of every kind in its schema, then for a
+//! the default and `supportsRedirect` of every kind in its schema, then for a
 //! Generic Torznab, a Newznab, a public Cardigann and a cookie-login Cardigann indexer, each with
 //! redirect off and on: the feed's links and where each one leads when grabbed (Prowlarr's
 //! answer, its `Location`, and the site's requests meanwhile), magnets and prefer magnet included;
@@ -432,7 +432,7 @@ mod tests {
 }
 
 /// Replays `verify/golden/<prowlarr>/redirect/redirect.json` through dredgr's server, in process
-/// (RD-a2, D-190): the same indexers on a local site serving the same pages (the Cardigann sites
+/// the same indexers on a local site serving the same pages (the Cardigann sites
 /// a JSON page of the recorded titles; the login site its files only with the session cookie),
 /// the option set and changed as Prowlarr's was; every search's site requests and items, every
 /// grab's status, `Location`, file and site requests (with the cookie or without), the Usenet
@@ -565,7 +565,7 @@ mod replay {
     }
 
     /// What dredgr does on purpose otherwise than Prowlarr here, each in `verify/EXPLAINED.toml`:
-    /// a Newznab item whose attributes are Torznab's is read (D-140).
+    /// a Newznab item whose attributes are Torznab's is read.
     const DIFFERENT: &[&str] = &["rdnz: search, redirect off: only dredgr: 10 Torznab attributes in a Newznab feed", "rdnz: search, redirect on: only dredgr: 10 Torznab attributes in a Newznab feed"];
 
     #[tokio::test]
@@ -655,7 +655,7 @@ mod replay {
             sites.titles.lock().unwrap().insert(site.to_string(), their_items.iter().map(|i| i["title"].as_str().expect("title").to_string()).collect());
             sites.asked(site);
             // The recording waited `SETTLE` between steps: an equal search on an indexer that did
-            // not change since is past the time it would share the one before (D-022).
+            // not change since is past the time it would share the one before.
             if !rebuilt {
                 tokio::time::sleep(dredgr_server::transport::HOST_SPACING + std::time::Duration::from_millis(100)).await;
             }

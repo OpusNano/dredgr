@@ -1,6 +1,6 @@
-//! Webhooks in the store (D-292): where dredgr sends its health and grab events
+//! Webhooks in the store: where dredgr sends its health and grab events
 //! (`crate::webhook`), set through the API alone. Names are unique ignoring letter case, as the
-//! apps' are. A webhook's tags (D-296, table `webhook_tag`) must exist; a tag a webhook holds is
+//! apps' are. A webhook's tags (table `webhook_tag`) must exist; a tag a webhook holds is
 //! not deleted (`store::tags`).
 
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use rusqlite::{Connection, OptionalExtension as _, Row, params};
 
 /// Bumped by every write to the webhook tables, on the store's writer once the write is made
-/// (D-320): a list read before the latest bump may be out of date ([`crate::webhook::all`] reads
+/// a list read before the latest bump may be out of date ([`crate::webhook::all`] reads
 /// the store again), one read after it is not. A grab or a health tick then asks the store
 /// nothing while no webhook changed. One count for the process: another store's write (tests)
 /// only costs a read.
@@ -39,7 +39,7 @@ pub struct Webhook {
     /// Health issues and their end at the warning level too, not only errors.
     pub include_health_warnings: bool,
     pub on_health_restored: bool,
-    /// Sent a `Grab` event for each grab through dredgr's download links (D-296).
+    /// Sent a `Grab` event for each grab through dredgr's download links.
     pub on_grab: bool,
     /// Its tags, by id, ascending: with any, only grabs of indexers sharing one are sent (health
     /// events always are).

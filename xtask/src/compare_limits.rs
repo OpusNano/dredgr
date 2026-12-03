@@ -1,6 +1,6 @@
 //! `cargo xt compare limits`: what the pinned Prowlarr answers once an indexer's query limit or
-//! grab limit is reached, which requests count, and when the window lets them through again
-//! (SY-e1, D-185). Prowlarr runs on the stepped clock (CLK-a, D-171): the hours and days the
+//! grab limit is reached, which requests count, and when the window lets them through again.
+//! Prowlarr runs on the stepped clock: the hours and days the
 //! windows take are clock steps, about 3.2 minutes a recording.
 //!
 //! One Generic Torznab indexer (the site of `compare options`: `rig/pages/tz-magnets.xml`, torrent
@@ -417,7 +417,7 @@ pub fn run() -> bool {
     true
 }
 
-/// Prowlarr's rule as recorded (D-185), replayed over the golden: the model SY-e2 builds.
+/// Prowlarr's rule as recorded, replayed over the golden: the model SY-e2 builds.
 #[cfg(test)]
 mod tests {
     use serde_json::Value;
@@ -541,7 +541,7 @@ mod tests {
     }
 }
 
-/// The recording replayed through dredgr's server in process (SY-e2, D-186): every request
+/// The recording replayed through dredgr's server in process: every request
 /// Prowlarr was sent, at the time Prowlarr's clock read, to a site that answers as the mock did
 /// and steps dredgr's clock to when Prowlarr's request ended; the restart through the store.
 #[cfg(test)]
@@ -754,7 +754,7 @@ mod replay {
                 continue;
             }
             if path.starts_with("/api/v1/search") {
-                // The aggregate search (AG-a) is not built: it leaves the indexer out silently.
+                // The aggregate search is not built: it leaves the indexer out silently.
                 checked += 1;
                 continue;
             }

@@ -6,7 +6,7 @@
 //! the mock records what Prowlarr sent upstream; Prowlarr's answer and those requests are written
 //! to `verify/golden/prowlarr-<version>/login/`, one file per scenario. Nothing leaves loopback; the
 //! run happens inside the rig namespace. Each scenario's site has its own host (a hash of its
-//! name); the definitions' scenarios run side by side (RH-a1, `SERIAL=1` one at a time).
+//! name); the definitions' scenarios run side by side (`SERIAL=1` one at a time).
 
 use std::time::Duration;
 
@@ -192,7 +192,7 @@ fn relogin_html(name: &'static str, answer: Value) -> Scenario {
 }
 
 /// As [`relogin`], for the XML search path of `dredgrloginxml` (a `get` login with an API key,
-/// as the upstream XML definitions have, D-121): which answers to a request that carries a
+/// as the upstream XML definitions have): which answers to a request that carries a
 /// cookie make Prowlarr log in again on an XML path.
 fn relogin_xml(name: &'static str, answer: Value) -> Scenario {
     let site = |cookie: &str| {
@@ -212,7 +212,7 @@ fn relogin_xml(name: &'static str, answer: Value) -> Scenario {
     }
 }
 
-/// A grab from a site whose session ends between two grabs (I1b2, D-145): the search logs in,
+/// A grab from a site whose session ends between two grabs (I1b2): the search logs in,
 /// the first grab carries its session, then the site ends it (`answer` is its logged-out answer,
 /// `takelogin` its login after that) and two more grabs follow: whether a grab logs in again, and
 /// what the app gets when it cannot. `json`: `dredgrloginpost` (JSON search, links under
@@ -265,7 +265,7 @@ fn html_session_page(name: &'static str, page: &str, query: Option<&str>) -> Sce
 const EMPTY_RESULTS: &str = "<html><body><table id=\"torrents\"><tbody></tbody></table><p>Nothing found</p></body></html>";
 
 /// `text` written in a legacy encoding, one character per byte, as the mock's `body_latin1`
-/// takes it: the engine's decoder (its tables measured through Prowlarr, D-122) inverted. Pages
+/// takes it: the engine's decoder (its tables measured through Prowlarr) inverted. Pages
 /// are written only with characters the encoding has.
 fn in_encoding(name: &str, text: &str) -> String {
     let e = dredgr_engine::encoding::lookup(name).expect("a known encoding");
@@ -279,7 +279,7 @@ fn in_encoding(name: &str, text: &str) -> String {
         .collect()
 }
 
-/// The pages of a site in a legacy encoding (D-123), written as UTF-8 here.
+/// The pages of a site in a legacy encoding, written as UTF-8 here.
 struct EncPages {
     encoding: &'static str,
     /// `login.php`: the form of `dredgrloginenc` (fields with text in the encoding).
@@ -338,7 +338,7 @@ const PL: EncPages = EncPages {
 };
 const PL_ERROR: &str = "<html><body><div class=\"error\">Błąd logowania: złe hasło dla \"Łukasz\"</div></body></html>";
 
-/// A site in a legacy encoding (D-123) in [`cookie_site`]'s shape, every page written in the
+/// A site in a legacy encoding in [`cookie_site`]'s shape, every page written in the
 /// encoding and sent as `content_type`, and `browse.php` (the HTML search path) with rows.
 fn enc_site(p: &EncPages, content_type: &str, cookie: &str, takelogin: Value, browse: &str) -> Value {
     let page = |path: &str, body: &str, needs_session: bool| {
@@ -385,7 +385,7 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             vec![Add],
         ),
         post("post-error", cookie_site("sid=good1", takelogin_error()), vec![Add]),
-        // A login POST the site answers 500 (DL-b): asked again, as a GET is, or not.
+        // A login POST the site answers 500: asked again, as a GET is, or not.
         post("post-500", cookie_site("sid=good1", json!({"method": "POST", "path": "takelogin.php", "status": 500, "body": "oops"})), vec![Add]),
         post(
             "post-testfail",
@@ -426,7 +426,7 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
         html_session_page("html-session-rows-nologout", ROWS_NO_LOGOUT, None),
         html_session_page("html-session-norows-logout", NO_ROWS_LOGOUT, Some("search=again")),
         relogin_html("html-relogin-500", json!({"status": 500, "body": "oops"})),
-        // Grabs from a login site (I1b2, D-145).
+        // Grabs from a login site (I1b2).
         grab_relogin("grab-relogin-302", false, json!({"status": 302, "headers": [["Location", "login.php?returnto=%2Fdownload.php"]]}), takelogin_ok()),
         grab_relogin("grab-relogin-200-loginpage", false, json!({"status": 200, "body": LOGIN_FORM}), takelogin_ok()),
         grab_relogin("grab-relogin-403", false, json!({"status": 403, "body": "no"}), takelogin_ok()),
@@ -441,7 +441,7 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
         ),
         grab_answered("grab-200-html", vec![json!({"method": "GET", "path": "download.php", "needs_session": true, "body": "<html><body><p>Torrent not found</p></body></html>"})]),
         grab_answered("grab-404", vec![json!({"method": "GET", "path": "download.php", "needs_session": true, "status": 404, "body": "no such torrent"})]),
-        // XML paths (D-121): what turns a search away there.
+        // XML paths: what turns a search away there.
         relogin_xml("xml-relogin-302", json!({"status": 302, "headers": [["Location", "/login"]]})),
         relogin_xml("xml-relogin-401", json!({"status": 401, "content_type": "application/xml", "body": TORZNAB_AUTH_ERROR})),
         relogin_xml("xml-relogin-200-error", json!({"status": 200, "content_type": "application/xml", "body": TORZNAB_AUTH_ERROR})),
@@ -457,7 +457,7 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             site: api_site("KEY123"),
             steps: vec![Add, Search(""), Search("hello world"), Test, Site(api_site("KEY456")), Search("after revoke"), Search("again")],
         },
-        // A login path with a query of its own, and inputs (D-105: abnormal-api's login path
+        // A login path with a query of its own, and inputs (abnormal-api's login path
         // with a query and no inputs went out with a trailing `?`).
         Scenario {
             name: "getq-inputs",
@@ -488,7 +488,7 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             site: cookie_site("sid=good1", takelogin_ok()),
             steps: vec![Add, Search(""), Search("hello world"), Site(cookie_site("sid=good2", takelogin_ok())), Search("after logout")],
         },
-        // Field names from the page that are not plain ASCII words (D-123).
+        // Field names from the page that are not plain ASCII words.
         Scenario {
             name: "form-names",
             def: "dredgrloginform",
@@ -510,7 +510,7 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             site: cookie_site("sid=good1", takelogin_ok()),
             steps: vec![Add, Search(""), Search("hello world"), Test, Site(cookie_site("sid=good2", takelogin_ok())), Search("after logout")],
         },
-        // Legacy encodings (D-123): a `form` login in windows-1251 and a `post` login in
+        // Legacy encodings: a `form` login in windows-1251 and a `post` login in
         // ISO-8859-2, with user names, passwords, fixed inputs and the form's own fields holding
         // characters inside and outside the encoding; pages sent with their charset, with
         // another one and with none.
@@ -697,7 +697,7 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             site: cap_site("sid=good1", CAP_FORM_SEL, takelogin_ok()),
             steps: vec![Captcha, Answer("XK7P2"), Add],
         },
-        // The test action and the back-off (API-b3, D-166): whether "Test" asks a site that is in
+        // The test action and the back-off: whether "Test" asks a site that is in
         // back-off, whether its success ends the back-off, whether its failure starts one, and
         // what it answers for a site with no results.
         post(
@@ -735,7 +735,7 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
     .collect()
 }
 
-/// A details page of the download-block probes (DL-a): `body` inside.
+/// A details page of the download-block probes: `body` inside.
 fn dl_page(body: &str) -> String {
     format!("<html><head><title>Details</title></head><body>{body}</body></html>")
 }
@@ -780,7 +780,7 @@ fn dl_sel_test(name: &'static str, route: Value) -> Scenario {
     Scenario { name, def: "dredgrdlsel", settings: vec![("first", "primary")], site: dl_site(routes), steps: vec![Step::Add, Step::Search(""), Step::Grab] }
 }
 
-/// `dredgrdllogin` (DL-b): a login site whose `before` (`thanks.php`), details page and file
+/// `dredgrdllogin`: a login site whose `before` (`thanks.php`), details page and file
 /// need the session, the first two setting cookies of their own. `Site(Null)` in `steps` ends
 /// the session (the site's cookie becomes `sid=good2`); `logged_out` replaces the site's answer
 /// without a session (a 302 to the login page by default).
@@ -810,7 +810,7 @@ fn dl_login(name: &'static str, steps: Vec<Step>, logged_out: Option<Value>) -> 
     Scenario { name, def: "dredgrdllogin", settings: vec![("username", "alice"), ("password", "pa ss&word")], site: site("sid=good1"), steps }
 }
 
-/// The download-block probes (DL-a): what Prowlarr sends a site and answers the app when a
+/// The download-block probes: what Prowlarr sends a site and answers the app when a
 /// definition's `download` block runs on a grab.
 fn dl_scenarios() -> Vec<Scenario> {
     use Step::*;
@@ -1009,7 +1009,7 @@ fn site_name(s: &Scenario) -> String {
 
 /// Every scenario's site address: a hash of its name in `127.5.0.0/16` (`corpus::hosts_in`), the
 /// same whichever scenarios run (by index it moved with `cargo xt login <prefix>` and ran out
-/// past 254 scenarios; RH-a1).
+/// past 254 scenarios).
 fn site_urls() -> std::collections::BTreeMap<String, String> {
     let all = scenarios();
     crate::corpus::hosts_in("127.5", all.iter().map(|s| s.name)).into_iter().map(|(name, host)| {
@@ -1021,7 +1021,7 @@ fn site_urls() -> std::collections::BTreeMap<String, String> {
 /// The name of the scenario's own copy of its definition in Prowlarr. Every scenario gets one:
 /// Prowlarr keeps some of a Cardigann indexer's state with the definition, not the indexer (a
 /// captcha's login page, D-128; scenarios of one definition run at once sent each other's
-/// cookies, D-213 (2)).
+/// cookies).
 fn installed_name(s: &Scenario) -> String {
     format!("{}{}", s.def, site_name(s))
 }
@@ -1138,7 +1138,7 @@ pub fn run() -> bool {
     std::fs::create_dir_all(&golden_dir).expect("golden dir");
 
     // Every scenario has its own site, host, definition copy and indexer, and reads only its own
-    // site's log: they run side by side in one Prowlarr (RH-a1; `SERIAL=1` one at a time).
+    // site's log: they run side by side in one Prowlarr (`SERIAL=1` one at a time).
     let started = std::time::Instant::now();
     let pairs: Vec<(&Scenario, &String)> = scenarios.iter().zip(&urls).collect();
     let threads = rig::record_threads(pairs.len());
@@ -1302,7 +1302,7 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
     }
     let clock = Clock { now: Timestamp(1_800_000_000), zone: &UTC };
     let mut indexer_session = Session::new();
-    // The login page Prowlarr keeps for the next login (D-128), whichever session runs it: it
+    // The login page Prowlarr keeps for the next login, whichever session runs it: it
     // keeps it with the definition, not with the indexer's session.
     let mut kept = Session::new();
     let mut diffs = Vec::new();
@@ -1398,7 +1398,7 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
             (Err(_), false) => {}
         }
         // A login turned away by an `error` check: Prowlarr's add answer ends in the same message
-        // (read from a page in the definition's encoding, D-123).
+        // (read from a page in the definition's encoding).
         if what == "add"
             && let Err(SearchError::Login(LoginError::Rejected(ours))) = &outcome
             && let Some(theirs) = prowlarr_login_message(answer)
@@ -1416,7 +1416,7 @@ fn is_429_with_session(req: &Value) -> bool {
 }
 
 /// A grab step: dredgr's engine fetches `link` with the indexer's session, answered as Prowlarr
-/// was answered. Where Prowlarr gave up and dredgr logs in instead (D-145, `verify/EXPLAINED.toml`)
+/// was answered. Where Prowlarr gave up and dredgr logs in instead (`verify/EXPLAINED.toml`)
 /// the replay stops at that login: the requests up to it and the decision are compared, the rest
 /// has no recording. A grab Prowlarr answered from its back-off, unasked, is skipped.
 #[allow(clippy::too_many_arguments)]
@@ -1429,7 +1429,7 @@ pub(crate) fn replay_grab(label: &str, compiled: &CompiledDefinition, config: &C
         return;
     };
     let theirs = answer["torrent"] == true;
-    // A download block (D-201, `verify/EXPLAINED.toml` `download-block-requests`): dredgr asks
+    // A download block (`verify/EXPLAINED.toml` `download-block-requests`): dredgr asks
     // for the link's page once and keeps a checked link's answer as the file, where Prowlarr asks
     // again; its requests must be Prowlarr's, in Prowlarr's order, with some left out.
     let subsequence = compiled.definition.download.is_some();
@@ -1475,7 +1475,7 @@ pub(crate) fn replay_grab(label: &str, compiled: &CompiledDefinition, config: &C
         *session = as_before;
         return;
     };
-    // A magnet link: Prowlarr redirects the app to it (D-201: a download block's selector or
+    // A magnet link: Prowlarr redirects the app to it (a download block's selector or
     // infohash).
     let their_magnet = answer["location"].as_str().filter(|l| l.starts_with("magnet:"));
     let our_magnet = match &outcome {
@@ -1527,7 +1527,7 @@ fn send_as_recorded(label: &str, upstream: &[Value], sent: &mut usize, diffs: &m
             diffs.push(format!("{label}: request {} header {h}: prowlarr {pv:?} | dredgr {dv:?}", k + 1));
         }
     }
-    // The transport's part (D-012): a 5xx answer is retried, up to 3 attempts, before the
+    // The transport's part: a 5xx answer is retried, up to 3 attempts, before the
     // engine sees it. Prowlarr's recorded retries are consumed here.
     let mut p = p;
     let mut attempts = 1;
@@ -1563,7 +1563,7 @@ pub(crate) fn base64(data: &[u8]) -> String {
 }
 
 /// A login body of dredgr's as Prowlarr writes it, to compare the two: field names unescaped.
-/// That is the one deliberate difference in login bodies (`verify/EXPLAINED.toml`, D-123), so
+/// That is the one deliberate difference in login bodies (`verify/EXPLAINED.toml`), so
 /// only the escapes it makes are undone: `%25`, `%26`, `%2B`, `%3D` and bytes from `%80` up, in
 /// names; values stay as they are.
 fn names_unescaped(body: &str) -> Vec<u8> {
@@ -1622,7 +1622,7 @@ mod tests {
         assert_eq!(names_unescaped("a b%26c%2Bd%3De%2541=1%26&%EF%EE=%41&x%41=1&solo"), b"a b&c+d=e%41=1%26&\xEF\xEE=%41&x%41=1&solo");
     }
 
-    /// Every scenario has a host of its own in `127.5.0.0/16`, recorded in its golden (RH-a1):
+    /// Every scenario has a host of its own in `127.5.0.0/16`, recorded in its golden:
     /// scenarios run at once must not share Prowlarr's per-host spacing, and a scenario keeps its
     /// address whichever others run.
     #[test]

@@ -1,7 +1,7 @@
-//! Compressed answers (Z-b, D-153 (4), D-154): the body a site sent with a `Content-Encoding`,
+//! Compressed answers: the body a site sent with a `Content-Encoding`,
 //! decoded before anything reads it, for searches, logins and grabs alike.
 //!
-//! The rule (D-153 (4)): `gzip` and `x-gzip`, `deflate` (a zlib stream, or raw deflate data
+//! The rule: `gzip` and `x-gzip`, `deflate` (a zlib stream, or raw deflate data
 //! when the first two bytes are not a zlib header, as browsers read it) and `br` are decoded;
 //! names are case-insensitive; a list is undone last to first; `identity` is skipped. Every
 //! gzip member is decoded; bytes after a complete member that do not start another are ignored.
@@ -12,8 +12,8 @@
 //! like a plain body's, checked while decoding.
 //!
 //! Inflate, CRC-32 and Adler-32 are dredgr's own (measured against `miniz_oxide` in D-154;
-//! inflate's fast loop, which keeps data-dependent branches out of the common case, D-156);
-//! brotli too ([`brotli`], D-157), held to RFC 7932's windows (no large-window streams).
+//! inflate's fast loop, which keeps data-dependent branches out of the common case);
+//! brotli too ([`brotli`]), held to RFC 7932's windows (no large-window streams).
 
 use std::fmt;
 
@@ -272,7 +272,7 @@ pub fn crc32(data: &[u8]) -> u32 {
 /// [`crc32`] continued: the CRC-32 of the bytes that gave `crc` followed by `data`
 /// (`crc32_update(0, d) == crc32(d)`), for data read in pieces.
 pub fn crc32_update(crc: u32, data: &[u8]) -> u32 {
-    // Elsewhere (arm64, D-307) the tables do it all.
+    // Elsewhere (arm64) the tables do it all.
     #[cfg_attr(not(target_arch = "x86_64"), allow(unused_mut))]
     let mut c = !crc;
     #[cfg_attr(not(target_arch = "x86_64"), allow(unused_mut))]
@@ -369,7 +369,7 @@ mod clmul {
     }
 }
 
-/// Adler-32 (zlib's): by AVX2 where the processor has it (V12-n, D-424: 3.6 times the lanes
+/// Adler-32 (zlib's): by AVX2 where the processor has it (3.6 times the lanes
 /// below), else [`adler32_lanes`].
 pub fn adler32(data: &[u8]) -> u32 {
     #[cfg(target_arch = "x86_64")]
@@ -674,7 +674,7 @@ pub(crate) const DIST_BASE: [u16; 30] = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49
 pub(crate) const DIST_EXTRA: [u8; 30] = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
 pub(crate) const CODE_ORDER: [usize; 19] = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
 
-/// Raw deflate data, decoded alone (for `examples/inflate.rs`, D-154).
+/// Raw deflate data, decoded alone (for `examples/inflate.rs`).
 pub fn inflate_raw(data: &[u8], limit: usize) -> Result<Vec<u8>, Broken> {
     let mut out = Vec::with_capacity(data.len().saturating_mul(4).min(limit));
     inflate(data, &mut out, limit).map_err(|e| e.named(|why| Broken::Data("deflate", why)))?;
@@ -710,7 +710,7 @@ impl Window<'_> {
     #[inline(never)]
     fn grow(&mut self, n: usize) {
         let need = self.at + n;
-        // Saturating: a limit near `usize::MAX` (a 32-bit system's, V13-a2) caps nothing.
+        // Saturating: a limit near `usize::MAX` (a 32-bit system's) caps nothing.
         let mut want = (self.buf.len() * 2).max(need).max(1 << 15).min(self.limit.saturating_add(ROOM));
         if self.buf.capacity() >= need {
             want = want.min(self.buf.capacity());
@@ -828,7 +828,7 @@ fn dynamic(b: &mut Bits<'_>, lit: &mut Huffman, dist: &mut Huffman) -> Result<()
 /// filled once per symbol without checks (to 56 bits or more: a length code with its extra bits
 /// and a distance code with its extra bits take 48 at most) and nothing after it checks for
 /// bits; the input's last bytes go the checked way. Those checks are branches that depend on the
-/// data and so miss often on a stream the processor has not seen (Z-d). The bit buffer, the
+/// data and so miss often on a stream the processor has not seen. The bit buffer, the
 /// output position and the output slice are locals here, so that the byte stores do not make
 /// the compiler read them from memory again.
 fn codes(b: &mut Bits<'_>, lit: &Huffman, dist: &Huffman, w: &mut Window<'_>) -> Result<(), Error> {
@@ -913,7 +913,7 @@ fn step<const CHECKED: bool>(b: &mut Bits<'_>, lit: &Huffman, dist: &Huffman, bu
 /// lies before its destination by at least the chunk's size, so it is written in full before
 /// it is read, and overlapping copies repeat their pattern as they must. Fixed-size chunks
 /// rather than one copy of `len` bytes: `memmove`'s branches on the size miss often on a
-/// stream the processor has not seen (Z-d).
+/// stream the processor has not seen.
 #[inline(always)]
 fn copy(buf: &mut [u8], from: usize, to: usize, len: usize) {
     let distance = to - from;

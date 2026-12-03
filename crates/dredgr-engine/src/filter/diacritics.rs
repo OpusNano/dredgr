@@ -1,4 +1,4 @@
-//! The `diacritics` filter as Prowlarr runs it (D-278, observed with `cargo xt compare`, probe
+//! The `diacritics` filter as Prowlarr runs it (observed with `cargo xt compare`, probe
 //! `dredgrprobediacritics`): the text in canonical decomposition (NFD), every non-spacing mark
 //! (Mn) of the BMP removed, then canonical composition (NFC), at Unicode 15.0. Spacing marks (the
 //! vowel signs of Indic scripts), enclosing marks and marks outside the BMP stay: .NET reads UTF-16
@@ -162,7 +162,7 @@ mod tests {
     }
 
     /// What Prowlarr 2.7 answered for the probe's texts (golden
-    /// `search/dredgrprobediacritics-rss.json`, D-278).
+    /// `search/dredgrprobediacritics-rss.json`).
     #[test]
     fn as_prowlarr_removes_them() {
         for (text, want) in [

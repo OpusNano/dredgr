@@ -1,7 +1,7 @@
 //! `cargo xtask entities`: generate the HTML named character reference table
 //! (`crates/dredgr-engine/src/html/entities.rs`) from the WHATWG data as the pinned html5lib-tests
 //! carry it (`tokenizer/namedEntities.test`: every name, with and without the semicolon where the
-//! spec allows both). The output is committed; rerun only when the pin changes (D-050).
+//! spec allows both). The output is committed; rerun only when the pin changes.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;

@@ -1,7 +1,7 @@
 // Who is let in, when nobody is (docs/GUI.md, Auth; main.js's toGate()), read with gate.css only
 // then, off every first load: GET /auth decides (auth.js). Under the method forms with a user the
-// sign-in (D-383), slowed after failures (D-384); else the key gate (gate.js); after the key, while
-// no login is set, the first run's "Set a login" (D-381: forms or external; none is not offered,
+// sign-in, slowed after failures; else the key gate (gate.js); after the key, while
+// no login is set, the first run's "Set a login" (forms or external; none is not offered,
 // as in Prowlarr).
 
 import {h, icon} from "./dom.js";

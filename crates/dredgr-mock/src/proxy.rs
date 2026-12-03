@@ -1,4 +1,4 @@
-//! Proxies the mock plays (PX-a1, D-207): one listener (`--proxy-listen`) stands in for every
+//! Proxies the mock plays: one listener (`--proxy-listen`) stands in for every
 //! proxy; inside the rig each loopback address a client reaches it at is a proxy of its own, so
 //! a log entry says which proxy carried what. The first byte tells the protocol: 4 is SOCKS4 (4a
 //! when the address is 0.0.0.x), 5 SOCKS5 (no authentication or user name and password, RFC

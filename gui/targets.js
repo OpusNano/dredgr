@@ -1,4 +1,4 @@
-// Where an indexer goes (G-1, D-451): GET /sync/targets (by indexer id, the apps a sync gives an
+// Where an indexer goes: GET /sync/targets (by indexer id, the apps a sync gives an
 // entry that searches) with the apps' names, for the indexer's detail and its edit form. Loaded
 // when one of them first shows; read again when older than the caller's data, or than a minute.
 

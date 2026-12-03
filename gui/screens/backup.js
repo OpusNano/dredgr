@@ -2,7 +2,7 @@
 // browser (GET /backup, read with the key in its header, never in a link), the scheduled backups'
 // settings, and a restore (POST /restore): asked first (it replaces everything dredgr holds), then
 // its report while dredgr starts again with it, until the new process answers. The backups' folder
-// (V12-f2): the schedule's status, a backup made into it now (POST /backups), the failed-backup health
+// the schedule's status, a backup made into it now (POST /backups), the failed-backup health
 // issue as Health shows it, and its backups (GET /backups), newest first, each saved the same way
 // (GET /backups/{name}), restored by name (POST /backups/{name}/restore) or deleted, asked first.
 
@@ -26,7 +26,7 @@ let ui = null;
 let drops = null; // the drop listeners' AbortController
 let job = null; // {file, phase: "sending" | "restarting" | "back" | "slow", report} of the restore under way or last done
 
-// As Search writes a release's size (U-45): a decimal only under 100.
+// As Search writes a release's size: a decimal only under 100.
 const size = n => n >= 1048576 ? `${n < 104857600 ? (n / 1048576).toFixed(1) : Math.round(n / 1048576)} MiB`
   : n >= 1024 ? `${Math.round(n / 1024)} KiB` : plural(n, "byte");
 
@@ -98,7 +98,7 @@ let acting = false; // a make or delete under way
 
 const fact = (t, v) => h("div", {class: "fact"}, h("dt", null, t), h("dd", null, v));
 
-// The folder (V12-f2): the schedule's status and a backup made into the folder now, the health issue
+// The folder: the schedule's status and a backup made into the folder now, the health issue
 // when its last run failed (as Health shows it), and the backups with download, restore and delete.
 // [backups, schedule, health issues], or {e} the failure.
 const readMade = signal => Promise.all([api("backups", {signal}),

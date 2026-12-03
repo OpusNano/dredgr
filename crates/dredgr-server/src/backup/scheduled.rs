@@ -1,4 +1,4 @@
-//! Scheduled backups (D-283; FEATURES "Scheduled backups"): every `backupIntervalDays` days a
+//! Scheduled backups (FEATURES "Scheduled backups"): every `backupIntervalDays` days a
 //! backup, the same archive `GET /backup` sends, is written to `backupFolder` (`backups` in the
 //! data directory by default), and those older than `backupRetentionDays` are removed, the newest
 //! always kept. Prowlarr's defaults: every 7 days, kept 28.
@@ -100,7 +100,7 @@ pub struct Done {
     pub removed: Vec<String>,
 }
 
-/// The schedule's state in this process (V12-f, D-405): what the last run found, for `GET
+/// The schedule's state in this process: what the last run found, for `GET
 /// /backups/schedule` and the health check `backupFailing`; not kept across starts (the folder
 /// is the record of what was made).
 #[derive(Default)]
@@ -182,7 +182,7 @@ async fn checked(state: &crate::api::State) -> Result<Done, String> {
 /// A backup made now, on request (`POST /backups`), whether one is due or not and also with
 /// the schedule off: written to the folder in use as a scheduled one is, under the name `GET
 /// /backup` gives (one made in the same second is replaced). It counts as the schedule's last
-/// backup, as Prowlarr's "Backup Now" moves its task's last run (recorded, D-405); then, the
+/// backup, as Prowlarr's "Backup Now" moves its task's last run (recorded); then, the
 /// schedule on, the expired ones are removed. Its name and the backups removed.
 pub async fn make_now(state: &crate::api::State) -> Result<(String, Vec<String>), String> {
     let sys = &state.system;
@@ -247,7 +247,7 @@ async fn write_one(state: &crate::api::State, dir: &Path, now_s: i64) -> Result<
     // The backup's buffers (the store's copy, the indexers read, the archive and its
     // encoder: ~1 MB and ~5,000 blocks on the bench's store) were freed on the store's and a
     // blocking thread's heaps, which searches do not reuse: given back now, not at the next
-    // quiet spell (the first one at start kept RSS 1 MB higher through the bench, D-319).
+    // quiet spell (the first one at start kept RSS 1 MB higher through the bench).
     crate::alloc::trim();
     store.trim();
     Ok(path)

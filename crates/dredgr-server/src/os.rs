@@ -1,4 +1,4 @@
-//! The few file calls whose Unix and Windows forms differ (V13-b1, D-442): a file's size and
+//! The few file calls whose Unix and Windows forms differ: a file's size and
 //! identity, a read at an offset, and the names SQLite is given. Elsewhere a Unix-only call has
 //! its Windows side next to it.
 
@@ -7,7 +7,7 @@ use std::fs::File;
 use std::path::Path;
 
 /// A SQLite file opened read-write (no mutex: one thread at a time). On Windows through SQLite's
-/// `win32-longpath` VFS and [`sqlite_path`]'s verbatim name (V13-b2): SQLite does not add `\\?\`
+/// `win32-longpath` VFS and [`sqlite_path`]'s verbatim name: SQLite does not add `\\?\`
 /// itself, so its `CreateFileW` failed past 260 characters, and its default VFS silently cut a
 /// name at 1,040 bytes.
 pub fn open_sqlite(path: &Path) -> rusqlite::Result<rusqlite::Connection> {

@@ -1,4 +1,4 @@
-//! `cargo xtask package`: the release package (AC-a, D-265).
+//! `cargo xtask package`: the release package.
 //!
 //! The binary that ships is the profile-guided build the milestone benches measure (`cargo
 //! xtask pgo`), linked against the system's glibc (not static: D-265 (2)), stripped, with its
@@ -23,26 +23,26 @@
 //! log, a clean stop on SIGTERM.
 //!
 //! `cargo xtask package` builds from a clean tree (the PGO build with `DREDGR_COMMIT`, ~10 min);
-//! `cargo xtask package musl` the same for the static build (D-311); `cargo xt package <binary>`
+//! `cargo xtask package musl` the same for the static build; `cargo xt package <binary>`
 //! packages a build already made (its own `--version` names it).
 //!
 //! A static musl build (`--target x86_64-unknown-linux-musl`, for Alpine and from-scratch
-//! containers, MU-a, D-305) is packaged the same way as `...-x86_64-linux-musl`, told apart by
+//! containers) is packaged the same way as `...-x86_64-linux-musl`, told apart by
 //! the binary itself ([`Link`]): no interpreter and no library needed, and none of glibc's
 //! name-service loader in it (a static glibc build loads the system's modules at its first name
-//! lookup and died of that, D-265 (2)); the glibc floor does not apply to it.
+//! lookup and died of that); the glibc floor does not apply to it.
 //!
-//! An arm64 build (`--target aarch64-unknown-linux-gnu` or `-musl`, AR-a, D-307) is packaged as
+//! An arm64 build (`--target aarch64-unknown-linux-gnu` or `-musl`) is packaged as
 //! `...-aarch64-linux-gnu` or `...-aarch64-linux-musl`, its processor also read from the binary
 //! ([`Arch`]); on an x86_64 host the cross binutils (`aarch64-linux-gnu-*`) take it apart and
 //! `qemu-aarch64` runs it, the rig's start included ([`launcher`]). A 32-bit ARM build
-//! (`--target armv7-unknown-linux-gnueabihf` or `-musleabihf`, V13-a, D-437) the same way as
+//! (`--target armv7-unknown-linux-gnueabihf` or `-musleabihf`) the same way as
 //! `...-armv7-linux-gnueabihf` or `...-armv7-linux-musleabihf`, through `arm-linux-gnueabihf-*`
-//! and `qemu-arm`; the binary must say ARMv7 and hard-float calls (D-440).
+//! and `qemu-arm`; the binary must say ARMv7 and hard-float calls.
 //!
-//! Windows (`cargo xt package x86_64-pc-windows-gnu`, V13-b4, D-445): a zip, [`windows`].
+//! Windows (`cargo xt package x86_64-pc-windows-gnu`): a zip, [`windows`].
 //! macOS (`cargo xt package aarch64-apple-darwin` or `x86_64-apple-darwin`, on a Mac only,
-//! V13-c2, D-448): [`macos`].
+//! V13-c2): [`macos`].
 
 mod macos;
 mod windows;
@@ -54,7 +54,7 @@ use crate::rig;
 
 /// The newest glibc symbol version the binary may need: what it needs today (`GLIBC_2.34`,
 /// RHEL 9; Debian 12 has 2.36, Ubuntu 22.04 2.35). A dependency that asks for a newer one would
-/// silently drop those systems; the package refuses it instead (D-265 (3)).
+/// silently drop those systems; the package refuses it instead.
 pub const GLIBC_FLOOR: (u32, u32) = (2, 34);
 
 /// The shared libraries the binary may need: the C library's own, present on every glibc system
@@ -66,10 +66,10 @@ const ALLOWED_NEEDED: [&str; 6] = ["libc.so.6", "libm.so.6", "libgcc_s.so.1", "l
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Arch {
     X86_64,
-    /// arm64: Raspberry Pi 3 and later on a 64-bit system, ARM NAS boxes, Graviton (AR-a, D-307).
+    /// arm64: Raspberry Pi 3 and later on a 64-bit system, ARM NAS boxes, Graviton.
     Aarch64,
     /// 32-bit ARMv7-A with hard-float calls (armhf): Raspberry Pi 2 and later on a 32-bit system,
-    /// older ARM NAS boxes (V13-a, D-437). ARMv6 (Pi 1, Zero) and soft-float are not built.
+    /// older ARM NAS boxes. ARMv6 (Pi 1, Zero) and soft-float are not built.
     Armv7,
 }
 
@@ -153,9 +153,9 @@ fn launcher(bin: &Path) -> Result<Command, String> {
 /// How the binary gets its C library, read from the binary ([`link_kind`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Link {
-    /// Linked against the system's glibc at start (the shipped build, D-265).
+    /// Linked against the system's glibc at start (the shipped build).
     Glibc,
-    /// Static, with musl's C library inside (MU-a, D-305).
+    /// Static, with musl's C library inside.
     Musl,
 }
 
@@ -175,11 +175,11 @@ fn triple(arch: Arch, link: Link) -> String {
     format!("{}-linux-{}{eabi}", arch.name(), link.abi())
 }
 
-/// The users' guides the package carries in `docs/`, from `docs/user/` (AC-a, D-275): exactly
+/// The users' guides the package carries in `docs/`, from `docs/user/`: exactly
 /// that folder's files, linking only to each other (`tests::the_user_docs_are_the_folder`).
 pub const USER_DOCS: [&str; 5] = ["README.md", "install.md", "switching.md", "configuration.md", "api.md"];
 
-/// The targets `cargo xt package <target>` builds itself (AR-a, D-307): the plain release
+/// The targets `cargo xt package <target>` builds itself: the plain release
 /// build, not the profile-guided one, whose training runs the server on this machine's
 /// processor; the C compiler and linker for each come from `.cargo/config.toml`.
 const CROSS: [&str; 4] = ["aarch64-unknown-linux-gnu", "aarch64-unknown-linux-musl", "armv7-unknown-linux-gnueabihf", "armv7-unknown-linux-musleabihf"];
@@ -201,7 +201,7 @@ pub fn run(args: &[String]) -> bool {
             let mut build = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()));
             build.args(["build", "--release", "--package", "dredgr-server", "--bin", "dredgr", "--target", target]).current_dir(&root);
             if macos::TARGETS.contains(&target) {
-                // The object files kept: `dsymutil` reads the line tables from them (D-448).
+                // The object files kept: `dsymutil` reads the line tables from them.
                 build.env("CARGO_PROFILE_RELEASE_SPLIT_DEBUGINFO", "unpacked");
             }
             let built = build.status().is_ok_and(|s| s.success());
@@ -213,7 +213,7 @@ pub fn run(args: &[String]) -> bool {
             root.join("target").join(target).join(exe)
         }
         Some(given) if given != "musl" => PathBuf::from(given),
-        // The profile-guided build of a clean tree: glibc's, or the static one (MU-c, D-311).
+        // The profile-guided build of a clean tree: glibc's, or the static one.
         musl => {
             if !committed(&root) {
                 return false;
@@ -448,7 +448,7 @@ fn check(arch: Arch, shipped: &Path, debug: &Path, version_line: &str) -> Result
 /// The binary's kind from its program headers (`readelf -l`), the libraries it needs and its
 /// bytes: an interpreter means linked against glibc at start; none and no library needed means
 /// static, and then musl unless glibc's name-service loader is inside (its `libnss_` module
-/// names): such a build loads the system's modules into itself and died of it (D-265 (2)).
+/// names): such a build loads the system's modules into itself and died of it.
 fn link_kind(headers: &str, needed: &[String], bytes: &[u8]) -> Result<Link, String> {
     if headers.contains("Requesting program interpreter") {
         return Ok(Link::Glibc);
@@ -465,7 +465,7 @@ fn link_kind(headers: &str, needed: &[String], bytes: &[u8]) -> Result<Link, Str
 /// Inside the rig: the packaged binary started with no config file (variables only, as in a
 /// container), asked, and stopped.
 fn smoke(bin: &Path) -> bool {
-    // On macOS (the release's runners, D-448) no namespace: a start with no indexer on loopback.
+    // On macOS (the release's runners) no namespace: a start with no indexer on loopback.
     if cfg!(target_os = "linux") {
         rig::ensure_contained();
     }

@@ -1,8 +1,8 @@
-//! GazelleGames (NT2-i2), the private games tracker, whose JSON API Prowlarr 2.7.0.5723's
+//! GazelleGames, the private games tracker, whose JSON API Prowlarr 2.7.0.5723's
 //! `Indexers/Definitions/GazelleGames.cs` speaks (read as data, the custom-code rule; not the
 //! Gazelle base); the site was not visited. Checked against Prowlarr in the mock: goldens
 //! `native/gazellegames.json` and `gazellegames-clock.json` (`cargo xt compare native
-//! gazellegames`, D-B14), replayed by `compare_native::replay`.
+//! gazellegames`), replayed by `compare_native::replay`.
 //!
 //! - No login: every request to the API carries the key, trimmed, as `X-API-Key` (files go
 //!   without it: their link has the passkey).

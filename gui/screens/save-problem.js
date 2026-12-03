@@ -1,6 +1,6 @@
 // Why an indexer's form was not saved (screens/indexer-form.js), when dredgr answered: a tag not
 // made, a name taken, a failed test (then "Save without testing", or a captcha's way on). Read at
-// the form's first change, not with the form: 0.8 KB off the edit screen's first load (U-47).
+// the form's first change, not with the form: 0.8 KB off the edit screen's first load.
 // dredgr not answering is said by the form itself (this file may not be readable then).
 
 import {h, icon, fill} from "../dom.js";
@@ -18,7 +18,7 @@ export function show({e, problem, submit, name, ix, body, save}) {
     say(name, e.problem?.detail || "Another indexer has this name.");
     name.control.focus();
   } else {
-    // Which 400 is a refused test its problem type says (D-374); any other is a value, shown as
+    // Which 400 is a refused test its problem type says; any other is a value, shown as
     // dredgr says it. A captcha: saved untested and answered at once; a failed test: "Save without
     // testing".
     const captcha = e.type === "captcha" && has("POST /indexers/{id}/captcha") && has("POST /indexers/{id}/captcha/answer");
@@ -26,7 +26,7 @@ export function show({e, problem, submit, name, ix, body, save}) {
     const tested = Boolean(captcha || failed);
     const anyway = tested ? h("button", {type: "button", class: captcha ? "btn primary" : "btn", id: "add-anyway"}, captcha ? "Save, then answer the captcha" : "Save without testing") : null;
     anyway?.addEventListener("click", () => save(true, captcha));
-    // A captcha is no fault: the way on, in the warning's colours, the one primary button (U-47).
+    // A captcha is no fault: the way on, in the warning's colours, the one primary button.
     problem.classList.toggle("warn", captcha);
     submit.classList.toggle("primary", !captcha);
     fill(problem, icon(captcha ? "warning" : "error"), h("div", null,

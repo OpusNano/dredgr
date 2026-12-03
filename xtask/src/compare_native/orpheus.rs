@@ -1,4 +1,4 @@
-//! Orpheus (NT2-c5): the model of its site and the case table, the third of the Gazelle base's
+//! Orpheus: the model of its site and the case table, the third of the Gazelle base's
 //! trackers, Redacted's protocol with three differences. As Prowlarr 2.7.0.5723's `Orpheus.cs`
 //! and `Indexers/Definitions/Gazelle/GazelleApi.cs` speak it (read as data, custom-code rule): no
 //! login; every request carries the API key as `Authorization: token <key>`; a search is `GET

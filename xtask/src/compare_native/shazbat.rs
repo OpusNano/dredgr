@@ -1,4 +1,4 @@
-//! Shazbat (NT2-g): the model of its pages and the case table. The protocol as Prowlarr
+//! Shazbat: the model of its pages and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/Shazbat.cs` speaks it (read as data, custom-code rule): a
 //! login by form, `POST <base>login` with `referer`, `query`, `tv_timezone=0`, `username` and
 //! `password`; an answer redirected to the login, holding `sign in now`, or `fullRedirect` and
@@ -715,7 +715,7 @@ fn clocked() -> Vec<Group> {
 }
 
 /// What the recording shows of Prowlarr's Shazbat (goldens `native/shazbat.json` and
-/// `native/shazbat-clock.json`): the rules dredgr's follows (NT2-g, D-B10) unless a difference is
+/// `native/shazbat-clock.json`): the rules dredgr's follows unless a difference is
 /// declared.
 #[cfg(test)]
 mod tests {

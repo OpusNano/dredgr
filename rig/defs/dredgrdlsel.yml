@@ -1,5 +1,5 @@
 ---
-# Download-block probe for the dredgr rig (DL-a): a link to a details page whose `selectors` find the file:
+# Download-block probe for the dredgr rig: a link to a details page whose `selectors` find the file:
 # the first that matches wins? relative links resolved against what? which headers and cookies go
 # with the page and the file? a magnet found there? the selector itself a template.
 # Served by dredgr-mock; never points at a real site. `cargo xtask login dl-` loads it into Prowlarr

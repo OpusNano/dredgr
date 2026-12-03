@@ -1,4 +1,4 @@
-//! HD-Torrents (V11-b, NT2-d): the model of its pages and the case table. The protocol as
+//! HD-Torrents: the model of its pages and the case table. The protocol as
 //! Prowlarr 2.7.0.5723's `Indexers/Definitions/HDTorrents.cs` speaks it (read as data,
 //! custom-code rule): a login by form, `POST <base>login.php` with `uid` and `pwd`; logged in
 //! when the answer holds `If your browser doesn't have javascript enabled` (any case), otherwise

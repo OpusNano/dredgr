@@ -2,7 +2,7 @@
 //! D-174): ids from 1, the key shown masked, `201` for an add and `202` for a change, a `400`
 //! with the app's validation failures when its own test of an entry fails, unless
 //! `forceSave=true`, and its version in every answer's `X-Application-Version`; or, with `v3`,
-//! as Sonarr v3 does (its source, D-180): its own field set, and adds tested even with
+//! as Sonarr v3 does (its source): its own field set, and adds tested even with
 //! `forceSave=true` (v3 reads that flag on a change only).
 
 use std::collections::{BTreeMap, HashMap};
@@ -36,7 +36,7 @@ struct Mock {
     /// Sonarr v3's schema and adds.
     v3: bool,
     /// Down: each request is recorded, then answered `503` (Some(503)), or its connection
-    /// closed without an answer (Some(0)), as SY-c1's proxy played an app down (D-181).
+    /// closed without an answer (Some(0)), as SY-c1's proxy played an app down.
     down: Option<u16>,
     /// How many caps requests the site was sent.
     caps_asked: usize,
@@ -84,7 +84,7 @@ fn sonarr_schema() -> Value {
 }
 
 /// Sonarr v3's indexer schema (3.0.10's `NewznabSettings`, `TorznabSettings` and
-/// `IndexerResource`, D-180): no `multiLanguages`, `failDownloads`,
+/// `IndexerResource`): no `multiLanguages`, `failDownloads`,
 /// `rejectBlocklistedTorrentHashesWhileGrabbing` or `seasonSearchMaximumSingleEpisodeAge`.
 fn sonarr_v3_schema() -> Value {
     const V4_ONLY: [&str; 3] = ["multiLanguages", "failDownloads", "rejectBlocklistedTorrentHashesWhileGrabbing"];
@@ -490,7 +490,7 @@ async fn apps_that_cannot_be_synced_say_why() {
 }
 
 /// The versions dredgr syncs are the versions Prowlarr syncs: each version `cargo xt compare
-/// arrversion` made the apps say (D-180, D-264), accepted by dredgr exactly when Prowlarr's app
+/// arrversion` made the apps say, accepted by dredgr exactly when Prowlarr's app
 /// test passed; and a version that is not numbers is refused, but Whisparr's (Prowlarr reads
 /// none of it).
 #[test]
@@ -534,7 +534,7 @@ fn the_versions_synced_are_prowlarrs() {
     assert!(supported(AppKind::Radarr, "3").is_err(), "Radarr 3 itself is before 3.1.1");
 }
 
-/// Sonarr v3 (D-180): the entries dredgr adds carry only the fields v3's schema has (the planner
+/// Sonarr v3: the entries dredgr adds carry only the fields v3's schema has (the planner
 /// builds them from the app's schema), and an add v3 refuses because its own test of the entry
 /// failed cannot be forced (v3 tests every add, `forceSave` or not): it is a problem the report
 /// names, the other indexers are added, and the next sync adds it once the app's test passes.
@@ -605,7 +605,7 @@ async fn the_app_test_sends_prowlarrs_test_entry() {
     fx.done().await;
 }
 
-/// G-2 (D-452): at start, each app that syncs is tested once, its outcome its health; a
+/// G-2: at start, each app that syncs is tested once, its outcome its health; a
 /// disabled app is not asked.
 #[tokio::test]
 async fn apps_that_sync_are_tested_at_start() {
@@ -626,7 +626,7 @@ async fn apps_that_sync_are_tested_at_start() {
     fx.done().await;
 }
 
-/// Lidarr and Whisparr (AR-a2, D-263): each asked at its own API root (Lidarr's `/api/v1`),
+/// Lidarr and Whisparr: each asked at its own API root (Lidarr's `/api/v1`),
 /// built from its own schema (recorded with Prowlarr's sync of them, `sync/syncmore.json`),
 /// and tested with the entry Prowlarr sends it (step "{app} added", named for dredgr).
 #[tokio::test]
@@ -795,7 +795,7 @@ async fn changes_sync_the_apps() {
     fx.done().await;
 }
 
-/// An indexer's options reach the app (D-183): priority, minimum seeders and seed criteria in
+/// An indexer's options reach the app: priority, minimum seeders and seed criteria in
 /// its entry; a disabled indexer is not added, and its entry is kept with its searches off and
 /// its categories as they were, its site not asked for caps; enabled again, the profile's
 /// searches are back.
@@ -867,7 +867,7 @@ fn feeds(entries: &BTreeMap<u64, Value>) -> Vec<String> {
     v
 }
 
-/// An app down, three ways (as SY-c1 recorded Prowlarr with Sonarr down, D-181, D-182): the
+/// An app down, three ways (as SY-c1 recorded Prowlarr with Sonarr down): the
 /// user's sync and tests are sent and fail, each failure one step up the back-off; the automatic
 /// syncs skip the app meanwhile, and the health checks name it at once. A test that passes ends
 /// the back-off and runs the sync the app missed, which leaves it holding what a full sync gives

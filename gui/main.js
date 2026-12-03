@@ -1,4 +1,4 @@
-// The shell (docs/GUI.md screen 1, G0f, U-7): the key gate or login or the frame (navigation, the screen's
+// The shell (docs/GUI.md screen 1, G0f): the key gate or login or the frame (navigation, the screen's
 // header with the health indicator, the screen), the router, and the states every screen shares:
 // dredgr not answering, the key refused, a problem loading.
 //
@@ -33,11 +33,11 @@ const SCREENS = [
   {route: "tags", label: "Tags", op: "GET /tags", find: 1, keywords: "labels", load: () => import("./screens/tags.js")},
   {route: "system", label: "Health", op: "GET /system/status", keywords: "system status version",
     load: () => import("./screens/system.js")},
-  // A notice of where the log is until the API can read it (U-40).
+  // A notice of where the log is until the API can read it.
   {route: "logs", label: "Logs", op: "GET /system/status", keywords: "log file level debug", load: () => import("./screens/logs.js")},
   {route: "settings", label: "Settings", op: "GET /settings", keywords: "configuration options backup restore webhooks definitions global proxy",
     load: () => import("./screens/settings.js")},
-  // Not in the navigation: reached from the Indexers empty state and the palette (G3a, U-13).
+  // Not in the navigation: reached from the Indexers empty state and the palette (G3a).
   {route: "import", label: "Import from Prowlarr", op: "POST /import", nav: false, parent: "indexers",
     load: () => import("./screens/import.js")},
   // Not in the navigation: Indexers' toolbar, its empty state and the palette lead here (G4a).
@@ -104,7 +104,7 @@ function themeControl() {
     h("div", {class: "segmented", role: "group", "aria-labelledby": "theme-label"}, buttons));
 }
 
-// "Sign out" either way (G-5); with the key it asks first: without the key this browser cannot get back in.
+// "Sign out" either way; with the key it asks first: without the key this browser cannot get back in.
 function forgetControl() {
   const dialog = h("dialog", {class: "dialog", "aria-labelledby": "forget-title"},
     h("form", {method: "dialog"},
@@ -157,7 +157,7 @@ function openFrame() {
   frame = {nav, menu, body, title, health, conn, content, retry: 0, retryTimer: 0, tick: 0, status: false};
   renderNav();
   // Health after the screen's own data: dredgr's first health check after a start holds other
-  // answers back (GET /indexers waited 0.36 s behind it, release build; U-8).
+  // answers back (GET /indexers waited 0.36 s behind it, release build).
   show().finally(() => frame?.health.poll(true));
   loadStatus();
 }
@@ -197,7 +197,7 @@ function renderNav() {
       h("span", null, s.label)))));
 }
 
-// ---- the command palette (palette.js, loaded at its first opening; G2d, U-12) ---------------------
+// ---- the command palette (palette.js, loaded at its first opening; G2d) ---------------------
 // What it offers is gathered when it opens: the screen's own actions, the screens, the general
 // ones; the indexers are found by typing.
 

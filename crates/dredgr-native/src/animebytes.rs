@@ -1,4 +1,4 @@
-//! AnimeBytes (NT-j), whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/AnimeBytes.cs`
+//! AnimeBytes, whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/AnimeBytes.cs`
 //! speaks (read as data, the custom-code rule); no API page of the site could be read without an
 //! account. Checked against Prowlarr in the mock: goldens `native/animebytes.json` and
 //! `animebytes-clock.json` (`cargo xt compare native animebytes`), replayed by
@@ -302,7 +302,7 @@ struct Item {
     peers: u64,
 }
 
-/// An answer's items and the torrents it left out (D-287), kept together.
+/// An answer's items and the torrents it left out, kept together.
 struct Read {
     items: Vec<Item>,
     unread: Option<Unread>,
@@ -897,7 +897,7 @@ fn upload_time(text: Option<&str>) -> Result<Timestamp, SearchError> {
 #[derive(Default)]
 struct Answer {
     matches: i32,
-    /// Each group read apart, with why it is left out (all its torrents with it, V12-g4).
+    /// Each group read apart, with why it is left out (all its torrents with it).
     groups: Option<Vec<Both<Group>>>,
     error: Option<String>,
 }
@@ -1228,7 +1228,7 @@ mod tests {
 
     /// A torrent that cannot be read is left out with the items it gave before it failed, a group
     /// without its torrents as one; the count is kept with the answer, so a search answered from
-    /// it says so too; an answer of only such torrents fails with the first one's error (D-287).
+    /// it says so too; an answer of only such torrents fails with the first one's error.
     #[test]
     fn a_torrent_that_cannot_be_read_is_left_out() {
         // Without the season read from the titles, a nameless group fails at its title, after

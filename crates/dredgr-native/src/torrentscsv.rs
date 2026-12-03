@@ -1,8 +1,8 @@
-//! TorrentsCSV (NT2-g), whose protocol Prowlarr 2.7.0.5723's
+//! TorrentsCSV, whose protocol Prowlarr 2.7.0.5723's
 //! `Indexers/Definitions/TorrentsCSV.cs` speaks (read as data, the custom-code rule); a public
 //! search engine over a torrent database, no login, no RSS. Checked against Prowlarr in the
 //! mock: goldens `native/torrentscsv.json` and `torrentscsv-clock.json` (`cargo xt compare
-//! native torrentscsv`, D-B9), replayed by `compare_native::replay`.
+//! native torrentscsv`), replayed by `compare_native::replay`.
 //!
 //! - Search: `GET <base>service/search?size=100&q=<term>`, `Accept: application/json`; the term
 //!   cleaned (a TV search's episode added), asked only when it is 3 characters at least (.NET's

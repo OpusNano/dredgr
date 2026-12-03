@@ -1,6 +1,6 @@
-//! `cargo xt package x86_64-pc-windows-gnu`: the Windows package (V13-b4, D-445).
+//! `cargo xt package x86_64-pc-windows-gnu`: the Windows package.
 //!
-//! The plain release build cross-built by Ubuntu's mingw-w64 (D-442), into `target/package/`:
+//! The plain release build cross-built by Ubuntu's mingw-w64, into `target/package/`:
 //!
 //! - `dredgr-<version>-<commit>-x86_64-windows.zip`: `dredgr-<version>-<commit>/` with
 //!   `dredgr.exe`, `service.ps1` (the service installed as install.md says, from
@@ -45,7 +45,7 @@ fn tool(name: &str) -> Command {
 }
 
 /// `wine64 <exe>` in the rig's Wine prefix (`.rig/wine`, made on first use). Wine makes the
-/// prefix's own directory only: `.rig` first, which a fresh clone lacks (D-463).
+/// prefix's own directory only: `.rig` first, which a fresh clone lacks.
 fn wine(root: &Path, exe: &Path) -> Command {
     let _ = std::fs::create_dir_all(root.join(".rig"));
     let mut cmd = Command::new("wine64");
@@ -232,7 +232,7 @@ fn zip(dir: &Path, name: &str, mtime: &str, to: &Path) -> Result<(), String> {
 mod tests {
     use super::*;
 
-    /// As `objdump` 2.45 prints the release build (D-442).
+    /// As `objdump` 2.45 prints the release build.
     #[test]
     fn the_headers_are_read() {
         let p = "dredgr.exe:     file format pei-x86-64\n\nMajorSubsystemVersion\t5\nSubsystem\t\t00000003\t(Windows CUI)\n\

@@ -1,16 +1,16 @@
-//! App sync's executor (SY-b2b1, D-177): talks to one app (Sonarr, Radarr, Lidarr, Whisparr)
+//! App sync's executor: talks to one app (Sonarr, Radarr, Lidarr, Whisparr)
 //! through its API (`AppKind::api`: `/api/v1` for Lidarr, `/api/v3` for the others; the
 //! `X-Api-Key` header), tests it, and syncs it: reads what the app holds, asks
 //! the planner (`super::plan_keyed`) what to write, writes it, and records in the store which
 //! entries are dredgr's (`store::apps::Entry`).
 //!
-//! As Prowlarr does (recorded, D-174 (2)): the app's version is read from its answers'
+//! As Prowlarr does (recorded): the app's version is read from its answers'
 //! `X-Application-Version` header and an answer without one is refused (it is not one of the
-//! apps), as is a version Prowlarr does not sync either ([`supported`], D-180); the test sends the app's own test of a Newznab entry at dredgr's indexer 0
+//! apps), as is a version Prowlarr does not sync either ([`supported`]); the test sends the app's own test of a Newznab entry at dredgr's indexer 0
 //! (`super::test_entry`); an entry the app refuses to save because its own test of the entry
 //! failed (a 400 with the app's validation failures) is sent again with `forceSave=true`, so the
 //! app holds every indexer it should even while one fails (a POST too: Prowlarr's was not seen
-//! refused, D-177).
+//! refused).
 //!
 //! dredgr's own rules: the key is the one thing the app never shows, so `app_entry` keeps the
 //! SHA-256 of the key dredgr last wrote into each entry, and an entry whose key dredgr did not
@@ -19,14 +19,14 @@
 //! caps cannot be fetched) is left out of the sync: its entries stay as they are rather than be
 //! deleted as no longer wanted, and the report names it.
 //!
-//! The automatic syncs (SY-b2b2, D-178): a change that alters what an app should hold queues a
+//! The automatic syncs: a change that alters what an app should hold queues a
 //! sync (`soon`): of that app after its add or change, of every app not disabled after a change
 //! of the indexers or a sync profile. One background task runs the queue, one sync at a time;
 //! changes made while it runs are merged into one more pass, so a burst of changes costs at
 //! most two syncs of each app. A sync that fails is logged; the next change, the schedule or
 //! `POST /apps/{id}/sync` tries again.
 //!
-//! The apps' health (SY-c2, D-182, `super::status`): every sync and test that reaches an app
+//! The apps' health (`super::status`): every sync and test that reaches an app
 //! (or fails to) is recorded; the automatic syncs skip an app in back-off and run the sync it
 //! missed when the back-off ends ([`tick`], from the sweep `main` runs every 15 s, which also
 //! runs the 6-hourly schedule) or at once when a test of it passes.
@@ -47,7 +47,7 @@ use crate::store::apps::{self as stored, Entry, key_digest};
 
 /// Whether dredgr syncs `kind` at `version` (as its `X-Application-Version` header says it);
 /// why not when it does not. The versions Prowlarr syncs (recorded by `cargo xt compare
-/// arrversion`, D-180, D-264): Sonarr 3.0.5 and later; Radarr 3.1.1 to 3.x, and 4.0.4 and
+/// arrversion`): Sonarr 3.0.5 and later; Radarr 3.1.1 to 3.x, and 4.0.4 and
 /// later (Radarr 4.0.0 to 4.0.3 are refused); Lidarr 1.0.2 and later; Whisparr any version,
 /// whatever it says (Prowlarr reads none of it). Other than Whisparr's, a version that is not
 /// numbers between dots is refused (Prowlarr fails its test).
@@ -286,7 +286,7 @@ pub async fn test_all(state: &Arc<State>) -> Result<Vec<(stored::App, Result<Str
     Ok(apps.into_iter().zip(outcomes).collect())
 }
 
-/// Test every app that syncs (not disabled), once at start (G-2, D-452): their health is known
+/// Test every app that syncs (not disabled), once at start: their health is known
 /// from the start, not empty until their first sync up to 6 hours later. Run beside the service
 /// (never delays it); each outcome recorded as a test's (`POST /apps/{id}/test`), so in the first
 /// 15 minutes a failure puts no back-off, and logged when it fails.
@@ -400,7 +400,7 @@ async fn indexers(state: &State, profiles: &[stored::SyncProfile], left_out: &mu
     out
 }
 
-/// Where a sync sends each indexer (G-1, D-451; `GET /sync/targets`, the Health check
+/// Where a sync sends each indexer (`GET /sync/targets`, the Health check
 /// `indexersNotSynced`).
 pub struct Targets {
     /// Whether any app syncs (its level not `disabled`).

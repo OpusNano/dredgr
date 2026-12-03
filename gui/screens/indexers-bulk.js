@@ -1,11 +1,11 @@
-// What the bar of ticked indexers does (docs/GUI.md screen 2; G2c, U-10), loaded with the first
+// What the bar of ticked indexers does (docs/GUI.md screen 2; G2c), loaded with the first
 // tick: enable, disable, test, priority, tags, delete, each over the ticked rows the filters show.
 //
 // A run sends dredgr's bulk calls (PATCH /indexers, POST /indexers/test, DELETE /indexers; U-10,
 // D-371) for CHUNK indexers at a time (changeMany, testMany, deleteMany below): each part
 // shown as it goes, the bar counting, Stop sending no more. One note at the end says what was done
 // and what was not, and why (the first reasons by name). Indexers listed in the config file are left as they
-// are (changed there), and so are those already as asked. An enable is tested by dredgr (D-282):
+// are (changed there), and so are those already as asked. An enable is tested by dredgr:
 // the refused ones can be enabled anyway, untested. Priority and tags are saved untested, as one
 // row's priority: they are not the site's business, and a site down must not keep its old ones.
 
@@ -16,7 +16,7 @@ import {toast} from "../toast.js";
 import {list as L, nameOf, describe} from "./indexers.js";
 
 // Its styles (bulk.css: the bar and its dialogs), read here so no page reads them before a tick
-// (U-40); the module is ready once they are, and indexers.js shows the bar then.
+// the module is ready once they are, and indexers.js shows the bar then.
 await new Promise(done => document.head.append(h("link", {rel: "stylesheet", href: new URL("../bulk.css", import.meta.url).href,
   onload: done, onerror: done})));
 
@@ -587,7 +587,7 @@ async function deleteAll(ids, back) {
   settle(back);
 }
 
-/** One indexer's delete, asked first (indexers.js reads it here, off its first load; U-47); `back`
+/** One indexer's delete, asked first (indexers.js reads it here, off its first load); `back`
  * takes the focus on a no. */
 export function confirmDelete(id, back, {remove, home, root}) {
   const name = nameOf(id);

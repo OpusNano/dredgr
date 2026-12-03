@@ -1,4 +1,4 @@
-//! Hardware counters of the calling thread around one piece of work (D-094), read through
+//! Hardware counters of the calling thread around one piece of work, read through
 //! `perf_event_open` as a group so all of them cover the same instructions. User space only
 //! (`perf_event_paranoid` 2 allows that). The events are AMD Zen 5's (`perf list --details`).
 

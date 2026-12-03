@@ -1,6 +1,6 @@
 ---
 # Login probe for the dredgr rig (post method, ISO-8859-2, HTML search): what a definition's
-# legacy `encoding` does to a `post` login (D-123): the configured inputs in the body, the
+# legacy `encoding` does to a `post` login: the configured inputs in the body, the
 # login's answer decoded for `error`, the `test` selector on search pages. Served by dredgr-mock
 # (pages written in ISO-8859-2 by `cargo xtask login`); never points at a real site.
 # `cargo xtask login` loads it into Prowlarr and into dredgr and compares the two.

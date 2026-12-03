@@ -1,5 +1,5 @@
-// An indexer as PUT /indexers/{id} takes it (G2b, U-9, U-20); the edit form (indexer-form.js) sends
-// only what it changed (PATCH, D-370), so another client's change meanwhile is kept.
+// An indexer as PUT /indexers/{id} takes it (G2b); the edit form (indexer-form.js) sends
+// only what it changed (PATCH), so another client's change meanwhile is kept.
 
 /** `ix` (GET /indexers/{id}) as PUT takes it, secrets left out (kept); flows_test.py: complete, round trips. */
 export function inputOf(ix) {

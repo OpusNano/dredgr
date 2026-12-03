@@ -1,8 +1,8 @@
-//! DICMusic (NT2-c10), a Chinese music tracker on the Gazelle base, whose protocol Prowlarr
+//! DICMusic, a Chinese music tracker on the Gazelle base, whose protocol Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/DICMusic.cs` and `Gazelle/*.cs` speak (read as data, the
 //! custom-code rule); no API documentation could be read without an account. Checked against
 //! Prowlarr in the mock: goldens `native/dicmusic.json` and `dicmusic-clock.json` (`cargo xt
-//! compare native dicmusic`, D-342), replayed by `compare_native::replay`.
+//! compare native dicmusic`), replayed by `compare_native::replay`.
 //!
 //! All of it is the Gazelle base's: it logs in, keeps its session and grabs on GreatPosterWall's
 //! runs ([`GreatPosterWall`](crate::greatposterwall::GreatPosterWall) of `Kind::DicMusic`: the

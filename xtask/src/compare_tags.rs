@@ -1,5 +1,5 @@
 //! `cargo xt compare tags`: the pinned Prowlarr's tag API (`/api/v1/tag`), recorded as golden
-//! data for dredgr's own tags (API-d1, D-172): which labels it takes and how it stores them, a
+//! data for dredgr's own tags: which labels it takes and how it stores them, a
 //! label given twice, a rename onto another tag's label, tags on an indexer (an unknown tag id
 //! among them), deleting a tag an indexer holds, and whether a deleted tag's id is given again.
 //!

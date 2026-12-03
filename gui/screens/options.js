@@ -1,9 +1,9 @@
-// The options every kind of indexer shares (docs/GUI.md G4c, U-19), one part of a form: empty for
+// The options every kind of indexer shares (docs/GUI.md G4c), one part of a form: empty for
 // an add, filled for an edit (G4d); loaded by the forms only. Priority, tags (form.js's tagPicker),
 // the sync profile (with a choice), then "More options": limits, timeout, redirect (Generic Torznab
 // only: `supportsRedirect`), torrent options (not Newznab), VIP expiry; each checked against
 // IndexerInput's range. `body()` gives what differs from dredgr's default, `body(true)` every value
-// (PUT). A definition's add starts with its /definitions limits (D-403), sent unless emptied.
+// (PUT). A definition's add starts with its /definitions limits, sent unless emptied.
 
 import {h, fill, count} from "../dom.js";
 import {field, input, optional, wholeProblem, whole, tagPicker} from "../form.js";
@@ -53,7 +53,7 @@ export function options({kind, tags, profiles, ix = null, offer = null}) {
 
   const tagPart = tags ? tagPicker("opt", tags, now.tags, "Apps with tags use only the indexers sharing one. A proxy serves the indexers sharing its tag.") : null;
   if (tagPart?.check) checks.push(tagPart.check);
-  // Where it goes as saved (G-1): an edit's, after the first paint (not in the first load).
+  // Where it goes as saved: an edit's, after the first paint (not in the first load).
   if (tagPart && ix && has("GET /sync/targets")) {
     const to = h("p", {class: "field-hint muted", id: "opt-sends"}, "Sends to, as saved: …");
     requestAnimationFrame(() => setTimeout(() => import("../targets.js").then(m => { const show = () => fill(to, "Sends to, as saved: ", m.sendsTo(ix, 0, show)); show(); })));
@@ -101,7 +101,7 @@ export function options({kind, tags, profiles, ix = null, offer = null}) {
     const n = p ? ` (${count(p.minimumSeeders)})` : "";
     return `The apps leave releases with fewer seeders. Empty: the sync profile's${n}.`;
   };
-  // A decimal comma ("1,5") taken as the dot it means (U-47).
+  // A decimal comma ("1,5") taken as the dot it means.
   const ratioOf = () => ratio.control.value.trim().replace(/^(\d*),(\d+)$/, "$1.$2");
   if (!usenet) {
     const t = now.torrent;

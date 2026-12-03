@@ -1,4 +1,4 @@
-//! PreToMe (V11-b, NT2-e): the model of its pages and the case table. The protocol as Prowlarr
+//! PreToMe: the model of its pages and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/PreToMe.cs` speaks it (read as data, custom-code rule): a
 //! login by form, `GET <base>login.php` for its cookies, then `POST <base>takelogin.php` with
 //! `username`, `password`, `login_pin`, `returnto` and `login`, redirects followed; logged in when

@@ -1,5 +1,5 @@
 ---
-# Download-block probe for the dredgr rig (DL-a): a `before` request (POST with inputs from `.DownloadUri`) then
+# Download-block probe for the dredgr rig: a `before` request (POST with inputs from `.DownloadUri`) then
 # `selectors` on the link's page (the arabafenice shape): order, body, which page the selectors read
 # (the first selector reads the `before` answer).
 # Served by dredgr-mock; never points at a real site. `cargo xtask login dl-` loads it into Prowlarr

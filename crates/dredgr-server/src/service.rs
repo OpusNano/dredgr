@@ -1,4 +1,4 @@
-//! dredgr as a Windows service (V13-b3, D-444): `dredgr service [flags]`, started by the service
+//! dredgr as a Windows service: `dredgr service [flags]`, started by the service
 //! control manager (`sc.exe create dredgr binPath= "...\dredgr.exe service --data-dir ..."`,
 //! install.md). Our own few calls (`StartServiceCtrlDispatcherW`, `RegisterServiceCtrlHandlerExW`,
 //! `SetServiceStatus`) rather than a crate: three functions and one struct.

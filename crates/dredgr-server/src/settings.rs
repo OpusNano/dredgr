@@ -1,14 +1,14 @@
-//! The service settings (API-d2, D-173): what the config file, the store and the defaults say,
+//! The service settings: what the config file, the store and the defaults say,
 //! and which of them wins.
 //!
 //! A setting given at start is fixed: the config file's, over it a `DREDGR_*` environment
-//! variable's, over both a command-line flag's (OP-a3, D-261); the API cannot change it (409), as
-//! for the file's indexers (D-160 (2)). Otherwise the store's value (set through the API)
+//! variable's, over both a command-line flag's; the API cannot change it (409), as
+//! for the file's indexers. Otherwise the store's value (set through the API)
 //! applies, else the default. The deadline and the certificate validation take effect at once (the request
 //! path reads them through atomics, `api::Deadline` and `tls::Shared`); the address dredgr
 //! listens on and its URL base at the next start. The data directory is given at start only (the
 //! store is in it, `crate::config::Launch`); the API key is the one given at start (the file or
-//! `DREDGR_API_KEY`), else the one an import stored ([`api_key`], D-192), and never shown.
+//! `DREDGR_API_KEY`), else the one an import stored ([`api_key`]), and never shown.
 //!
 //! Every value, those given at start included, goes through [`Values::set`]: one place checks
 //! them.
@@ -114,7 +114,7 @@ impl Name {
     }
 
     /// `value` (this setting's text) as a report may show it: the global proxy's password
-    /// replaced by `********` (an import's report is printed and answered, D-225).
+    /// replaced by `********` (an import's report is printed and answered).
     pub fn shown(self, value: &str) -> String {
         match self {
             Name::GlobalProxy if !value.is_empty() => match crate::proxy::Global::from_text(value) {
@@ -157,7 +157,7 @@ impl Source {
     }
 }
 
-/// The deadlines taken, in seconds. The apps stop waiting after 100 s (D-024), so a deadline
+/// The deadlines taken, in seconds. The apps stop waiting after 100 s, so a deadline
 /// above that makes them time out instead of hearing of the failure; up to 600 s is taken (a
 /// grab of a large file), more is a mistake, and 0 would fail every request unsent.
 pub const DEADLINE_S: std::ops::RangeInclusive<u64> = 1..=600;
@@ -166,11 +166,11 @@ pub const DEADLINE_S: std::ops::RangeInclusive<u64> = 1..=600;
 /// past any use.
 pub const HISTORY_DAYS: std::ops::RangeInclusive<u32> = 0..=36_500;
 
-/// The days between scheduled backups taken (D-283): 0 makes none; a year at most (Prowlarr's
+/// The days between scheduled backups taken: 0 makes none; a year at most (Prowlarr's
 /// own form takes 1 to 7).
 pub const BACKUP_INTERVAL_DAYS: std::ops::RangeInclusive<u32> = 0..=365;
 
-/// The days a scheduled backup is kept (D-283): at least one (the newest is kept anyway); ten
+/// The days a scheduled backup is kept: at least one (the newest is kept anyway); ten
 /// years at most (Prowlarr's own form takes 1 to 90).
 pub const BACKUP_RETENTION_DAYS: std::ops::RangeInclusive<u32> = 1..=3650;
 
@@ -180,34 +180,34 @@ pub const ALLOWED_HOSTS_MAX: usize = 100;
 /// The settings' values.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Values {
-    /// How long a feed request may take before dredgr answers with a failure (D-024).
+    /// How long a feed request may take before dredgr answers with a failure.
     pub deadline_s: u64,
-    /// Which sites' certificates are checked (D-152).
+    /// Which sites' certificates are checked.
     pub certificate_validation: Validation,
     /// Address and port to listen on; Prowlarr's port by default, so apps need no change.
     pub listen: SocketAddr,
     /// A path prefix when dredgr sits behind a reverse proxy under a sub-path (`/dredgr`):
     /// empty, or `/` and path segments, no `/` at the end.
     pub url_base: String,
-    /// The proxy carrying the requests of indexers without a proxy of their own (PX-a3a,
+    /// The proxy carrying the requests of indexers without a proxy of their own (
     /// D-218); none by default. Its text is `crate::proxy::Global`'s, empty for none.
     pub global_proxy: Option<crate::proxy::Global>,
-    /// Where the upstream definitions are downloaded from (DF-a1, D-229): a zip archive of
+    /// Where the upstream definitions are downloaded from: a zip archive of
     /// `<id>.yml` files; empty: none are downloaded. Prowlarr's source by default.
     pub definitions_url: String,
-    /// How many days of history are kept (HI-a1, D-257): Prowlarr's 30 by default (observed,
+    /// How many days of history are kept: Prowlarr's 30 by default (observed,
     /// its `historyCleanupDays`); 0 keeps everything.
     pub history_days: u32,
-    /// How much is logged (OP-a2, D-260): `info` by default.
+    /// How much is logged: `info` by default.
     pub log_level: crate::log::Level,
-    /// Where scheduled backups are written (D-283): empty is `backups` in the data directory; a
+    /// Where scheduled backups are written: empty is `backups` in the data directory; a
     /// relative path is relative to the data directory.
     pub backup_folder: String,
     /// Days between scheduled backups, Prowlarr's 7 by default; 0 makes none.
     pub backup_interval_days: u32,
     /// Days a scheduled backup is kept, Prowlarr's 28 by default.
     pub backup_retention_days: u32,
-    /// How the GUI signs in (V11-b3, D-382): no login (the key gate) by default.
+    /// How the GUI signs in: no login (the key gate) by default.
     pub authentication_method: crate::auth::Method,
     /// When the login is asked for: always by default.
     pub authentication_required: crate::auth::Required,
@@ -377,7 +377,7 @@ fn definitions_url(text: &str) -> Result<String, String> {
 }
 
 /// The API key in effect: the one given at start (the config file's or `DREDGR_API_KEY`), else
-/// the one an import stored (D-192).
+/// the one an import stored.
 pub fn api_key(given: Option<&str>, stored: Option<String>) -> Result<String, String> {
     match (given, stored) {
         (Some(k), _) => Ok(k.to_string()),
@@ -593,7 +593,7 @@ mod tests {
         assert!(Values::default().set(Name::AllowedHosts, &many).is_err());
     }
 
-    /// Given at start (OP-a3, D-261): a flag over a variable over the file over the store, each
+    /// Given at start: a flag over a variable over the file over the store, each
     /// fixed and saying where it is from. Every value given is checked, also one a later source
     /// overrides: a bad file value stops the start even when a flag sets the setting, so the
     /// file never holds a value that would stop a start once the flag is dropped.
@@ -617,7 +617,7 @@ mod tests {
         assert_eq!((Name::GlobalProxy.env_key(), Name::GlobalProxy.flag()), ("DREDGR_GLOBAL_PROXY".to_string(), "--global-proxy".to_string()));
     }
 
-    /// The users' guide (`docs/user/configuration.md`, D-275) has a row for every setting with
+    /// The users' guide (`docs/user/configuration.md`) has a row for every setting with
     /// each of its names and its default, so a setting added or renamed without the guide
     /// fails here.
     #[test]

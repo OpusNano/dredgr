@@ -1,5 +1,5 @@
 //! `cargo xtask compare newznab`: how the pinned Prowlarr runs its Generic Torznab and Generic
-//! Newznab indexers (row B3's substep B3a, D-137), recorded as golden data for dredgr's own.
+//! Newznab indexers (row B3's substep B3a), recorded as golden data for dredgr's own.
 //!
 //! Mock sites serve Torznab and Newznab APIs: the mock's generated Torznab feed (150 items, paged
 //! by `offset` and `limit`) and fixed caps and feeds from `rig/pages/` (`tzcaps-*`, `nzcaps-*`,
@@ -34,7 +34,7 @@ const HOST_SPACING: Duration = Duration::from_millis(2100);
 const SITE_KEY: &str = "dredgrfakekey";
 
 /// Query cases beyond the matrix of `cargo xtask compare`: paging as the apps page (the site
-/// pages itself here, D-133 (5)), ids alone, `season=0`, `+` in a term, two categories.
+/// pages itself here), ids alone, `season=0`, `+` in a term, two categories.
 fn extra_cases() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
     vec![
         ("page-1", vec![("t", "search"), ("q", "x"), ("offset", "0"), ("limit", "100")]),
@@ -488,7 +488,7 @@ mod tests {
 }
 
 /// Replays Prowlarr's recorded Generic Torznab answers through dredgr's engine
-/// (`dredgr_engine::newznab`, D-138): each site's caps as the site sent them, then every case's
+/// (`dredgr_engine::newznab`): each site's caps as the site sent them, then every case's
 /// request and the site's answer to it. The request dredgr would send must be Prowlarr's, the
 /// feed it writes must hold Prowlarr's items, and a failure must be one, of the same kind (an
 /// hour's back-off for a request limit). The answers Prowlarr gives from back-off (no request)
@@ -547,7 +547,7 @@ pub(crate) mod replay {
         // Newznab's `attr` elements in a Torznab feed are read (Prowlarr drops the item: its
         // category is in one).
         ("tzitems", &["rss", "keyword"], "only dredgr: 24 Newznab attributes in a Torznab feed"),
-        // Generic Newznab (D-140): the same decisions where they apply to Usenet items. (3) An
+        // Generic Newznab: the same decisions where they apply to Usenet items. (3) An
         // IMDb id with its `tt` is read.
         ("nzitems", NZ_ALL, "08 Size not a number, imdb with tt: newznab:attr:imdb: prowlarr None | dredgr Some(\"0133093\")"),
         ("nzitems", NZ_ALL, "08 Size not a number, imdb with tt: order: prowlarr Some(\"title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs\") | dredgr Some(\"title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:imdb newznab:attr:files newznab:attr:grabs\")"),
@@ -556,7 +556,7 @@ pub(crate) mod replay {
         // Torznab's `attr` elements in a Newznab feed are read (Prowlarr drops the item: its
         // category is in one), as Newznab's are in a Torznab feed.
         ("nzitems", NZ_ALL, "only dredgr: 10 Torznab attributes in a Newznab feed"),
-        // A byte order mark is read past (as for definitions, D-120).
+        // A byte order mark is read past (as for definitions).
         ("tzbom", &["rss"], "Prowlarr failed, dredgr read 2 releases"),
         // A page that is not RSS (a login page) is a failure, not an empty answer.
         ("tzhtml200", &["rss", "keyword"], "Prowlarr answered, dredgr failed: the answer is not a Torznab document: <html> instead of <rss>"),
@@ -732,17 +732,17 @@ pub(crate) mod replay {
     /// answer differs when dredgr reads a feed Prowlarr fails, or fails one Prowlarr reads (each
     /// in `verify/EXPLAINED.toml`), and what follows from that for the next case.
     const SERVER_DIFFERENT: &[(&str, &[&str], &str)] = &[
-        // A byte order mark is read past (D-138): dredgr answers the feed, so the next search is
+        // A byte order mark is read past: dredgr answers the feed, so the next search is
         // asked too, where Prowlarr is in back-off.
         ("tzbom", &["rss", "keyword"], "status: prowlarr 429 | dredgr 200"),
         ("tzbom", &["keyword"], "request: prowlarr none | dredgr /site/tzbom/api?t=search&extended=1&q=hello+world"),
-        // A page that is not RSS (a login page) is a failure (D-138): dredgr answers it with the
+        // A page that is not RSS (a login page) is a failure: dredgr answers it with the
         // back-off answer, and the next search from back-off without asking.
         ("tzhtml200", &["rss", "keyword"], "status: prowlarr 200 | dredgr 429"),
         ("tzhtml200", &["keyword"], "request: prowlarr /site/tzhtml200/api?t=search&extended=1&q=hello+world | dredgr none"),
     ];
 
-    /// The recorded cases again, end to end through the server (D-139): one Generic Torznab
+    /// The recorded cases again, end to end through the server: one Generic Torznab
     /// indexer per site, configured as Prowlarr's was, asked through `api::handle` with the app's
     /// recorded request, against a local site that gives the recorded answers. Checks the caps
     /// fetch (once per site, before the first search), the requests the site got (all attempts),
@@ -958,7 +958,7 @@ pub(crate) mod replay {
                 }
             }
             let clock = Clock { now: Timestamp(g["now"].as_i64().unwrap_or(recorded)), zone: &CentralEurope };
-            // The reader, then what the server does to its releases (`maxage`, D-302).
+            // The reader, then what the server does to its releases (`maxage`).
             let outcome = ix.read(&query, &response(&dir, last), &req.url, &clock).map(|mut r| {
                 dredgr_server::indexer::after_search(&mut r, &query, clock.now);
                 r

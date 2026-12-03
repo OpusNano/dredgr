@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# The GUI's screenshots and page checks (docs/GUI.md, G0e, U-6): builds dredgr (debug) and the mock
+# The GUI's screenshots and page checks (docs/GUI.md, G0e): builds dredgr (debug) and the mock
 # (release) when a screen needs a scenario, brings the namespace up, then runs tools/gui/shots.py in
 # it with Playwright's Python (~/tools/pw). `accept` needs no namespace.
-# `run` (U-27): the scenarios come warm from tools/gui/warm.py (lent before, given back after; the
+# `run`: the scenarios come warm from tools/gui/warm.py (lent before, given back after; the
 # missing ones filled at once, in parallel); the timing budgets only of the screens the changes since
 # the last passing check can affect (shots.py `prep`; `--timed all`: every one; check.sh's).
 #
@@ -12,7 +12,7 @@
 #   python3 -I tools/gui/warm.py status | down     # the warm instances: list | stop them all
 #   tools/gui/shots.sh accept [--only a,b]         # current shots -> baseline
 #   tools/gui/shots.sh test                        # tools/gui/shots_test.py
-#   tools/gui/shots.sh flows [Flows.test_x ...]    # tools/gui/flows_test.py (U-7), all or those
+#   tools/gui/shots.sh flows [Flows.test_x ...]    # tools/gui/flows_test.py, all or those
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root"

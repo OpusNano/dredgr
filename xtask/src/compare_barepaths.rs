@@ -134,7 +134,7 @@ pub fn run() -> bool {
 /// body). Declared (`verify/EXPLAINED.toml`, `bare-indexer-path`): `HEAD` answered as `GET`
 /// (Prowlarr: 401 to every `HEAD`, also signed in or local), and `/<id>/` signed in or local
 /// sent to the GUI (302) where Prowlarr gives its page. `/` and `/login` are dredgr's GUI's
-/// own (V11-b3, D-381), recorded only for reference. `/<id>/api` stays the feed.
+/// own, recorded only for reference. `/<id>/api` stays the feed.
 #[cfg(test)]
 mod replay {
     use std::sync::Arc;

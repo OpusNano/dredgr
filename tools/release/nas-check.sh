@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Start dredgr's image as Unraid's template and TrueNAS SCALE's Compose snippet start it, and check
-# it (V12-w, D-C3):
+# it:
 #   tools/release/nas-check.sh <image> unraid|truenas
 # unraid:  the `docker run` Unraid's dockerMan makes from packaging/unraid/dredgr.xml (its
 #          xmlToCommand: every Config, a blank variable passed as `-e NAME=`, TZ and the HOST_*

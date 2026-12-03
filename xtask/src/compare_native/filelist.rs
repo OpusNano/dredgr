@@ -1,4 +1,4 @@
-//! FileList (NT-g): the model of its API and the case table. The protocol as Prowlarr 2.7.0.5723's
+//! FileList: the model of its API and the case table. The protocol as Prowlarr 2.7.0.5723's
 //! `Indexers/Definitions/FileList/*.cs` speaks it (read as data, custom-code rule): no login;
 //! every search is `GET <base>api.php?action=search-torrents|latest-torrents[&season=..]
 //! [&episode=..][&type=imdb|name&query=..][&category=..][&freeleech=1]` with the user name and the
@@ -411,7 +411,7 @@ fn groups() -> Vec<Group> {
         ("name-null", "name", Value::Null),
         ("name-number", "name", json!(42)),
         ("name-blank", "name", json!("  ")),
-        // Controls in a name read from JSON: which the feed drops (NT-h: IPTorrents' HTML title
+        // Controls in a name read from JSON: which the feed drops (IPTorrents' HTML title
         // lost its DEL).
         ("name-controls", "name", json!("Film\u{7f}A\u{85}B\u{1f}C\u{9f}D 2019")),
         ("imdb-number", "imdb", json!(111_161)),
@@ -532,7 +532,7 @@ fn clocked() -> Vec<Group> {
 }
 
 /// What the recording shows of Prowlarr's FileList (goldens `native/filelist.json` and
-/// `native/filelist-clock.json`): the rules dredgr's follows (NT-g) unless a difference is
+/// `native/filelist-clock.json`): the rules dredgr's follows unless a difference is
 /// declared.
 #[cfg(test)]
 mod tests {

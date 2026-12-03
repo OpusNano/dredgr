@@ -1,5 +1,5 @@
 ---
-# Download-block probe for the dredgr rig (DL-a): a `before` GET (inputs as a query, or a path built from
+# Download-block probe for the dredgr rig: a `before` GET (inputs as a query, or a path built from
 # `.DownloadUri.AbsoluteUri`) and no selectors (the siambit and hdturk shapes): is the link itself
 # fetched after it? a query key the link lacks, in a branch taken or not?
 # Served by dredgr-mock; never points at a real site. `cargo xtask login dl-` loads it into Prowlarr

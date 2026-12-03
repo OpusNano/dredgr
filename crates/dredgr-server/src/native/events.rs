@@ -1,4 +1,4 @@
-//! Live updates (Known gaps, D-368, D-373): `GET /events`, server-sent events saying what
+//! Live updates (Known gaps): `GET /events`, server-sent events saying what
 //! changed ([`crate::events`]), so a client reads a list again when it changed instead of
 //! polling, and follows the log as it is written.
 //!

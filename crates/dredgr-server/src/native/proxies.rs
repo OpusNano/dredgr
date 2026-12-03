@@ -1,14 +1,14 @@
-//! Proxies in dredgr's own API (PX-a2b, D-209): `/proxies`. A proxy carries the requests of the
+//! Proxies in dredgr's own API: `/proxies`. A proxy carries the requests of the
 //! indexers that share a tag with it (the one of lowest id, when several do; a proxy without
-//! tags carries nothing: Prowlarr's rule, D-207 (3)); a config file's proxy carries the file's
+//! tags carries nothing: Prowlarr's rule); a config file's proxy carries the file's
 //! indexers it names. Kept in the store (`store::proxies`) and in `System::proxies`; a change
 //! rebuilds, under the edit lock, the indexers whose proxy it changes (`Indexer::through`,
 //! taking over their back-off, session and uses), so the next request goes the new way.
 //! A password is written and never shown. A proxy is tested before it is saved, unless the
-//! request says `forceSave` (PX-a2b2, D-210): not by Servarr's ping, as Prowlarr's test, but on
+//! request says `forceSave`: not by Servarr's ping, as Prowlarr's test, but on
 //! the sites it is to carry ([`test`]).
-//! A FlareSolverr is one of them (kind `flaresolverr`, PX-b2b, D-222): bound by tags as a
-//! proxy but chosen apart from the proxies (the lowest id of its kind, D-223), it gets the
+//! A FlareSolverr is one of them (kind `flaresolverr`): bound by tags as a
+//! proxy but chosen apart from the proxies (the lowest id of its kind), it gets the
 //! indexer's requests past a site's bot check (`crate::solver`), whether or not a proxy carries
 //! them too; its test comes with PX-b3, so it is saved untested.
 
@@ -331,7 +331,7 @@ fn id_of(call: &Call) -> Result<u32, Problem> {
     raw.parse::<u32>().ok().filter(|_| !raw.starts_with('+')).ok_or_else(|| missing(raw))
 }
 
-/// Run `op` on the store's writer (one call for every route, D-165): the id of the proxy saved
+/// Run `op` on the store's writer (one call for every route): the id of the proxy saved
 /// or deleted and the proxies as the store then holds them; None when the proxy it names is
 /// not there.
 async fn run(call: &Call, op: Op) -> Result<Option<(u32, Vec<Configured>)>, Problem> {
@@ -397,7 +397,7 @@ async fn rebind(call: &Call, all: Proxies) {
     }
 }
 
-/// Forget what was seen of proxies no longer in use, changed or removed (D-219).
+/// Forget what was seen of proxies no longer in use, changed or removed.
 pub(super) fn forget_unused(sys: &crate::api::System) {
     let all = sys.proxies.lock().expect("proxies lock").clone();
     let global = sys.global_proxy.get();
@@ -497,7 +497,7 @@ fn site_of(url: &str) -> String {
 /// of the enabled indexers it carries, all at once, each within the connect limit (the plain
 /// sites of an HTTP proxy: its answer to `HEAD`); or, when it carries none, the proxy alone
 /// ([`crate::proxy::greet`]). Nothing is sent to a site but what opening the tunnel takes (TCP,
-/// and TLS for HTTPS), and that `HEAD`; nothing is recorded for the indexers (D-210).
+/// and TLS for HTTPS), and that `HEAD`; nothing is recorded for the indexers.
 pub(super) async fn test(call: &Call, p: &Configured, all: &Proxies) -> ProxyTest {
     let proxy = match &p.via {
         Via::Proxy(proxy) => proxy,
@@ -520,7 +520,7 @@ pub(super) async fn test(call: &Call, p: &Configured, all: &Proxies) -> ProxyTes
     if sites.is_empty() {
         let limit = crate::transport::Limits::default().connect;
         let reached = crate::proxy::greet(proxy, limit).await;
-        // What the transport notes of a connection through a proxy, noted here (D-219).
+        // What the transport notes of a connection through a proxy, noted here.
         let seen = &call.state.system.global_proxy;
         match &reached {
             Ok(()) => seen.worked(proxy, crate::indexer::unix_now()),
@@ -532,7 +532,7 @@ pub(super) async fn test(call: &Call, p: &Configured, all: &Proxies) -> ProxyTes
             sites: Vec::new(),
         };
     }
-    // All at once, polled in this task (no task of their own: less code than a spawn, D-210).
+    // All at once, polled in this task (no task of their own: less code than a spawn).
     type Reached = Result<Option<u16>, crate::transport::TransportError>;
     type Try<'a> = std::pin::Pin<Box<dyn Future<Output = Reached> + Send + 'a>>;
     let mut tries: Vec<(Option<Try<'_>>, Option<Reached>)> = sites.iter().map(|(_, _, ix)| (Some(Box::pin(ix.reach_through(proxy)) as Try<'_>), None)).collect();
@@ -566,7 +566,7 @@ pub(super) async fn test(call: &Call, p: &Configured, all: &Proxies) -> ProxyTes
     ProxyTest { ok: reason.is_none(), reason, sites: tested }
 }
 
-/// Test a FlareSolverr (PX-b3, D-224): its API asked `sessions.list`
+/// Test a FlareSolverr: its API asked `sessions.list`
 /// ([`crate::solver::TEST_COMMAND`]) the way its calls go (the global proxy's), within
 /// [`crate::solver::TEST_LIMIT`] or its own timeout if shorter; no page opened, no site or third party asked. What it shows
 /// is noted for the health check, as a call's.

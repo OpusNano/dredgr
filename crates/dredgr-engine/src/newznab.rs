@@ -1,5 +1,5 @@
 //! Generic Torznab and Generic Newznab indexers: sites that speak the Torznab or Newznab API
-//! themselves, so a search is passed through instead of run by a definition (row B3, D-137 to
+//! themselves, so a search is passed through instead of run by a definition (D-137 to
 //! D-140). The two differ only in what an item is ([`Protocol`]): a torrent or an nzb file.
 //!
 //! Like the rest of the engine this does no I/O: [`Settings::caps_request`] and
@@ -8,7 +8,7 @@
 //! The protocol and its edge cases were learned from Prowlarr 2.7.0's own Torznab code (a
 //! custom-code indexer, AGENTS.md) and from its recorded answers (`cargo xtask compare newznab`,
 //! `docs/research/generic-newznab.md`); the design here is dredgr's. Where Prowlarr's answer is
-//! wrong for the user dredgr differs on purpose, each case in `verify/EXPLAINED.toml` (D-138):
+//! wrong for the user dredgr differs on purpose, each case in `verify/EXPLAINED.toml`:
 //! a search term the site cannot take is not dropped (the search is answered empty instead of
 //! with the latest releases), standard categories the caps do not list are kept, `tt` IMDb ids
 //! are read, a `+` in a term is a space (not `%20` text), an item is never answered with an nzb
@@ -16,7 +16,7 @@
 //! a magnet's info hash is kept, a byte order mark is read past, `attr` elements of the Newznab
 //! namespace are read too, an item without a guid keeps a stable one, and a document that is not
 //! an RSS feed (a login page) is a failure, not an empty answer. For Newznab the same, with the
-//! namespaces the other way round (D-140).
+//! namespaces the other way round.
 
 use std::fmt;
 
@@ -176,7 +176,7 @@ impl fmt::Display for FeedError {
 impl std::error::Error for FeedError {}
 
 /// The answer as a document: a non-200 status fails (Prowlarr retries a 500 three times, which
-/// is the transport's part), a byte order mark is read past (Prowlarr fails, D-120), and HTML
+/// is the transport's part), a byte order mark is read past (Prowlarr fails), and HTML
 /// entity names are read as HTML's (Prowlarr replaces them before parsing: `&nbsp;` in a title).
 fn document(resp: &Response) -> Result<Document, FeedError> {
     if resp.status != 200 {
@@ -295,7 +295,7 @@ impl Caps {
             caps.tv = mode("tv-search", TV_PARAMS);
             caps.movie = mode("movie-search", MOVIE_PARAMS);
             // Newznab names it `audio-search`, Torznab `music-search`; Prowlarr reads only the
-            // first. A site that writes only the Torznab name has music searches too (D-138).
+            // first. A site that writes only the Torznab name has music searches too.
             caps.music = if child(&doc, s, "audio-search").is_some() { mode("audio-search", MUSIC_PARAMS) } else { mode("music-search", MUSIC_PARAMS) };
             caps.book = mode("book-search", BOOK_PARAMS);
         }
@@ -324,7 +324,7 @@ impl Caps {
     }
 
     /// Whether a search is answered empty without asking the site (Prowlarr's, observed for
-    /// Generic sites, D-138, and native trackers, D-236): categories were asked for and the site
+    /// Generic sites, D-138, and native trackers): categories were asked for and the site
     /// has none of them, or a parameter other than `q`, `season` and `ep` is given that the
     /// mode does not take (`imdbid` with a TV mode that lacks it, `artist` where music search
     /// is not available, `year` with a movie mode without it).
@@ -452,7 +452,7 @@ impl Indexer {
     ///   `year` with a movie mode without it);
     /// - a search term the site cannot take: the caps say keyword search is not available and no
     ///   id makes it a mode search (Prowlarr then drops the term and answers the latest releases
-    ///   as if they matched, D-138).
+    ///   as if they matched).
     ///
     /// Otherwise (observed): a mode search (`t=tvsearch`, ...) when an id, the season or the
     /// episode is one the mode takes, else `t=search` with the term; then `extended=1`, `cat`
@@ -460,7 +460,7 @@ impl Indexer {
     /// written, the key, and the parameters in this order: ids, season (`0` as `00`), ep, `q`,
     /// `limit` (when above 0), `offset`, `minage`, `maxage`, `minsize`, `maxsize`. Unclamped:
     /// `limit=500` goes to a site whose maximum is 50. An IMDb id is sent without `tt`; a `+` in
-    /// the term is a space (Prowlarr sends `%20` as text, D-138).
+    /// the term is a space (Prowlarr sends `%20` as text).
     pub fn request(&self, q: &Query) -> Option<Request> {
         let caps = &self.caps;
         if caps.answers_empty(q) {
@@ -546,7 +546,7 @@ impl Indexer {
 
     /// Read the answer to [`Indexer::request`] (sent to `url`) as releases: the items of the
     /// feed's `channel`, each with its categories mapped through the caps and kept when they
-    /// match the query's (`maxage` is applied by dredgr's server for every indexer, D-302). An
+    /// match the query's (`maxage` is applied by dredgr's server for every indexer). An
     /// item that cannot be read is left out alone (observed: a non-numeric `seeders`,
     /// a weekday that does not fit the date, no enclosure); one without `pubDate` fails the
     /// feed.
@@ -556,7 +556,7 @@ impl Indexer {
             return Err(e);
         }
         // A well-formed page that is not RSS (a login page) is no answer at all (Prowlarr reads
-        // it as no results, D-138).
+        // it as no results).
         let root = doc.root_element().ok_or_else(|| FeedError::NotTorznab("empty document".into()))?;
         if doc.name(root) != "rss" {
             return Err(FeedError::NotTorznab(format!("<{}> instead of <rss>", doc.name(root))));
@@ -651,7 +651,7 @@ impl ItemReader<'_> {
         };
 
         // The torrent: the enclosure of the torrent type, else the magnet type, else one without
-        // a type (D-138; Prowlarr then takes the first enclosure's link with size 0, an nzb one
+        // a type (Prowlarr then takes the first enclosure's link with size 0, an nzb one
         // too). The nzb: the enclosure of the nzb type, else one without a type (observed: a
         // torrent enclosure before it is passed over). An item whose enclosures are all of
         // another kind, or that has none, is left out.
@@ -687,7 +687,7 @@ impl ItemReader<'_> {
         let count = |v: Option<i64>| v.map(|n| n.max(0) as u64);
         // Ids: the first of the names that reads as a number, 0 being none.
         let id = |names: &[&str]| names.iter().find_map(|n| attr(n).and_then(|v| v.trim().parse::<i32>().ok())).filter(|&n| n > 0).map(|n| n as u64);
-        // An IMDb id may carry its `tt` (Prowlarr then reads none, D-138).
+        // An IMDb id may carry its `tt` (Prowlarr then reads none).
         let imdb = ["imdb", "imdbid"].iter().find_map(|n| attr(n).and_then(|v| {
             let v = v.trim();
             v.strip_prefix("tt").unwrap_or(v).parse::<i32>().ok()
@@ -758,7 +758,7 @@ impl ItemReader<'_> {
         }
 
         // Categories: the `category` attributes, else `<category>` elements, through the caps;
-        // a standard id the caps do not list is kept as itself (Prowlarr drops it, D-138).
+        // a standard id the caps do not list is kept as itself (Prowlarr drops it).
         let mut cats: Vec<String> = all("category").map(|c| c.trim().to_string()).collect();
         if cats.is_empty() {
             cats = children(self.doc, self.item, "category").map(|e| self.doc.text(e).trim().to_string()).collect();
@@ -804,7 +804,7 @@ impl ItemReader<'_> {
 /// A feed's `pubDate`: RFC 822 (`Tue, 10 Nov 2026 10:00:00 +0000`; weekday and seconds optional,
 /// one- or two-digit day), the weekday checked against the date as .NET does (observed: an item
 /// with the wrong one is left out); RFC 822's zone names are read (`EST` is -05:00; Prowlarr
-/// reads it as UTC, D-138), another name as UTC. Other forms (ISO 8601, `2026-11-01 12:34:56`)
+/// reads it as UTC), another name as UTC. Other forms (ISO 8601, `2026-11-01 12:34:56`)
 /// through the general reader, a time without a zone being UTC (observed: Newznab's
 /// `usenetdate`, `nzitems` item 07).
 pub fn parse_pub_date(text: &str, clock: &Clock<'_>) -> Option<Timestamp> {

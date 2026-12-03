@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A release's files, checked and summed (V12-v, D-C2):
+# A release's files, checked and summed:
 #   tools/release/dist.sh <dir> <version>
 # <dir> holds what the build jobs packaged: exactly the eighteen archives of this commit
 # (`dredgr-<version>-<commit>-<system>.tar.gz` and `.debug.tar.gz` for x86_64 and aarch64, gnu

@@ -1,11 +1,11 @@
-//! Secret Cinema (NT2-c8), the first tracker on the Gazelle base itself, whose protocol Prowlarr
+//! Secret Cinema, the first tracker on the Gazelle base itself, whose protocol Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/SecretCinema.cs` and `Gazelle/*.cs` speak (read as data, the
 //! custom-code rule); no API documentation could be read without an account. Checked against
 //! Prowlarr in the mock: goldens `native/secretcinema.json` and `secretcinema-clock.json` (`cargo
-//! xt compare native secretcinema`, D-340), replayed by `compare_native::replay`.
+//! xt compare native secretcinema`), replayed by `compare_native::replay`.
 //!
 //! It logs in and asks as GreatPosterWall does and runs on its runs ([`GreatPosterWall`] of
-//! [`Kind::SecretCinema`], D-341): the login by form (no cookie setting), a search turned away
+//! [`Kind::SecretCinema`]): the login by form (no cookie setting), a search turned away
 //! (a redirect, `"bad credentials"`, a group named `wrong-creds`) logging in and asking once
 //! more, files with the session's cookies. What is its own is here:
 //!

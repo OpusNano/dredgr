@@ -1,4 +1,4 @@
-// Settings, General (#/settings) and Global proxy (#/settings/proxy) (GUI.md screen 10, U-39).
+// Settings, General (#/settings) and Global proxy (#/settings/proxy) (GUI.md screen 10).
 
 import {api} from "../api.js";
 import {h, fill, icon, when} from "../dom.js";

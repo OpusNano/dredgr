@@ -1,6 +1,6 @@
-//! The service settings set through the API (API-d2, D-173), by their API name, as text;
-//! `crate::settings` reads and checks them. Also the API key an import brought (D-192) and the
-//! key of Prowlarr's download links (D-290) and the GUI's user (D-382), each in its own row
+//! The service settings set through the API, by their API name, as text;
+//! `crate::settings` reads and checks them. Also the API key an import brought and the
+//! key of Prowlarr's download links and the GUI's user, each in its own row
 //! ([`API_KEY`], [`PROWLARR_LINK_KEY`], [`AUTH_USER`], [`AUTH_PASSWORD`]): never shown by the
 //! API, and not among [`load`]'s settings.
 
@@ -54,7 +54,7 @@ pub fn save(conn: &mut Connection, changes: &[(&str, Option<String>)]) -> rusqli
     tx.commit()
 }
 
-/// [`save`] inside the caller's transaction (an import's, D-192).
+/// [`save`] inside the caller's transaction (an import's).
 pub(crate) fn save_in(conn: &Connection, changes: &[(&str, Option<String>)]) -> rusqlite::Result<()> {
     for (name, value) in changes {
         match value {

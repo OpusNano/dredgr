@@ -1,4 +1,4 @@
-//! M-Team - TP (NT2-b1): the model of its API and the case table. The protocol as Prowlarr
+//! M-Team - TP: the model of its API and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/MTeamTp.cs` speaks it (read as data, custom-code rule):
 //! no login; the API at another host than the site, `https://api.<the address past its first
 //! dot>` ([`super::api_of`]); every search is `POST /api/torrent/search` with the API key in an
@@ -574,7 +574,7 @@ fn clocked() -> Vec<Group> {
 }
 
 /// What the recording shows of Prowlarr's M-Team - TP (goldens `native/mteamtp.json` and
-/// `native/mteamtp-clock.json`): the rules dredgr's is to follow (NT2-b2) unless a difference
+/// `native/mteamtp-clock.json`): the rules dredgr's is to follow unless a difference
 /// is declared.
 #[cfg(test)]
 mod tests {

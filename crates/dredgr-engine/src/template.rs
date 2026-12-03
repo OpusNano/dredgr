@@ -1,4 +1,4 @@
-//! Templates: the Go-template-like subset that definitions use (D-004).
+//! Templates: the Go-template-like subset that definitions use.
 //!
 //! The subset is exactly what the corpus and the format reference use: text with `{{ }}` actions
 //! holding variables, `if`/`else`/`end`, `range` (with or without `$i, $e :=`), and the functions
@@ -119,7 +119,7 @@ impl fmt::Display for RenderError {
 impl std::error::Error for RenderError {}
 
 /// A compiled template. Its lists are boxed slices of exactly their length, and its nodes small
-/// (56 bytes; were 88, in `Vec`s grown four at a time, D-100): the corpus holds thousands.
+/// (56 bytes; were 88, in `Vec`s grown four at a time): the corpus holds thousands.
 #[derive(Clone, Debug)]
 pub struct Template {
     nodes: Box<[Node]>,
@@ -139,7 +139,7 @@ enum Node {
 }
 
 /// `repr(u8)`: a tag of its own. Without it Rust stores the tag in `Var`'s spare tag values
-/// (24 bytes instead of 32) and every match decodes it: +5% instructions in `eval` (D-100).
+/// (24 bytes instead of 32) and every match decodes it: +5% instructions in `eval`.
 #[derive(Clone, Debug)]
 #[repr(u8)]
 enum Expr {
@@ -787,7 +787,7 @@ mod tests {
         assert!(Template::compile("{{ if .Keywords }}{{ if .Result.empty }}x{{ else }}y{{ end }}{{ end }}").is_err(), "nested if is refused (Prowlarr does not evaluate it)");
     }
 
-    /// Both branches of an `if` share one block split at the end of `then` (D-100): each branch
+    /// Both branches of an `if` share one block split at the end of `then`: each branch
     /// renders all of its own nodes and none of the other's, whatever their lengths.
     #[test]
     fn if_branches_split() {

@@ -143,14 +143,14 @@ fn prowlarr_grabs_replayed() {
     let titles_of = |site: &str| feeds.iter().find(|f| f["site"] == site).and_then(|f| f["titles"].as_array()).unwrap_or_else(|| panic!("{site}'s feed"));
     // The host of 127.0.0.1 is the system's name for it: `localhost` where Prowlarr was recorded
     // (Linux), and on macOS; Windows names the computer (`ping -a 127.0.0.1`), as Prowlarr there
-    // does through the same resolver (D-466). The bodies take the recorded name; `host` is checked
+    // does through the same resolver. The bodies take the recorded name; `host` is checked
     // against it where the system names it so, and on Windows to give a name, not the address.
     let localhost = "localhost";
     #[cfg(unix)]
     assert_eq!(host(std::net::IpAddr::from([127, 0, 0, 1])), localhost);
     #[cfg(windows)]
     {
-        // Winsock starts with the first socket (in dredgr, the listener's, D-442).
+        // Winsock starts with the first socket (in dredgr, the listener's).
         let _socket = std::net::UdpSocket::bind("127.0.0.1:0").expect("a socket");
         let name = host(std::net::IpAddr::from([127, 0, 0, 1]));
         assert!(!name.is_empty() && name.parse::<std::net::IpAddr>().is_err(), "{name}");

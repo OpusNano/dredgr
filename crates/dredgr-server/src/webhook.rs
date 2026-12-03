@@ -1,16 +1,16 @@
-//! Webhooks for health and grab events (FEATURES V1.x, D-292, D-296): each webhook
+//! Webhooks for health and grab events (FEATURES V1.x): each webhook
 //! (`store::webhooks`, the API's `/webhooks`) is sent a JSON body in the shape of Prowlarr's
 //! Webhook notification when a health check (`native::health`) starts finding an issue
 //! (`Health`) and when it stops (`HealthRestored`), after a grab through an indexer's download
 //! link (`Grab`, [`grabbed`]), and `Test` when it is tested, so a receiver made for Prowlarr's
 //! keeps working (goldens `webhook/webhook.json`, `webhook/grab.json`).
 //!
-//! Prowlarr's rule, recorded and read (D-292): an event per check when it starts failing and
+//! Prowlarr's rule, recorded and read: an event per check when it starts failing and
 //! when it stops, none while it keeps failing (a new message or level sends nothing); the
 //! restore carries the last issue seen; errors are sent to every webhook, warnings to those
 //! that include them, notices never; nothing in the first 15 minutes after a start, then every
 //! issue standing at once. Each is sent once; a failure is logged, not repeated, and the webhook
-//! is failing (the health check `webhooksFailing`, D-294) until a sending or test to it works.
+//! is failing (the health check `webhooksFailing`) until a sending or test to it works.
 
 use std::time::Duration;
 
@@ -40,12 +40,12 @@ pub struct Seen {
     hooks: Vec<Webhook>,
     seen: Vec<(u32, crate::proxy::Seen)>,
     read: Option<(u64, std::sync::Arc<[Webhook]>)>,
-    /// A digest of the issues last announced to the event streams (`GET /events`, D-373).
+    /// A digest of the issues last announced to the event streams (`GET /events`).
     announced: Option<u64>,
 }
 
 /// Every webhook, by id: the list last read while no webhook was written since, else read from
-/// the store again (D-320: a grab used to ask the store for it, two statements prepared on the
+/// the store again (a grab used to ask the store for it, two statements prepared on the
 /// writer each time); None when it must be read and the store cannot be.
 pub async fn all(state: &State) -> Option<std::sync::Arc<[Webhook]>> {
     // Taken before the read: a write between the two makes the next caller read again.
@@ -69,7 +69,7 @@ fn known_at(state: &State, at: u64) -> Option<std::sync::Arc<[Webhook]>> {
 }
 
 /// Note what a sending or test to webhook `id` came to: it is failing, with why, from a failure
-/// until one works (D-294; Prowlarr's `NotificationStatusCheck` names a webhook only while its
+/// until one works (Prowlarr's `NotificationStatusCheck` names a webhook only while its
 /// back-off lasts, 1 minute after a first failure), and when it was last seen working or
 /// failing. Kept in memory: after a start nothing is known of a webhook until dredgr sends to
 /// it. The event streams hear of it when it starts or stops failing, or fails for another reason.
@@ -298,7 +298,7 @@ fn announced(state: &State, hub: &crate::events::Hub, issues: &[crate::native::h
     }
 }
 
-/// A grab through an indexer's download link (D-296; golden `webhook/grab.json`): what its
+/// A grab through an indexer's download link (golden `webhook/grab.json`): what its
 /// `Grab` event tells. Sent for every grab the history records, a failed one, a magnet and a
 /// redirect to the site's link too (Prowlarr's), none for one refused before the site (over a
 /// limit, in back-off, switched off).
@@ -319,7 +319,7 @@ pub struct Grab {
 /// `source` of a grab, Prowlarr's rule over the request's `User-Agent` (recorded: `Sonarr/4.0.9
 /// (...)` is `Sonarr`, `curl` is `curl`, a browser's `Mozilla/5.0 ...` and anything else that is
 /// not a name of letters and digits followed by `/` and more are `Other`). Not the history's
-/// `source` (D-257), which keeps a browser's product name.
+/// `source`, which keeps a browser's product name.
 pub fn grab_source(user_agent: Option<&str>) -> String {
     let ua = user_agent.unwrap_or("").trim();
     if ua.starts_with("Mozilla/5.0") {
@@ -408,7 +408,7 @@ fn reverse(ip: std::net::IpAddr) -> Option<String> {
                 let mut sa: libc::sockaddr_in = unsafe { std::mem::zeroed() };
                 sa.sin_family = libc::AF_INET as libc::sa_family_t;
                 sa.sin_addr = libc::in_addr { s_addr: u32::from_ne_bytes(v4.octets()) };
-                // The BSDs' record carries its own length (V13-c1, D-447).
+                // The BSDs' record carries its own length.
                 #[cfg(target_vendor = "apple")]
                 {
                     sa.sin_len = std::mem::size_of::<libc::sockaddr_in>() as u8;
@@ -439,7 +439,7 @@ fn reverse(ip: std::net::IpAddr) -> Option<String> {
     #[cfg(windows)]
     {
         use windows_sys::Win32::Networking::WinSock::{AF_INET, AF_INET6, IN_ADDR, IN_ADDR_0, IN6_ADDR, IN6_ADDR_0, NI_NAMEREQD, SOCKADDR_IN, SOCKADDR_IN6, getnameinfo};
-        // Winsock is started: the listener's socket was made before any grab (D-442).
+        // Winsock is started: the listener's socket was made before any grab.
         let mut buf = [0u8; 1025];
         let rc = match ip {
             std::net::IpAddr::V4(v4) => {

@@ -1,5 +1,5 @@
-//! The HTML tokenizer of the WHATWG HTML standard ("13.2.5 Tokenization"), written for speed
-//! (D-050). It works on bytes: every character the state machine looks at is ASCII, and the
+//! The HTML tokenizer of the WHATWG HTML standard ("13.2.5 Tokenization"), written for speed.
+//! It works on bytes: every character the state machine looks at is ASCII, and the
 //! input is valid UTF-8, so slices cut at those characters stay valid UTF-8.
 //!
 //! Input preprocessing (CR LF and lone CR to LF) is done by the caller ([`preprocess`]). Text is
@@ -23,7 +23,7 @@ pub enum State {
 /// A start or end tag token. Its name is borrowed from the input when it is there as it is (no
 /// upper case, read by the fast path), else built in a buffer reused from tag to tag. Its attributes are not
 /// held here: the tokenizer writes them straight into storage the sink lends it ([`Sink::attrs`];
-/// a tree builder's document arena), so they are written once (D-080). When the sink sees the
+/// a tree builder's document arena), so they are written once. When the sink sees the
 /// tag, they are the last [`Tag::attr_count`] entries of the sink's spans, from
 /// [`Tag::first_attr`] on; an end tag's are removed before the sink sees it.
 #[derive(Clone, Debug, Default)]
@@ -641,7 +641,7 @@ impl<'a> Tokenizer<'a> {
                         sink.attrs().push_value(&input[p..i]);
                     } else {
                         // The name, what separates it from the value and the value's first run
-                        // in one copy (D-414).
+                        // in one copy.
                         sink.attrs().push_name_and_value(&input[name_start..i], name_end - name_start, p - name_start);
                     }
                     self.finish_attr_name(sink);
@@ -1772,7 +1772,7 @@ fn lookup(name: &str) -> Option<Decoded> {
     // The references tracker pages are full of (`&amp;` in every link with a query), without
     // the search. A name with its `;` is complete, so these are the longest match too. Byte
     // patterns and `char` values compile to immediates: byte-string patterns and `&str` values
-    // would each read a constant from its own cache line (D-096).
+    // would each read a constant from its own cache line.
     let c = match name.as_bytes() {
         [b'a', b'm', b'p', b';'] => '&',
         [b'n', b'b', b's', b'p', b';'] => '\u{A0}',
@@ -1786,7 +1786,7 @@ fn lookup(name: &str) -> Option<Decoded> {
 
 /// [`lookup`] through [`ENTITY_TABLE`]: a name the table holds costs its slots (mostly one
 /// line), its index entry, its name and its value; a name it does not hold, mostly one line.
-/// The binary search this replaced read about 30 lines for one name (D-096).
+/// The binary search this replaced read about 30 lines for one name.
 fn lookup_table(name: &str) -> Option<&'static str> {
     let b = name.as_bytes();
     let names = entities::NAMES.as_bytes();

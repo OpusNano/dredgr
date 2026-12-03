@@ -1,7 +1,7 @@
-//! RuTracker.org (NT2-g), whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/RuTracker.cs`
+//! RuTracker.org, whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/RuTracker.cs`
 //! speaks (read as data, the custom-code rule); no page of the site could be read without an
 //! account. Checked against Prowlarr in the mock: goldens `native/rutracker.json` and
-//! `rutracker-clock.json` (`cargo xt compare native rutracker`, D-B6), replayed by
+//! `rutracker-clock.json` (`cargo xt compare native rutracker`), replayed by
 //! `compare_native::replay`.
 //!
 //! - Login: `POST <base>forum/login.php` with `login_username`, `login_password`, `login=Login`,

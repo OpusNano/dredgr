@@ -91,7 +91,7 @@ const VALUE_PROBES: &[(&str, &str, &[&str])] = &[
             ".5", "5.", "x.y", "1,000,000.5", "0.5.", "100000000000000000", "12345678901234567", "123456789012345678", "0.000123456789012345678", "٥", "５", ".", "1..5", ",5",
         ],
     ),
-    // How Prowlarr splits, cleans and joins a genre (D-106); `.Result.genre` shows in the
+    // How Prowlarr splits, cleans and joins a genre; `.Result.genre` shows in the
     // description.
     ("genrestr", "attr:genre", &["Action, Science Fiction", "Action,Drama", "Science_Fiction", "Action|Drama", "Action/Drama", "Action; Drama", "Action  Drama", "action, Action, ACTION", "Sci-Fi & Fantasy", " Action ", "", "Action,,Drama", "Ação, Ficção_científica", "Action\tDrama", "Action.Drama", "_Action_", "Action, Drama, Action", "Комедия, драма", "Action - Drama", "Action+Drama", "a_b__c", "Action\nDrama", "Drama, Action", "Action,Drama|Comedy/Horror"]),
     // `validate` with `Science_Fiction` allowed (immortuos): what it gives back, in `.Result` of a
@@ -147,12 +147,12 @@ const NOLINK_PROBES: &[&str] = &[
 
 /// The rows of [`NOLINK_PROBES`] again on twins of `dredgrprobenolink` (`type: private`) that
 /// differ only in `type`: whether Prowlarr makes a magnet link of an info hash depends on it
-/// (D-110), and the rest should not.
+/// and the rest should not.
 const NOLINK_TWINS: &[(&str, u8)] = &[("dredgrprobenolinkpub", 1), ("dredgrprobenolinksemi", 30)];
 
 /// Link values on `dredgrprobelinks`' one row, as the poster (`po`), download link (`dl`),
 /// details page (`dt`) or comments page (`cm`): which ones Prowlarr writes, refuses or fails the
-/// search on (D-110). One indexer per page.
+/// search on. One indexer per page.
 const LINK_PROBES: &[(&str, &str)] = &[
     ("po", "https:http://img.invalid/a.jpg"),
     ("po", "http:/img.invalid/a.jpg"),
@@ -214,7 +214,7 @@ const LINK_PROBES: &[(&str, &str)] = &[
     ("dl", "http://dl.invalid:80/a.torrent"),
     ("dl", "https:/dl.invalid/a.torrent"),
     ("dt", "HTTP:/dt.invalid/a"),
-    // Round 3 (D-280): the probes D-110 left: default ports of other schemes, `\` in an absolute
+    // Round 3: the probes D-110 left: default ports of other schemes, `\` in an absolute
     // path, inside a relative one, in a query and after a drive letter, a drive letter's case,
     // hosts with capitals outside ASCII; `.Result` of each link shows in the description.
     ("po", "ftp://img.invalid:21/a.jpg"),
@@ -292,7 +292,7 @@ const NUMBER_PROBES: &[&[&str]] = &[
 ];
 
 /// Rows of `dredgrprobefilter`, one per page: date filters and readers on text that HTML corpus
-/// pages give them, and a tracker category id in another case (D-108).
+/// pages give them, and a tracker category id in another case.
 const FILTER_PROBES: &[&str] = &[
     r#"{"fz": "Today 22:30 +08:00"}"#,
     r#"{"fz": "Yesterday 22:30 +08:00"}"#,
@@ -338,7 +338,7 @@ const FILTER_PROBES: &[&str] = &[
     r#"{"ct": "iris"}"#,
     r#"{"ct": "ſub"}"#,
     r#"{"ct": "\u212aino"}"#,
-    // `timeago` (AC-b1): calendar or 30-day months and 365-day years, exact durations or the
+    // `timeago`: calendar or 30-day months and 365-day years, exact durations or the
     // wall clock across the end of summer time (late October), texts without an amount, words
     // it does not know; and the general date reader on the same texts.
     r#"{"ta": "2 months ago"}"#,
@@ -383,7 +383,7 @@ const FILTER_PROBES: &[&str] = &[
     r#"{"fz": "sometime"}"#,
 ];
 
-/// Texts of the `diacritics` probe (D-278), one row each on one page: what the filter removes
+/// Texts of the `diacritics` probe, one row each on one page: what the filter removes
 /// (Cyrillic `й`/`ё`, two marks on a letter, Greek, Hebrew and Arabic points, Thai and Japanese
 /// voicing marks), what it keeps or should not touch (letters without a decomposition,
 /// compatibility forms, spacing marks of Indic scripts, enclosing marks, marks outside the BMP,
@@ -417,7 +417,7 @@ const DIACRITICS_PROBES: &[&str] = &[
     "\u{0ECE}a \u{0CF3}b \u{1DFA}c \u{09C7}\u{0981}\u{09BE} \u{1100}\u{0301}\u{1161} \u{AC00}\u{0301}\u{11A8}",
 ];
 
-/// `andmatch` probes (AC-b1): the definitions, each its own indexer on the one page of
+/// `andmatch` probes: the definitions, each its own indexer on the one page of
 /// [`ANDMATCH_TITLES`].
 const ANDMATCH_PROBES: &[&str] = &["dredgrprobeandmatch", "dredgrprobeandmatchn", "dredgrprobeandmatchkw"];
 
@@ -466,7 +466,7 @@ fn andmatch_cases() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
 }
 
 /// The `maxage` cases, on [`MAXAGE_SITE`] only (beside its RSS case): a keyword search and an
-/// RSS one, a TV search, and `maxage=0` (D-302).
+/// RSS one, a TV search, and `maxage=0`.
 fn maxage_cases() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
     vec![
         ("maxage-1", vec![("t", "search"), ("q", "x"), ("maxage", "1")]),
@@ -487,7 +487,7 @@ const MAXAGE_SITE: &str = "cmpmaxage";
 const MAXAGE_AGES: &[i64] = &[-7_200, 3_600, 82_800, 84_600, 88_200, 91_800, 169_200, 174_600, 178_200, 255_600, 261_000, 264_600, 864_000, 34_560_000];
 
 /// Rows Prowlarr keeps and dredgr drops as older than `maxage` days, by title
-/// (`verify/EXPLAINED.toml` `maxage-whole-days`, D-302): Prowlarr cuts an hour past `maxage`
+/// (`verify/EXPLAINED.toml` `maxage-whole-days`): Prowlarr cuts an hour past `maxage`
 /// days, the rig zone's offset from UTC.
 const OLDER_WHERE_PROWLARR_KEEPS: &[(&str, &str)] = &[("maxage-1 on cmpmaxage", "Aged Release 5 x 1080p"), ("maxage-tv on cmpmaxage", "Aged Release 8 x 1080p"), ("maxage-rss on cmpmaxage", "Aged Release 11 x 1080p")];
 
@@ -524,7 +524,7 @@ fn maxage_page(now: i64) -> String {
 /// The matrix's cases the `andmatch` probes run besides their own.
 const ANDMATCH_MATRIX: &[&str] = &["rss", "keyword", "punctuation", "tv-episode", "tv-season", "tv-daily", "movie-ids", "movie-keyword", "cat-parent"];
 
-/// Rows of `dredgrprobeqs`, one per page: a `querystring` whose key the link lacks (D-110).
+/// Rows of `dredgrprobeqs`, one per page: a `querystring` whose key the link lacks.
 const QS_PROBES: &[&str] = &[
     r#"{}"#,
     r#"{"q1": "x.php?b=1"}"#,
@@ -564,7 +564,7 @@ const HTML_PROBES: &[(&str, &[(&str, &str)])] = &[
     ("dredgrprobepretpl", &[("main", "main"), ("nrraw", "nrraw"), ("nrpre", "nrpre")]),
 ];
 
-/// One-indexer probes of `preprocessingfilters` and `noResultsMessage` (D-127), RSS only: the
+/// One-indexer probes of `preprocessingfilters` and `noResultsMessage`, RSS only: the
 /// definition, the page it is added with, the page it is searched on and their content type.
 /// `preprocessingfilters` on a JSON and an XML path; `noResultsMessage` on an HTML and an XML
 /// page that has rows and the message.
@@ -580,15 +580,15 @@ const ONE_PAGE_PROBES: &[(&str, &str, &str, &str)] = &[
 const XML_PROBE_MODES: &[&str] = &["main", "nbsp", "amp", "html", "truncated", "mismatch", "trailing", "leadws", "bom", "defns", "nodecl", "doctype", "doctypepub", "doctypeint", "ctrl", "ctrlref", "dupattr", "unquoted", "ltattr", "undeclns", "errorpage", "errorrows", "norows", "garbage", "empty"];
 
 /// Cases where Prowlarr fails the search and dredgr deliberately reads the page, with the number
-/// of releases dredgr must find instead (`verify/EXPLAINED.toml`, D-120): well-formed XML that
+/// of releases dredgr must find instead (`verify/EXPLAINED.toml`): well-formed XML that
 /// starts with a byte order mark, or whose DOCTYPE has an internal subset.
 const READ_WHERE_PROWLARR_FAILS: &[(&str, usize)] = &[("rss on probexmlbom", 2), ("rss on probexmldoctype", 2), ("rss on probexmldoctypeint", 2)];
 
 /// Cases where Prowlarr fails the search on a row it cannot read and dredgr deliberately leaves
-/// such rows out and answers the others (`verify/EXPLAINED.toml` `rows-left-out`, P11, D-286):
+/// such rows out and answers the others (`verify/EXPLAINED.toml` `rows-left-out`, P11):
 /// (case, releases dredgr keeps, rows it leaves out). `probefailfield`: a required field that
 /// finds something on one row of twelve (Prowlarr refuses even to add the indexer).
-/// `probeafterodd`: `rows.after: 1` and a last torrent without its second row (P14, D-288).
+/// `probeafterodd`: `rows.after: 1` and a last torrent without its second row (P14).
 const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, usize, usize)] = &[("rss on probefailfield", 1, 11), ("rss on probeafterodd", 2, 1)];
 
 /// Whether dredgr's answer is the one [`READ_WHERE_PROWLARR_FAILS`] or
@@ -605,7 +605,7 @@ fn read_as_declared(case: &str, o: &dredgr_engine::search::Outcome) -> Option<Re
 }
 
 /// Cases where Prowlarr answers "no results" and dredgr deliberately fails the search, with the
-/// failure dredgr must give instead (`verify/EXPLAINED.toml`, P13, D-284): a page without rows
+/// failure dredgr must give instead (`verify/EXPLAINED.toml`, P13): a page without rows
 /// whose `search.error` check matches, or an XML path's Torznab `<error>` alone.
 const FAILED_WHERE_PROWLARR_FINDS_NOTHING: &[(&str, &str)] = &[
     ("rss on probexmlerrorpage", "the site says: Incorrect user credentials"),
@@ -651,7 +651,7 @@ fn as_twin_reads(items: &[Item], twin: (&str, &str), site: (&str, &str)) -> Vec<
 const PATH_PROBES: &[(&str, [&str; 3])] = &[("full", ["a", "b", "c"]), ("gap", ["a", "empty", "c"]), ("late", ["empty", "b", "c"]), ("same", ["a", "a", "a"])];
 
 /// The encoding probe (`dredgrprobeenc`, windows-1251) and its variants, one per encoding an
-/// upstream definition names (D-122): (definition, encoding, its modes; the first is the main one,
+/// upstream definition names: (definition, encoding, its modes; the first is the main one,
 /// which also answers the keyword search `enc-keyword`). A variant is `dredgrprobeenc.yml` with
 /// its `id`, `name` and `encoding` replaced ([`definition_text`]).
 const ENC_PROBES: &[(&str, &str, &[&str])] = &[
@@ -691,7 +691,7 @@ fn enc_mode_page(mode: &str) -> (Vec<u8>, &'static str) {
     }
 }
 
-/// The page of the encoding probe's mode `dec` in encoding `enc` (D-124): per row a URL-like
+/// The page of the encoding probe's mode `dec` in encoding `enc`: per row a URL-like
 /// text in `td.dec` (`x.php?n=<value>&m=1`) whose value `urldecode` and `querystring` read; the
 /// page's own characters as its bytes, others as character references (`corpus_search::in_encoding`).
 fn dec_page(enc: &str) -> Vec<u8> {
@@ -865,7 +865,7 @@ pub(crate) fn matrix() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)>
         // Characters with a meaning in a URL, for `dredgrprobepathenc` only (the http crate the
         // mock is built on refuses `| ^ { } " < > \` and the backtick in a request target).
         ("path-chars", vec![("t", "search"), ("q", "a b,c&d'e+f~g!h*i(j)k$l;m:n@o=p[q]r/s?t#u%v Ü€")]),
-        // For the encoding probes only (D-122): letters each encoding has and lacks (Cyrillic,
+        // For the encoding probes only: letters each encoding has and lacks (Cyrillic,
         // German, Polish, Hebrew, Arabic, Thai, CJK), signs windows code pages add (`€ … —`), a
         // fraction and a character outside the Basic Multilingual Plane.
         ("enc-keyword", vec![("t", "search"), ("q", "Привет Ёё Üß é € … — ½ Łąś שלום سلام ไทย 日本 😀")]),
@@ -1122,7 +1122,7 @@ pub(crate) fn feed_items(body: &str) -> Vec<Item> {
         for (name, start, text) in item_elements(chunk) {
             if name == "torznab:attr" || name == "newznab:attr" {
                 let (Some(n), Some(v)) = (attr(start, "name"), attr(start, "value")) else { continue };
-                // Prowlarr writes Usenet releases with `newznab:attr` (Generic Newznab, D-137).
+                // Prowlarr writes Usenet releases with `newznab:attr` (Generic Newznab).
                 let key = if name == "torznab:attr" { format!("attr:{n}") } else { format!("newznab:attr:{n}") };
                 order.push(key.clone());
                 if n != "category" {
@@ -1274,7 +1274,7 @@ pub fn run() -> bool {
             add_mock: None,
         });
     }
-    // Rows with an info hash and no link: fixed pages, one indexer per page (D-106).
+    // Rows with an info hash and no link: fixed pages, one indexer per page.
     let hash_page = |mode: &str| std::fs::read_to_string(rig::root().join(format!("rig/pages/feedhash-{mode}.json"))).expect("feedhash page");
     const HASH_MODES: [&str; 7] = ["main", "b32", "short", "nothex", "spaces", "empty", "dlshort"];
     let hash_routes: Vec<Value> = HASH_MODES.iter().map(|m| json!({"path": format!("api/hash/{m}"), "content_type": "application/json", "body": hash_page(m)})).collect();
@@ -1294,7 +1294,7 @@ pub fn run() -> bool {
             add_mock: Some(json!({"kind": "json", "total": 0, "routes": hash_add_routes})),
         });
     }
-    // What `.Result` holds after each release field, plain and awkward values (D-106).
+    // What `.Result` holds after each release field, plain and awkward values.
     for (i, mode) in ["plain", "odd"].into_iter().enumerate() {
         let site = format!("result{mode}");
         targets.push(Target {
@@ -1639,7 +1639,7 @@ pub fn run() -> bool {
             add_mock: Some(json!({"kind": "json", "total": 0, "routes": [{"path": "api/pre", "content_type": content_type, "body": body(add_page)}, {"path": "api/nr", "content_type": content_type, "body": body(add_page)}]})),
         });
     }
-    // `andmatch` (AC-b1): one page of titles for every query, an indexer per definition.
+    // `andmatch`: one page of titles for every query, an indexer per definition.
     let andmatch_page = json!({"data": ANDMATCH_TITLES.iter().enumerate().map(|(i, t)| json!({"id": i + 1, "t": t})).collect::<Vec<_>>()});
     for (k, def_name) in ANDMATCH_PROBES.iter().enumerate() {
         let site = def_name.trim_start_matches("dredgr").to_string();
@@ -1656,7 +1656,7 @@ pub fn run() -> bool {
             add_mock: None,
         });
     }
-    // `diacritics` (D-278): one page, a row per text.
+    // `diacritics`: one page, a row per text.
     let diacritics_page = json!({"data": DIACRITICS_PROBES.iter().enumerate().map(|(i, t)| json!({"id": i + 1, "di": t})).collect::<Vec<_>>()});
     targets.push(Target {
         def_name: "dredgrprobediacritics",
@@ -1856,7 +1856,7 @@ pub fn run() -> bool {
                     Err(e) => panic!("{label}: dredgr request to the mock failed: {e}"),
                 }
             });
-            // What the server does to the releases next (`maxage`, D-302).
+            // What the server does to the releases next (`maxage`).
             let outcome = outcome.map(|mut o| {
                 dredgr_server::indexer::after_search(&mut o.releases, &query, clock.now);
                 o
@@ -2121,7 +2121,7 @@ mod replay {
                 sent.push(req.clone());
                 Response { status: 200, headers, body }
             });
-            // The engine, then what the server does to its releases (`maxage`, D-302).
+            // The engine, then what the server does to its releases (`maxage`).
             let outcome = outcome.map(|mut o| {
                 dredgr_server::indexer::after_search(&mut o.releases, &query, clock.now);
                 o

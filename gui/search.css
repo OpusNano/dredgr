@@ -1,7 +1,7 @@
 /* Search (screens/search.js, G7a): the form, a status of fixed height, the indexers' outcomes when
    opened, the releases. Under 40rem of width a release is its title over one line of facts. */
 .search { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
-/* The controls, the status and the outcomes one width, the options' (G-4): the start's box ends where they do. */
+/* The controls, the status and the outcomes one width, the options': the start's box ends where they do. */
 .search-form, .search-status, .parts { max-width: 60rem; }
 .search-form { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .search-box { flex: 1 1 18rem; }

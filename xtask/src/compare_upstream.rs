@@ -1,4 +1,4 @@
-//! `cargo xt compare upstream` (DF-a2a): how the pinned Prowlarr refreshes its definitions from
+//! `cargo xt compare upstream`: how the pinned Prowlarr refreshes its definitions from
 //! upstream, recorded as golden data for dredgr's refresh (`dredgr_server::upstream`, DF-a1 and
 //! DF-a2b).
 //!
@@ -11,7 +11,7 @@
 //! `dfb`, `dfc`; the index also lists `dfd`, which the package lacks. Version 2 changes `dfa` and
 //! `dfc` (their search sends `v=2`), drops `dfb` from both and adds `dfe`.
 //!
-//! Prowlarr runs on the stepped clock (CLK-a). Steps: a start with the proxy set (what is asked
+//! Prowlarr runs on the stepped clock. Steps: a start with the proxy set (what is asked
 //! at start); the definition list twice; indexers added on `dfa`, `dfb`, `dfd`; a search of
 //! each; version 2 and the `IndexerDefinitionUpdate` command (Prowlarr's "refresh now"); a search
 //! of each at once, 1, 3, 5, 7 and 10 min later (when does a running indexer take the changed
@@ -81,7 +81,7 @@ pub fn index_files(v: u32) -> Vec<(String, String)> {
     files
 }
 
-/// Git's blob SHA-1 of a file, as the real index's `sha` (D-230 (2)).
+/// Git's blob SHA-1 of a file, as the real index's `sha`.
 pub fn blob_sha(bytes: &[u8]) -> String {
     let mut b = format!("blob {}\0", bytes.len()).into_bytes();
     b.extend_from_slice(bytes);
@@ -140,7 +140,7 @@ pub fn zip(files: &[(String, String)]) -> Vec<u8> {
 }
 
 /// One index entry, in the real index's shape (its fields as recorded from
-/// `https://indexers.prowlarr.com/master/12`, D-230 (2)).
+/// `https://indexers.prowlarr.com/master/12`).
 fn index_entry(file: &str, text: &str) -> Value {
     json!({
         "id": file, "file": file, "implementation": "cardigann", "name": format!("{file} name"), "protocol": "torrent",
@@ -518,7 +518,7 @@ mod tests {
 
     /// A running indexer keeps the definition it was made with while it is used (searches 1 to
     /// 3 min apart kept it 10 min past the update) and takes the file after an idle spell (2 h
-    /// here; 608 s in the first recording, D-230 (2)) or a restart; a dropped definition's
+    /// here; 608 s in the first recording) or a restart; a dropped definition's
     /// indexer keeps working from its file, a restart included; an index-only one is fetched
     /// alone.
     #[test]
@@ -563,7 +563,7 @@ mod tests {
     }
 }
 
-/// The golden's timeline replayed through dredgr in process (DF-a2b, D-231): the recorded
+/// The golden's timeline replayed through dredgr in process: the recorded
 /// packages from a local source, the sites local, indexers added and searched through the API
 /// and the feed, "refresh now" through the API, a restart from the same store and folder. Where
 /// dredgr does as Prowlarr did, the golden's values are checked; where it differs by design,

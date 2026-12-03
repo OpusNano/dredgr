@@ -1,5 +1,5 @@
 ---
-# Acceptance definition for the dredgr rig (AC-b3b): the bench HTML site behind a `form` login
+# Acceptance definition for the dredgr rig: the bench HTML site behind a `form` login
 # with an image captcha, as the NexusPHP trackers have (`login.captcha`, 43 upstream
 # definitions): the login page shows the form and the image, the answer goes in `code`. Served by
 # dredgr-mock; never points at a real site. The GUI fixture (tools/gui/fixture.py) uses it.

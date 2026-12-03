@@ -1,4 +1,4 @@
-//! Apps and sync profiles in the store (SY-b2a, D-176): the apps dredgr keeps in step with its
+//! Apps and sync profiles in the store: the apps dredgr keeps in step with its
 //! indexers (Sonarr, Radarr), and the profiles that say which of an app's searches an indexer
 //! serves (Prowlarr's "app profiles"). The sync itself is `crate::sync`; these are what it reads.
 //!
@@ -6,7 +6,7 @@
 //! backs the ASCII part); the default profile (1) is never deleted, and an indexer that names
 //! no profile has it; a profile an indexer holds is not deleted; an app's tags must exist, and a
 //! tag an app holds is not deleted (`store::tags`). Deleting an app forgets its entries
-//! (`app_entry`) but leaves them in the app, as Prowlarr does (D-174 (2)).
+//! (`app_entry`) but leaves them in the app, as Prowlarr does.
 
 use rusqlite::{Connection, OptionalExtension as _, Row, params};
 
@@ -323,7 +323,7 @@ pub fn set_entries(conn: &mut Connection, app: u32, entries: &[Entry]) -> rusqli
     Ok(true)
 }
 
-/// [`set_entries`] inside the caller's transaction (an import's, D-192).
+/// [`set_entries`] inside the caller's transaction (an import's).
 pub(crate) fn set_entries_in(conn: &Connection, app: u32, entries: &[Entry]) -> rusqlite::Result<bool> {
     if !conn.prepare("SELECT 1 FROM app WHERE id = ?1")?.exists([app])? {
         return Ok(false);
@@ -337,7 +337,7 @@ pub(crate) fn set_entries_in(conn: &Connection, app: u32, entries: &[Entry]) -> 
     Ok(true)
 }
 
-/// Write an imported profile (IM-b2, D-192) with its id, inside the caller's transaction:
+/// Write an imported profile with its id, inside the caller's transaction:
 /// Prowlarr's profile 1 over the default, the others added.
 pub(crate) fn import_profile(conn: &Connection, p: &SyncProfile) -> Result<(), Error> {
     if let Some(other) = taken(conn, "sync_profile", p.id, &p.name)? {
@@ -353,7 +353,7 @@ pub(crate) fn import_profile(conn: &Connection, p: &SyncProfile) -> Result<(), E
     Ok(())
 }
 
-/// Add an imported app (IM-b2, D-192) with the id it has, inside the caller's transaction.
+/// Add an imported app with the id it has, inside the caller's transaction.
 pub(crate) fn import_app(conn: &Connection, a: &App) -> Result<(), Error> {
     if let Some(other) = taken(conn, "app", a.id, &a.name)? {
         return Err(Error::NameTaken(other));
@@ -471,7 +471,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// Migration 15 (D-263): the app table made anew for Lidarr and Whisparr keeps its rows,
+    /// Migration 15: the app table made anew for Lidarr and Whisparr keeps its rows,
     /// its id counter and its apps' tags and entries; both kinds are stored and read back.
     #[test]
     fn migration_15_keeps_the_apps_and_takes_lidarr_and_whisparr() {

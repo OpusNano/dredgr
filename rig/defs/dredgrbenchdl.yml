@@ -1,5 +1,5 @@
 ---
-# Bench definition for the dredgr rig (row H1-dl, DL-b3): the bench JSON site, its links going
+# Bench definition for the dredgr rig (row H1-dl): the bench JSON site, its links going
 # through a `download` block as many classic trackers' do: a `before` POST (a "thanks" click),
 # then the release's details page, a selector for the file's link, then the file.
 # Served by dredgr-mock; never points at a real site.

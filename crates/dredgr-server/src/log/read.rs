@@ -1,4 +1,4 @@
-//! Reading the log back (U-40, D-372): `GET /logs`, the newest entries first, from the files
+//! Reading the log back: `GET /logs`, the newest entries first, from the files
 //! themselves (`dredgr.txt`, then `dredgr.1.txt` to `dredgr.4.txt`); nothing is kept in memory
 //! for it.
 //!

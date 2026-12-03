@@ -1,4 +1,4 @@
-//! HD-Torrents (V11-b, NT2-d), an HD movie and TV tracker, whose protocol Prowlarr 2.7.0.5723's
+//! HD-Torrents, an HD movie and TV tracker, whose protocol Prowlarr 2.7.0.5723's
 //! `Indexers/Definitions/HDTorrents.cs` speaks (read as data, the custom-code rule); no page of
 //! the site could be read without an account. Checked against Prowlarr in the mock: goldens
 //! `native/hdtorrents.json` and `hdtorrents-clock.json` (`cargo xt compare native hdtorrents`),

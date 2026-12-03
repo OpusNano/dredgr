@@ -4,7 +4,7 @@
 # a row with an empty download text and an empty info hash). One row per page, with or without a
 # download link (`dl`), magnet (`mg`), info hash (`ih`) and details page (`dt`), each optional.
 # The same as `dredgrprobenolink` but `type: public`: whether Prowlarr makes a magnet link of an
-# info hash depends on it (D-110). Served by dredgr-mock; never points at a real site.
+# info hash depends on it. Served by dredgr-mock; never points at a real site.
 id: dredgrprobenolinkpub
 name: dredgr probe nolink pub
 description: "Probe for the dredgr rig, served by dredgr-mock"

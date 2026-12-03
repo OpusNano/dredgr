@@ -1,6 +1,6 @@
-//! Writes from the request path to the store without anyone waiting: indexers' sessions (D-161),
-//! their back-off and status (D-169), the uses counted against their limits (D-186), and the
-//! history of queries and grabs (D-257).
+//! Writes from the request path to the store without anyone waiting: indexers' sessions,
+//! their back-off and status, the uses counted against their limits, and the
+//! history of queries and grabs.
 //!
 //! A search that changed either hands a copy to the [`Saver`] and goes on; the store's writer
 //! thread writes the newest copy of each, many changes in one transaction when they come
@@ -63,14 +63,14 @@ pub struct Saver {
     store: Store,
     pending: Mutex<Pending>,
     /// The buffers of the last batch written, emptied: swapped in for `pending`'s at the next
-    /// write, so changes waiting reuse two sets of buffers and no new ones (D-319). Only the
+    /// write, so changes waiting reuse two sets of buffers and no new ones. Only the
     /// writer thread takes it.
     spare: Mutex<Pending>,
     /// A write job is queued and has not yet taken `pending`.
     queued: AtomicBool,
-    /// The metrics endpoint's counters, fed by the history entries this saver writes (D-258).
+    /// The metrics endpoint's counters, fed by the history entries this saver writes.
     metrics: crate::metrics::Metrics,
-    /// Where the changes saved here (and the process's others) are announced (D-373).
+    /// Where the changes saved here (and the process's others) are announced.
     events: crate::events::Hub,
 }
 

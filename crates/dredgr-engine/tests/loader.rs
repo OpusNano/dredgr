@@ -93,7 +93,7 @@ fn empty_settings_list_is_not_absent() {
 }
 
 /// A select or multi-select whose default is not among its options (korsar's `sort: t`) gives no
-/// value to search with: the indexer must choose it (D-165 (4), D-281); every other kind, and a
+/// value to search with: the indexer must choose it; every other kind, and a
 /// definition without `settings`, leaves nothing to choose.
 #[test]
 fn a_default_not_among_the_options_must_be_chosen() {

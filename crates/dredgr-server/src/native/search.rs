@@ -1,4 +1,4 @@
-//! The aggregate search (FEATURES E, D-142 (4), D-255): one search over many indexers, as a
+//! The aggregate search (FEATURES E): one search over many indexers, as a
 //! user's search page sends it. Each indexer is searched as an app's feed request would search
 //! it (the same back-off, limits, sharing of identical searches and counting), all at once; each
 //! indexer's part is sent the moment it is there, so one slow site holds back no other, and the
@@ -227,7 +227,7 @@ pub struct Search {
     /// `http://{host}{url base}`, where the download links point.
     link_root: Arc<str>,
     events: bool,
-    /// Who asked, for the history (D-257).
+    /// Who asked, for the history.
     source: String,
     offsets: Offsets,
 }
@@ -444,7 +444,7 @@ fn framed(event: &[u8], data: &[u8]) -> Vec<u8> {
 
 /// How a route writes one release as a JSON object (this one's [`SearchRelease`], Prowlarr's
 /// ReleaseResource). The releases are written in the indexer's own task, straight from the
-/// engine's rows, so the answer's shape costs no struct per release (V12-p).
+/// engine's rows, so the answer's shape costs no struct per release.
 pub(crate) type Writer = fn(&ReleaseRef<'_>, &Around<'_>, &mut Vec<u8>);
 
 /// What a release's JSON takes besides the release itself.
@@ -476,7 +476,7 @@ pub(crate) struct Part {
 }
 
 /// Search `ix` in a task of its own, its part to `parts`. Both aggregate searches (this one and
-/// Prowlarr's `/api/v1/search`) spawn through here: one task type, built once (V12-p).
+/// Prowlarr's `/api/v1/search`) spawn through here: one task type, built once.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn spawn(parts: &mut tokio::task::JoinSet<Part>, state: &Arc<State>, ix: Arc<Indexer>, query: Query, link_root: &Arc<str>, source: &str, started: std::time::Instant, deadline: Instant, write: Writer) {
     let (state, link_root, source) = (Arc::clone(state), Arc::clone(link_root), source.to_string());
@@ -503,7 +503,7 @@ fn write_part(p: &Part, out: &mut Vec<u8>) {
 
 /// A JSON object written straight into a buffer: keys as given (camelCase, nothing to escape),
 /// values as serde_json writes them; `None` is `null`. Each field a call, not inlined: a
-/// release's 40 fields inlined were 10 KB of code a writer (V12-p).
+/// release's 40 fields inlined were 10 KB of code a writer.
 pub(crate) struct Obj<'a> {
     out: &'a mut Vec<u8>,
     first: bool,
@@ -1056,7 +1056,7 @@ mod tests {
         assert_eq!([fast.hits.load(SeqCst), slow.hits.load(SeqCst), hung.hits.load(SeqCst)], [1, 1, 1]);
     }
 
-    /// A release written straight from the engine's row (V12-p) is, byte for byte, the
+    /// A release written straight from the engine's row is, byte for byte, the
     /// documented struct as serde writes it; so is a part.
     #[test]
     fn releases_are_written_as_the_struct_documents() {
@@ -1241,7 +1241,7 @@ mod tests {
         IndexerConfig { definition: None, torznab: Some(tz), base_url: base.into(), ..indexer(id, base, true) }
     }
 
-    /// Paging per indexer (U-31): each part says where its next releases start while it may
+    /// Paging per indexer: each part says where its next releases start while it may
     /// have more, and one search asks each indexer from its own offset; an indexer that does
     /// not page is offered no next page (its query limit is not spent on a page it answers
     /// empty), nor is one that gave less than the `limit` asked.

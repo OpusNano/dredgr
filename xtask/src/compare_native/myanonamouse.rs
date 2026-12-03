@@ -1,4 +1,4 @@
-//! MyAnonamouse (NT2-i): the model of its JSON search and the case table. The protocol as
+//! MyAnonamouse: the model of its JSON search and the case table. The protocol as
 //! Prowlarr 2.7.0.5723's `Indexers/Definitions/MyAnonamouse.cs` speaks it (read as data,
 //! custom-code rule): no login; the user's `mam_id` (a setting) as a cookie on every request, a
 //! `mam_id` the site sets kept and sent in its place; a search is
@@ -580,7 +580,7 @@ fn clocked() -> Vec<Group> {
 }
 
 /// What the recording shows of Prowlarr's MyAnonamouse (goldens `native/myanonamouse.json` and
-/// `native/myanonamouse-clock.json`): the rules dredgr's follows (NT2-i) unless a difference is
+/// `native/myanonamouse-clock.json`): the rules dredgr's follows unless a difference is
 /// declared.
 #[cfg(test)]
 mod tests {

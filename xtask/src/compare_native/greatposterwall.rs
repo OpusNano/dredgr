@@ -1,4 +1,4 @@
-//! GreatPosterWall (NT2-c1): the model of its site and the case table, the first of the Gazelle
+//! GreatPosterWall: the model of its site and the case table, the first of the Gazelle
 //! base's trackers. The protocol as Prowlarr 2.7.0.5723's `Indexers/Definitions/Gazelle/*.cs`
 //! and `GreatPosterWall.cs` speak it (read as data, custom-code rule): a login by form, `POST
 //! <base>login.php` with `username`, `password` and `keeplogged=1`, whose cookies are the
@@ -403,7 +403,7 @@ fn groups() -> Vec<Group> {
                 Step::Grab { item: 0 },
             ],
         },
-        // The session ended between the search and the grab, the login Gazelle's (V12-d): the
+        // The session ended between the search and the grab, the login Gazelle's: the
         // file's link redirected to the login page; a search after it (whether the grab backed
         // the indexer off).
         Group {

@@ -2,14 +2,14 @@
 //!
 //! Each tracker is written after reading Prowlarr's implementation of it for the tracker's
 //! protocol and edge cases (the custom-code rule) and is checked against Prowlarr in the mock
-//! only, never against the live site: its coverage level is `prowlarr-only` (D-158 (4)).
+//! only, never against the live site: its coverage level is `prowlarr-only`.
 //!
 //! A tracker speaks the engine's step shape ([`dredgr_engine::search::Run`]): it says which
 //! request it needs next, the caller sends it and feeds back the answer, and at the end it gives
 //! releases or a typed error. No I/O happens here. The session is the engine's
 //! [`Session`]: a tracker that logs in with a token keeps it there under a name of its own
-//! (AvistaZ: `token`), so the server keeps and saves it as it keeps a definition's cookies (D-161),
-//! and runs one login at a time per indexer (D-134).
+//! (AvistaZ: `token`), so the server keeps and saves it as it keeps a definition's cookies,
+//! and runs one login at a time per indexer.
 //!
 //! ```
 //! use dredgr_native::Native;
@@ -27,7 +27,7 @@ use dredgr_engine::newznab::Caps;
 use dredgr_engine::release::Releases;
 use dredgr_engine::search::{Outcome, Query, Response, Run, SearchError, Step, Unread};
 
-// Half B (ship-b, D-344) adds its trackers' modules here, at the start.
+// Half B (ship-b) adds its trackers' modules here, at the start.
 pub mod gazellegames;
 pub mod myanonamouse;
 pub mod headphones;
@@ -93,11 +93,11 @@ pub enum SettingKind {
     /// `true` or `false`.
     Checkbox,
     /// Any of these options, `(value, label)`, written as values joined by commas (HDBits'
-    /// codecs, NT-e); none chosen is no filter.
+    /// codecs); none chosen is no filter.
     MultiSelect(&'static [(&'static str, &'static str)]),
-    /// One of these options, `(value, label)`, its value as text (IPTorrents' sort order, NT-h).
+    /// One of these options, `(value, label)`, its value as text (IPTorrents' sort order).
     Select(&'static [(&'static str, &'static str)]),
-    /// A decimal number, as text (Torrent RSS Feed's default size in MB, TR-b); empty for none.
+    /// A decimal number, as text (Torrent RSS Feed's default size in MB); empty for none.
     Number,
 }
 
@@ -145,7 +145,7 @@ pub struct Spec {
     pub privacy: Privacy,
     pub settings: &'static [Setting],
     /// The Prowlarr version its golden was recorded with (`verify/golden/prowlarr-<v>/native/`):
-    /// what it is verified against, in the mock only (`prowlarr-only`, D-158 (4)).
+    /// what it is verified against, in the mock only (`prowlarr-only`).
     pub compared_with: &'static str,
     /// The differences from Prowlarr kept deliberately, as `verify/EXPLAINED.toml` names them.
     pub declared: &'static [&'static str],
@@ -160,13 +160,13 @@ pub struct Spec {
     /// The query limit an indexer of it is offered, per hour, where Prowlarr pre-fills one
     /// (PassThePopcorn, BroadcasTheNet, FileList: 150 an hour, its schema's `baseSettings`;
     /// `verify/golden/<prowlarr>/schema/`): what `/definitions` offers, not what an add that leaves
-    /// `queryLimit` out takes (D-403).
+    /// `queryLimit` out takes.
     pub query_limit: Option<u32>,
 }
 
-/// Every native tracker, in the v1 batch's order (D-158 (4)), then the second batch's (D-331).
+/// Every native tracker, in the v1 batch's order, then the second batch's.
 pub const TRACKERS: &[&Spec] = &[
-    // Half B (ship-b, D-344) adds its trackers here, at the start; half A at the end.
+    // Half B (ship-b) adds its trackers here, at the start; half A at the end.
     &gazellegames::SPEC,
     &myanonamouse::SPEC,
     &headphones::SPEC,
@@ -225,10 +225,10 @@ pub const TRACKERS: &[&Spec] = &[
 ];
 
 /// Whether the tracker of that id is a Usenet indexer: its releases nzb files, written as
-/// Newznab's and synced to the apps as a Newznab indexer (NZBIndex, D-B11); every other is a
+/// Newznab's and synced to the apps as a Newznab indexer (NZBIndex); every other is a
 /// torrent tracker.
 pub fn usenet(id: &str) -> bool {
-    // ship-b (D-344): half B's Usenet trackers.
+    // ship-b: half B's Usenet trackers.
     matches!(id, "headphones" | "nzbindex")
 }
 
@@ -241,13 +241,13 @@ pub fn spec(id: &str) -> Option<&'static Spec> {
 pub type SessionValues = Vec<(String, String)>;
 
 /// The login session Prowlarr keeps for an indexer of this implementation in its stored
-/// settings, as dredgr's session holds it (D-303): AvistaZ's family writes each login's token
+/// settings, as dredgr's session holds it: AvistaZ's family writes each login's token
 /// into the setting `token` (observed, `native/avistaz.json` group `kept`), its `IndexerStatus`
 /// row keeping no cookies; the SpeedApp family its token in `apiKey` (observed `native/speedapp.json`
 /// group `kept`). The setting's name, and the session from its value (`None` when
 /// empty); `None` for the others, which keep none there.
 pub fn stored_session(implementation: &str, stored: &serde_json::Value) -> Option<(&'static str, Option<SessionValues>)> {
-    // ship-b (D-B14): GazelleGames keeps the passkey its add's test asked for there.
+    // ship-b: GazelleGames keeps the passkey its add's test asked for there.
     if implementation == gazellegames::SPEC.implementation {
         return Some((gazellegames::STORED_PASSKEY, gazellegames::session_of(stored.get(gazellegames::STORED_PASSKEY).and_then(serde_json::Value::as_str).unwrap_or(""))));
     }
@@ -260,8 +260,8 @@ pub fn stored_session(implementation: &str, stored: &serde_json::Value) -> Optio
 
 /// Whether a native tracker's login session is its cookies, which Prowlarr keeps in the
 /// indexer's status row as it keeps a definition's (observed GreatPosterWall `login`, `stored`:
-/// `status_cookies`; Secret Cinema's, DICMusic's, BrokenStones', DesiGaane's, Libble's, HD-Torrents', Speed.CD's, XSpeeds', TorrentBytes', RevolutionTT's, NorBits', AlphaRatio's, ImmortalSeed's, PreToMe's and UniOtaku's the same, D-341, D-343): an import takes
-/// them as it takes a definition's (D-270).
+/// `status_cookies`; Secret Cinema's, DICMusic's, BrokenStones', DesiGaane's, Libble's, HD-Torrents', Speed.CD's, XSpeeds', TorrentBytes', RevolutionTT's, NorBits', AlphaRatio's, ImmortalSeed's, PreToMe's and UniOtaku's the same): an import takes
+/// them as it takes a definition's.
 pub fn session_is_cookies(id: &str) -> bool {
     id == myanonamouse::SPEC.id ||
     id == shazbat::SPEC.id ||
@@ -326,7 +326,7 @@ pub enum Native {
     Nebulance(nebulance::Nebulance),
     /// M-Team - TP.
     MTeamTp(mteamtp::MTeamTp),
-    /// GreatPosterWall, Secret Cinema, DICMusic, BrokenStones, DesiGaane and AlphaRatio (one login by form, D-341, D-343).
+    /// GreatPosterWall, Secret Cinema, DICMusic, BrokenStones, DesiGaane and AlphaRatio (one login by form).
     GreatPosterWall(greatposterwall::GreatPosterWall),
     /// Redacted and Orpheus.
     Redacted(redacted::Redacted),
@@ -690,7 +690,7 @@ impl Native {
         if let Native::MyAnonamouse(_) = self {
             myanonamouse::forget_cookies(session);
         }
-        // ship-b (D-B14): GazelleGames asks for the passkey again, as Prowlarr's test does.
+        // ship-b: GazelleGames asks for the passkey again, as Prowlarr's test does.
         if let Native::GazelleGames(_) = self {
             gazellegames::forget_passkey(session);
         }
@@ -943,7 +943,7 @@ impl Native {
             // Files at the torrent's `Link`, the passkey in it (observed `rows`: no header).
             Native::AnimeBytes(_) => None,
             // Files at the feed's links; with the cookie where it is set and the file is on the
-            // feed's own host (observed `cookie`: Prowlarr sends it with the file; D-299).
+            // feed's own host (observed `cookie`: Prowlarr sends it with the file).
             Native::TorrentRss(t) => t.grab(link).map(|run| NativeRun(Inner::TorrentRssGrab(run, session))),
             // Files at the torrent's `download` link, the key in it (observed `rows`, `key-spaces`:
             // no header, no cookie).
@@ -1085,7 +1085,7 @@ pub(crate) enum Inner<'a> {
 
 impl NativeRun<'_> {
     /// Why Prowlarr would refuse to add the indexer, from the answer the search just read (a
-    /// Torrent RSS Feed's checks of its feed, TR-b): for the test before an add; none for every
+    /// Torrent RSS Feed's checks of its feed): for the test before an add; none for every
     /// other tracker.
     pub fn refusal(&self) -> Option<&str> {
         match &self.0 {
@@ -1428,8 +1428,8 @@ impl Run for NativeRun<'_> {
     }
 }
 
-/// How an answer's torrents went (P11 for the native trackers, D-287), as a definition's rows go
-/// (D-286): a torrent that cannot be read ([`SearchError::Row`]: a field missing, a date or link
+/// How an answer's torrents went (P11 for the native trackers), as a definition's rows go
+/// a torrent that cannot be read ([`SearchError::Row`]: a field missing, a date or link
 /// that cannot be read) is left out and the others are kept, where Prowlarr fails the whole
 /// search on it; an answer none of whose torrents could be read fails with the first one's
 /// error as it is, so a site whose API changed under the tracker is still seen failing. Any
@@ -1508,7 +1508,7 @@ mod tests {
     use super::*;
 
     /// A torrent that cannot be read is left out and counted; none read fails with the first one's
-    /// error as it was; other errors are the search's (P11, D-287).
+    /// error as it was; other errors are the search's (P11).
     #[test]
     fn torrents_that_cannot_be_read_are_left_out() {
         let bad = |why: &str| Err::<u32, _>(SearchError::Row(why.into()));

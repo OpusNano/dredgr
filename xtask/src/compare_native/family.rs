@@ -1,4 +1,4 @@
-//! The rest of the AvistaZ family (NT-b1, D-239): CinemaZ, PrivateHD and ExoticaZ. Prowlarr
+//! The rest of the AvistaZ family: CinemaZ, PrivateHD and ExoticaZ. Prowlarr
 //! 2.7.0.5723 builds each on the AvistaZ base (`Indexers/Definitions/Avistaz/*.cs`, read as
 //! data, custom-code rule): the same login, search request, failures and rate limit as AvistaZ's
 //! (`avistaz.rs`, its model reused here); what differs is the caps (CinemaZ: no TVDb or TMDb
@@ -7,8 +7,8 @@
 //! categories of a row (read from its `category` object's keys, not its type). So each table
 //! has the modes, categories and rows where they differ, and the base's handshake and failures
 //! once more to show they are AvistaZ's. No clocked groups: the back-off code is the base's,
-//! recorded for AvistaZ (D-238). AnimeZ (own query, parser and an authenticated download) has
-//! its own table (`animez.rs`, NT-b2), which takes [`base`] too.
+//! recorded for AvistaZ. AnimeZ (own query, parser and an authenticated download) has
+//! its own table (`animez.rs`), which takes [`base`] too.
 
 use serde_json::{Value, json};
 
@@ -244,7 +244,7 @@ fn exoticaz() -> Vec<Group> {
 }
 
 /// What the recordings show of Prowlarr's CinemaZ, PrivateHD and ExoticaZ (goldens
-/// `native/<member>.json`): the rule dredgr's family follows (NT-b1) unless a difference is
+/// `native/<member>.json`): the rule dredgr's family follows unless a difference is
 /// declared.
 #[cfg(test)]
 mod tests {
@@ -361,7 +361,7 @@ mod tests {
         assert_eq!(search(&doc, "rows-cats", "cat-custom")["items"].as_array().map(Vec::len), Some(2));
     }
 
-    /// The base's handshake and failures, as AvistaZ's (D-235, D-238): an add logs in twice
+    /// The base's handshake and failures, as AvistaZ's: an add logs in twice
     /// (four requests), a token run out is logged in again, a refused login refuses the add
     /// with the site's message, an add without credentials is refused naming them before the
     /// site is asked; a 500 is asked three times, a 429 and an HTML answer once, each answered

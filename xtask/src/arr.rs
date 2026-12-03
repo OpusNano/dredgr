@@ -1,5 +1,5 @@
 //! `cargo xtask arr`: real Sonarr and Radarr against dredgr and Prowlarr, inside the rig
-//! (VERIFICATION 1.4, the groundwork of row F3).
+//! (the groundwork of row F3).
 //!
 //! Starts the mock with one JSON and one HTML bench site, dredgr and Prowlarr with an indexer
 //! for each site, then the pinned Sonarr and Radarr on fresh data directories. Each app gets one
@@ -8,14 +8,14 @@
 //! passed and how long the add took, the requests each manager received from the app, and what
 //! the app made of the RSS answers (from its log). Nothing is written to `bench/` or `verify/`.
 //!
-//! Then grabs (D-119): the apps start on F3's seeded databases (`arr_bench::start_seeded`), so
+//! Then grabs: the apps start on F3's seeded databases (`arr_bench::start_seeded`), so
 //! they have a series or movie to search, and get the built-in Torrent Blackhole download client,
 //! which writes each grabbed `.torrent` into a folder of the run directory. Per manager the app
 //! searches interactively and grabs one release of each indexer (`POST /api/v3/release`, as its
 //! UI does); the file it wrote must be the mock's torrent for that release, byte for byte, and
 //! the mock must have seen exactly one request for it, at the release's own site.
 //!
-//! Then a magnet grab (SY-d2, D-184): both managers get a Generic Torznab indexer at a fixed page
+//! Then a magnet grab: both managers get a Generic Torznab indexer at a fixed page
 //! whose release has a file and a magnet, with prefer magnet on; the app (its blackhole saving
 //! magnet files) grabs it, and must write the magnet, the site not asked.
 
@@ -73,7 +73,7 @@ pub(crate) fn start_dredgr(sites: &[Site]) -> Sut {
         "listen": format!("127.0.0.1:{}", rig::DREDGR_PORT),
         "api_key": "arrkey0123456789abcdef01",
         "data_dir": dir.join("data"),
-        // No download of the upstream definitions in the rig (D-229).
+        // No download of the upstream definitions in the rig.
         "definitions_url": "",
         "indexers": indexers,
     });
@@ -324,7 +324,7 @@ pub(crate) fn grabs(app: &Arr, m: &Sut, sites: &[Site], app_ids: &[u64], folder:
     let mut out = Vec::new();
     for (s, &app_id) in sites.iter().zip(app_ids) {
         // Sonarr: the release of the searched episode (the others are other series'); Radarr: none
-        // is the seeded movie (D-113 (6)), so the first by title, grabbed for it by `movieId`.
+        // is the seeded movie, so the first by title, grabbed for it by `movieId`.
         let pick = releases
             .iter()
             .filter(|r| r["indexerId"].as_u64() == Some(app_id))
@@ -480,7 +480,7 @@ fn magnet_grab(app: &Arr, m: &Sut, schema: &[Value], s: &Site, own: &[u32], fold
     problems.is_empty()
 }
 
-/// The size of every torrent the mock serves here (H1's "50 kB", D-118).
+/// The size of every torrent the mock serves here (H1's "50 kB").
 pub(crate) const GRAB_BYTES: usize = 51_200;
 
 pub fn run() -> bool {

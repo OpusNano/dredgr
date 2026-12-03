@@ -1,7 +1,7 @@
-//! SubsPlease (NT2-f), whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/SubsPlease.cs`
+//! SubsPlease, whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/SubsPlease.cs`
 //! speaks (read as data, the custom-code rule); a public site, no login. Checked against
 //! Prowlarr in the mock: goldens `native/subsplease.json` and `subsplease-clock.json` (`cargo xt
-//! compare native subsplease`, D-B3), replayed by `compare_native::replay`.
+//! compare native subsplease`), replayed by `compare_native::replay`.
 //!
 //! - Search: `GET <base>api/?tz=UTC&f=search&s=<term>` (no term: `f=latest`), `Accept:
 //!   application/json`; the term cleaned and trimmed, a TV search's season (from 2) and episode

@@ -1,4 +1,4 @@
-# Download-block probe for the dredgr rig (DL-b): a login site whose grab runs `before` and
+# Download-block probe for the dredgr rig: a login site whose grab runs `before` and
 # `selectors`. Which cookies go with the block's requests (the session's, the ones the block's own
 # answers set)? Are those kept for the next search? What happens when the session has ended?
 # Served by dredgr-mock; never points at a real site. `cargo xtask login dl-login` loads it into

@@ -1,4 +1,4 @@
-// The captcha a site's login shows (docs/GUI.md screen 4; G4e, U-21): a modal dialog with the
+// The captcha a site's login shows (docs/GUI.md screen 4; G4e): a modal dialog with the
 // site's image, the answer and a new image, loaded the first time one is shown (its look in
 // captcha.css, loaded with it). Opened from an indexer's detail (its status says a captcha waits),
 // a test's result, the palette, and an Add or edit form whose save dredgr refused for a captcha
@@ -144,7 +144,7 @@ export function answerCaptcha({id, name, captcha = null, fetch = false, saved = 
         else notify(`Logged in to ${name}: ${plural(t.releases, "release")}.`);
         return;
       }
-      // "Not logged in" says the login failed: dredgr's own "login failed: " would say it twice (U-47).
+      // "Not logged in" says the login failed: dredgr's own "login failed: " would say it twice.
       const reason = stop((t.reason || "no reason given").replace(/^login failed: /i, ""));
       if (t.captcha) {
         shown = t.captcha;

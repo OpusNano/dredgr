@@ -1,4 +1,4 @@
-//! Whether the mock still gives a corpus record's requests the answers Prowlarr got (RH-a3,
+//! Whether the mock still gives a corpus record's requests the answers Prowlarr got (
 //! D-216, refining D-129): the record keeps a digest of every answer in full; the run sends the
 //! recorded requests to the mock it has now, byte for byte, and reuses the record when the mock
 //! logs each of them as recorded and answers it byte-identically. Prowlarr's requests depend only

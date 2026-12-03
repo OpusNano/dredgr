@@ -1,4 +1,4 @@
-//! A FlareSolverr for the rig (PX-b1): its public API (`POST /v1` with `request.get`,
+//! A FlareSolverr for the rig: its public API (`POST /v1` with `request.get`,
 //! `request.post` and `sessions.*`, `GET /` and `GET /health`, as FlareSolverr's README gives
 //! them), answered at every address configured under `/__mock/solvers/<address>` on the mock's
 //! plain port. Its "browser" fetches the mock's own sites, never anything outside: a site's

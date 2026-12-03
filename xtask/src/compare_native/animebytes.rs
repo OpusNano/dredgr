@@ -1,4 +1,4 @@
-//! AnimeBytes (NT-j): the model of its scrape API and the case table. The protocol as Prowlarr
+//! AnimeBytes: the model of its scrape API and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/AnimeBytes.cs` speaks it (read as data, custom-code rule):
 //! no login; every search is `GET <base>scrape.php?username=..&torrent_pass=..&sort=grouptime&
 //! way=desc&type=anime|music&searchstr=..&limit=50|20[&year=..][&artistnames=..][&groupname=..]
@@ -666,7 +666,7 @@ fn clocked() -> Vec<Group> {
 }
 
 /// What the recording shows of Prowlarr's AnimeBytes (goldens `native/animebytes.json` and
-/// `native/animebytes-clock.json`): the rules dredgr's follows (NT-j) unless a difference is
+/// `native/animebytes-clock.json`): the rules dredgr's follows unless a difference is
 /// declared.
 #[cfg(test)]
 mod tests {

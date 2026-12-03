@@ -1,4 +1,4 @@
-//! PassThePopcorn (NT-c1): the model of its site and the case table. The protocol as Prowlarr
+//! PassThePopcorn: the model of its site and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/PassThePopcorn/*.cs` speaks it (read as data, custom-code
 //! rule): no login; every request carries the headers `ApiUser` and `ApiKey`; a search is `GET
 //! torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&
@@ -417,7 +417,7 @@ fn clocked() -> Vec<Group> {
 }
 
 /// What the recording shows of Prowlarr's PassThePopcorn (goldens `native/ptp.json` and
-/// `native/ptp-clock.json`): the rules dredgr's follows (NT-c1) unless a difference is declared.
+/// `native/ptp-clock.json`): the rules dredgr's follows unless a difference is declared.
 #[cfg(test)]
 mod tests {
     use serde_json::Value;

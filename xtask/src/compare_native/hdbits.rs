@@ -1,4 +1,4 @@
-//! HDBits (NT-e): the model of its API and the case table. The protocol as Prowlarr 2.7.0.5723's
+//! HDBits: the model of its API and the case table. The protocol as Prowlarr 2.7.0.5723's
 //! `Indexers/Definitions/HDBits/*.cs` speaks it (read as data, custom-code rule): no login; every
 //! search is `POST <base>api/torrents` with a JSON body holding the user name and passkey, the
 //! term or ids, the filters (category, codec, medium, origin) and `limit`/`page`; the answer
@@ -469,7 +469,7 @@ fn clocked() -> Vec<Group> {
 }
 
 /// What the recording shows of Prowlarr's HDBits (goldens `native/hdbits.json` and
-/// `native/hdbits-clock.json`): the rules dredgr's follows (NT-e) unless a difference is declared.
+/// `native/hdbits-clock.json`): the rules dredgr's follows unless a difference is declared.
 #[cfg(test)]
 mod tests {
     use serde_json::{Value, json};

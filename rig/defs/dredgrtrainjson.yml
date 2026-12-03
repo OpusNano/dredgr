@@ -1,5 +1,5 @@
 ---
-# Training definition for the dredgr rig: the profile-guided build's second JSON shape (D-088).
+# Training definition for the dredgr rig: the profile-guided build's second JSON shape.
 # Written in the pattern of the corpus's UNIT3D API definitions (about 80 of them): rows under
 # `data` read through `attributes`, nested members, a file list, case tables, templates that read
 # earlier fields, regex filters. Served by dredgr-mock (`style: unit3d`); never points at a real

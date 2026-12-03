@@ -1,4 +1,4 @@
-//! The GUI (`gui/`; its design and budgets: `docs/GUI.md`) served by dredgr itself (V11-a,
+//! The GUI (`gui/`; its design and budgets: `docs/GUI.md`) served by dredgr itself (
 //! D-345). `build.rs` gzips every file into the binary; only `api::handle`'s 404 arm comes here,
 //! so the feed, grab and native API paths do no extra work.
 //!
@@ -10,7 +10,7 @@
 //!   `dredgr/v1/`) hold under any URL base from there, so the base is never written into it.
 //!   `{base}/login` (Prowlarr's sign-in page, a bookmark) is sent to `{base}/` too (302).
 //! - An indexer's bare path, `{base}/<id>` and `{base}/<id>/` (a client's connection test asks
-//!   it before `/<id>/api`; Prowlarr answers its web UI there, D-482): signed out where sign-in
+//!   it before `/<id>/api`; Prowlarr answers its web UI there): signed out where sign-in
 //!   is required, Prowlarr's 302 to `{base}/login?returnUrl=<the path>`; else `/<id>` is the
 //!   index page as `{base}/` and `/<id>/` is sent to `{base}/` (302): from one level down the
 //!   GUI's relative URLs would miss, and the CSP's `base-uri 'none'` rules out a `<base>`.
@@ -98,7 +98,7 @@ pub fn serve<B>(req: &Request<B>, url_base: &str, mut path: &str, sign_in: impl 
     }
     if path == "/login" || path == "/login/" {
         // Prowlarr's sign-in page (a bookmark, its `?returnUrl=`): the GUI, which shows the login
-        // screen when one is set (V11-b3). Found, not permanent: the name may mean more later.
+        // screen when one is set. Found, not permanent: the name may mean more later.
         let mut r = empty(StatusCode::FOUND);
         if let Ok(v) = HeaderValue::from_str(&format!("{url_base}/")) {
             r.headers_mut().insert(LOCATION, v);
@@ -188,7 +188,7 @@ fn gui_headers(r: &mut Answer) {
     }
 }
 
-/// Whether a request takes a gzipped answer (also the native API's, D-379).
+/// Whether a request takes a gzipped answer (also the native API's).
 pub(crate) fn accepts_gzip(headers: &hyper::HeaderMap) -> bool {
     headers.get_all(hyper::header::ACCEPT_ENCODING).iter().any(|v| v.to_str().is_ok_and(takes_gzip))
 }
@@ -389,7 +389,7 @@ mod tests {
         }
     }
 
-    /// An indexer's bare path is the GUI (D-482, issue #2): `/<id>` its index page, `/<id>/`
+    /// An indexer's bare path is the GUI (issue #2): `/<id>` its index page, `/<id>/`
     /// sent to it; signed out where sign-in is required, Prowlarr's 302 to its sign-in page.
     /// Prowlarr's recorded answers: xtask `compare_barepaths::replay`.
     #[tokio::test]
@@ -430,7 +430,7 @@ mod tests {
         // Signed in with the API key: the page.
         let (st, _, _) = get(&s, "GET", "/prowlarr/3", &[("x-api-key", "k")]).await;
         assert_eq!(st, StatusCode::OK);
-        // The GUI's own address stays the GUI, which shows its login (V11-b3).
+        // The GUI's own address stays the GUI, which shows its login.
         let (st, _, _) = get(&s, "GET", "/prowlarr/", &[]).await;
         assert_eq!(st, StatusCode::OK);
     }

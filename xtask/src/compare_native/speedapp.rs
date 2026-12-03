@@ -1,4 +1,4 @@
-//! The SpeedApp family (V11-b, NT2-e): SpeedApp.io and RetroFlix, the model of their JSON API and
+//! The SpeedApp family: SpeedApp.io and RetroFlix, the model of their JSON API and
 //! the case tables. The protocol as Prowlarr 2.7.0.5723's `Indexers/Definitions/SpeedApp/
 //! SpeedAppBase.cs`, `SpeedApp.cs` and `RetroFlix.cs` speak it (read as data, custom-code rule):
 //! a JSON login (`POST api/login`, `{"username": <email>, "password": ..}`) answering
@@ -266,7 +266,7 @@ fn groups() -> Vec<Group> {
             s.extend([Step::Site { site: site_with("tok11", search_route(401, "application/json", "{\"code\":401,\"message\":\"Invalid JWT Token\"}")) }, search("refused", &[("t", "search"), ("q", "film")]), Step::Site { site: site("tok11", &few()) }, search("after", &[("t", "search"), ("q", "film")])]);
             s
         }),
-        // What Prowlarr keeps of the session (D-303): after the add, a search, the site's new
+        // What Prowlarr keeps of the session: after the add, a search, the site's new
         // token met by a test, and by a search.
         group("kept", {
             let mut s = add("tokk1");

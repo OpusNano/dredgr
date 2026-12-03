@@ -17,7 +17,7 @@
 //! match (`td[title="Pop"]`) sets its attributes in those rows instead. Elements made only for
 //! optional fields are left out of the last row.
 //!
-//! What sites do and selectors alone would not show (D-108): optional fields told apart only by
+//! What sites do and selectors alone would not show: optional fields told apart only by
 //! `:contains(...)` (`date_day` with `:contains("day")`, `date_year` with `:contains("-")`) are
 //! alternatives on one element, row `r` showing alternative `r % n` with its text in the value;
 //! `:contains(...)` text goes into an element already there when it can (a date's `Uploaded ...
@@ -26,17 +26,17 @@
 //! start; `rows.after` rows are built as the merged row the engine sees, split on the page where
 //! the next row of the release starts.
 //!
-//! And (D-109): selectors are rendered with the earlier fields' `.Result` values set; optional
+//! And: selectors are rendered with the earlier fields' `.Result` values set; optional
 //! fields that would take one position show in alternate rows; a `split` value holds a piece per
 //! field reading it; text a filter removes or rewrites is put back where a pattern or a
 //! `:contains(...)` needs it (`10:30 p.m.`, `noon`); `rows.after` with a list of selectors opens
 //! the split part as the list's second element.
 //!
-//! XML definitions (D-121) get the same tree as an RSS document: `rss > channel` in place of
+//! XML definitions get the same tree as an RSS document: `rss > channel` in place of
 //! `html > body` (a rows selector naming `rss` or `channel` takes those), no wrappers, no void
 //! elements, `torznab:attr` for an element found by `[name=...]` alone; read by the engine's XML
 //! reader and served as `application/rss+xml`. The login's `test` is left off (it is not checked
-//! on XML pages, D-120 (3)).
+//! on XML pages).
 //!
 //! The page is checked locally first, as JSON pages are: the rows selector must find exactly the
 //! rows made, and dredgr's engine must read every row. A failing field moves its values to the
@@ -159,7 +159,7 @@ struct Model {
     /// An empty element of the row's tag after the last row (so a field's `div:last-child` does
     /// not find the last row itself, as it would not on a site).
     trail: bool,
-    /// An XML page (D-121): an RSS document, read by the XML reader; no element is void, none
+    /// An XML page: an RSS document, read by the XML reader; no element is void, none
     /// needs a wrapper, every one holds text.
     xml: bool,
 }
@@ -218,7 +218,7 @@ impl Model {
     }
 
     /// The page as served: XML as UTF-8 (its declaration says so; no XML definition names
-    /// another encoding), HTML in the definition's encoding (D-122).
+    /// another encoding), HTML in the definition's encoding.
     fn page(&self, def: &Definition, body: &str) -> Page {
         if self.xml { Page { content_type: "application/rss+xml; charset=utf-8".into(), body: body.as_bytes().to_vec() } } else { Page::html(def, body) }
     }
@@ -1130,7 +1130,7 @@ fn day_word(t: &str) -> &str {
 
 /// The settings, with `.Result.<name>` set for the fields evaluated before the one rendered: the
 /// page gives every selector field a value, so a selector template (`{{ if .Result._anchor1 }}`)
-/// takes the branch the engine will on that page (D-108 (1)).
+/// takes the branch the engine will on that page.
 struct Earlier<'a> {
     settings: Settings<'a>,
     before: Vec<&'a str>,
@@ -1161,7 +1161,7 @@ pub(crate) fn html_page(def: &Definition, cats: &CategoryMap, config: &Config, s
     page_of(def, cats, config, site, false, check)
 }
 
-/// The XML counterpart (D-121): the same element tree as an RSS document (`rss > channel`),
+/// The XML counterpart: the same element tree as an RSS document (`rss > channel`),
 /// elements named as the selectors name them (`torznab:attr` for one found by `[name=...]`
 /// alone), served as `application/rss+xml`.
 pub(crate) fn xml_page(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, check: &mut dyn FnMut(&Page) -> Result<Outcome, SearchError>) -> Result<Generated, String> {
@@ -1171,7 +1171,7 @@ pub(crate) fn xml_page(def: &Definition, cats: &CategoryMap, config: &Config, si
 fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xml: bool, check: &mut dyn FnMut(&Page) -> Result<Outcome, SearchError>) -> Result<Generated, String> {
     // The page is the filters' input: what the selectors read is their output (amigosshare's
     // filters cut JSON out of a `<script>`). Such a page is written by hand instead
-    // (`rig/pages/probepre-main.html`, D-127).
+    // (`rig/pages/probepre-main.html`).
     if !def.search.preprocessing_filters.is_empty() {
         return Err("preprocessingfilters: the selectors read the filters' output, not the page".into());
     }
@@ -1237,7 +1237,7 @@ fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xm
     b.made.clear();
     // What the login's test looks for, outside the rows: a page of a session that is logged in
     // (without it Prowlarr logs in again and asks twice; L2's empty pages cover that). Checked on
-    // HTML pages only (D-120 (3)).
+    // HTML pages only.
     if !xml
         && let Some(test) = def.login.as_ref().and_then(|l| l.test.as_ref()).and_then(|t| t.selector.as_ref())
         && let Ok(text) = render(&test.text)

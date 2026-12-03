@@ -1,4 +1,4 @@
-//! DesiGaane (V12-u2), a tracker of Desi music on the Gazelle base, whose protocol Prowlarr
+//! DesiGaane, a tracker of Desi music on the Gazelle base, whose protocol Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/DesiGaane.cs` and `Gazelle/*.cs` speak (read as data, the
 //! custom-code rule); no API documentation could be read without an account. Checked against
 //! Prowlarr in the mock: goldens `native/desigaane.json` and `desigaane-clock.json` (`cargo xt

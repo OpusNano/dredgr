@@ -1,4 +1,4 @@
-//! MyAnonamouse (NT2-i), whose protocol Prowlarr 2.7.0.5723's
+//! MyAnonamouse, whose protocol Prowlarr 2.7.0.5723's
 //! `Indexers/Definitions/MyAnonamouse.cs` speaks (read as data, the custom-code rule); no page of
 //! the site could be read without an account. Checked against Prowlarr in the mock: goldens
 //! `native/myanonamouse.json` and `myanonamouse-clock.json` (`cargo xt compare native
@@ -833,7 +833,7 @@ fn read(resp: &Response) -> Result<Option<Vec<Torrent>>, SearchError> {
 }
 
 /// A torrent's release and peers; none when a filter drops it. In Prowlarr's order of
-/// conversion, each failing the torrent where Prowlarr's fails the search (D-287).
+/// conversion, each failing the torrent where Prowlarr's fails the search.
 fn release_of(t: &MyAnonamouse, row: Torrent, vip_user: bool, requested: &[u32]) -> Result<Option<(Release, Option<u64>)>, SearchError> {
     if row.not_object {
         return Err(SearchError::Row("a torrent that is not an object".into()));

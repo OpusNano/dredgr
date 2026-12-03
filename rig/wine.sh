@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# dredgr's Windows build under Wine (V13-b1, D-442; V13-b3, D-444). In a console, once with its
+# dredgr's Windows build under Wine. In a console, once with its
 # data directory on `C:\` (the Wine prefix's drive_c) and once on a `Z:` path (Wine's view of
 # /): `/ping`, the API key asked, a Torznab indexer of the mock added, a search giving the mock's
 # 3 releases, the store written where the path says; on `C:\` a restore through the API, which
@@ -19,7 +19,7 @@ D="$root/.scratch/wine"
 rm -rf "$D/run"; mkdir -p "$D/run" "$root/.rig"
 export WINEPREFIX="$root/.rig/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" WINEARCH=win64
 # Ubuntu's wineserver is not on PATH. Persistent (-p): Wine's services.exe, and the service with
-# it, would otherwise end a few seconds after the last other Wine process (D-444).
+# it, would otherwise end a few seconds after the last other Wine process.
 ws="$(command -v wineserver || echo /usr/lib/x86_64-linux-gnu/wine/wineserver)"
 "$ws" -k 2>/dev/null || true
 "$ws" -p

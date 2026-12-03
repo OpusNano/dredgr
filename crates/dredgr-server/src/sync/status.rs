@@ -1,8 +1,8 @@
-//! The apps' health, back-off and schedule (SY-c2, D-182), in memory: what dredgr knows of each
+//! The apps' health, back-off and schedule, in memory: what dredgr knows of each
 //! app since it started. Pure: every call is given the time (unix seconds), so the replay of
-//! Prowlarr's recordings (`cargo xt compare appdown`, D-181) drives it step by step.
+//! Prowlarr's recordings (`cargo xt compare appdown`) drives it step by step.
 //!
-//! As Prowlarr does (recorded, D-181 (2)): a failed sync or test of an app puts it in back-off on
+//! As Prowlarr does (recorded): a failed sync or test of an app puts it in back-off on
 //! the indexers' ladder ([`LADDER`]), one step up per failure, except in the first 15 minutes
 //! after dredgr starts, when a failure puts it in none (Prowlarr's apps, unlike its indexers,
 //! get no back-off then); a success steps it down by one and ends the back-off. While the app
@@ -20,7 +20,7 @@ use std::collections::HashMap;
 use crate::indexer::LADDER;
 
 /// How often each app not disabled is synced whole (Prowlarr's `ApplicationIndexerSync`
-/// task: every 360 minutes, recorded, D-181).
+/// task: every 360 minutes, recorded).
 pub const SCHEDULE_S: i64 = 6 * 3600;
 
 /// One app's health and schedule.

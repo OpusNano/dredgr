@@ -21,35 +21,35 @@ hyper-util = { workspace = true, features = ["tokio"] }
 httparse = "1.10"
 serde.workspace = true
 serde_json.workspace = true
-# The store (D-159): SQLite compiled in; no default features (no statement cache, no hashlink).
+# The store: SQLite compiled in; no default features (no statement cache, no hashlink).
 rusqlite = { version = "0.42", default-features = false, features = ["bundled"] }
 tokio = { workspace = true, features = ["rt-multi-thread", "net", "time", "macros", "sync", "signal", "io-util"] }
-# AES-128 for the download links' own AES-SIV (`links.rs`, D-417), AES-256 for opening the links
-# Prowlarr minted (D-290).
+# AES-128 for the download links' own AES-SIV (`links.rs`), AES-256 for opening the links
+# Prowlarr minted.
 aes = "0.9"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 rustls-native-certs = "0.8"
-# SHA-256 for the digest a stored session is bound to (D-161); already in the build through rustls.
+# SHA-256 for the digest a stored session is bound to; already in the build through rustls.
 ring = { version = "0.17", default-features = false }
 
 # The system calls of a Unix build (signals, `execv`, the allocator's tuning, ...).
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
-# The static (musl) build's allocator (MU-b, D-310): musl's own doubled the CPU of a search
+# The static (musl) build's allocator: musl's own doubled the CPU of a search
 # (a lock per call, freed blocks unmapped and faulted in again). Not in the glibc build.
 [target.'cfg(target_env = "musl")'.dependencies]
 mimalloc = { version = "0.1.52", default-features = false }
 
-# Windows (V13-b1, D-442): the few system calls with no portable form (`src/os.rs`, the peek,
+# Windows: the few system calls with no portable form (`src/os.rs`, the peek,
 # memory, the reverse lookup); already in that build through tokio and mio. Not in a Unix build.
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_Networking_WinSock", "Win32_System_ProcessStatus", "Win32_System_Services", "Win32_System_Threading", "Win32_System_Time"] }
 
 [build-dependencies]
-# Reads the coverage record into a table compiled in (`build.rs`, D-168); build time only.
+# Reads the coverage record into a table compiled in (`build.rs`); build time only.
 serde_json.workspace = true
-# Gzips the GUI's files into the binary (`build.rs`, D-345); already in the build (a dev-dependency).
+# Gzips the GUI's files into the binary (`build.rs`); already in the build (a dev-dependency).
 miniz_oxide = "0.9"
 
 [dev-dependencies]
@@ -64,13 +64,13 @@ rcgen = "0.14.10"
 # Encoders for the decoding tests and the speed comparison of D-154 (`examples/inflate.rs`).
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 brotli = "8"
-# The reference for dredgr's own brotli decoder (D-157): its dictionary and transforms checked
+# The reference for dredgr's own brotli decoder: its dictionary and transforms checked
 # against ours, its decoding compared with ours in the tests and `examples/inflate.rs`. 6.3, not
 # the 5.0 that `brotli` brings: 5.0 takes commands that overrun their meta-block (RFC 7932 9.3).
 brotli-reference = { package = "brotli-decompressor", version = "6.3.1" }
-# The brotli decoder dredgr shipped before its own (D-154), for the speed rows of `examples/inflate.rs`.
+# The brotli decoder dredgr shipped before its own, for the speed rows of `examples/inflate.rs`.
 brotli-decompressor = "5.0.3"
 miniz_oxide = "0.9"
 # JSON Schema 2020-12 validation, to check the OpenAPI document against the OpenAPI 3.1 schema
-# (`testdata/oas-3.1-schema.json`) and every API answer against its documented schema (D-163).
+# (`testdata/oas-3.1-schema.json`) and every API answer against its documented schema.
 jsonschema = { version = "0.61", default-features = false }

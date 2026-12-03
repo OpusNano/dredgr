@@ -1,4 +1,4 @@
-//! NZBIndex (NT2-h): the model of its API and the case table. The protocol as Prowlarr
+//! NZBIndex: the model of its API and the case table. The protocol as Prowlarr
 //! 2.7.0.5723's `Indexers/Definitions/NzbIndex.cs` speaks it (read as data, custom-code rule): a
 //! public Usenet search engine, no login, an optional API key. A search is `GET
 //! <base>api/search?max=<limit>[&key=<key>][&q=<term>][&p=<page>]` (Accept JSON), answered with
@@ -527,7 +527,7 @@ fn clocked() -> Vec<Group> {
 }
 
 /// What the recording shows of Prowlarr's NZBIndex (goldens `native/nzbindex.json` and
-/// `native/nzbindex-clock.json`): the rules dredgr's follows (NT2-h, D-B11) unless a difference
+/// `native/nzbindex-clock.json`): the rules dredgr's follows unless a difference
 /// is declared.
 #[cfg(test)]
 mod tests {

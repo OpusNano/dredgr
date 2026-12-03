@@ -37,7 +37,7 @@ export function fill(el, ...kids) {
   return el;
 }
 
-// Icons only where they say what words cannot fit (owner, 2026-11-20, U-36): a status dot beside its
+// Icons only where they say what words cannot fit (owner, 2026-11-20): a status dot beside its
 // word, a chevron, close, menu, the sort arrows, and the icon-only buttons of dense rows. 24 px
 // stroke paths; the status names are dots (filled; "off" a ring), always beside a word.
 const DOT = "M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z";
@@ -58,7 +58,7 @@ const ICONS = {
   plus: ["M12 5v14", "M5 12h14"],
 };
 
-// Each icon built once, then cloned: a list redraw makes two per row (U-11).
+// Each icon built once, then cloned: a list redraw makes two per row.
 const built = new Map();
 
 /** An icon, hidden from assistive technology (the text beside it says the same). */

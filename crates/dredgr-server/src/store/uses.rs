@@ -1,6 +1,6 @@
-//! The queries and grabs counted against indexers' limits (`crate::limits`, D-186), so a
+//! The queries and grabs counted against indexers' limits (`crate::limits`), so a
 //! restart does not hand a day's quota out twice: Prowlarr's count survives a restart
-//! (observed, D-185).
+//! (observed).
 //!
 //! - Written off the request path: a counted use waits in the [`Saver`](super::Saver) and goes
 //!   with its next write job, which the idle sweep queues every 15 s (a use alone queues none:
@@ -35,7 +35,7 @@ pub fn write(conn: &mut Connection, uses: &[(u32, Use, i64)], now: i64) -> rusql
     tx.commit()
 }
 
-/// [`write`] inside the caller's transaction (an import's, D-192).
+/// [`write`] inside the caller's transaction (an import's).
 pub(crate) fn write_in(conn: &Connection, uses: &[(u32, Use, i64)], now: i64) -> rusqlite::Result<()> {
     let mut insert = conn.prepare("INSERT INTO indexer_use (indexer, grab, at) SELECT ?1, ?2, ?3 WHERE EXISTS (SELECT 1 FROM indexer WHERE id = ?1)")?;
     for (id, kind, at) in uses {
@@ -116,7 +116,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// The day of uses is state meant to fill for a day and no longer (I1e, D-211): at the
+    /// The day of uses is state meant to fill for a day and no longer (I1e): at the
     /// soak's rate (7,568 uses in 8 h over 16 indexers, written in batches) SQLite's page cache
     /// and the indexers' in-memory lists grow for a day, then settle while the day's oldest are
     /// dropped as new ones come: five days simulated. Measured, not assumed: the page cache by

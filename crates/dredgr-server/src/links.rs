@@ -1,4 +1,4 @@
-//! Download links handed to the apps (D-011): opaque, so the site's link (and the passkey in it)
+//! Download links handed to the apps: opaque, so the site's link (and the passkey in it)
 //! never appears in an app's logs or database, and deterministic, so the same release gets the
 //! same link on every request (the apps compare links to find where an RSS sync left off;
 //! Prowlarr 2.7.0's links change on every request, observed 2026-11-11).
@@ -12,7 +12,7 @@
 //! a changed token is rejected. Unlike Prowlarr's links, they do not carry the API key: the token
 //! itself is what the download route checks.
 //!
-//! A link that starts with the indexer's base URL is sealed without it (D-083): the plain text is
+//! A link that starts with the indexer's base URL is sealed without it: the plain text is
 //! [`AFTER_BASE`] and the rest of the link, and the download route puts the indexer's base URL of
 //! that moment back in front, so a changed address is followed by links handed out before the
 //! change. Other links (magnets, other hosts) are sealed whole.
@@ -280,7 +280,7 @@ fn encrypt(cipher: &Aes128, x: u128) -> u128 {
     u128::from_be_bytes(b.into())
 }
 
-/// The key of the download links Prowlarr minted (R9, D-290), from its `Config` table's
+/// The key of the download links Prowlarr minted (R9), from its `Config` table's
 /// `downloadprotectionkey` (in its backup), so that the links the apps still hold after the
 /// switch (a release waiting in a delay profile, the interactive-search cache) are served. A
 /// Prowlarr link's `link` is base64url (no padding) of the base64 text of a 16-byte IV and the
@@ -352,7 +352,7 @@ impl ProwlarrLinks {
     }
 }
 
-/// The download links of one feed, `{base}?link={token}&file={title}` (D-043), written as XML
+/// The download links of one feed, `{base}?link={token}&file={title}`, written as XML
 /// text: escaped once here so that the feed copies a link into its `link` element and its
 /// `enclosure` attribute as it is ([`crate::torznab::write_feed`]). The token (base64url) and the
 /// URL-encoded title never need escaping; only the base, once per feed, and the `&` between them.
@@ -562,7 +562,7 @@ mod tests {
     /// A link Prowlarr minted (recorded: `verify/golden/prowlarr-2.7.0.5723/feed/
     /// probeenc1255bytes-enc-keyword.json`; the key from that rig Prowlarr's `Config` table,
     /// loopback only) opens to the site's link; another key, an altered link, a link of dredgr's
-    /// own and a key Prowlarr does not make open nothing (D-290).
+    /// own and a key Prowlarr does not make open nothing.
     #[test]
     fn prowlarrs_links_open_with_its_key() {
         const KEY: &str = "18b401d57d3b46f5a533c78e2ff7904b";

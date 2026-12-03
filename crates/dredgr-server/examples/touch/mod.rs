@@ -3,7 +3,7 @@
 //! order, so the prefetchers cannot guess) and timed. A line the search touched answers from the
 //! caches; the others come from main memory, several times slower. Heap lines are credited to
 //! the allocation that covered them during the search, and each allocation to its call site, so
-//! the buffers a cold search pulls in can be listed by size (D-097).
+//! the buffers a cold search pulls in can be listed by size.
 //!
 //! The allocator of the floor example calls [`record`] while [`TRACING`] is on; the log is a
 //! static array, so recording allocates nothing.

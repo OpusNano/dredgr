@@ -1,4 +1,4 @@
-//! Headphones VIP (NT2-h), whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/Headphones/`
+//! Headphones VIP, whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/Headphones/`
 //! speaks (read as data, the custom-code rule): a private Usenet indexer for music, a Newznab API
 //! behind HTTP Basic credentials and Headphones' fixed application key. Checked against Prowlarr
 //! in the mock: goldens `native/headphones.json` and `headphones-clock.json` (`cargo xt compare
