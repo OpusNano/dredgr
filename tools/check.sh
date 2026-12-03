@@ -11,7 +11,7 @@
 #   tools/check.sh [log-prefix]
 #       The full check, only when the owner asks for one, never per step: the
 #       dev tests of the workspace (nextest, then the doc tests; `cargo test` where nextest is
-#       not installed), clippy with -D warnings, then G3 (tools/g3.sh, reported, never a
+#       not installed), clippy with -D warnings, then G3, the install-size check (tools/g3.sh, reported, never a
 #       failure). Logs in <prefix>.test, .clippy, .g3 (default .scratch/check).
 #   tools/check.sh --stamped           # exit 0 (G3's saved lines on stdout) if the full check
 #                                      # already passed on exactly this tree; else 1
