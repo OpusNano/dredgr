@@ -467,6 +467,19 @@ Sign-in behind a proxy:
 **System needs.** About 11 MB of memory when idle, about 20 MB with a few dozen indexers. A
 few MB of disk, plus at most 5 MB of log.
 
+**How each build is tested.** Every release runs the whole test suite for each build before it
+is published.
+
+| Build | Tested on |
+|---|---|
+| Linux `x86_64` | The project's own machine, which also checks every indexer's results against Prowlarr. |
+| Linux `aarch64` | GitHub's arm64 runners. |
+| Linux `armv7` | An emulator (qemu) only. |
+| Windows `x86_64` | GitHub's Windows Server runners, including the service from `service.ps1`. |
+| macOS `arm64`, `x86_64` | GitHub's macOS runners, Apple silicon and Intel, including the launchd service. |
+
+Speed and memory figures come from `x86_64` Linux only.
+
 **The `.debug` files** are only for reading a crash report.
 
 **Check a download was built here:** `gh attestation verify <file> --owner OpusNano`.
