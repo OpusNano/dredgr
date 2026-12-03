@@ -19,15 +19,16 @@
   <img src="docs/images/indexers-light.png" alt="dredgr's indexer list">
 </picture>
 
-## Highlights
+## Why dredgr
 
-- **Drop-in**: imports a Prowlarr backup and keeps its port, API key and indexer ids, so the apps notice nothing.
-- **Every indexer**: Prowlarr's Cardigann definitions, Torznab, Newznab and its built-in trackers such as PassThePopcorn and BroadcasTheNet.
-- **Honest failures**: a login page or bot challenge counts as a failure, so the apps back off instead of seeing empty results.
-- **Small and quick**: one 12 MB program with SQLite built in, 12 MB of memory at idle, ready in milliseconds.
-- **Polite to trackers**: never hits a site harder than Prowlarr does by default, and identical searches from several apps share one request.
-- **Works with everything**: app sync for Sonarr, Radarr, Lidarr and Whisparr, a Prowlarr-compatible API for dashboards, Torznab and Newznab for the rest.
-- **Web interface** built in, with search, history, stats, health checks, backups and light and dark themes.
+- **Drop-in.** Import Prowlarr's backup. Sonarr, Radarr, Lidarr and Whisparr keep working.
+- **Every indexer.** Prowlarr's definitions, Torznab, Newznab and built-in trackers such as
+  PassThePopcorn and BroadcasTheNet.
+- **Small and fast.** One 12 MB program. 12 MB of memory when idle. Starts in milliseconds.
+- **Honest.** A login page or bot check counts as a failure, so the apps back off.
+- **Polite.** Never hits a site harder than Prowlarr. The same search from several apps is
+  sent once.
+- **Web page built in.** Search, history, stats, health and backups. Light and dark.
 
 ## dredgr vs Prowlarr
 
@@ -39,44 +40,33 @@
 | Time added per search | 39.7 ms | **0.78 ms** |
 | 50 indexers answering in 200 ms | 1,208 ms | **207 ms** |
 
-Measured with the same simulated sites and requests. Full results: [bench/TABLE.md](bench/TABLE.md).
+Same simulated sites and requests for both. All results: [bench/TABLE.md](bench/TABLE.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/search-dark.png">
   <img src="docs/images/search-light.png" alt="A search for Sintel across seven indexers">
 </picture>
 
-## Quick start
+## Get started
 
-```yaml
-services:
-  dredgr:
-    image: ghcr.io/opusnano/dredgr:1
-    restart: unless-stopped
-    volumes:
-      - /srv/dredgr:/data   # owned by uid 9696, or set user:
-    ports:
-      - "9696:9696"
-    environment:
-      - DREDGR_API_KEY=<your key>
-      - TZ=Europe/Amsterdam
-```
+1. **Install** it: [install guide](docs/user/install.md). Docker, Unraid, TrueNAS, Linux,
+   Windows and macOS.
+2. **Open** `http://<server>:9696`.
+3. **Add** your indexers and apps: [setup guide](docs/user/configuration.md).
 
-Then open `http://<host>:9696`. Packages for Linux, Windows and macOS, and how to run them as a
-service: [install guide](docs/user/install.md).
+**From Prowlarr?** Skip step 3. Import Prowlarr's backup instead:
+[move from Prowlarr](docs/user/switching.md).
 
-**Coming from Prowlarr?** Take a backup in Prowlarr, stop it, and run
-`dredgr import <backup>.zip`. Indexers, apps, tags and settings carry over, and the apps keep
-working unchanged. Step by step: [switching guide](docs/user/switching.md).
+## Docs
 
-## Documentation
-
-- [Installing](docs/user/install.md)
-- [Moving from Prowlarr](docs/user/switching.md)
-- [Setting up indexers, apps and settings](docs/user/configuration.md)
-- [API reference](docs/user/api.md)
-- [Features and scope](docs/FEATURES.md)
+| Guide | For |
+|---|---|
+| [Install](docs/user/install.md) | Getting dredgr running |
+| [Move from Prowlarr](docs/user/switching.md) | Taking over from Prowlarr |
+| [Setup](docs/user/configuration.md) | Indexers, apps, settings |
+| [API](docs/user/api.md) | Every API route |
+| [Features](docs/FEATURES.md) | What dredgr does and does not do |
 
 ## License
 
-MIT, see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

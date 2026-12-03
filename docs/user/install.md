@@ -16,9 +16,8 @@ It keeps everything in one folder: the **data folder**.
 
 When you are done, go to [After the install](#after-the-install).
 
-**Coming from Prowlarr?** Each system has a "From Prowlarr" box. Do it before the first start.
-dredgr then takes Prowlarr's API key, indexers and apps, and the apps keep working.
-All the details: [switching.md](switching.md).
+**From Prowlarr?** Do your system's "From Prowlarr" box before the first start. More:
+[switching.md](switching.md).
 
 ### The API key
 
@@ -28,8 +27,8 @@ Sonarr, Radarr and the web page use the API key to talk to dredgr. Make one:
 openssl rand -hex 16
 ```
 
-Copy the result. You need it below, where you see `<your key>`.
-From Prowlarr: do not make a key. The import brings Prowlarr's key.
+Copy the result. It goes where you see `<your key>`. From Prowlarr: skip this. The import
+brings Prowlarr's key.
 
 ## Docker
 
@@ -67,18 +66,15 @@ From Prowlarr: do not make a key. The import brings Prowlarr's key.
 
 Good to know:
 
-- Sonarr and Radarr in the same Compose file reach dredgr at `http://dredgr:9696`.
-- Without Compose, one command does the same:
+- Apps in the same Compose file reach dredgr at `http://dredgr:9696`.
+- Without Compose:
 
   ```sh
   docker run -d --name dredgr --restart unless-stopped -v /srv/dredgr:/data -p 9696:9696 \
     -e DREDGR_API_KEY=<your key> -e TZ=Europe/Amsterdam ghcr.io/opusnano/dredgr:1
   ```
 
-- To run as your own user, add `user: "1000:1000"` (`--user 1000:1000`) and give the folder to
-  that user.
-- Tags: `1` (newest 1.x), `1.3` (newest 1.3.x), `latest`. Images for x86-64, arm64 and 32-bit
-  ARM.
+- Your own user instead of 9696: add `user: "1000:1000"` and give the folder to that user.
 
 > **From Prowlarr** (before step 3)
 >
@@ -105,8 +101,8 @@ Good to know:
 3. **Give the key.** Paste your key into **API key**. Click **Apply**.
 4. **Open it.** Click the dredgr icon on the Docker tab, then **WebUI**.
 
-The data is in `/mnt/user/appdata/dredgr`. The container runs as `nobody:users` (99:100), not
-as root. If you made the folder yourself, run `chown -R 99:100 /mnt/user/appdata/dredgr`.
+The data is in `/mnt/user/appdata/dredgr`. Made that folder yourself? Run
+`chown -R 99:100 /mnt/user/appdata/dredgr`.
 
 > **From Prowlarr** (before step 2)
 >
@@ -152,8 +148,8 @@ services:
 
 3. **Open it:** `http://<truenas>:9696`.
 
-`568:568` is the `apps` user, which owns the dataset. Another owner? Find its numbers in
-**System → Shell** with `ls -ldn /mnt/tank/apps/dredgr` and put them in `user:`.
+`568:568` is the `apps` user. Does another user own the dataset? Run
+`ls -ldn /mnt/tank/apps/dredgr` in **System → Shell** and put its numbers in `user:`.
 
 > **From Prowlarr** (before step 2)
 >
@@ -177,7 +173,7 @@ services:
 | `aarch64` (Raspberry Pi 3 and newer, 64-bit) | `aarch64-linux-gnu` | `aarch64-linux-musl` |
 | `armv7l` (Raspberry Pi 2 and newer, 32-bit) | `armv7-linux-gnueabihf` | `armv7-linux-musleabihf` (stops working on 19 January 2038) |
 
-The Raspberry Pi 1 and Zero are not supported. The ARM files are tested in an emulator only.
+The Raspberry Pi 1 and Zero are not supported.
 
 **Where:** a terminal on the server.
 
@@ -241,8 +237,8 @@ The Raspberry Pi 1 and Zero are not supported. The ARM files are tested in an em
 
 7. **Open** `http://<server>:9696`.
 
-To try it without a service: `DREDGR_DATA_DIR=~/dredgr DREDGR_API_KEY=<your key> dredgr`.
-Ctrl-C stops it. Without `DREDGR_LISTEN` it answers this machine only (`127.0.0.1:9696`).
+Just try it, without a service: `DREDGR_DATA_DIR=~/dredgr DREDGR_API_KEY=<your key> dredgr`.
+Ctrl-C stops it.
 
 > **From Prowlarr** (before step 6)
 >
@@ -273,8 +269,8 @@ Ctrl-C stops it. Without `DREDGR_LISTEN` it answers this machine only (`127.0.0.
    powershell -ExecutionPolicy Bypass -File .\service.ps1 install
    ```
 
-   It installs dredgr in `C:\Program Files\dredgr`, makes a new API key, prints it and starts
-   the service. **Copy the key.** Windows starts dredgr with every boot.
+   It installs dredgr in `C:\Program Files\dredgr` and starts it with every boot. It prints a
+   new API key: **copy it**.
 5. **Let the apps in** (only when they run on other machines):
 
    ```powershell
@@ -289,8 +285,7 @@ Ctrl-C stops it. Without `DREDGR_LISTEN` it answers this machine only (`127.0.0.
 | Restart it after a crash | `sc.exe failure dredgr reset= 86400 actions= restart/60000` |
 | Remove the service (keeps the data) | `powershell -ExecutionPolicy Bypass -File .\service.ps1 remove` |
 
-The data and settings are in `C:\ProgramData\dredgr`. Only the service and administrators can
-read that folder. The settings file is `dredgr.json` there.
+The data and the settings file `dredgr.json` are in `C:\ProgramData\dredgr`.
 
 > **From Prowlarr** (before step 4)
 >
@@ -318,8 +313,7 @@ Take `arm64-macos` for Apple silicon (M1 and newer), `x86_64-macos` for Intel.
    curl -LO <link to SHA256SUMS>
    ```
 
-   A file from a web browser is blocked by macOS, because dredgr is not notarised by Apple. Did
-   you use a browser? Unblock it first:
+   Downloaded with a browser instead? macOS blocks it. Unblock it:
    `xattr -d com.apple.quarantine dredgr-*-macos.tar.gz`
 2. **Check and install:**
 
@@ -331,8 +325,8 @@ Take `arm64-macos` for Apple silicon (M1 and newer), `x86_64-macos` for Intel.
    dredgr --version
    ```
 
-3. **Start it at login.** This makes a data folder only you can read, a new key and a launchd
-   job. It prints the key: **copy it**.
+3. **Start it at login.** This makes the data folder, a key and a launchd job. It prints the
+   key: **copy it**.
 
    ```sh
    data="$HOME/Library/Application Support/dredgr"
@@ -354,7 +348,6 @@ First type `job=gui/$(id -u)/io.github.opusnano.dredgr`, then:
 |---|---|
 | Stop | `launchctl kill SIGTERM $job` |
 | Start again | `launchctl kickstart $job` |
-| See its state | `launchctl print $job` |
 | Remove the job | `launchctl bootout $job`, then delete the plist in `~/Library/LaunchAgents` |
 
 > **From Prowlarr** (step 3 changes)
@@ -391,14 +384,13 @@ More settings: [configuration.md](configuration.md).
 | Windows | `Stop-Service dredgr`, copy the new `dredgr.exe` to `C:\Program Files\dredgr`, `Start-Service dredgr` |
 | macOS | Install the new file (macOS step 2), then `launchctl kickstart -k $job` |
 
-The new version updates the data at its first start. It keeps a copy first:
-`dredgr.db.v<N>.bak`. To go back, start the old version on that copy.
+The new version keeps a copy of the old data first: `dredgr.db.v<N>.bak`. To go back, start the
+old version on that copy.
 
 ## Back up
 
-Go to **Settings → Backups**. **Download backup** saves a zip. **Restore a backup…** brings one
-back. dredgr also makes a backup every week by itself, in `backups/` in the data folder.
-Without the web page: `dredgr restore <backup>.zip`, with dredgr stopped.
+Go to **Settings → Backups**. dredgr also makes one every week, in `backups/` in the data
+folder. More: [configuration.md](configuration.md#backups).
 
 ## Problems
 
@@ -421,8 +413,8 @@ Without the web page: `dredgr restore <backup>.zip`, with dredgr stopped.
 
 ## HTTPS and reverse proxies
 
-dredgr speaks plain HTTP only. Keep it on your home network. For HTTPS or access from the
-internet, put a reverse proxy with a sign-in in front of it.
+dredgr speaks plain HTTP. For HTTPS or access from the internet, put a reverse proxy with a
+sign-in in front of it.
 
 - **Own address**, like `dredgr.example.org`: send everything to `127.0.0.1:9696`.
 - **Path**, like `example.org/dredgr`: set `DREDGR_URL_BASE=/dredgr`. Pass the path on as it
@@ -464,25 +456,23 @@ location /dredgr/ {                      # "location /" without a URL base
 
 Sign-in behind a proxy:
 
-- With a dredgr login (method `forms`), the proxy must send `X-Forwarded-Proto: https` and the
-  browser's host (`Host` or `X-Forwarded-Host`). dredgr refuses a sign-in from another host.
-- The proxy signs users in itself (Authelia, SSO, basic auth)? Choose the method `external`.
-- A request through a proxy never counts as local: it must sign in.
+- dredgr's own sign-in: the proxy must send `X-Forwarded-Proto: https` and the browser's host
+  (`Host` or `X-Forwarded-Host`).
+- The proxy does the sign-in (Authelia, SSO)? In **Settings → General → Sign-in**, pick
+  **A reverse proxy**.
+- Through a proxy, nobody counts as local: everyone signs in.
 
 ## Reference
 
 **System needs.** About 11 MB of memory when idle, about 20 MB with a few dozen indexers. A
 few MB of disk, plus at most 5 MB of log.
 
-**Download files.** Each release has, per system, the program
-(`dredgr-<version>-<commit>-<system>.tar.gz`, `.zip` for Windows) and a `.debug` file. You need
-the `.debug` file only to read a crash report. `SHA256SUMS` lists the checksums. To check that
-GitHub built a file from this project:
-`gh attestation verify <file> --owner OpusNano` (or `oci://ghcr.io/opusnano/dredgr:1`).
+**The `.debug` files** are only for reading a crash report.
 
-**`-gnu` or `-musl`?** Both work on a normal Linux. `-musl` carries its own C library, so it also
-runs on Alpine and old systems. It uses about 2 MB less memory and about 5% more time of its
-own per search. It finds names only through `/etc/hosts` and DNS.
+**Check a download was built here:** `gh attestation verify <file> --owner OpusNano`.
+
+**`-gnu` or `-musl`?** Both work on a normal Linux. `-musl` also runs on Alpine and old systems.
+It finds names only through `/etc/hosts` and DNS.
 
 **The data folder.**
 
@@ -495,19 +485,5 @@ own per search. It finds names only through `/etc/hosts` and DNS.
 | `logs/` | The log, at most 5 files of 1 MB. |
 | `backups/` | The weekly backups, kept 4 weeks. |
 
-**Stopping.** Ctrl-C, SIGTERM, `docker stop`, `Stop-Service` and a Windows shutdown all stop
-dredgr cleanly. It saves first.
-
-**Build the image yourself.** Put the repository's `Dockerfile` (at the release's tag),
-`SHA256SUMS` and the `-musl` files in one folder. Then:
-
-```sh
-docker build -t dredgr .
-```
-
-Another base image also works. It needs the CA certificates, `tzdata` for `TZ`, and
-`ENTRYPOINT ["/dredgr"]` in list form (else `docker stop` cannot stop dredgr cleanly). The
-`-gnu` file also needs glibc 2.34 or newer.
-
-**macOS and many connections.** macOS queues 128 waiting connections; Linux 4096. With more
-apps at the same instant, raise it: `sudo sysctl kern.ipc.somaxconn=1024`.
+**Build the image yourself.** Put the release's `Dockerfile`, `SHA256SUMS` and `-musl` files in
+one folder. Run `docker build -t dredgr .` there.
