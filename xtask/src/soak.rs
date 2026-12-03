@@ -7,7 +7,7 @@
 //! * `status`: whether it runs, how far it is, the last sample, unexpected answers so far.
 //! * `stop`: end it (everything in its namespace).
 //! * `report`: the verdict over what was sampled so far (D-143 (5); memory: `memory`, D-214).
-//! * `log [dir]`: row I1 (I1, I1-anon, I1-heap) in `bench/LOG.md` from a finished soak's report
+//! * `log [dir]`: row I1 (I1, I1-anon, I1-heap) in `bench/log.jsonl` from a finished soak's report
 //!   (its directory, or the copy kept under `bench/soak/`).
 //!
 //! The soaked dredgr carries a heap probe (`rig/heapshim.c`, preloaded, D-195): glibc's count of
@@ -1073,7 +1073,7 @@ fn slope(points: &[(f64, f64)]) -> f64 {
     if den == 0.0 { 0.0 } else { num / den }
 }
 
-/// Row I1 in `bench/LOG.md` and `bench/log.jsonl` from a finished soak's `report.json` and
+/// Row I1 in `bench/log.jsonl` from a finished soak's `report.json` and
 /// `state.json` in `from` (the soak's directory, or its copy under `bench/soak/`).
 fn log(from: PathBuf) -> bool {
     let read = |name: &str| std::fs::read_to_string(from.join(name)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok());

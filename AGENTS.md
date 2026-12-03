@@ -17,7 +17,7 @@ Protocol evidence from outside the repo: `docs/research/`. The work: GitHub Issu
 2. **Lean**, still very important: memory, CPU, binary size, dependencies, nothing external to run.
 3. Everything else.
 
-Measure before optimising; every performance claim needs a number from `bench/LOG.md`. Reports
+Measure before optimising; every performance claim needs a number from `bench/log.jsonl`. Reports
 separate what was verified from what is assumed.
 
 ## What is right, and the source rules
@@ -49,7 +49,7 @@ separate what was verified from what is assumed.
   up`, `rig/in.sh <command>`; loopback only): Prowlarr contacts a site as soon as an indexer is
   added. `rig/fetch.sh` fills `vendor/` (never committed). Never execute scripts from downloaded
   repositories; read them as data.
-- Benches: `bench/LOG.md` and `bench/log.jsonl` are append-only. Run nothing else CPU-heavy
+- Benches: `bench/log.jsonl` is append-only (corrections in `bench/NOTES.md`). Run nothing else CPU-heavy
   meanwhile; a row with `others_cores` above 0.1 is not evidence. Prowlarr is measured again only
   after a pin change or for a new or changed scenario; otherwise its recorded column is reused.
 - Scratch never in `/tmp` (a tmpfs in RAM): worktrees, binary copies, perf data and logs go in

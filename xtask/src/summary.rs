@@ -6,7 +6,7 @@ use serde_json::Value;
 use crate::stats::Run;
 
 pub fn load_log(path: &std::path::Path) -> Vec<Value> {
-    std::fs::read_to_string(path).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect()
+    std::fs::read_to_string(path).unwrap_or_default().lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).filter(|r| r.get("id").is_some()).collect()
 }
 
 /// The last row of a system with this id; the X rows share an id and are told apart by scenario.

@@ -1,7 +1,7 @@
 //! `cargo xtask floor`: the local cost of one search, stage by stage, without server or network
 //! (VERIFICATION 3.3, D-049, D-053). Builds and runs `crates/dredgr-server/examples/floor.rs`
 //! on the bench pages (the mock's own HTML and JSON pages, 100 rows) and appends one row per
-//! stage to `bench/LOG.md` and `bench/log.jsonl` (area `L`, microseconds). Nothing is sent
+//! stage to `bench/log.jsonl` (area `L`, microseconds). Nothing is sent
 //! anywhere, so this runs outside the rig. Run nothing else CPU-heavy meanwhile. Since D-088 it
 //! also times the UNIT3D-style training pages (rows `L-trainhtml-*`, `L-trainjson-*`), and
 //! `FLOOR_BIN=<path>` times a saved build (a profile-guided one) instead of building.
@@ -71,7 +71,7 @@ pub fn run(iterations: Option<usize>) -> bool {
          (request, parse, rows, fields, releases); `feed` writes the Torznab feed of its 100 releases with sealed links; \
          `cold` stages run after the process's memory was flushed from the caches and the TLBs emptied (D-095).",
     );
-    eprintln!("appended {} L rows to bench/LOG.md and bench/log.jsonl", run.rows.len());
+    eprintln!("appended {} L rows to bench/log.jsonl", run.rows.len());
     true
 }
 
@@ -156,8 +156,7 @@ pub fn ab(args: &[String]) -> bool {
 /// brotli, on the mock's bench pages compressed as its D9 sites send them; once hot and once with
 /// the branch predictor disturbed before every decode (the example's `--disturbed`, Z-d, D-156:
 /// what the server sees). Appends rows `L-decode-<page>-<decoder>` and
-/// `L-decode-<page>-<decoder>-disturbed` (microseconds per decode) to `bench/LOG.md` and
-/// `bench/log.jsonl`.
+/// `L-decode-<page>-<decoder>-disturbed` (microseconds per decode) to `bench/log.jsonl`.
 pub fn decode(iterations: Option<usize>) -> bool {
     let root = rig::root();
     let status = std::process::Command::new("cargo").args(["build", "--release", "-p", "dredgr-server", "--example", "inflate"]).current_dir(&root).status().expect("cargo build");
@@ -213,6 +212,6 @@ pub fn decode(iterations: Option<usize>) -> bool {
          Microseconds per decode, the decoded page counted whole. gzip at level 6 and brotli at quality 5, window 22, as the mock's D9 sites send. \
          `-disturbed` rows: about 100,000 unpredictable branches before each decode, so the predictor has not learned the stream (as in the server; D-156).",
     );
-    eprintln!("appended {} L rows to bench/LOG.md and bench/log.jsonl", run.rows.len());
+    eprintln!("appended {} L rows to bench/log.jsonl", run.rows.len());
     true
 }

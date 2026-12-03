@@ -231,7 +231,7 @@ impl HostQueue {
         *slot = start + gap;
         // Only sleep when the turn is in the future: tokio's timer has 1 ms ticks, so sleeping
         // until an instant that has already come still waits for the next tick (measured: p50
-        // 1.11 ms, `examples/sleep_now.rs`), which was most of B1's overhead.
+        // 1.11 ms), which was most of B1's overhead.
         if start > now { Turn::At(start) } else { Turn::Now }
     }
 

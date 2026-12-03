@@ -341,7 +341,7 @@ fn caps_categories_are_the_mapped_standard_ones_with_their_parents() {
 
 /// A Torrent RSS Feed lists every release in Other (8000) only (TR-c, D-301): an app whose sync
 /// categories lack 8000 (the apps' defaults) gets no entry for it, one that has it an entry with
-/// 8000 alone, as Prowlarr syncs it (`cargo xt arr rss`).
+/// 8000 alone, as Prowlarr syncs it.
 #[test]
 fn a_torrent_rss_feed_goes_only_to_apps_that_sync_other() {
     let feed = dredgr_native::Native::new("torrentrss", "http://feed.test/rss.php?passkey=k", &[]).expect("the feed");

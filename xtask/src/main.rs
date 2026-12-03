@@ -2,15 +2,7 @@
 
 mod arr;
 mod arr_bench;
-mod arr_adopt;
-mod arr_flare;
-mod arr_limits;
 mod arr_grabfail;
-mod arr_captcha;
-mod arr_rss;
-mod arr_switch;
-mod arr_sync;
-mod arr_syncmore;
 mod baseline;
 mod compare;
 mod compare_newznab;
@@ -52,10 +44,6 @@ mod defs;
 mod entities;
 mod floor;
 mod http;
-// Single-steps x86_64 code through Linux's ptrace (D-095): built there only, so xtask itself
-// builds on the release's arm64 and macOS runners (D-448).
-#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-mod lines;
 mod login;
 #[cfg(test)]
 mod login_server;
@@ -104,14 +92,6 @@ fn main() -> std::process::ExitCode {
         "arr" => {
             let ok = match std::env::args().nth(2).as_deref() {
                 Some("bench") => arr_bench::run(),
-                Some("sync") => arr_sync::run(),
-                Some("syncmore") => arr_syncmore::run(),
-                Some("adopt") => arr_adopt::run(),
-                Some("switch") => arr_switch::run(),
-                Some("rss") => arr_rss::run(),
-                Some("captcha") => arr_captcha::run(),
-                Some("limits") => arr_limits::run(),
-                Some("flare") => arr_flare::run(),
                 Some("grabfail") if std::env::args().nth(3).as_deref() == Some("dredgr") => arr_grabfail::run_dredgr(),
                 Some("grabfail") => arr_grabfail::run(),
                 _ => arr::run(),
@@ -170,10 +150,6 @@ fn main() -> std::process::ExitCode {
         "floor-ab" => {
             if floor::ab(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
-        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-        "lines" => {
-            if lines::run(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
-        }
         "pgo" => {
             if pgo::run(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
@@ -190,8 +166,8 @@ fn main() -> std::process::ExitCode {
             eprintln!(
                 "usage: cargo xtask <task>\n\n\
                  tasks:\n  \
-                 baseline   measure the pinned Prowlarr against the mock and append to bench/LOG.md\n  \
-                 bench      the bench scenarios against dredgr (about 3 min), appended to bench/LOG.md;\n             \
+                 baseline   measure the pinned Prowlarr against the mock and append to bench/log.jsonl\n  \
+                 bench      the bench scenarios against dredgr (about 3 min), appended to bench/log.jsonl;\n             \
                  `bench b` only the B rows (about 90 s); `bench d6` only the 200-indexer rows (30 s);\n             \
                  `bench d7` only the one-core rows; `bench d5` only the 429 rows; `bench f2` only paging;\n             \
                  `bench c2` only logins (3.5 min, not in the full bench);\n             \
@@ -203,19 +179,16 @@ fn main() -> std::process::ExitCode {
                  ab         two dredgr builds side by side, every scenario alternating between them (about 3 min);\n  \
                             `ab A B b` only G1 and the B rows (about 90 s)\n  \
                  arr        real Sonarr and Radarr against dredgr and Prowlarr in the rig: Test and RSS sync;\n  \
-                            `arr bench`: row F3, their searches and RSS syncs timed (about 6 min);\n  \
-                            `arr sync`: dredgr's app sync step by step against Prowlarr's recorded one (SY-b3)\n  \
+                            `arr bench`: row F3, their searches and RSS syncs timed (about 6 min)\n  \
                  compare    compare dredgr's engine with the pinned Prowlarr on the rig's JSON definitions;\n             \
                  `compare newznab`: record Prowlarr's Generic Torznab and Newznab on mock sites\n  \
                  corpus     run every upstream definition through Prowlarr and dredgr (caps so far), write coverage\n  \
                  login      observe and compare how Prowlarr and dredgr log in, on the rig's login probes\n  \
                  defs       run the strict loader over the upstream definitions and list diagnostics\n  \
                  entities   regenerate the HTML character reference table from vendor/html5lib-tests\n  \
-                 floor      time each stage of one search without server or network; appends L rows to bench/LOG.md\n  \
+                 floor      time each stage of one search without server or network; appends L rows to bench/log.jsonl\n  \
                  floor-ab   run two saved builds of the floor example in turn and compare their stages\n  \
                  decode     time decoding a compressed bench page (own inflate, CRC, brotli; D-154); appends L rows\n  \
-                 lines      the code lines one search runs, by function (`lines html|json`; single-stepped);\n  \
-                            `lines html|json rodata`: the read-only data lines it reads, by reader (D-096)\n  \
                  soak       row I1: dredgr for a day under light faulted load in a namespace of its own (D-143):\n  \
                             `soak run` (foreground, SOAK_MINUTES, 45), `soak start` (detached, 1440), `status`, `stop`, `report`\n  \
                  pgo        profile-guided build: instrumented server trained in the rig, then target/pgo/use;\n  \
@@ -263,7 +236,7 @@ mod tests {
         for (task, sub) in timed {
             assert!(super::timed(task, sub), "{task} {sub}");
         }
-        let untimed = [("pgo", "train"), ("package", "smoke"), ("package", "target/release/dredgr"), ("soak", "status"), ("soak", "stop"), ("soak", "report"), ("soak", "inner"), ("arr", ""), ("compare", ""), ("compare", "ladder"), ("corpus", ""), ("login", "cap-"), ("defs", ""), ("lines", "html"), ("entities", ""), ("", "")];
+        let untimed = [("pgo", "train"), ("package", "smoke"), ("package", "target/release/dredgr"), ("soak", "status"), ("soak", "stop"), ("soak", "report"), ("soak", "inner"), ("arr", ""), ("compare", ""), ("compare", "ladder"), ("corpus", ""), ("login", "cap-"), ("defs", ""), ("entities", ""), ("", "")];
         for (task, sub) in untimed {
             assert!(!super::timed(task, sub), "{task} {sub}");
         }

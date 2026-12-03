@@ -512,7 +512,7 @@ LOGGED_IN = "<html><body><a href=\"logout.php\">Log out</a></body></html>"
 
 
 def captcha_site():
-    """The mock site of xtask/src/arr_captcha.rs: the HTML bench site behind a form login whose page
+    """A mock site: the HTML bench site behind a form login whose page
     shows an image captcha; only the answer ACC7Q logs in."""
     login_page = ("<html><body><form id=\"loginform\" action=\"takelogin.php\" method=\"post\">"
                   "<input type=\"text\" name=\"username\" value=\"\"><input type=\"password\" name=\"password\">"

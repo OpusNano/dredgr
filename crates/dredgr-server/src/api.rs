@@ -1235,8 +1235,7 @@ mod tests {
         let r = grab(key.seal(4, old, "http://old.invalid/download.php?id=5")).await;
         assert_eq!(r.status(), StatusCode::NOT_FOUND, "a token of another indexer");
 
-        // A link Prowlarr minted, as the apps still hold it after the switch (R9; recorded by
-        // `cargo xt arr switch`, D-196), in a dredgr that holds no Prowlarr key (D-290): 404
+        // A link Prowlarr minted, as the apps still hold it after the switch (R9), in a dredgr that holds no Prowlarr key (D-290): 404
         // without a request to the site, on which the apps drop the release and count no failure
         // against the indexer.
         let prowlarrs = HashMap::from([

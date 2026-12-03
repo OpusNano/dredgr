@@ -104,38 +104,15 @@ impl Run {
         self.dist(area, id, scenario, unit, &[value], extra);
     }
 
-    /// Append the run to `bench/log.jsonl` (one JSON object per row) and `bench/LOG.md`.
+    /// Append the run to `bench/log.jsonl`: one `{"run": ...}` line saying what the run was (date,
+    /// system, version, commit, note), then one JSON object per row.
     pub fn append(&self, dir: &std::path::Path, heading_note: &str) {
         std::fs::create_dir_all(dir).expect("bench dir");
         let mut jsonl = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("log.jsonl")).expect("log.jsonl");
+        let run = serde_json::json!({"run": {"date": self.date, "system": self.system, "version": self.version, "commit": self.commit, "note": heading_note}});
+        writeln!(jsonl, "{}", scrub_api_keys(&run.to_string())).expect("write log.jsonl");
         for row in &self.rows {
             writeln!(jsonl, "{}", scrub_api_keys(&serde_json::to_string(row).expect("row"))).expect("write log.jsonl");
-        }
-        let md_path = dir.join("LOG.md");
-        let fresh = !md_path.exists();
-        let mut md = std::fs::OpenOptions::new().create(true).append(true).open(md_path).expect("LOG.md");
-        if fresh {
-            writeln!(
-                md,
-                "# dredgr benchmark log\n\nAppended by `cargo xtask baseline` and `cargo xtask bench`. Never edited by hand. \
-                 Machine-readable copy: `log.jsonl`.\nLatencies are milliseconds unless the unit column says otherwise. \
-                 A row with n=1 is a single figure, shown in the p50 column."
-            )
-            .expect("write LOG.md");
-        }
-        writeln!(md, "\n## {} · {} {} · commit {}\n\n{heading_note}\n", self.date, self.system, self.version, self.commit).expect("write LOG.md");
-        writeln!(md, "| id | scenario | n | p50 | p90 | p99 | max | unit | notes |\n|---|---|---|---|---|---|---|---|---|").expect("write LOG.md");
-        for r in &self.rows {
-            let notes = match &r.extra {
-                serde_json::Value::Null => String::new(),
-                v => scrub_api_keys(&v.to_string()).replace('|', "\\|"),
-            };
-            if r.n == 1 {
-                writeln!(md, "| {} | {} | 1 | {:.2} | | | | {} | {} |", r.id, r.scenario, r.p50, r.unit, notes).expect("write LOG.md");
-            } else {
-                writeln!(md, "| {} | {} | {} | {:.2} | {:.2} | {:.2} | {:.2} | {} | {} |", r.id, r.scenario, r.n, r.p50, r.p90, r.p99, r.max, r.unit, notes)
-                    .expect("write LOG.md");
-            }
         }
     }
 }

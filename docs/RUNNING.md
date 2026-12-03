@@ -15,7 +15,7 @@ scripts; logs in `.scratch/`. `cargo test --release` only at the milestone bench
 `REPLAY_THREADS=n`, `SERIAL=1`. `target/debug/incremental` grows fast: delete its day-old folders.
 
 `cargo xt <task>` builds xtask fast (no LTO): for tasks that time nothing (`compare`, `login`,
-`corpus`, `defs`, `arr`, `lines`, `soak status|stop|report|log`, `package <binary>`).
+`corpus`, `defs`, `arr`, `soak status|stop|report|log`, `package <binary>`).
 `cargo xtask <task>` is the release build, required by the timed tasks (`bench`, `baseline`,
 `ab`, `floor`, `floor-ab`, `decode`, `pgo`, `package`, `soak run|start`, `arr bench`).
 
@@ -61,7 +61,9 @@ unchanged tracker. Never two native recordings at once.
 
 ## Benches
 
-`bench/LOG.md` and `bench/log.jsonl` are append-only. Run nothing else CPU-heavy meanwhile: a
+`bench/log.jsonl` is append-only: a `{"run": ...}` line, then its rows. Rows before
+2026-12-03 have their run notes in `bench/LOG.md` of git history. Read it with jq, e.g.
+`jq -c 'select(.id == "B2") | [.date, .system, .p50, .p99]' bench/log.jsonl`. Run nothing else CPU-heavy meanwhile: a
 row with `others_cores` above 0.1 is not evidence.
 
 ```
@@ -69,7 +71,7 @@ cargo xtask bench [<scenario>]               # all (about 5 min) or one: a2 a3 b
 cargo xtask bench prowlarr|<scenario>-prowlarr   # Prowlarr (not b, d1, s); only after a pin change or a new scenario
 cargo xtask baseline [startup]               # Prowlarr and dredgr, about 12 min
 cargo xtask ab A B [b|b3|b6|b7|b8|d1|h1|s|quiet]   # two dredgr binaries, alternating
-cargo xtask floor | floor-ab A B | decode    # local per-stage costs, no rig (`cargo xt lines`: code lines run)
+cargo xtask floor | floor-ab A B | decode    # local per-stage costs, no rig
 ```
 
 `bench` runs `target/release/dredgr` as it is (build it first) or `DREDGR_BIN`; `BENCH_NO_LOG=1`
@@ -90,7 +92,7 @@ cargo test --release -j 4
 ```
 RIG_NS=soak rig/ns.sh up                     # its own namespace
 cargo xtask soak run|start                   # foreground (SOAK_MINUTES, 45) or detached (360)
-cargo xt soak status|stop|report|log         # files in .rig/soak/; `log` writes rows to bench/LOG.md
+cargo xt soak status|stop|report|log         # files in .rig/soak/; `log` writes rows to bench/log.jsonl
 ```
 No benches while a soak runs. Timed xtasks hold `.rig/quiet.lock`; the soak idles meanwhile.
 

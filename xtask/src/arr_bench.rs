@@ -18,7 +18,7 @@
 //! operation starts at least 2.1 s after the same manager's previous one ended, and 0.3 s after
 //! any operation, so that wait never falls inside a timed part. Warm-up operations come first and
 //! are not recorded. Rows `F3s` and `F3sr` (Sonarr search, RSS), `F3r` and `F3rr` (Radarr), one
-//! run section per manager in `bench/LOG.md` and `bench/log.jsonl` (not with `F3_NO_LOG=1`).
+//! run section per manager in `bench/log.jsonl` (not with `F3_NO_LOG=1`).
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -599,7 +599,7 @@ pub fn run() -> bool {
         for run in &runs {
             run.append(&dir, &note);
         }
-        eprintln!("\nappended {} rows to bench/LOG.md and bench/log.jsonl", runs.iter().map(|r| r.rows.len()).sum::<usize>());
+        eprintln!("\nappended {} rows to bench/log.jsonl", runs.iter().map(|r| r.rows.len()).sum::<usize>());
     } else {
         eprintln!("\narr bench: FAILED (see above); nothing appended");
     }

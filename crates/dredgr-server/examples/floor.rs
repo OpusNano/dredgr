@@ -31,7 +31,6 @@
 //! `TOUCH_THRESHOLD`, `TOUCH_COST_N` and `TOUCH_NOSEARCH` (the probe alone, as a control) adjust it.
 
 mod counters;
-mod rotrace;
 mod sampler;
 mod touch;
 
@@ -557,28 +556,6 @@ fn main() {
             };
             match stage.strip_prefix(kind).and_then(|s| s.strip_prefix('-')) {
                 Some("search") => sampler::profile(&stage, || run_for(&mut || drop(black_box(search())))),
-                // One search between two SIGUSR1s, for a single-stepping tracer that records
-                // every instruction's address (the code lines a search runs, D-095).
-                Some("step") => {
-                    drop(black_box(search()));
-                    // SAFETY: raising a signal at this process; the tracer stops it there.
-                    unsafe { libc::raise(libc::SIGUSR1) };
-                    let r = black_box(search());
-                    // SAFETY: as above.
-                    unsafe { libc::raise(libc::SIGUSR1) };
-                    drop(r);
-                }
-                // Every read of the program's read-only data during one search (D-096), for
-                // `cargo xtask lines <kind> rodata`: `R <data address> <instruction address>`.
-                Some("rodata") => {
-                    drop(black_box(search()));
-                    let mut r = None;
-                    let (_, reads) = rotrace::trace(|| r = Some(black_box(search())));
-                    drop(r);
-                    for (a, ip) in reads {
-                        println!("R {a:x} {ip:x}");
-                    }
-                }
                 // Which lines of memory one cold search touches, by mapping and, for the heap,
                 // by allocation site (D-097): flush everything, search, then time one load of
                 // every line (`touch`).
@@ -1023,7 +1000,7 @@ fn touch_report(evictor: &Evictor, search: &mut dyn FnMut()) {
     let exe = evictor.exe.clone();
     let mut mapped = touch::mappings(&maps, &exe);
     // `TOUCH_CLASSES=heap,anon,...`: the classes to probe (default the search's writable
-    // memory: heap, anon, stack, data; code and read-only data have `cargo xtask lines`).
+    // memory: heap, anon, stack, data; code and read-only data are not probed).
     let only = std::env::var("TOUCH_CLASSES").unwrap_or_else(|_| "heap,anon,stack,data".into());
     mapped.retain(|m| only.split(',').any(|c| c == m.class));
     let own = (evictor.buf.as_ptr() as usize, evictor.buf.as_ptr() as usize + evictor.buf.len() * 8);

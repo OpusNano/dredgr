@@ -1929,7 +1929,7 @@ pub fn run() {
                 rig::cores()
             ),
         );
-        eprintln!("appended {} rows to bench/LOG.md and bench/log.jsonl", run.rows.len());
+        eprintln!("appended {} rows to bench/log.jsonl", run.rows.len());
     }
 }
 
@@ -2099,7 +2099,7 @@ pub fn bench(which: &str) -> bool {
                 continue;
             }
             run.append(&rig::root().join("bench"), &note);
-            eprintln!("appended {} {} rows to bench/LOG.md and bench/log.jsonl ({:.0} s)", run.rows.len(), run.system, started.elapsed().as_secs_f64());
+            eprintln!("appended {} {} rows to bench/log.jsonl ({:.0} s)", run.rows.len(), run.system, started.elapsed().as_secs_f64());
             if system == System::Dredgr {
                 crate::summary::print(run, &previous);
             }
@@ -2203,7 +2203,7 @@ pub fn ab(args: &[String]) -> bool {
     if std::env::var("BENCH_NO_LOG").is_ok_and(|v| v == "1") {
         eprintln!("BENCH_NO_LOG=1: {} rows not appended", runs.iter().map(|r| r.rows.len()).sum::<usize>());
     } else {
-        eprintln!("appended {} rows to bench/LOG.md and bench/log.jsonl ({:.0} s)", runs.iter().map(|r| r.rows.len()).sum::<usize>(), started.elapsed().as_secs_f64());
+        eprintln!("appended {} rows to bench/log.jsonl ({:.0} s)", runs.iter().map(|r| r.rows.len()).sum::<usize>(), started.elapsed().as_secs_f64());
     }
     crate::summary::print_ab(&runs[0], &runs[1], &bins[0], &bins[1]);
     true
