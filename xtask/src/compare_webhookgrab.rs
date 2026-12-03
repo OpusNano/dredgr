@@ -1,6 +1,6 @@
 //! `cargo xt compare webhookgrab` (~2 min): what the pinned Prowlarr's Webhook notification
 //! sends when an app grabs a release through Prowlarr's download link (`Grab` events; the part
-//! D-292 left out, `docs/AFTER-V1.md`): which grabs send one (a file, a failure, a magnet the
+//! D-292 left out, built in D-296): which grabs send one (a file, a failure, a magnet the
 //! site redirects to, an indexer that hands out the site's link, a grab Prowlarr's own UI makes),
 //! to which webhooks (`onGrab`, `includeManualGrabs`, tags), with what body, and what a receiver
 //! answering 500 does to Prowlarr's health.

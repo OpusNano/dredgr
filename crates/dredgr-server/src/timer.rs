@@ -90,7 +90,7 @@ mod tests {
     /// On a real clock the wait ends on time: never before the instant, and on Linux (the
     /// `timerfd`) well before tokio's next tick would have ended it (the median of 20 waits under
     /// 0.3 ms late). Elsewhere tokio's tick ends it: 1.2 ms late under Wine (V13-b2, D-443); a
-    /// Windows timer of its own waits for a Windows machine to measure it on (AFTER-V1).
+    /// Windows timer of its own waits for a Windows machine to measure it on (issue #11).
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn wakes_on_time_never_early() {
         let mut late = Vec::new();

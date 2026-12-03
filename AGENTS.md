@@ -77,17 +77,13 @@ Steps must not build massive context windows (sessions peaked at 190k to 340k to
 
 ## Ship (owner, 2026-11-28, D-344; kept for v1.2, D-392)
 
-- "Next" in `docs/PROGRESS.md` was the GUI feedback block G-1 to G-5 (owner via ops,
-  2026-11-30, D-450; the owner's OK for its GUI features): done (D-455), `STOP` written, no tag. Before it (done,
-  `v1.3` tagged, D-449): the v1.2 plan (D-392, D-394): (a) Prowlarr's REST API
-  tier 2, (b) the HTTPS docs (done, D-393), then every other open "After v1" item (V12-d to
-  V12-w, D-394, D-399), then (c) the final pass (quick check, release notes, tag; no MB or soak, D-433), last; then, with no
-  `STOP` between, v1.3's new platforms (V13-a to V13-d, D-399: platform code behind `cfg`, the
-  Linux builds' size and speed must not move). Take its first open item. Items marked "needs
-  the owner", "watch only" or "After v1.2: owner" in `docs/AFTER-V1.md` are not taken.
-- Small consecutive items together (owner, 2026-11-30, D-426; v1.2 and v1.3): a session takes
-  the next open item and the ones right after it that fit the same session (PROGRESS's plan
-  groups them, e.g. V12-p with V12-q); each keeps its own Accept, tick and D-entry line.
+- The backlog is GitHub Issues on OpusNano/dredgr (owner, 2026-12-03, D-481; `gh issue list`),
+  never a file in the repo. Sessions take work from the milestone `v1.4` only: the
+  lowest-numbered open issue (`gh issue list --milestone v1.4 --state open`), plus the ones
+  right after it that fit the same session (D-426); issues without a milestone wait for the
+  owner. A commit that finishes an issue says `Fixes #<n>` in its body; a found problem or
+  idea that is not fixed in the step becomes a new issue (no milestone), not a note in a file.
+  `docs/PROGRESS.md` holds only the current state and the current step.
 - One whole tracker per step: recorded against Prowlarr, built and replayed in the same session,
   no -rec/-use splits; several only when near-identical variants of a base already built (one
   small module each, D-346). The
@@ -106,8 +102,8 @@ Steps must not build massive context windows (sessions peaked at 190k to 340k to
 - Builds (D-170): dev builds; while working only targeted tests. Rig end-to-end checks use the
   debug server unless timing matters. xtask: `cargo xt` for what times nothing, `cargo xtask` for
   timed tasks (`docs/RUNNING.md`).
-- Docs per step: one short D-entry (a few lines; details in tests and the commit message), the
-  item ticked in `docs/AFTER-V1.md` and FEATURES' row, the "Next" line. No HISTORY or
+- Docs per step: one short D-entry (a few lines; details in tests and the commit message),
+  FEATURES' row, the "Next" line; the issue closed by the commit's `Fixes #<n>`. No HISTORY or
   RUNNING prose unless a how-to changed.
 - Half B's decisions (v1.1, merged D-367) are the `D-B<n>` entries in `docs/DECISIONS.md`; half
   C's (V12-t, V12-v, V12-w on a second machine, D-426; merged D-432) the `D-C<n>` entries.
@@ -140,7 +136,7 @@ integrations; a Prowlarr-locked client gets an upstream request, not a dredgr ch
 
 ## Working agreements
 
-- "proceed" means: the next step of "Next" in `docs/PROGRESS.md`. Steps usually run unattended
+- "proceed" means: the next step of "Next" in `docs/PROGRESS.md` (the next open `v1.4` issue). Steps usually run unattended
   (`tools/loop.sh`, a fresh session each): nobody answers mid-session, never wait for a reply.
   The loop starts no step at 80% or more of the shared 5-hour usage window and ends a running
   one at 90%, rerunning it after the reset (D-351).
@@ -157,7 +153,8 @@ integrations; a Prowlarr-locked client gets an upstream request, not a dredgr ch
   - Body (optional, wrapped at 72): what changed and why, briefly. Never "The owner asked…",
     no narration of the session or the decision process, no bench or process bookkeeping
     unless that is the change itself.
-  - Trailers at the end: optionally one `Refs: D-<n>` line, then the `Co-Authored-By` line.
+  - Trailers at the end: `Fixes #<n>` when the commit finishes an issue, optionally one
+    `Refs: D-<n>` line, then the `Co-Authored-By` line.
   - A D-entry cites its commit by hash when it needs to; the subject never carries the D-number.
     Existing history is not rewritten.
 - Full autonomy (user, 2026-11-15): technical and product decisions are mine, by the priorities,
