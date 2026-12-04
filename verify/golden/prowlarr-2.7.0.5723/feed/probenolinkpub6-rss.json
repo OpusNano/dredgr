@@ -1,5 +1,5 @@
 {
-  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>No link probe 1</title>\n      <description />\n      <guid>magnet:?xt=urn:btih:9e3779b99e3779b99e3779b99e3779b99e3779b9</guid>\n      <prowlarrindexer id=\"55\" type=\"public\">probenolinkpub6</prowlarrindexer>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/55/download?apikey={APIKEY}&amp;link=WHh6QXVIQUNhaDljaXBFZjJ1OHRFSnFHVzBTK25pTmpMYVdSNGpSZzdKVktTM2JQWGJGOEVwSHB1OFRJM3d6d3NMdzBaY1BPSllGcTVoeDlxT3RJd1VBVWZzWDVoajJPeXNZWGY3dWdNTU09&amp;file=No+link+probe+1</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/55/download?apikey={APIKEY}&amp;link=WHh6QXVIQUNhaDljaXBFZjJ1OHRFSnFHVzBTK25pTmpMYVdSNGpSZzdKVktTM2JQWGJGOEVwSHB1OFRJM3d6d3NMdzBaY1BPSllGcTVoeDlxT3RJd1VBVWZzWDVoajJPeXNZWGY3dWdNTU09&amp;file=No+link+probe+1\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"3\" />\n      <torznab:attr name=\"infohash\" value=\"9e3779b99e3779b99e3779b99e3779b99e3779b9\" />\n    </item>\n  </channel>\n</rss>",
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>No link probe 1</title>\n      <description />\n      <guid>magnet:?xt=urn:btih:9e3779b99e3779b99e3779b99e3779b99e3779b9</guid>\n      <prowlarrindexer id=\"57\" type=\"public\">probenolinkpub6</prowlarrindexer>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/57/download?apikey={APIKEY}&amp;link=NzY3djRnOEswS2tENFZzRU9jY2RvL0ZSVDc0dzZZbDFXMFhzOS9yVk9KTTNwL2JmT3BlRkRrcGJBdVVqWnpzOGExU2JOUS9YcU9iMDdBZVYyZ0t1SzMzYnhrMXRTZ05qdEFTWjBUSE14Qkk9&amp;file=No+link+probe+1</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/57/download?apikey={APIKEY}&amp;link=NzY3djRnOEswS2tENFZzRU9jY2RvL0ZSVDc0dzZZbDFXMFhzOS9yVk9KTTNwL2JmT3BlRkRrcGJBdVVqWnpzOGExU2JOUS9YcU9iMDdBZVYyZ0t1SzMzYnhrMXRTZ05qdEFTWjBUSE14Qkk9&amp;file=No+link+probe+1\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"3\" />\n      <torznab:attr name=\"infohash\" value=\"9e3779b99e3779b99e3779b99e3779b99e3779b9\" />\n    </item>\n  </channel>\n</rss>",
   "case": "rss",
   "definition": "dredgrprobenolinkpub",
   "headers": [
@@ -20,9 +20,9 @@
       "Kestrel"
     ]
   ],
-  "indexer_id": 55,
+  "indexer_id": 57,
   "prowlarr": "2.7.0.5723",
-  "query": "/55/api?t=search&extended=1&apikey={APIKEY}",
+  "query": "/57/api?t=search&extended=1&apikey={APIKEY}",
   "site": "probenolinkpub6",
   "status": 200
 }

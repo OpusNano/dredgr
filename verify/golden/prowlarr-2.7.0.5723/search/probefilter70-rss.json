@@ -16,12 +16,12 @@
       "guid": "http://127.0.8.70:18100/site/probefilter70/api/dl.php?id=1",
       "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
       "prowlarrindexer": "type=private probefilter70",
-      "pubDate": "Wed, 18 Nov 2026 03:39:04 +0100",
+      "pubDate": "Thu, 03 Dec 2026 09:31:20 +0100",
       "size": "1073741824",
       "title": "Filter probe 1"
     }
   ],
-  "now": 1795063144,
+  "now": 1796380280,
   "params": [
     [
       "t",

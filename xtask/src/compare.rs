@@ -573,6 +573,7 @@ const ONE_PAGE_PROBES: &[(&str, &str, &str, &str)] = &[
     ("dredgrprobeprexml", "probeprexml-main.xml", "probeprexml-main.xml", "application/rss+xml; charset=utf-8"),
     ("dredgrprobenrhtml", "probenr-main.html", "probenr-msg.html", "text/html; charset=utf-8"),
     ("dredgrprobenrxml", "probenr-main.xml", "probenr-msg.xml", "application/rss+xml; charset=utf-8"),
+    ("dredgrprobeif", "probeif-main.json", "probeif-main.json", "application/json"),
 ];
 
 /// Modes of the XML probe (`dredgrprobexml`), each served `rig/pages/probexml-<mode>.xml` as
@@ -914,7 +915,7 @@ fn install(data: &Path, targets: &[Target]) {
     let links: Vec<(&str, &str)> = targets.iter().map(|t| (t.def_name, t.url.as_str())).collect();
     install_defs(
         data,
-        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrfeedhash", "dredgrproberesult", "dredgrprobefwd", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh", "dredgrprobedate", "dredgrprobepaths", "dredgrprobepathenc", "dredgrprobemagnet", "dredgrprobenolink", "dredgrprobenolinkreq", "dredgrprobenolinkpub", "dredgrprobenolinksemi", "dredgrprobelinks", "dredgrprobeqs", "dredgrprobedefault", "dredgrprobepeers", "dredgrprobefilter", "dredgrprobeselres", "dredgrprobexml", "dredgrprobepre", "dredgrprobepretpl", "dredgrprobediacritics"]
+        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrfeedhash", "dredgrproberesult", "dredgrprobefwd", "dredgrprobefwdthen", "dredgrprobefwdelse", "dredgrprobefwdcond", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh", "dredgrprobedate", "dredgrprobepaths", "dredgrprobepathenc", "dredgrprobemagnet", "dredgrprobenolink", "dredgrprobenolinkreq", "dredgrprobenolinkpub", "dredgrprobenolinksemi", "dredgrprobelinks", "dredgrprobeqs", "dredgrprobedefault", "dredgrprobepeers", "dredgrprobefilter", "dredgrprobeselres", "dredgrprobexml", "dredgrprobepre", "dredgrprobepretpl", "dredgrprobediacritics"]
             .into_iter()
             .chain(ENC_PROBES.iter().map(|(d, _, _)| *d))
             .chain(ONE_PAGE_PROBES.iter().map(|(d, _, _, _)| *d))
@@ -1256,9 +1257,11 @@ pub fn run() -> bool {
         });
     }
     // Feed probes (every release field, magnet-only rows, only what is required) and the
-    // forward-reference probe.
+    // forward-reference probes.
     for (i, (def_name, site)) in
-        [("dredgrfeedfull", "feedfull"), ("dredgrfeedmagnet", "feedmagnet"), ("dredgrfeedbare", "feedbare"), ("dredgrprobefwd", "probefwd")].into_iter().enumerate()
+        [("dredgrfeedfull", "feedfull"), ("dredgrfeedmagnet", "feedmagnet"), ("dredgrfeedbare", "feedbare"), ("dredgrprobefwd", "probefwd"), ("dredgrprobefwdthen", "probefwdthen"), ("dredgrprobefwdelse", "probefwdelse"), ("dredgrprobefwdcond", "probefwdcond")]
+            .into_iter()
+            .enumerate()
     {
         let site = site.to_string();
         targets.push(Target {
@@ -1784,7 +1787,7 @@ pub fn run() -> bool {
             if t.site == "cmpfail" {
                 continue;
             }
-            if matches!(t.def_name, "dredgrprobefwd" | "dredgrprobenum" | "dredgrprobemagnet" | "dredgrprobenolink" | "dredgrprobenolinkreq" | "dredgrprobenolinkpub" | "dredgrprobenolinksemi" | "dredgrprobelinks" | "dredgrprobeqs" | "dredgrprobedefault" | "dredgrprobepeers" | "dredgrprobefilter" | "dredgrprobediacritics" | "dredgrprobeprejson" | "dredgrprobeprexml" | "dredgrprobenrhtml" | "dredgrprobenrxml") && case != "rss" {
+            if matches!(t.def_name, "dredgrprobefwd" | "dredgrprobefwdthen" | "dredgrprobefwdelse" | "dredgrprobefwdcond" | "dredgrprobenum" | "dredgrprobemagnet" | "dredgrprobenolink" | "dredgrprobenolinkreq" | "dredgrprobenolinkpub" | "dredgrprobenolinksemi" | "dredgrprobelinks" | "dredgrprobeqs" | "dredgrprobedefault" | "dredgrprobepeers" | "dredgrprobefilter" | "dredgrprobediacritics" | "dredgrprobeprejson" | "dredgrprobeprexml" | "dredgrprobenrhtml" | "dredgrprobenrxml") && case != "rss" {
                 continue;
             }
             // HTML probes: every mode answers RSS; the main page a keyword search too.

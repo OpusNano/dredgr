@@ -821,8 +821,9 @@ impl Context for Ctx<'_> {
     fn var(&self, var: &Var) -> Result<Value<'_>, RenderError> {
         // A field that has not been evaluated yet (a later one, or none of that name) fails the
         // search (observed 2026-11-11: "The given key '.Result._hash' was not present" for a
-        // field that reads one written after it). An optional field that found nothing is
-        // present, as null. **Probe**: the same reference inside an `if` branch not taken.
+        // field that reads one written after it), where the render reads it: not in an `if`
+        // branch not taken (`dredgrprobefwd`). An optional field that found nothing is present,
+        // as null.
         if let Var::Result(name) = var {
             return match self.result.iter().rev().find(|(n, _)| *n == &**name) {
                 Some((_, Some(v))) => Ok(Value::Str(Cow::Borrowed(v))),

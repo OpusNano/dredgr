@@ -1,0 +1,79 @@
+{
+  "case": "cat-mixed",
+  "content_types": [
+    "application/json"
+  ],
+  "definition": "dredgrprobeif",
+  "items": [
+    {
+      "attr:genre": "",
+      "attr:peers": "3",
+      "attr:seeders": "3",
+      "category": "2000,100001",
+      "comments": "http://127.0.9.14:18100/site/probeif/api/details.php?id=1",
+      "description": "1=<A>|2=y|3=pBx|4=xBq|5=x|6=|7= A",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.9.14:18100/site/probeif/api/dl.php?id=1",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public probeif",
+      "pubDate": "Thu, 07 Nov 2024 10:00:00 +0100",
+      "size": "1073741824",
+      "title": "If probe 1"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "3",
+      "attr:seeders": "3",
+      "category": "2000,100001",
+      "comments": "http://127.0.9.14:18100/site/probeif/api/details.php?id=2",
+      "description": "1=n|2=<B>|3=pBn|4=nBq|5=|6=n|7=",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.9.14:18100/site/probeif/api/dl.php?id=2",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public probeif",
+      "pubDate": "Thu, 07 Nov 2024 10:00:00 +0100",
+      "size": "1073741824",
+      "title": "If probe 2"
+    }
+  ],
+  "now": 1796380420,
+  "params": [
+    [
+      "t",
+      "search"
+    ],
+    [
+      "q",
+      "x"
+    ],
+    [
+      "cat",
+      "2000,100001"
+    ]
+  ],
+  "prowlarr": "2.7.0.5723",
+  "responses": [
+    "{\"data\":[{\"id\":1,\"a\":\"A\",\"b\":\"B\"},{\"id\":2,\"b\":\"B\"}]}\n"
+  ],
+  "settings": [],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probeif/api/pre?q=x"
+    }
+  ],
+  "url": "http://127.0.9.14:18100/site/probeif/",
+  "zone": "the rig's local zone, Central European time"
+}

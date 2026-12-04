@@ -1,0 +1,28 @@
+{
+  "case": "cat-child",
+  "content_types": [],
+  "definition": "dredgrprobeif",
+  "items": [],
+  "now": 1796380418,
+  "params": [
+    [
+      "t",
+      "search"
+    ],
+    [
+      "q",
+      "x"
+    ],
+    [
+      "cat",
+      "5040"
+    ]
+  ],
+  "prowlarr": "2.7.0.5723",
+  "responses": [],
+  "settings": [],
+  "status": 200,
+  "upstream": [],
+  "url": "http://127.0.9.14:18100/site/probeif/",
+  "zone": "the rig's local zone, Central European time"
+}

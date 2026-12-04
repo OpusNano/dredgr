@@ -1,7 +1,7 @@
 //! Templates: the Go-template-like subset that definitions use.
 //!
 //! The subset is exactly what the corpus and the format reference use: text with `{{ }}` actions
-//! holding variables, `if`/`else`/`end`, `range` (with or without `$i, $e :=`), and the functions
+//! holding variables, `if`/`else`/`end` (the `else` required), `range` (with or without `$i, $e :=`), and the functions
 //! `and`, `or`, `eq`, `ne`, `join` and `re_replace`, with optional round brackets for grouping.
 //! Anything else is a compile error, never a guess.
 //!
@@ -122,11 +122,10 @@ impl std::error::Error for RenderError {}
 /// (56 bytes; were 88, in `Vec`s grown four at a time): the corpus holds thousands.
 #[derive(Clone, Debug)]
 pub struct Template {
+    /// Rendered lazily, as Prowlarr does: a variable is read only where the render reaches it,
+    /// so one that cannot be read fails the render in an `if`'s condition or the branch taken,
+    /// and not in the branch not taken (`dredgrprobefwd`, `-then`, `-else` and `-cond`).
     nodes: Box<[Node]>,
-    /// The `.Result` variables anywhere in the template, in every branch. They are read before
-    /// rendering, because Prowlarr reads them all up front: one that cannot be read fails the
-    /// render even inside an `if` that is not taken (observed 2026-11-11, `dredgrprobefwd`).
-    eager: Box<[Var]>,
 }
 
 #[derive(Clone, Debug)]
@@ -173,14 +172,12 @@ impl Template {
         if let Some((offset, kw)) = end {
             return Err(TemplateError { offset, message: format!("`{kw}` without a matching `if` or `range`") });
         }
-        let mut eager = Vec::new();
-        collect_results(&nodes, &mut eager);
-        Ok(Template { nodes: nodes.into_boxed_slice(), eager: eager.into_boxed_slice() })
+        Ok(Template { nodes: nodes.into_boxed_slice() })
     }
 
     /// A template that renders `text` unchanged, whatever it contains.
     pub fn verbatim(text: &str) -> Template {
-        Template { nodes: if text.is_empty() { Box::default() } else { Box::new([Node::Text(text.into())]) }, eager: Box::default() }
+        Template { nodes: if text.is_empty() { Box::default() } else { Box::new([Node::Text(text.into())]) } }
     }
 
     /// True when the template contains no actions, so its output is fixed.
@@ -205,9 +202,6 @@ impl Template {
 
     /// Render into an existing buffer.
     pub fn render_into(&self, ctx: &dyn Context, out: &mut String) -> Result<(), RenderError> {
-        for v in &self.eager {
-            ctx.var(v)?;
-        }
         // `push_plain` as its own type, not a function pointer: no indirect call per action.
         render_nodes(&self.nodes, ctx, None, out, push_plain)
     }
@@ -215,44 +209,7 @@ impl Template {
     /// Render into an existing buffer, writing the output of every action through `print`
     /// (text outside actions is written as it is): a search path encodes what its actions print.
     pub fn render_printing(&self, ctx: &dyn Context, out: &mut String, print: Printer) -> Result<(), RenderError> {
-        for v in &self.eager {
-            ctx.var(v)?;
-        }
         render_nodes(&self.nodes, ctx, None, out, print)
-    }
-}
-
-fn collect_results(nodes: &[Node], out: &mut Vec<Var>) {
-    fn expr(e: &Expr, out: &mut Vec<Var>) {
-        match e {
-            Expr::Var(v @ Var::Result(_)) => {
-                if !out.contains(v) {
-                    out.push(v.clone());
-                }
-            }
-            Expr::Var(_) | Expr::Dot | Expr::Local(_) | Expr::Str(_) => {}
-            Expr::And(args) | Expr::Or(args) => args.iter().for_each(|a| expr(a, out)),
-            Expr::Eq(a, b) | Expr::Ne(a, b) => {
-                expr(a, out);
-                expr(b, out);
-            }
-            Expr::Join(j) => expr(&j.0, out),
-            Expr::ReReplace(a, _) => expr(a, out),
-        }
-    }
-    for n in nodes {
-        match n {
-            Node::Text(_) => {}
-            Node::Print(e) => expr(e, out),
-            Node::If { cond, branches, .. } => {
-                expr(cond, out);
-                collect_results(branches, out);
-            }
-            Node::Range { list, body } => {
-                expr(&Expr::Var(list.clone()), out);
-                collect_results(body, out);
-            }
-        }
     }
 }
 
@@ -556,7 +513,11 @@ impl Parser {
     fn if_branches(&mut self, at: usize) -> Result<(Vec<Node>, Vec<Node>), TemplateError> {
         let (then, end) = self.block()?;
         let otherwise = match end {
-            Some((_, "end")) => Vec::new(),
+            // Prowlarr 2.7.0 leaves an `if` without `else` as text, true or false, with any branch
+            // (observed 2026-12-04, the rig's `dredgrprobeif`: `{{ if .Result.a }}x{{ end }}`
+            // printed as written, the actions around and inside replaced); the corpus always
+            // writes `{{ else }}{{ end }}`. Refused, as an `if` inside an `if`.
+            Some((end_at, "end")) => return err(end_at, "`if` without `else`: Prowlarr leaves it as text; write `{{ else }}{{ end }}` for an empty else"),
             Some((else_at, _)) => {
                 let (otherwise, end) = self.block()?;
                 match end {
@@ -781,9 +742,13 @@ mod tests {
         let ctx = Map::default().with(Var::Keywords, "abc").with(res("empty"), "").with(res("f"), "False");
         assert_eq!(render("{{ if .Keywords }}search.php{{ else }}latest.php{{ end }}", &ctx), "search.php");
         assert_eq!(render("{{ if .Result.empty }}a{{ else }}b{{ end }}", &ctx), "b");
-        assert_eq!(render("{{ if .Result.missing }}a{{ end }}", &ctx), "");
-        assert_eq!(render("{{ if .Result.f }}a{{ end }}", &ctx), "a");
-        assert_eq!(render("{{ if .True }}a{{ end }}{{ if .False }}b{{ end }}", &ctx), "a");
+        assert_eq!(render("{{ if .Result.missing }}a{{ else }}{{ end }}", &ctx), "");
+        assert_eq!(render("{{ if .Result.f }}a{{ else }}{{ end }}", &ctx), "a");
+        assert_eq!(render("{{ if .True }}a{{ else }}{{ end }}{{ if .False }}b{{ else }}{{ end }}", &ctx), "a");
+        // Prowlarr leaves an `if` without `else` as text (`dredgrprobeif`): refused.
+        for t in ["{{ if .True }}a{{ end }}", "{{ if .False }}{{ .Result.f }}{{ end }}", "p{{ .Result.f }}{{ if .True }}x{{ end }}"] {
+            assert!(Template::compile(t).is_err(), "{t}");
+        }
         assert!(Template::compile("{{ if .Keywords }}{{ if .Result.empty }}x{{ else }}y{{ end }}{{ end }}").is_err(), "nested if is refused (Prowlarr does not evaluate it)");
     }
 
@@ -805,7 +770,7 @@ mod tests {
                 let expect = |s: &str| s.replace("{{ .Result.t }}", "T").replace("{{ .Keywords }}", "k");
                 assert_eq!(render(&t, &ctx), format!("<{}>", pick(&expect(then), &expect(otherwise))), "{t}");
             }
-            let t = format!("<{{{{ if {cond} }}}}a{{{{ .Result.t }}}}{{{{ end }}}}>");
+            let t = format!("<{{{{ if {cond} }}}}a{{{{ .Result.t }}}}{{{{ else }}}}{{{{ end }}}}>");
             assert_eq!(render(&t, &ctx), if want { "<aT>" } else { "<>" }, "{t}");
         }
     }
@@ -816,7 +781,7 @@ mod tests {
         assert_eq!(render("{{ or .Result.x .Result.b .Result.a }}", &ctx), "B");
         assert_eq!(render("{{ or .Result.x .Result.y }}", &ctx), "");
         assert_eq!(render("{{ or (.Result.x) (.Result.a) }}", &ctx), "A");
-        assert_eq!(render("{{ if and .Result.a .Result.b }}y{{ end }}", &ctx), "y");
+        assert_eq!(render("{{ if and .Result.a .Result.b }}y{{ else }}{{ end }}", &ctx), "y");
         assert_eq!(render("{{ if and .Result.a .Result.x }}y{{ else }}n{{ end }}", &ctx), "n");
     }
 
@@ -825,10 +790,10 @@ mod tests {
         let ctx = Map::default().with(res("cat"), "movie_eng").with(cfg("lang"), "x");
         let t = r#"{{ if or (eq .Result.cat "movie") (or (eq .Result.cat "movie_etc") (eq .Result.cat "movie_eng")) }}2 GB{{ else }}512 MB{{ end }}"#;
         assert_eq!(render(t, &ctx), "2 GB");
-        assert_eq!(render(r#"{{ if ne .Result.cat "movie" }}y{{ end }}"#, &ctx), "y");
+        assert_eq!(render(r#"{{ if ne .Result.cat "movie" }}y{{ else }}{{ end }}"#, &ctx), "y");
         // A missing query id equals `.False` (both null).
-        assert_eq!(render("{{ if and (eq .Query.IMDBID .False) (eq .Query.DoubanID .False) }}none{{ end }}", &ctx), "none");
-        assert_eq!(render(r#"{{ if and (.Config.lang) (eq .Result.cat "movie_eng") (.Result.cat) }}y{{ end }}"#, &ctx), "y");
+        assert_eq!(render("{{ if and (eq .Query.IMDBID .False) (eq .Query.DoubanID .False) }}none{{ else }}{{ end }}", &ctx), "none");
+        assert_eq!(render(r#"{{ if and (.Config.lang) (eq .Result.cat "movie_eng") (.Result.cat) }}y{{ else }}{{ end }}"#, &ctx), "y");
         // Three `eq` calls under one `or` (world-of-tomorrow-api's `t` input): Go's rules. Prowlarr
         // 2.7.0 throws on this template (KeyNotFoundException '.False', `cargo xtask corpus`,
         // 2026-11-15), so it never searches that indexer; dredgr does (verify/EXPLAINED.toml).
@@ -847,7 +812,7 @@ mod tests {
         assert_eq!(render(r#"{{ join .Categories "," }}"#, &ctx), "101,201,301");
         assert_eq!(render("{{ if .Categories }}y{{ else }}n{{ end }}", &ctx), "y");
         assert_eq!(render("{{ if .Categories }}y{{ else }}n{{ end }}", &Map::default().list(Var::Categories, &[])), "n");
-        assert!(Template::compile(r#"{{ if eq .Query.Ep "" }}x{{ end }}"#).is_err(), "Prowlarr refuses eq with an empty string");
+        assert!(Template::compile(r#"{{ if eq .Query.Ep "" }}x{{ else }}{{ end }}"#).is_err(), "Prowlarr refuses eq with an empty string");
         let t = Template::compile(r#"{{ join .Categories "," }}"#).unwrap();
         assert!(t.render(&Map::default()).is_err(), "join of null fails, as in Prowlarr");
     }

@@ -79,7 +79,7 @@ fn sites() -> Vec<Site> {
             });
         }
     }
-    // `compare`'s probe and feed definitions on their pages (not `dredgrprobefwd`: it fails).
+    // `compare`'s probe and feed definitions on their pages (not the forward-reference probes).
     out.push(Site { def: "dredgrprobejson", name: "trainprobejson".into(), site: json!({"kind": "json", "total": 12}), settings: vec![("mode", "main".into())], items: None, downloads: false });
     for def in ["dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare"] {
         out.push(Site { def, name: format!("train{}", def.trim_start_matches("dredgr")), site: json!({"kind": "json", "total": 12}), settings: Vec::new(), items: None, downloads: false });

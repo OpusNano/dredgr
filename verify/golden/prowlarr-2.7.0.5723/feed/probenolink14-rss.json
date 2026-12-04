@@ -1,5 +1,5 @@
 {
-  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>No link probe 1</title>\n      <description />\n      <guid>http://127.0.7.53:18100/site/probenolink14/api/details.php?id=1</guid>\n      <prowlarrindexer id=\"49\" type=\"private\">probenolink14</prowlarrindexer>\n      <comments>http://127.0.7.53:18100/site/probenolink14/api/details.php?id=1</comments>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link></link>\n      <category>2000</category>\n      <enclosure url=\"\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"3\" />\n      <torznab:attr name=\"infohash\" value=\"9e3779b99e3779b99e3779b99e3779b99e3779b9\" />\n    </item>\n  </channel>\n</rss>",
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>No link probe 1</title>\n      <description />\n      <guid>http://127.0.7.53:18100/site/probenolink14/api/details.php?id=1</guid>\n      <prowlarrindexer id=\"51\" type=\"private\">probenolink14</prowlarrindexer>\n      <comments>http://127.0.7.53:18100/site/probenolink14/api/details.php?id=1</comments>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link></link>\n      <category>2000</category>\n      <enclosure url=\"\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"3\" />\n      <torznab:attr name=\"infohash\" value=\"9e3779b99e3779b99e3779b99e3779b99e3779b9\" />\n    </item>\n  </channel>\n</rss>",
   "case": "rss",
   "definition": "dredgrprobenolink",
   "headers": [
@@ -20,9 +20,9 @@
       "Kestrel"
     ]
   ],
-  "indexer_id": 49,
+  "indexer_id": 51,
   "prowlarr": "2.7.0.5723",
-  "query": "/49/api?t=search&extended=1&apikey={APIKEY}",
+  "query": "/51/api?t=search&extended=1&apikey={APIKEY}",
   "site": "probenolink14",
   "status": 200
 }

@@ -1,9 +1,10 @@
 ---
 # Probe definition for the dredgr rig: a field reads `.Result._later`, a field written after it,
-# inside an `if` that is never taken. Prowlarr 2.7.0 fails every search of this definition ("The
-# given key '.Result._later' was not present"): it reads every `.Result` variable of a template
-# whether the branch runs or not, and a field that has not been evaluated yet is not there.
-# Served by dredgr-mock; never points at a real site.
+# inside an `if` branch that is never taken. Prowlarr 2.7.0 does not read it there and answers
+# the search; in the branch taken or the condition it fails every search ("The given key
+# '.Result._later' was not present": `dredgrprobefwdthen`, `dredgrprobefwdcond`), in an `else`
+# not taken it does not (`dredgrprobefwdelse`). Served by dredgr-mock; never points at a real
+# site.
 id: dredgrprobefwd
 name: dredgr probe forward reference
 description: "Probe definition for the dredgr rig, served by dredgr-mock"
@@ -39,7 +40,7 @@ search:
     _id:
       selector: id
     _fwd:
-      text: "{{ if .False }}{{ .Result._later }}{{ end }}"
+      text: "{{ if .False }}{{ .Result._later }}{{ else }}{{ end }}"
     _later:
       text: "L"
     category:

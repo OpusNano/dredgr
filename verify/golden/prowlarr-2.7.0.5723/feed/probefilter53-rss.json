@@ -1,5 +1,5 @@
 {
-  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Filter probe 1</title>\n      <description>z=|p=|d=</description>\n      <guid>http://127.0.8.53:18100/site/probefilter53/api/dl.php?id=1</guid>\n      <prowlarrindexer id=\"253\" type=\"private\">probefilter53</prowlarrindexer>\n      <comments>http://127.0.8.53:18100/site/probefilter53/api/details.php?id=1</comments>\n      <pubDate>Mon, 05 Oct 2026 05:39:02 +0200</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/253/download?apikey={APIKEY}&amp;link=eE1NeFBJZTdCcVdGNm0vWkxqcTRYSzNaMHdHZ2ZVLzJKZGRMdmpPYm5IWjZmQ3hzL21iZHppQmtFTWlxU1c1Y1I3eWtzOFVlMWJScEdnbFRzelV0VnZGN0N0WWI1S2FkVDRiT3Qrbjh5M1U9&amp;file=Filter+probe+1</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/253/download?apikey={APIKEY}&amp;link=eE1NeFBJZTdCcVdGNm0vWkxqcTRYSzNaMHdHZ2ZVLzJKZGRMdmpPYm5IWjZmQ3hzL21iZHppQmtFTWlxU1c1Y1I3eWtzOFVlMWJScEdnbFRzelV0VnZGN0N0WWI1S2FkVDRiT3Qrbjh5M1U9&amp;file=Filter+probe+1\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"3\" />\n    </item>\n  </channel>\n</rss>",
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Filter probe 1</title>\n      <description>z=|p=|d=</description>\n      <guid>http://127.0.8.53:18100/site/probefilter53/api/dl.php?id=1</guid>\n      <prowlarrindexer id=\"255\" type=\"private\">probefilter53</prowlarrindexer>\n      <comments>http://127.0.8.53:18100/site/probefilter53/api/details.php?id=1</comments>\n      <pubDate>Tue, 20 Oct 2026 11:31:19 +0200</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/255/download?apikey={APIKEY}&amp;link=TVlnN2RYckxMZUFjZ3JDbW1YRnNkQWwzR3FycW5hZkVmclZVUHNvTEkvbU1QdTIyZ2oxSTAzZ2pLMDB5L1F5UytEc3k5emtKSzNHS0phU2k2SnlEa25kelpNVk1EdkFSL3dNcUozaGI2cms9&amp;file=Filter+probe+1</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/255/download?apikey={APIKEY}&amp;link=TVlnN2RYckxMZUFjZ3JDbW1YRnNkQWwzR3FycW5hZkVmclZVUHNvTEkvbU1QdTIyZ2oxSTAzZ2pLMDB5L1F5UytEc3k5emtKSzNHS0phU2k2SnlEa25kelpNVk1EdkFSL3dNcUozaGI2cms9&amp;file=Filter+probe+1\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"3\" />\n    </item>\n  </channel>\n</rss>",
   "case": "rss",
   "definition": "dredgrprobefilter",
   "headers": [
@@ -20,9 +20,9 @@
       "Kestrel"
     ]
   ],
-  "indexer_id": 253,
+  "indexer_id": 255,
   "prowlarr": "2.7.0.5723",
-  "query": "/253/api?t=search&extended=1&apikey={APIKEY}",
+  "query": "/255/api?t=search&extended=1&apikey={APIKEY}",
   "site": "probefilter53",
   "status": 200
 }
