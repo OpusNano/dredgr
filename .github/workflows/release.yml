@@ -56,9 +56,16 @@ jobs:
           tools/release/tags.sh "$REF_TYPE" "$REF_NAME" | tee -a "$GITHUB_OUTPUT"
 
   arm64:
-    name: arm64 tests, packages and sanity run
+    # One job per C library, side by side: a release run lasts as long as its slowest job.
+    name: arm64 ${{ matrix.libc }} tests, package and sanity run
     needs: version
     if: github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { libc: glibc, target: aarch64-unknown-linux-gnu }
+          - { libc: static, target: aarch64-unknown-linux-musl }
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 150
     permissions:
@@ -77,31 +84,35 @@ jobs:
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
-          targets: aarch64-unknown-linux-musl
+          targets: ${{ matrix.target }}
+      # The dependencies' builds and the registry (the action keeps nothing else), saved by
+      # runs on main, such as the dry run before a tag, and restored by the tag's run: a run can
+      # read its own ref's caches and main's, so a tag's own would serve nothing later.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ matrix.target }}
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: cargo-nextest@0.9
       - name: Machine
         run: tools/release/setup.sh
-      - name: Tests, glibc and static builds
+      - name: Tests
         run: |
           mkdir -p .scratch
           failed=0
-          for target in aarch64-unknown-linux-gnu aarch64-unknown-linux-musl; do
-            cargo nextest run --workspace --exclude xtask --lib --bins --tests --no-fail-fast \
-              --target "$target" 2>&1 | tee ".scratch/nextest-$target.log" || failed=1
-            echo "- tests, $target: $(grep -E '^ +Summary' ".scratch/nextest-$target.log" | sed 's/^ *//')" >>"$GITHUB_STEP_SUMMARY"
-          done
+          cargo nextest run --workspace --exclude xtask --lib --bins --tests --no-fail-fast \
+            --target ${{ matrix.target }} 2>&1 | tee .scratch/nextest.log || failed=1
+          echo "- tests, ${{ matrix.target }}: $(grep -E '^ +Summary' .scratch/nextest.log | sed 's/^ *//')" >>"$GITHUB_STEP_SUMMARY"
           exit "$failed"
-      - name: Packages (plain release builds, D-307)
-        run: |
-          cargo xt package aarch64-unknown-linux-gnu
-          cargo xt package aarch64-unknown-linux-musl
+      - name: Package (plain release build, D-307)
+        run: cargo xt package ${{ matrix.target }}
       - name: Speed and memory sanity run
         run: tools/release/sanity.sh >>"$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: packages-aarch64
+          name: packages-aarch64-${{ matrix.libc }}
           path: target/package/dredgr-*.tar.gz
           if-no-files-found: error
           compression-level: 0
@@ -109,10 +120,16 @@ jobs:
   armv7:
     # 32-bit ARM: no such runner (GitHub's arm64 ones cannot run 32-bit code), so
     # cross-built on x86_64 as on a Linux host and run by qemu-arm: tests, packages, the rig's
-    # start. No speed or memory run under an emulator.
-    name: armv7 tests and packages (qemu)
+    # start. No speed or memory run under an emulator. One job per C library, side by side.
+    name: armv7 ${{ matrix.libc }} tests and package (qemu)
     needs: version
     if: github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { libc: glibc, target: armv7-unknown-linux-gnueabihf }
+          - { libc: static, target: armv7-unknown-linux-musleabihf }
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     permissions:
@@ -124,44 +141,54 @@ jobs:
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
-          targets: armv7-unknown-linux-gnueabihf,armv7-unknown-linux-musleabihf
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ matrix.target }}
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: cargo-nextest@0.9
       - name: Machine
         run: tools/release/setup.sh armv7
+      # The whole suite, built by Cargo.toml's `emulated` profile: optimised, every check of a
+      # dev build kept. Under qemu a dev build's suite took 4.6 times as long to run.
       # Three timing tests are left out, as they measure the emulator: under qemu the first
       # loopback answers take ~44 ms (code translated on first run), past the learned limit's
       # 250 ms floor; the timer's median lateness (300 us) and a caps fetch with its
       # search back to back (300 ms) failed on a runner 1.6 times slower than others (the suite
       # 1116 s against 682 s), passed on the rest. All three run natively on Linux x86_64
       # (the checks) and arm64, macOS and Windows.
-      - name: Tests, glibc and static builds
+      - name: Tests
         run: |
           mkdir -p .scratch
           failed=0
-          for target in armv7-unknown-linux-gnueabihf armv7-unknown-linux-musleabihf; do
-            cargo nextest run --workspace --exclude xtask --lib --bins --tests --no-fail-fast \
-              --target "$target" -E 'not (test(=transport::tests::the_learned_limit_cuts_a_hung_answer) | test(=timer::tests::wakes_on_time_never_early) | test(=api::tests::a_torznab_search_follows_its_caps_fetch_at_once))' \
-              2>&1 | tee ".scratch/nextest-$target.log" || failed=1
-            echo "- tests, $target: $(grep -E '^ +Summary' ".scratch/nextest-$target.log" | sed 's/^ *//')" >>"$GITHUB_STEP_SUMMARY"
-          done
+          cargo nextest run --cargo-profile emulated --workspace --exclude xtask --lib --bins --tests --no-fail-fast \
+            --target ${{ matrix.target }} -E 'not (test(=transport::tests::the_learned_limit_cuts_a_hung_answer) | test(=timer::tests::wakes_on_time_never_early) | test(=api::tests::a_torznab_search_follows_its_caps_fetch_at_once))' \
+            2>&1 | tee .scratch/nextest.log || failed=1
+          echo "- tests, ${{ matrix.target }}: $(grep -E '^ +Summary' .scratch/nextest.log | sed 's/^ *//')" >>"$GITHUB_STEP_SUMMARY"
           exit "$failed"
-      - name: Packages (plain release builds, D-307)
-        run: |
-          cargo xt package armv7-unknown-linux-gnueabihf
-          cargo xt package armv7-unknown-linux-musleabihf
+      - name: Package (plain release build, D-307)
+        run: cargo xt package ${{ matrix.target }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: packages-armv7
+          name: packages-armv7-${{ matrix.libc }}
           path: target/package/dredgr-*.tar.gz
           if-no-files-found: error
           compression-level: 0
 
   x86_64:
-    name: x86_64 packages (profile-guided)
+    # One job per C library, side by side: each trains and builds its own profile-guided build.
+    name: x86_64 ${{ matrix.libc }} package (profile-guided)
     needs: version
     if: github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { libc: glibc, task: "" }
+          - { libc: static, task: musl }
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     permissions:
@@ -175,19 +202,27 @@ jobs:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           targets: x86_64-unknown-linux-musl
           components: llvm-tools
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ matrix.libc }}
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Machine
         run: tools/release/setup.sh
       # Trained in the rig on this runner against the mock, as on the bench machine.
-      - name: Packages, glibc and static
-        run: |
-          cargo xtask package
-          cargo xtask package musl
+      - name: Package
+        run: cargo xtask package ${{ matrix.task }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: packages-x86_64
+          name: packages-x86_64-${{ matrix.libc }}
           path: target/package/dredgr-*.tar.gz
           if-no-files-found: error
           compression-level: 0
+      # The cache keeps the dependencies' builds of every Cargo profile it finds; the
+      # profile-guided ones were optimised by this run's training, under the same flags as the
+      # next run's, so none of them may stand in for a later build.
+      - name: The profile-guided builds left out of the cache
+        run: rm -rf target/pgo
 
   windows:
     # Windows: cross-built on x86_64 Linux by Ubuntu's mingw-w64 as on a Linux host,
@@ -208,6 +243,10 @@ jobs:
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           targets: x86_64-pc-windows-gnu
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Machine
         run: tools/release/setup.sh windows
       - name: Package (plain release build)
@@ -245,6 +284,10 @@ jobs:
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           targets: x86_64-pc-windows-gnu
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: cargo-nextest@0.9
@@ -301,6 +344,11 @@ jobs:
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ matrix.target }}
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: cargo-nextest@0.9

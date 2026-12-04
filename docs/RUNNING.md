@@ -22,7 +22,8 @@ scripts; logs in `.scratch/`. `cargo test --release` only at the milestone bench
 **Other systems**: targets and linkers are in `.cargo/config.toml`; a new machine needs
 `gcc-aarch64-linux-gnu gcc-arm-linux-gnueabihf zig qemu-user`, the `rustup` targets and
 cargo-nextest. Test with `cargo nextest run --workspace --exclude xtask --lib --bins --tests
---target <triple>`: arm under qemu (`the_learned_limit_cuts_a_hung_answer` fails there only),
+--target <triple>`: arm under qemu, best with `--cargo-profile emulated` (optimised, the checks
+kept; `the_learned_limit_cuts_a_hung_answer` fails there only),
 Windows under Wine (`WINEPREFIX=$PWD/.rig/wine CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUNNER=wine64`;
 `rig/in.sh rig/wine.sh <exe>` runs it). macOS: clippy only here (`CC_aarch64_apple_darwin=$PWD/tools/cc-macos`).
 
@@ -111,7 +112,9 @@ git tag -a vX.Y -m "<release notes>" && git push origin vX.Y   # after setting C
 ```
 
 `.github/workflows/release.yml` builds, tests and publishes a pushed tag; a tag that differs from
-`Cargo.toml` stops it. Run by hand on a branch, it checks everything and publishes nothing.
+`Cargo.toml` stops it. Run by hand on a branch, it checks everything and publishes nothing; run
+by hand on `main` before tagging, it also leaves the dependencies' builds in the cache the tag's
+run starts from.
 
 ## Scratch files
 

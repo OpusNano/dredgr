@@ -55,3 +55,12 @@ incremental = true
 # dev test run. dredgr's own decoder under test stays a dev build, checks included.
 [profile.dev.package.brotli]
 opt-level = 3
+
+# The tests run under an emulator (the armv7 release jobs, qemu-arm), where a dev build's
+# heaviest tests took up to 6 minutes each: optimised, with every check of a dev build kept
+# (overflow checks, debug assertions) and line tables for the backtraces.
+#   cargo nextest run --cargo-profile emulated --target armv7-unknown-linux-gnueabihf ...
+[profile.emulated]
+inherits = "dev"
+opt-level = 1
+debug = "line-tables-only"
