@@ -216,7 +216,7 @@
     "settings",
     "settings-*"
    ],
-   "flows": ["test_settings_*", "test_webhooks"]
+   "flows": ["test_settings_*", "test_webhooks", "test_backups_folder"]
   }
  },
  "screens": [
