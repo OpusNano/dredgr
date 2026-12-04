@@ -9,7 +9,9 @@
 # description. D-110: the case of a `categorydesc` (`cd`) and of an id with letters outside ASCII;
 # D-280: which case fold (`ß`, `ẞ`, `ı`, `İ`, `ſ`, the Kelvin sign).
 # AC-b1: `timeago` (`ta`, the date) on months, years, weeks across a change of summer time, texts
-# without an amount and unknown words.
+# without an amount and unknown words. `fa`: `fuzzytime` of a relative text, read into the date
+# (where the compare allows for the two sides' clocks) and not printed in the description; the
+# undated row's date when it gives nothing.
 # Served by dredgr-mock; never points at a real site.
 id: dredgrprobefilter
 name: dredgr probe filter
@@ -90,6 +92,11 @@ search:
     _dt:
       selector: dt
       optional: true
+    _fa:
+      selector: fa
+      optional: true
+      filters:
+        - name: fuzzytime
     _ta:
       selector: ta
       optional: true
@@ -97,8 +104,10 @@ search:
         - name: timeago
     _dd:
       text: "{{ if .Result._dt }}{{ .Result._dt }}{{ else }}2024-11-07 10:00:00{{ end }}"
+    _da:
+      text: "{{ if .Result._fa }}{{ .Result._fa }}{{ else }}{{ .Result._dd }}{{ end }}"
     date:
-      text: "{{ if .Result._ta }}{{ .Result._ta }}{{ else }}{{ .Result._dd }}{{ end }}"
+      text: "{{ if .Result._ta }}{{ .Result._ta }}{{ else }}{{ .Result._da }}{{ end }}"
     size:
       text: "1 GB"
     seeders:

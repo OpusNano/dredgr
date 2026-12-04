@@ -20,7 +20,7 @@
       "guid": "http://127.0.3.3:18100/site/cmpmaxage/download/1.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public cmpmaxage",
-      "pubDate": "Fri, 04 Dec 2026 13:30:01 +0100",
+      "pubDate": "Fri, 04 Dec 2026 13:47:12 +0100",
       "size": "1000000001",
       "title": "Aged Release 1 x 1080p"
     },
@@ -39,7 +39,7 @@
       "guid": "http://127.0.3.3:18100/site/cmpmaxage/download/2.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public cmpmaxage",
-      "pubDate": "Fri, 04 Dec 2026 10:30:01 +0100",
+      "pubDate": "Fri, 04 Dec 2026 10:47:12 +0100",
       "size": "1000000002",
       "title": "Aged Release 2 x 1080p"
     },
@@ -58,7 +58,7 @@
       "guid": "http://127.0.3.3:18100/site/cmpmaxage/download/3.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public cmpmaxage",
-      "pubDate": "Thu, 03 Dec 2026 12:30:01 +0100",
+      "pubDate": "Thu, 03 Dec 2026 12:47:12 +0100",
       "size": "1000000003",
       "title": "Aged Release 3 x 1080p"
     },
@@ -77,7 +77,7 @@
       "guid": "http://127.0.3.3:18100/site/cmpmaxage/download/4.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public cmpmaxage",
-      "pubDate": "Thu, 03 Dec 2026 12:00:01 +0100",
+      "pubDate": "Thu, 03 Dec 2026 12:17:12 +0100",
       "size": "1000000004",
       "title": "Aged Release 4 x 1080p"
     },
@@ -96,12 +96,12 @@
       "guid": "http://127.0.3.3:18100/site/cmpmaxage/download/5.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public cmpmaxage",
-      "pubDate": "Thu, 03 Dec 2026 11:00:01 +0100",
+      "pubDate": "Thu, 03 Dec 2026 11:17:12 +0100",
       "size": "1000000005",
       "title": "Aged Release 5 x 1080p"
     }
   ],
-  "now": 1796380491,
+  "now": 1796381516,
   "params": [
     [
       "t",
@@ -118,7 +118,7 @@
   ],
   "prowlarr": "2.7.0.5723",
   "responses": [
-    "{\"data\":[{\"id\":1,\"name\":\"Aged Release 1 x 1080p\",\"size\":1000000001,\"seeders\":1,\"leechers\":1,\"completed\":2,\"created_unix\":1796387401,\"category_id\":1,\"info_hash\":\"0000000000000000000000000000000000000001\",\"freeleech\":0},{\"id\":2,\"name\":\"Aged Release 2 x 1080p\",\"size\":1000000002,\"seeders\":2,\"leechers\":1,\"completed\":2,\"created_unix\":1796376601,\"category_id\":2,\"info_hash\":\"0000000000000000000000000000000000000002\",\"freeleech\":0},{\"id\":3,\"name\":\"Aged Release 3 x 1080p\",\"size\":1000000003,\"seeders\":3,\"leechers\":1,\"completed\":2,\"created_unix\":1796297401,\"category_id\":1,\"info_hash\":\"0000000000000000000000000000000000000003\",\"freeleech\":0},{\"id\":4,\"name\":\"Aged Release 4 x 1080p\",\"size\":1000000004,\"seeders\":4,\"leechers\":1,\"completed\":2,\"created_unix\":1796295601,\"category_id\":2,\"info_hash\":\"0000000000000000000000000000000000000004\",\"freeleech\":0},{\"id\":5,\"name\":\"Aged Release 5 x 1080p\",\"size\":1000000005,\"seeders\":5,\"leechers\":1,\"completed\":2,\"created_unix\":1796292001,\"category_id\":1,\"info_hash\":\"0000000000000000000000000000000000000005\",\"freeleech\":0},{\"id\":6,\"name\":\"Aged Release 6 x 1080p\",\"size\":1000000006,\"seeders\":6,\"leechers\":1,\"completed\":2,\"created_unix\":1796288401,\"category_id\":2,\"info_hash\":\"0000000000000000000000000000000000000006\",\"freeleech\":0},{\"id\":7,\"name\":\"Aged Release 7 x 1080p\",\"size\":1000000007,\"seeders\":7,\"leechers\":1,\"completed\":2,\"created_unix\":1796211001,\"category_id\":1,\"info_hash\":\"0000000000000000000000000000000000000007\",\"freeleech\":0},{\"id\":8,\"name\":\"Aged Release 8 x 1080p\",\"size\":1000000008,\"seeders\":8,\"leechers\":1,\"completed\":2,\"created_unix\":1796205601,\"category_id\":2,\"info_hash\":\"0000000000000000000000000000000000000008\",\"freeleech\":0},{\"id\":9,\"name\":\"Aged Release 9 x 1080p\",\"size\":1000000009,\"seeders\":9,\"leechers\":1,\"completed\":2,\"created_unix\":1796202001,\"category_id\":1,\"info_hash\":\"0000000000000000000000000000000000000009\",\"freeleech\":0},{\"id\":10,\"name\":\"Aged Release 10 x 1080p\",\"size\":1000000010,\"seeders\":10,\"leechers\":1,\"completed\":2,\"created_unix\":1796124601,\"category_id\":2,\"info_hash\":\"000000000000000000000000000000000000000a\",\"freeleech\":0},{\"id\":11,\"name\":\"Aged Release 11 x 1080p\",\"size\":1000000011,\"seeders\":11,\"leechers\":1,\"completed\":2,\"created_unix\":1796119201,\"category_id\":1,\"info_hash\":\"000000000000000000000000000000000000000b\",\"freeleech\":0},{\"id\":12,\"name\":\"Aged Release 12 x 1080p\",\"size\":1000000012,\"seeders\":12,\"leechers\":1,\"completed\":2,\"created_unix\":1796115601,\"category_id\":2,\"info_hash\":\"000000000000000000000000000000000000000c\",\"freeleech\":0},{\"id\":13,\"name\":\"Aged Release 13 x 1080p\",\"size\":1000000013,\"seeders\":13,\"leechers\":1,\"completed\":2,\"created_unix\":1795516201,\"category_id\":1,\"info_hash\":\"000000000000000000000000000000000000000d\",\"freeleech\":0},{\"id\":14,\"name\":\"Aged Release 14 x 1080p\",\"size\":1000000014,\"seeders\":14,\"leechers\":1,\"completed\":2,\"created_unix\":1761820201,\"category_id\":2,\"info_hash\":\"000000000000000000000000000000000000000e\",\"freeleech\":0}],\"total\":14}"
+    "{\"data\":[{\"id\":1,\"name\":\"Aged Release 1 x 1080p\",\"size\":1000000001,\"seeders\":1,\"leechers\":1,\"completed\":2,\"created_unix\":1796388432,\"category_id\":1,\"info_hash\":\"0000000000000000000000000000000000000001\",\"freeleech\":0},{\"id\":2,\"name\":\"Aged Release 2 x 1080p\",\"size\":1000000002,\"seeders\":2,\"leechers\":1,\"completed\":2,\"created_unix\":1796377632,\"category_id\":2,\"info_hash\":\"0000000000000000000000000000000000000002\",\"freeleech\":0},{\"id\":3,\"name\":\"Aged Release 3 x 1080p\",\"size\":1000000003,\"seeders\":3,\"leechers\":1,\"completed\":2,\"created_unix\":1796298432,\"category_id\":1,\"info_hash\":\"0000000000000000000000000000000000000003\",\"freeleech\":0},{\"id\":4,\"name\":\"Aged Release 4 x 1080p\",\"size\":1000000004,\"seeders\":4,\"leechers\":1,\"completed\":2,\"created_unix\":1796296632,\"category_id\":2,\"info_hash\":\"0000000000000000000000000000000000000004\",\"freeleech\":0},{\"id\":5,\"name\":\"Aged Release 5 x 1080p\",\"size\":1000000005,\"seeders\":5,\"leechers\":1,\"completed\":2,\"created_unix\":1796293032,\"category_id\":1,\"info_hash\":\"0000000000000000000000000000000000000005\",\"freeleech\":0},{\"id\":6,\"name\":\"Aged Release 6 x 1080p\",\"size\":1000000006,\"seeders\":6,\"leechers\":1,\"completed\":2,\"created_unix\":1796289432,\"category_id\":2,\"info_hash\":\"0000000000000000000000000000000000000006\",\"freeleech\":0},{\"id\":7,\"name\":\"Aged Release 7 x 1080p\",\"size\":1000000007,\"seeders\":7,\"leechers\":1,\"completed\":2,\"created_unix\":1796212032,\"category_id\":1,\"info_hash\":\"0000000000000000000000000000000000000007\",\"freeleech\":0},{\"id\":8,\"name\":\"Aged Release 8 x 1080p\",\"size\":1000000008,\"seeders\":8,\"leechers\":1,\"completed\":2,\"created_unix\":1796206632,\"category_id\":2,\"info_hash\":\"0000000000000000000000000000000000000008\",\"freeleech\":0},{\"id\":9,\"name\":\"Aged Release 9 x 1080p\",\"size\":1000000009,\"seeders\":9,\"leechers\":1,\"completed\":2,\"created_unix\":1796203032,\"category_id\":1,\"info_hash\":\"0000000000000000000000000000000000000009\",\"freeleech\":0},{\"id\":10,\"name\":\"Aged Release 10 x 1080p\",\"size\":1000000010,\"seeders\":10,\"leechers\":1,\"completed\":2,\"created_unix\":1796125632,\"category_id\":2,\"info_hash\":\"000000000000000000000000000000000000000a\",\"freeleech\":0},{\"id\":11,\"name\":\"Aged Release 11 x 1080p\",\"size\":1000000011,\"seeders\":11,\"leechers\":1,\"completed\":2,\"created_unix\":1796120232,\"category_id\":1,\"info_hash\":\"000000000000000000000000000000000000000b\",\"freeleech\":0},{\"id\":12,\"name\":\"Aged Release 12 x 1080p\",\"size\":1000000012,\"seeders\":12,\"leechers\":1,\"completed\":2,\"created_unix\":1796116632,\"category_id\":2,\"info_hash\":\"000000000000000000000000000000000000000c\",\"freeleech\":0},{\"id\":13,\"name\":\"Aged Release 13 x 1080p\",\"size\":1000000013,\"seeders\":13,\"leechers\":1,\"completed\":2,\"created_unix\":1795517232,\"category_id\":1,\"info_hash\":\"000000000000000000000000000000000000000d\",\"freeleech\":0},{\"id\":14,\"name\":\"Aged Release 14 x 1080p\",\"size\":1000000014,\"seeders\":14,\"leechers\":1,\"completed\":2,\"created_unix\":1761821232,\"category_id\":2,\"info_hash\":\"000000000000000000000000000000000000000e\",\"freeleech\":0}],\"total\":14}"
   ],
   "settings": [],
   "status": 200,

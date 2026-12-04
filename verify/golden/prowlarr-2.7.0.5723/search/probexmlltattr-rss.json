@@ -4,8 +4,8 @@
     "application/rss+xml; charset=utf-8"
   ],
   "definition": "dredgrprobexml",
-  "items": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/04/2026 11:33:00 due to recent failures.\" />",
-  "now": 1796380320,
+  "items": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/04/2026 11:50:06 due to recent failures.\" />",
+  "now": 1796381346,
   "params": [
     [
       "t",

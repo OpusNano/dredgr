@@ -373,14 +373,14 @@ const FILTER_PROBES: &[&str] = &[
     r#"{"dt": "just now"}"#,
     r#"{"dt": "4.1 weeks ago"}"#,
     r#"{"dt": "3 hours"}"#,
-    r#"{"fz": "2 months ago"}"#,
-    r#"{"fz": "an hour ago"}"#,
-    r#"{"fz": "1.5 months ago"}"#,
-    r#"{"fz": "2 parsecs ago"}"#,
-    r#"{"fz": "8 weeks ago"}"#,
-    r#"{"fz": "3 days"}"#,
-    r#"{"fz": "Uploaded 3 days ago"}"#,
-    r#"{"fz": "sometime"}"#,
+    r#"{"fa": "2 months ago"}"#,
+    r#"{"fa": "an hour ago"}"#,
+    r#"{"fa": "1.5 months ago"}"#,
+    r#"{"fa": "2 parsecs ago"}"#,
+    r#"{"fa": "8 weeks ago"}"#,
+    r#"{"fa": "3 days"}"#,
+    r#"{"fa": "Uploaded 3 days ago"}"#,
+    r#"{"fa": "sometime"}"#,
 ];
 
 /// Texts of the `diacritics` probe, one row each on one page: what the filter removes

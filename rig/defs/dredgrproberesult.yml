@@ -131,10 +131,15 @@ search:
       filters:
         - name: dateparse
           args: "yyyy-MM-dd HH:mm"
+    # The time of day of a relative date depends on the second each side searches at: it is
+    # replaced here, and `dredgrprobefilter` reads its value into the date, where the compare
+    # allows for the two sides' clocks.
     _ta:
       text: "2 hours ago"
       filters:
         - name: timeago
+        - name: re_replace
+          args: ['\d\d:\d\d:\d\d', "hh:mm:ss"]
     _fz:
       text: "yesterday 10:00"
       filters:
