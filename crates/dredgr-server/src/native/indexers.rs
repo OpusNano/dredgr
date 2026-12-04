@@ -1720,13 +1720,45 @@ async fn tested(call: &Call, ix: &crate::indexer::Indexer) -> Result<IndexerTest
     let disabled_until = ix.disabled(now).map(|(_, until)| at(until));
     let captcha = ix.captcha().map(captcha_of);
     let test = match &result {
-        Ok(r) if r.is_empty() => IndexerTest { ok: false, releases: 0, reason: Some("The site answered, but with no releases: check the indexer's settings (categories, freeleech only and the like) and the site itself.".into()), disabled_until, captcha },
+        Ok(r) if r.is_empty() => IndexerTest { ok: false, releases: 0, reason: Some(EMPTY.into()), disabled_until, captcha },
         Ok(r) => IndexerTest { ok: true, releases: u32::try_from(r.len()).unwrap_or(u32::MAX), reason: None, disabled_until, captcha },
         Err(f) => IndexerTest { ok: false, releases: 0, reason: Some(ix.redact(&f.message).into_owned()), disabled_until, captcha },
     };
     crate::log!(Info, "indexer {} ({}) tested through the API: {}", ix.id, ix.name, if test.ok { "works" } else { "does not work" });
     Ok(test)
 }
+
+/// Test the indexer `input` gives without saving it: made as a save makes it (its values checked
+/// as for `POST /indexers`, carried by the proxy its tags pick), tested as a save tests it, then
+/// dropped. Nothing outlives the call: no id, session, back-off or captcha to answer later, so the
+/// answer has no `disabledUntil` and a captcha is told as the reason. The name is not checked
+/// against the other indexers' (a test does not take it; the save does), nor the tags and sync
+/// profile against the store's (a save refuses unknown ones; a test runs the same without them).
+pub(super) async fn test_unsaved(call: Call, input: IndexerInput) -> Result<IndexerTest, Problem> {
+    let summary = definition_for(&call, &input, None).await?;
+    let cfg = configure(&input, None, summary.as_deref(), &|_| false, false)?;
+    let ix = {
+        // As a save makes it: the proxies and FlareSolverr read as the last change left them.
+        let _edit = call.state.system.edit.lock().await;
+        made(&call.state, cfg, None, false)
+    };
+    let deadline = tokio::time::Instant::now() + call.state.deadline.get();
+    let result = ix.test(&call.state, deadline).await;
+    let test = match &result {
+        Ok(r) if r.is_empty() => IndexerTest { ok: false, releases: 0, reason: Some(EMPTY.into()), disabled_until: None, captcha: None },
+        Ok(r) => IndexerTest { ok: true, releases: u32::try_from(r.len()).unwrap_or(u32::MAX), reason: None, disabled_until: None, captcha: None },
+        Err(_) if ix.captcha().is_some() => IndexerTest { ok: false, releases: 0, reason: Some(UNSAVED_CAPTCHA.into()), disabled_until: None, captcha: None },
+        Err(f) => IndexerTest { ok: false, releases: 0, reason: Some(ix.redact(&f.message).into_owned()), disabled_until: None, captcha: None },
+    };
+    crate::log!(Info, "indexer {} tested through the API before it was saved: {}", ix.name, if test.ok { "works" } else { "does not work" });
+    Ok(test)
+}
+
+/// A test's reason when the site answered without a release.
+const EMPTY: &str = "The site answered, but with no releases: check the indexer's settings (categories, freeleech only and the like) and the site itself.";
+
+/// A test's reason when an unsaved indexer's login met a captcha: only a saved one can answer it.
+const UNSAVED_CAPTCHA: &str = "The site's login asks for a captcha, which can be answered only once the indexer is saved.";
 
 api_object! {
     /// A captcha the site's login page shows, waiting for the user's answer.

@@ -7018,6 +7018,88 @@
         ]
       }
     },
+    "/indexer-test": {
+      "post": {
+        "description": "Tests the indexer the body gives, as `POST /indexers` would before saving it, and saves nothing: the same search as `POST /indexers/{id}/test` sends, through the proxy its tags pick, and the same answer, also when the test fails (`ok` false and the reason). Its values are checked as for `POST /indexers`, except the name against the other indexers' and the tags and sync profile against those that exist. Tested whether `enable` is true or not. Nothing outlives the test: no session is kept and no back-off started (`disabledUntil` is null), and a captcha at the site's login is told in `reason` (`captcha` is null): only a saved indexer can answer one (save it with `forceSave`, then `POST /indexers/{id}/captcha`). Takes as long as the site does, up to the search deadline.",
+        "operationId": "testUnsavedIndexer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IndexerInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexerTest"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not an indexer, or a value is not one the indexer takes; the detail names it."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is too large."
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not sent as JSON."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Test an indexer before saving it.",
+        "tags": [
+          "indexers"
+        ]
+      }
+    },
     "/indexers": {
       "delete": {
         "description": "Deletes each indexer the body names, as `DELETE /indexers/{id}` does, in one write to the store. Answers each indexer in the order named, deleted or why not (one the config file lists, an unknown id): those are left and the others deleted. When any was deleted, every app not disabled is synced once, in the background.",

@@ -160,6 +160,8 @@ pub(super) fn touched(path: &str) -> &'static [List] {
         "webhooks" => &[Webhooks, Health],
         "backups" => &[Backups, Health],
         "restore" | "import" => &List::ALL,
+        // Tests an indexer it does not save: no list changes.
+        "indexer-test" => &[],
         _ => &[],
     }
 }

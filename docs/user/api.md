@@ -34,6 +34,7 @@ Every path below is under `/dredgr/v1`, after the URL base when one is set (with
   - [`DELETE /settings/{name}`](#delete-settingsname): Set a setting back to its default.
   - [`GET /system/status`](#get-systemstatus): What runs, and since when.
 - [Indexers](#routes-indexers)
+  - [`POST /indexer-test`](#post-indexer-test): Test an indexer before saving it.
   - [`GET /indexers`](#get-indexers): Every configured indexer.
   - [`POST /indexers`](#post-indexers): Add an indexer.
   - [`PATCH /indexers`](#patch-indexers): Change several indexers at once.
@@ -458,6 +459,23 @@ Answers:
 - other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
 
 ## Routes: indexers
+
+### POST /indexer-test
+
+**Test an indexer before saving it.**
+
+Tests the indexer the body gives, as `POST /indexers` would before saving it, and saves nothing: the same search as `POST /indexers/{id}/test` sends, through the proxy its tags pick, and the same answer, also when the test fails (`ok` false and the reason). Its values are checked as for `POST /indexers`, except the name against the other indexers' and the tags and sync profile against those that exist. Tested whether `enable` is true or not. Nothing outlives the test: no session is kept and no back-off started (`disabledUntil` is null), and a captcha at the site's login is told in `reason` (`captcha` is null): only a saved indexer can answer one (save it with `forceSave`, then `POST /indexers/{id}/captcha`). Takes as long as the site does, up to the search deadline.
+
+Body (`application/json`): [IndexerInput](#indexerinput)
+
+Answers:
+
+- `200`: Success ([IndexerTest](#indexertest) as `application/json`)
+- `400`: The body is not an indexer, or a value is not one the indexer takes; the detail names it ([Problem](#problem) as `application/problem+json`)
+- `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
+- `413`: The body is too large ([Problem](#problem) as `application/problem+json`)
+- `415`: The body is not sent as JSON ([Problem](#problem) as `application/problem+json`)
+- other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
 
 ### GET /indexers
 

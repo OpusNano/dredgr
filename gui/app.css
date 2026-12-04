@@ -482,6 +482,8 @@ col.c-pick { width: 2.5rem; }
 }
 .import-problem > .icon { flex: none; margin-top: 0.25em; }
 .import-problem.warn { border-color: color-mix(in srgb, var(--warn) 35%, transparent); background: var(--warn-bg); }
+/* A test that worked (a new indexer's Test), where a refused one shows. */
+.import-problem.ok { border-color: color-mix(in srgb, var(--ok) 35%, transparent); background: var(--ok-bg); }
 .import-problem > div { display: grid; gap: var(--s1); min-width: 0; }
 .problem-head { font-weight: var(--weight-strong); }
 .problem-detail { color: var(--fg-muted); overflow-wrap: anywhere; }
@@ -522,7 +524,7 @@ col.c-pick { width: 2.5rem; }
 .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
 /* A long form: Save stays in reach */
 .add-fields > .form-actions { position: sticky; bottom: 0; z-index: 1; padding: var(--s3) 0; border-top: 1px solid var(--border); background: var(--bg); }
-#add-save { min-width: 7rem; } /* "Testing…" as wide as "Save": nothing beside it moves */
+#add-save, #add-test { min-width: 7rem; } /* "Testing…" as wide as "Save": nothing beside it moves */
 .add-status { flex: 1 1 14rem; min-height: calc(1em * var(--leading)); }
 /* A definition's settings (G4b): a section of the form; its text to read, quiet; a multi-select's
    boxes in columns; a number's field as wide as a number. */

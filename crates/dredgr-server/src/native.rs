@@ -53,7 +53,7 @@ use webhooks::{create_webhook, delete_webhook, get_webhook, list_webhooks, test_
 use history::list_history;
 use import::import_backup;
 use logs::list_logs;
-use indexers::{answer_captcha, change_indexers, create_indexer, delete_indexer, delete_indexers, test_indexers, fetch_captcha, get_captcha, get_definition, get_definition_refresh, refresh_definitions, get_indexer, list_definition_files, list_definitions, list_indexers, list_presets, patch_indexer, test_indexer, update_indexer};
+use indexers::{answer_captcha, change_indexers, create_indexer, delete_indexer, delete_indexers, test_indexers, fetch_captcha, get_captcha, get_definition, get_definition_refresh, refresh_definitions, get_indexer, list_definition_files, list_definitions, list_indexers, list_presets, patch_indexer, test_indexer, test_unsaved, update_indexer};
 use proxies::{create_proxy, delete_proxy, get_proxy, list_proxies, test_proxy, update_proxy};
 use search::search;
 use settings::{get_settings, reset_setting, update_settings};
@@ -482,6 +482,17 @@ pub static ROUTES: &[Route] = &[
         description: "Asks the site what an app's RSS check asks (a search without terms) and answers whether it gave releases, also when the test fails (`ok` false and the reason). Sent even while the indexer is in back-off: a test that works ends the back-off, one that fails starts one. A Generic Torznab or Newznab site's capabilities are fetched again first. When the site's login shows a captcha, the answer carries it (`captcha`): answer it with `POST /indexers/{id}/captcha/answer`. Takes as long as the site does, up to the search deadline.",
         params: [("id", u32, "The indexer's id, as in its feed's URL (`/{id}/api`).")],
         errors: [(404, "No indexer has this id.")],
+    },
+    route! {
+        "POST" "/indexer-test" => test_unsaved(indexers::IndexerInput) -> indexers::IndexerTest,
+        id: "testUnsavedIndexer", tag: "indexers", public: false,
+        summary: "Test an indexer before saving it.",
+        description: "Tests the indexer the body gives, as `POST /indexers` would before saving it, and saves nothing: the same search as `POST /indexers/{id}/test` sends, through the proxy its tags pick, and the same answer, also when the test fails (`ok` false and the reason). Its values are checked as for `POST /indexers`, except the name against the other indexers' and the tags and sync profile against those that exist. Tested whether `enable` is true or not. Nothing outlives the test: no session is kept and no back-off started (`disabledUntil` is null), and a captcha at the site's login is told in `reason` (`captcha` is null): only a saved indexer can answer one (save it with `forceSave`, then `POST /indexers/{id}/captcha`). Takes as long as the site does, up to the search deadline.",
+        errors: [
+            (400, "The body is not an indexer, or a value is not one the indexer takes; the detail names it."),
+            (413, "The body is too large."),
+            (415, "The body is not sent as JSON."),
+        ],
     },
     route! {
         "GET" "/indexers/{id}/captcha" => get_captcha -> indexers::CaptchaCheck,
@@ -1308,8 +1319,10 @@ where
     {
         answer.headers_mut().insert(SET_COOKIE, cookie);
     }
+    // A route that changes nothing wakes no stream.
     if let Some(hub) = hub
         && answer.status().is_success()
+        && !events::touched(route.op.path).is_empty()
     {
         hub.changed(events::touched(route.op.path));
     }
@@ -1663,6 +1676,8 @@ mod tests {
             ("PATCH", "/indexers?forceSave=true") => Some(json!({ "ids": [10, 2], "priority": 5, "tagsAdded": [2] })),
             ("DELETE", "/indexers") => Some(json!({ "ids": [10, 2, 99] })),
             ("POST", "/indexers/test") => Some(json!({ "ids": [2, 99] })),
+            // Named as the file's indexer 2: a test does not take the name. Its site refuses.
+            ("POST", "/indexer-test") => Some(json!({ "name": "probe", "kind": "definition", "definition": "dredgrprobejson", "settings": [{ "name": "mode", "value": "failfield" }, { "name": "word", "value": "w-SECRET" }] })),
             // The captcha's id is the one the fetch before it gave (the route test puts it in).
             ("POST", "/indexers/3/captcha/answer") => Some(json!({ "captchaId": "", "answer": "XK7P2" })),
             ("POST", "/tags") => Some(json!({ "label": "New-One" })),
@@ -2445,7 +2460,9 @@ mod tests {
 
     #[test]
     fn every_change_through_the_api_is_announced() {
-        for r in ROUTES.iter().filter(|r| r.op.method != "GET") {
+        // Each route not a `GET` that changes nothing, by its path.
+        let changes_nothing = ["/indexer-test"];
+        for r in ROUTES.iter().filter(|r| r.op.method != "GET" && !changes_nothing.contains(&r.op.path)) {
             assert!(!events::touched(r.op.path).is_empty(), "{} {}: names no list it changes", r.op.method, r.op.path);
         }
     }
@@ -5219,6 +5236,107 @@ mod tests {
         let fetched = ask(s, "POST", &format!("/dredgr/v1/indexers/{}/captcha", forced.body["id"]), Some("k/y+1")).await;
         assert_eq!((fetched.status, fetched.body["captcha"]["contentType"].as_str()), (StatusCode::OK, Some("image/gif")), "{}", fetched.body);
         assert_eq!(fx.stored().await.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["lp forced", "lp off", "lp renamed", "tz", "tz empty", "cap"]);
+        fx.done().await;
+    }
+
+    /// `POST /indexer-test` tests an indexer that is not saved, as an add would, and keeps
+    /// nothing: a definition whose login the site refuses, whose search fails or gives nothing
+    /// is answered 200 with the reason (secrets redacted); one that works gives its releases;
+    /// each test logs in anew (no session kept, none saved), a disabled one is tested too, a
+    /// name another indexer has is no matter, and no indexer appears. A captcha is told in
+    /// the reason (nothing could answer it); bad values are refused as for an add.
+    #[tokio::test]
+    async fn an_unsaved_indexer_is_tested_and_nothing_kept() {
+        use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+        let fx = Stored::empty_with("tested-unsaved", |s| s.limits = crate::transport::Limits { spacing: Duration::from_millis(5), tracker_spacing: false, ..Default::default() }).await;
+        let s = &fx.state;
+        let doc = document("");
+        // `dredgrloginpost`'s site; mode: "ok", "fail" (500), "empty".
+        let mode = Arc::new(std::sync::Mutex::new("ok"));
+        let (logins, searches) = (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)));
+        let (m, l, n) = (Arc::clone(&mode), Arc::clone(&logins), Arc::clone(&searches));
+        let site = crate::transport::tests::server(move |head, body| {
+            let target = head.split(' ').nth(1).unwrap_or("").trim_start_matches("/lp/").to_string();
+            let session = head.lines().any(|l| l.to_ascii_lowercase().starts_with("cookie:") && l.contains("sid=good"));
+            let html = |b: &str| (200, vec![("Content-Type".into(), "text/html".into())], b.as_bytes().to_vec(), Duration::ZERO);
+            match target.split('?').next().unwrap_or("") {
+                "takelogin.php" if String::from_utf8_lossy(body).contains("password=s3cret") => {
+                    l.fetch_add(1, SeqCst);
+                    (302, vec![("Location".into(), "index.php".into()), ("Set-Cookie".into(), "sid=good; path=/".into())], Vec::new(), Duration::ZERO)
+                }
+                "takelogin.php" => html("<html><body><div class=\"error\">Wrong password</div></body></html>"),
+                "index.php" if session => html("<html><body><a href=\"logout.php\">Logout</a></body></html>"),
+                "api/torrents" if session => {
+                    n.fetch_add(1, SeqCst);
+                    match *m.lock().expect("mode") {
+                        "fail" => (500, Vec::new(), b"down".to_vec(), Duration::ZERO),
+                        "empty" => (200, vec![("Content-Type".into(), "application/json".into())], br#"{"data":[]}"#.to_vec(), Duration::ZERO),
+                        _ => (200, vec![("Content-Type".into(), "application/json".into())], br#"{"data":[{"id":1,"name":"Some.Show.S01E01.1080p","category_id":2,"size":1000,"seeders":3,"leechers":0,"created_unix":1700000000}]}"#.to_vec(), Duration::ZERO),
+                    }
+                }
+                "login.php" => html("<html><body><form action=\"takelogin.php\" method=\"post\"></form></body></html>"),
+                _ => (302, vec![("Location".into(), "login.php".into())], Vec::new(), Duration::ZERO),
+            }
+        })
+        .await;
+        let site = site.trim_end_matches('/');
+        let set = |m: &'static str| *mode.lock().expect("mode") = m;
+        let asked = || (logins.load(SeqCst), searches.load(SeqCst));
+        let def = |name: &str, password: &str| json!({ "name": name, "kind": "definition", "definition": "dredgrloginpost", "baseUrl": format!("{site}/lp/"), "settings": [{ "name": "username", "value": "bob" }, { "name": "password", "value": password }] });
+        let test = |body: Value| async move {
+            let got = send_json(s, "POST", "/dredgr/v1/indexer-test", body).await;
+            assert_eq!(got.status, StatusCode::OK, "{}", got.body);
+            assert!(got.body["disabledUntil"].is_null() && got.body["captcha"].is_null(), "nothing kept to act on: {}", got.body);
+            got.body
+        };
+
+        // Not working: the site's words, the secret redacted.
+        let got = test(def("lp", "wrong-SECRET")).await;
+        let reason = got["reason"].as_str().unwrap_or_default();
+        assert!(got["ok"] == json!(false) && reason.contains("Wrong password") && !reason.contains("SECRET"), "{got}");
+        set("fail");
+        let got = test(def("lp", "s3cret")).await;
+        assert!(got["ok"] == json!(false) && got["reason"].as_str().unwrap_or_default().contains("500"), "{got}");
+        set("empty");
+        let got = test(def("lp", "s3cret")).await;
+        assert!(got["ok"] == json!(false) && got["releases"] == json!(0) && got["reason"].as_str().unwrap_or_default().contains("no releases"), "{got}");
+
+        // Working, again and again: each test logs in anew, a disabled one and a taken name alike.
+        set("ok");
+        let made = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", def("lp", "s3cret")).await;
+        assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
+        let before = asked();
+        let mut off = def("LP", "s3cret");
+        off["enable"] = json!(false);
+        for body in [def("new", "s3cret"), off] {
+            let got = test(body).await;
+            assert_eq!((&got["ok"], &got["releases"], &got["reason"]), (&json!(true), &json!(1), &Value::Null), "{got}");
+        }
+        assert_eq!(asked(), (before.0 + 2, before.1 + 2), "a login and a search each: no session kept");
+        fx.state.system.saver.as_ref().expect("saver").flush().await;
+        let sessions: Vec<u32> = fx.store.call(|c| c.prepare("SELECT indexer FROM session")?.query_map([], |r| r.get(0))?.collect()).await.expect("sessions");
+        assert!(sessions.is_empty(), "no session saved: {sessions:?}");
+        assert_eq!(fx.stored().await.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["lp"], "nothing saved");
+        assert_eq!(s.config.with(|c| c.indexers.len()), 1, "nothing served");
+
+        // Refused before any test, as an add refuses them.
+        let before = asked();
+        let mut no_url = def("lp", "s3cret");
+        no_url["baseUrl"] = json!(format!("{site}/lp/?x"));
+        let mut unknown = def("lp", "s3cret");
+        unknown["definition"] = json!("dredgr-no-such-definition");
+        for (body, says) in [(def(" ", "s3cret"), "name:"), (no_url, "baseUrl:"), (unknown, "definition:"), (json!({ "name": "x" }), "kind")] {
+            let got = send_json(s, "POST", "/dredgr/v1/indexer-test", body).await;
+            assert_problem(&doc, &got, StatusCode::BAD_REQUEST, "POST /indexer-test");
+            assert!(got.body["detail"].as_str().unwrap_or_default().contains(says), "{says}: {}", got.body);
+        }
+        assert_eq!(asked(), before, "no site asked");
+
+        // A captcha at the login: told (only a saved indexer can answer it).
+        let captcha = CaptchaSite::start().await;
+        let got = test(json!({ "name": "cap", "kind": "definition", "definition": "dredgrlogincaptcha", "baseUrl": format!("http://127.0.0.1:{}/site/", captcha.port), "settings": [{ "name": "username", "value": "bob" }, { "name": "password", "value": "s3cret" }] })).await;
+        let reason = got["reason"].as_str().unwrap_or_default();
+        assert!(got["ok"] == json!(false) && reason.contains("captcha") && reason.contains("once the indexer is saved"), "{got}");
         fx.done().await;
     }
 

@@ -24,6 +24,7 @@ You do almost everything on dredgr's web page: `http://<server>:9696`.
 3. Fill in the fields under **Settings**: usually your username and password, or an API key.
 4. Click **Save**. dredgr tests the site first.
    The test fails because the site is down for now? Click **Save without testing**.
+   To try the settings without saving anything yet, click **Test**.
 
 The site asks for a captcha? dredgr shows the image. Type it in **Characters in the image** and
 click **Log in**.

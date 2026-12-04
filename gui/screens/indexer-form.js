@@ -8,7 +8,7 @@
 // indexer is read only. Leaving with changes asks first (`leave()`, main.js).
 
 import {api} from "../api.js";
-import {h, icon, fill, count, pending} from "../dom.js";
+import {h, icon, fill, count, pending, plural} from "../dom.js";
 import {has} from "../openapi.js";
 import {LEVELS, levelTitle} from "../levels.js";
 import {field, say, input, optional, secretInput, ask, checkAsLeft, focusBad} from "../form.js";
@@ -432,6 +432,9 @@ function definitionForm(el, names, shared, it, signal, ix = null) {
 // ---- the frame ----------------------------------------------------------------------------------
 // Shared: the fields given, Enabled, Save and Cancel, and the save itself. Save is dredgr's test then
 // the save; a 400 to an enabled one offers "Save without testing" (forceSave); a 409 is the name.
+// A new indexer also has Test: dredgr tests what the form holds and saves nothing (POST
+// /indexer-test), its answer below the buttons where a refused save shows; the tags still to make
+// are left out (a tag not yet made carries no proxy).
 
 function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, prepare = null}) {
   const [name] = checks[0];
@@ -439,6 +442,7 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
   const away = ix ? `#/indexers/${ix.id}` : "#/indexers";
   const enable = h("input", {type: "checkbox", id: "add-enable", class: "pick", checked: ix ? ix.enable : true, "aria-describedby": "add-enable-hint"});
   const submit = h("button", {type: "submit", class: "btn primary", id: "add-save"}, "Save");
+  const test = !ix && has("POST /indexer-test") ? h("button", {type: "button", class: "btn", id: "add-test"}, "Test") : null;
   const status = h("p", {class: "add-status muted", role: "status"});
   // Below the buttons: an answer arriving seconds after the click moves nothing above it.
   const problem = h("div", {class: "import-problem", role: "alert", id: "add-problem"});
@@ -452,7 +456,7 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
       h("div", {class: "check-field"}, h("label", {class: "check", for: "add-enable"}, enable, h("span", null, "Enabled")),
         h("p", {class: "field-hint muted", id: "add-enable-hint"}, ix ? "The apps search it while it is enabled. dredgr tests the site when a change is saved."
           : "The apps search it once saved. dredgr tests the site first."))),
-    h("div", {class: "form-actions"}, file ? null : submit, h("a", {class: "btn", href: away}, file ? "Back" : "Cancel"), status),
+    h("div", {class: "form-actions"}, file ? null : submit, test, h("a", {class: "btn", href: away}, file ? "Back" : "Cancel"), status),
     problem);
   // Read only: everything in view, "More options" too.
   if (file) for (const d of f.querySelectorAll("details")) d.open = true;
@@ -466,6 +470,7 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
   const start = snap();
   let done = false; // saved (or leaving after a save): nothing to ask
   let saving = false;
+  let testing = false;
   const mine = {dirty: () => !file && !done && !saving && snap() !== start, name: () => ix?.name};
   shown = mine;
   const unload = e => { if (mine.dirty()) e.preventDefault(); };
@@ -491,8 +496,8 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
     location.hash = `#/indexers/${saved.id}`;
     if (captcha) history.replaceState({...history.state, captcha: saved.id}, "");
   };
-  const save = async (force, captcha = false) => {
-    if (saving || file) return;
+  // Every field checked, its problem said; the earlier answer cleared. The first bad field, or null.
+  const checked = () => {
     let bad = null;
     for (const [fld, check] of checks) {
       const why = check();
@@ -500,8 +505,13 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
       if (why && !bad) bad = fld;
     }
     fill(problem);
-    problem.classList.remove("warn");
+    problem.classList.remove("warn", "ok");
     submit.classList.add("primary");
+    return bad;
+  };
+  const save = async (force, captcha = false) => {
+    if (saving || testing || file) return;
+    const bad = checked();
     if (bad) return focusBad(bad.control);
     const on = enable.checked;
     let body = {name: name.control.value.trim()};
@@ -547,6 +557,36 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
   f.addEventListener("submit", e => {
     e.preventDefault();
     save(false);
+  });
+  test?.addEventListener("click", async () => {
+    if (saving || testing) return;
+    const bad = checked();
+    if (bad) return focusBad(bad.control);
+    testing = true;
+    for (const b of [test, submit]) b.setAttribute("aria-disabled", "true");
+    fill(test, "Testing…");
+    fill(status, "dredgr is testing the site; a slow site takes a while.");
+    const said = (tone, head, detail) => {
+      problem.classList.toggle("ok", tone === "ok");
+      fill(problem, icon(tone === "ok" ? "ok" : "error"), h("div", null,
+        h("p", {class: "problem-head"}, head), detail ? h("p", {class: "problem-detail", dir: "auto"}, detail) : null));
+    };
+    try {
+      const t = await api("indexer-test", {method: "POST", body: {...bodyOf(), enable: enable.checked}, signal});
+      if (t.ok) said("ok", `Works: the site gave ${plural(t.releases, "release")}`, "Nothing is saved yet: Save adds it.");
+      else said("danger", "The site's test failed", t.reason);
+    } catch (e) {
+      if (e.name === "AbortError" || e.kind === "unauthorized" || signal.aborted) return;
+      said("danger", e.kind === "unreachable" ? "dredgr is not answering" : "Not tested",
+        e.kind === "unreachable" ? "Try again once it is back." : e.problem?.detail || e.message);
+    } finally {
+      testing = false;
+      if (test.isConnected) {
+        for (const b of [test, submit]) b.removeAttribute("aria-disabled");
+        fill(test, "Test");
+        fill(status);
+      }
+    }
   });
   if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
     if (!file) setTimeout(() => { if (!signal.aborted) (typeof focus === "function" ? focus(el) : focus).focus(); }, 0);
