@@ -576,7 +576,7 @@ fn find_unsupported(def: &Definition) -> Option<String> {
     if let Some(login) = &def.login {
         match login.method.as_deref() {
             Some("get" | "post" | "form" | "cookie") => {}
-            _ => return Some("login without a method".into()),
+            other => return Some(format!("login method `{}`", other.unwrap_or_default())),
         }
         // `login.captcha`: an image the user answers. Every upstream one is an `image` on a
         // `form` login; others are unprobed.
@@ -1557,9 +1557,15 @@ impl<'a> SearchRun<'a> {
         }
         // The query string as Prowlarr builds it (observed 2026-11-11, `verify/golden/`, and
         // 2026-11-13, `cargo xtask corpus`: hebits, fappaizuri2fa, animebybelka): the inputs in
-        // the order written, joined by `&`; `$raw` as written but split at `&` with the empty
-        // pieces left out (`&c5=1&&c8=1&` gives `c5=1&c8=1`), every other input as `name=value`
-        // with the value form-encoded and the name as written. Inputs whose value renders empty
+        // the order written, joined by `&`, each as `name=value` with the value form-encoded and
+        // the name as written. `$raw` is split at `&` into such pieces, with the empty ones left
+        // out (`&c5=1&&c8=1&` gives `c5=1&c8=1`); what its actions print is form-encoded first,
+        // as in paths, so a `&` they print does not split it, and then each piece's value is
+        // form-encoded once more (observed 2026-12-04, `cargo xtask compare`,
+        // `dredgrprobepathenc`, and the corpus, puntotorrent's `category=37;45;` sent as
+        // `category=37%3B45%3B`): a piece is split at its first `=`, one without `=` gets an
+        // empty value (`bare;x` gives `bare;x=`), one with an empty name is left out (`=e`).
+        // **Probe**: actions in `$raw` of a definition not in UTF-8. Inputs whose value renders empty
         // or only whitespace are left out unless `allowEmptyInputs` (observed 2026-11-14, `cargo
         // xtask corpus`, backups: its `keywordsfilters` made `x` into ` ` and `keywords` was not
         // sent, while ` Show S01E02` went out with its leading space). **Probe**: whitespace with
@@ -1568,16 +1574,23 @@ impl<'a> SearchRun<'a> {
         let mut rendered = String::new();
         for (name, value) in inputs {
             rendered.clear();
-            self.render_into(value, &[], &mut rendered)?;
             if name == "$raw" {
-                for piece in rendered.split('&').filter(|p| !p.is_empty()) {
+                value.render_printing(&self.ctx(&[]), &mut rendered, filter::push_url_encoded).map_err(|e| SearchError::Template(e.0))?;
+                for piece in rendered.split('&') {
+                    let (piece_name, piece_value) = piece.split_once('=').unwrap_or((piece, ""));
+                    if piece_name.is_empty() {
+                        continue;
+                    }
                     if !query.is_empty() {
                         query.push('&');
                     }
-                    query.push_str(piece);
+                    query.push_str(piece_name);
+                    query.push('=');
+                    self.compiled.encoding.push_url_encoded(piece_value, &mut query);
                 }
                 continue;
             }
+            self.render_into(value, &[], &mut rendered)?;
             if rendered.trim().is_empty() && !search.allow_empty_inputs {
                 continue;
             }
@@ -1609,8 +1622,11 @@ impl<'a> SearchRun<'a> {
         let mut url = release::resolve_url(&self.config.sitelink, &rendered_path);
         let mut body = None;
         match method {
+            // After a `?` also when the path has a query of its own, as login `get` inputs are
+            // (observed 2026-12-04, `cargo xtask compare`, `dredgrprobepathenc`:
+            // `...json?x=&y=a?r0=x+y&rk=`).
             Method::Get if !query.is_empty() => {
-                url.push(if url.contains('?') { '&' } else { '?' });
+                url.push('?');
                 url.push_str(&query);
             }
             Method::Get => {}

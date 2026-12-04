@@ -1,0 +1,155 @@
+{
+  "definition": "dredgrloginnomethod",
+  "prowlarr": "2.7.0.5723",
+  "scenario": "nomethod-open",
+  "settings": [],
+  "site": {
+    "kind": "json",
+    "routes": [
+      {
+        "body": "<html><body><form action=\"takelogin.php\" method=\"post\"><input type=\"hidden\" name=\"formtoken\" value=\"tok1\"><input type=\"hidden\" name=\"extra\" value=\"e1\"></form><a href=\"login.php?view=Login\">Login</a></body></html>",
+        "method": "GET",
+        "path": "login.php"
+      },
+      {
+        "body": "<html><body><form action=\"takelogin.php\" method=\"post\"><input type=\"hidden\" name=\"formtoken\" value=\"tok1\"><input type=\"hidden\" name=\"extra\" value=\"e1\"></form><a href=\"login.php?view=Login\">Login</a></body></html>",
+        "method": "GET",
+        "path": "index.php"
+      }
+    ],
+    "total": 5
+  },
+  "steps": [
+    {
+      "answer": {
+        "body": "",
+        "status": 201
+      },
+      "step": "add",
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "{\"data\":[{\"id\":1,\"name\":\"Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1500000000,\"seeders\":11,\"leechers\":3,\"completed\":7,\"created_unix\":1794000000,\"category_id\":1,\"info_hash\":\"82ff7f57560613553f2e67ffa620668e0e9e34b8\",\"freeleech\":0,\"uploader\":\"mockuser1\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":2,\"name\":\"Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1507919113,\"seeders\":48,\"leechers\":16,\"completed\":108,\"created_unix\":1793998200,\"category_id\":2,\"info_hash\":\"6c03cbdd02d01f4e23bdba03b8c615bc0f58cbd2\",\"freeleech\":0,\"uploader\":\"mockuser2\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":3,\"name\":\"Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1515838226,\"seeders\":85,\"leechers\":29,\"completed\":209,\"created_unix\":1793996400,\"category_id\":2,\"info_hash\":\"3f2356f830bc35a1ec731ceaf5fd0910a2ee7ea2\",\"freeleech\":0,\"uploader\":\"mockuser3\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":4,\"name\":\"Mock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1523757339,\"seeders\":122,\"leechers\":42,\"completed\":310,\"created_unix\":1793994600,\"category_id\":1,\"info_hash\":\"cc43dcde55a384cd66ef37a3c6bea9c3b31a73bb\",\"freeleech\":0,\"uploader\":\"mockuser4\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":5,\"name\":\"Mock.Release.0005.S01E05.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1531676452,\"seeders\":159,\"leechers\":55,\"completed\":411,\"created_unix\":1793992800,\"category_id\":2,\"info_hash\":\"7ad3ecbcda1b7427393d7b2bbad654870273b276\",\"freeleech\":1,\"uploader\":\"mockuser5\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"}],\"total\":5}",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/json"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/nomethodopen/api/torrents"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "error": "",
+        "items": 5,
+        "status": 200
+      },
+      "step": "search \"\"",
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "{\"data\":[{\"id\":1,\"name\":\"Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1500000000,\"seeders\":11,\"leechers\":3,\"completed\":7,\"created_unix\":1794000000,\"category_id\":1,\"info_hash\":\"82ff7f57560613553f2e67ffa620668e0e9e34b8\",\"freeleech\":0,\"uploader\":\"mockuser1\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":2,\"name\":\"Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1507919113,\"seeders\":48,\"leechers\":16,\"completed\":108,\"created_unix\":1793998200,\"category_id\":2,\"info_hash\":\"6c03cbdd02d01f4e23bdba03b8c615bc0f58cbd2\",\"freeleech\":0,\"uploader\":\"mockuser2\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":3,\"name\":\"Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1515838226,\"seeders\":85,\"leechers\":29,\"completed\":209,\"created_unix\":1793996400,\"category_id\":2,\"info_hash\":\"3f2356f830bc35a1ec731ceaf5fd0910a2ee7ea2\",\"freeleech\":0,\"uploader\":\"mockuser3\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":4,\"name\":\"Mock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1523757339,\"seeders\":122,\"leechers\":42,\"completed\":310,\"created_unix\":1793994600,\"category_id\":1,\"info_hash\":\"cc43dcde55a384cd66ef37a3c6bea9c3b31a73bb\",\"freeleech\":0,\"uploader\":\"mockuser4\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":5,\"name\":\"Mock.Release.0005.S01E05.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1531676452,\"seeders\":159,\"leechers\":55,\"completed\":411,\"created_unix\":1793992800,\"category_id\":2,\"info_hash\":\"7ad3ecbcda1b7427393d7b2bbad654870273b276\",\"freeleech\":1,\"uploader\":\"mockuser5\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"}],\"total\":5}",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/json"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/nomethodopen/api/torrents"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "error": "",
+        "items": 5,
+        "status": 200
+      },
+      "step": "search \"x\"",
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "{\"data\":[{\"id\":1,\"name\":\"Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1500000000,\"seeders\":11,\"leechers\":3,\"completed\":7,\"created_unix\":1794000000,\"category_id\":1,\"info_hash\":\"82ff7f57560613553f2e67ffa620668e0e9e34b8\",\"freeleech\":0,\"uploader\":\"mockuser1\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":2,\"name\":\"Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1507919113,\"seeders\":48,\"leechers\":16,\"completed\":108,\"created_unix\":1793998200,\"category_id\":2,\"info_hash\":\"6c03cbdd02d01f4e23bdba03b8c615bc0f58cbd2\",\"freeleech\":0,\"uploader\":\"mockuser2\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":3,\"name\":\"Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1515838226,\"seeders\":85,\"leechers\":29,\"completed\":209,\"created_unix\":1793996400,\"category_id\":2,\"info_hash\":\"3f2356f830bc35a1ec731ceaf5fd0910a2ee7ea2\",\"freeleech\":0,\"uploader\":\"mockuser3\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":4,\"name\":\"Mock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1523757339,\"seeders\":122,\"leechers\":42,\"completed\":310,\"created_unix\":1793994600,\"category_id\":1,\"info_hash\":\"cc43dcde55a384cd66ef37a3c6bea9c3b31a73bb\",\"freeleech\":0,\"uploader\":\"mockuser4\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":5,\"name\":\"Mock.Release.0005.S01E05.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1531676452,\"seeders\":159,\"leechers\":55,\"completed\":411,\"created_unix\":1793992800,\"category_id\":2,\"info_hash\":\"7ad3ecbcda1b7427393d7b2bbad654870273b276\",\"freeleech\":1,\"uploader\":\"mockuser5\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"}],\"total\":5}",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/json"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/nomethodopen/api/torrents?q=x"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "body": "{}",
+        "status": 200
+      },
+      "step": "test",
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "{\"data\":[{\"id\":1,\"name\":\"Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1500000000,\"seeders\":11,\"leechers\":3,\"completed\":7,\"created_unix\":1794000000,\"category_id\":1,\"info_hash\":\"82ff7f57560613553f2e67ffa620668e0e9e34b8\",\"freeleech\":0,\"uploader\":\"mockuser1\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":2,\"name\":\"Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1507919113,\"seeders\":48,\"leechers\":16,\"completed\":108,\"created_unix\":1793998200,\"category_id\":2,\"info_hash\":\"6c03cbdd02d01f4e23bdba03b8c615bc0f58cbd2\",\"freeleech\":0,\"uploader\":\"mockuser2\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":3,\"name\":\"Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1515838226,\"seeders\":85,\"leechers\":29,\"completed\":209,\"created_unix\":1793996400,\"category_id\":2,\"info_hash\":\"3f2356f830bc35a1ec731ceaf5fd0910a2ee7ea2\",\"freeleech\":0,\"uploader\":\"mockuser3\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":4,\"name\":\"Mock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1523757339,\"seeders\":122,\"leechers\":42,\"completed\":310,\"created_unix\":1793994600,\"category_id\":1,\"info_hash\":\"cc43dcde55a384cd66ef37a3c6bea9c3b31a73bb\",\"freeleech\":0,\"uploader\":\"mockuser4\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":5,\"name\":\"Mock.Release.0005.S01E05.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1531676452,\"seeders\":159,\"leechers\":55,\"completed\":411,\"created_unix\":1793992800,\"category_id\":2,\"info_hash\":\"7ad3ecbcda1b7427393d7b2bbad654870273b276\",\"freeleech\":1,\"uploader\":\"mockuser5\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"}],\"total\":5}",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/json"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/nomethodopen/api/torrents"
+        }
+      ]
+    }
+  ],
+  "url": "http://127.5.220.237:18100/site/nomethodopen/"
+}

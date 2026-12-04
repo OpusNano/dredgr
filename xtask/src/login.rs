@@ -133,6 +133,25 @@ fn with_route(mut site: Value, path: &str, route: Value) -> Value {
     site
 }
 
+/// A public site in the shape of postman's: its main page holds a form token and a login link
+/// (and a form whose action and second field tell a `form` login from a `post` one);
+/// with `closed` its searches want a session cookie, which no route hands out.
+fn nomethod_site(closed: bool) -> Value {
+    let page = "<html><body><form action=\"takelogin.php\" method=\"post\"><input type=\"hidden\" name=\"formtoken\" value=\"tok1\"><input type=\"hidden\" name=\"extra\" value=\"e1\"></form><a href=\"login.php?view=Login\">Login</a></body></html>";
+    let mut site = json!({
+        "kind": "json",
+        "total": 5,
+        "routes": [
+            {"method": "GET", "path": "login.php", "body": page},
+            {"method": "GET", "path": "index.php", "body": page},
+        ],
+    });
+    if closed {
+        site["session"] = json!({"cookie": "sid=good1", "logged_out": {"status": 302, "headers": [["Location", "login.php?view=Main"]]}});
+    }
+    site
+}
+
 /// A site in the shape of the UNIT3D API family: a bearer token, 401 JSON without it.
 fn api_site(token: &str) -> Value {
     json!({
@@ -591,6 +610,10 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             site: api_cookie_site("{\"data\":[]}", true),
             steps: vec![Add, Search("x"), Search("again")],
         },
+        // A login block without a method (upstream on postman, a public site): on a site that
+        // answers without a session, and on one that wants a session for its searches.
+        Scenario { name: "nomethod-open", def: "dredgrloginnomethod", settings: vec![], site: nomethod_site(false), steps: vec![Add, Search(""), Search("x"), Test] },
+        Scenario { name: "nomethod-closed", def: "dredgrloginnomethod", settings: vec![], site: nomethod_site(true), steps: vec![Add, Search("x"), Test] },
         Scenario {
             name: "cookies-cookie-method",
             def: "dredgrlogincookiesck",

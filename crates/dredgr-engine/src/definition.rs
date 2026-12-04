@@ -566,10 +566,6 @@ impl Loader {
         self.diagnostics.push(Diagnostic { severity: Severity::Error, path: path.to_string(), line, message: message.into() });
     }
 
-    fn warn(&mut self, path: &str, line: usize, message: impl Into<String>) {
-        self.diagnostics.push(Diagnostic { severity: Severity::Warning, path: path.to_string(), line, message: message.into() });
-    }
-
     fn reader<'a>(&mut self, node: &'a Node, path: &str) -> Option<Reader<'a>> {
         match node {
             Node::Map(entries, line) => {
@@ -1130,7 +1126,10 @@ impl Loader {
         match login.method.as_deref() {
             Some("post" | "get" | "form" | "cookie") => {}
             Some(other) => self.error("login.method", r.line, format!("`{other}` is not one of post, get, form, cookie")),
-            None => self.warn("login.method", r.line, "login block without a method"),
+            // A login block without a method logs in as `form` does (observed 2026-12-04, `cargo
+            // xtask login`, `nomethod-closed`: the login page, then its form's action with the
+            // form's fields; upstream on postman).
+            None => login.method = Some("form".into()),
         }
         let line = r.line;
         for (name, sel) in login.selector_inputs.iter_mut().chain(login.get_selector_inputs.iter_mut()) {

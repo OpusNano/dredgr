@@ -1,0 +1,65 @@
+---
+# Login probe for the dredgr rig: a login block without a method, in the shape of postman's (a
+# public site whose login only reads a token from a page): whether and how Prowlarr logs in. Served by dredgr-mock; never points at a real site.
+# `cargo xtask login` loads it into Prowlarr and into dredgr and compares the two.
+id: dredgrloginnomethod
+name: dredgr login no method
+description: "Login probe for the dredgr rig (a login block without a method, as postman's), served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/loginnomethod/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings: []
+
+login:
+  path: login.php?view=Main
+  selectorinputs:
+    formtoken:
+      selector: input[name="formtoken"]
+      attribute: value
+  test:
+    path: index.php
+    selector: a[href^="login.php?view=Login"]
+
+search:
+  paths:
+    - path: api/torrents
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    category:
+      selector: category_id
+    title:
+      selector: name
+    _id:
+      selector: id
+    details:
+      text: "{{ .Config.sitelink }}details/{{ .Result._id }}"
+    download:
+      text: "{{ .Config.sitelink }}download/{{ .Result._id }}.torrent"
+    size:
+      selector: size
+    seeders:
+      selector: seeders
+    leechers:
+      selector: leechers
+    date:
+      selector: created_unix
+# JSON mock
