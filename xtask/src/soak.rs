@@ -1272,6 +1272,11 @@ fn short_memory(mem: &Memory) -> ShortMemory {
     ShortMemory { anon_ok: mem.anon_slope_kb_per_h <= SHORT_ANON_KB_PER_H, heap_ok: mem.heap_measured && mem.heap_slope_kb_per_h <= SHORT_HEAP_KB_PER_H }
 }
 
+/// A span as `least..most`.
+fn range(s: Option<(u64, u64)>) -> String {
+    s.map_or_else(|| "-".into(), |(a, b)| format!("{a}..{b}"))
+}
+
 /// The verdict over the samples so far, printed and written to `report.json`.
 fn report(print: bool) -> bool {
     let state: Value = std::fs::read_to_string(dir().join("state.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
@@ -1357,13 +1362,13 @@ fn report(print: bool) -> bool {
             println!("soak: no quiet sample after the {} min warm-up yet: no verdict", WARM_UP_S / 60);
         } else if short {
             println!(
-                "soak --short: {}; quiet memory from minute 10 grew RssAnon {} kB/h (at most {SHORT_ANON_KB_PER_H}), bytes in use {} kB/h (at most {SHORT_HEAP_KB_PER_H}); unexpected answers {}, fds {:?}, threads {:?}",
+                "soak --short: {}; quiet memory from minute 10 grew RssAnon {} kB/h (at most {SHORT_ANON_KB_PER_H}), bytes in use {} kB/h (at most {SHORT_HEAP_KB_PER_H}); unexpected answers {}, fds {}, threads {}",
                 if pass { "pass" } else { "FAIL" },
                 mem.anon_slope_kb_per_h,
                 mem.heap_slope_kb_per_h,
                 events.len(),
-                warm_span("fds"),
-                warm_span("threads")
+                range(warm_span("fds")),
+                range(warm_span("threads"))
             );
         }
     }
