@@ -121,7 +121,6 @@ mod tests {
     /// from then on, and leaves this list.
     const NOT_OFFERED: &[(&str, &str, &str)] = &[
         ("Cardigann", "puntotorrent", "dredgr's loader refuses its selector (a compound after a compound, no combinator)"),
-        ("Cardigann", "hawke-uno", "dredgr's loader refuses its regex's balancing groups"),
     ];
 
     /// The info variants: dredgr's `/definitions` gives their type and no text; its GUI words each

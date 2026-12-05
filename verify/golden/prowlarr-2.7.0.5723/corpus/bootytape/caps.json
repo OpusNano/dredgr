@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"6000\" name=\"XXX\" />\n    <category id=\"100070\" name=\"Animation\" />\n    <category id=\"100022\" name=\"Girl on Girl\" />\n    <category id=\"100043\" name=\"Images\" />\n    <category id=\"100052\" name=\"Straight\" />\n    <category id=\"100082\" name=\"X Play Hard\" />\n    <category id=\"100092\" name=\"X Play Soft\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "bootytape",
   "file": "v11/bootytape.yml",
-  "inputs": "351d24ef5fe4e275a8ea24cd15bd18ec952c39ed",
+  "inputs": "0e8000fafe99db41c68dea04868ff409e0853d50",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

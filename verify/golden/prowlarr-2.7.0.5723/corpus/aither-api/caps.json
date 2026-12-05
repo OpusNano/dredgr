@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n    </category>\n    <category id=\"100001\" name=\"Movie\" />\n    <category id=\"100009\" name=\"Sport\" />\n    <category id=\"100002\" name=\"TV\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "aither-api",
   "file": "v11/aither-api.yml",
-  "inputs": "8bc8b1097afeadf9d040df12c2d05572910c490b",
+  "inputs": "e0e26e8000ae955e0ec9da68e8e9490516208600",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

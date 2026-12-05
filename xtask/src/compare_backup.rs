@@ -973,7 +973,7 @@ pub(crate) mod plan_replay {
             }
         }
         assert!(misses.is_empty(), "{} of {checked} selects in another order:\n{}", misses.len(), misses.join("\n"));
-        assert_eq!(checked, 910, "the recorded selects");
+        assert_eq!(checked, 912, "the recorded selects");
     }
 }
 

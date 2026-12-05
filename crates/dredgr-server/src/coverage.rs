@@ -81,7 +81,7 @@ mod tests {
         assert_eq!(by_id("1337x"), Verification { level: 3, compared_with: Some(record::PROWLARR), declared: vec![], stopped_by: None });
         assert_eq!((by_id("aftershock").level, by_id("aftershock").declared), (3, vec!["custom category order"]));
         assert_eq!(by_id("coastalcrew").stopped_by, Some("L3 page generated, but neither dredgr nor Prowlarr keeps a row of it"));
-        assert_eq!(by_id("postman").level, 1);
+        assert_eq!(by_id("tapochek").level, 1);
         // A text the record does not hold.
         assert_eq!(of(&dredgr_engine::sha1::sha1(b"id: custom\n")), Verification { level: 0, compared_with: None, declared: vec![], stopped_by: None });
     }

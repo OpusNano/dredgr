@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7020\" name=\"Books/EBook\" />\n      <subcat id=\"7030\" name=\"Books/Comics\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100407\" name=\"CG\" />\n    <category id=\"100402\" name=\"Comic\" />\n    <category id=\"100404\" name=\"Game\" />\n    <category id=\"100403\" name=\"Light Novel\" />\n    <category id=\"100409\" name=\"Music\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "azusa",
   "file": "v11/azusa.yml",
-  "inputs": "2e644c071eeefbc7a3322ae83580251563ac8525",
+  "inputs": "a5077e62d9fdad11d1c752492613109d221198fd",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"6000\" name=\"XXX\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100004\" name=\"Games\" />\n    <category id=\"100001\" name=\"Movies\" />\n    <category id=\"100003\" name=\"Music\" />\n    <category id=\"100007\" name=\"Other\" />\n    <category id=\"100002\" name=\"TV\" />\n    <category id=\"100006\" name=\"Video\" />\n    <category id=\"100005\" name=\"XXX\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "seedcore-api",
   "file": "v11/seedcore-api.yml",
-  "inputs": "0e1aa1e9a99493b1e3477f6c3a80cc568f74bf3c",
+  "inputs": "092123c76f974a27e46d415b4c3b6dc09a1b916b",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

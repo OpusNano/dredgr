@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q,album,artist\" />\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist\" />\n    <book-search available=\"yes\" supportedParams=\"q,title,author\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"4000\" name=\"PC\" />\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"6000\" name=\"XXX\" />\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"103000\" name=\"Audio\" />\n    <category id=\"107000\" name=\"Books\" />\n    <category id=\"102000\" name=\"Movies\" />\n    <category id=\"108000\" name=\"Other\" />\n    <category id=\"104000\" name=\"PC\" />\n    <category id=\"105000\" name=\"TV\" />\n    <category id=\"106000\" name=\"XXX\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "binarybay",
   "file": "v11/binarybay.yml",
-  "inputs": "4b2acf2b0e451e3b524665f9b7f6028e8cb8f95e",
+  "inputs": "204936a9f080fad5fc9c304bcf3b4b9a0bd965fa",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

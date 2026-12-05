@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7030\" name=\"Books/Comics\" />\n    </category>\n    <category id=\"108000\" name=\"Adult Animation\" />\n    <category id=\"200008\" name=\"Adult Animation\" />\n    <category id=\"103000\" name=\"Audio\" />\n    <category id=\"107000\" name=\"Books\" />\n    <category id=\"107030\" name=\"Comics\" />\n    <category id=\"102000\" name=\"Movies\" />\n    <category id=\"103030\" name=\"Soundtrack\" />\n    <category id=\"105000\" name=\"TV\" />\n    <category id=\"105070\" name=\"TV/Anime\" />\n    <category id=\"105080\" name=\"TV/Documentary\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "retrotoon",
   "file": "v11/retrotoon.yml",
-  "inputs": "1409efa2d4283e4e2778b098e4dcc6e88b935bd8",
+  "inputs": "708e2ccc4928f875d4799c652b41a9da9b46a24c",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

@@ -2442,13 +2442,13 @@
       "file": "v11/hawke-uno.yml",
       "grab": null,
       "id": "hawke-uno",
-      "kind": null,
-      "level": "none",
-      "login": null,
-      "privacy": null,
-      "search_flow": null,
+      "kind": "json",
+      "level": "L3",
+      "login": "get",
+      "privacy": "private",
+      "search_flow": true,
       "sha1": "e6972eeae3595c2a889cd3f1ce2ba0f18eb1dd67",
-      "stopped_by": "search.fields.title.filters[0].args (line 102): filter `re_replace`: balancing groups are not supported (risk R1)"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -4906,10 +4906,10 @@
       "grab": null,
       "id": "postman",
       "kind": "html",
-      "level": "L1",
-      "login": "(none)",
+      "level": "L3",
+      "login": "form",
       "privacy": "public",
-      "search_flow": "login without a method",
+      "search_flow": true,
       "sha1": "3a1b845069cda400c5177f016fe6aed3252063b2",
       "stopped_by": null
     },
@@ -7307,7 +7307,7 @@
       "privacy": "private",
       "search_flow": true,
       "sha1": "f28683ede56d5f7e3672ec2a3ffa3c8a65d43458",
-      "stopped_by": "Prowlarr failed: rss (429): Indexer is disabled till 11/18/2026 19:51:37 due to recent failures."
+      "stopped_by": "Prowlarr failed: rss (429): Indexer is disabled till 12/05/2026 14:24:35 due to recent failures."
     },
     {
       "declared": [
@@ -7658,6 +7658,6 @@
       "stopped_by": null
     }
   ],
-  "levels": "L0 loads in dredgr; L1 caps equal Prowlarr's; L2 the requests of the query matrix equal Prowlarr's; L3 the feed items of a generated page equal Prowlarr's (docs/VERIFICATION.md 2.1)",
+  "levels": "L0 loads in dredgr; L1 caps equal Prowlarr's; L2 the requests of the query matrix equal Prowlarr's; L3 the feed items of a generated page equal Prowlarr's",
   "prowlarr": "2.7.0.5723"
 }

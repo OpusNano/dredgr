@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" searchEngine=\"raw\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\" />\n    <music-search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\" />\n    <book-search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"113570\" name=\"Books\" />\n    <category id=\"131681\" name=\"Movies\" />\n    <category id=\"106099\" name=\"Music\" />\n    <category id=\"138096\" name=\"Other\" />\n    <category id=\"159776\" name=\"PC Games\" />\n    <category id=\"117202\" name=\"Software\" />\n    <category id=\"117804\" name=\"TV\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "torrent9",
   "file": "v11/torrent9.yml",
-  "inputs": "95c654ebcfad04fc4846c6aa959ee539495654f3",
+  "inputs": "f51eadfa1cd5c7826098e4dc4a047b0df699bcb2",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

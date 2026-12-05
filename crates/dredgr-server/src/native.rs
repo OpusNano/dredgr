@@ -3329,11 +3329,11 @@ mod tests {
             std::fs::create_dir_all(d).expect("dir");
         }
         let broken = "name: [";
-        for id in ["hawke-uno", "puntotorrent", "newly"] {
+        for id in ["puntotorrent", "newly"] {
             std::fs::write(downloads.join(format!("{id}.yml")), format!("id: {id}\n{broken}")).expect("write");
         }
         let system = |dirs: Vec<std::path::PathBuf>| System { data_dir: data.clone(), catalogue: Arc::new(crate::catalogue::Catalogue::new(dirs)), ..System::default() };
-        // Only the expected pair: nothing to report.
+        // Only the expected one: nothing to report.
         std::fs::remove_file(downloads.join("newly.yml")).expect("rm");
         assert_eq!(checks(state("", system(vec![custom.clone(), downloads.clone()]))).await, []);
         // A downloaded one refused that is not expected: a notice, nothing to do.

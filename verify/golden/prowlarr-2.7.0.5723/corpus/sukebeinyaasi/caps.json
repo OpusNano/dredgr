@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"6000\" name=\"XXX\" />\n    <category id=\"125996\" name=\"Adult Anime\" />\n    <category id=\"140679\" name=\"Adult Art\" />\n    <category id=\"131088\" name=\"Adult Games\" />\n    <category id=\"134634\" name=\"Adult Manga\" />\n    <category id=\"118685\" name=\"Adult Photobooks and Pictures\" />\n    <category id=\"165165\" name=\"Adult Pictures\" />\n    <category id=\"145414\" name=\"Adult Real Life\" />\n    <category id=\"155285\" name=\"Adult Videos\" />\n    <category id=\"127720\" name=\"Doujinshi\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "sukebeinyaasi",
   "file": "v11/sukebeinyaasi.yml",
-  "inputs": "31d8464ae3395bcddc0e30c7852da15ac6d028a4",
+  "inputs": "f6f1a76c63c2cccf49850aed6e80c8ef9376b80f",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

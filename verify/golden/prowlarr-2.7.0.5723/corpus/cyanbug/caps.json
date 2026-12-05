@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,doubanid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,doubanid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100405\" name=\"Animations/动漫\" />\n    <category id=\"100404\" name=\"Documentaries/纪录片\" />\n    <category id=\"100401\" name=\"Movies/电影\" />\n    <category id=\"100406\" name=\"Music Videos/MV\" />\n    <category id=\"100408\" name=\"Music/音轨\" />\n    <category id=\"100409\" name=\"Others/其他\" />\n    <category id=\"100407\" name=\"Sports/体育\" />\n    <category id=\"100402\" name=\"TV Series/电视剧\" />\n    <category id=\"100403\" name=\"TV Shows/综艺\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "cyanbug",
   "file": "v11/cyanbug.yml",
-  "inputs": "4cd3bf837f9bc87d2b400fda1a46470ab9eca9fd",
+  "inputs": "7ff1b0f9f37ab4d142acd6a7e478e78d27879042",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

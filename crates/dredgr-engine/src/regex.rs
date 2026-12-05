@@ -19,9 +19,12 @@
 //! the Rust engine, whose syntax differs (`$1a` is a group named `1a` there, group 1 then `a` in
 //! .NET).
 //!
-//! What .NET does not share with this engine is a compile error rather than a guess: balancing
-//! groups, character-class subtraction, `\G`, `\c`, octal escapes, and the `m`, `n` and `x`
-//! inline options (none of which the corpus uses except one balancing-group pattern).
+//! - Balancing groups in .NET's balanced-brackets idiom become a recursive group
+//!   ([`balanced_idiom`]).
+//!
+//! What .NET does not share with this engine is a compile error rather than a guess: other
+//! balancing groups, conditionals, character-class subtraction, `\G`, `\c`, octal escapes, and the
+//! `m`, `n` and `x` inline options (none of which the corpus uses).
 //!
 //! Matching options are those of a .NET `Regex` built with no options: case-sensitive, `.` does
 //! not match `\n`, Unicode classes. Whether Prowlarr passes options of its own is to be settled
@@ -68,8 +71,9 @@ impl std::error::Error for MatchError {}
 pub struct Regex {
     source: String,
     inner: fancy_regex::Regex,
-    /// Index = .NET group number, value = group index in `inner`.
-    net_to_inner: Vec<usize>,
+    /// Index = .NET group number, value = group index in `inner` (`None`: a group that always
+    /// reads as unmatched, [`Translated::hidden`]).
+    net_to_inner: Vec<Option<usize>>,
     /// Named groups with their .NET number.
     names: Vec<(String, usize)>,
 }
@@ -88,10 +92,10 @@ impl Regex {
         // .NET numbering: group 0, then unnamed groups in order, then each distinct name in order
         // of first appearance. A repeated name shares one number; the engine keeps the last one
         // that participated, which is what .NET does too.
-        let mut net_to_inner = vec![0];
+        let mut net_to_inner = vec![Some(0)];
         for (i, name) in translated.groups.iter().enumerate() {
             if name.is_none() {
-                net_to_inner.push(i + 1);
+                net_to_inner.push(Some(i + 1));
             }
         }
         let mut names: Vec<(String, usize)> = Vec::new();
@@ -101,7 +105,7 @@ impl Regex {
                     return Err(err(format!("group name `{name}` is used twice; not supported")));
                 }
                 names.push((name.clone(), net_to_inner.len()));
-                net_to_inner.push(i + 1);
+                net_to_inner.push((translated.hidden != Some(i)).then_some(i + 1));
             }
         }
         Ok(Regex { source: pattern.to_string(), inner, net_to_inner, names })
@@ -193,13 +197,13 @@ pub struct Captures<'t, 'r> {
 impl<'t> Captures<'t, '_> {
     /// Group `n` by .NET number; `None` if it did not participate or does not exist.
     pub fn get(&self, n: usize) -> Option<&'t str> {
-        let inner = *self.regex.net_to_inner.get(n)?;
+        let inner = (*self.regex.net_to_inner.get(n)?)?;
         self.caps.get(inner).map(|m| m.as_str())
     }
 
     /// Group `n`'s byte range in the input, as [`Captures::get`].
     pub fn range(&self, n: usize) -> Option<std::ops::Range<usize>> {
-        let inner = *self.regex.net_to_inner.get(n)?;
+        let inner = (*self.regex.net_to_inner.get(n)?)?;
         self.caps.get(inner).map(|m| m.range())
     }
 }
@@ -355,6 +359,9 @@ struct Translated {
     pattern: String,
     /// Every capture group in order of its opening parenthesis, with its name if it has one.
     groups: Vec<Option<String>>,
+    /// The index in `groups` of a group that reads as unmatched whatever it took
+    /// ([`balanced_idiom`]'s).
+    hidden: Option<usize>,
 }
 
 /// Unicode blocks that `\p{Is...}` may name. Only blocks the corpus uses plus a few close
@@ -393,6 +400,7 @@ fn translate(pattern: &str) -> Result<Translated, String> {
     // Position (in `chars`) where the current class's content starts, for the leading-`]` rule.
     let mut class_start = 0;
     let mut numeric_backref = false;
+    let mut hidden = None;
     // Inside a class: the previous element was a class escape (`\s`, `\p{L}`...).
     let mut class_escape_before = false;
     const END: &str = r"(?=\n?\z)";
@@ -511,6 +519,21 @@ fn translate(pattern: &str) -> Result<Translated, String> {
                 groups.push(None);
                 out.push('(');
             }
+            '(' if let Some((len, name, body)) = balanced_idiom(&chars[i..]) => {
+                if hidden.is_some() {
+                    return Err("only one balanced-brackets group is supported".into());
+                }
+                for (needle, times) in [(format!("<{name}>"), 1), (format!("-{name}>"), 1), (format!("(?({name})"), 1)] {
+                    if pattern.matches(needle.as_str()).count() != times {
+                        return Err(format!("balancing group `{name}` is used outside the balanced-brackets idiom; not supported"));
+                    }
+                }
+                hidden = Some(groups.len());
+                groups.push(Some(name));
+                out.push_str(&body);
+                i += len;
+                continue;
+            }
             '(' => {
                 // `(?` constructs.
                 let rest: String = chars[i + 2..].iter().take(3).collect();
@@ -573,7 +596,76 @@ fn translate(pattern: &str) -> Result<Translated, String> {
     if numeric_backref && groups.iter().any(Option::is_some) {
         return Err("numbered backreferences together with named groups are not supported".into());
     }
-    Ok(Translated { pattern: out, groups })
+    Ok(Translated { pattern: out, groups, hidden })
+}
+
+/// .NET's balanced-brackets idiom at the start of `chars`, written exactly as
+/// `(?>[^OC]+|(?<N>)O|(?<-N>)C)*(?(N)(?!))` with `O` and `C` two different brackets (`\(` and
+/// `\)`, say; either escaped or, for characters with no meaning of their own, plain, and the class
+/// naming the same two in either order): the length it takes, the name `N` and the pattern to run
+/// instead, `(?P<N>(?>[^OC]+|O\g<N>C)*)`.
+///
+/// Why the two mean the same: in .NET each pass of the loop takes one whole run of other
+/// characters (the `+` is inside the atomic group, so a run is never split), one `O` (pushing a
+/// capture on `N`) or one `C` (popping one, and failing with none left); the conditional at the
+/// end fails while `N` holds a capture. So the loop stops at the first `C` with nothing open, and
+/// the text it can end with is any prefix of that stretch that ends between two tokens with every
+/// `O` closed, tried longest first as the greedy loop gives passes back. The recursive group takes
+/// runs and whole bracketed parts, each balanced inside: it can end at exactly the same places,
+/// in the same order. Inside a bracketed part there is only one way to match (its content must
+/// end at the first `C` with nothing open in it), so making the whole part atomic loses no
+/// alternative. After the idiom `N` holds no capture in .NET, so the group stands in for it
+/// unmatched ([`Translated::hidden`]); the caller refuses any other use of `N`.
+///
+/// One difference: the engine recurses at most 20 levels, so brackets nested deeper than that do
+/// not match, where .NET has no limit (titles nest one or two levels).
+fn balanced_idiom(chars: &[char]) -> Option<(usize, String, String)> {
+    let mut at = 0;
+    let lit = |at: &mut usize, text: &str| -> Option<()> {
+        let n = text.chars().count();
+        (chars.get(*at..*at + n)?.iter().copied().eq(text.chars())).then(|| *at += n)
+    };
+    // One bracket character, escaped or plain (in a class, any punctuation that means nothing
+    // there; outside, only `<` and `>`).
+    let bracket = |at: &mut usize, in_class: bool| -> Option<char> {
+        match *chars.get(*at)? {
+            '\\' => {
+                let c = *chars.get(*at + 1)?;
+                (c.is_ascii_punctuation()).then(|| *at += 2).map(|()| c)
+            }
+            c if "<>".contains(c) || in_class && c.is_ascii_punctuation() && !"[]\\^-&~".contains(c) => {
+                *at += 1;
+                Some(c)
+            }
+            _ => None,
+        }
+    };
+    let name = |at: &mut usize| -> Option<String> {
+        let len = chars[*at..].iter().position(|&c| c == '>')?;
+        let name: String = chars[*at..*at + len].iter().collect();
+        let ok = !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') && !name.starts_with(|c: char| c.is_ascii_digit());
+        *at += len + 1;
+        ok.then_some(name)
+    };
+    lit(&mut at, "(?>[^")?;
+    let (a, b) = (bracket(&mut at, true)?, bracket(&mut at, true)?);
+    lit(&mut at, "]+|(?<")?;
+    let n = name(&mut at)?;
+    lit(&mut at, ")")?;
+    let open_from = at;
+    let open = bracket(&mut at, false)?;
+    let open_text: String = chars[open_from..at].iter().collect();
+    lit(&mut at, &format!("|(?<-{n}>)"))?;
+    let close_from = at;
+    let close = bracket(&mut at, false)?;
+    let close_text: String = chars[close_from..at].iter().collect();
+    lit(&mut at, &format!(")*(?({n})(?!))"))?;
+    if open == close || !((a, b) == (open, close) || (a, b) == (close, open)) {
+        return None;
+    }
+    let class = |c: char| if c.is_ascii_punctuation() { format!("\\{c}") } else { c.to_string() };
+    let body = format!("(?P<{n}>(?>[^{}{}]+|{open_text}\\g<{n}>{close_text})*)", class(open), class(close));
+    Some((at, n, body))
 }
 
 /// Length of a .NET quantifier `{n}`, `{n,}` or `{n,m}` at the start of `chars`, if it is one.
@@ -716,8 +808,113 @@ mod tests {
         assert_eq!(replace(r"(?i)ABC", "xabcx", "Y"), "xYx");
     }
 
+    /// .NET's balanced-brackets idiom, as the hawke-uno definition writes it.
+    const BALANCED: &str = r"(?>[^()]+|(?<o>)\(|(?<-o>)\))*(?(o)(?!))";
+
+    /// Where .NET's `BALANCED` then `next` matches first in `text`, worked out by hand from .NET's
+    /// rules: the leftmost start; from there one token at a time (a whole run of other
+    /// characters, a `(`, or a `)` while one is open), stopping at a `)` with none open; the ends
+    /// with every `(` closed, longest first, until `next` matches after one.
+    fn balanced_reference(text: &str, next: fn(&str) -> bool) -> Option<(usize, usize)> {
+        let b = text.as_bytes();
+        for start in 0..=b.len() {
+            let (mut at, mut depth, mut ends) = (start, 0, vec![start]);
+            while at < b.len() {
+                match b[at] {
+                    b'(' => depth += 1,
+                    b')' if depth == 0 => break,
+                    b')' => depth -= 1,
+                    _ => {
+                        while at + 1 < b.len() && !matches!(b[at + 1], b'(' | b')') {
+                            at += 1;
+                        }
+                    }
+                }
+                at += 1;
+                if depth == 0 {
+                    ends.push(at);
+                }
+            }
+            if let Some(&end) = ends.iter().rev().find(|&&e| next(&text[e..])) {
+                return Some((start, end));
+            }
+        }
+        None
+    }
+
+    #[test]
+    fn balanced_brackets_idiom_matches_like_dotnet() {
+        // Every text of up to 7 characters from `()ab`, with each kind of continuation.
+        type Next = fn(&str) -> bool;
+        let nexts: [(&str, Next); 5] = [
+            ("", |_| true),
+            (r"\)", |r| r.starts_with(')')),
+            (r"\(", |r| r.starts_with('(')),
+            ("$", |r| r.is_empty() || r == "\n"),
+            ("(?=b)", |r| r.starts_with('b')),
+        ];
+        for (next_pattern, next) in nexts {
+            let re = Regex::new(&format!("({BALANCED}){next_pattern}")).unwrap();
+            let mut texts = vec![String::new()];
+            for _ in 0..7 {
+                texts = texts.iter().flat_map(|t| "()ab".chars().map(move |c| format!("{t}{c}"))).collect();
+                for text in &texts {
+                    let got = re.captures(text).unwrap().map(|c| (c.range(1).unwrap(), c.get(2)));
+                    let want = balanced_reference(text, next).map(|(s, e)| (s..e, None));
+                    assert_eq!(got, want, "`{text}` then `{next_pattern}`");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn balanced_brackets_idiom_in_hawke_uno() {
+        // hawke-uno's title filter: outer brackets off a title ending `(... - GROUP)`, not `HONE`.
+        let pattern = format!(r"\(({BALANCED})(?<!\bHONE)(?<=\s*- [\w]+)\)$");
+        let cases = [
+            ("Movie (2020) (1080p BluRay x264 - GROUP)", "Movie (2020) 1080p BluRay x264 - GROUP"),
+            ("Movie (2020) (1080p (Remux) DTS-HD (5.1) - GROUP)", "Movie (2020) 1080p (Remux) DTS-HD (5.1) - GROUP"),
+            ("Movie (2020) (1080p BluRay - HONE)", "Movie (2020) (1080p BluRay - HONE)"),
+            ("Movie (2020) (1080p BluRay GROUP)", "Movie (2020) (1080p BluRay GROUP)"),
+            ("Movie (1080p (BluRay - GROUP)", "Movie (1080p BluRay - GROUP"),
+            ("Movie 1080p - GROUP)", "Movie 1080p - GROUP)"),
+        ];
+        for (title, want) in cases {
+            assert_eq!(replace(&pattern, title, "$1"), want, "{title}");
+        }
+        // Nested 15 deep still matches (the engine recurses at most 20 levels).
+        let deep = format!("({}x{} - G)", "(".repeat(15), ")".repeat(15));
+        assert_eq!(replace(&pattern, &deep, "$1"), &deep[1..deep.len() - 1]);
+    }
+
+    #[test]
+    fn balanced_brackets_group_reads_as_unmatched() {
+        // `o` is .NET group 4 (after the unnamed 1 and 2, then `a`), unmatched after the idiom;
+        // `b` keeps 5.
+        let re = Regex::new(&format!(r"(x)(?<a>y)\(({BALANCED})\)(?<b>z)")).unwrap();
+        assert_eq!(re.group_count(), 6);
+        let caps = re.captures("xy(1(2)3)z").unwrap().unwrap();
+        assert_eq!((caps.get(1), caps.get(2), caps.get(3), caps.get(4), caps.get(5)), (Some("x"), Some("1(2)3"), Some("y"), None, Some("z")));
+        assert_eq!(replace(&format!(r"\(({BALANCED})\)"), "(a)", "[$1|$2|${o}|$+]"), "[a|||]");
+        // Square brackets, plain angle brackets, and the class naming them the other way round.
+        assert_eq!(replace(r"\[((?>[^\]\[]+|(?<d>)\[|(?<-d>)\])*(?(d)(?!)))\]", "[a[b]c]", "$1"), "a[b]c");
+        assert_eq!(replace(r"<((?>[^<>]+|(?<d>)<|(?<-d>)>)*(?(d)(?!)))>", "<a<b>c>", "$1"), "a<b>c");
+    }
+
     #[test]
     fn unsupported_constructs_are_errors() {
+        let balancing_elsewhere = [
+            format!(r"{BALANCED}\k<o>"),
+            format!(r"{BALANCED}(?<o>a)"),
+            format!(r"{BALANCED}(?(o)a|b)"),
+            format!(r"{BALANCED}{BALANCED}"),
+            r"(?>[^()]+|(?<o>)\(|(?<-o>)\))*".to_string(),
+            r"(?>[^(]+|(?<o>)\(|(?<-o>)\))*(?(o)(?!))".to_string(),
+            r"(?>[^()]+|(?<o>)\(|(?<-o>)\()*(?(o)(?!))".to_string(),
+        ];
+        for p in &balancing_elsewhere {
+            assert!(Regex::new(p).is_err(), "{p} should not compile");
+        }
         for p in [r"(?<o>)\((?<-o>)\)", r"[a-z-[aeiou]]", r"\G", r"(?m)a", r"(?x)a", r"\0", r"\ca", r"(?(1)a|b)"] {
             assert!(Regex::new(p).is_err(), "{p} should not compile");
         }

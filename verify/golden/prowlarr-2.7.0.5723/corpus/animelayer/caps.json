@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n    </category>\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"128002\" name=\"Аниме\" />\n    <category id=\"105396\" name=\"Дорама\" />\n    <category id=\"108596\" name=\"Манга\" />\n    <category id=\"154875\" name=\"Музыка\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "animelayer",
   "file": "v11/animelayer.yml",
-  "inputs": "726ef092a9f6b9030e552e667f28f20d62a2651d",
+  "inputs": "97f17a6520bafadd4f541911589a1a62e1661ab0",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",
