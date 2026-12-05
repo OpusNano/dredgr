@@ -76,11 +76,18 @@ cargo xtask bench [<scenario>]               # all (about 5 min) or one: a2 a3 b
 cargo xtask bench prowlarr|<scenario>-prowlarr   # Prowlarr (not b, d1, s); only after a pin change or a new scenario
 cargo xtask baseline [startup]               # Prowlarr and dredgr, about 12 min
 cargo xtask ab A B [b|b3|b6|b7|b8|d1|h1|s|quiet]   # two dredgr binaries, alternating
+cargo xtask bench --ab <rev A> <rev B> [<scenario>] [--rounds N]   # two revisions, whole benches A,B,A,B
 cargo xtask floor | floor-ab A B | decode    # local per-stage costs, no rig
 ```
 
 `bench` runs `target/release/dredgr` as it is (build it first) or `DREDGR_BIN`; `BENCH_NO_LOG=1`
-prints rows without appending. Hardware counters need `sudo sysctl kernel.perf_event_paranoid=2`.
+prints rows without appending. Each row shows the requests the bench client had answered, its
+errors and the kB received (`work` in the log), so a fast row that did no work stands out.
+`bench --ab` builds both revisions in `.scratch/ab/` (`CARGO_BUILD_JOBS=4` unless set), runs
+`bench <scenario>` (default `b`) for each in turn, 5 rounds by default, and prints per row the
+median and range of the rounds' p50, errors and work per side, and "no measurable difference"
+when the gap between the medians is within the larger range; its rounds are kept under
+`ab/` in the bench directory, not in the log. Hardware counters need `sudo sysctl kernel.perf_event_paranoid=2`.
 Profiling: the `floor` and `serve_profile` examples; usage in each file's head.
 
 **Full benchmark run**, before a release. Set `CARGO_BUILD_JOBS=4` for every command, or

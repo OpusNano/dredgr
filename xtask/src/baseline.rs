@@ -629,6 +629,8 @@ impl Ctx {
             load: Some(rig::Load::now()),
             last_others: (0, 0.0),
             tag: tag.to_uppercase(),
+            client: Some(sut.base.trim_start_matches("http://").trim_end_matches('/').to_string()),
+            last_work: http::work_of(sut.base.trim_start_matches("http://").trim_end_matches('/')),
         };
         let spacing = if profile.avistaz > 0 {
             AVISTAZ_SPACING
@@ -1907,6 +1909,8 @@ pub fn startup_only() {
         load: None,
         last_others: (0, 0.0),
         tag: String::new(),
+        client: None,
+        last_work: Default::default(),
     };
     // Indexer ids are assigned in creation order, JSON indexers first, so the last JSON indexer
     // has the id of the JSON count. It takes part in no failure scenario (see `run_systems`).
@@ -1972,7 +1976,7 @@ fn bench_note() -> String {
 /// start with 30 JSON and 30 HTML indexers);
 /// `e`: only E1, E2 and E1-hang (a start with 50 indexers; dredgr at its default deadline);
 /// `e-prowlarr`: only E1 and E1-hang (Prowlarr's search API streams nothing).
-/// BENCH_NO_LOG=1: rows printed, not appended.
+/// BENCH_NO_LOG=1: rows printed, not appended. BENCH_ROWS_OUT=<file>: the rows also written there.
 pub fn bench(which: &str) -> bool {
     let mut b_only = false;
     let main_only = which == "d1";
@@ -2090,6 +2094,15 @@ pub fn bench(which: &str) -> bool {
         };
         let previous = crate::summary::load_log(&rig::bench_log());
         for run in &runs {
+            // BENCH_ROWS_OUT=<file>: the rows also written there, one JSON object a line (the
+            // rounds of `bench --ab`).
+            if let Ok(out) = std::env::var("BENCH_ROWS_OUT") {
+                use std::io::Write as _;
+                let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&out).unwrap_or_else(|e| panic!("{out}: {e}"));
+                for r in &run.rows {
+                    writeln!(f, "{}", crate::stats::scrub_api_keys(&serde_json::to_string(r).expect("row"))).expect("write BENCH_ROWS_OUT");
+                }
+            }
             // BENCH_NO_LOG=1: a trial of a new scenario, printed above and appended nowhere (the
             // log is append-only).
             if std::env::var("BENCH_NO_LOG").is_ok_and(|v| v == "1") {

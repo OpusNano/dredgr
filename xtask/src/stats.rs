@@ -46,6 +46,11 @@ pub struct Run {
     /// Which build of an A/B run (`cargo xtask ab`) the rows belong to, in the printed lines; empty
     /// otherwise.
     pub tag: String,
+    /// The system's `host:port`: every row records what the measuring client asked of it since
+    /// the row before (`work`: requests, answered, errors, bytes; `http::Work`), when it asked
+    /// anything. A row measured on the same requests as the one before (D1w after D1) has none.
+    pub client: Option<String>,
+    pub last_work: crate::http::Work,
 }
 
 /// Other processes using more than this many cores on average make a row suspect.
@@ -73,6 +78,19 @@ impl Run {
             }
             if fresh {
                 self.load = Some(crate::rig::Load::now());
+            }
+        }
+        if let Some(authority) = &self.client {
+            let now = crate::http::work_of(authority);
+            let w = now.since(self.last_work);
+            self.last_work = now;
+            if w.requests > 0 {
+                if extra.is_null() {
+                    extra = serde_json::json!({});
+                }
+                if let Some(o) = extra.as_object_mut() {
+                    o.insert("work".into(), serde_json::json!({"requests": w.requests, "answered": w.answered, "errors": w.errors, "bytes": w.bytes}));
+                }
             }
         }
         let max = samples.iter().copied().fold(f64::MIN, f64::max);

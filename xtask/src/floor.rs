@@ -47,6 +47,8 @@ pub fn run(iterations: Option<usize>) -> bool {
         load: None,
         last_others: (0, 0.0),
         tag: String::new(),
+        client: None,
+        last_work: Default::default(),
     };
     for line in String::from_utf8_lossy(&out.stdout).lines() {
         let Ok(v) = serde_json::from_str::<Value>(line) else { continue };
@@ -174,6 +176,8 @@ pub fn decode(iterations: Option<usize>) -> bool {
         load: Some(rig::Load::now()),
         last_others: (0, 0.0),
         tag: String::new(),
+        client: None,
+        last_work: Default::default(),
     };
     let mut lines = String::new();
     for mode in [None, Some("--disturbed")] {

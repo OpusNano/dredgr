@@ -1,7 +1,8 @@
 //! A small blocking HTTP client for driving the rig. Non-2xx statuses are results, not errors:
 //! the harness is as interested in failures as in successes.
 
-use std::sync::OnceLock;
+use std::collections::BTreeMap;
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub struct Reply {
@@ -24,6 +25,56 @@ impl Reply {
 
     pub fn total_ms(&self) -> f64 {
         (self.done_us - self.sent_us) as f64 / 1000.0
+    }
+}
+
+/// What the measuring client (the lean client below: [`get`], [`get_bytes`], [`get_pieces`])
+/// asked of one `host:port` since the program started: requests sent, answered with a 2xx
+/// status, failed (another status, or no answer at all), and the answers' body bytes. A bench row
+/// records the difference since the row before (`work` in its extras), so a row shows that its
+/// requests were made and answered.
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
+pub struct Work {
+    pub requests: u64,
+    pub answered: u64,
+    pub errors: u64,
+    pub bytes: u64,
+}
+
+impl Work {
+    pub fn since(self, earlier: Work) -> Work {
+        Work {
+            requests: self.requests - earlier.requests,
+            answered: self.answered - earlier.answered,
+            errors: self.errors - earlier.errors,
+            bytes: self.bytes - earlier.bytes,
+        }
+    }
+}
+
+static WORK: Mutex<BTreeMap<String, Work>> = Mutex::new(BTreeMap::new());
+
+/// The measuring client's work towards this `host:port` so far.
+pub fn work_of(authority: &str) -> Work {
+    WORK.lock().expect("work lock").get(authority).copied().unwrap_or_default()
+}
+
+/// Count one request of the lean client, after its answer was read (outside the time it took).
+fn count(url: &str, result: &Result<(Reply, Vec<u8>), String>) {
+    let authority = url.strip_prefix("http://").unwrap_or(url).split(['/', '?']).next().unwrap_or("");
+    let mut work = WORK.lock().expect("work lock");
+    let w = work.entry(authority.to_string()).or_default();
+    w.requests += 1;
+    match result {
+        Ok((reply, bytes)) if (200..300).contains(&reply.status) => {
+            w.answered += 1;
+            w.bytes += (reply.body.len() + bytes.len()) as u64;
+        }
+        Ok((reply, bytes)) => {
+            w.errors += 1;
+            w.bytes += (reply.body.len() + bytes.len()) as u64;
+        }
+        Err(_) => w.errors += 1,
     }
 }
 
@@ -147,6 +198,12 @@ mod lean {
     /// [`get`] with an `Accept` header of the caller's, and with `arrivals` the body's length
     /// after every piece and when it came (see [`super::get_pieces`]).
     pub fn request(url: &str, accept: &str, timeout: Duration, text: bool, arrivals: Option<&mut Vec<(usize, u64)>>) -> Result<(Reply, Vec<u8>), String> {
+        let result = exchange(url, accept, timeout, text, arrivals);
+        super::count(url, &result);
+        result
+    }
+
+    fn exchange(url: &str, accept: &str, timeout: Duration, text: bool, arrivals: Option<&mut Vec<(usize, u64)>>) -> Result<(Reply, Vec<u8>), String> {
         let rest = url.strip_prefix("http://").ok_or_else(|| format!("not an http URL: {url}"))?;
         let (authority, target) = match rest.find(['/', '?']) {
             Some(i) if rest.as_bytes()[i] == b'/' => (&rest[..i], rest[i..].to_string()),

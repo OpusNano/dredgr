@@ -4,6 +4,7 @@ mod arr;
 mod arr_bench;
 mod arr_grabfail;
 mod baseline;
+mod bench_ab;
 mod compare;
 mod compare_newznab;
 mod compare_ladder;
@@ -70,8 +71,10 @@ fn main() -> std::process::ExitCode {
         );
         return std::process::ExitCode::from(2);
     }
-    // Timed measurements keep the soak quiet while they run.
-    let _quiet = (matches!(task.as_str(), "baseline" | "bench" | "ab" | "arr" | "floor" | "floor-ab" | "pgo" | "decode") || (task == "package" && matches!(sub.as_str(), "" | "musl"))).then(rig::hold_quiet);
+    // Timed measurements keep the soak quiet while they run; `bench --ab` from its run in the
+    // rig's namespace on, after its builds.
+    let building = task == "bench" && sub == "--ab" && !rig::contained();
+    let _quiet = (!building && (matches!(task.as_str(), "baseline" | "bench" | "ab" | "arr" | "floor" | "floor-ab" | "pgo" | "decode") || (task == "package" && matches!(sub.as_str(), "" | "musl")))).then(rig::hold_quiet);
     match task.as_str() {
         "baseline" => {
             match std::env::args().nth(2).as_deref() {
@@ -83,6 +86,9 @@ fn main() -> std::process::ExitCode {
                 None => baseline::run(),
             }
             std::process::ExitCode::SUCCESS
+        }
+        "bench" if sub == "--ab" => {
+            if bench_ab::run(&std::env::args().skip(3).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::from(2) }
         }
         "bench" => {
             if baseline::bench(std::env::args().nth(2).as_deref().unwrap_or("")) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::from(2) }
@@ -178,6 +184,8 @@ fn main() -> std::process::ExitCode {
                  `bench b3` only Torznab passthrough (about 65 s, not in the full bench);\n             \
                  `bench tls` only the HTTPS rows (about 3 min, not in the full bench);\n             \
                  `bench prowlarr`,\n             \
+                 `bench --ab <rev A> <rev B> [rows] [--rounds N]`: both revisions built (worktrees in .scratch/ab),\n             \
+                 then `bench <rows>` (default b) A,B,A,B for N rounds (5): medians, ranges, errors, work, verdict\n             \
                  `bench both`, `bench b3-prowlarr`, `bench c2-prowlarr`, `bench d5-prowlarr`, `bench d6-prowlarr`, `bench d7-prowlarr`, `bench f2-prowlarr` or `bench tls-prowlarr` measures Prowlarr again\n             \
                  (after a pin or rig change)\n  \
                  ab         two dredgr builds side by side, every scenario alternating between them (about 3 min);\n  \
@@ -239,7 +247,7 @@ mod tests {
     /// dev builds; `pgo train` (run by `pgo` itself) and the soak's reading tasks do not.
     #[test]
     fn the_timed_tasks_are_the_ones_refused_outside_the_release_build() {
-        let timed = [("baseline", ""), ("baseline", "startup"), ("bench", ""), ("bench", "b"), ("bench", "c2-prowlarr"), ("ab", "x"), ("floor", ""), ("floor-ab", "a"), ("decode", ""), ("pgo", ""), ("pgo", "bench+shapes"), ("pgo", "musl"), ("package", ""), ("package", "musl"), ("soak", "run"), ("soak", "start"), ("soak", "--short"), ("arr", "bench")];
+        let timed = [("baseline", ""), ("baseline", "startup"), ("bench", ""), ("bench", "b"), ("bench", "--ab"), ("bench", "c2-prowlarr"), ("ab", "x"), ("floor", ""), ("floor-ab", "a"), ("decode", ""), ("pgo", ""), ("pgo", "bench+shapes"), ("pgo", "musl"), ("package", ""), ("package", "musl"), ("soak", "run"), ("soak", "start"), ("soak", "--short"), ("arr", "bench")];
         for (task, sub) in timed {
             assert!(super::timed(task, sub), "{task} {sub}");
         }

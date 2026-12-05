@@ -29,8 +29,16 @@ fn fmt(v: Option<f64>) -> String {
     }
 }
 
+/// A row's work as the measuring client counted it (`http::Work`): requests answered, errors,
+/// and the answers' kB; blank for a row of no requests of its own.
+fn work(r: &crate::stats::Row) -> (String, String, String) {
+    let Some(w) = r.extra.get("work") else { return (String::new(), String::new(), String::new()) };
+    let n = |k: &str| w[k].as_u64().unwrap_or(0);
+    (n("answered").to_string(), n("errors").to_string(), format!("{:.0}", n("bytes") as f64 / 1000.0))
+}
+
 pub fn print(run: &Run, previous: &[Value]) {
-    eprintln!("\n{:<5} {:<60} {:>10} {:>14} {:>14} {:>9}  unit", "id", "scenario", "Prowlarr", "dredgr before", "dredgr now", "p99 now");
+    eprintln!("\n{:<5} {:<60} {:>10} {:>14} {:>14} {:>9} {:>7} {:>5} {:>9}  unit", "id", "scenario", "Prowlarr", "dredgr before", "dredgr now", "p99 now", "ok", "err", "kB");
     for r in &run.rows {
         let prowlarr = last(previous, "prowlarr", &r.id, &r.scenario).and_then(|v| v["p50"].as_f64());
         let before = last(previous, "dredgr", &r.id, &r.scenario).and_then(|v| v["p50"].as_f64());
@@ -38,8 +46,10 @@ pub fn print(run: &Run, previous: &[Value]) {
         let p99 = if r.n > 1 { fmt(Some(r.p99)) } else { String::new() };
         let busy = r.extra.get("others_cores").and_then(Value::as_f64).filter(|&c| c > crate::stats::OTHERS_WARN_CORES);
         let mark = busy.map(|c| format!("  !! others used {c:.2} cores")).unwrap_or_default();
-        eprintln!("{:<5} {:<60} {:>10} {:>14} {:>14} {:>9}  {}{mark}", r.id, scenario, fmt(prowlarr), fmt(before), fmt(Some(r.p50)), p99, r.unit);
+        let (ok, err, kb) = work(r);
+        eprintln!("{:<5} {:<60} {:>10} {:>14} {:>14} {:>9} {ok:>7} {err:>5} {kb:>9}  {}{mark}", r.id, scenario, fmt(prowlarr), fmt(before), fmt(Some(r.p50)), p99, r.unit);
     }
+    eprintln!("ok, err, kB: the measuring client's requests answered (2xx), failed (other status or none) and the answers' kB since the row before");
     for r in &run.rows {
         if let Some(stages) = r.extra.get("server_us_p50").and_then(|v| v.as_object()) {
             let list: Vec<String> = stages.iter().map(|(k, v)| format!("{k} {v}")).collect();
@@ -76,7 +86,7 @@ fn rounds_line(r: &crate::stats::Row) -> Option<String> {
 /// against A and the CPU each used (per search for the B rows, per burst for the D rows).
 pub fn print_ab(a: &Run, b: &Run, bin_a: &std::path::Path, bin_b: &std::path::Path) {
     eprintln!("\nA: {}\nB: {}", bin_a.display(), bin_b.display());
-    eprintln!("\n{:<5} {:<56} {:>9} {:>9} {:>8} {:>9} {:>9} {:>9} {:>9}  unit", "id", "scenario", "A p50", "B p50", "B/A", "A p99", "B p99", "A cpu", "B cpu");
+    eprintln!("\n{:<5} {:<56} {:>9} {:>9} {:>8} {:>9} {:>9} {:>9} {:>9} {:>11} {:>11}  unit", "id", "scenario", "A p50", "B p50", "B/A", "A p99", "B p99", "A cpu", "B cpu", "A ok/err", "B ok/err");
     let cpu = |r: &crate::stats::Row| {
         r.extra.get("cpu_ms_per_search").and_then(Value::as_f64).or_else(|| r.extra.get("cpu_ms_per_burst").and_then(|c| c["system"].as_f64()))
     };
@@ -87,8 +97,12 @@ pub fn print_ab(a: &Run, b: &Run, bin_a: &std::path::Path, bin_b: &std::path::Pa
         let p99 = |r: &crate::stats::Row| if r.n > 1 { fmt(Some(r.p99)) } else { String::new() };
         let busy = [ra, rb].iter().filter_map(|r| r.extra.get("others_cores").and_then(Value::as_f64)).fold(0.0, f64::max);
         let mark = if busy > crate::stats::OTHERS_WARN_CORES { format!("  !! others used {busy:.2} cores") } else { String::new() };
+        let ok_err = |r: &crate::stats::Row| {
+            let (ok, err, _) = work(r);
+            if ok.is_empty() { String::new() } else { format!("{ok}/{err}") }
+        };
         eprintln!(
-            "{:<5} {:<56} {:>9} {:>9} {:>8} {:>9} {:>9} {:>9} {:>9}  {}{mark}",
+            "{:<5} {:<56} {:>9} {:>9} {:>8} {:>9} {:>9} {:>9} {:>9} {:>11} {:>11}  {}{mark}",
             ra.id,
             scenario,
             fmt(Some(ra.p50)),
@@ -98,6 +112,8 @@ pub fn print_ab(a: &Run, b: &Run, bin_a: &std::path::Path, bin_b: &std::path::Pa
             p99(rb),
             fmt(cpu(ra)),
             fmt(cpu(rb)),
+            ok_err(ra),
+            ok_err(rb),
             ra.unit
         );
     }

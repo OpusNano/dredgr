@@ -570,6 +570,8 @@ pub fn run() -> bool {
         load: None,
         last_others: (0, 0.0),
         tag: String::new(),
+        client: None,
+        last_work: Default::default(),
     });
     let mut ok = true;
     for name in ["sonarr", "radarr"] {

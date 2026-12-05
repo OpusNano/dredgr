@@ -1132,6 +1132,8 @@ fn log(from: PathBuf) -> bool {
         load: None,
         last_others: (0, 0.0),
         tag: String::new(),
+        client: None,
+        last_work: Default::default(),
     };
     let growth = |k: &str| r[k].as_array().and_then(|a| Some(a.get(1)?.as_f64()? - a.first()?.as_f64()?));
     let answers: u64 = r["answers"].as_object().map_or(0, |o| o.values().filter_map(Value::as_u64).sum());
