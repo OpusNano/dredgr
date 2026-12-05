@@ -53,6 +53,7 @@ cargo xt compare native [<tracker>...]       # native trackers; unchanged digest
 cargo xt login [names]                       # login scenarios through Prowlarr, then dredgr
 cargo xt corpus                              # every upstream definition; also rewrites coverage/
 cargo xt defs                                # strict loader over all upstream definitions
+cargo xt golden-summary <tracker> [--json]   # a tracker's recordings in short: steps, items, fields, differences
 cargo xt arr [sync|syncmore|adopt|switch|rss|captcha|limits|flare|grabfail]   # real *arr apps (need sqlite3)
 ```
 

@@ -43,6 +43,7 @@ mod corpus_search;
 mod defs;
 mod entities;
 mod floor;
+mod golden_summary;
 mod http;
 mod login;
 #[cfg(test)]
@@ -159,6 +160,9 @@ fn main() -> std::process::ExitCode {
         "soak" => {
             if soak::main(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
+        "golden-summary" => {
+            if golden_summary::run(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::from(2) }
+        }
         "entities" => {
             if entities::run() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
@@ -186,6 +190,8 @@ fn main() -> std::process::ExitCode {
                  login      observe and compare how Prowlarr and dredgr log in, on the rig's login probes\n  \
                  defs       run the strict loader over the upstream definitions and list diagnostics\n  \
                  entities   regenerate the HTML character reference table from vendor/html5lib-tests\n  \
+                 golden-summary <tracker> [--json]\n             \
+                 a tracker's golden recordings in short: steps, items, fields with examples, deliberate differences\n  \
                  floor      time each stage of one search without server or network; appends L rows to the bench log\n  \
                  floor-ab   run two saved builds of the floor example in turn and compare their stages\n  \
                  decode     time decoding a compressed bench page (own inflate, CRC, brotli); appends L rows\n  \
