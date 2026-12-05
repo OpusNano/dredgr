@@ -7,7 +7,10 @@
 //!    `shapes+bench+corpus`); it writes its counts when it exits on SIGTERM.
 //! 3. Merge them with `llvm-profdata` (`rustup component add llvm-tools`) into
 //!    `target/pgo/dredgr.profdata`.
-//! 4. Build `dredgr` with `-Cprofile-use` into `target/pgo/use`, alone: built with an example,
+//! 4. For the glibc build, trace a start-up alone (`pgo train startup`: started with the bench's
+//!    indexers, left idle until its memory settles) and list the functions it ran in
+//!    `target/pgo/startup.order`, which the linker lays out first ([`startup_order`]).
+//! 5. Build `dredgr` with `-Cprofile-use` into `target/pgo/use`, alone: built with an example,
 //!    Cargo turns on the dev-dependencies' features too (tokio's `test-util`), which changes the
 //!    hash in every dependent crate's symbol names, so no function of dredgr's own crates found
 //!    its counts (this happened once). [`same_crates`] checks it.
@@ -80,7 +83,7 @@ pub fn build(set: &str, target: Option<&str>) -> Option<PathBuf> {
     }
     let exe = std::env::current_exe().expect("own path");
     let trained = Command::new(root.join("rig/in.sh"))
-        .arg(exe)
+        .arg(&exe)
         .args(["pgo", "train", set])
         .env("DREDGR_BIN", out(&pgo.join("gen")).join("dredgr"))
         .env("LLVM_PROFILE_FILE", raw.join("dredgr-%p-%m.profraw"))
@@ -104,10 +107,21 @@ pub fn build(set: &str, target: Option<&str>) -> Option<PathBuf> {
     }
     eprintln!("[pgo] merged {} profile(s) of training set {set} into {}", profiles.len(), merged.display());
 
+    // The glibc build is linked by lld (Rust's default there), which lays out the functions the
+    // start-up trace ran first, together; the static build's GNU ld does not read the file.
+    let order = match target {
+        None => Some(startup_order(&root, &pgo, &exe, &out(&pgo.join("gen")).join("dredgr"), &profdata)?),
+        Some(_) => None,
+    };
+
     eprintln!("[pgo] building with the profile...");
     // Functions whose code changed since training get no profile instead of a wrong one; the
     // warning about them is noise in a build that names the profile on purpose.
-    let flags = format!("{BASE_FLAGS} -Cprofile-use={} -Cllvm-args=-no-pgo-warn-mismatch", merged.display());
+    let mut flags = format!("{BASE_FLAGS} -Cprofile-use={} -Cllvm-args=-no-pgo-warn-mismatch", merged.display());
+    if let Some(order) = order {
+        // A name the build does not have (a function inlined everywhere) is no error.
+        flags += &format!(" -Clink-arg=-Wl,--symbol-ordering-file={} -Clink-arg=-Wl,--no-warn-symbol-ordering", order.display());
+    }
     // The same arguments as the instrumented build: the same features, so the same symbol names.
     if !cargo(&root, &pgo.join("use"), &flags, &gen_args) {
         return None;
@@ -120,6 +134,47 @@ pub fn build(set: &str, target: Option<&str>) -> Option<PathBuf> {
     }
     eprintln!("[pgo] done: {}\n      bench it with DREDGR_BIN=<that path> cargo xtask bench", bin.display());
     Some(bin)
+}
+
+/// The functions dredgr runs from its start to idle with the bench's 76 indexers (`pgo train
+/// startup`, the instrumented build `gen`), one symbol name a line, in `target/pgo/startup.order`
+/// for the linker to lay out first. Scattered among the rest, they kept about 3.8 MB of the
+/// binary's code resident at idle: a page stays mapped once any function on it has run, and a
+/// fault maps the pages around it too.
+fn startup_order(root: &Path, pgo: &Path, exe: &Path, instrumented: &Path, profdata: &Path) -> Option<PathBuf> {
+    eprintln!("[pgo] tracing the start-up inside the rig...");
+    let raw = pgo.join("raw-startup");
+    let _ = std::fs::remove_dir_all(&raw);
+    std::fs::create_dir_all(&raw).expect("target/pgo/raw-startup");
+    let traced = Command::new(root.join("rig/in.sh"))
+        .arg(exe)
+        .args(["pgo", "train", "startup"])
+        .env("DREDGR_BIN", instrumented)
+        .env("LLVM_PROFILE_FILE", raw.join("dredgr-%p-%m.profraw"))
+        .status()
+        .is_ok_and(|s| s.success());
+    let profiles: Vec<PathBuf> = std::fs::read_dir(&raw).expect("raw-startup dir").filter_map(|e| e.ok().map(|e| e.path())).filter(|p| p.extension().is_some_and(|x| x == "profraw")).collect();
+    if !traced || profiles.is_empty() {
+        eprintln!("the start-up trace failed or wrote no profile");
+        return None;
+    }
+    let merged = pgo.join("startup.profdata");
+    if !Command::new(profdata).arg("merge").arg("-o").arg(&merged).args(&profiles).status().is_ok_and(|s| s.success()) {
+        eprintln!("llvm-profdata merge of the start-up trace failed");
+        return None;
+    }
+    let shown = Command::new(profdata).args(["show", "--covered"]).arg(&merged).output().ok().filter(|o| o.status.success())?;
+    let names = order_names(&String::from_utf8_lossy(&shown.stdout));
+    let order = pgo.join("startup.order");
+    std::fs::write(&order, names.join("\n") + "\n").expect("target/pgo/startup.order");
+    eprintln!("[pgo] {} functions ran from start to idle: {}", names.len(), order.display());
+    Some(order)
+}
+
+/// The linker's names of the functions `llvm-profdata show --covered` lists: a function local to
+/// its crate is listed as `<codegen unit>;<symbol>`.
+fn order_names(covered: &str) -> Vec<String> {
+    covered.lines().map(|l| l.rsplit(';').next().unwrap_or(l).trim()).filter(|n| !n.is_empty()).map(String::from).collect()
 }
 
 /// dredgr's own crates whose code the training counted.
@@ -177,6 +232,12 @@ fn llvm_profdata() -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn order_names_drop_the_codegen_unit() {
+        let covered = "dredgr_engine.5ad12a243f247874-cgu.0;_RNvCs7NpR25vY9AC_13dredgr_engine3foo\n_RNvCsbK5cWsxQtPf_13dredgr_server4main\n\n";
+        assert_eq!(order_names(covered), ["_RNvCs7NpR25vY9AC_13dredgr_engine3foo", "_RNvCsbK5cWsxQtPf_13dredgr_server4main"]);
+    }
 
     /// The hash is read from a v0 name; builds that differ in one crate's hash are refused.
     #[test]

@@ -2369,6 +2369,21 @@ pub fn train() {
     }
 }
 
+/// The start-up trace of `cargo xtask pgo` (`pgo train startup`): dredgr started with the
+/// bench's indexers and left idle until its memory settles, as for G1, then stopped. The
+/// functions it ran are laid out together in the profile-guided build (`pgo.rs`).
+pub fn train_startup() {
+    rig::ensure_contained();
+    let _mock = rig::start_mock();
+    let build = Build { bin: rig::dredgr_bin(), tag: "" };
+    let cs = vec![Ctx::setup(System::Dredgr, BENCH, Some(&build), &chrono_free_date())];
+    let settled = settle_rss(&cs);
+    eprintln!("training startup: settled at {:.2} MB after {} s", settled[0].0 as f64 / 1024.0, settled[0].1);
+    // Dropping the context stops dredgr with SIGTERM; it exits through `exit`, which writes the
+    // profile.
+    drop(cs);
+}
+
 /// Wall time per scenario, printed as the run goes, to see where a bench's minutes go.
 struct Lap(Instant);
 

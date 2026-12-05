@@ -363,8 +363,12 @@ pub fn parts(set: &str) -> Option<Vec<&str>> {
 }
 
 /// `cargo xtask pgo train <set>`, each part in turn (each with its own server process, whose
-/// counts are merged).
+/// counts are merged); or `startup`, the start-up trace (`pgo.rs`), in its own profile.
 pub fn run(set: &str) -> bool {
+    if set == "startup" {
+        crate::baseline::train_startup();
+        return true;
+    }
     let Some(parts) = parts(set) else {
         eprintln!("unknown training set {set:?}: all, or bench, shapes and corpus joined by +");
         return false;
