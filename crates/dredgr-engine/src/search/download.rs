@@ -168,7 +168,7 @@ pub(super) fn unsupported(def: &crate::definition::Definition) -> Option<String>
 /// The magnet link Prowlarr answers for a download block's `infohash` (observed, `dl-hash`,
 /// `dl-hash-chars`): [`release::push_magnet`]'s link as .NET's `Uri` writes it, `%7e` as `~` and
 /// the escapes of bytes above ASCII in upper case (the search flow's magnet keeps both as made,
-/// D-106). **Probe**: `` ` ^ | { } \ < > `` in a title (escaped, assumed).
+/// observed). **Probe**: `` ` ^ | { } \ < > `` in a title (escaped, assumed).
 pub fn magnet_link(hash: &str, title: &str) -> String {
     let mut made = String::new();
     release::push_magnet(hash, title, &mut made);

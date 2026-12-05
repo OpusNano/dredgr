@@ -21,11 +21,11 @@
 //!
 //! What .NET does not share with this engine is a compile error rather than a guess: balancing
 //! groups, character-class subtraction, `\G`, `\c`, octal escapes, and the `m`, `n` and `x`
-//! inline options (none of which the corpus uses except one balancing-group pattern, risk R1).
+//! inline options (none of which the corpus uses except one balancing-group pattern).
 //!
 //! Matching options are those of a .NET `Regex` built with no options: case-sensitive, `.` does
 //! not match `\n`, Unicode classes. Whether Prowlarr passes options of its own is to be settled
-//! by the probe harness (`docs/VERIFICATION.md` 2.3).
+//! with the probe definitions in `rig/defs/`.
 
 use std::borrow::Cow;
 use std::fmt;

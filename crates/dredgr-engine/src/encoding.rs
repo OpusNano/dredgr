@@ -2,7 +2,7 @@
 //!
 //! Observed with the probe `dredgrprobeenc` (`cargo xtask compare`): the definition's encoding
 //! alone decodes a page (a `Content-Type` charset, a `<meta>` and a byte order mark are ignored;
-//! dredgr reads a page that says UTF-8 and is as UTF-8: [`Encoding::page`], P17),
+//! dredgr reads a page that says UTF-8 and is as UTF-8: [`Encoding::page`]),
 //! and it encodes the values of query inputs, form bodies and the `urlencode` filter, with .NET's
 //! best-fit replacements (`Ü` becomes `U` on a windows-1251 site) and `?` for any other character
 //! the encoding lacks (one per UTF-16 unit: `😀` becomes `??`). Paths and `$raw` stay UTF-8.
@@ -90,7 +90,7 @@ impl Encoding {
 
     /// A fetched page's text (search, login and download pages). UTF-8: a leading byte order
     /// mark dropped, bytes that are not UTF-8 replaced. A single-byte encoding: the page is read
-    /// as UTF-8 when it says so itself and its bytes are UTF-8 (P17): it starts with a
+    /// as UTF-8 when it says so itself and its bytes are UTF-8: it starts with a
     /// UTF-8 byte order mark, or its `Content-Type` charset is UTF-8; else the definition's
     /// encoding decodes every byte, as Prowlarr does whatever the page says. A wrong
     /// charset header on a page in the definition's encoding, the case definitions name their
@@ -297,7 +297,7 @@ mod tests {
         assert_eq!(lookup("windows-1255").unwrap().decode(b"\xd9"), "\u{F88D}");
     }
 
-    /// P17: a page in a single-byte encoding's definition reads as UTF-8 only when it
+    /// A page in a single-byte encoding's definition reads as UTF-8 only when it
     /// says so (byte order mark or charset header) and its bytes are UTF-8.
     #[test]
     fn a_page_that_says_it_is_utf8_and_is_reads_as_utf8() {

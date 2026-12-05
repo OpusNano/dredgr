@@ -1,6 +1,6 @@
-//! The term filter Prowlarr runs after some searches (`IndexerBase.FilterReleasesByQuery`, read
-//! for its rule in D-245): on the releases of the native trackers that filter by the term
-//! (BeyondHD, FileList, IPTorrents) and of every definition with an `andmatch` row filter
+//! The term filter Prowlarr runs after some searches (`IndexerBase.FilterReleasesByQuery`, its
+//! rule read from Prowlarr's source): on the releases of the native trackers that filter by the
+//! term (BeyondHD, FileList, IPTorrents) and of every definition with an `andmatch` row filter
 //! (observed, `cargo xt compare`, `dredgrprobeandmatch*`). Moved here from
 //! `dredgr_native::term` so that the engine runs it for definitions.
 

@@ -1,5 +1,5 @@
 //! HTML documents: tree construction as the WHATWG HTML standard specifies it, by dredgr's own
-//! tokenizer and tree builder (html5ever until session 8), into a compact arena.
+//! tokenizer and tree builder (it used html5ever at first), into a compact arena.
 //!
 //! Nodes are indexes into one vector and are linked to their parent, first and last child and
 //! siblings, so inserting, moving and detaching a node is constant time and walking the tree
@@ -165,8 +165,8 @@ thread_local! {
 
 /// Frees the buffers every thread keeps for its next parse (documents' and the tree builder's):
 /// a set per thread that parsed, each as large as the largest page that thread parsed. Call when
-/// nothing has been parsed for a while (dredgr's server does at its quiet-spell trim, D-211,
-/// D-322); the next parse on each thread then allocates afresh.
+/// nothing has been parsed for a while (dredgr's server does at its quiet-spell trim); the next
+/// parse on each thread then allocates afresh.
 pub fn release_spares() {
     SPARES.release();
     tree::release_spares();
@@ -201,7 +201,7 @@ pub struct Document {
 impl Document {
     /// Parse a whole document, as a browser would.
     ///
-    /// The scripting flag is on, as in html5ever's default that dredgr used before D-050:
+    /// The scripting flag is on, as in the default of html5ever, which dredgr used at first:
     /// `<noscript>` content is text. **Probe**: what Prowlarr (AngleSharp) does.
     pub fn parse(text: &str) -> Document {
         tree::parse(text, true)
@@ -462,7 +462,7 @@ impl Document {
     /// A new node appended to `parent`'s children: what `push_node` and then `link_before`
     /// with no `before` do, with the node written once. Inlined: since the XML reader also calls
     /// it it was a call of its own, the node data copied through it, 92k instructions
-    /// more in the bench's HTML search (MB-2f).
+    /// more in the bench's HTML search.
     #[inline]
     fn push_child(&mut self, parent: NodeId, data: NodeData) -> NodeId {
         let id = self.nodes.len();

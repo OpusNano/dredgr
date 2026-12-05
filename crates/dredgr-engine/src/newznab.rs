@@ -1,6 +1,6 @@
 //! Generic Torznab and Generic Newznab indexers: sites that speak the Torznab or Newznab API
-//! themselves, so a search is passed through instead of run by a definition (D-137 to
-//! D-140). The two differ only in what an item is ([`Protocol`]): a torrent or an nzb file.
+//! themselves, so a search is passed through instead of run by a definition. The two differ only
+//! in what an item is ([`Protocol`]): a torrent or an nzb file.
 //!
 //! Like the rest of the engine this does no I/O: [`Settings::caps_request`] and
 //! [`Indexer::request`] say what to send, [`Caps::parse`] and [`Indexer::read`] read the answers.
@@ -324,7 +324,7 @@ impl Caps {
     }
 
     /// Whether a search is answered empty without asking the site (Prowlarr's, observed for
-    /// Generic sites, D-138, and native trackers): categories were asked for and the site
+    /// Generic sites and native trackers): categories were asked for and the site
     /// has none of them, or a parameter other than `q`, `season` and `ep` is given that the
     /// mode does not take (`imdbid` with a TV mode that lacks it, `artist` where music search
     /// is not available, `year` with a movie mode without it).
@@ -427,7 +427,7 @@ fn push_query_value(text: &str, out: &mut String) {
 }
 
 /// `text` encoded into `out` as this module's requests encode their values: for a native tracker
-/// that speaks Newznab with a request of its own (Headphones VIP, ship-b D-B12).
+/// that speaks Newznab with a request of its own (Headphones VIP).
 pub fn push_query_encoded(text: &str, out: &mut String) {
     push_query_value(text, out);
 }
@@ -613,7 +613,7 @@ impl ItemReader<'_> {
 
     /// The `attr` elements of the item in the Torznab namespace or the Newznab one: (name, value)
     /// in order. Prowlarr reads only the indexer's own namespace; a site that writes the other
-    /// one means the same (D-138 for Torznab, D-140 for Newznab).
+    /// one means the same.
     fn attrs(&self) -> Vec<(&str, &str)> {
         self.doc
             .element_children(self.item)
@@ -734,8 +734,8 @@ impl ItemReader<'_> {
                 v.download = Some(out.push_text(&link));
                 v.magnet = magnet_attr.map(|m| out.push_text(m));
             }
-            // The info hash: the attribute, else the magnet's (Prowlarr reads only the attribute,
-            // D-138); written empty when there is neither (observed).
+            // The info hash: the attribute, else the magnet's (Prowlarr reads only the attribute);
+            // written empty when there is neither (observed).
             let hash = attr("infohash")
                 .map(|h| h.trim().to_string())
                 .or_else(|| magnet_attr.or(link.starts_with("magnet:").then_some(link.as_str())).and_then(release::magnet_infohash))

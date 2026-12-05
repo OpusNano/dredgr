@@ -13,7 +13,8 @@
 //! must be fixed text.
 //!
 //! The behaviour of each filter is this module's reading of the format reference; details the
-//! reference leaves open are marked **Probe** and listed in `docs/VERIFICATION.md` 2.3.
+//! reference leaves open are marked **Probe**, to be settled against Prowlarr with the probe
+//! definitions in `rig/defs/`.
 
 use std::fmt;
 
@@ -429,17 +430,17 @@ impl Filter {
                 reuse_for_date(input, t, env.clock.zone)
             }
             // A text it cannot read gives an empty value, not a failed row (observed,
-            // `dredgrprobefilter` rows 70 and 72, AC-b1: `3 days`, `sometime`).
+            // `dredgrprobefilter` rows 70 and 72: `3 days`, `sometime`).
             Filter::FuzzyTime => match date::fuzzytime(&input, &env.clock) {
                 Ok(t) => reuse_for_date(input, t, env.clock.zone),
                 Err(_) => String::new(),
             },
             Filter::HtmlDecode => html_decode(&input),
             Filter::HtmlEncode => html_encode(&input),
-            // In the definition's encoding (observed, D-124: `%CF%F0%E8` is `При` on a
+            // In the definition's encoding (observed: `%CF%F0%E8` is `При` on a
             // windows-1251 site, `Ïðè` on an ISO-8859-1 one).
             Filter::UrlDecode => env.encoding.url_decode(&input).into_owned(),
-            // In the definition's encoding (observed, D-122: `Ü` is `%DC` on a windows-1252 site,
+            // In the definition's encoding (observed: `Ü` is `%DC` on a windows-1252 site,
             // `U` on a windows-1251 one).
             Filter::UrlEncode => {
                 let mut out = String::new();
@@ -528,7 +529,7 @@ fn query_key(pair: &str) -> &str {
 /// The value of `key` in the query part of the link `url`, as the `querystring` filter reads it
 /// (`.NET`'s `ParseQueryString`: keys without regard to case, repeated values joined by commas,
 /// decoded); `None` when the link has no such key. For code that reads links itself (Anidex's
-/// category, ship-b D-B2).
+/// category).
 pub fn query_value(url: &str, key: &str) -> Option<String> {
     query_lookup(url.to_string(), key)
 }
@@ -749,7 +750,7 @@ static URL_KEEP: [bool; 256] = {
 };
 
 /// Characters `validfilename` replaces with `_`: those .NET forbids in a file name on Linux,
-/// where Prowlarr runs here (observed 2026-11-17, `cargo xtask login dl-hash`, D-201: `Mock:
+/// where Prowlarr runs here (observed 2026-11-17, `cargo xtask login dl-hash`: `Mock:
 /// Release / One? & "Two"` gave `Mock: Release _ One? & "Two"`, and `*` was kept). Prowlarr on
 /// Windows would replace `"<>|:*?\\` and control characters too; the reference's example (which
 /// removes `?<>*`) matches neither.

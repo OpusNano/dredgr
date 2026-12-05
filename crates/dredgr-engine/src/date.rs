@@ -31,7 +31,8 @@
 //! **Probe**: whether Prowlarr parses with `ParseExact`, the invariant culture and no style flags;
 //! the two-digit year window; what "local" is for Prowlarr (the host's zone is assumed). The
 //! free-text parsers are this module's own design, built from the format reference's examples,
-//! and everything about them is **Probe** (`docs/VERIFICATION.md` 2.3).
+//! and everything about them is **Probe** (to be settled against Prowlarr with the probe
+//! definitions in `rig/defs/`).
 
 use std::fmt;
 
@@ -736,7 +737,7 @@ impl Fields {
 // ----- free text: timeago -----
 
 /// A time-ago text as Prowlarr reads it, for the `timeago` filter, the date field's texts with
-/// `ago` and IPTorrents (observed, `cargo xt compare`, `dredgrprobefilter` rows 34 to 52, AC-b1;
+/// `ago` and IPTorrents (observed, `cargo xt compare`, `dredgrprobefilter` rows 34 to 52;
 /// the same reader as IPTorrents' `ago-*`, `sub-*`): lowercased; any text holding `now`,
 /// or without an amount, is now (`Just now`, `yesterday`, `sometime`, `an hour ago`); `,`, `ago`
 /// and `and` dropped (`1,5 hours` is 15); then each amount (digits and points) and the unit
@@ -806,7 +807,7 @@ pub fn timeago(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError> {
 pub fn fuzzytime(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError> {
     let text = input.trim();
     // A text with `ago` goes to Prowlarr's time-ago reader; one without is no time-ago text
-    // (observed, `dredgrprobefilter` rows 65 to 72, AC-b1: `an hour ago` now, `2 parsecs ago` 2 s,
+    // (observed, `dredgrprobefilter` rows 65 to 72: `an hour ago` now, `2 parsecs ago` 2 s,
     // `Uploaded 3 days ago` 3 days; `3 days` and `sometime` not read). **Probe**: `now`.
     if text.as_bytes().windows(3).any(|w| w.eq_ignore_ascii_case(b"ago")) {
         return timeago(text, clock);
@@ -848,7 +849,7 @@ pub fn fuzzytime(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError>
             Some((tod, None)) => Ok(Timestamp(clock.local_to_utc(day * 86_400 + tod))),
             // Any other text the general reader reads, its zone honoured: the local time of day
             // of that instant, on the word's day; its date is dropped (observed 2026-11-18, `cargo
-            // xtask corpus` L3, D-272: `Today 2026-07-15T22:30:05.000000Z` was 00:30:05 local
+            // xtask corpus` L3: `Today 2026-07-15T22:30:05.000000Z` was 00:30:05 local
             // today, July's 22:30 UTC at summer time's +02:00; `Yesterday` the same the day
             // before; `Today 2026-01-03T08:05:09.000000Z` 09:05:09). **Probe**: a zone name or
             // no zone after the time alone (`Today 22:30 GMT`).
@@ -941,9 +942,9 @@ pub fn parse_loose(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateErro
 
 /// [`parse_loose`], except that every zone is ignored, named (`Z`, `GMT`, `UTC`, `UT`) or numeric
 /// (`+02:00`, `-0500`, `+1`), and the time is read as local time. This is how Prowlarr reads the
-/// `date` field (observed on HTML pages, D-106: `2024-11-07T10:00:00+02:00`,
+/// `date` field (observed on HTML pages: `2024-11-07T10:00:00+02:00`,
 /// `Thu, 07 Nov 2024 10:00:00 -0500` and `... GMT` all came out as 10:00 local). An offset
-/// seemed to be honoured in session 12's probes only because they passed the text through a
+/// seemed to be honoured in earlier probes only because they passed the text through a
 /// setting, which Prowlarr's JSON layer turns into local time first ([`crate::json::setting_text`]).
 pub fn parse_loose_local(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError> {
     loose(input, clock, true)
@@ -1300,7 +1301,7 @@ mod tests {
         assert!(fuzzytime("not a date", &c).is_err());
     }
 
-    /// A day word before a full date and time (corpus L3, D-272: the goldens of bitturk,
+    /// A day word before a full date and time (corpus L3: the goldens of bitturk,
     /// abtorrents, btnext, korsar, torrent-turk, turktorrent), on that run's clock, Wed 18 Nov
     /// 2026 20:03:23 +01:00: that instant's local time of day on the word's day, its date
     /// dropped.

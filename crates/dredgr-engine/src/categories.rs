@@ -5,7 +5,8 @@
 //! known so far (`docs/research/prowlarr-observed.md`): a tracker category with a description is
 //! also offered as a custom category, whose id is 100000 plus the tracker's id when that is a
 //! number, and 100000 plus a 16-bit hash of the id otherwise ([`custom_id`]). The rest is this
-//! module's reading of the format reference and is marked **Probe** (`docs/VERIFICATION.md` 2.3).
+//! module's reading of the format reference and is marked **Probe** (to be settled against
+//! Prowlarr with the probe definitions in `rig/defs/`).
 
 use crate::definition::Caps;
 
@@ -63,7 +64,7 @@ pub const STANDARD: &[(u32, &str)] = &[
     (5060, "TV/Sport"),
     (5070, "TV/Anime"),
     (5080, "TV/Documentary"),
-    // Prowlarr's, though not in the definitions' schema (observed: TorrentDay's caps, NT-i; the
+    // Prowlarr's, though not in the definitions' schema (observed: TorrentDay's caps; the
     // caps of indexer 0, `test/id0.json`).
     (5090, "TV/x265"),
     (6000, "XXX"),
@@ -194,7 +195,7 @@ impl CategoryMap {
     }
 
     /// The categories a release in tracker category `tracker` is reported with: for every mapping
-    /// of it in order, its standard category, then its custom one, each once (observed, D-106:
+    /// of it in order, its standard category, then its custom one, each once (observed:
     /// seedpool-api's id 6, mapped to TV/Anime and Movies/Other with one description, gave 5070,
     /// 100006, 2020). **Probe**: whether parents are added (assumed not).
     pub fn release_categories(&self, tracker: &str) -> Vec<u32> {
@@ -377,6 +378,6 @@ mod tests {
         let mut by_desc = Vec::new();
         map.add_desc_categories("TV HD", &mut by_desc, 0);
         assert_eq!(by_desc, [5040, 100_002]);
-        assert_eq!(map.release_categories("X"), [3000, 162_993], "the tracker id's case does not matter (D-108)");
+        assert_eq!(map.release_categories("X"), [3000, 162_993], "the tracker id's case does not matter (observed)");
     }
 }

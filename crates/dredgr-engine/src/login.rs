@@ -325,9 +325,9 @@ fn encode_pairs(pairs: &[(String, String)], encoding: &Encoding) -> String {
 }
 
 /// A login page's text: decoded by the definition's encoding, whatever the page's
-/// `Content-Type` says (observed, D-123: a windows-1251 page sent as `charset=utf-8`, as
+/// `Content-Type` says (observed: a windows-1251 page sent as `charset=utf-8`, as
 /// `charset=windows-1251` and without a charset read the same), as search pages are,
-/// unless the page says UTF-8 and is (P17, D-289: `Encoding::page`).
+/// unless the page says UTF-8 and is ([`Encoding::page`]).
 fn page_text<'b>(encoding: &Encoding, body: &'b [u8], content_type: Option<&str>) -> std::borrow::Cow<'b, str> {
     encoding.page(body, content_type)
 }
@@ -384,7 +384,7 @@ impl LoginFlow {
         let method = login.method.as_deref().unwrap_or_default();
         // Observed: the login starts from an empty cookie jar, which holds the definition's
         // `login.cookies` on the `form` and `post` methods (observed 2026-11-15, `cargo xtask
-        // login`, `cookies-*`, D-125: `JAVA=OK; lang=en` went with the login page, the login and
+        // login`, `cookies-*`: `JAVA=OK; lang=en` went with the login page, the login and
         // its redirect, and stayed for the searches after, the site's own cookies after them and
         // one of the same name in its place; a `get` login and the `cookie` method sent none).
         session.clear();
@@ -583,7 +583,7 @@ impl LoginFlow {
             }
             // `login.selectors`: the key is a CSS selector and the field is the `name` of the
             // first element it finds anywhere on the page, whatever its kind and whether or not
-            // the form holds it (observed 2026-11-15, `cargo xtask login`, `sel-*`, D-126: an
+            // the form holds it (observed 2026-11-15, `cargo xtask login`, `sel-*`: an
             // element outside the form, a `select`, a `textarea` and a `div` each gave their name;
             // two matches, the first). A name without an element (the unchecked `keep`) is
             // appended, as a configured name the form lacks is; an empty name is sent as one
@@ -667,7 +667,7 @@ pub(crate) fn fixed_cookies(entries: &[String]) -> Vec<(&str, &str)> {
 }
 
 /// Why Prowlarr could never log in with these `login.cookies`, if it could not (observed
-/// 2026-11-15, D-125: a name starting with `$` failed every login, "The 'Name'='$z' part of the
+/// 2026-11-15: a name starting with `$` failed every login, "The 'Name'='$z' part of the
 /// cookie is invalid"; a value with `ä` or `日本` failed every request, "Request headers must
 /// contain only ASCII characters"). **Probe**: control characters (refused with them).
 pub(crate) fn fixed_cookies_refused(entries: &[String]) -> Option<String> {
@@ -719,7 +719,7 @@ fn select_value(env: &LoginEnv<'_>, doc: &Document, sel: &Selector) -> Result<St
     } else {
         String::new()
     };
-    // Filters run in the definition's encoding (observed, D-123: `urlencode` in a selector input
+    // Filters run in the definition's encoding (observed: `urlencode` in a selector input
     // wrote windows-1251 bytes).
     let env2 = Env { ctx: env.ctx, clock: env.clock, encoding: env.encoding };
     let mut value = value;

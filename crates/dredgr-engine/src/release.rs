@@ -3,7 +3,8 @@
 //! The fields of a row arrive as text ([`crate::search`]); this module turns that text into
 //! sizes, counts, dates, factors and ids. The format reference only says "units are handled
 //! automatically" and "European numbering schemes are dealt with", so every parser here is this
-//! module's reading and marked **Probe** (`docs/VERIFICATION.md` 2.3).
+//! module's reading and marked **Probe** (to be settled against Prowlarr with the probe
+//! definitions in `rig/defs/`).
 
 use std::borrow::Cow;
 
@@ -316,7 +317,7 @@ impl Releases {
     }
 
     /// Keep only the releases within the sizes a search asked for (`minsize`, `maxsize`, in
-    /// bytes); one whose size is not known is kept (ship-b D-B13).
+    /// bytes); one whose size is not known is kept.
     pub fn retain_sizes(&mut self, min: Option<u64>, max: Option<u64>) {
         self.items.retain(|v| v.size.is_none_or(|s| min.is_none_or(|m| s >= 0 && s as u64 >= m) && max.is_none_or(|m| s < 0 || s as u64 <= m)));
     }
@@ -646,7 +647,7 @@ pub fn parse_leechers(text: &str) -> u64 {
 const SEPARATOR_FIRST: NumberError = "a separator before the first digit";
 
 /// Seeders and leechers at or above this read as 0 in Prowlarr (observed: 4999999 is kept,
-/// 5000000 and 2147483647 give 0, and `peers` is then the other alone; D-092 for seeders,
+/// 5000000 and 2147483647 give 0, and `peers` is then the other alone; seeders observed first,
 /// `dredgrprobepeers` in 2026-11 for leechers).
 pub const SEEDERS_CAP: u64 = 5_000_000;
 
@@ -785,8 +786,8 @@ pub fn push_genre(raw: &str, out: &mut String) {
     }
 }
 
-/// A BitTorrent v1 info hash as Prowlarr accepts it: 40 hexadecimal digits, any case (observed,
-/// D-106: a base32 hash, a short one and one with other letters each failed the whole search).
+/// A BitTorrent v1 info hash as Prowlarr accepts it: 40 hexadecimal digits, any case (observed:
+/// a base32 hash, a short one and one with other letters each failed the whole search).
 pub fn is_info_hash(hash: &str) -> bool {
     // Without early exits, so the 40 checks run side by side (one per row of most searches:
     // the short-circuiting form cost 840 instructions a row).
@@ -820,7 +821,7 @@ const MAGNET_TRACKERS: &str = concat!(
 );
 
 /// The magnet link Prowlarr makes for a release with an info hash and no link of its own
-/// (observed, D-106, thepiratebay's API): the hash in upper case, the title form-encoded with
+/// (observed, thepiratebay's API): the hash in upper case, the title form-encoded with
 /// lower-case escapes and spaces as `%20` (`!*()-._` and ASCII letters and digits kept), then
 /// its trackers. `hash` must pass [`is_info_hash`].
 pub fn push_magnet(hash: &str, title: &str, out: &mut String) {
@@ -1042,7 +1043,7 @@ impl<'a> UrlBase<'a> {
         out.push_str("://");
         out.push_str(userinfo);
         // A host with a capital in ASCII is lowered whole, letters of every script, `İ` kept (its
-        // lower case is two characters); one without is kept as written (observed, D-280:
+        // lower case is two characters); one without is kept as written (observed:
         // `ДОМA.invalid` gave `домa.invalid`, `ДОМa.invalid`, `ΣΑ.invalid` and `ÀÞ.invalid`
         // were kept, `İSTANBUL` gave `İstanbul`; a capital in the user part does not count).
         if host.bytes().any(|b| b.is_ascii_uppercase()) {
@@ -1061,7 +1062,7 @@ impl<'a> UrlBase<'a> {
         if !tail.starts_with('/') {
             out.push('/');
         }
-        // A `gopher` link has no query: its `?` is part of the path (observed, D-280:
+        // A `gopher` link has no query: its `?` is part of the path (observed:
         // `gopher://h/b\a?x=\y` gave `gopher://h/b%5Ca%3Fx=%5Cy`).
         let gopher = scheme.eq_ignore_ascii_case("gopher");
         let path_end = if gopher { memchr::memchr(b'#', tail.as_bytes()) } else { memchr::memchr2(b'?', b'#', tail.as_bytes()) }.unwrap_or(tail.len());
@@ -1277,8 +1278,7 @@ fn push_without_dots(out: &mut String, dir: &str, link: &str) {
 mod tests {
     use super::*;
 
-    /// The sizes a search asked for keep the releases within them; one of no known size stays
-    /// (ship-b D-B13).
+    /// The sizes a search asked for keep the releases within them; one of no known size stays.
     #[test]
     fn sizes_asked_for_are_kept() {
         let mut all = Releases::default();
@@ -1562,8 +1562,8 @@ mod tests {
         assert_ne!(guid_hash("ab"), guid_hash("ab\0"));
         // A page's guids differ in a few digits, anywhere in the link: their slots must spread
         // over a 512-slot table as random ones would (~165 of 200 distinct). Short ones too: a
-        // Generic Torznab or Newznab site's own guid is often a bare id. Before D-327 the links
-        // ending in `torrent/{}` and `id={}`, `{}` and `tracker-{}` took 40 slots.
+        // Generic Torznab or Newznab site's own guid is often a bare id. With an earlier hash the
+        // links ending in `torrent/{}` and `id={}`, `{}` and `tracker-{}` took 40 slots.
         let mut few = Vec::new();
         for form in ["https://tracker.example/torrent/{}", "https://tracker.example/torrents.php?action=download&id={}", "https://tracker.example/download.php?id={}&name=Some.Release.2026.1080p", "https://tracker.example/torrents/download/{}", "tracker-{}", "{}", "{}0"] {
             let slots: std::collections::HashSet<u64> = (100_000..100_200).map(|id| guid_hash(&form.replace("{}", &id.to_string())) & 511).collect();
@@ -1639,7 +1639,7 @@ mod tests {
             ("xy:z", "xy:z"),
             ("ftp://img.invalid/a.jpg", "ftp://img.invalid/a.jpg"),
             ("#", "http://127.0.9.1:18100/site/p/api/links#"),
-            // D-280.
+            // Default ports and backslashes, scheme by scheme (observed).
             ("ftp://img.invalid:21/a.jpg", "ftp://img.invalid/a.jpg"),
             ("ftp://img.invalid:80/a.jpg", "ftp://img.invalid:80/a.jpg"),
             ("wss://img.invalid:443/a", "wss://img.invalid/a"),
@@ -1733,7 +1733,7 @@ mod tests {
         assert_eq!(read("11/07/2024 10:00:00"), Some(1_730_970_000));
         assert_eq!(read("Thu, 07 Nov 2024 10:00:00 GMT"), Some(1_730_970_000), "GMT is ignored");
         assert_eq!(read("2024-11-07T10:00:00Z"), Some(1_730_970_000), "Z is ignored");
-        // Read from a page, an offset is ignored too. Session 12 saw 09:00 local here
+        // Read from a page, an offset is ignored too. An earlier probe saw 09:00 local here
         // because its text came through a setting, which Prowlarr's JSON layer had turned into
         // `11/07/2024 09:00:00` first.
         assert_eq!(read("2024-11-07T10:00:00+02:00"), Some(1_730_970_000), "+02:00 is ignored");

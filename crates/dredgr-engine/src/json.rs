@@ -440,8 +440,8 @@ impl<'a> Reader<'a, '_> {
 
 /// A setting's value as Prowlarr's templates read it, when that differs from the text: Prowlarr
 /// keeps an indexer's settings as JSON, and its reader turns a string that looks like an ISO date
-/// into a date, which a template then reads as `MM/dd/yyyy HH:mm:ss` in local time (observed,
-/// D-106: the setting `2024-11-07T10:00:00+02:00` was read as 09:00 local, while the same text on
+/// into a date, which a template then reads as `MM/dd/yyyy HH:mm:ss` in local time (observed:
+/// the setting `2024-11-07T10:00:00+02:00` was read as 09:00 local, while the same text on
 /// a page is read as 10:00). `None` for every other text.
 pub fn setting_text(s: &str, zone: &dyn crate::date::Zone) -> Option<String> {
     let b = s.as_bytes();
@@ -744,8 +744,8 @@ impl<'d> Node<'d> {
     }
 }
 
-/// Several member names looked up in one pass over an object's members (a JSON row's fields,
-/// D-415): for each name, the first member of that name, as [`Node::get`] finds it, so the
+/// Several member names looked up in one pass over an object's members (a JSON row's fields):
+/// for each name, the first member of that name, as [`Node::get`] finds it, so the
 /// object is read once instead of once a field. A member is matched by a 64-entry table of
 /// (length, first byte), then by its first and last eight bytes as words (names are short).
 #[derive(Clone, Debug)]
@@ -946,7 +946,7 @@ pub fn push_dotnet_double(v: f64, out: &mut String) {
     if negative {
         out.push('-');
     }
-    // Scientific below 1E-04 and from 1E+17 up (observed in Prowlarr 2.7.0, D-092: `1E-05`,
+    // Scientific below 1E-04 and from 1E+17 up (observed in Prowlarr 2.7.0: `1E-05`,
     // `0.0001`, `10000000000000000`, `1E+17`, `12345678901234568`). .NET switches when the
     // decimal exponent plus one passes the larger of the digit count and 17, and shortest
     // round-trip digits of a double are never more than 17.
@@ -1334,7 +1334,7 @@ mod tests {
     }
 
     /// Malformed input fails at the same byte with the same message, and well-formed input reads
-    /// to the same tree, as the reader before D-416's changes (its outcomes, recorded).
+    /// to the same tree, as the reader before it was rewritten for speed (its outcomes, recorded).
     #[test]
     fn outcomes_are_the_recorded_ones() {
         let want = include_str!("../tests/data/json_outcomes.txt");

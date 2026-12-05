@@ -20,8 +20,8 @@
 //! The order of work follows the format reference: keywords through `keywordsfilters`, one request
 //! per selected path with the inputs rendered and encoded, then rows, then fields in the order
 //! written, then row filters, then the release. Details the reference leaves open are marked
-//! **Probe** and listed in `docs/VERIFICATION.md` 2.3; the request-building ones are settled by
-//! comparing requests with Prowlarr's in the rig.
+//! **Probe**, to be settled against Prowlarr with the probe definitions in `rig/defs/`; the
+//! request-building ones are settled by comparing requests with Prowlarr's in the rig.
 
 use std::borrow::Cow;
 use std::fmt;
@@ -479,7 +479,7 @@ static NO_QUERY: Query = Query {
 };
 
 /// What `.Result.<name>` holds once a release field has been read: Prowlarr puts the value it
-/// read back (observed, D-106, `dredgrproberesult` and the value probes): sizes and counts as
+/// read back (observed, `dredgrproberesult` and the value probes): sizes and counts as
 /// numbers, dates as [`date::format_local`] gives them (`now` in UTC), factors as .NET writes a
 /// double, ids as numbers, the genre as [`release::push_genre`] keeps it, links resolved, and
 /// for `category` and `categorydesc` the name of the .NET list type Prowlarr keeps them in. Title,
@@ -710,7 +710,7 @@ pub enum SearchError {
     /// filter failed, or a value could not be read; the first row's reason. Prowlarr fails the
     /// whole search on the first such row (observed 2026-11-11: "Error while parsing field=..."
     /// on a selector that matched nothing); dredgr leaves such a row out and fails only when
-    /// none was read ([`Outcome::unread`], P11).
+    /// none was read ([`Outcome::unread`]; `verify/EXPLAINED.toml` `rows-left-out`).
     Row(String),
     /// A `followredirect` path was redirected too often, or without a `Location`.
     Redirects(String),
@@ -722,8 +722,9 @@ pub enum SearchError {
     /// `c-403`, `c-429-after`).
     RequestLimit(u16),
     /// A 200 page without rows that says the search failed: one of the definition's
-    /// `search.error` checks matched it, or an XML path answered Torznab's `<error>` alone (P13,
-    /// D-284; Prowlarr reads such a page as no results). The site's message.
+    /// `search.error` checks matched it, or an XML path answered Torznab's `<error>` alone
+    /// (`verify/EXPLAINED.toml` `site-says-failed`; Prowlarr reads such a page as no results). The
+    /// site's message.
     SiteSays(String),
 }
 
@@ -754,10 +755,10 @@ pub struct Outcome {
     pub releases: Releases,
     /// What a grab ([`CompiledDefinition::grab`]) got; `None` for a search.
     pub grabbed: Option<Grabbed>,
-    /// Rows left out because they could not be read, on pages where other rows could (P11,
-    /// D-286; Prowlarr fails the whole search on the first). A page none of whose rows could be
-    /// read still fails the search ([`SearchError::Row`]): a definition that no longer fits its
-    /// site must be seen as failing, not as finding nothing.
+    /// Rows left out because they could not be read, on pages where other rows could
+    /// (`verify/EXPLAINED.toml` `rows-left-out`; Prowlarr fails the whole search on the first). A
+    /// page none of whose rows could be read still fails the search ([`SearchError::Row`]): a
+    /// definition that no longer fits its site must be seen as failing, not as finding nothing.
     pub unread: Option<Unread>,
 }
 
@@ -1402,11 +1403,11 @@ impl<'a> SearchRun<'a> {
     /// transport has given up), or an HTML page where JSON was expected. Only for definitions with
     /// a login. An HTML page without rows is checked after reading it
     /// ([`SearchRun::page_means_login`]). On XML paths only the status counts (observed
-    /// 2026-11-15, `cargo xtask login`, `xml-relogin-*`, D-121: 302 and 401 log in; a 200 login
+    /// 2026-11-15, `cargo xtask login`, `xml-relogin-*`: 302 and 401 log in; a 200 login
     /// page as `text/html` or as RSS, plain text, well-formed HTML or a Torznab `<error>` do not).
     ///
     /// A 429 to a request that `carried` a session is the site's rate limit, not a lost session
-    /// (P12, D-285, `verify/EXPLAINED.toml` `no-login-on-429`): Prowlarr logs in and asks again,
+    /// (`verify/EXPLAINED.toml` `no-login-on-429`): Prowlarr logs in and asks again,
     /// sending a site that asked for fewer requests three or four more; dredgr fails the search
     /// with the 429 and its `Retry-After`, and the indexer backs off. A session the site did end
     /// meanwhile shows itself on the first search after the back-off (a redirect, 401, 403) and
@@ -1679,7 +1680,7 @@ impl<'a> SearchRun<'a> {
         // replacement characters, as .NET's UTF-8 decoder does by default.
         // A page in a legacy encoding is decoded by the definition's encoding, whatever its
         // `Content-Type` charset, `<meta>` or byte order mark says (observed), unless it
-        // says UTF-8 and is (P17, D-289: `Encoding::page`).
+        // says UTF-8 and is (`Encoding::page`).
         let text: Cow<'_, str> = match path.response {
             _ if !encoding.is_utf8() => encoding.page(body, response.header("content-type")),
             ResponseKind::Json => Cow::Borrowed(std::str::from_utf8(body).map_err(|e| SearchError::Response(format!("not UTF-8: {e}")))?),
@@ -1733,7 +1734,7 @@ impl<'a> SearchRun<'a> {
 
     fn parse_json(&mut self, text: &str, page_url: &release::UrlBase<'_>) -> Result<(), SearchError> {
         let def = &self.compiled.definition;
-        // **Probe**: a body that is not JSON fails the search (P9: garbage fails on proof).
+        // **Probe**: a body that is not JSON fails the search (such a body is proof of a failure).
         let doc = json::parse(text, &self.clock).map_err(|e| SearchError::Response(format!("not JSON: {e}")))?;
         let root = Scope { node: doc.root(), parent: None };
         let rows_def = &def.search.rows;
@@ -1795,16 +1796,16 @@ impl<'a> SearchRun<'a> {
     /// definition has `dateheaders`, then fields.
     ///
     /// `search.error` checks: Prowlarr 2.7.0 applies none to a 200 page (observed 2026-11-11 and
-    /// D-120 (6)): with rows it answers the rows, without it answers "no results" and logs
-    /// nothing, so the apps never back off from a site that says it failed. dredgr fails a page
-    /// without rows whose check matches ([`SearchRun::read_rows`], P13).
+    /// with `dredgrprobexml`): with rows it answers the rows, without it answers "no results" and
+    /// logs nothing, so the apps never back off from a site that says it failed. dredgr fails a
+    /// page without rows whose check matches ([`SearchRun::read_rows`]).
     /// **Probe**: whether the checks pick the message of a failed (non-200) answer.
     ///
     /// `raw`: the page as it came, when `preprocessingfilters` made `text` of it.
     fn parse_html(&mut self, text: &str, raw: Option<&str>, page_url: &release::UrlBase<'_>) -> Result<(), SearchError> {
         let doc = Document::parse(text);
         // The login's test, on the page as it came (`after` and `remove` change it), before the
-        // `preprocessingfilters` too (observed 2026-11-15, `cargo xtask login`, D-127:
+        // `preprocessingfilters` too (observed 2026-11-15, `cargo xtask login`:
         // `pre-cookie-test`, whose test finds the `<script>` the filters cut away, asked once per
         // search; `pre-cookie-nouser`, whose page fails the test but makes rows, twice). Only
         // then is the raw page parsed as well, and only while a failed test would still matter.
@@ -1838,7 +1839,7 @@ impl<'a> SearchRun<'a> {
             self.site_says = self.page_says_failed(&doc)?;
             return Ok(());
         }
-        // An incomplete last group of `after` rows, left out after the others are read (P14).
+        // An incomplete last group of `after` rows, left out after the others are read.
         let mut short = None;
         if let Some(after) = rows_def.after.filter(|&n| n > 0) {
             short = merge_rows(&mut doc, &mut rows, after as usize);
@@ -1880,7 +1881,7 @@ impl<'a> SearchRun<'a> {
         page.end(&mut self.outcome)
     }
 
-    /// Why a page without rows says the search failed, if it does (P13): the message of
+    /// Why a page without rows says the search failed, if it does: the message of
     /// the first `search.error` check that matches it, as for a login page (its `text`, the text
     /// its selector finds, or the matched element's text); on an XML path also a document that
     /// is Torznab's `<error code=".." description=".."/>` alone, which the 27 upstream XML
@@ -2139,7 +2140,7 @@ impl<'a> SearchRun<'a> {
                         match picked {
                             // Prowlarr fails the field. **Probe**: an optional field.
                             Some(n) if n.is_big_integer() => return Err(field_error(&field.name, "a JSON integer outside the 64-bit range")),
-                            // Trimmed as it is read (observed, D-106: `  spaced   out  ` gave the
+                            // Trimmed as it is read (observed: `  spaced   out  ` gave the
                             // title `spaced   out`, while a template's spaces are kept).
                             Some(n) => {
                                 n.push_text(&mut value);
@@ -2334,7 +2335,7 @@ impl<'a> SearchRun<'a> {
                 Err(_) => out.push_str(v),
             },
             Shown::Genre => release::push_genre(v, out),
-            // The link as the release gets it, a refused one empty (observed, D-280:
+            // The link as the release gets it, a refused one empty (observed:
             // `dredgrprobelinks`' description over 85 link values).
             Shown::Link { normalized } => {
                 if t.is_empty() {
@@ -2380,7 +2381,7 @@ impl<'a> SearchRun<'a> {
         let present = |k: usize| -> Option<&str> { slots[k].flatten().map(trim) };
         let get = |k: usize| present(k).filter(|v| !v.is_empty());
         // Text Prowlarr keeps as the field gave it: it trims a value a selector read, when it
-        // reads it, but not what a template wrote (observed, D-106: a title, description, info hash,
+        // reads it, but not what a template wrote (observed: a title, description, info hash,
         // author, book title, album, artist, label and track of `  An  Author  `). Present when it holds
         // more than white space. **Probe**: a title of white space only.
         let as_given = |k: usize| -> Option<&str> { slots[k].flatten().filter(|v| !trim(v).is_empty()) };
@@ -2405,8 +2406,8 @@ impl<'a> SearchRun<'a> {
         let mut r = ReleaseValues::new(out.push_text(title));
         r.download = url(out, slot!("download"));
         r.magnet = text(out, slot!("magnet"));
-        // Without a magnet link, an info hash must be one Prowlarr can make a link of (observed,
-        // D-106: a base32, short or non-hexadecimal hash failed the search, a download link
+        // Without a magnet link, an info hash must be one Prowlarr can make a link of (observed:
+        // a base32, short or non-hexadecimal hash failed the search, a download link
         // present or not). **Probe**: an odd hash next to a magnet link (accepted here).
         let hash = as_given(slot!("infohash"));
         if r.magnet.is_none()
@@ -2426,7 +2427,7 @@ impl<'a> SearchRun<'a> {
             release::magnet_infohash_str(magnet).map(|h| out.push_text(&h))
         });
         // A release with an info hash and no link gets the magnet link Prowlarr makes of it
-        // (observed, D-106: it is the item's guid and what its download link leads to), unless
+        // (observed: it is the item's guid and what its download link leads to), unless
         // the definition is `type: private` (observed 2026-11-14, `cargo xtask compare`: the same
         // rows gave a magnet on `dredgrprobenolinkpub` and `dredgrprobenolinksemi`, none on
         // `dredgrprobenolink`). With a download link it would be seen nowhere, so it is
@@ -2441,7 +2442,7 @@ impl<'a> SearchRun<'a> {
             r.magnet = Some(out.span_from(start));
         }
         r.details = url(out, slot!("details")).or_else(|| url(out, slot!("comments")));
-        // A row without any link is kept (observed, D-106: an empty info hash and a details page
+        // A row without any link is kept (observed: an empty info hash and a details page
         // gave an item with an empty `link` and the details page as its guid).
         let map = &self.compiled.categories;
         let from = out.categories_mut().len();
@@ -2522,7 +2523,7 @@ impl<'a> SearchRun<'a> {
     }
 }
 
-/// How a page's rows went (P11): a row that cannot be read is taken back out and left
+/// How a page's rows went: a row that cannot be read is taken back out and left
 /// out, the others are kept; a page none of whose rows could be read fails the search with the
 /// first row's reason, as Prowlarr fails it on any such row. A definition whose fields no longer
 /// fit the site fails on every row, so it is still seen failing (back-off, health), while one
@@ -2878,7 +2879,7 @@ fn select_first_inclusive(sel: &css::Selector, doc: &Document, el: NodeId) -> Op
 /// end of it, so `td:nth-child()` counts on), and those rows are no longer rows of their own
 /// (observed). `rows` becomes the merged rows. A last row without enough rows after it is not
 /// merged but left out, as a row that cannot be read: returned as its index among the merged
-/// rows and why (P14). Prowlarr fails the whole search on it ("Index was out of range",
+/// rows and why. Prowlarr fails the whole search on it ("Index was out of range",
 /// `dredgrprobeafter` `odd`); a page of only such a row still fails, as one of only unreadable
 /// rows does.
 fn merge_rows(doc: &mut Document, rows: &mut Vec<NodeId>, after: usize) -> Option<(usize, String)> {
@@ -2949,8 +2950,8 @@ pub trait Run {
     /// Whether the run has failed (it ends with the next step).
     fn failed(&self) -> bool;
     /// Whether a login the site answered 429 is the site's limit, backed off by its
-    /// `Retry-After` as a search's 429 is. Native trackers: observed (AvistaZ, `c-login-429`,
-    /// D-238); definitions: not recorded, so a failure as any other.
+    /// `Retry-After` as a search's 429 is. Native trackers: observed (AvistaZ, `c-login-429`);
+    /// definitions: not recorded, so a failure as any other.
     fn login_429_is_limit(&self) -> bool {
         false
     }

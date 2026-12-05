@@ -7,7 +7,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
-# D-090: only the Unicode data .NET patterns can reach (general categories, case folding, the
+# Only the Unicode data .NET patterns can reach (general categories, case folding, the
 # Unicode `\w`, `\d`, `\s` and `\b`); scripts, ages, boolean properties and segmentation are
 # not .NET syntax.
 fancy-regex = { version = "0.20.1", default-features = false, features = ["std", "perf", "variable-lookbehinds"] }
@@ -17,6 +17,6 @@ memchr = "2.8"
 yaml-rust2 = { version = "0.13", default-features = false }
 
 [dev-dependencies]
-# D-278: the reference the `diacritics` table is tested against; not in the binary.
+# The reference the `diacritics` table is tested against; not in the binary.
 unicode-normalization = "0.1.26"
 serde_json = { workspace = true }

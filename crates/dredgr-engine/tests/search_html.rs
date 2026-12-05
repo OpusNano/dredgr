@@ -1,6 +1,7 @@
 //! The HTML search flow end to end, without a network. Each rule here was observed in Prowlarr
-//! 2.7.0 through `cargo xtask compare` (probe definitions `rig/defs/dredgrprobe{html,after,dh}.yml`,
-//! D-048); the golden replay in `xtask` checks the same against Prowlarr's recorded answers.
+//! 2.7.0 through `cargo xtask compare` (probe definitions
+//! `rig/defs/dredgrprobe{html,after,dh}.yml`); the golden replay in `xtask` checks the same against
+//! Prowlarr's recorded answers.
 
 use dredgr_engine::date::{Clock, Timestamp, UTC};
 use dredgr_engine::login::Session;
@@ -96,7 +97,7 @@ fn after_moves_the_next_rows_children_into_the_row() {
     assert_eq!(titles(&def, &p), ["A|A2", "B|B2"]);
 }
 
-/// P14, D-288: a last row without enough rows after it is left out as a row that cannot be read,
+/// A last row without enough rows after it is left out as a row that cannot be read,
 /// the full groups before it kept; Prowlarr fails the whole search ("Index was out of range",
 /// `dredgrprobeafter` `odd`). A page of only such a row fails, with its reason.
 #[test]
@@ -161,7 +162,7 @@ fn run_pages(def: &CompiledDefinition, pages: &[&str]) -> (Result<Outcome, Searc
 
 const CHECKS: &str = "  error:\n    - selector: \"div.error:not(:contains(\\\"no results\\\"))\"\n    - selector: div.warn\n      message:\n        selector: div.warn span\n    - selector: div.fixed\n      message:\n        text: \"site is down\"\n";
 
-/// P13, D-284: a 200 page without rows whose `search.error` check matches fails the search with
+/// A 200 page without rows whose `search.error` check matches fails the search with
 /// the check's message (Prowlarr answers "no results"); a page with rows keeps them (as
 /// Prowlarr), a page whose checks find nothing is no results.
 #[test]
@@ -224,7 +225,7 @@ fn a_torznab_error_document_fails_an_xml_search() {
     assert!(run(&with_checks("", "", "html"), "<error code=\"100\" description=\"x\"/>").unwrap().releases.is_empty());
 }
 
-/// P11, D-286: a row that cannot be read (a required field finds nothing, an info hash that is
+/// A row that cannot be read (a required field finds nothing, an info hash that is
 /// none, a date header that cannot be read) is left out and the page's other rows are kept;
 /// Prowlarr fails the whole search on it. A page none of whose rows can be read fails, with the
 /// first row's reason.
@@ -287,7 +288,7 @@ fn the_rows_left_out_of_a_page_meaning_log_in_first_are_forgotten() {
     assert_eq!(out.unread, None);
 }
 
-/// P17, D-289: a windows-1251 definition reads a page as UTF-8 when the page says so (a UTF-8
+/// A windows-1251 definition reads a page as UTF-8 when the page says so (a UTF-8
 /// charset header or byte order mark) and its bytes are UTF-8: search rows, the login `test`
 /// on a search page and a login's error check. A UTF-8 page that does not say so, and a page in
 /// windows-1251 under a wrong UTF-8 header, read in windows-1251 as in Prowlarr.

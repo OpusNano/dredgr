@@ -23,8 +23,7 @@ use crate::yaml::{self, Node, Scalar};
 pub struct Tpl {
     text: String,
     /// `None` when the value renders as its text: then rendering reads the text and nothing else
-    /// (a cold search otherwise waited on the template's node list, then its copy of the text,
-    /// D-097).
+    /// (a cold search otherwise waited on the template's node list, then its copy of the text).
     template: Option<Template>,
 }
 

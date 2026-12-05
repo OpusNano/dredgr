@@ -292,7 +292,7 @@ fn rich_rows() {
     assert!(zero.releases.is_empty(), "a count of 0 means no results even without rows");
 }
 
-/// P11, D-286: Prowlarr fails the whole search when one row's field that is not optional finds
+/// Prowlarr fails the whole search when one row's field that is not optional finds
 /// nothing; dredgr leaves that row out and answers the others, saying how many it left out and
 /// why the first. A page none of whose rows can be read still fails the search, with the first
 /// row's reason (what Prowlarr says).
@@ -619,7 +619,7 @@ fn a_download_block_on_a_login_site_logs_in_once_when_turned_away() {
     assert_eq!(paths(&sent), ["Post thanks.php", "Get details.php?id=1&hit=1"]);
 }
 
-/// P12 (`verify/EXPLAINED.toml` `no-login-on-429`): a 429 to a search that went with a
+/// `verify/EXPLAINED.toml` `no-login-on-429`: a 429 to a search that went with a
 /// session is the site's rate limit: the search fails with it after one request, no login, the
 /// session kept. Without a session a 429 still logs in and asks again, as Prowlarr does
 /// (`relogin-429`'s add and first search); so do 5xx and 403 with a session.

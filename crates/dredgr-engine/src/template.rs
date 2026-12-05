@@ -9,7 +9,7 @@
 //! that the caller provides, so no variable map is built per render.
 //!
 //! Semantics that are this module's best reading of the format reference and still need
-//! confirming against Prowlarr with the probe harness (`docs/VERIFICATION.md` 2.3) are marked
+//! confirming against Prowlarr with the probe definitions in `rig/defs/` are marked
 //! **Probe** below. In short:
 //!
 //! - A value is null, a string, or a list. Missing variables are null. Null renders as nothing.

@@ -83,7 +83,7 @@ const fn tag_hash(b: &[u8]) -> usize {
 }
 
 /// A slot of [`TAG_TABLE`]: the name, its length (0: empty slot) and its id together, four to
-/// a cache line, so a lookup reads one line (before D-096 it read three: the slot, the name's
+/// a cache line, so a lookup reads one line (it once read three: the slot, the name's
 /// `&str` and the name's bytes).
 #[derive(Clone, Copy)]
 #[repr(C, align(16))]
