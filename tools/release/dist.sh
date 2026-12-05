@@ -3,9 +3,10 @@
 #   tools/release/dist.sh <dir> <version>
 # <dir> holds what the build jobs packaged: exactly the eighteen archives of this commit
 # (`dredgr-<version>-<commit>-<system>.tar.gz` and `.debug.tar.gz` for x86_64 and aarch64, gnu
-# and musl, and armv7, gnueabihf and musleabihf: D-440; `.zip` and `.debug.zip` for
-# x86_64-windows: D-445; arm64-macos and x86_64-macos: D-448), nothing else. Writes <dir>/SHA256SUMS (sorted by name), the list install.md's
-# `sha256sum --check` reads. Anything missing, extra or of another version or commit: exit 1.
+# and musl, and armv7, gnueabihf and musleabihf; `.zip` and `.debug.zip` for x86_64-windows;
+# arm64-macos and x86_64-macos), nothing else. Writes <dir>/SHA256SUMS (sorted by name), the list
+# docs/user/install.md's `sha256sum --check` reads. Anything missing, extra or of another version
+# or commit: exit 1.
 set -euo pipefail
 dir=${1:?usage: tools/release/dist.sh <dir> <version>}
 version=${2:?usage: tools/release/dist.sh <dir> <version>}

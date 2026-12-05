@@ -1,5 +1,5 @@
-# The Windows package on Windows itself (V13-b4, D-445), in the release workflow's Windows job
-# (GitHub's runner, an administrator): what Wine cannot show (D-444). Unpacks the zip, then runs
+# The Windows package on Windows itself, in the release workflow's Windows job (GitHub's runner,
+# an administrator): what Wine cannot show. Unpacks the zip, then runs
 # its service.ps1 exactly as install.md tells users: the service under NT SERVICE\dredgr, the
 # data folder closed to other users; /ping and the API key; a stop through the service manager
 # ending cleanly (exit code 0, the store closed: no WAL left, "stopping on signal" logged); a

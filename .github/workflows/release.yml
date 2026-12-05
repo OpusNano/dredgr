@@ -1,4 +1,4 @@
-# dredgr's release: on a pushed tag `v*` the nine builds (Windows: D-445; macOS: D-448)
+# dredgr's release: on a pushed tag `v*` the nine builds (Linux, Windows and macOS targets)
 # packaged, tested and checked, a GitHub Release with the archives and SHA256SUMS, the image on
 # ghcr.io, build provenance for both. Run by hand (workflow_dispatch) on a branch, it builds and checks
 # everything and publishes nothing.
@@ -25,7 +25,7 @@ defaults:
     shell: bash
 
 env:
-  # The compiler the final pass benches with (the bench machine's `rustc --version`); moved with it.
+  # The compiler the release benchmarks are measured with (`rustc --version` there); moved with it.
   RUST_TOOLCHAIN: "1.100.0"
   CARGO_TERM_COLOR: never
   IMAGE: ghcr.io/opusnano/dredgr
@@ -106,7 +106,7 @@ jobs:
             --target ${{ matrix.target }} 2>&1 | tee .scratch/nextest.log || failed=1
           echo "- tests, ${{ matrix.target }}: $(grep -E '^ +Summary' .scratch/nextest.log | sed 's/^ *//')" >>"$GITHUB_STEP_SUMMARY"
           exit "$failed"
-      - name: Package (plain release build, D-307)
+      - name: Package (plain release build)
         run: cargo xt package ${{ matrix.target }}
       - name: Speed and memory sanity run
         run: tools/release/sanity.sh >>"$GITHUB_STEP_SUMMARY"
@@ -169,7 +169,7 @@ jobs:
             2>&1 | tee .scratch/nextest.log || failed=1
           echo "- tests, ${{ matrix.target }}: $(grep -E '^ +Summary' .scratch/nextest.log | sed 's/^ *//')" >>"$GITHUB_STEP_SUMMARY"
           exit "$failed"
-      - name: Package (plain release build, D-307)
+      - name: Package (plain release build)
         run: cargo xt package ${{ matrix.target }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -209,7 +209,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Machine
         run: tools/release/setup.sh
-      # Trained in the rig on this runner against the mock, as on the bench machine.
+      # Trained in the rig on this runner against the mock, as for the benchmarks.
       - name: Package
         run: cargo xtask package ${{ matrix.task }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

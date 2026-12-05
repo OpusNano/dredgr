@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
-# G3 (install size) once a step: the release build of the server, stripped, its size in
-# bytes compared with the nearest size recorded for an earlier commit.
+# The install size (bench row G3 in docs/TARGETS.md) of the current commit: the release build of
+# the server, stripped, its size in bytes compared with the nearest size recorded for an earlier
+# commit.
 #
 #   tools/g3.sh
 #
 # A clean tree records the size for HEAD in .rig/g3/<sha> (outside the repo) and compares it with
-# the nearest recorded ancestor of HEAD's parent: the growth of the last step. A tree with changes
+# the nearest recorded ancestor of HEAD's parent: the growth of the last commit. A tree with changes
 # records nothing and compares with the nearest record at or before HEAD: the growth of the work
 # in progress. The build is the bench's own (target/release/dredgr), so it is a no-op when that is
 # current. Exit 0 whatever the size did (a growth is reported, never fatal); 1 if the build fails.
 set -u
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p .rig/g3
-# -j 4: at most four fat-LTO release rustc at once (four at once took 6.7 GB on the bench
-# machine; more would not fit a host with 8 GB of memory).
+# -j 4: at most four fat-LTO release rustc at once (four at once took 6.7 GB on an x86_64 build
+# host; more would not fit a host with 8 GB of memory).
 if ! cargo build --quiet --release -j 4 -p dredgr-server --bin dredgr; then
     echo "G3: the release build failed"
     exit 1

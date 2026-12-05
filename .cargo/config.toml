@@ -1,36 +1,36 @@
 [alias]
 xtask = "run --quiet --release --package xtask --"
-# D-170: the same tasks built by the `tool` profile; for every task that times nothing.
+# The same tasks built by the `tool` profile; for every task that times nothing.
 xt = "run --quiet --profile tool --package xtask --"
 
-# D-070: hot loops start on a 64-byte boundary. Without it, where a loop lands moved untouched
+# Hot loops start on a 64-byte boundary. Without it, where a loop lands moved untouched
 # stages by up to 15% from one build to the next (the feed: 68 or 80 us); with it they agree
 # within 1%. Costs 4.4% of the binary. An explicit RUSTFLAGS replaces this: profiling builds add
 # it themselves (docs/RUNNING.md).
 [target.'cfg(target_arch = "x86_64")']
 rustflags = ["-C", "llvm-args=-align-loops=64"]
 
-# D-159: SQLite (the store) without the extensions libsqlite3-sys's bundled build turns on that
+# SQLite (the store) without the extensions libsqlite3-sys's bundled build turns on that
 # dredgr does not use (full-text search, R-trees, dbstat, STAT4, soundex, column metadata,
 # extension loading), deprecated and shared-cache code omitted, double-quoted strings refused as
 # literals, no memory statistics (a lock on every allocation).
 [env]
 LIBSQLITE3_FLAGS = "-USQLITE_ENABLE_FTS3 -USQLITE_ENABLE_FTS3_PARENTHESIS -USQLITE_ENABLE_FTS5 -USQLITE_ENABLE_RTREE -USQLITE_ENABLE_DBSTAT_VTAB -USQLITE_ENABLE_STAT4 -USQLITE_SOUNDEX -USQLITE_ENABLE_COLUMN_METADATA -USQLITE_ENABLE_LOAD_EXTENSION -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_OMIT_DEPRECATED -DSQLITE_OMIT_SHARED_CACHE -DSQLITE_DQS=0 -DSQLITE_DEFAULT_MEMSTATUS=0 -DSQLITE_LIKE_DOESNT_MATCH_BLOBS -DSQLITE_OMIT_PROGRESS_CALLBACK -DSQLITE_OMIT_TCL_VARIABLE -DSQLITE_OMIT_GET_TABLE -DSQLITE_OMIT_COMPLETE -DSQLITE_OMIT_JSON -DSQLITE_OMIT_DECLTYPE -DSQLITE_USE_ALLOCA -DSQLITE_MAX_EXPR_DEPTH=0"
-# The static builds' allocator, mimalloc (D-310): arenas committed as used, not ahead. Its
+# The static builds' allocator, mimalloc: arenas committed as used, not ahead. Its
 # default (commit ahead on Linux) took idle memory from 8.8 to 20 MB and the peak from 27 to 75
 # MB; the option is read before `main` runs, so it is set when compiling. The other C code of
 # these builds (ring, SQLite) does not know the name.
 CFLAGS_x86_64_unknown_linux_musl = "-DMI_DEFAULT_ARENA_EAGER_COMMIT=0"
 CFLAGS_aarch64_unknown_linux_musl = "-DMI_DEFAULT_ARENA_EAGER_COMMIT=0"
 CFLAGS_armv7_unknown_linux_musleabihf = "-DMI_DEFAULT_ARENA_EAGER_COMMIT=0"
-# The static arm64 build's C compiler and archiver (D-307; the target's section below).
+# The static arm64 build's C compiler and archiver (the target's section below).
 CC_aarch64_unknown_linux_musl = { value = "tools/cc-aarch64-musl", relative = true }
 AR_aarch64_unknown_linux_musl = "aarch64-linux-gnu-ar"
-# The static 32-bit ARM build's, the same way (V13-a1, D-437; `tools/cc-armv7-musl`).
+# The static 32-bit ARM build's, the same way (`tools/cc-armv7-musl`).
 CC_armv7_unknown_linux_musleabihf = { value = "tools/cc-armv7-musl", relative = true }
 AR_armv7_unknown_linux_musleabihf = "arm-linux-gnueabihf-ar"
 
-# arm64 (AR-a, D-307): the cross linker from Ubuntu's `gcc-aarch64-linux-gnu`; tests and the
+# arm64: the cross linker from Ubuntu's `gcc-aarch64-linux-gnu`; tests and the
 # binary run under `qemu-aarch64` (`qemu-user`) on an x86_64 host. The cc crate finds the same
 # compiler for ring's and SQLite's C by the target's name.
 [target.aarch64-unknown-linux-gnu]
@@ -43,7 +43,7 @@ runner = ["qemu-aarch64", "-L", "/usr/aarch64-linux-gnu"]
 linker = "aarch64-linux-gnu-gcc"
 runner = ["qemu-aarch64"]
 
-# 32-bit ARM (V13-a1, D-437), as arm64: Ubuntu's `gcc-arm-linux-gnueabihf` links and compiles
+# 32-bit ARM, as arm64: Ubuntu's `gcc-arm-linux-gnueabihf` links and compiles
 # the C (found by the target's name); tests and the binary run under `qemu-arm`.
 [target.armv7-unknown-linux-gnueabihf]
 linker = "arm-linux-gnueabihf-gcc"
@@ -54,11 +54,11 @@ runner = ["qemu-arm", "-L", "/usr/arm-linux-gnueabihf"]
 linker = "arm-linux-gnueabihf-gcc"
 runner = ["qemu-arm"]
 
-# Windows (V13-b1, D-442): mingw-w64 from Ubuntu (`gcc-mingw-w64-x86-64-posix`) links and
+# Windows: mingw-w64 from Ubuntu (`gcc-mingw-w64-x86-64-posix`) links and
 # compiles the C (ring, SQLite; found by the target's name). Tests and the binary run under
 # Ubuntu's Wine on Linux with `CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUNNER=wine64` (its prefix from
 # WINEPREFIX; docs/RUNNING.md): no runner here, as the release's Windows job builds and runs the
-# tests on Windows itself with this file (D-445), where cargo takes no empty runner. Not the
-# msvc target: `cargo-xwin` would accept Microsoft's SDK licence on the owner's behalf (D-442).
+# tests on Windows itself with this file, where cargo takes no empty runner. Not the msvc
+# target: `cargo-xwin` would accept Microsoft's SDK licence on our behalf.
 [target.x86_64-pc-windows-gnu]
 linker = "x86_64-w64-mingw32-gcc"

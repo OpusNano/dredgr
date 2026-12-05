@@ -1,8 +1,7 @@
 # syntax=docker/dockerfile:1
-# dredgr's image (V12-v, D-C2): the static musl build alone, FROM scratch, for linux/amd64,
-# linux/arm64 and linux/arm/v7 (D-440). Built by .github/workflows/release.yml from the
-# release's own archives, so the image runs exactly the program the release ships; by hand from
-# a folder holding them:
+# dredgr's image: the static musl build alone, FROM scratch, for linux/amd64, linux/arm64 and
+# linux/arm/v7. Built by .github/workflows/release.yml from the release's own archives, so the
+# image runs exactly the program the release ships; by hand from a folder holding them:
 #
 #   cp target/package/dredgr-*-linux-musl*.tar.gz target/package/SHA256SUMS <dir>/
 #   docker buildx build -f Dockerfile --platform linux/amd64,linux/arm64,linux/arm/v7 -t dredgr <dir>
