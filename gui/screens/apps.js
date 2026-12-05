@@ -1,4 +1,4 @@
-// Apps (GUI.md screen 5; G5a to G5c): routes to the list and an app's detail with the
+// Apps: routes to the list and an app's detail with the
 // sync profiles (apps-list.js; #/apps/{id}, #/apps/profiles/{id|new}) or the app form (app-form.js;
 // #/apps/add[/{kind}], #/apps/edit/{id}), each loaded with its route. Styles: apps.css.
 

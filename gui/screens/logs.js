@@ -1,4 +1,4 @@
-// Logs (GUI.md screen 11): dredgr's log, newest first (GET /logs, 100 a page, Older
+// Logs: dredgr's log, newest first (GET /logs, 100 a page, Older
 // adding the next), filtered by level (#/logs?level=warn: that level and the ones above it), and
 // where it is written (GET /system/status's logFile, the 4 older files, standard output) with
 // the level setting (GET /settings: the level and where it is set). New entries come on top as
@@ -39,7 +39,7 @@ export async function render({el, query, signal}) {
 
 const read = (level, before, signal) => api("logs", {signal, query: {level, before, limit: PAGE}});
 
-// The palette's: the page's actions (GUI.md, Keyboard).
+// The palette's: the page's actions.
 export const commands = () => [[".log-refresh", "Read the log again", "refresh newest"], [".log-copy", "Copy the log file's path", "clipboard dredgr.txt"]]
   .map(([sel, label, keywords]) => [document.querySelector(sel), label, keywords]).filter(([b]) => b)
   .map(([b, label, keywords]) => ({label, keywords, run: () => b.click()}));

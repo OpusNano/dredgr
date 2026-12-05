@@ -1,4 +1,4 @@
-// Settings, General (#/settings) and Global proxy (#/settings/proxy) (GUI.md screen 10).
+// Settings, General (#/settings) and Global proxy (#/settings/proxy).
 
 import {api} from "../api.js";
 import {h, fill, icon, when} from "../dom.js";
@@ -142,7 +142,7 @@ function proxyPage(el, s, outer, done) {
   const snap = () => JSON.stringify([...f.elements].map(c => c.type === "checkbox" || c.type === "radio" ? c.checked : c.value ?? ""));
   const start = snap();
   let saving = false;
-  const mark = () => idle(submit, snap() === start); // Save idle until something changes (G-5)
+  const mark = () => idle(submit, snap() === start); // Save idle until something changes
   mark();
   f.addEventListener("input", () => {
     fill(status); // what it said is of the form before

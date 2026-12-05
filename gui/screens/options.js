@@ -1,5 +1,5 @@
-// The options every kind of indexer shares (docs/GUI.md G4c), one part of a form: empty for
-// an add, filled for an edit (G4d); loaded by the forms only. Priority, tags (form.js's tagPicker),
+// The options every kind of indexer shares, one part of a form: empty for
+// an add, filled for an edit; loaded by the forms only. Priority, tags (form.js's tagPicker),
 // the sync profile (with a choice), then "More options": limits, timeout, redirect (Generic Torznab
 // only: `supportsRedirect`), torrent options (not Newznab), VIP expiry; each checked against
 // IndexerInput's range. `body()` gives what differs from dredgr's default, `body(true)` every value

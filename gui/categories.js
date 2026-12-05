@@ -1,5 +1,5 @@
 // The Newznab standard categories by number (the specs' table, as dredgr's engine holds it): the
-// apps' sync categories in words (Apps, G5a; the app form, G5b).
+// apps' sync categories in words (Apps and the app form).
 
 const NAMES = {
   1000: "Console", 1010: "Console/NDS", 1020: "Console/PSP", 1030: "Console/Wii", 1040: "Console/XBox",

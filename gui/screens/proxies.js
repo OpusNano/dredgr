@@ -1,4 +1,4 @@
-// Proxies (GUI.md screen 9): the proxies and FlareSolverrs that carry indexers' requests to
+// Proxies: the proxies and FlareSolverrs that carry indexers' requests to
 // their sites (GET /proxies), in the order dredgr chooses them (the lowest id of those sharing a tag
 // with an indexer carries it), the detail beside the list (#/proxies/{id}): what it carries and why,
 // a test (each site reached through it), edit and delete. The form is proxy-form.js (#/proxies/add,

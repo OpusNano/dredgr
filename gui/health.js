@@ -1,8 +1,8 @@
-// The health indicator in every screen's header (docs/GUI.md screen 1, "global health banner";
-// U-7): what GET /health/checks finds, as a count coloured, iconed and worded by its worst level;
-// pressed, the issues themselves in a popover under it (over the screen, which does not move; Esc
-// or a click elsewhere closes it); on Health, the page's own list instead. It sits in a box of fixed size at the header's end, so its
-// answer moves nothing (CLS 0). While dredgr does not answer it says "Offline" on every screen.
+// The health indicator in every screen's header: what GET /health/checks finds, as a count
+// coloured, iconed and worded by its worst level; pressed, the issues themselves in a popover under
+// it (over the screen, which does not move; Esc or a click elsewhere closes it); on Health, the
+// page's own list instead. It sits in a box of fixed size at the header's end, so its answer moves
+// nothing (CLS 0). While dredgr does not answer it says "Offline" on every screen.
 // Read again when dredgr says the checks may find something else (live.js), once the tab shows.
 // The Health screen uses read() and issueList() too.
 

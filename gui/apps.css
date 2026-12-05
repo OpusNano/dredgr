@@ -1,11 +1,11 @@
-/* Apps (screens/apps.js, G5a): loaded with the screen; the list and detail are Indexers' (app.css). */
+/* Apps (screens/apps.js): loaded with the screen; the list and detail are Indexers' (app.css). */
 .apps-lead { flex: 1 1 16rem; min-width: 0; }
 .apps .toolbar { flex-wrap: nowrap; }
 .apps .toolbar .btn { flex: none; }
 #apps-test-all, #app-sync { min-width: 8rem; } /* "Testing…", "Syncing…": nothing moves */
 .app-tag { margin: 0; }
-.apps { --list: 70rem; } /* D-457 */
-.apps-table col.c-addr { width: 16rem; } /* G-3: the address, the kind beside the name */
+.apps { --list: 70rem; } /* as wide as its columns read well */
+.apps-table col.c-addr { width: 16rem; } /* the address; the kind goes beside the name */
 col.c-level { width: 9rem; }
 col.c-sync { width: 9.5rem; }
 @container ixlist (max-width: 46rem) { .apps-table .c-level, .apps-table .c-addr { display: none; } }
@@ -30,7 +30,7 @@ col.c-sync { width: 9.5rem; }
 .sync-part ul { display: grid; gap: var(--s1); padding-left: var(--s4); list-style: disc; }
 .sync-part li { overflow-wrap: anywhere; }
 
-/* The app form (app-form.js, G5b): the kinds as one list of links; the forms are Add indexer's. */
+/* The app form (app-form.js): the kinds as one list of links; the forms are Add indexer's. */
 .kind-list { display: grid; border: 1px solid var(--border); border-radius: var(--radius); }
 .kind-list li + li { border-top: 1px solid var(--border); }
 .kind-choice { display: flex; align-items: center; gap: var(--s3); min-height: 2.75rem; padding: 0 var(--s4); color: inherit; text-decoration: none; }
@@ -40,8 +40,8 @@ col.c-sync { width: 9.5rem; }
 .kind-choice .used { margin: 0; color: var(--fg-muted); }
 .cat-group .multi-options { margin-top: var(--s1); }
 
-/* Sync profiles (G5c): a section under the apps; a profile's dialog. */
-.profiles { max-width: 44rem; margin-top: var(--s6); } /* its name as wide as the apps' (D-457) */
+/* Sync profiles: a section under the apps; a profile's dialog. */
+.profiles { max-width: 44rem; margin-top: var(--s6); } /* its name as wide as the apps' */
 .profiles .apps-lead h2 { margin-bottom: var(--s1); }
 .profiles .used { margin: 0 0 0 var(--s2); color: var(--fg-muted); }
 col.c-searches { width: 13rem; }

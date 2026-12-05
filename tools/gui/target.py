@@ -1,5 +1,5 @@
-"""What tools/gui/check.sh checks, and whether it already passed (docs/GUI.md, "Verification each
-step", U-26). Host-side, stdlib only, no browser.
+"""What tools/gui/check.sh checks, and whether it already passed. Host-side, stdlib only, no
+browser.
 
     python3 -I tools/gui/target.py plan [--quick|--full] [--out F]  # the plan as JSON (F, default stdout)
     python3 -I tools/gui/target.py key                       # this tree's key, empty when not clean
@@ -7,7 +7,7 @@ step", U-26). Host-side, stdlib only, no browser.
     python3 -I tools/gui/target.py record KEY MODE           # check.sh passed with KEY (MODE: quick|targeted|full)
     python3 -I tools/gui/target.py state PLAN                # a hash of the tree as it is (committed or not) and the plan
 
-Quick (`--quick`, tools/gui/check.sh's default while building, U-30): only the screens the changes
+Quick (`--quick`, tools/gui/check.sh's default while building): only the screens the changes
 since the last passing check touch, each by shots.py's quick pass, no flows: of an area's screens
 the first each of its patterns matches, and the screens.json entries that changed. A shared file, a GUI
 file in no area, a new screens.json or a changed url_base or storage touch only the representative
@@ -17,7 +17,7 @@ no passing check recorded: the representative screen. Nothing touched (docs): no
 The plan. Targeted (shots.py's `--timed plan`): the screens touched since the last passing check get the full
 matrix (each viewport and theme, axe, focus, shots, budgets) and the flows of their areas; every
 other screen a smoke pass (desktop, light: console, requests, openapi, overflow, CLS, rows, first
-load). Full (`--full`, the polish pass only): every screen and flow. Touched, by what changed
+load). Full (`--full`): every screen and flow. Touched, by what changed
 between the last passing check's commit and the working tree (committed or not, untracked too):
 - a file of `shared` in tools/gui/screens.json (the shell, tokens, dom, api, the check's harness,
   dredgr's openapi.json): every screen and flow;
@@ -33,11 +33,11 @@ between the last passing check's commit and the working tree (committed or not, 
 - anything else (docs, the other tools, main's files but openapi.json): nothing. Their own tests
   run on every check.
 The plan's parts (`parts`): tests (scripts, unit tests, shots_test), flows (when any), then the
-screens one part per scenario: check.sh resumes a cut check by them (U-26).
+screens one part per scenario: check.sh resumes a cut check by them.
 No passing check recorded (or its commit gone): full. A screen or flow in no area: always fully
 checked. An area pattern matching nothing is an error (the plan fails).
 
-The stamp (as main's tools/check.sh, D-252): a pass on a clean tree records a key of HEAD's tree
+The stamp (as tools/check.sh's): a pass on a clean tree records a key of HEAD's tree
 and the toolchains (rustc, Playwright's version, the installed browsers) in .rig/gui/check/stamp,
 with HEAD as the base of the next plan (.rig/gui/check/last-pass). `stamped` holds only for the
 same key, nothing in vendor/gui/ newer than the stamp, and a clean tree.

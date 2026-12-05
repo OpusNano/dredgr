@@ -1,4 +1,4 @@
-/* Import from Prowlarr (screens/import.js, screen 3; G3a): loaded with the screen. */
+/* Import from Prowlarr (screens/import.js): loaded with the screen. */
 .import { display: grid; gap: var(--s4); max-width: 40rem; }
 .import-facts { display: grid; gap: var(--s1); padding-left: 1.25rem; list-style: disc; color: var(--fg-muted); }
 .drop {
@@ -23,7 +23,7 @@
 .report-next { display: grid; gap: var(--s1); padding-left: 1.25rem; list-style: disc; }
 .note { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: var(--s3); padding: var(--s2) var(--s4); }
 .note + .note { border-top: 1px solid var(--border); }
-.note-subject { font: 0.92em var(--mono); overflow-wrap: anywhere; } /* a backup's key (config.xml AuthenticationMethod), apart from the words (U-47) */
+.note-subject { font: 0.92em var(--mono); overflow-wrap: anywhere; } /* a backup's key (config.xml AuthenticationMethod), apart from the words */
 .setting { display: grid; grid-template-columns: minmax(0, 1fr) 12rem; align-items: baseline; gap: var(--s1) var(--s3); }
 .setting > :first-child { overflow-wrap: anywhere; }
 .setting-use { font-size: var(--text-sm); }
@@ -31,7 +31,7 @@
 @media (max-width: 767.98px) {
   .note, .setting { grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
 }
-.import-notice .btn { flex: none; margin-left: auto; } /* the way on, beside what the notice says (U-47) */
+.import-notice .btn { flex: none; margin-left: auto; } /* the way on, beside what the notice says */
 .problem-more { margin-top: var(--s1); }
 .problem-more summary { cursor: pointer; color: var(--fg); }
 .import-notice { flex-wrap: wrap; align-items: center; }

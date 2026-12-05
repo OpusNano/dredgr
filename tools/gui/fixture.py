@@ -1,4 +1,4 @@
-"""The GUI's data scenarios (docs/GUI.md, G0c, U-4): dredgr (debug) and dredgr-mock started in a rig
+"""The GUI's data scenarios: dredgr (debug) and dredgr-mock started in a rig
 namespace, the scenario's data filled through dredgr's public API only, kept in .rig/gui/<scenario>/
 (another namespace than `gui`: .rig/gui/<ns>-<scenario>/).
 Python standard library only; started by tools/gui/fixture.sh, which builds the binaries first.
@@ -23,7 +23,7 @@ Scenarios (each starts from an empty data folder):
   with Retry-After, a hang cut by the request timeout, garbage), a captcha waiting
   (rig/defs/dredgrbenchcaptcha.yml: the answer is ACC7Q), an indexer behind a proxy that refuses
   connections, Sonarr down.
-- showcase: the README's screenshots (D-478): twelve indexers named after real ones (public,
+- showcase: the README's screenshots: twelve indexers named after real ones (public,
   private and Usenet; one switched off), tags and priorities as a user sets them, all searched
   once; every site answers a search with its own fixed releases of the open movie Sintel (2010,
   CC BY), so a search for it reads like a real one. Not used by the GUI's checks.
@@ -50,7 +50,7 @@ import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 STATE = ROOT / ".rig" / "gui"
-# Each namespace runs its own dredgr and mock (the preview's apart from the loop's): state of
+# Each namespace runs its own dredgr and mock (the preview's apart from the checks'): state of
 # `gui` in .rig/gui/<scenario>/ and run.json, of another in .rig/gui/<ns>-<scenario>/ and run-<ns>.json.
 NS = os.environ.get("RIG_NS") or "gui"
 PREFIX = "" if NS == "gui" else f"{NS}-"
@@ -359,7 +359,7 @@ def fill_failing(api, mock):
     # One search over every indexer: the failing ones fail and go into back-off.
     parts = search(api, query="failing scenario")
     out["search"] = {p["name"]: p["status"] for p in parts}
-    # The apps' entries in the history (screen 8, G8a): through the quick feed, as Sonarr and Radarr
+    # The apps' entries in the history: through the quick feed, as Sonarr and Radarr
     # ask it: an RSS sync, a TV search, a page past the feed's end (nothing found: the site's answer
     # kept), a movie search, then a grab of the first release's download link.
     def feed(query, agent):
@@ -583,7 +583,7 @@ def sse():
 # ---- commands --------------------------------------------------------------------------------
 
 def main():
-    ap = argparse.ArgumentParser(description="The GUI's data scenarios (docs/GUI.md, G0c).")
+    ap = argparse.ArgumentParser(description="The GUI's data scenarios.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     up = sub.add_parser("up")
     up.add_argument("scenario", choices=SCENARIOS)

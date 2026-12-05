@@ -1,4 +1,4 @@
-// Add or edit a proxy or a FlareSolverr (GUI.md screen 9): #/proxies/add (a proxy: HTTP,
+// Add or edit a proxy or a FlareSolverr: #/proxies/add (a proxy: HTTP,
 // SOCKS4 or SOCKS5), #/proxies/add/flaresolverr, #/proxies/edit/{id}. Save sends every value (PUT
 // replaces; no password typed keeps it), only a change; dredgr tests it first on the indexers it
 // would carry, and a failed test offers "Save without testing". Under the tags, the indexers they

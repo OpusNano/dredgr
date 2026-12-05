@@ -1,5 +1,5 @@
-/* Settings (screens/settings.js, definitions.js, backup.js, webhooks.js, webhook-form.js; screen 10,
-   U-39): loaded with the screen. The tabs as History's; a setting a row: its name and words on the
+/* Settings (screens/settings.js, definitions.js, backup.js, webhooks.js, webhook-form.js):
+   loaded with the screen. The tabs as History's; a setting a row: its name and words on the
    left, the control on the right (stacked when narrow), as Linear's settings. */
 .set-page { display: grid; gap: var(--s4); min-width: 0; }
 .set-tabs { display: flex; gap: var(--s4); min-height: calc(var(--control) + 1px); border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }

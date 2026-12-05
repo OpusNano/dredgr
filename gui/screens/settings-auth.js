@@ -1,4 +1,4 @@
-// Settings, General: the Sign-in section (V11-b3 step 6): how the GUI signs in (forms or
+// Settings, General: the Sign-in section: how the GUI signs in (forms or
 // external), whether local addresses skip it with the hosts and CGNAT of that rule, the username
 // and the password. One Save, one PUT /auth (all or nothing); signed in with the login, every change
 // needs the current password. A change of the method reloads the page: who is let in

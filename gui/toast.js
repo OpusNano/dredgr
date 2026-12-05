@@ -1,8 +1,8 @@
-// Short notes about what an action did where it was not in view, and failures (docs/GUI.md,
-// States; G2b): a stack at the window's bottom, over the screen (fixed: nothing moves, CLS
-// 0). A note that something worked goes by itself after 6 s (not while pointed at or focused); a
-// failure stays until closed and may carry the action that helps ("Enable anyway"). The region is
-// a polite live region; a failure is an alert. At most 4 show, the oldest going first.
+// Short notes about what an action did where it was not in view, and failures: a stack at the
+// window's bottom, over the screen (fixed: nothing moves, CLS 0). A note that something worked goes
+// by itself after 6 s (not while pointed at or focused); a failure stays until closed and may carry
+// the action that helps ("Enable anyway"). The region is a polite live region; a failure is an
+// alert. At most 4 show, the oldest going first.
 
 import {h, icon} from "./dom.js";
 

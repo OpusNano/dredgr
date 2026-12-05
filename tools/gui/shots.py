@@ -1,4 +1,4 @@
-"""The GUI's screenshots and page checks (docs/GUI.md, "Verification each step", G0e, U-6).
+"""The GUI's screenshots and page checks.
 
     tools/gui/shots.sh run [--only a,b] [--smoke c,d] [--quick] [--workers N] [--keep] [--report R] [--reuse]
                            [--no-throttle] [--timed all|plan|none] [--no-warm]
@@ -10,7 +10,7 @@ it needs (tools/gui/fixture.py; "down" for dredgr stopped), a `ready` selector m
 screen", optional setup `steps`, measured `interact` steps, allowed console lines and statuses, and
 budgets. Each screen is loaded in a fresh browser context per viewport (desktop 1440x900, mobile
 390x844 as a phone) and theme (prefers-color-scheme light and dark), served by the scenario's dredgr
-itself (D-345: built into its binary; a warm instance's through `Relay`). Checked on every page (a
+itself (built into its binary; a warm instance's through `Relay`). Checked on every page (a
 failure fails the run):
 - console: no error or warning (but the screen's `allow_console` patterns); exception: no uncaught
   one; csp: no violation; request-failed, status: no failed request, no status >= 400 (but
@@ -20,36 +20,36 @@ failure fails the run):
   the GUI's; any other path is a GUI file (a missing one fails `status`);
 - viewport: laid out at the device's width (the viewport meta); overflow: no horizontal overflow;
   cls: layout shift 0; rows: no list or table above 200 rows; truncated: no text cut short (an
-  ellipsis, a line clamp, a clip) without a title on it, around it or in it to read it whole (U-45);
+  ellipsis, a line clamp, a clip) without a title on it, around it or in it to read it whole;
 - axe: no axe-core violation (WCAG 2.0 to 2.2 A and AA, best practice; a target-size one beside a
-  sticky or fixed bar judged again in view, U-43); focus: every element Tab
+  sticky or fixed bar judged again in view); focus: every element Tab
   reaches shows a visible change when focused; ready: the `ready` selector appears in 10 s;
 - budgets: first-load (HTML, CSS, JS as sent, gzipped, before ready) <= 50 KB on every page; per
   screen `budget`: `ready_ms` (unthrottled), `ready_ms_throttled` (4x CPU), `render_ms` (ready minus
   the end of the last `render_after` API answer, a path or a list); `interact` steps under 4x CPU: the longest event of an
   interaction <= 100 ms (INP). The 4x CPU budgets hold for the median of THROTTLED_RUNS fresh loads
-  (one run swings by a third under the emulated throttle, U-11); `ready_ms` for the median of
-  READY_RUNS fresh loads of each page (one run is no verdict either, U-15).
+  (one run swings by a third under the emulated throttle); `ready_ms` for the median of
+  READY_RUNS fresh loads of each page (one run is no verdict either).
 Pages of quiet screens (no steps, only waits, or `parallel`) are checked WORKERS at once, each
 worker its own Chromium; every timing budget (`ready_ms`, `render_ms`, the 4x CPU runs) is measured
-afterwards with nothing else running, so its numbers are not shared with other pages (U-26). The
+afterwards with nothing else running, so its numbers are not shared with other pages. The
 time to data on screen of a page checked beside others is reported as ready_busy_ms, never judged.
 `--smoke`: those screens get the smoke pass only (one page: the screen's first viewport and theme,
 desktop and light unless it has only others; every page check above but the
 shot, ARIA, axe, focus and the timing budgets): tools/gui/check.sh's targeted mode (target.py).
-`--quick` (tools/gui/check.sh's default while building, U-30): every screen run by the quick pass:
+`--quick` (tools/gui/check.sh's default while building): every screen run by the quick pass:
 each viewport in one theme (light unless it has only dark), the page loads (ready), console,
 exception, csp, request-failed, status, external, openapi, and a shot with no baseline compared;
 no first-load, overflow, CLS, rows, truncated, ARIA, axe, focus, timing, whole-GUI size or contrast.
-Once per run: gui-size (every file of the GUI gzipped -9, summed) <= 220 KB (UQ-1, UQ-2, U-39); contrast: each
+Once per run: gui-size (every file of the GUI gzipped -9, summed) <= WHOLE_GUI (243 KB); contrast: each
 `@contrast --fg on --bg <ratio>` line of tools/gui/contrast.txt (or in a comment of a GUI stylesheet)
 holds in light and dark.
-Flagged, not failed (the session looks): a pixel difference from the baseline screenshot, an ARIA
+Flagged, not failed (to be looked at): a pixel difference from the baseline screenshot, an ARIA
 snapshot differing from the baseline's. Shots, ARIA snapshots, diff images and report.json in
 .rig/gui/shots/current/, baselines in .rig/gui/shots/baseline/ (`accept`). Browser time is set to
 the scenario's fill time plus 10 min, so relative times read the same each run; UTC, en-US.
 
-Scenarios (U-27): tools/gui/shots.sh lends each run warm instances (tools/gui/warm.py, `--warm`: the
+Scenarios: tools/gui/shots.sh lends each run warm instances (tools/gui/warm.py, `--warm`: the
 scenario live in a namespace of its own, reached through a unix socket), one per bring-up this run
 makes (`bringups`), in the order it makes them; an instance older than WARM_MAX_S, or none left, and
 the scenario is brought up fresh here as before. A scenario is brought up when a screen first needs
@@ -88,11 +88,11 @@ import threading
 import time
 import urllib.parse
 
-sys.dont_write_bytecode = True  # no __pycache__ in tools/gui/: the loop needs a clean checkout
+sys.dont_write_bytecode = True  # no __pycache__ in tools/gui/: checks stamp clean trees only
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SCREENS = ROOT / "tools/gui/screens.json"
-CONTRAST = ROOT / "tools/gui/contrast.txt"  # the GUI's pairs: off every page's first load (U-45)
+CONTRAST = ROOT / "tools/gui/contrast.txt"  # the GUI's pairs: off every page's first load
 OUT = ROOT / ".rig/gui/shots"
 OPENAPI = ROOT / "crates/dredgr-server/src/openapi.json"
 STATE = ROOT / ".rig/gui"
@@ -110,7 +110,7 @@ VIEWPORTS = {"desktop": {"viewport": {"width": 1440, "height": 900}},
              "mobile": {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True}}
 THEMES = ("light", "dark")
 FIRST_LOAD = 50 * 1024
-WHOLE_GUI = 243 * 1024  # D-458 (240 since D-406, 235 since D-386, 225 since U-51, 220 since U-39, 190 since U-34)
+WHOLE_GUI = 243 * 1024  # raised from 190 KB as screens and features were added
 INP_MS = 100
 # The 4x CPU runs per screen, a budget held by their median: one run of the same page swings by a third
 # under the emulated throttle (64 to 152 ms for one click), so one run alone is no verdict.
@@ -195,7 +195,7 @@ COLLECT_JS = r"""
     if (n > maxRows) rows.push(`${describe(el)}: ${n}`);
   }
   // Text cut short (an ellipsis, a clamp, a clip) with no title to read it whole on it, around it or
-  // in it (P5, U-45). Fields and lists the user scrolls are not cut; nor what is not drawn.
+  // in it. Fields and lists the user scrolls are not cut; nor what is not drawn.
   const cut = [];
   for (const el of document.body.querySelectorAll('*')) {
     if (cut.length >= 8 || el.closest('svg, input, select, textarea, .visually-hidden')) continue;
@@ -499,7 +499,7 @@ class Run:
 
     def page(self, screen, viewport, theme, storage, smoke=False, quick=False):
         """Loads and checks one screen in one viewport and theme. `smoke`: the page checks only (no
-        shot, ARIA, axe or focus). `quick` (the building steps' check, U-30): the page loads, no console
+        shot, ARIA, axe or focus). `quick` (the check while building): the page loads, no console
         error, exception, CSP violation or failed or undocumented request; its shot, no baseline. Timing budgets are not judged here but by `timed`, alone; the time
         to data on screen is reported as ready_ms when this page ran alone, else as ready_busy_ms."""
         name = f"{screen['name']}.{viewport}.{theme}"
@@ -558,7 +558,7 @@ class Run:
 
     def timed(self, screen, viewport, theme, storage, res):
         """The unthrottled budgets of one checked page `res`, measured alone (no other page loads):
-        `ready_ms` over READY_RUNS fresh loads (the median judged, U-15), `render_ms` (desktop, light)
+        `ready_ms` over READY_RUNS fresh loads (the median judged), `render_ms` (desktop, light)
         on the first. Failures and metrics go into `res`; none when its load already failed."""
         b = screen.get("budget", {})
         render = b.get("render_ms") and viewport == "desktop" and theme == "light"
@@ -789,7 +789,7 @@ def scenario_up(scenario, reuse):
     """Brings the fixture to `scenario` (fresh unless `reuse` and it already runs); returns the
     browser time to use (its fill time plus 10 min) or None."""
     fixture = ["python3", "-I", str(ROOT / "tools/gui/fixture.py")]
-    if scenario == "down":  # dredgr serves the GUI (D-345): an empty one, its API refused (`DOWN`)
+    if scenario == "down":  # dredgr serves the GUI: an empty one, its API refused (`DOWN`)
         scenario_up("empty", True)
         return None
     ns = os.environ.get("RIG_NS") or "gui"  # fixture.py's state paths per namespace
@@ -901,7 +901,7 @@ def bringups(screens, smoke=(), quick=False):
 
 class Relay(socketserver.ThreadingTCPServer):
     """A loopback port relaying each connection byte for byte to a warm instance's unix socket
-    (tools/gui/bridge.py's namespace half, U-27), serving from a thread of its own. A browser cannot
+    (tools/gui/bridge.py's namespace half), serving from a thread of its own. A browser cannot
     open a unix socket; what the browser sends and dredgr answers passes unchanged."""
     daemon_threads = True
     allow_reuse_address = True
@@ -1001,7 +1001,7 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
     pages at once (quiet screens, `quiet`); a screen with steps that change data runs its pages one
     by one, and every timing budget is measured with nothing else running. The data from
     `scenarios` (Scenarios: warm instances, else brought up here); the timing budgets of the
-    screens in `untimed` are not measured. `quick` (the building steps' check, U-30): every screen
+    screens in `untimed` are not measured. `quick` (the check while building): every screen
     by the quick pass (`Run.page`, `variants`), nothing timed, no whole-GUI size or contrast."""
     from playwright.sync_api import sync_playwright
 
@@ -1205,7 +1205,7 @@ def prep(args, only):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="The GUI's screenshots and page checks (docs/GUI.md, G0e).")
+    ap = argparse.ArgumentParser(description="The GUI's screenshots and page checks.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     # `prep` (host-side, before `run`, shots.sh): what to lend the run and what not to time, as JSON.
     for name in ("run", "prep"):
@@ -1217,7 +1217,7 @@ def main():
         r.add_argument("--reuse", action="store_true", help="keep a running fixture of the same scenario")
         r.add_argument("--no-throttle", action="store_true", help="skip the 4x CPU runs")
         r.add_argument("--smoke", help="screen names checked by the smoke pass only, comma separated")
-        r.add_argument("--quick", action="store_true", help="every screen by the quick pass (check.sh's default, U-30)")
+        r.add_argument("--quick", action="store_true", help="every screen by the quick pass (check.sh's default)")
         r.add_argument("--workers", type=int, default=WORKERS, help=f"pages at once (default {WORKERS})")
         r.add_argument("--keep", action="store_true", help="keep current/ (a part of check.sh's run)")
         r.add_argument("--report", default="report.json", help="the report's name in current/")

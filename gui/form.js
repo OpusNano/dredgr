@@ -1,4 +1,4 @@
-// The parts every form of the GUI builds its fields from (G4a, U-16; shared since G4c): a
+// The parts every form of the GUI builds its fields from: a
 // labelled field with its hint and error tied to the control, the error said or cleared, a text
 // input, a secret's input with its show button, "(optional)" after a label, the whole-number
 // check the option fields share, the tags (the question before changes are discarded: discard.js).
@@ -75,7 +75,7 @@ export const whole = text => (text.trim() ? Number(text.trim()) : null);
 
 /**
  * Checks each field of `checks` ([field, why]) when left, and again as it is corrected once it
- * showed a problem (G4a; shared since G5c). Left by a press on something else in `box`, its message
+ * showed a problem. Left by a press on something else in `box`, its message
  * waits until that press's click has landed (a message appearing between press and release moves
  * what is below from under the pointer); left for Save, Cancel or the way back, none (Save checks
  * all), that press over at its release. Safari does not focus a button it clicks: the press says it.
@@ -110,7 +110,7 @@ export function checkAsLeft(box, checks, onPress) {
 const LABEL = /^[a-z0-9-]+$/;
 
 /**
- * A form's tags (G4c, U-19; the app form's too, G5b): a box per tag of `tags` (/tags, sorted), those
+ * A form's tags (the indexer and app forms'): a box per tag of `tags` (/tags, sorted), those
  * in `held` ticked; one typed is added ticked, made by `prepare()` (POST /tags) when the form is
  * saved. `p` prefixes the ids. {box, check ([field, why] or null), ids() ascending, prepare()}.
  */

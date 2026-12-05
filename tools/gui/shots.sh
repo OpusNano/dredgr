@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The GUI's screenshots and page checks (docs/GUI.md, G0e): builds dredgr (debug) and the mock
+# The GUI's screenshots and page checks: builds dredgr (debug) and the mock
 # (release) when a screen needs a scenario, brings the namespace up, then runs tools/gui/shots.py in
 # it with Playwright's Python (~/tools/pw). `accept` needs no namespace.
 # `run`: the scenarios come warm from tools/gui/warm.py (lent before, given back after; the
@@ -20,7 +20,7 @@ export RIG_NS="${RIG_NS:-gui}"
 mkdir -p .scratch/gui/tmp
 export TMPDIR="$root/.scratch/gui/tmp"
 py="$HOME/tools/pw/bin/python"
-[ -x "$py" ] || { echo "Playwright's Python missing at $py (docs/GUI.md, G0a)" >&2; exit 3; }
+[ -x "$py" ] || { echo "Playwright's Python missing at $py (a venv with the playwright package)" >&2; exit 3; }
 case "${1:-}" in
   run)
     if python3 -I -c 'import json, sys; sys.exit(0 if any(s["scenario"] != "down" for s in json.load(open("tools/gui/screens.json"))["screens"]) else 1)'; then

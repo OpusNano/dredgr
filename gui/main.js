@@ -1,4 +1,4 @@
-// The shell (docs/GUI.md screen 1, G0f): the key gate or login or the frame (navigation, the screen's
+// The shell: the key gate or login or the frame (navigation, the screen's
 // header with the health indicator, the screen), the router, and the states every screen shares:
 // dredgr not answering, the key refused, a problem loading.
 //
@@ -25,7 +25,7 @@ const SCREENS = [
   {route: "apps", label: "Apps", op: "GET /apps", find: 1, load: () => import("./screens/apps.js")},
   {route: "history", label: "History", op: "GET /history", keywords: "queries grabs rss activity log",
     load: () => import("./screens/history.js")},
-  // History's other view (G8b): its tabs lead here; in the palette's Go to (`go`).
+  // History's other view: its tabs lead here; in the palette's Go to (`go`).
   {route: "stats", label: "Stats", op: "GET /stats", nav: false, go: true, parent: "history",
     keywords: "statistics history numbers failures times", load: () => import("./screens/stats.js")},
   {route: "proxies", label: "Indexer proxies", op: "GET /proxies", find: 1, keywords: "flaresolverr socks http cloudflare",
@@ -37,13 +37,13 @@ const SCREENS = [
   {route: "logs", label: "Logs", op: "GET /system/status", keywords: "log file level debug", load: () => import("./screens/logs.js")},
   {route: "settings", label: "Settings", op: "GET /settings", keywords: "configuration options backup restore webhooks definitions global proxy",
     load: () => import("./screens/settings.js")},
-  // Not in the navigation: reached from the Indexers empty state and the palette (G3a).
+  // Not in the navigation: reached from the Indexers empty state and the palette.
   {route: "import", label: "Import from Prowlarr", op: "POST /import", nav: false, parent: "indexers",
     load: () => import("./screens/import.js")},
-  // Not in the navigation: Indexers' toolbar, its empty state and the palette lead here (G4a).
+  // Not in the navigation: Indexers' toolbar, its empty state and the palette lead here.
   {route: "add", label: "Add indexer", op: "POST /indexers", nav: false, parent: "indexers",
     load: () => import("./screens/add.js")},
-  // Not in the navigation: an indexer's detail, its row menu and the palette lead here (G4d).
+  // Not in the navigation: an indexer's detail, its row menu and the palette lead here.
   {route: "edit", label: "Edit indexer", op: "PATCH /indexers/{id}", nav: false, parent: "indexers",
     load: () => import("./screens/edit.js")},
 ];
@@ -197,7 +197,7 @@ function renderNav() {
       h("span", null, s.label)))));
 }
 
-// ---- the command palette (palette.js, loaded at its first opening; G2d) ---------------------
+// ---- the command palette (palette.js, loaded at its first opening) --------------------------
 // What it offers is gathered when it opens: the screen's own actions, the screens, the general
 // ones; the indexers are found by typing.
 

@@ -1,4 +1,4 @@
-/* Search (screens/search.js, G7a): the form, a status of fixed height, the indexers' outcomes when
+/* Search (screens/search.js): the form, a status of fixed height, the indexers' outcomes when
    opened, the releases. Under 40rem of width a release is its title over one line of facts. */
 .search { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
 /* The controls, the status and the outcomes one width, the options': the start's box ends where they do. */
@@ -48,7 +48,7 @@
 .part-detail::first-letter { text-transform: uppercase; } /* dredgr's reasons begin in lower case */
 .part-ms { text-align: right; font-variant-numeric: tabular-nums; }
 
-.rel-wrap { --list: 96rem; } /* long titles, as History (D-457) */
+.rel-wrap { --list: 96rem; } /* long titles, as History */
 .rel-list { container: rels / inline-size; min-width: 0; }
 .rel-table col.c-indexer { width: 9rem; }
 @container rels (min-width: 64rem) { .rel-table col.c-indexer { width: 13rem; } }
@@ -88,7 +88,7 @@
   .ss-buttons { margin-left: auto; }
 }
 
-/* The options (G7b): a line under the form saying what is set, opened for the type's fields, the
+/* The options: a line under the form saying what is set, opened for the type's fields, the
    categories and the releases per indexer. The skeleton keeps its line (CLS 0). */
 .search-opts, .so-skeleton { flex-basis: 100%; min-width: 0; }
 .so-skeleton { height: calc(1em * var(--leading) + 2 * var(--s2)); }
@@ -122,7 +122,7 @@
   .rel-shown:empty { display: none; }
 }
 
-/* A release's detail (G7c) beside the list, as Indexers' (app.css); on a phone it takes the screen. */
+/* A release's detail beside the list, as Indexers' (app.css); on a phone it takes the screen. */
 .rel-acts { flex-wrap: wrap; }
 .rel-desc { padding-top: var(--s3); border-top: 1px solid var(--border); white-space: pre-line; overflow-wrap: anywhere; }
 @media (max-width: 767.98px) {

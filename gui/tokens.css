@@ -1,4 +1,4 @@
-/* dredgr's design tokens (docs/GUI.md, design direction; G0f, U-7; restyled U-36: Linear, with
+/* dredgr's design tokens (after Linear, with
    Vercel's restraint): colour, type, spacing, in light and dark. Dark follows prefers-color-scheme unless the theme setting (theme.js) pins one:
    <html data-theme="light|dark">. Every colour the GUI paints comes from here.
 

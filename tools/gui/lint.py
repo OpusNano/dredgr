@@ -1,11 +1,11 @@
-"""Static checks of the GUI's own files (docs/GUI.md, "Hostile text" and the CSP; U-7), in check.sh:
+"""Static checks of the GUI's own files (site text never parsed as markup, the CSP), in check.sh:
 
 - scripts: no innerHTML, outerHTML, insertAdjacentHTML, document.write, eval, new Function,
   setAttribute("style" or "on..."), string timers; data reaches the page as text (gui/dom.js);
 - every API path a script names in api("...") is an operation of openapi.json (GET by default, the
   method when it is given literally);
 - HTML: no inline script or style (the CSP refuses them), no `style=` or `on...=` attributes;
-- theme.js preloads the screen module the URL names (U-13): its route map is exactly main.js's
+- theme.js preloads the screen module the URL names: its route map is exactly main.js's
   SCREENS (route and module), "" the first one;
 - tokens.css: the pinned dark theme ([data-theme="dark"]) holds exactly the values of the
   prefers-color-scheme dark block, so the toggle and the system give the same dark.

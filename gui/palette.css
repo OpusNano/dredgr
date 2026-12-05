@@ -1,4 +1,4 @@
-/* The command palette (palette.js, G2d): one field and its results, high on the page.
+/* The command palette (palette.js): one field and its results, high on the page.
    Loaded with palette.js, at the palette's first opening. */
 .palette {
   width: min(38rem, calc(100vw - 2 * var(--s4))); max-height: min(40rem, calc(100vh - 12vh - var(--s4))); margin: 12vh auto auto; padding: 0;

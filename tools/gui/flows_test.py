@@ -1,5 +1,5 @@
-"""The shell's interaction flows that one page load cannot show (docs/GUI.md, "Interaction tests";
-G0f, U-7), in the `gui` namespace's Chromium against the `imported` scenario, served by its dredgr:
+"""The shell's interaction flows that one page load cannot show, in the `gui` namespace's
+Chromium against the `imported` scenario, served by its dredgr:
 
 - dredgr stops while a screen shows: the strip says so (role alert), the screen stays; dredgr back:
   the strip goes by itself (the retry), no reload needed;
@@ -7,48 +7,46 @@ G0f, U-7), in the `gui` namespace's Chromium against the `imported` scenario, se
   hands back to prefers-color-scheme;
 - "Sign out" with the key: asks first (Cancel keeps it); then the gate, the key entered, the screen again;
 - under 768 px the menu button opens the navigation and following a link closes it;
-- Indexers (G2a, U-8): `/` focuses the filter; typing, the status and the sort go into the URL
+- Indexers: `/` focuses the filter; typing, the status and the sort go into the URL
   without a history entry and survive a reload; a row opens the detail beside the list (focus on
   its title, the list kept), Escape closes it (focus back on the row), Back reopens it; a bare
   #/ opens Indexers;
-- Indexer actions (G2b, U-9): what the GUI sends for an indexer is every property IndexerInput
+- Indexer actions: what the GUI sends for an indexer is every property IndexerInput
   has, and sent back unchanged it changes nothing (every kind of the backup); the switch disables
   at once and saves, enabling a failing site is rolled back with dredgr's problem and "Enable
   anyway" saves it untested; a test from a row's menu says its result in a note, from the detail
   in the detail; a priority out of range is refused in place, one in range saved; delete asks
   first (Cancel keeps it), then the row goes and the focus lands on its neighbour; the menu works
   by keyboard; the list follows a change made elsewhere as dredgr announces it (GET /events).
-- Bulk actions (G2c, U-10): a tick shows the bar; shift ticks a range, `x` the focused row, the
+- Bulk actions: a tick shows the bar; shift ticks a range, `x` the focused row, the
   header the page, "Select all" every match; a filter keeps only the ticks it shows; Escape clears;
   disable and enable over ticked rows (a refused enable named, "anyway" saves it untested); the
   priority refused in place then set on all; tags made, added and taken off; a test of several in
   one note; delete asks first, then the rows go. The detail names the definition's verification.
-- The command palette (G2d, U-12): Ctrl-K opens it with the focus in its field and the detail's
+- The command palette: Ctrl-K opens it with the focus in its field and the detail's
   actions first; arrows move (wrapping), Escape closes with the focus back, Ctrl-K again closes;
   a screen by name, an indexer from another screen by its letters in order, nothing matching said;
   a click runs an option; an indexer disabled, a filter, the details closed, every row ticked and
   the ticked rows' actions offered; Ctrl-K does nothing over another dialog.
-- Import from Prowlarr (G3a, U-13): the empty Indexers list leads to it (Indexers stays the
+- Import from Prowlarr: the empty Indexers list leads to it (Indexers stays the
   current place); a file that is no .zip is refused in place with no request; a dropped .zip
   dredgr cannot read shows its 400 as an alert; the backup chosen, its answer held while the
   user leaves and comes back (still busy), a note at its end leads to the report (counts, notes), kept over a reload and linked from the picker; then the list holds the indexers, the
   picker says so before a file is chosen, and a second import is refused with dredgr's 409.
-- Add indexer (G4a, U-16): the toolbar leads to the picker (Indexers stays the current place, the
+- Add indexer: the toolbar leads to the picker (Indexers stays the current place, the
   find field has the focus); typing and the protocol go into the URL without a history entry, Enter
   opens the first match; a taken name is said on leaving its field, a bad address on Save with
   nothing sent; a working site is tested and saved, the new indexer's detail then shows; a site
   that is down is refused with dredgr's reason and "Save without testing" saves it with forceSave;
   a preset that needs a key refuses Save without one, nothing sent; "Choose another" goes back to
   the picker as it was; the palette offers "Add indexer…" from another screen.
-- The captcha (G4e, U-21): see test_captcha. Apps (G5a, U-22): test_apps; the app form (G5b,
-  U-23): test_app_form; sync profiles (G5c, U-24): test_sync_profiles. Health (G6a, U-28):
-  test_health. Search (G7a, U-29): test_search; its options, narrowing, More and a release's detail
-  (G7b, G7c, written and run in G7d, U-33): test_search_options, _narrow, _more, _release. History
-  and Stats (G8a, G8b; written and run in P1): test_history, test_stats. Logs (U-40): test_logs.
-  Proxies and Tags (U-38; written and run in P2): test_proxies, test_proxy_form, test_tags.
-  Settings (U-39; P2): test_settings_general, _global_proxy, _definitions, _backup (two real
-  restores), test_webhooks.
-- Add from a definition (G4b, U-18): the picker leads to a definition's form; its text shows
+- The captcha: see test_captcha. Apps: test_apps; the app form: test_app_form; sync profiles:
+  test_sync_profiles. Health: test_health. Search: test_search; its options, narrowing, More and a
+  release's detail: test_search_options, _narrow, _more, _release. History and Stats: test_history,
+  test_stats. Logs: test_logs. Proxies and Tags: test_proxies, test_proxy_form, test_tags.
+  Settings: test_settings_general, _global_proxy, _definitions, _backup (two real restores),
+  test_webhooks.
+- Add from a definition: the picker leads to a definition's form; its text shows
   without markup, its links offered with "Another address…" (a bad one said, nothing sent); only
   the settings changed from the definition's defaults are sent, a refused test then forceSave
   stores them; a native tracker's required settings are refused empty, a multi-select sent joined
@@ -118,7 +116,7 @@ class Flows(unittest.TestCase):
             raise unittest.SkipTest("run inside the rig namespace (RIG_NS=gui rig/in.sh ...)")
         from playwright.sync_api import sync_playwright
         fixture("up", "imported")
-        cls.base = "http://127.0.0.1:9696/"  # dredgr serves the GUI itself (D-345)
+        cls.base = "http://127.0.0.1:9696/"  # dredgr serves the GUI itself
         cls.pw = sync_playwright().start()
         cls.browser = cls.pw.chromium.launch()
 
@@ -138,7 +136,7 @@ class Flows(unittest.TestCase):
         return p
 
     def until(self, check, what, ms=10_000):
-        """Polls `check` (wait_for_function evaluates a string: the CSP refuses it, U-6)."""
+        """Polls `check` (wait_for_function evaluates a string: the CSP refuses it)."""
         for _ in range(ms // 20):
             if check():
                 return
@@ -201,7 +199,7 @@ class Flows(unittest.TestCase):
         p.goto(self.base + "#/system")
         p.wait_for_selector(READY)
         forget = ".side-foot .btn.quiet"
-        self.assertEqual(p.text_content(forget), "Sign out")  # G-5: the same words as with a login
+        self.assertEqual(p.text_content(forget), "Sign out")  # the same words as with a login
         self.assertEqual(p.get_attribute(forget, "title"), "Forgets the API key on this browser")
         p.click(forget)  # asks first; Cancel keeps the key
         p.click("dialog[open] button[value=cancel]")
@@ -219,7 +217,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_login(self):
-        # V11-b3: no login set, so after the key "Set a login"; then signed in with the cookie
+        # No login set, so after the key "Set a login"; then signed in with the cookie
         # (no key kept, changes with the CSRF token), out, in again, and back to the login screen
         # with "Signed out" when the session ends.
         self.fresh()
@@ -299,7 +297,7 @@ class Flows(unittest.TestCase):
         p.keyboard.press("/")
         self.assertTrue(p.evaluate("document.activeElement.id === 'ix-filter'"))
         p.keyboard.type("feed")
-        p.wait_for_url("**q=feed")  # the list follows the keystroke's paint (U-8)
+        p.wait_for_url("**q=feed")  # the list follows the keystroke's paint
         self.assertEqual(p.locator(rows).count(), 4)
         self.assertIn("q=feed", p.url)
         self.assertIn("4 of 11 indexers", p.text_content(".ix-count"))
@@ -344,7 +342,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
 
-    # ---- indexer actions (G2b) ----------------------------------------------------------------
+    # ---- indexer actions ----------------------------------------------------------------------
 
     def fresh(self):
         """A changing test leaves the scenario as it found it."""
@@ -406,7 +404,7 @@ class Flows(unittest.TestCase):
         p.click("tr[data-id='5'] [data-part=menu]")  # TV feed works
         p.wait_for_selector("#ix-menu:popover-open")
         self.assertEqual(p.get_attribute("tr[data-id='5'] [data-part=menu]", "aria-expanded"), "true")
-        self.assertEqual(p.evaluate("document.activeElement.textContent"), "Edit")  # reads first (U-47)
+        self.assertEqual(p.evaluate("document.activeElement.textContent"), "Edit")  # reads first
         p.keyboard.press("ArrowDown")
         self.assertEqual(p.evaluate("document.activeElement.textContent"), "Test")
         p.keyboard.press("Enter")
@@ -431,7 +429,7 @@ class Flows(unittest.TestCase):
         p.focus("tr[data-id='2'] [data-part=menu]")
         p.keyboard.press("Enter")
         p.wait_for_selector("#ix-menu:popover-open")
-        for want in ("Test", "Search", "Enable"):  # Edit, Test, Search; the state's change after a line (U-47)
+        for want in ("Test", "Search", "Enable"):  # Edit, Test, Search; the state's change after a line
             p.keyboard.press("ArrowDown")
             self.assertEqual(p.evaluate("document.activeElement.textContent"), want)  # TorrentLeech is off
         p.keyboard.press("End")
@@ -510,7 +508,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.id"), "5")  # focus kept
         self.assertEqual(self.errors, [])
 
-    # ---- bulk actions (G2c) -------------------------------------------------------------------
+    # ---- bulk actions -------------------------------------------------------------------------
 
     def ticks(self, p):
         return sorted(int(i) for i in p.evaluate(
@@ -683,7 +681,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
 
-    # ---- the command palette (G2d) -------------------------------------------------------------
+    # ---- the command palette -------------------------------------------------------------------
 
     def palette(self, p, key="Control+k"):
         p.keyboard.press(key)
@@ -834,7 +832,7 @@ class Flows(unittest.TestCase):
         self.assertTrue(p.url.endswith("#/import/report"))
         self.assertEqual(p.text_content(".count-box:has(dt:text-is('Indexers')) dd"), "11")
         # The backup's notes (folder, download clients, listen, log level, grabs, the key's override):
-        # 7 since V11-b built the trackers whose "not imported" notes made it 9.
+        # 7 now that dredgr builds the trackers whose "not imported" notes made it 9.
         self.assertEqual(p.locator(".note").count(), 7)
         p.reload()
         # The backup's sign-in came without a user dredgr can read: a login is set first.
@@ -868,7 +866,7 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(READY + " #add-rows tr")
         self.assertTrue(p.url.endswith("#/add"))
         self.assertEqual(p.get_attribute(".nav-link[aria-current=page]", "href"), "#/indexers")
-        for _ in range(100):  # wait_for_function evaluates a string: the CSP refuses it (U-6)
+        for _ in range(100):  # wait_for_function evaluates a string: the CSP refuses it
             if p.evaluate("document.activeElement?.id") == "add-filter":
                 break
             p.wait_for_timeout(20)
@@ -1060,7 +1058,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.text_content("#add-set-4-error"), "")  # corrected as chosen
         # A feed's address keeps its query.
         p.goto(self.base + "#/add/native/torrentrss")
-        p.click("dialog[open] button[value=leave]")  # the choice made above, not saved: asked first (G4d)
+        p.click("dialog[open] button[value=leave]")  # the choice made above, not saved: asked first
         p.wait_for_selector(READY + " #add-url")
         self.assertEqual(p.locator("#add-site").count(), 0)
         p.fill("#add-url", "http://127.0.14.9:18100/rss?passkey=x&cat=1")
@@ -1076,7 +1074,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_add_offered_limits(self):
-        """V12-e2 (D-404): a definition's offered limits (/definitions, D-403) pre-filled and shown;
+        """A definition's offered limits (/definitions) pre-filled and shown;
         sent unless emptied; none for a definition without one."""
         self.fresh()
         p = self.page()
@@ -1102,7 +1100,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_add_options(self):
-        """G4c (U-19): the options every kind shares. Each refused in place (one under "More options"
+        """The options every kind shares. Each refused in place (one under "More options"
         opens it), nothing sent; a tag typed and not added is made with the save; only what differs
         from dredgr's default sent, and stored as sent; Newznab offers no seeding or redirect."""
         self.fresh()
@@ -1144,7 +1142,7 @@ class Flows(unittest.TestCase):
         p.select_option("#opt-profile", label="Interactive")
         self.assertIn("needs 7 seeders", p.text_content("#opt-profile-hint"))
         self.assertIn("profile's (7)", p.text_content("#opt-seeders-hint"))
-        p.fill("#opt-ratio", "1,5")  # a decimal comma read as the dot it means, never as 15 (U-47)
+        p.fill("#opt-ratio", "1,5")  # a decimal comma read as the dot it means, never as 15
         p.fill("#opt-query", "100")
         p.select_option("#opt-unit", "hour")
         p.fill("#opt-timeout", "30")
@@ -1194,9 +1192,9 @@ class Flows(unittest.TestCase):
 
 
     def test_edit_indexer(self):
-        """G4d (U-20): editing. The form filled from the indexer, secrets shown as set (empty keeps,
+        """Editing. The form filled from the indexer, secrets shown as set (empty keeps,
         Remove empties one that may be empty, a required one cannot be removed); only a real change
-        sent, as a PATCH of what changed (D-370); leaving with changes asks (Cancel, the
+        sent, as a PATCH of what changed; leaving with changes asks (Cancel, the
         navigation, Back), saving or leaving unchanged does not; a config-file indexer read only."""
         self.fresh()
         p = self.page()
@@ -1365,7 +1363,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_captcha(self):
-        """G4e (U-21), on `failing`: a definition failing for a captcha shows "Answer the captcha" in
+        """On `failing`: a definition failing for a captcha shows "Answer the captcha" in
         its status (asked of dredgr only for it); the dialog shows the site's image, refuses an empty
         answer unsent, says the site's refusal, gets a new image only when asked, logs in with the
         right answer (the test's outcome in the detail, the focus back on Test); a replaced image
@@ -1494,7 +1492,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.locator("#ix-captcha").count(), 1)
         self.assertEqual(self.errors, [])
 
-    # ---- apps (G5a) ------------------------------------------------------------------------------
+    # ---- apps ------------------------------------------------------------------------------------
 
     def sonarr(self, method, path):
         """The `apps` scenario's real Sonarr (fixture.py SONARR_KEY): (status, JSON or None)."""
@@ -1505,7 +1503,7 @@ class Flows(unittest.TestCase):
             return r.status, json.loads(raw) if raw else None
 
     def test_apps(self):
-        """G5a (U-22), on `apps` (a real Sonarr, Radarr down, Lidarr off): the list and its states;
+        """On `apps` (a real Sonarr, Radarr down, Lidarr off): the list and its states;
         the detail's test and Sync now (busy in place, nothing below moving, the report naming the
         indexer it put back into the real Sonarr and the warnings, a refused sync's reason); Test
         all; the palette; delete asked first, then gone from dredgr, the focus on the next row."""
@@ -1591,7 +1589,7 @@ class Flows(unittest.TestCase):
         p.wait_for_selector("#app-detail-title:text-is('Lidarr')")
         self.assertEqual(p.get_attribute("#app-sync", "aria-disabled"), "true")  # a sync would write nothing
         self.assertIn("connection refused", p.text_content("#app-detail .detail-status").lower())  # the whole reason
-        self.assertNotIn("Last failure", p.text_content("#app-detail .facts"))  # said once, in the status (U-48)
+        self.assertNotIn("Last failure", p.text_content("#app-detail .facts"))  # said once, in the status
 
         # The palette finds an app and offers its actions.
         self.palette(p)
@@ -1623,7 +1621,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_app_form(self):
-        """G5b, on `apps`: the toolbar's Add app leads to the kinds, then Sonarr's form (a free name,
+        """On `apps`: the toolbar's Add app leads to the kinds, then Sonarr's form (a free name,
         the usual categories, dredgr's address as the other apps have it); a missing key, a taken
         name and no category refused in place with nothing sent; saved against the real Sonarr with
         a new tag (exact body), its detail then; a Radarr that does not answer refused, then saved
@@ -1778,7 +1776,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_sync_profiles(self):
-        """G5c, on `apps`: the profiles under the apps; an indexer's detail links its profile, whose
+        """On `apps`: the profiles under the apps; an indexer's detail links its profile, whose
         dialog names the indexers holding it; a bad value refused in place with nothing sent, the
         exact PUT, nothing sent unchanged; a taken name on its field (dredgr's 409), Enter saves a new
         one; delete not offered while indexers hold it (said why), asked first otherwise; the default has no
@@ -1873,10 +1871,10 @@ class Flows(unittest.TestCase):
         p.wait_for_selector("dialog[open] #profile-title:text-is('Sync profile not found')")
         self.assertEqual(self.errors, [])
 
-    # ---- health (G6a) -------------------------------------------------------------------------
+    # ---- health -------------------------------------------------------------------------------
 
     def test_logs(self):
-        """Screen 11 (U-40, D-372): the log newest first as GET /logs gives it, each entry's level and
+        """The log newest first as GET /logs gives it, each entry's level and
         message; the level filter in the URL and the request; the log's file from the status's
         `logFile`, Copy putting that path on the clipboard; the level as Settings words it, the
         Debug hint only below Debug, Change to Settings; the ways to History's failures and to
@@ -1923,7 +1921,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_health(self):
-        """G6a (U-28): one health read on load, shared with the header's indicator; the counts as the
+        """One health read on load, shared with the header's indicator; the counts as the
         lists word them, each a link to its filtered list (none: no link); the list follows a change
         once announced, with the focus kept; on `failing`, each issue's link leads to its subject."""
         self.fresh()
@@ -1986,7 +1984,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_search(self):
-        """G7a (U-29), on `failing`: the field has the focus; a search goes into the URL and streams:
+        """On `failing`: the field has the focus; a search goes into the URL and streams:
         the quick feed's releases show while the slow feed is still awaited (named), then every
         indexer that failed or was not asked is named, each one's outcome in the list opened from the
         status; releases in the order found, a column sorts them (natural order, reverse, found);
@@ -2048,7 +2046,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(indexer()[0], "Quick feed")
         self.assertEqual(len(searches), 1)  # sorting asks nothing
 
-        # Links: the title opens the release's detail (G7c), which holds the site's page in a new tab;
+        # Links: the title opens the release's detail, which holds the site's page in a new tab;
         # the download link copied (no magnet on the mock).
         first = p.locator(".rel-table tbody tr").first
         self.assertEqual(first.locator("a.rel-title").get_attribute("href"), "#/search?q=mock&rel=1.1")
@@ -2121,7 +2119,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(len(searches), n + 1)
         self.assertEqual(self.errors, [])
 
-    # ---- the search's options, narrowing, More, a release's detail (G7b, G7c; G7d)
+    # ---- the search's options, narrowing, More, a release's detail
 
     def searching(self, p):
         """The /search requests the page sends, each as its decoded query pairs."""
@@ -2141,7 +2139,7 @@ class Flows(unittest.TestCase):
         return urllib.parse.parse_qsl(urllib.parse.urlsplit(req.value.url).query)
 
     def test_search_pick(self):
-        """G-4, on `failing` with one indexer disabled: several indexers ticked go into the URL and are
+        """On `failing` with one indexer disabled: several indexers ticked go into the URL and are
         sent as `indexerIds`; a reload ticks them again; a tag ticks its enabled indexers; a protocol
         unticks them all; disabled indexers come after every enabled one."""
         fixture("up", "failing")
@@ -2179,7 +2177,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.locator(".ip-list input:checked").count(), 0)
 
     def test_search_options(self):
-        """G7b (U-31), on `failing`: the options are closed until set; the type, its id (one kind at a
+        """On `failing`: the options are closed until set; the type, its id (one kind at a
         time), its fields, categories (a subcategory in its folded family) and the releases per indexer
         go into the URL under the API's names and are sent as asked; the summary says what is set; a
         reload fills them again from the URL; another id kind replaces the first; another type keeps the
@@ -2265,7 +2263,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_search_narrow(self):
-        """G7b (U-31), on `failing` (three feeds of the same ten titles: six TV, four movies): words,
+        """On `failing` (three feeds of the same ten titles: six TV, four movies): words,
         an indexer and a category narrow what came, in the URL without a history entry and without
         asking again; the lists offer only what came, with counts; "N of M releases"; a family takes
         its subcategories; Back to the search shows it narrowed as left; nothing matching says so and
@@ -2324,7 +2322,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_search_more(self):
-        """G7b (U-31, D-376), on `failing` with the steady feed holding 60 releases: More asks each
+        """On `failing` with the steady feed holding 60 releases: More asks each
         indexer dredgr says may have more (its part's `nextOffset`) in one request, each from its
         own offset (10 for the quick and slow feeds, 60 for the steady one), the other parameters
         as the search's; with no sort the page moves to where the new releases start; an empty
@@ -2381,7 +2379,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_search_release(self):
-        """G7c (U-32), on `failing`: a deep link to the slow feed's release while the search runs says
+        """On `failing`: a deep link to the slow feed's release while the search runs says
         "Waiting", then shows it without taking the focus; the open row is marked; Escape in the filled
         field leaves it open, from the detail closes it (the focus on its row); a sort while it is open
         keeps it and its links keep the sort; a release the search did not send is "Not found"; on a
@@ -2454,7 +2452,7 @@ class Flows(unittest.TestCase):
             self.assertEqual(r.status, 200)
 
     def test_history(self):
-        """G8a (U-35), on `failing`: the newest first; the filters go into the URL without a history
+        """On `failing`: the newest first; the filters go into the URL without a history
         entry and are what dredgr is asked; none matching, "Clear filters" (the focus on the first
         segment); a row's width opens its detail (the focus on its title), a nothing-found entry
         shows the site's answer and its links; Escape closes it (the focus back on its row), Back
@@ -2578,7 +2576,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_stats(self):
-        """G8b (U-37), on `failing`: searches over the last week by default; the figures summed (the
+        """On `failing`: searches over the last week by default; the figures summed (the
         failed share, the indexers with one); by app (unnamed as "Not named"), by indexer with the
         counts and failures leading to History filtered; a sort by a column into the URL (twice: the
         other way, aria-sort said); RSS and grabs; a window with none says so and offers everything
@@ -2606,7 +2604,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.get_attribute(".stats-ix tbody tr:has-text('Server error site') .c-failed a", "href"),
                          "#/history?in=4&event=query&ok=no")
         self.assertIn("Sonarr 2", p.get_attribute(".stats-ix tbody tr:first-child .c-count a", "title"))
-        # To History by app (D-377's `app=`; "Not named": no User-Agent); no failure, no link.
+        # To History by app (its `app=`; "Not named": no User-Agent); no failure, no link.
         self.assertEqual(p.locator(".stats-apps a").evaluate_all("as => as.map(a => a.getAttribute('href'))"),
                          ["#/history?app=&event=query", "#/history?app=&event=query&ok=no",
                           "#/history?app=Sonarr&event=query", "#/history?app=Radarr&event=query"])
@@ -2667,7 +2665,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_proxies(self):
-        """Screen 9 (U-38): the proxies in the order dredgr picks them (by id), kind and address; a row's
+        """The proxies in the order dredgr picks them (by id), kind and address; a row's
         width opens its detail (the focus on its title): sign-in, tags linked, what it carries and the
         tagged indexers an earlier proxy carries; Escape closes it (the focus back on its row), Back
         opens it again; a test that fails names the site tried and why, its status then calls it
@@ -2786,7 +2784,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_proxy_form(self):
-        """Screen 9 (U-38): Add proxy (a free name, HTTP); refused in place with nothing sent: a scheme
+        """Add proxy (a free name, HTTP); refused in place with nothing sent: a scheme
         or a port in the host, a port out of range, a user name with ":" for HTTP, SOCKS5's user name
         without its password, a taken name; SOCKS4 has no password; the indexers the ticked tags bind
         (one an earlier proxy carries said so); dredgr's failed test, then "Save without testing" (the
@@ -2928,7 +2926,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_tags(self):
-        """Screen 9 (U-38): the tags by label with what holds them (no Webhooks column while none
+        """The tags by label with what holds them (no Webhooks column while none
         does); the detail names the holders, linked; a held tag's Delete is off and says why; a label
         refused in place (spaces, other characters), another tag's label refused by dredgr; a rename
         re-sorts the list, the focus kept in the field; Add makes a tag and opens it, an existing
@@ -3029,7 +3027,7 @@ class Flows(unittest.TestCase):
         p.wait_for_selector("#tag-detail-title:text-is('Not found')")
         self.assertEqual(self.errors, [])
     def test_settings_general(self):
-        """Screen 10 (U-39), General: each setting's source said (the config file's disabled, one set
+        """Settings, General: each setting's source said (the config file's disabled, one set
         here with "Reset to default", an address in use until the next start); Save with nothing
         changed sends nothing; a value out of range or malformed is refused in place, nothing sent;
         only the changed settings are PATCHed, then shown as set here; a reset DELETEs that one and
@@ -3118,7 +3116,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_settings_global_proxy(self):
-        """Screen 10 (U-39), Global proxy: shown as set (the password only as "Set"); a failing one
+        """Settings, Global proxy: shown as set (the password only as "Set"); a failing one
         named from the health check; refused in place with nothing sent; the exact PATCH (no password
         typed: none sent); off is a DELETE, then the parts hidden; Save unchanged sends nothing."""
         self.fresh()
@@ -3136,7 +3134,7 @@ class Flows(unittest.TestCase):
         self.assertIn("Set", p.text_content("label[for=gp-pass]"))
         self.assertTrue(p.is_checked("#gp-local"))
         self.assertEqual(p.text_content(".set-failing"), "")
-        self.assertEqual(p.get_attribute("#gp-save", "aria-disabled"), "true")  # idle until a change (G-5)
+        self.assertEqual(p.get_attribute("#gp-save", "aria-disabled"), "true")  # idle until a change
         p.press("#gp-host", "Enter")
         self.assertEqual(p.text_content("#gp-said"), "Nothing changed.")
 
@@ -3193,7 +3191,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_settings_definitions(self):
-        """Screen 10 (U-39), Definitions: no source (the config file's, its row disabled, no Refresh);
+        """Settings, Definitions: no source (the config file's, its row disabled, no Refresh);
         the files not offered first, the counts per view; a filter by id and the view in the URL
         without a history entry, kept over a reload; at most 100 rows; none matching said. With a
         source (dredgr's answers on the way): Refresh now, its outcome in a note and the status, the
@@ -3272,7 +3270,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_settings_backup(self):
-        """Screen 10 (U-39), Backups: a backup downloaded under dredgr's name, said with its size; the
+        """Settings, Backups: a backup downloaded under dredgr's name, said with its size; the
         schedule saved alone, its folder as in use; a restore refuses a file that is no .zip with
         nothing sent, asks first (Cancel keeps all), a Prowlarr backup's 400 leads to Import; the
         downloaded backup restored for real: its report while dredgr starts again, then "Restored"
@@ -3376,7 +3374,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_backups_folder(self):
-        """V12-f2 (D-406), the backups' folder: the schedule's status; "Back up to the folder" makes one into
+        """The backups' folder: the schedule's status; "Back up to the folder" makes one into
         the folder (listed with its name and size, said in a toast, the focus kept on the button);
         its delete asked first (Cancel keeps it), then gone from the folder and the list."""
         self.fresh()
@@ -3410,7 +3408,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_webhooks(self):
-        """Screen 10 (U-39), Webhooks: the list (events in words) and a row's detail (its facts; Escape
+        """Settings, Webhooks: the list (events in words) and a row's detail (its facts; Escape
         closes it, the focus back on its row); a test refused by the receiver, then taken; the form:
         a free name, health events by default, warnings off without them, a URL refused in place
         (none, another scheme, a user name in it) with nothing sent, dredgr's failed test then "Save

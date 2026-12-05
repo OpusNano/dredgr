@@ -1,4 +1,4 @@
-// Edit an indexer (docs/GUI.md screen 4, G4d): #/edit/{id}, reached from the indexer's detail,
+// Edit an indexer: #/edit/{id}, reached from the indexer's detail,
 // its row menu and the palette. The form is the Add form's (screens/indexer-form.js), filled from
 // GET /indexers/{id}; an indexer the config file lists shows read only.
 

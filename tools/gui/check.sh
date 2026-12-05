@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# The GUI's checks. Quick (the default while building): run once at the end of a step, aimed at
+# The GUI's checks. Quick (the default while building): run once before committing, aimed at
 # well under a minute:
 #   - shellcheck, Python syntax, tools/gui/lint.py;
 #   - the screens the changes since the last passing check touch (tools/gui/target.py --quick; a
 #     shared file: the representative screen) by shots.py's quick pass: desktop and phone in one
 #     theme, the page loads, no console error, exception, failed or undocumented request; their shots
-#     in .rig/gui/shots/current/ for the session to look at. No tool tests, flows, budgets, timing,
+#     in .rig/gui/shots/current/ to look at. No tool tests, flows, budgets, timing,
 #     axe, focus, baselines.
-# Full (`--full`, the polish pass: everything quick leaves out):
+# Full (`--full`, when a piece of GUI work is done: everything quick leaves out):
 #   - shellcheck on tools/gui/*.sh, Python syntax of tools/gui/*.py;
 #   - the relay's tests (tools/gui/bridge_test.py: in-process, loopback and a unix socket);
 #   - the GUI's static rules (tools/gui/lint.py: no HTML from strings, no inline script or style,
@@ -18,23 +18,23 @@
 #     namespace's Chromium), then the screens of tools/gui/screens.json through
 #     `tools/gui/shots.sh run` (console, requests, openapi.json paths, overflow, CLS, rows, axe-core,
 #     focus, budgets, the whole GUI's size, token contrast; shots and diffs in .rig/gui/shots/current/,
-#     flags there are for the session to look at, not failures). U-6.
-#   - the flows (tools/gui/flows_test.py). U-7.
-# `--full` (the polish pass only): every screen and flow, the full matrix. A pass on a clean tree is stamped
+#     flags there are to look at, not failures).
+#   - the flows (tools/gui/flows_test.py).
+# `--full`: every screen and flow, the full matrix. A pass on a clean tree is stamped
 # (.rig/gui/check/) and becomes the next plan's base; `--stamped` says whether this exact tree
 # already passed.
 #
 #   tools/gui/check.sh [--full] [log-prefix]   # log in <prefix>.check (default .scratch/gui/check);
 #                                              # exit 0 passed, 1 failed, 3 partial (--full): run it again
-#   GUI_CHECK_LIMIT=0 tools/gui/check.sh       # no time limit per call (the loop; default 480 s)
+#   GUI_CHECK_LIMIT=0 tools/gui/check.sh       # no time limit per call (default 480 s)
 #   tools/gui/check.sh --stamped               # exit 0 if a check passed on exactly this clean tree
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 [ "${1:-}" = "--stamped" ] && exec python3 -I tools/gui/target.py stamped
 full=--quick
 [ "${1:-}" = "--full" ] && { full=--full; shift; }
-# Seconds after which no further part starts (0: no limit, the loop's run); a session's call stays
-# under the Bash tool's 10 min with the default.
+# Seconds after which no further part starts (0: no limit, for an unattended run); an
+# interactive call stays under 10 min with the default.
 limit=${GUI_CHECK_LIMIT:-480}
 log=${1:-.scratch/gui/check}
 mkdir -p "$(dirname "$log")" .scratch/gui/tmp .rig/gui
@@ -86,7 +86,7 @@ started=$SECONDS
 
     # 3. The plan's parts (tests, flows, the screens by scenario), each recorded when it passes for
     # this exact tree and plan; a call that has run past its time limit stops between parts (exit 3)
-    # and the next call goes on from there (a session's foreground call stays under 10 min).
+    # and the next call goes on from there (a foreground call stays under 10 min).
     state=$(python3 -I tools/gui/target.py state "$plan" 2>/dev/null)
     progress=.rig/gui/check/progress
     times=.rig/gui/check/times # each part's last time, the estimate whether one more fits

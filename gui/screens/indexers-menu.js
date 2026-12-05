@@ -1,4 +1,4 @@
-// An indexer row's menu (docs/GUI.md screen 2, G2a), read with its first opening (off the list's
+// An indexer row's menu, read with its first opening (off the list's
 // first load): one popover for every row, put beside the button that opened it. Each row's button
 // names it as its popovertarget, so a press on a button does not close it first (light dismiss
 // spares its invokers); the click is handled by indexers.js: open, toggle, or move to its row.

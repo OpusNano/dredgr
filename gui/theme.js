@@ -17,7 +17,7 @@ try {
     proxies: "proxies", tags: "tags", settings: "settings", logs: "logs"}[route];
   const files = mod ? [`screens/${mod}.js`] : [];
   // Add's picker (#/add alone) and its forms (#/add/{kind}...) are modules of their own; the
-  // edit screen is the forms' too. A form imports the shared form parts and the options (G4c).
+  // edit screen is the forms' too. A form imports the shared form parts and the options.
   const form = mod === "edit" || mod === "add" && /^#\/?add\/./.test(location.hash);
   if (mod === "add") files.push(...form ? ["screens/indexer-form.js"] : ["screens/picker.js", "picker.css"]);
   if (mod === "edit") files.push("screens/indexer-form.js", "screens/add.js");
@@ -40,13 +40,13 @@ try {
     files.push("settings.css", t === "webhooks" ? /\/(add|edit)/.test(location.hash) ? [] : "screens/webhooks.js" : ["screens/settings-form.js", "form.js",
       t === "definitions" || t === "backup" ? `screens/${t}.js` : "screens/settings-general.js"]);
   }
-  // The app form (#/apps/add..., #/apps/edit/...; G5b) and the parts it imports.
+  // The app form (#/apps/add..., #/apps/edit/...) and the parts it imports.
   if (mod === "apps") files.push(/^#\/?apps\/(add|edit)/.test(location.hash) ? ["screens/app-form.js", "form.js", "input.js"] : "screens/apps-list.js");
   for (const f of files.flat(2)) {
     const l = document.createElement("link");
     l.rel = f.endsWith(".css") ? "preload" : "modulepreload";
     if (f.endsWith(".css")) l.as = "style";
-    l.href = new URL(f, document.currentScript.src).href; // beside this script (D-345)
+    l.href = new URL(f, document.currentScript.src).href; // beside this script
     document.head.append(l);
   }
 }

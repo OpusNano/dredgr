@@ -1,4 +1,4 @@
-// Settings (GUI.md screen 10), tabs at #/settings/<tab>: General and Global proxy
+// Settings, tabs at #/settings/<tab>: General and Global proxy
 // (settings-general.js, rows in settings-form.js), Definitions (definitions.js), Backups (backup.js),
 // Webhooks (webhooks.js, webhook-form.js). A setting from the config file, environment or a flag is
 // shown, not changed; one set here can be reset (DELETE /settings/{name}). A form saves only what

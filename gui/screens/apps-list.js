@@ -190,7 +190,7 @@ function draw(closed) {
   if (want.profile !== undefined) openProfile();
 }
 
-// ---- the sync profiles (G5c): a table under the apps; a profile's dialog in profiles.js ----------
+// ---- the sync profiles: a table under the apps; a profile's dialog in profiles.js ----------------
 
 const PCOLS = [["Name", "c-name"], ["Searches", "c-searches"], ["Minimum seeders", "c-seeders"], ["Indexers", "c-held"]];
 

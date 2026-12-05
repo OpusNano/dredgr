@@ -1,4 +1,4 @@
-// Health (GUI.md screen 6; G6a, U-28; the route keeps its first name, #/system): what the health
+// Health (the route keeps its first name, #/system): what the health
 // checks find (read and drawn through health.js, so the header's indicator says the same), the
 // indexers and apps at a glance (counted as their screens word a status; each count leads to them)
 // and what runs (GET /system/status). All read at once and drawn once (nothing moves as answers

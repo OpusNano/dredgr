@@ -1,4 +1,4 @@
-// The command palette (docs/GUI.md, design direction "Keyboard"; G2d): Ctrl-K or Cmd-K, or
+// The command palette: Ctrl-K or Cmd-K, or
 // the "Go to" button, opens one field over the page that finds a screen, an indexer or an action and
 // runs it with Enter. Loaded at its first opening (first load stays as it was).
 //
@@ -42,7 +42,7 @@ function score(tokens, it) {
     const i = it.folded.indexOf(t);
     if (i === 0) s += 4;
     else if (i > 0 && /[\s\-_.:/(]/.test(it.folded[i - 1])) s += 3;
-    else if (t.length === 1) return 0; // one letter only at a word's start: "a" is not every name with an a (U-46)
+    else if (t.length === 1) return 0; // one letter only at a word's start: "a" is not every name with an a
     else if (i > 0) s += 2;
     else if (it.all.includes(t)) s += 1;
     else if (tokens.length === 1 && inOrder(t, it.folded)) s += 0.5;

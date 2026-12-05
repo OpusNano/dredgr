@@ -1,4 +1,4 @@
-// Add or edit a webhook (GUI.md screen 10): #/settings/webhooks/add, .../edit/{id}. Save sends
+// Add or edit a webhook: #/settings/webhooks/add, .../edit/{id}. Save sends
 // every value (PUT replaces; no password typed keeps it), only a change; dredgr sends it a test event
 // first, and a failed test offers "Save without testing" (forceSave).
 

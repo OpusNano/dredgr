@@ -1,4 +1,4 @@
-// A sync profile's dialog (docs/GUI.md screen 5, G5c), over the Apps list at #/apps/profiles/{id|new}:
+// A sync profile's dialog, over the Apps list at #/apps/profiles/{id|new}:
 // its name, the apps' searches it serves, the minimum seeders; who holds it; delete (asked in place;
 // not offered for the default or while indexers hold it: named, linked). A change re-syncs the apps.
 

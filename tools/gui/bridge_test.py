@@ -1,4 +1,4 @@
-"""Tests of the preview's relay (tools/gui/bridge.py, G0d, U-5), in-process: both halves on loopback
+"""Tests of the preview's relay (tools/gui/bridge.py), in-process: both halves on loopback
 and a unix socket in a temporary folder, a fake upstream behind them. Run by tools/gui/check.sh:
 
     python3 -I tools/gui/bridge_test.py
@@ -14,7 +14,7 @@ import sys
 import tempfile
 import unittest
 
-sys.dont_write_bytecode = True  # no __pycache__ in tools/gui/: the loop needs a clean checkout
+sys.dont_write_bytecode = True  # no __pycache__ in tools/gui/: checks stamp clean trees only
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import bridge  # noqa: E402

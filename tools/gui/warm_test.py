@@ -1,4 +1,4 @@
-"""Tests of the warm scenarios (tools/gui/warm.py) and what tools/gui/shots.py does with them (U-27):
+"""Tests of the warm scenarios (tools/gui/warm.py) and what tools/gui/shots.py does with them:
 when an instance may be lent, what changes its key, how lending and giving back go, which requests
 count as changing dredgr, and how many bring-ups a run makes. Host-side, no namespace, no browser,
 no process started (warm.py's fill, stop and running are stood in for). Run by tools/gui/check.sh:

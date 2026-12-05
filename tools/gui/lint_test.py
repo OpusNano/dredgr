@@ -1,4 +1,4 @@
-"""Proof of tools/gui/lint.py (U-7): a clean GUI passes, each planted fault is found once."""
+"""Proof of tools/gui/lint.py: a clean GUI passes, each planted fault is found once."""
 
 import pathlib
 import re

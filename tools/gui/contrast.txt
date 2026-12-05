@@ -1,6 +1,6 @@
 # The contrast the GUI's theme tokens (gui/tokens.css) must hold, in light and in dark (WCAG 2.2 AA:
 # text 4.5, non-text 3), checked by tools/gui/shots.py once per full run: `@contrast <fg> on <bg> <ratio>`.
-# Here, not in tokens.css's comment, so no page's first load carries them (U-45).
+# Here, not in tokens.css's comment, so no page's first load carries them.
 @contrast --fg on --bg 7
 @contrast --fg on --bg-subtle 7
 @contrast --fg on --bg-muted 7

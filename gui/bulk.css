@@ -1,5 +1,5 @@
-/* The bar of ticked indexers and its dialogs (screens/indexers-bulk.js; G2c): read with that
-   module at the first tick, so no page reads it before (U-40: 0.5 KB off every first load). */
+/* The bar of ticked indexers and its dialogs (screens/indexers-bulk.js): read with that
+   module at the first tick, so no page reads it before (0.5 KB off every first load). */
 /* The bar floats over the list's bottom, at its left edge (a count or a button that changes moves only
    what is after it); the list makes room so its end stays reachable. */
 .bulk {
@@ -25,7 +25,7 @@ body:has(.bulk:not([hidden])) .toasts { bottom: calc(var(--s4) + 4rem); }
 .tag-option:hover { background: var(--bg-muted); }
 .tag-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .tag-held { font-size: var(--text-sm); white-space: nowrap; }
-.tag-held.changes { color: var(--fg); font-weight: var(--weight-strong); } /* a change to come: the main colour, the accent is for actions (U-47) */
+.tag-held.changes { color: var(--fg); font-weight: var(--weight-strong); } /* a change to come: the main colour, the accent is for actions */
 .name-list { display: grid; gap: var(--s1); padding-left: var(--s4); list-style: disc; }
 .name-list li { overflow-wrap: anywhere; }
 @media (max-width: 1099.98px) {

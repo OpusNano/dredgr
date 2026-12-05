@@ -1,4 +1,4 @@
-// Who is let in, when nobody is (docs/GUI.md, Auth; main.js's toGate()), read with gate.css only
+// Who is let in, when nobody is (main.js's toGate()), read with gate.css only
 // then, off every first load: GET /auth decides (auth.js). Under the method forms with a user the
 // sign-in, slowed after failures; else the key gate (gate.js); after the key, while
 // no login is set, the first run's "Set a login" (forms or external; none is not offered,

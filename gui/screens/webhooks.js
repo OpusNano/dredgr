@@ -1,4 +1,4 @@
-// Settings, Webhooks (GUI.md screen 10, U-39; #/settings/webhooks): where dredgr sends its health
+// Settings, Webhooks (#/settings/webhooks): where dredgr sends its health
 // and grab events (GET /webhooks), the detail beside the list (#/settings/webhooks/{id}): what it is
 // sent, a test, edit and delete. The form is webhook-form.js (#/settings/webhooks/add, .../edit/{id}),
 // loaded by settings.js in this one's place.

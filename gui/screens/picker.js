@@ -1,4 +1,4 @@
-// The Add screen's picker (docs/GUI.md screen 4; G4a): one list of everything an indexer can
+// The Add screen's picker: one list of everything an indexer can
 // be made of (screens/add.js reads it), found by name, id or description, filtered by protocol,
 // privacy and language, all in the URL; pages of 50. Typing and the filters replace the URL (no
 // history entry each), a page is a link; a row opens its form.
@@ -12,7 +12,7 @@ const PAGE = 50;
 const PROTOCOLS = {all: "All", torrent: "Torrent", usenet: "Usenet"};
 let ui = null; // the picker's parts while it shows
 let want = null; // the picker's state the URL asks for
-let sheet = null; // picker.css, loaded with the picker (U-29: out of every first load)
+let sheet = null; // picker.css, loaded with the picker (out of every first load)
 const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
   href: new URL("../picker.css", import.meta.url).href, onload: done, onerror: done})));
 

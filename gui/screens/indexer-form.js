@@ -1,6 +1,6 @@
-// An indexer's form (docs/GUI.md screen 4): new (#/add/{kind}[/{id}], add.js) or changed (#/edit/{id},
-// edit.js; G4d): Generic and presets (G4a), definitions and natives from the settings schema (G4b),
-// shared options (options.js, G4c). New: POST /indexers, only what differs from the defaults. Edit:
+// An indexer's form: new (#/add/{kind}[/{id}], add.js) or changed (#/edit/{id}, edit.js): Generic
+// and presets, definitions and natives from the settings schema, shared options (options.js). New:
+// POST /indexers, only what differs from the defaults. Edit:
 // filled from GET /indexers/{id}; secrets show as set (empty keeps, typed replaces, "Remove" empties);
 // PATCH with only what changed (input.js). dredgr tests an enabled indexer and refuses a
 // failing one; only the text tells a failed test from a bad value, so after a 400 to an enabled one
@@ -213,7 +213,7 @@ function secretField(id, what, label, hint, {set = false, removable = false, hid
     value: () => read() ? read() : gone ? "" : null};
 }
 
-// ---- the Generic form (G4a): a site that answers the Torznab or Newznab API itself, or a preset of one
+// ---- the Generic form: a site that answers the Torznab or Newznab API itself, or a preset of one
 
 function genericForm(el, names, shared, {kind, preset: it = null, ix = null}, signal) {
   const preset = it?.preset || null;
@@ -256,7 +256,7 @@ function genericForm(el, names, shared, {kind, preset: it = null, ix = null}, si
   });
 }
 
-// ---- a definition's or a native tracker's form (G4b) -----------------------------------------------
+// ---- a definition's or a native tracker's form -----------------------------------------------------
 // The address from its links (or one's own), then its settings in the definition's order, each by
 // its type. New: a setting left at the definition's default is not sent (the indexer then keeps
 // following the definition's default). Editing: the indexer's settings sent back in their order,

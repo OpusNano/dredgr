@@ -1,7 +1,7 @@
-/* History (screens/history.js, G8a): the entries as a table, the detail beside it as Indexers'
+/* History (screens/history.js): the entries as a table, the detail beside it as Indexers'
    (app.css); columns fall away as the list narrows, under 40rem an entry is its request over a
    line of facts. */
-.hist { --list: 96rem; } /* long requests; past that rows are hard to follow across (D-457) */
+.hist { --list: 96rem; } /* long requests; past that rows are hard to follow across */
 .hist-list { container: hist / inline-size; min-width: 0; }
 .hist-table col.c-when { width: 7.5rem; }
 .hist-table col.c-indexer { width: 11rem; }
@@ -40,7 +40,7 @@
   .hist[data-detail="true"] .hist-list { display: none; }
 }
 
-/* The two views, Entries and Stats (G8b): links over both, the current one underlined in the accent. */
+/* The two views, Entries and Stats: links over both, the current one underlined in the accent. */
 .view-tabs { display: flex; gap: var(--s4); margin-bottom: var(--s3); border-bottom: 1px solid var(--border); }
 .view-tabs a {
   display: inline-flex; align-items: center; min-height: var(--control); margin-bottom: -1px; padding: 0 var(--s1);

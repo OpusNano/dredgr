@@ -1,4 +1,4 @@
-// Indexers (docs/GUI.md screen 2: G2a to G2c, G4e). GET /indexers holds what the list and detail
+// Indexers. GET /indexers holds what the list and detail
 // show (/tags, /syncprofiles name the ids); no API paging, so paged here: 50 rows in the DOM at most.
 // The URL holds the state (#/indexers/{id}?q=&status=&tag=&sort=&page=): typing, status, tag, sort
 // replace it; a page and a selection are links. A change PATCHes only its value, shows at
@@ -373,8 +373,8 @@ function visible() {
 // `closed`: the id whose detail was open before this change, when the selection changed. `soon`
 // (a filter or sort changed, the focus in the toolbar or a header): only the rows one window can
 // show (rows are at least 36 px) before the next paint, the rest of the page right after it. A sort
-// over 50 rows took 80 to 112 ms to the next paint at 4x CPU, by the machine's load (budget 100,
-// U-11). Every other redraw draws the page whole: an action looks its row up at once.
+// over 50 rows took 80 to 112 ms to the next paint at 4x CPU, by the machine's load (budget 100).
+// Every other redraw draws the page whole: an action looks its row up at once.
 let drawing = 0;
 
 function draw(closed, soon = false) {
@@ -582,7 +582,7 @@ function showPicks() {
 }
 
 // ---- the detail panel: how it is doing, what to do with it, its feed, what it is ------------------
-// (its settings: screen 4's form). Built once for the indexer selected; a redraw (a poll, a change)
+// (its settings: the Edit form). Built once for the indexer selected; a redraw (a poll, a change)
 // refreshes its parts in place, so the focus and a priority being typed stay.
 
 function drawDetail(closed) {
@@ -625,7 +625,7 @@ function panel(id) {
   const test = h("button", {type: "button", class: "btn", id: "ix-test"});
   const edit = has("PATCH /indexers/{id}") ? h("a", {class: "btn", id: "ix-edit", href: `#/edit/${id}`}) : null;
   test.addEventListener("click", () => { if (!testing.has(id)) runTest(id); });
-  // Search this indexer alone (screen 7, G7b).
+  // Search this indexer alone.
   const find = has("GET /search") ? h("a", {class: "btn icon-btn", id: "ix-search", href: `#/search?in=${id}`,
     "aria-label": "Search this indexer", title: "Search this indexer"}, icon("search")) : null;
   const fileNote = h("p", {class: "muted"}, "Listed in the config file: change it there.");
@@ -791,7 +791,7 @@ function readLevels() {
   });
 }
 
-// Its numbers over the last 7 days (GET /stats, G8b), read when its detail shows and again after a
+// Its numbers over the last 7 days (GET /stats), read when its detail shows and again after a
 // minute; the line kept from the start (moving nothing when they come), leading to its entries.
 const used = new Map(); // id -> {at, s} (s: its IndexerStats, undefined: none, null: not read)
 function activity(id) {
@@ -821,7 +821,7 @@ function again() {
   const r = ui?.panel && data?.byId.get(ui.panel.id);
   if (r) fill(ui.panel.facts, facts(r));
 }
-let where; // ../targets.js, read after the first paint: where the indexer goes (G-1)
+let where; // ../targets.js, read after the first paint: where the indexer goes
 
 function facts(r) {
   const ix = r.ix;
@@ -842,7 +842,7 @@ function facts(r) {
   ];
 }
 
-// ---- the captcha (G4e) ------------------------------------------------------------------------
+// ---- the captcha ------------------------------------------------------------------------------
 
 // A captcha waiting (`captchaWaiting`): its image asked once per failure.
 const captcha = () => import("../captcha.js");
@@ -1092,7 +1092,7 @@ export const list = {
   get run() { return run; }, set run(r) { run = r; showBar(); },
 };
 
-// ---- for the command palette (palette.js through main.js; G2d) -------------------------------
+// ---- for the command palette (palette.js through main.js) ------------------------------------
 
 /** This screen's actions now (indexers-commands.js, read when the palette opens: off the first load). */
 export const commands = () => import("./indexers-commands.js").then(m => m.commands(), () => []);

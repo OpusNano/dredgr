@@ -1,4 +1,4 @@
-// Settings' form of rows (GUI.md screen 10): each setting a row, its source said (one set at
+// Settings' form of rows: each setting a row, its source said (one set at
 // start is shown, not changed; one set here can be reset), only what changed saved, all or nothing.
 // The General tab, the Definitions' source and the Backups' schedule are made of it.
 
@@ -55,7 +55,7 @@ export function settingsForm(start, sections, id, onSaved, save_) {
   const el = h("div", {class: "set-form"});
   let rows = []; // {r, c, f, was}
   let saving = false;
-  let mark = () => {}; // the changed rows marked, Save idle when none (G-5)
+  let mark = () => {}; // the changed rows marked, Save idle when none
   const value = r => s[r.name];
   const changed = () => rows.filter(x => !x.locked && JSON.stringify(x.c.get()) !== JSON.stringify(x.was));
   const snapshot = () => new Map(changed().map(x => [x.r.name, x.c.input ? x.c.input.value : x.c.get()]));

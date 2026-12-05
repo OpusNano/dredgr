@@ -1,4 +1,4 @@
-// What the Proxies and Tags screens share (GUI.md screen 9), as Apps does it (apps-list.js):
+// What the Proxies and Tags screens share, as Apps does it (apps-list.js):
 // their styles (proxies.css), the read again when what they show changed (live.js), a row's whole
 // width opening its detail and Escape closing it, the question before a delete, an API failure in words.
 

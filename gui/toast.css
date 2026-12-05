@@ -1,4 +1,4 @@
-/* The notes (toast.js; G2b): read by toast.js with the first note, off every first load. */
+/* The notes (toast.js): read by toast.js with the first note, off every first load. */
 /* Notes: over the screen at the window's bottom (nothing moves), the newest last; on the left of
    the screen's area, so a detail panel on the right stays readable. */
 .toasts {

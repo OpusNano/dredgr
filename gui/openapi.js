@@ -1,4 +1,4 @@
-// Which operations this dredgr documents (docs/GUI.md: the GUI hides a feature whose operation is
+// Which operations this dredgr documents (the GUI hides a feature whose operation is
 // missing, never calls an undocumented route). openapi.json is about 260 KB, so it is never read
 // before the first paint: the operations ("GET /indexers/{id}") are kept in localStorage under
 // the dredgr process that served them (version and start time: a new build is a new process); a

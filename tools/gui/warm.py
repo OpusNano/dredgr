@@ -1,4 +1,4 @@
-"""Warm scenarios for tools/gui/shots.py (docs/GUI.md, "Verification each step", U-27). Host-side,
+"""Warm scenarios for tools/gui/shots.py. Host-side,
 standard library only; tools/gui/shots.sh calls it around each `run`.
 
     python3 -I tools/gui/warm.py prepare --need imported=1,failing=4 --out M   # hand out instances

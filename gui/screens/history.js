@@ -1,4 +1,4 @@
-// History (docs/GUI.md screen 8; G8a): what the indexers were asked, newest first: every
+// History: what the indexers were asked, newest first: every
 // search, RSS sync and grab that counted against a site's limits (GET /history), who asked, what
 // came of it, how long it took; for a search that found nothing, the site's last answer (a true
 // "nothing found" told from a login page). Styles: history.css.
@@ -9,7 +9,7 @@
 // and the page, #/history/{entryId}?in=3&event=rss&ok=no&app=Sonarr&before=812 (or after=).
 // No sort: a page is a slice of time.
 // The first page is read again when a query or grab is recorded (live.js), at most every 5 s, while the tab shows.
-// Stats (stats.js, G8b) is the other view of it: the tabs above both.
+// Stats (stats.js) is the other view of it: the tabs above both.
 
 import {api, watch} from "../api.js";
 import {h, icon, fill, when, clock, count, plural, pending} from "../dom.js";

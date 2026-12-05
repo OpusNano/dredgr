@@ -1,6 +1,6 @@
 {
  "_doc": [
-  "The screens tools/gui/shots.py checks (docs/GUI.md, G0e, U-6). Each step that builds or changes a screen adds or updates it here.",
+  "The screens tools/gui/shots.py checks. A change that adds or changes a screen adds or updates it here.",
   "url_base: dredgr's URL base for the run (empty: none). storage: localStorage entries for every screen (a screen's own merge over them).",
   "A screen: name (a-z, 0-9, -), path (after the GUI root, e.g. \"#/indexers\"), scenario (empty, imported, stress, failing, apps: tools/gui/fixture.py; down: dredgr stopped),",
   "ready (CSS selector that matches once the screen's data is on screen), steps (setup after ready: {click|hover|wait: sel}, {wait: [sel, ms]} (a site's answer awaited longer than 5 s), {fill: [sel, text]}, {press: key}, {sleep: ms}, {upload: [file input sel, path from the repo root]}), fresh (true: the scenario brought up again for each viewport and theme, for a screen whose steps change the data; the next screen gets it fresh too),",
@@ -8,7 +8,7 @@
   "allow_status (statuses), allow_failed (URL regexes), viewports ([desktop, mobile]), themes ([light, dark]),",
   "budget: ready_ms, ready_ms_throttled, render_after (an API path, or a list: the last answer) with render_ms, inp_ms (default 100).",
   "parallel (true: the steps change nothing dredgr or a site keeps, so the screen's pages may run at once in tools/gui/shots.py's workers; a screen without steps or with only wait, hover and sleep needs no flag; a step that saves, tests, syncs, imports or toggles: leave it out).",
-  "shared (files whose change touches every screen and flow) and areas (name: files, the entry modules only, what they import or load follows; screens and flows, name patterns): what tools/gui/target.py maps a change to (U-26). A new screen's entries and flows go into its area; a new screen module into `files`. representative: the one screen the quick check (U-30) runs for a shared file changed."
+  "shared (files whose change touches every screen and flow) and areas (name: files, the entry modules only, what they import or load follows; screens and flows, name patterns): what tools/gui/target.py maps a change to. A new screen's entries and flows go into its area; a new screen module into `files`. representative: the one screen the quick check runs for a shared file changed."
  ],
  "representative": "indexers",
  "url_base": "",

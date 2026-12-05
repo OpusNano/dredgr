@@ -1,4 +1,4 @@
-// Settings, Backups (GUI.md screen 10, U-39; #/settings/backup): a backup made now and saved by the
+// Settings, Backups (#/settings/backup): a backup made now and saved by the
 // browser (GET /backup, read with the key in its header, never in a link), the scheduled backups'
 // settings, and a restore (POST /restore): asked first (it replaces everything dredgr holds), then
 // its report while dredgr starts again with it, until the new process answers. The backups' folder

@@ -1,4 +1,4 @@
-// Add or edit an app (GUI.md screen 5, G5b): #/apps/add, #/apps/add/{kind}, #/apps/edit/{id}.
+// Add or edit an app: #/apps/add, #/apps/add/{kind}, #/apps/edit/{id}.
 // Save sends every value (PUT replaces; no key keeps it), only a change; dredgr tests it unless its
 // sync is off: a failed test offers "Save without testing". Leaving with changes asks first.
 

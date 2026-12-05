@@ -1,4 +1,4 @@
-// Who may call the API (docs/GUI.md, Auth), as GET /auth says (told()): under forms with a user a
+// Who may call the API, as GET /auth says (told()): under forms with a user a
 // login (login.js), its cookie and CSRF token; else dredgr's API key from the gate (gate.js),
 // kept in localStorage, sent as X-Api-Key.
 

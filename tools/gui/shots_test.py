@@ -1,4 +1,4 @@
-"""Proves tools/gui/shots.py's checks (docs/GUI.md, G0e, U-6): a clean page passes every check in
+"""Proves tools/gui/shots.py's checks: a clean page passes every check in
 both viewports and themes, and each planted fault fails exactly its own check. The pages are served
 by a fake dredgr (in-process: the test pages with the GUI's headers, `{}` for the API); no fixture. Then the baseline:
 accepted shots give no flag on a rerun, a changed page flags its pixels and its ARIA snapshot. Run in
@@ -19,7 +19,7 @@ import shutil
 import sys
 import threading
 
-sys.dont_write_bytecode = True  # no __pycache__ in tools/gui/: the loop needs a clean checkout
+sys.dont_write_bytecode = True  # no __pycache__ in tools/gui/: checks stamp clean trees only
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import shots  # noqa: E402
 
@@ -84,7 +84,7 @@ PAGES = {
                      ".pair { display: flex; } .pair a { width: 10px; height: 10px; font-size: 8px; line-height: 10px; overflow: hidden; }"),
     "target-sticky": ('<header class="bar"><a href="#top">Top</a></header><div class="pad"></div>'
                       '<button id="t" type="button">Half under the bar</button><div class="pad"></div>', UNDER_BAR_JS, BAR_CSS),
-    # Two such buttons in one row (a release's Download and Copy, P6d): each judged at the steps' scroll.
+    # Two such buttons in one row (a release's Download and Copy): each judged at the steps' scroll.
     "target-sticky-pair": ('<header class="bar"><a href="#top">Top</a></header><div class="pad"></div>'
                            '<div id="t" class="row"><button type="button">One</button><button type="button">Two</button></div>'
                            '<div class="pad"></div>', UNDER_BAR_JS, BAR_CSS + " .row { display: flex; gap: 0; } .row button { width: 32px; height: 32px; }"),

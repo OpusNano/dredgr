@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The GUI's data scenarios (docs/GUI.md, G0c): builds dredgr (debug) and dredgr-mock
+# The GUI's data scenarios: builds dredgr (debug) and dredgr-mock
 # (release) when their sources changed, brings the namespace up, then runs tools/gui/fixture.py in
 # it (see there for the scenarios and what each holds).
 #

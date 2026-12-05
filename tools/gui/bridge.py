@@ -1,4 +1,4 @@
-"""The only way into a GUI namespace (docs/GUI.md, G0d, U-5): a byte-for-byte TCP relay in two
+"""The only way into a GUI namespace: a byte-for-byte TCP relay in two
 halves that meet at a unix socket on the shared filesystem: the GUI's warm instances
 (tools/gui/warm.py) and a preview of the GUI on a LAN are reached through it. A filesystem unix
 socket belongs to no network namespace, so it crosses from the host into the namespace without
@@ -140,7 +140,7 @@ async def _run(server, banner):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="The preview's relay (docs/GUI.md, G0d).")
+    ap = argparse.ArgumentParser(description="The preview's relay.")
     sub = ap.add_subparsers(dest="mode", required=True)
     ns = sub.add_parser("ns", help="inside the namespace: the unix socket to loopback TCP")
     ns.add_argument("--socket", required=True)

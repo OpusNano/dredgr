@@ -1,10 +1,10 @@
-// Search (docs/GUI.md screen 7; G7a): each indexer's part on screen the moment dredgr sends
+// Search: each indexer's part on screen the moment dredgr sends
 // it: GET /search as server-sent events through fetch (the key as a header, which EventSource cannot
 // send). Its `start` event names who is searched, so the status says who is still awaited.
 //
 // The URL holds the search (#/search?q=term&in=all|torrent|usenet|{id},{id}&type=tv&season=1&cats=5000&limit=100,
 // then &find=text&from={id}&cat=5040&sort=-size&page=2 narrowing what came, &rel=3.1 the release open); a URL with `q` (empty:
-// the latest releases) searches. G7b: the options, the narrowing, More (the next releases). The last 5 finished searches are kept for the
+// the latest releases) searches, with the options, the narrowing and More (the next releases). The last 5 finished searches are kept for the
 // visit: Back shows one without asking the sites again (each query counts against their limits); the
 // Search button always asks anew. Leaving, Stop or a new search stops reading one under way (dredgr
 // finishes it, as for an app). Nothing moves as parts arrive (CLS 0): the status has fixed lines,
@@ -298,7 +298,7 @@ function optionsBox() {
     const words = [o.type ? TYPES[o.type][0] : "", ...Object.entries(o.fields).map(([k, v]) => `${WORDS[k]} ${v}`),
       o.cats.length ? o.cats.map(categoryName).join(", ") : "", o.limit ? `${count(o.limit)} per indexer` : ""].filter(Boolean);
     said.textContent = words.length ? ` · ${words.join(" · ")}` : " · any type, all categories";
-    sum.title = `Options${said.textContent}`; // cut short on a phone (U-45)
+    sum.title = `Options${said.textContent}`; // cut short on a phone
   };
   // The start's hint follows the options (an empty term searches by them); cheap with no search on show.
   const told = () => { imply(); tell(); if (ui && !run) soon(); };
@@ -844,7 +844,7 @@ function row(x) {
   const tr = shape.cloneNode(true);
   const [title, ix, size, age, peers, grabs, actions] = tr.children;
   tr.dataset.rel = x.ref;
-  title.firstChild.append(...breaks(rel.title)); // a phone wraps it at its dots, not inside a word (U-46)
+  title.firstChild.append(...breaks(rel.title)); // a phone wraps it at its dots, not inside a word
   title.firstChild.title = rel.title;
   const torrent = part.protocol === "torrent";
   const peerText = !torrent || rel.seeders == null ? "—" : count(rel.seeders);
@@ -881,7 +881,7 @@ function grab(rel, words) {
   ].filter(Boolean);
 }
 
-// ---- a release's detail (G7c): every field the API gives, beside the list. The URL names it by
+// ---- a release's detail: every field the API gives, beside the list. The URL names it by
 // its indexer's id and its place in that indexer's answer (1 first), the same after Back or a reload.
 
 const DATE = new Intl.DateTimeFormat("en", {dateStyle: "medium", timeStyle: "short"});

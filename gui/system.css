@@ -1,4 +1,4 @@
-/* Health (screens/system.js, G6a): the panels one under another; Indexers and Apps side by side
+/* Health (screens/system.js): the panels one under another; Indexers and Apps side by side
    when there is room. A count is a row: dot, status word, the number, a chevron when it leads on. */
 .overview { display: grid; gap: var(--s4); max-width: 56rem; }
 .overview .panel { max-width: none; min-width: 0; }

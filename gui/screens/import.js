@@ -1,4 +1,4 @@
-// First run (docs/GUI.md screen 3; G3a): Prowlarr's backup imported through POST /import, and
+// First run: Prowlarr's backup imported through POST /import, and
 // the report of what came over. Not in the navigation: the Indexers empty state and the palette
 // lead here.
 //

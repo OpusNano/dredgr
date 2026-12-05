@@ -1,4 +1,4 @@
-// The captcha a site's login shows (docs/GUI.md screen 4; G4e): a modal dialog with the
+// The captcha a site's login shows: a modal dialog with the
 // site's image, the answer and a new image, loaded the first time one is shown (its look in
 // captcha.css, loaded with it). Opened from an indexer's detail (its status says a captcha waits),
 // a test's result, the palette, and an Add or edit form whose save dredgr refused for a captcha

@@ -1,4 +1,4 @@
-/* The GUI's layout and components (G0f). Colours, type and space only from tokens.css. */
+/* The GUI's layout and components. Colours, type and space only from tokens.css. */
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; } /* over any display a class gives */
@@ -115,7 +115,7 @@ code { background: var(--bg-muted); box-shadow: inset 0 0 0 1px var(--border); b
 .brand img { width: 18px; height: 18px; }
 .menu-button, .go-small { display: none; }
 .side-buttons { display: flex; gap: var(--s2); }
-/* The palette's way in (G2d): a field-like button above the screens, its key shown. */
+/* The palette's way in: a field-like button above the screens, its key shown. */
 .go-button {
   display: flex; align-items: center; gap: var(--s2); width: 100%; min-height: var(--control); margin: var(--s1) 0 var(--s3);
   padding: 0 var(--s2); border: 1px solid var(--border); border-radius: var(--radius);
@@ -247,7 +247,7 @@ main { min-width: 0; padding: 0 var(--s6) var(--s6); }
 
 .noscript { padding: var(--s4); }
 
-/* ---- lists: toolbar, table, pager (Indexers, G2a) ---- */
+/* ---- lists: toolbar, table, pager (Indexers) ---- */
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin-bottom: var(--s3); }
 .filter-box { position: relative; flex: 0 1 18rem; min-width: 8rem; height: var(--control); }
 .filter-box .input { padding-right: 2rem; }
@@ -290,7 +290,7 @@ th:not([aria-sort]) .sort-icon { opacity: 0; } /* the arrow only on the sorted c
 th:not([aria-sort]) .sort:is(:hover, :focus-visible) .sort-icon { opacity: 1; }
 .table tbody tr { cursor: pointer; }
 .table tbody tr:hover td { background: var(--bg-subtle); }
-/* The row whose detail is open: grey and a thin bar of the accent; ticked rows (G2c) its tint. */
+/* The row whose detail is open: grey and a thin bar of the accent; ticked rows its tint. */
 .table tbody tr.selected td { background: var(--bg-muted); }
 .table tbody tr.selected td:first-child { box-shadow: inset 2px 0 0 var(--accent-fill); }
 .row-link { color: var(--fg); text-decoration: none; }
@@ -390,7 +390,7 @@ td.c-kind, td.c-failure { color: var(--fg-muted); } /* second to the name and st
   .detail-body { padding: var(--s4) 0; }
   .detail-body .fact { grid-template-columns: minmax(0, 1fr); padding: var(--s2) 0; }
 }
-/* ---- actions (Indexers, G2b): a row's menu, the detail's switch and fields, notes ---- */
+/* ---- actions (Indexers): a row's menu, the detail's switch and fields, notes ---- */
 col.c-actions { width: 2.75rem; }
 .table td.c-actions, .table th.c-actions { padding: 0 var(--s1); text-align: center; overflow: visible; }
 .row-menu { width: 1.75rem; min-height: 1.75rem; border-color: transparent; background: transparent; color: var(--fg-muted); }
@@ -454,13 +454,13 @@ col.c-actions { width: 2.75rem; }
   .spinner { animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(1turn); } }
   .switch-thumb { transition: transform 0.12s ease-out; }
-  /* What opens over the screen grows in from where it stands (P5); hovers stay instant. */
+  /* What opens over the screen grows in from where it stands; hovers stay instant. */
   dialog[open], :popover-open, .side-body.open { animation: pop 0.12s ease-out; }
   dialog[open]::backdrop { animation: fade 0.12s; }
   @keyframes pop { from { opacity: 0; transform: scale(0.98); } }
   @keyframes fade { from { opacity: 0; } }
 }
-/* ---- ticked rows and their bar (Indexers, G2c) ---- */
+/* ---- ticked rows and their bar (Indexers) ---- */
 col.c-pick { width: 2.5rem; }
 .table td.c-pick, .table th.c-pick { padding: 0 0 0 var(--s3); text-overflow: clip; user-select: none; }
 .pick { width: 0.875rem; height: 0.875rem; margin: 0; vertical-align: middle; accent-color: var(--accent-fill); cursor: pointer; }
@@ -490,7 +490,7 @@ col.c-pick { width: 2.5rem; }
 .problem-ways { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s1); }
 .panel-title .count { font-weight: normal; }
 
-/* ---- Add indexer (screen 4; G4a): the picker, then the form ------------------------------------ */
+/* ---- Add indexer: the picker, then the form ---------------------------------------------------- */
 .empty-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
 /* The toolbar's way to add: words while the toolbar has room, the icon alone beside a detail in less. */
 .add-btn { flex: none; }
@@ -509,7 +509,7 @@ col.c-pick { width: 2.5rem; }
 .add-facts > span { white-space: nowrap; }
 .add-fields { display: grid; gap: var(--s4); }
 .add-fields .input-row .input { flex: 1; min-width: 0; }
-/* The fields in one fieldset, so an indexer the config file lists shows them all read only (G4d). */
+/* The fields in one fieldset, so an indexer the config file lists shows them all read only. */
 .add-all { display: grid; gap: var(--s4); margin: 0; padding: 0; border: 0; min-width: 0; }
 .add-all:disabled .input, .add-all:disabled .check { cursor: not-allowed; }
 .add-all:disabled .input { background: var(--bg-subtle); }
@@ -526,7 +526,7 @@ col.c-pick { width: 2.5rem; }
 .add-fields > .form-actions { position: sticky; bottom: 0; z-index: 1; padding: var(--s3) 0; border-top: 1px solid var(--border); background: var(--bg); }
 #add-save, #add-test { min-width: 7rem; } /* "Testing…" as wide as "Save": nothing beside it moves */
 .add-status { flex: 1 1 14rem; min-height: calc(1em * var(--leading)); }
-/* A definition's settings (G4b): a section of the form; its text to read, quiet; a multi-select's
+/* A definition's settings: a section of the form; its text to read, quiet; a multi-select's
    boxes in columns; a number's field as wide as a number. */
 .add-settings { display: grid; gap: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--border); }
 .add-settings h3 { font-size: 0.875rem; } /* a section, above its fields' labels */
@@ -548,7 +548,7 @@ select.input:not(#add-site):has(option[value=""]:checked) { color: var(--fg-mute
 .add-settings .check-field .check .pick { flex: none; margin-top: calc((var(--text) * var(--leading) - 1rem) / 2); }
 .add-settings + .check-field { padding-top: var(--s4); border-top: 1px solid var(--border); }
 #add-site { text-overflow: ellipsis; }
-/* The options every kind shares (G4c): tags as boxes that wrap, a new one typed beside Add;
+/* The options every kind shares: tags as boxes that wrap, a new one typed beside Add;
    a group's numbers side by side; the rarely changed ones behind "More options". */
 .tag-picks { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .tag-picks:empty { display: none; }

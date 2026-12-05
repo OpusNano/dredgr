@@ -1,6 +1,6 @@
-/* Proxies and Tags (screens/proxies.js, proxy-form.js, tags.js; screen 9): loaded with either
+/* Proxies and Tags (screens/proxies.js, proxy-form.js, tags.js): loaded with either
    screen; the list, detail and form are Indexers' and Add indexer's (app.css). */
-.px { --list: 72rem; } /* D-457 */
+.px { --list: 72rem; } /* as wide as its columns read well */
 .tg { --list: 44rem; } /* as the sync profiles */
 .set-page .px { --list: 60rem; } /* Webhooks */
 .px-lead { flex: 1 1 16rem; min-width: 0; }

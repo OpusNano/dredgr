@@ -1,4 +1,4 @@
-// Settings, Definitions (GUI.md screen 10, U-39; #/settings/definitions): where the upstream
+// Settings, Definitions (#/settings/definitions): where the upstream
 // definitions come from (the `definitionsUrl` setting) and how their refresh went (GET
 // /definition-refresh) with Refresh now (POST), and the files of the definition folders (GET
 // /definition-files): those not offered first, with why. The files are not paged by the API (a few

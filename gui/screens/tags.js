@@ -1,4 +1,4 @@
-// Tags (GUI.md screen 9): every tag (GET /tags) with what holds it, the detail beside the list
+// Tags: every tag (GET /tags) with what holds it, the detail beside the list
 // (#/tags/{id}): what the tag binds there, by name and linked, a rename, and a delete, which dredgr
 // refuses while anything holds the tag (the button says so first). A tag is added from the toolbar
 // (POST /tags answers the tag already of that label, which is then shown). Read again when it

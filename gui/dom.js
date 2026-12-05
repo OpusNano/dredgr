@@ -1,4 +1,4 @@
-// The only way the GUI builds DOM (docs/GUI.md, "Hostile text"): text goes in as text nodes, never
+// The only way the GUI builds DOM: text goes in as text nodes, never
 // as markup. Names, messages and titles come from trackers and sites; nothing here parses HTML.
 // tools/gui/lint.py refuses innerHTML, outerHTML, insertAdjacentHTML, document.write and inline
 // style attributes in the GUI's scripts.
@@ -37,7 +37,7 @@ export function fill(el, ...kids) {
   return el;
 }
 
-// Icons only where they say what words cannot fit (owner, 2026-11-20): a status dot beside its
+// Icons only where they say what words cannot fit: a status dot beside its
 // word, a chevron, close, menu, the sort arrows, and the icon-only buttons of dense rows. 24 px
 // stroke paths; the status names are dots (filled; "off" a ring), always beside a word.
 const DOT = "M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z";
@@ -124,8 +124,8 @@ export const count = n => num.format(n);
 export const plural = (n, one, many) => `${count(n)} ${n === 1 ? one : many || one + "s"}`;
 
 /**
- * Shows `skeleton()` in `el` only if `promise` takes longer than 300 ms (docs/GUI.md, States:
- * nothing for quick loads), then whatever the caller renders. Resolves to the promise's value.
+ * Shows `skeleton()` in `el` only if `promise` takes longer than 300 ms (nothing
+ * for quick loads), then whatever the caller renders. Resolves to the promise's value.
  */
 export async function pending(el, promise, skeleton) {
   const t = setTimeout(() => fill(el, skeleton()), 300);

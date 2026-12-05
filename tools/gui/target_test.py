@@ -1,4 +1,4 @@
-"""Proves tools/gui/target.py (U-26): what a change touches, and the stamp (`target.py stamped`)
+"""Proves tools/gui/target.py: what a change touches, and the stamp (`target.py stamped`)
 that says the GUI check already passed on a tree. Host-side, no browser; the stamp's cases in a
 throwaway git repository under .scratch/gui/target_test/.
 
@@ -101,7 +101,7 @@ class Plan(unittest.TestCase):
         self.assertEqual(p["errors"], [])
 
     def test_an_area_file_touches_its_screens_and_flows(self):
-        p = plan(["gui/toast.js", "docs/GUI.md", "tools/gui/check.sh"])
+        p = plan(["gui/toast.js", "docs/FEATURES.md", "tools/gui/check.sh"])
         self.assertEqual(p["full"], ["ix", "ix-detail", "loose"])
         self.assertEqual(p["flows"], ["test_ix_form", "test_ix_list", "test_loose"])
         self.assertEqual(p["smoke"], ["gate", "apps", "apps-add"])
@@ -123,18 +123,18 @@ class Plan(unittest.TestCase):
 
     def test_quick_runs_the_touched_screens_and_one_for_a_shared_file(self):
         q = dict(quick=True)
-        p = plan(["gui/toast.js", "docs/GUI.md", "tools/gui/check.sh", FLOWS_PATH], **q)
+        p = plan(["gui/toast.js", "docs/FEATURES.md", "tools/gui/check.sh", FLOWS_PATH], **q)
         self.assertEqual((p["mode"], p["quick"], p["flows"], p["full"], p["smoke"]),
                          ("quick", ["ix", "ix-detail"], [], [], []))  # the first of "ix", of "ix-*"
         self.assertEqual(p["parts"], [{"name": "quick", "only": ["ix", "ix-detail"]}])
         reg = registry(screens=registry()["screens"] + [{"name": "ix-new", "path": "#/ix/new"}])
         self.assertEqual(plan(["gui/screens/ix.js", "tools/gui/screens.json"], reg=reg, **q)["quick"],
-                         ["ix", "ix-detail", "ix-new"], "a new entry: the state the step built")
+                         ["ix", "ix-detail", "ix-new"], "a new entry: the state the change built")
         for f in ("gui/dom.js", "tools/gui/shots.py", "gui/stray.js", "gui/new.js"):
             self.assertEqual(plan([f], **q)["quick"], ["gate"], f)  # the first screen without `representative`
             self.assertEqual(plan([f, "gui/screens/apps.js"], reg=registry(representative="ix"), **q)["quick"],
                              ["ix", "apps"], f)
-        self.assertEqual(plan(["docs/GUI.md"], **q)["parts"], [], "docs only: no screen")
+        self.assertEqual(plan(["docs/FEATURES.md"], **q)["parts"], [], "docs only: no screen")
         self.assertEqual(plan([], base_known=False, **q)["quick"], ["gate"])
         self.assertEqual(plan([], reg=registry(representative="nope"), **q)["errors"], ["representative 'nope' is no screen"])
 
@@ -190,7 +190,7 @@ class Plan(unittest.TestCase):
         gui = {str(p.relative_to(ROOT)): p.read_text(errors="replace") for p in (ROOT / "gui").rglob("*") if p.is_file()}
         p = target.plan(reg, [], flows_src=(ROOT / target.FLOWS).read_text(), gui_files=gui)
         self.assertEqual(p["errors"], [])
-        # Every GUI file shared or in an area: a step changing one is never silently a full run.
+        # Every GUI file shared or in an area: a change to one is never silently a full run.
         fa = target.file_areas(reg, gui)
         self.assertEqual([f for f, a in fa.items() if not a and f not in reg["shared"]], [])
         self.assertEqual(p["full"], [], "every screen in an area")

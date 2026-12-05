@@ -1,8 +1,8 @@
-// What the bar of ticked indexers does (docs/GUI.md screen 2; G2c), loaded with the first
+// What the bar of ticked indexers does, loaded with the first
 // tick: enable, disable, test, priority, tags, delete, each over the ticked rows the filters show.
 //
-// A run sends dredgr's bulk calls (PATCH /indexers, POST /indexers/test, DELETE /indexers; U-10,
-// D-371) for CHUNK indexers at a time (changeMany, testMany, deleteMany below): each part
+// A run sends dredgr's bulk calls (PATCH /indexers, POST /indexers/test, DELETE /indexers)
+// for CHUNK indexers at a time (changeMany, testMany, deleteMany below): each part
 // shown as it goes, the bar counting, Stop sending no more. One note at the end says what was done
 // and what was not, and why (the first reasons by name). Indexers listed in the config file are left as they
 // are (changed there), and so are those already as asked. An enable is tested by dredgr:
@@ -336,7 +336,7 @@ async function switchAll(ids, on, force, back) {
       if (result === "saved") done++;
       else if (error) {
         fails.push([id, describe(error)]);
-        if (on && !force && error.type) refused.push(id); // its test refused it (D-374): a value would fail again
+        if (on && !force && error.type) refused.push(id); // its test refused it: a value would fail again
       }
     }
   }, fails);
