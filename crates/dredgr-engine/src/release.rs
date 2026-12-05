@@ -105,12 +105,138 @@ impl Release {
 /// release, and the thread that writes the feed frees three blocks instead of hundreds that
 /// another thread allocated. Read them through [`Releases::iter`]; [`Releases::to_vec`] gives
 /// owned [`Release`] values.
+///
+/// A release is kept packed ([`Packed`], 40 bytes, and 8 in `slots` for each optional field it
+/// has) rather than as a [`ReleaseValues`] (456 bytes, mostly empty options): a finished search's
+/// releases are kept for the identical searches of the next 2 s, and with 200 indexers searched
+/// at once those were most of the server's peak memory.
 #[derive(Clone, Debug, Default)]
 pub struct Releases {
     text: String,
     categories: Vec<u32>,
-    items: Vec<ReleaseValues>,
+    items: Vec<Packed>,
+    /// The values of the items' optional fields, each item's in field order.
+    slots: Vec<u64>,
 }
+
+/// Optional fields a release usually has (links, size, counts, factors), for reserving a page's
+/// slots at once.
+const SLOTS_PER_RELEASE: usize = 12;
+
+/// A release as [`Releases`] keeps it: what every release has, and which optional fields it has
+/// (bit `i` of `present`: field `i` of [`Field`]), whose values are `slots[at..]` in that order.
+#[derive(Clone, Copy, Debug)]
+struct Packed {
+    title: Span,
+    categories: Span,
+    published: Timestamp,
+    present: u64,
+    at: u32,
+    tags: u16,
+}
+
+impl Packed {
+    /// Where its values end in [`Releases::slots`].
+    fn end(&self) -> usize {
+        self.at as usize + self.present.count_ones() as usize
+    }
+}
+
+/// A value of an optional field, as one slot of [`Releases::slots`].
+trait Slot: Copy {
+    fn to_slot(self) -> u64;
+    fn from_slot(slot: u64) -> Self;
+}
+
+impl Slot for Span {
+    fn to_slot(self) -> u64 {
+        (u64::from(self.start) << 32) | u64::from(self.end)
+    }
+    fn from_slot(slot: u64) -> Span {
+        Span { start: (slot >> 32) as u32, end: slot as u32 }
+    }
+}
+
+impl Slot for u64 {
+    fn to_slot(self) -> u64 {
+        self
+    }
+    fn from_slot(slot: u64) -> u64 {
+        slot
+    }
+}
+
+impl Slot for i64 {
+    fn to_slot(self) -> u64 {
+        self as u64
+    }
+    fn from_slot(slot: u64) -> i64 {
+        slot as i64
+    }
+}
+
+impl Slot for u32 {
+    fn to_slot(self) -> u64 {
+        u64::from(self)
+    }
+    fn from_slot(slot: u64) -> u32 {
+        slot as u32
+    }
+}
+
+impl Slot for f64 {
+    fn to_slot(self) -> u64 {
+        self.to_bits()
+    }
+    fn from_slot(slot: u64) -> f64 {
+        f64::from_bits(slot)
+    }
+}
+
+/// The optional fields of [`ReleaseValues`], in the order of [`Packed::present`]'s bits: the
+/// [`Field`] names, and packing and unpacking a release.
+macro_rules! optional_fields {
+    ($($name:ident),* $(,)?) => {
+        #[allow(non_camel_case_types)]
+        #[derive(Clone, Copy)]
+        enum Field {
+            $($name),*
+        }
+
+        const _: () = assert!([$(Field::$name),*].len() <= 64, "one bit of `Packed::present` per field");
+
+        impl Releases {
+            fn pack(&mut self, v: &ReleaseValues) -> Packed {
+                let at = self.slots.len() as u32;
+                let mut present = 0;
+                $(
+                    if let Some(x) = v.$name {
+                        self.slots.push(x.to_slot());
+                        present |= 1 << Field::$name as u32;
+                    }
+                )*
+                Packed { title: v.title, categories: v.categories, published: v.published, present, at, tags: v.tags }
+            }
+
+            fn unpack(&self, p: &Packed) -> ReleaseValues {
+                let mut v = ReleaseValues { title: p.title, categories: p.categories, published: p.published, tags: p.tags, ..ReleaseValues::default() };
+                let mut slots = self.slots[p.at as usize..p.end()].iter();
+                $(
+                    if p.present & (1 << Field::$name as u32) != 0 {
+                        v.$name = slots.next().map(|&x| Slot::from_slot(x));
+                    }
+                )*
+                v
+            }
+        }
+    };
+}
+
+optional_fields!(
+    guid, languages, subs, download, magnet, infohash, details, poster, description, genre, author, book_title, publisher, album, artist, label, track,
+    size, files, grabs, seeders, leechers, peers, download_volume_factor, upload_volume_factor, minimum_ratio, minimum_seed_time, imdb, tmdb, tvdb, tvrage, tvmaze,
+    trakt, douban, year,
+);
 
 /// A piece of [`Releases`]' text or category list.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -173,13 +299,13 @@ pub struct ReleaseValues {
 pub struct ReleaseRef<'a> {
     text: &'a str,
     categories: &'a [u32],
-    values: &'a ReleaseValues,
+    values: ReleaseValues,
 }
 
 impl std::ops::Deref for ReleaseRef<'_> {
     type Target = ReleaseValues;
     fn deref(&self) -> &ReleaseValues {
-        self.values
+        &self.values
     }
 }
 
@@ -215,7 +341,7 @@ impl<'a> ReleaseRef<'a> {
     }
 
     pub fn to_owned(&self) -> Release {
-        let v = self.values;
+        let v = &self.values;
         let own = |s: Option<&str>| s.map(str::to_string);
         Release {
             title: self.title().to_string(),
@@ -284,7 +410,7 @@ impl Releases {
     }
 
     pub fn get(&self, i: usize) -> Option<ReleaseRef<'_>> {
-        self.items.get(i).map(|values| ReleaseRef { text: &self.text, categories: &self.categories, values })
+        self.items.get(i).map(|p| ReleaseRef { text: &self.text, categories: &self.categories, values: self.unpack(p) })
     }
 
     pub fn first(&self) -> Option<ReleaseRef<'_>> {
@@ -292,7 +418,7 @@ impl Releases {
     }
 
     pub fn iter(&self) -> impl ExactSizeIterator<Item = ReleaseRef<'_>> + '_ {
-        self.items.iter().map(|values| ReleaseRef { text: &self.text, categories: &self.categories, values })
+        self.items.iter().map(|p| ReleaseRef { text: &self.text, categories: &self.categories, values: self.unpack(p) })
     }
 
     /// Owned copies, for tests and callers that keep releases apart from the search.
@@ -300,26 +426,74 @@ impl Releases {
         self.iter().map(|r| r.to_owned()).collect()
     }
 
+    /// Give back the room reserved and not used (a page's text is reserved at a guess and grows
+    /// by doubling), for releases that are kept a while.
+    pub fn shrink_to_fit(&mut self) {
+        self.text.shrink_to_fit();
+        self.categories.shrink_to_fit();
+        self.items.shrink_to_fit();
+        self.slots.shrink_to_fit();
+    }
+
     /// Keep the first `n` releases.
     pub fn truncate(&mut self, n: usize) {
+        if let Some(p) = self.items.get(n) {
+            self.slots.truncate(p.at as usize);
+        }
         self.items.truncate(n);
     }
 
     /// Keep only the releases whose title `keep` accepts (their text stays in the buffer).
     pub fn retain_by_title(&mut self, mut keep: impl FnMut(&str) -> bool) {
-        let text = self.text.as_str();
-        self.items.retain(|v| keep(&text[v.title.start as usize..v.title.end as usize]));
+        self.retain(|r, p| keep(r.at(p.title)));
     }
 
     /// Keep only the releases published at `oldest` or later ([`crate::search::Query::oldest`]).
     pub fn retain_since(&mut self, oldest: Timestamp) {
-        self.items.retain(|v| v.published.0 >= oldest.0);
+        self.retain(|_, p| p.published.0 >= oldest.0);
     }
 
     /// Keep only the releases within the sizes a search asked for (`minsize`, `maxsize`, in
     /// bytes); one whose size is not known is kept.
     pub fn retain_sizes(&mut self, min: Option<u64>, max: Option<u64>) {
-        self.items.retain(|v| v.size.is_none_or(|s| min.is_none_or(|m| s >= 0 && s as u64 >= m) && max.is_none_or(|m| s < 0 || s as u64 <= m)));
+        self.retain(|r, p| r.field::<i64>(p, Field::size).is_none_or(|s| min.is_none_or(|m| s >= 0 && s as u64 >= m) && max.is_none_or(|m| s < 0 || s as u64 <= m)));
+    }
+
+    /// Keep the releases `keep` accepts, in order, their slots moved down with them.
+    fn retain(&mut self, mut keep: impl FnMut(&Releases, &Packed) -> bool) {
+        let mut kept = 0;
+        for i in 0..self.items.len() {
+            let p = self.items[i];
+            if keep(self, &p) {
+                self.keep_at(kept, p);
+                kept += 1;
+            }
+        }
+        self.truncate_kept(kept);
+    }
+
+    /// Put `p` at `kept` (at or before its own place, every release before it settled), its slots
+    /// after the slots of the release before.
+    fn keep_at(&mut self, kept: usize, p: Packed) {
+        let to = kept.checked_sub(1).map_or(0, |k| self.items[k].end());
+        self.slots.copy_within(p.at as usize..p.end(), to);
+        self.items[kept] = Packed { at: to as u32, ..p };
+    }
+
+    /// Drop the releases from `kept` on after [`Releases::keep_at`] settled the ones before.
+    fn truncate_kept(&mut self, kept: usize) {
+        self.items.truncate(kept);
+        self.slots.truncate(self.items.last().map_or(0, Packed::end));
+    }
+
+    fn at(&self, s: Span) -> &str {
+        &self.text[s.start as usize..s.end as usize]
+    }
+
+    /// One optional field of a packed release, without unpacking the others.
+    fn field<T: Slot>(&self, p: &Packed, f: Field) -> Option<T> {
+        let bit = 1u64 << f as u32;
+        (p.present & bit != 0).then(|| T::from_slot(self.slots[p.at as usize + (p.present & (bit - 1)).count_ones() as usize]))
     }
 
     /// Keep only the first release of each guid (the site's own, else the download link, else
@@ -334,8 +508,10 @@ impl Releases {
         if n < 2 {
             return;
         }
-        let text = self.text.as_str();
-        let guid = |v: &ReleaseValues| v.guid.or(v.download).or(v.magnet).or(v.details).map(|s| &text[s.start as usize..s.end as usize]);
+        fn guid<'r>(r: &'r Releases, p: &Packed) -> Option<&'r str> {
+            let span = |f| r.field::<Span>(p, f);
+            span(Field::guid).or_else(|| span(Field::download)).or_else(|| span(Field::magnet)).or_else(|| span(Field::details)).map(|s| r.at(s))
+        }
         // Slots hold 1 + the position of a kept release, 0 when empty; at most half full.
         const ON_STACK: usize = 512;
         let size = (2 * n).next_power_of_two();
@@ -350,7 +526,8 @@ impl Releases {
         let mask = size - 1;
         let mut kept = 0usize;
         for i in 0..n {
-            let keep = match guid(&self.items[i]) {
+            let p = self.items[i];
+            let keep = match guid(self, &p) {
                 None => true,
                 Some(g) => {
                     let mut slot = guid_hash(g) as usize & mask;
@@ -360,26 +537,27 @@ impl Releases {
                                 table[slot] = kept as u32 + 1;
                                 break true;
                             }
-                            e if guid(&self.items[e as usize - 1]) == Some(g) => break false,
+                            e if guid(self, &self.items[e as usize - 1]) == Some(g) => break false,
                             _ => slot = (slot + 1) & mask,
                         }
                     }
                 }
             };
-            // Moved only once one before it was dropped (a release is 456 bytes).
+            // Moved only once one before it was dropped.
             if keep {
                 if kept != i {
-                    self.items[kept] = self.items[i];
+                    self.keep_at(kept, p);
                 }
                 kept += 1;
             }
         }
-        self.items.truncate(kept);
+        self.truncate_kept(kept);
     }
 
     /// Room for `n` more releases, with a guess at their text.
     pub fn reserve(&mut self, n: usize, text_per_release: usize) {
         self.items.reserve(n);
+        self.slots.reserve(n * SLOTS_PER_RELEASE);
         self.text.reserve(n * text_per_release);
         self.categories.reserve(n);
     }
@@ -437,7 +615,7 @@ impl Releases {
         };
         self.categories.extend_from_slice(&r.categories);
         v.categories = self.categories_since(mark);
-        self.items.push(v);
+        self.push_values(v);
     }
 
     pub(crate) fn mark(&self) -> Mark {
@@ -479,7 +657,8 @@ impl Releases {
     }
 
     pub(crate) fn push_values(&mut self, v: ReleaseValues) {
-        self.items.push(v);
+        let p = self.pack(&v);
+        self.items.push(p);
     }
 }
 
@@ -1277,6 +1456,42 @@ fn push_without_dots(out: &mut String, dir: &str, link: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Releases dropped from the middle (duplicates, sizes, titles, the tail) take their packed
+    /// values with them: every release left reads back whole, the last field and every kind of
+    /// value included, and a release pushed afterwards too.
+    #[test]
+    fn dropping_releases_keeps_the_others_whole() {
+        let full = |t: &str, guid: &str, size: i64| Release {
+            title: t.into(),
+            guid: Some(guid.into()),
+            download: Some(format!("http://x/{t}")),
+            categories: vec![2000, 5000],
+            size: Some(size),
+            seeders: Some(u64::MAX),
+            download_volume_factor: Some(0.5),
+            year: Some(1999),
+            track: Some(format!("track {t}")),
+            douban: Some(7),
+            ..Release::default()
+        };
+        let sparse = |t: &str| Release { title: t.into(), magnet: Some(format!("magnet:?xt={t}")), size: Some(-1), ..Release::default() };
+        let list = [full("a", "g1", 10), sparse("b"), full("c", "g1", 20), full("d", "g2", 3000), sparse("e"), full("f", "g3", 40), sparse("g")];
+        let mut all = Releases::default();
+        for r in &list {
+            all.push(r);
+        }
+        let mut kept = all.clone();
+        kept.dedup_by_guid();
+        assert_eq!(kept.to_vec(), [&list[0], &list[1], &list[3], &list[4], &list[5], &list[6]].map(Clone::clone));
+        kept.retain_sizes(None, Some(100));
+        kept.retain_by_title(|t| t != "e");
+        assert_eq!(kept.to_vec(), [&list[0], &list[1], &list[5], &list[6]].map(Clone::clone));
+        kept.truncate(3);
+        kept.push(&list[3]);
+        assert_eq!(kept.to_vec(), [&list[0], &list[1], &list[5], &list[3]].map(Clone::clone));
+        assert_eq!(kept.slots.len(), kept.items.iter().map(|p| p.present.count_ones() as usize).sum::<usize>(), "no slot left behind");
+    }
 
     /// The sizes a search asked for keep the releases within them; one of no known size stays.
     #[test]

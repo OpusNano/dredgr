@@ -995,6 +995,9 @@ impl Indexer {
         let mut result = self.run_any(ctx, query, deadline, times, last, heed).await;
         if let Ok(releases) = &mut result {
             after_search(releases, query, Timestamp(ctx.now()));
+            // The result is kept for the identical searches of the next 2 s (the flight): kept
+            // without the room left over from reading it.
+            releases.shrink_to_fit();
         }
         result
     }
