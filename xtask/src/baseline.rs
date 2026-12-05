@@ -2381,20 +2381,21 @@ impl Lap {
 
 /// Resident memory (kB) of each system once it has settled (two readings 1 s apart within 1%), at
 /// most 30 s after setup, and the seconds that took: dredgr settles in a second or two, Prowlarr
-/// takes longer.
-fn settle_rss(cs: &[Ctx]) -> Vec<(u64, u64)> {
+/// takes longer. With them, the resident memory by kind then (`rig::rss_parts_kb`) for the row's
+/// extras.
+fn settle_rss(cs: &[Ctx]) -> Vec<(u64, u64, Value)> {
     eprintln!("waiting for resident memory to settle (at most 30 s)...");
     let settle_start = Instant::now();
     let pids: Vec<u32> = cs.iter().map(|c| c.sut.proc.pid()).collect();
     let mut last: Vec<u64> = pids.iter().map(|&p| rig::memory_kb(p).0).collect();
-    let mut settled: Vec<Option<(u64, u64)>> = vec![None; cs.len()];
+    let mut settled: Vec<Option<(u64, u64, Value)>> = vec![None; cs.len()];
     while settled.iter().any(Option::is_none) {
         std::thread::sleep(Duration::from_secs(1));
         let elapsed = settle_start.elapsed();
         for ((s, l), &pid) in settled.iter_mut().zip(&mut last).zip(&pids) {
             let now = rig::memory_kb(pid).0;
             if s.is_none() && (elapsed >= Duration::from_secs(30) || (elapsed >= Duration::from_secs(2) && now.abs_diff(*l) * 100 <= *l)) {
-                *s = Some((now, elapsed.as_secs()));
+                *s = Some((now, elapsed.as_secs(), rig::rss_parts_kb(pid)));
             }
             *l = now;
         }
@@ -2426,8 +2427,8 @@ fn many_indexers(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, D6, b, date)).collect();
     let n = D6.json + D6.html;
     let settled = settle_rss(&cs);
-    for (c, (rss, after)) in cs.iter_mut().zip(settled) {
-        c.run.value("G", "G1-200", &format!("resident memory, idle after setup once settled (at most 30 s), {n} indexers"), "MB", rss as f64 / 1024.0, json!({"settled_after_s": after}));
+    for (c, (rss, after, parts)) in cs.iter_mut().zip(settled) {
+        c.run.value("G", "G1-200", &format!("resident memory, idle after setup once settled (at most 30 s), {n} indexers"), "MB", rss as f64 / 1024.0, json!({"settled_after_s": after, "parts_kb": parts}));
     }
     let label = format!("fan-out overhead, {n} healthy indexers ({} JSON, {} HTML) at 60 ms to 1.5 s", D6.json, D6.html);
     fan_out(&mut cs, "D6", &label, all_indexers, d6_latency, None, 1, 6);
@@ -2461,10 +2462,10 @@ fn many_at_start(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
         assert_eq!(mine, ids, "the systems numbered their indexers differently");
     }
     let (mut runs, mut starts, mut logs, mut owns) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
-    for (c, (rss, after)) in cs.into_iter().zip(settled) {
+    for (c, (rss, after, parts)) in cs.into_iter().zip(settled) {
         let Ctx { sut, mut run, restart, log_name, own, listen, .. } = c;
         owns.push((own, listen));
-        run.value("G", "G1-500", &format!("resident memory, idle after setup once settled (at most 30 s), {n} indexers"), "MB", rss as f64 / 1024.0, json!({"settled_after_s": after}));
+        run.value("G", "G1-500", &format!("resident memory, idle after setup once settled (at most 30 s), {n} indexers"), "MB", rss as f64 / 1024.0, json!({"settled_after_s": after, "parts_kb": parts}));
         drop(sut);
         runs.push(run);
         starts.push(restart);
@@ -4892,14 +4893,14 @@ fn run_systems(mut cs: Vec<Ctx>, part: Part) -> Vec<Run> {
     let mut lap = Lap(Instant::now());
 
     let settled = settle_rss(&cs);
-    for (c, (rss, after)) in cs.iter_mut().zip(settled) {
+    for (c, (rss, after, parts)) in cs.iter_mut().zip(settled) {
         c.run.value(
             "G",
             "G1",
             &format!("resident memory, idle after setup once settled (at most 30 s), {configured} indexers"),
             "MB",
             rss as f64 / 1024.0,
-            json!({"settled_after_s": after}),
+            json!({"settled_after_s": after, "parts_kb": parts}),
         );
     }
     lap.done("G1 (memory settling)");

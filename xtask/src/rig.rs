@@ -592,6 +592,49 @@ pub fn watch_cpu<R>(procs: &[(&str, u32)], f: impl FnOnce() -> R) -> (R, CpuUse)
     (r, CpuUse::from_samples(&names, &samples))
 }
 
+/// A process's resident memory in kB by kind, from `/proc/<pid>/smaps`. The binary's own pages:
+/// `exe_code` its executable mapping, `exe_ro` its read-only ones (headers, relocation records,
+/// read-only data, unwind tables, and the data relocated at start then made read-only),
+/// `exe_data` its writable data and the bss after it, and `exe_written` how much of all three
+/// is private copies the process wrote (relocated data, data, bss) rather than the file's
+/// pages. Then `libs` other files' pages, `heap` the `[heap]` mapping, `stacks` the stacks the
+/// kernel names, `anon` the other anonymous mappings (allocator arenas, thread stacks). Empty
+/// when it cannot be read.
+pub fn rss_parts_kb(pid: u32) -> serde_json::Value {
+    let Ok(smaps) = std::fs::read_to_string(format!("/proc/{pid}/smaps")) else { return serde_json::json!({}) };
+    let exe = std::fs::read_link(format!("/proc/{pid}/exe")).unwrap_or_default();
+    let exe = exe.to_string_lossy();
+    let mut parts = std::collections::BTreeMap::<&str, u64>::new();
+    let mut kind = "anon";
+    for line in smaps.lines() {
+        let mut words = line.split_whitespace();
+        let first = words.next().unwrap_or("");
+        if first.contains('-') && !first.ends_with(':') {
+            // A mapping's header: range, perms, offset, dev, inode, then its path if any. The
+            // binary's bss is the anonymous mapping right after its last file mapping.
+            let perms = words.next().unwrap_or("");
+            let path = words.nth(3).unwrap_or("");
+            let after_exe = kind.starts_with("exe");
+            kind = match path {
+                p if !p.is_empty() && p == exe => match perms.as_bytes() {
+                    [_, b'w', ..] => "exe_data",
+                    [_, _, b'x', ..] => "exe_code",
+                    _ => "exe_ro",
+                },
+                "" if after_exe && perms.starts_with("rw") => "exe_data",
+                "[heap]" => "heap",
+                p if p.starts_with("[stack") => "stacks",
+                p if p.starts_with('/') => "libs",
+                _ => "anon",
+            };
+        } else if first == "Rss:" || (first == "Anonymous:" && kind.starts_with("exe")) {
+            let key = if first == "Rss:" { kind } else { "exe_written" };
+            *parts.entry(key).or_default() += words.next().and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
+        }
+    }
+    serde_json::json!(parts)
+}
+
 /// A process's anonymous resident memory in kB (`RssAnon`), 0 when it cannot be read.
 pub fn rss_anon_kb(pid: u32) -> u64 {
     let status = std::fs::read_to_string(format!("/proc/{pid}/status")).unwrap_or_default();
