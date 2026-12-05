@@ -1,5 +1,5 @@
 //! Reaching a site through a proxy: how each protocol is spoken, as Prowlarr
-//! 2.7.0 speaks it to the mock's proxies (`cargo xt compare proxy`, D-207 (3); the wire in
+//! 2.7.0 speaks it to the mock's proxies (`cargo xt compare proxy`; the wire in
 //! `compare_proxy::tests::each_protocol_is_spoken_as_recorded`), with one difference.
 //!
 //! - **HTTP**: a plain site's requests go to the proxy in absolute form (`GET http://host/path`)
@@ -180,7 +180,7 @@ impl Via {
 pub const SOLVER_WORD: &str = "flaresolverr";
 
 /// A proxy as configured: what carries an indexer's requests is the proxy of
-/// the lowest id that shares a tag with the indexer (Prowlarr's rule, recorded: D-207 (3),
+/// the lowest id that shares a tag with the indexer (Prowlarr's rule, recorded:
 /// `compare_proxy::tests`; a proxy without tags carries nothing) or, for the config file's
 /// proxies, names the indexer (the file's indexers hold no tags). A FlareSolverr is one
 /// of them, bound the same way but chosen apart from the proxies (recorded:

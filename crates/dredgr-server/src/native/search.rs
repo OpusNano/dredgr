@@ -1,4 +1,4 @@
-//! The aggregate search (FEATURES E): one search over many indexers, as a
+//! The aggregate search: one search over many indexers, as a
 //! user's search page sends it. Each indexer is searched as an app's feed request would search
 //! it (the same back-off, limits, sharing of identical searches and counting), all at once; each
 //! indexer's part is sent the moment it is there, so one slow site holds back no other, and the
@@ -786,7 +786,8 @@ pub(crate) fn write_flags(o: &mut Obj<'_>, r: &ReleaseRef<'_>, usenet: bool) {
 }
 
 /// The release as the struct the OpenAPI document describes, through serde (the way it was
-/// written before V12-p): the oracle `write_release` is held to.
+/// written before the hand-written writer, which is smaller): the oracle `write_release` is
+/// held to.
 #[cfg(test)]
 pub(crate) fn release(r: &ReleaseRef<'_>, links: &mut crate::links::FeedLinks<'_>, usenet: bool) -> SearchRelease {
     let text = |s: Option<&str>| s.map(str::to_string);

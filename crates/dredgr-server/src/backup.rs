@@ -1,7 +1,7 @@
-//! Backup and restore (FEATURES F, "Backup and restore through the API").
+//! Backup and restore (FEATURES: "Backups on a schedule or on request, and restore").
 //!
-//! A backup is a zip archive, its files deflated ([`crate::deflate`], D-304; stored when that
-//! would not make one smaller), of:
+//! A backup is a zip archive, its files deflated ([`crate::deflate`], dredgr's own encoder;
+//! stored when that would not make one smaller), of:
 //! - `dredgr-backup.json`: what made it (dredgr's version, the time, the data directory);
 //! - `dredgr.db`: a consistent copy of the store (`VACUUM INTO`, after the saver's pending
 //!   writes): indexers, apps, tags, profiles, proxies, settings, sessions, back-off, history;

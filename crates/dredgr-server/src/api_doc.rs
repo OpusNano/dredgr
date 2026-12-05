@@ -1,5 +1,5 @@
-//! `docs/user/api.md`, the API's reference for users, written from the OpenAPI document (
-//! D-275): the same text as `src/openapi.json`, so the two cannot drift apart. Built by the tests
+//! `docs/user/api.md`, the API's reference for users, written from the OpenAPI document: the
+//! same text as `src/openapi.json`, so the two cannot drift apart. Built by the tests
 //! only, like the document (`native::tests`: compared with the committed file, rewritten with
 //! it by `DREDGR_WRITE_OPENAPI=1 cargo test -p dredgr-server --lib native`); the binary carries
 //! none of it.

@@ -1,4 +1,4 @@
-//! The GUI's login sessions (V11-b3 step 2). A good login gets a cookie of 32 random
+//! The GUI's login sessions. A good login gets a cookie of 32 random
 //! bytes ([`COOKIE`]); the session is kept by the SHA-256 of the cookie's text, in memory and
 //! written through to the store (`store::logins`), so a restart keeps it and the store never
 //! holds a cookie. Each session has its own CSRF token, which a change signed in with the

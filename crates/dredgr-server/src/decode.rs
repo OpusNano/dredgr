@@ -11,9 +11,9 @@
 //! answer ([`Broken`]), never part of a page taken for all of it. The decoded size is bounded
 //! like a plain body's, checked while decoding.
 //!
-//! Inflate, CRC-32 and Adler-32 are dredgr's own (measured against `miniz_oxide` in D-154;
-//! inflate's fast loop, which keeps data-dependent branches out of the common case);
-//! brotli too ([`brotli`]), held to RFC 7932's windows (no large-window streams).
+//! Inflate, CRC-32 and Adler-32 are dredgr's own (measured against `miniz_oxide` by
+//! `examples/inflate.rs`; inflate's fast loop, which keeps data-dependent branches out of the
+//! common case); brotli too ([`brotli`]), held to RFC 7932's windows (no large-window streams).
 
 use std::fmt;
 
@@ -947,7 +947,7 @@ fn copy(buf: &mut [u8], from: usize, to: usize, len: usize) {
 mod brotli;
 use brotli::unbrotli;
 
-/// The mock's own encoder, for the tests: the bytes row D9 serves.
+/// The mock's own encoder, for the tests: the bytes its compressing sites serve.
 #[cfg(test)]
 #[path = "../../dredgr-mock/src/encode.rs"]
 #[allow(dead_code)]
@@ -1013,7 +1013,7 @@ mod tests {
     }
 
     #[test]
-    fn the_mock_cases_decode_as_d153_says() {
+    fn every_mock_encoding_decodes_or_fails_as_expected() {
         let page = page(100);
         let cases = [
             (Encoding::Gzip, true),

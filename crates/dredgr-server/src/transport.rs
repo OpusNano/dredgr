@@ -1,9 +1,9 @@
-//! Sending the engine's requests to the sites (`docs/DESIGN.md` 3.3).
+//! Sending the engine's requests to the sites.
 //!
 //! What a tracker sees from dredgr is held to what it sees from Prowlarr 2.7.0 (measured,
 //! `docs/research/prowlarr-observed.md`): request starts to one host at least 2 s apart (or the
 //! definition's larger `requestDelay`), three attempts at most on a 5xx answer to a search's GET
-//! (a POST is not asked again, D-202; a grab's link not either), four at most on
+//! (a POST is not asked again; a grab's link not either), four at most on
 //! a broken connection (retried at once, as Prowlarr does), one for anything else. The spacing
 //! holds where the site sees it: when a request had to open a new connection, the host's next
 //! turn counts from when that connection was ready, and otherwise from when the request really
@@ -13,12 +13,12 @@
 //! Prowlarr, connections are kept alive and reused: one connection setup per idle period instead
 //! of one per request.
 //!
-//! How long an attempt may take (P16): a connection must be established within
+//! How long an attempt may take: a connection must be established within
 //! [`Limits::connect`] (10 s), a body must not pause longer than [`Limits::stall`] (30 s), and
 //! once an indexer has [`LEARN_AFTER`] complete answers, an attempt is cut after the larger of
 //! [`Limits::learned_floor`] (20 s) and [`LEARN_FACTOR`] times the p99 of its recent answers, or
-//! after a fixed limit configured for the indexer. The request's own deadline (95 s by default,
-//! D-024) caps all of them. Each cut is a timeout: one attempt, no retry, as Prowlarr treats
+//! after a fixed limit configured for the indexer. The request's own deadline (95 s by default)
+//! caps all of them. Each cut is a timeout: one attempt, no retry, as Prowlarr treats
 //! timeouts.
 //!
 //! A request waiting for its host's turn is dropped, unsent, as soon as its indexer goes into
@@ -28,8 +28,8 @@
 //!
 //! HTTPS runs on the same sockets and pool (`crate::tls`); a connection includes its TLS
 //! handshake, within the connect limit. Every request asks `Accept-Encoding: gzip, br`, as
-//! Prowlarr's do, and a compressed answer is decoded here, before anyone reads it (`crate::decode`,
-//! D-153 (4)); a broken one is [`TransportError::Compressed`], not retried.
+//! Prowlarr's do, and a compressed answer is decoded here, before anyone reads it (`crate::decode`);
+//! a broken one is [`TransportError::Compressed`], not retried.
 //!
 //! An indexer may go through a proxy (`crate::proxy`): its connections are then made
 //! through it and kept apart from those made without it or through another (each idle
@@ -65,7 +65,7 @@ pub const GRAB_RETRIES_5XX: u32 = 0;
 /// Prowlarr's spacing between request starts to one host (measured: 2.0 s).
 pub const HOST_SPACING: Duration = Duration::from_secs(2);
 
-/// How long one attempt may take before it is cut (P16).
+/// How long one attempt may take before it is cut.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Limits {
     /// Establishing a connection.
@@ -170,8 +170,7 @@ impl std::fmt::Display for TransportError {
     }
 }
 
-/// Where a request's time went, summed over its attempts (the `Server-Timing` answer header,
-/// D-062).
+/// Where a request's time went, summed over its attempts (the `Server-Timing` answer header).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct SendTimes {
     /// Waiting for the host's turn.
@@ -320,8 +319,8 @@ pub struct Transport {
     /// The global proxy as it stands now (shared, changed live through the
     /// API): it carries the requests when `proxy` is none, unless it bypasses the site's host.
     global: crate::proxy::Shared,
-    /// The FlareSolverr that gets the indexer's requests past a site's bot check (
-    /// D-221); none: a challenge is the site's answer as any other.
+    /// The FlareSolverr that gets the indexer's requests past a site's bot check; none: a
+    /// challenge is the site's answer as any other.
     solver: Option<Arc<crate::solver::Solver>>,
     /// What the solver last solved for this indexer.
     solved: Mutex<Solved>,
@@ -594,8 +593,8 @@ impl Transport {
         self
     }
 
-    /// Accept these certificates too where the roots do not (a definition's `certificates`,
-    /// D-150). Only before the first HTTPS connection, which fixes the configuration; later
+    /// Accept these certificates too where the roots do not (a definition's `certificates`).
+    /// Only before the first HTTPS connection, which fixes the configuration; later
     /// calls change nothing.
     pub fn accept_certificates(&self, accepted: Vec<crate::tls::Thumbprint>) {
         if self.tls.get().is_none() {
@@ -694,7 +693,7 @@ impl Transport {
             })?;
             let _ = stream.set_nodelay(true);
             // The site's address decides the certificate checks: the one the connection reached,
-            // not another lookup of the name (D-151 (5a)); through a proxy, the one dredgr knows
+            // not another lookup of the name; through a proxy, the one dredgr knows
             // (an address in the URL, SOCKS4's lookup), else none.
             let site_ip = match via {
                 None => stream.peer_addr().ok().map(|a| a.ip()),
@@ -702,7 +701,7 @@ impl Transport {
                 Some(p) => {
                     let (bare, port) = crate::proxy::split_host(host, site.tls);
                     // Boxed, behind `dyn`: once per new connection through a proxy, and its code
-                    // stays in one place instead of in each copy of this future (G3).
+                    // stays in one place instead of in each copy of this future (binary size).
                     let tunnel: std::pin::Pin<Box<dyn Future<Output = _> + Send + '_>> = Box::pin(crate::proxy::tunnel(&mut stream, p, bare, port));
                     tunnel.await?
                 }
@@ -729,8 +728,8 @@ impl Transport {
         Ok(link)
     }
 
-    /// Note what a new connection through `proxy` showed of it ([`crate::proxy::Shared::seen`],
-    /// D-219): it worked once its part was `through`; before, it failed unless it refused the
+    /// Note what a new connection through `proxy` showed of it ([`crate::proxy::Shared::seen`]):
+    /// it worked once its part was `through`; before, it failed unless it refused the
     /// site ([`TransportError::Unreached`]).
     fn saw<T>(&self, proxy: &Proxy, through: bool, tried: &Result<Result<T, TransportError>, tokio::time::error::Elapsed>) {
         match tried {
@@ -1374,7 +1373,7 @@ pub(crate) mod tests {
         use std::io::{Read as _, Write as _};
         // A name (`localhost`) may resolve to `::1` first: the site listens there too, on the same
         // port, so a connection by name reaches this site whichever address it takes, never
-        // another test's site on that port at `::1` (session 185: a `[::1]` site of the same test
+        // another test's site on that port at `::1` (seen once: a `[::1]` site of the same test
         // answered a `localhost` request). Not a socket held bound and not listening at `::1`:
         // Linux refuses a connection to one, macOS drops it unanswered.
         let listeners = loop {
@@ -1858,7 +1857,7 @@ pub(crate) mod tests {
     }
 
     /// Each protocol to a plain and an HTTPS site, without and with credentials: the
-    /// proxy is asked as D-207 recorded Prowlarr asking it (HTTP: absolute form for plain sites,
+    /// proxy is asked as Prowlarr was recorded asking it (HTTP: absolute form for plain sites,
     /// `CONNECT` for HTTPS; SOCKS4: the address, the user name as user id; SOCKS5: methods
     /// `[0]` or `[0, 2]`, names as names), credentials unasked; the site answers through it;
     /// the connection is kept and carries the next request (one connection to the proxy).
@@ -2126,9 +2125,9 @@ pub(crate) mod tests {
         drop(silent);
     }
 
-    /// Connections are kept apart by the way they went (DESIGN 3.3: pools keyed by
-    /// proxy): one made straight never carries a request meant for a proxy, nor the other way
-    /// round, nor one made through another proxy, also to the same site.
+    /// Connections are kept apart by the way they went (pools keyed by proxy): one made straight
+    /// never carries a request meant for a proxy, nor the other way round, nor one made through
+    /// another proxy, also to the same site.
     #[tokio::test]
     async fn connections_are_kept_apart_by_proxy() {
         use std::sync::atomic::Ordering::SeqCst;
@@ -2274,7 +2273,7 @@ pub(crate) mod tests {
         crate::solver::Solver { url: url.to_string(), timeout: Duration::from_secs(5) }
     }
 
-    /// D-221: a challenged request calls the solver once and is sent again with its agent and
+    /// A challenged request calls the solver once and is sent again with its agent and
     /// cookie; the next requests carry them and need no call; a changed cookie costs one call;
     /// another indexer bound to a solver sends the host's agent but has no cookie of its own;
     /// an indexer without a solver gets the challenge as its answer.
@@ -2319,7 +2318,7 @@ pub(crate) mod tests {
         assert!(drain(&solver_log).is_empty());
     }
 
-    /// D-223 (recorded: `compare_flare` `mixA`, `mixB`): an indexer with a proxy and a solver
+    /// Recorded (`compare_flare` `mixA`, `mixB`): an indexer with a proxy and a solver
     /// sends every request to the site through the proxy, the one sent again with the solver's
     /// agent and cookie too; the call to the solver goes straight, not through the proxy.
     #[tokio::test]
@@ -2338,7 +2337,7 @@ pub(crate) mod tests {
         assert!(asked.iter().all(|a| a.starts_with(&format!("http GET {site}api?q=1"))), "{asked:?}");
     }
 
-    /// D-221: an indexer's requests challenged at once share one call; a POST is asked as
+    /// An indexer's requests challenged at once share one call; a POST is asked as
     /// `request.post` with its form; a failing solver fails the request, which is not sent
     /// again; a request challenged again after a solved call is not solved twice.
     #[tokio::test]
@@ -2384,7 +2383,7 @@ pub(crate) mod tests {
         assert!(started.elapsed() < Duration::from_secs(3));
     }
 
-    /// D-224: what a call says of the solver itself, for the health check. Not asked, or an
+    /// What a call says of the solver itself, for the health check. Not asked, or an
     /// answer that is not FlareSolverr's: failing, why kept; FlareSolverr's own answer, a
     /// solution or an error about the page: it works (the challenge is the site's failure),
     /// and it is failing no more; a wait the request's deadline cut short says nothing.

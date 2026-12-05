@@ -20,7 +20,7 @@ use serde_json::Value;
 /// What the importer does with a table or setting.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Use {
-    /// Taken into dredgr (the proxies PX-c1).
+    /// Taken into dredgr.
     Imported,
     /// Not taken; the import report lists it when it holds anything.
     Reported,
@@ -35,14 +35,14 @@ pub const TABLES: &[(&str, Use, &str)] = &[
     ("ApplicationIndexerMapping", Use::Imported, "which app entry is which indexer's: the sync's known pairs"),
     ("AppSyncProfiles", Use::Imported, "sync profiles, with their ids"),
     ("Tags", Use::Imported, "tags, with their ids"),
-    ("IndexerProxies", Use::Imported, "indexer proxies and FlareSolverr, with their ids and tags (PX-c1)"),
+    ("IndexerProxies", Use::Imported, "indexer proxies and FlareSolverr, with their ids and tags"),
     ("Config", Use::Imported, "the global proxy, certificate validation, the days of history kept, the scheduled backups' interval and retention and the key of Prowlarr's download links; the rest is Prowlarr's own"),
-    ("History", Use::Imported, "the last day's queries and grabs, counted against the indexers' limits (D-186)"),
+    ("History", Use::Imported, "the last day's queries and grabs, counted against the indexers' limits"),
     ("DownloadClients", Use::Reported, "download clients: dredgr hands grabs to the apps only"),
-    ("Notifications", Use::Imported, "webhooks, with their ids and tags, for their health and grab events (D-293, D-296); other kinds and the events dredgr does not send are reported"),
-    ("Users", Use::Imported, "the web interface's user and its PBKDF2 password hash, rehashed at its first sign-in (V11-b3); an unsalted legacy hash is not taken"),
+    ("Notifications", Use::Imported, "webhooks, with their ids and tags, for their health and grab events; other kinds and the events dredgr does not send are reported"),
+    ("Users", Use::Imported, "the web interface's user and its PBKDF2 password hash, rehashed at its first sign-in; an unsalted legacy hash is not taken"),
     ("CustomFilters", Use::Reported, "filters saved in Prowlarr's web interface"),
-    ("IndexerStatus", Use::Imported, "definition indexers' login sessions while unexpired (D-270); failures not: dredgr starts without back-off"),
+    ("IndexerStatus", Use::Imported, "definition indexers' login sessions while unexpired; failures not: dredgr starts without back-off"),
     ("ApplicationStatus", Use::Ignored, "the apps' failures: each app is tested at the first sync"),
     ("DownloadClientStatus", Use::Ignored, "download clients' failures"),
     ("NotificationStatus", Use::Ignored, "notifications' failures"),
@@ -59,8 +59,8 @@ pub const CONFIG_XML: &[(&str, Use, &str)] = &[
     ("Port", Use::Imported, "the port dredgr listens on"),
     ("BindAddress", Use::Imported, "the address dredgr listens on (* is every one)"),
     ("UrlBase", Use::Imported, "the URL base"),
-    ("LogLevel", Use::Imported, "the log level (Prowlarr's default, debug, as dredgr's default, D-260)"),
-    ("EnableSsl", Use::Reported, "dredgr serves plain HTTP only, by design (D-393): for HTTPS put a reverse proxy in front (install.md, \"HTTPS and reverse proxies\")"),
+    ("LogLevel", Use::Imported, "the log level (Prowlarr's default, debug, as dredgr's default)"),
+    ("EnableSsl", Use::Reported, "dredgr serves plain HTTP only, by design: for HTTPS put a reverse proxy in front (install.md, \"HTTPS and reverse proxies\")"),
     ("SslPort", Use::Reported, "the HTTPS port: in EnableSsl's note"),
     ("SslCertPath", Use::Reported, "the HTTPS certificate: in EnableSsl's note"),
     ("SslCertPassword", Use::Reported, "the HTTPS certificate's password: never shown, EnableSsl's note covers it"),
@@ -469,7 +469,7 @@ mod tests {
         assert_eq!(unix_seconds("yesterday"), None);
     }
 
-    /// D-270: `Cookies` as Prowlarr writes it (arr captcha's backup: an indented object).
+    /// `Cookies` as Prowlarr writes it (arr captcha's backup: an indented object).
     #[test]
     fn cookies_as_prowlarr_writes_them() {
         let read = |t: &str| cookie_pairs(&json(Some(t.into())));

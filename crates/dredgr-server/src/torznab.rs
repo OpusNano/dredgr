@@ -54,8 +54,8 @@ pub fn push_attr(out: &mut String, s: &str) {
 /// copied whole: only ASCII can need escaping, and the only characters a Rust string can hold
 /// that XML 1.0 cannot, apart from ASCII controls, are U+FFFE and U+FFFF (bytes EF BF BE/BF).
 /// C1 controls (U+0080 to U+009F, bytes C2 80 to C2 9F) are dropped as Prowlarr drops them
-/// (observed, D-122: a page in ISO-8859-1 or windows-1252 holds them, and Prowlarr's engine
-/// still sees them, but its feed does not), and so is DEL (U+007F; observed D-247, FileList
+/// (observed: a page in ISO-8859-1 or windows-1252 holds them, and Prowlarr's engine
+/// still sees them, but its feed does not), and so is DEL (U+007F; observed in FileList
 /// `name-controls` from JSON, IPTorrents `title-tab` from HTML).
 fn push_escaped(out: &mut String, s: &str, attr: bool) {
     let table = if attr { &ATTR_CLASS } else { &TEXT_CLASS };
@@ -194,8 +194,8 @@ fn push_pub_date(out: &mut String, t: Timestamp, zone: &dyn Zone) {
     const DAYS: [&str; 7] = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"];
     const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     // Years 1 to 9999, .NET's dates: an instant within them whose local time is not (the last
-    // hour of 9999 east of UTC) is written in UTC, as Prowlarr writes it (observed `nm-time-max`,
-    // D-339); "year 10000" is a date no app reads.
+    // hour of 9999 east of UTC) is written in UTC, as Prowlarr writes it (observed `nm-time-max`);
+    // "year 10000" is a date no app reads.
     const YEARS: std::ops::RangeInclusive<i64> = -62_135_596_800..=253_402_300_799;
     let offset = match zone.offset_at(t.0) {
         o if YEARS.contains(&t.0) && !YEARS.contains(&(t.0 + i64::from(o))) => 0,

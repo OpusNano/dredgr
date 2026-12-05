@@ -7,8 +7,8 @@
 //! the indexers (with the last day's uses counted against their limits, each carried as its
 //! proxies say), the live settings (the global proxy among them) (deadline, certificate
 //! validation) where the config file does not set them. Apps, tags and profiles are read from the
-//! store when used. The address, the URL base and the API key are read at start only (D-192
-//! (3)): the answer's settings and notes say so. No app is synced by the import.
+//! store when used. The address, the URL base and the API key are read at start only: the
+//! answer's settings and notes say so. No app is synced by the import.
 //! Indexers whose definition dredgr lacks have the definitions source asked first.
 
 use std::sync::Arc;

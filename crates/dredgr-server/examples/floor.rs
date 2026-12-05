@@ -501,7 +501,8 @@ fn main() {
         ("dredgrtrainhtml", "trainhtml", sites::html_page_unit3d("trainhtml", 1000, 0..100)),
         ("dredgrtrainjson", "trainjson", sites::json_page_unit3d("trainjson", "http://127.0.0.1:18100/site/trainjson/", 1000, 0..100)),
     ] {
-        // `FLOOR_PAGES=bench`: the bench pages only, as before D-088; `train`: the UNIT3D ones only.
+        // `FLOOR_PAGES=bench`: the bench pages only, as training was at first; `train`: the UNIT3D
+        // ones only.
         match std::env::var("FLOOR_PAGES").as_deref() {
             Ok("bench") if !name.starts_with("dredgrbench") => continue,
             Ok("train") if !name.starts_with("dredgrtrain") => continue,
@@ -697,11 +698,11 @@ fn main() {
         // its core after the tracker's 100 ms or more. A standing row, so `floor-ab` judges a
         // change cold as well as warm.
         measure_cold("search cold", cold_n, &evictor, || drop(black_box(search())));
-        // The same paced as the bench's B rows: the core idles between searches (session 13,
-        // D-076), which is what separates `floor` from the server's paced engine stage.
+        // The same, spaced as the bench spaces its searches: the core idles between searches,
+        // which is what separates `floor` from the server's paced engine stage.
         // `FLOOR_SPIN_US=<n>`: spin that long after the pause, before the timed search, so the
-        // core's clock is up again (the bench machine's host runs an idle core at a third of its
-        // speed for the first 0.25 to 0.7 ms of work) and what is left is cold caches alone.
+        // core's clock is up again (a host can run an idle core at a third of its speed for the
+        // first 0.25 to 0.7 ms of work) and what is left is cold caches alone.
         let spin = std::env::var("FLOOR_SPIN_US").ok().and_then(|v| v.parse::<u64>().ok()).map(std::time::Duration::from_micros);
         if let Some(ms) = std::env::var("FLOOR_PACE_MS").ok().and_then(|v| v.parse::<u64>().ok()) {
             let mut samples: Vec<f64> = (0..(iters / 4).max(50))
@@ -836,7 +837,7 @@ struct CorpusCase {
 /// the same rule as `TRAIN_CORPUS` of `cargo xtask pgo train corpus`, so a build trained on one
 /// half is measured on the other. One sample is one pass over all the part's HTML (or JSON)
 /// definitions: the search, and the search with its feed. Run it on a host whose zone is the
-/// rig's (Europe/Amsterdam), as the bench machine's is.
+/// rig's (Europe/Amsterdam).
 fn corpus_floor(part: &str, iters: usize, key: &LinkKey) {
     use serde_json::Value;
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../");

@@ -85,7 +85,7 @@ const MMAP_THRESHOLD: libc::c_int = 4 << 20;
 const TRIM_THRESHOLD: libc::c_int = 32 << 20;
 
 /// Requests begun and ended (`api::serve_connection`), read by the idle sweep to tell a quiet
-/// spell (I1e): two relaxed additions a request.
+/// spell: two relaxed additions a request.
 static BEGUN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static ENDED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
@@ -118,9 +118,9 @@ impl Drop for Busy {
 pub const QUIET_BEFORE_TRIM: std::time::Duration = crate::transport::IDLE_TIMEOUT;
 
 /// Gives the memory kept for the next search (`tune`'s thresholds) back to the system once
-/// per quiet spell (I1e), with the HTML parser's spare buffers: after a burst, the heap stays at its peak (RssAnon
-/// 13.6 MB with 9.0 MB of it free) until the process ends. The search after a trim faults its
-/// pages in again (measured in D-211); one that comes sooner finds them kept.
+/// per quiet spell, with the HTML parser's spare buffers: after a burst, the heap stays at its
+/// peak (RssAnon 13.6 MB with 9.0 MB of it free) until the process ends. The search after a trim
+/// faults its pages in again (measured in a long soak); one that comes sooner finds them kept.
 pub struct Trim {
     /// The counts (begun, ended) the last sweep read.
     seen: (u64, u64),
@@ -167,8 +167,8 @@ impl Trim {
 
 /// Frees the buffers the HTML parser keeps on each thread for its next page, so that the
 /// trim after it can give them back. A thread's spares are often the top of its glibc arena,
-/// which `malloc_trim` never returns (only the main arena's top; measured with glibc 2.43,
-/// D-322): freed under glibc's default trim threshold instead of [`tune`]'s, a top freed whole
+/// which `malloc_trim` never returns (only the main arena's top; measured with glibc 2.43):
+/// freed under glibc's default trim threshold instead of [`tune`]'s, a top freed whole
 /// is returned as it is freed. Only at a quiet spell: a search freeing meanwhile just gives
 /// back its top a little early.
 fn release_spares() {
@@ -190,8 +190,8 @@ fn release_spares() {
 const QUIET_TRIM_THRESHOLD: libc::c_int = 128 << 10;
 
 /// Return the allocator's free memory to the system: every arena's free pages, the heap's top
-/// (glibc); this thread's free pages and the arenas' freed ones (mimalloc, the static build's,
-/// D-310: each thread's pages are its own; the store's writer trims its own, `Store::trim`).
+/// (glibc); this thread's free pages and the arenas' freed ones (mimalloc, the static build's:
+/// each thread's pages are its own; the store's writer trims its own, `Store::trim`).
 pub fn trim() {
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
     // SAFETY: `malloc_trim` only returns free memory to the kernel.

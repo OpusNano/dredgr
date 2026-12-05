@@ -311,8 +311,9 @@ mod tests {
     use crate::openapi::DateTime;
     use serde::Serialize;
 
-    // Prowlarr's ReleaseResource as a struct through serde (the way it was written before
-    // V12-p): the oracle `write_resource` and `write_categories` are held to.
+    // Prowlarr's ReleaseResource as a struct through serde (the way it was written before the
+    // hand-written writer, which is smaller): the oracle `write_resource` and `write_categories`
+    // are held to.
 
     /// A category of a release as Prowlarr writes it: a standard one with its name (a parent with
     /// all its subcategories), a site's own with its id alone (recorded: `{"id":105000,

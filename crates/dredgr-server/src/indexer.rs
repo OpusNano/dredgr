@@ -1,5 +1,4 @@
-//! One configured indexer: its compiled definition, session, back-off and in-flight searches
-//! (the lane of `docs/DESIGN.md` 3.4).
+//! One configured indexer: its compiled definition, session, back-off and in-flight searches.
 //!
 //! - The definition is compiled once, in the background after start or on the first request
 //!   that needs it; requests wait on that one compilation.
@@ -8,16 +7,16 @@
 //!   request, where Prowlarr sends three, 2 s apart.
 //! - A failed search puts the indexer in back-off, as Prowlarr does (measured): the first failure
 //!   for 60 s, an upstream 429 for the next step of the ladder at or above its `Retry-After`
-//!   (1 h without one; a date is read as the seconds until it, as Prowlarr does, row D5-date).
+//!   (1 h without one; a date is read as the seconds until it, as Prowlarr does: benched).
 //!   While in back-off every request, caps included, is answered at once with Prowlarr's signal
 //!   and nothing is sent upstream: also the searches already waiting for their turn at the site
 //!   end at once, unsent (Prowlarr sends them all, 2 s apart).
 //! - One login at a time: searches and grabs run on copies of the session, and when several
-//!   find it ended at once, one logs in and the others take the session it got (row
-//!   C2-expired; Prowlarr logs in once per search, and never for a grab: D-145).
+//!   find it ended at once, one logs in and the others take the session it got (benched with
+//!   login sites; Prowlarr logs in once per search, and never for a grab).
 //! - The session's cookies are saved to the store whenever they change, without the search
 //!   waiting ([`crate::store::sessions::Saver`]), and the indexer starts with them after a
-//!   restart, as Prowlarr does (row C2's restart).
+//!   restart, as Prowlarr does (benched with login sites).
 //! - A Generic Torznab or Newznab indexer has no definition: its caps are fetched
 //!   from the site when
 //!   the indexer is first needed and kept (not stored: a restart fetches them again);
@@ -165,7 +164,7 @@ pub struct Searched {
     pub times: SearchTimes,
     /// When the search task finished, to time the hop back to each waiting handler.
     pub done: std::time::Instant,
-    /// A search that found nothing: the site's last answer, for the history (P9).
+    /// A search that found nothing: the site's last answer, for the history.
     pub answer: Option<Box<crate::history::Glimpse>>,
 }
 
@@ -276,8 +275,8 @@ pub struct Indexer {
     /// caps (only once fetched: a failed fetch is tried again).
     ready: OnceCell<Result<Arc<Ready>, String>>,
     /// The definition file as it was when compiled (none: it could not be looked at), set with
-    /// `ready`: a file changed since is taken by an indexer made anew ([`Indexer::definition_changed`],
-    /// DF-a2b).
+    /// `ready`: a file changed since is taken by an indexer made anew
+    /// ([`Indexer::definition_changed`]).
     compiled_from: std::sync::OnceLock<Option<Stamp>>,
     session: Mutex<Shared>,
     /// Held by the search that is logging in; searches that find the session ended wait here
@@ -300,8 +299,8 @@ pub struct Indexer {
     /// indexer that replaces this one after an API change, so a search still running on this one
     /// counts there too.
     uses: Arc<Mutex<Uses>>,
-    /// Whether the last search that worked left out rows it could not read (P11, D-286; native
-    /// trackers): named by the `indexersLeavingRowsOut` health check, so a definition or
+    /// Whether the last search that worked left out rows it could not read (definitions and
+    /// native trackers): named by the `indexersLeavingRowsOut` health check, so a definition or
     /// native tracker that reads only some of a site's rows is seen, not only logged. Not kept
     /// across starts.
     pub(crate) left_out: std::sync::atomic::AtomicBool,
@@ -323,7 +322,7 @@ pub fn unix_now() -> i64 {
 /// A point in time in unix milliseconds: what the back-off keeps and is asked at, so the time
 /// left it tells the apps (`Retry-After`) is never short of the time it holds. Whole seconds lost
 /// up to one: a failure at 10.9 s backed off 60 s, asked at 11.1 s, said 59, and the app retried
-/// a second early into another 429 (session 181).
+/// a second early into another 429 (seen in testing).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct UnixMs(pub i64);
 
@@ -420,7 +419,7 @@ impl Indexer {
         }
     }
 
-    /// Whether the last search that worked left out rows it could not read (P11).
+    /// Whether the last search that worked left out rows it could not read.
     pub fn left_out_rows(&self) -> bool {
         self.left_out.load(std::sync::atomic::Ordering::Relaxed)
     }
@@ -498,15 +497,14 @@ impl Indexer {
         self
     }
 
-    /// The same, the global proxy carrying its requests when no proxy of its own does (
-    /// D-218).
+    /// The same, the global proxy carrying its requests when no proxy of its own does.
     pub fn globally(mut self, global: crate::proxy::Shared) -> Indexer {
         self.transport = self.transport.globally(global);
         self
     }
 
-    /// The same, its requests (searches, logins, grabs, caps) going through `proxy` (
-    /// D-208); none: straight to the site.
+    /// The same, its requests (searches, logins, grabs, caps) going through `proxy`; none:
+    /// straight to the site.
     pub fn through(mut self, proxy: Option<crate::proxy::Proxy>) -> Indexer {
         self.transport = self.transport.through(proxy);
         self
@@ -530,7 +528,7 @@ impl Indexer {
     }
 
     /// Reach its site (the base URL) through `proxy` as its requests would, without sending
-    /// one (the proxy test, D-210; [`Transport::reach`]): with an HTTP proxy and a plain site,
+    /// one (the proxy test; [`Transport::reach`]): with an HTTP proxy and a plain site,
     /// the status of the proxy's answer to `HEAD`.
     pub async fn reach_through(&self, proxy: &crate::proxy::Proxy) -> Result<Option<u16>, crate::transport::TransportError> {
         // Where its requests go: a definition's or a native tracker's current link when the
@@ -849,7 +847,7 @@ impl Indexer {
     /// back-off (and steps the ladder down, as any success); a failure counts as a search's, one
     /// step up even when the test was sent during a back-off (Prowlarr gave 900 s to a test that
     /// failed in a 300 s back-off). A site that answers with no releases worked: unlike
-    /// Prowlarr, which backs off then too, that is not a failure (P9).
+    /// Prowlarr, which backs off then too, that is not a failure.
     pub fn record_test(&self, result: &SearchResult, now: UnixMs) {
         match result {
             // A feed the site served that dredgr will not add: the site answered.
@@ -891,10 +889,10 @@ impl Indexer {
         })
     }
 
-    /// Fetch the login page and the captcha it shows now, as Prowlarr's `checkCaptcha` does
-    /// (D-128 (3a)): kept in the indexer's session in place of any kept before, for the next
-    /// login to submit with the answer. Its cookies are left as they were; the back-off neither
-    /// stops it nor records it (a user's action, as the test). None: the page shows no captcha
+    /// Fetch the login page and the captcha it shows now, as Prowlarr's `checkCaptcha` does:
+    /// kept in the indexer's session in place of any kept before, for the next login to submit
+    /// with the answer. Its cookies are left as they were; the back-off neither stops it nor
+    /// records it (a user's action, as the test). None: the page shows no captcha
     /// this time (it is kept all the same, and the next login submits it, as Prowlarr's).
     pub async fn fetch_captcha(&self, ctx: &crate::api::State, deadline: Instant) -> Result<Option<Captcha>, Failure> {
         let ready = self.ready_for(ctx, deadline, false).await?;
@@ -1029,8 +1027,8 @@ impl Indexer {
     }
 
     /// A search's releases. Rows the engine or a native tracker left out because they could not
-    /// be read, while the answer's others could (P11): the search answers the
-    /// rest; the user sees why in the log and which indexer in the health checks.
+    /// be read, while the answer's others could: the search answers the rest; the user sees why
+    /// in the log and which indexer in the health checks.
     fn releases_of(&self, o: dredgr_engine::search::Outcome) -> Releases {
         self.left_out.store(o.unread.is_some(), std::sync::atomic::Ordering::Relaxed);
         if let Some(u) = &o.unread {
@@ -1217,7 +1215,7 @@ impl Indexer {
     async fn run_native(&self, ctx: &crate::api::State, native: &dredgr_native::Native, gap: Duration, query: &Query, deadline: Instant, times: &mut SearchTimes, last: &mut Glimpse, heed: bool) -> SearchResult {
         let (mut session, mut seen) = self.session_copy();
         let before = session.clone();
-        // ship-b: a test of the settings, not of the cookies a site set since.
+        // A test of the settings, not of the cookies a site set since.
         if !heed {
             native.before_test(&mut session);
         }
@@ -1255,7 +1253,7 @@ pub fn after_search(releases: &mut Releases, query: &Query, now: Timestamp) {
     if let Some(oldest) = query.oldest(now) {
         releases.retain_since(oldest);
     }
-    // ship-b: the sizes asked for, as Prowlarr keeps them (observed MyAnonamouse
+    // The sizes asked for, as Prowlarr keeps them (observed MyAnonamouse
     // `size-range`).
     let (min, max) = (query.minsize.filter(|&s| s > 0), query.maxsize.filter(|&s| s > 0));
     if min.is_some() || max.is_some() {
@@ -1336,7 +1334,7 @@ impl Indexer {
 
 /// A `Retry-After` value as seconds from `now` (Unix seconds): delay-seconds, or an HTTP date in
 /// any of RFC 9110's three formats (5.6.7), a date in the past being 0. Prowlarr reads a date as
-/// well: one 120 s ahead put the indexer into the same 5 min back-off as `120` (row D5-date).
+/// well: one 120 s ahead put the indexer into the same 5 min back-off as `120` (benched).
 pub fn retry_after_s(value: &str, now: i64) -> Option<u64> {
     let v = value.trim();
     if !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()) {
@@ -1424,8 +1422,8 @@ fn compile(path: &std::path::Path, base: &str, settings: &[(String, String)], sp
         let errors: Vec<String> = d.iter().filter(|d| d.severity == dredgr_engine::definition::Severity::Error).map(|d| format!("line {} ({}): {}", d.line, d.path, d.message)).collect();
         format!("{}: {}", path.display(), errors.join("; "))
     })?;
-    // An indexer at one of the site's old addresses goes to its first current one (
-    // D-267); what is stored and shown stays as the user wrote it, as Prowlarr keeps it.
+    // An indexer at one of the site's old addresses goes to its first current one; what is
+    // stored and shown stays as the user wrote it, as Prowlarr keeps it.
     let mut base = dredgr_engine::definition::current_link(base, &def.definition.links, &def.definition.legacy_links).to_string();
     if !base.ends_with('/') {
         base.push('/');
@@ -1607,7 +1605,7 @@ mod tests {
         assert_eq!(other.status(UnixMs::from_s(2_000)), Status { disabled_until: None, failing_since: Some(2_000), last_failure: Some((2_000, "cannot run".into())), last_success: None });
     }
 
-    /// The time left in back-off is never short of the back-off (session 181): a failure late
+    /// The time left in back-off is never short of the back-off: a failure late
     /// in one second, asked early in the next, still says the full 60 s, as Prowlarr does; a
     /// part of a second left counts as one; the back-off holds to its millisecond.
     #[test]

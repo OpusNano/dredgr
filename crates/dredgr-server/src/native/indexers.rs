@@ -2,7 +2,7 @@
 //!
 //! An indexer is shown as dredgr serves it (the configuration snapshot), its secrets never: a
 //! setting's value is shown only for a checkbox or a select (the definition's own option keys),
-//! every other value only as set or not (DESIGN 3.5), as is a Generic site's API key.
+//! every other value only as set or not, as is a Generic site's API key.
 //!
 //! Indexers are made, changed and deleted here too: each change is written to the
 //! store, then the configuration snapshot the request path reads is swapped for one with the
@@ -647,7 +647,7 @@ pub(super) async fn refresh_definitions(call: Call) -> Result<DefinitionRefresh,
 
 /// The refresh's state; with `now`, after a refresh now: the source asked at once (with
 /// `If-Modified-Since` what the folder holds), after the refresh under way if one is, and the
-/// indexers whose definition changed taking it. One future for both routes (D-165's size). The
+/// indexers whose definition changed taking it. One future for both routes (binary size). The
 /// record read here is ~150 bytes: not worth a blocking task.
 async fn definition_refresh(call: Call, now: bool) -> Result<DefinitionRefresh, Problem> {
     let url = definitions_url(&call);
@@ -1133,7 +1133,7 @@ fn store_failed(e: impl std::fmt::Display) -> Problem {
 
 /// The definition an input names, read off the runtime's workers: one the folders offer, or, for
 /// a change, the file the indexer runs on now when it names that one (a definition its source
-/// dropped is kept for the indexers that use it, D-231, and they stay changeable).
+/// dropped is kept for the indexers that use it, and they stay changeable).
 async fn definition_for(call: &Call, input: &IndexerInput, at: Option<&str>) -> Result<Option<Arc<Summary>>, Problem> {
     let Some(id) = input.definition.clone().filter(|_| input.kind == IndexerKind::Definition) else { return Ok(None) };
     let catalogue = Arc::clone(&call.state.system.catalogue);
@@ -1320,11 +1320,11 @@ enum Body {
 /// indexer that is enabled, of any kind, is tested first unless the request says `forceSave`
 /// (as Prowlarr tests every enabled indexer it saves), outside the edit lock: on an
 /// indexer of its own that saves nothing, whose session (a login's cookies, a native tracker's
-/// token) and back-off the saved one takes over. A site that answers with no releases worked
-/// (P9); one whose login shows a captcha is refused with the way to answer it. A patch applies
-/// over the indexer as it is; when another change came first, over that one instead. `at`: the id
-/// of the indexer to change (None: a new one). Also gives whether anything changed; the caller
-/// syncs the apps then.
+/// token) and back-off the saved one takes over. A site that answers with no releases worked; one
+/// whose login shows a captcha is refused with the way to answer it. A patch applies over the
+/// indexer as it is; when another change came first, over that one instead. `at`: the id of the
+/// indexer to change (None: a new one). Also gives whether anything changed; the caller syncs the
+/// apps then.
 async fn save(call: &Call, body: Body, at: Option<&str>) -> Result<(Indexer, bool), Problem> {
     let change = at.is_some();
     let changeable = || changeable(call, at.unwrap_or_default());
@@ -1821,7 +1821,7 @@ pub(super) async fn get_captcha(call: Call) -> Result<CaptchaCheck, Problem> {
     Ok(CaptchaCheck { captcha: ix.captcha().map(captcha_of) })
 }
 
-/// Fetch the login page and its captcha now (Prowlarr's `checkCaptcha`, D-128 (3a)), kept for
+/// Fetch the login page and its captcha now (Prowlarr's `checkCaptcha`), kept for
 /// the next login in place of any captcha kept before.
 pub(super) async fn fetch_captcha(call: Call) -> Result<CaptchaCheck, Problem> {
     let ix = captcha_indexer(&call).await?;

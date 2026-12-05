@@ -53,7 +53,7 @@ serde_json.workspace = true
 miniz_oxide = "0.9"
 
 [dev-dependencies]
-# The AES-SIV crate the links were sealed with before D-417: ours must give its tokens byte for byte.
+# The AES-SIV crate that sealed the links before ours: ours must give its tokens byte for byte.
 aes-siv = "0.8.0"
 # hyper's client, only to compare `h1` against it (`h1::tests::reads_as_hypers_client_did`).
 hyper = { workspace = true, features = ["client"] }
@@ -61,7 +61,7 @@ libc = "0.2"
 html5ever = "0.40"
 tokio = { workspace = true, features = ["rt", "macros", "time", "test-util", "io-util"] }
 rcgen = "0.14.10"
-# Encoders for the decoding tests and the speed comparison of D-154 (`examples/inflate.rs`).
+# Encoders for the decoding tests and the decoders' speed comparison (`examples/inflate.rs`).
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 brotli = "8"
 # The reference for dredgr's own brotli decoder: its dictionary and transforms checked

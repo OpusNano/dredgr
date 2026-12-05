@@ -34,7 +34,7 @@ pub struct Row {
     pub upstream: Upstream,
     status: Option<u16>,
     error: bool,
-    /// The glimpse's status and size (P9), when there is one.
+    /// The glimpse's status and size, when there is one.
     answer: Option<(u16, u64)>,
     /// Where its source, query, error, content type and excerpt end in the buffer, each
     /// starting where the one before ended (the first where the row before ended).

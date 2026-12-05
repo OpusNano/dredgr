@@ -159,7 +159,7 @@ pub fn save(conn: &mut Connection, w: &Webhook, change: bool) -> Result<Option<W
     Ok(saved)
 }
 
-/// Write `w` with its own id (an import's, D-293: Prowlarr's) and its tags (the import's, written
+/// Write `w` with its own id (an import's: Prowlarr's) and its tags (the import's, written
 /// before it); AUTOINCREMENT then gives later additions higher ones. Counted as a change before
 /// the import's transaction ends: no read runs on the writer in between, and one rolled back
 /// only costs a read.
@@ -214,7 +214,7 @@ mod tests {
         assert_eq!(all(&c).expect("all").iter().map(|w| w.id).collect::<Vec<_>>(), [1, 3]);
     }
 
-    /// D-296: the grab flag and the tags are kept; a tag that does not exist is refused with
+    /// The grab flag and the tags are kept; a tag that does not exist is refused with
     /// nothing written; a tag a webhook holds is not deleted until the webhook lets it go.
     #[test]
     fn grabs_and_tags_are_kept() {
@@ -236,7 +236,7 @@ mod tests {
         assert_eq!(get(&c, 7).expect("get").map(|w| w.on_grab), Some(true));
     }
 
-    /// D-320: every way a webhook is written moves [`changes`] (a list read before it is read
+    /// Every way a webhook is written moves [`changes`] (a list read before it is read
     /// again); others' writes run beside this test, so only the moves are checked.
     #[test]
     fn every_write_is_counted() {

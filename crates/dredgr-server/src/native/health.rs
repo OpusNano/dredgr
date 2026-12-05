@@ -201,7 +201,7 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
         let (level, message) = if every { (HealthLevel::Error, format!("Indexers failing: {}; no indexer works.", names(&failing))) } else { (HealthLevel::Warning, format!("Indexers failing: {}.", names(&failing))) };
         issues.push(issue(HealthCheck::IndexersFailing, level, message, failing.iter().map(|b| b.0).collect(), Vec::new()));
     }
-    // P11: the searches still work, so a warning; failing indexers are named above.
+    // Rows left out: the searches still work, so a warning; failing indexers are named above.
     let partial = named(&mut all.iter().filter(|ix| ix.left_out_rows() && ix.cfg.options.enable && since(ix).is_none()));
     if !partial.is_empty() {
         let message = format!("Indexers leaving out rows of the site's answer they could not read: {}; the log says which and why.", names(&partial));
@@ -365,8 +365,8 @@ async fn not_synced(state: &State, all: &[Arc<crate::indexer::Indexer>], issues:
 }
 
 /// The webhooks failing ([`crate::webhook::record`]), each named with why, by id; none when the
-/// store has stopped before the webhooks were read (an issue of its own). Prowlarr's levels (`NotificationStatusCheck`, read in
-/// D-294): an error when every webhook is failing, else a warning.
+/// store has stopped before the webhooks were read (an issue of its own). Prowlarr's levels
+/// (`NotificationStatusCheck`): an error when every webhook is failing, else a warning.
 async fn webhooks(state: &State, issues: &mut Vec<HealthIssue>) {
     let failing = crate::webhook::failing(state);
     if failing.is_empty() {

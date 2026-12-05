@@ -1,8 +1,8 @@
 //! The executor against a mock app that keeps indexer entries as Sonarr 4 does (recorded,
-//! D-174): ids from 1, the key shown masked, `201` for an add and `202` for a change, a `400`
-//! with the app's validation failures when its own test of an entry fails, unless
-//! `forceSave=true`, and its version in every answer's `X-Application-Version`; or, with `v3`,
-//! as Sonarr v3 does (its source): its own field set, and adds tested even with
+//! `verify/golden/<prowlarr>/sync/`): ids from 1, the key shown masked, `201` for an add and
+//! `202` for a change, a `400` with the app's validation failures when its own test of an entry
+//! fails, unless `forceSave=true`, and its version in every answer's `X-Application-Version`;
+//! or, with `v3`, as Sonarr v3 does (its source): its own field set, and adds tested even with
 //! `forceSave=true` (v3 reads that flag on a change only).
 
 use std::collections::{BTreeMap, HashMap};
@@ -36,7 +36,7 @@ struct Mock {
     /// Sonarr v3's schema and adds.
     v3: bool,
     /// Down: each request is recorded, then answered `503` (Some(503)), or its connection
-    /// closed without an answer (Some(0)), as SY-c1's proxy played an app down.
+    /// closed without an answer (Some(0)), as the recording's proxy played an app down.
     down: Option<u16>,
     /// How many caps requests the site was sent.
     caps_asked: usize,
@@ -444,7 +444,7 @@ async fn a_changed_key_is_pushed_and_a_hand_delete_restored() {
 }
 
 /// An entry the app refuses because its own test of it failed is sent again with
-/// `forceSave=true` (as Prowlarr's PUTs, recorded in step 24 of D-174's golden), and the report
+/// `forceSave=true` (as Prowlarr's PUTs, recorded in step 24 of the sync golden), and the report
 /// says so; a write the app refuses for another reason is a problem, tried again next time.
 #[tokio::test]
 async fn refused_entries_are_forced_or_reported() {
@@ -570,7 +570,7 @@ async fn sonarr_v3_gets_its_own_fields_and_a_refused_add_waits() {
     fx.done().await;
 }
 
-/// The app test sends the entry Prowlarr sends (recorded in D-174's golden, step 2), named for
+/// The app test sends the entry Prowlarr sends (recorded in the sync golden, step 2), named for
 /// dredgr: a Newznab entry at dredgr's indexer 0 with every category the app syncs and its
 /// search flags off; the app's refusal is the reason.
 #[tokio::test]
@@ -605,7 +605,7 @@ async fn the_app_test_sends_prowlarrs_test_entry() {
     fx.done().await;
 }
 
-/// G-2: at start, each app that syncs is tested once, its outcome its health; a
+/// At start, each app that syncs is tested once, its outcome its health; a
 /// disabled app is not asked.
 #[tokio::test]
 async fn apps_that_sync_are_tested_at_start() {
@@ -867,7 +867,7 @@ fn feeds(entries: &BTreeMap<u64, Value>) -> Vec<String> {
     v
 }
 
-/// An app down, three ways (as SY-c1 recorded Prowlarr with Sonarr down): the
+/// An app down, three ways (as Prowlarr was recorded with Sonarr down): the
 /// user's sync and tests are sent and fail, each failure one step up the back-off; the automatic
 /// syncs skip the app meanwhile, and the health checks name it at once. A test that passes ends
 /// the back-off and runs the sync the app missed, which leaves it holding what a full sync gives

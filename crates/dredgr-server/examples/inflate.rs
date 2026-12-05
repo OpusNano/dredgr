@@ -1,8 +1,8 @@
 //! Decoding a compressed bench page: dredgr's own gzip and zlib decoding
 //! (`dredgr_server::decode`) against flate2 on `miniz_oxide` with `crc32fast` (the usual Rust
-//! choice), and dredgr's brotli decoder beside `brotli-decompressor` 5.0 (which it replaced,
-//! D-157) and 6.3, on the mock's bench pages compressed as the mock's D9 sites send them
-//! (gzip level 6; brotli quality 5, window 22).
+//! choice), and dredgr's brotli decoder beside `brotli-decompressor` 5.0 (which it replaced)
+//! and 6.3, on the mock's bench pages compressed as the mock's sites for the compressed-answer
+//! bench send them (gzip level 6; brotli quality 5, window 22).
 //!
 //! `cargo run --release -p dredgr-server --example inflate [-- iterations] [--json] [--disturbed]
 //! [--only <part of a decoder's name>] [--page <benchhtml|benchjson|trainhtml>]`,

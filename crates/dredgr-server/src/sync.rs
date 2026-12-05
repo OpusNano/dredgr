@@ -1,13 +1,13 @@
-//! App sync's planner (DESIGN 3.7): what dredgr must write into one app (Sonarr,
+//! App sync's planner: what dredgr must write into one app (Sonarr,
 //! Radarr, Lidarr, Whisparr) so that the app holds an indexer entry for each indexer it should,
 //! set as it should, and none it should not. Pure: it reads the app's entries as the app's API
 //! lists them (`GET {api}/indexer`, [`AppKind::api`]) and the app's indexer schema
 //! (`GET {api}/indexer/schema`), and gives the requests to send; sending them, retrying and
 //! recording what was created is the caller's.
 //!
-//! The rules are those Prowlarr's sync follows (observed, D-174, `verify/golden/<prowlarr>/sync/`),
+//! The rules are those Prowlarr's sync follows (observed, `verify/golden/<prowlarr>/sync/`),
 //! but for three deliberate differences (`verify/EXPLAINED.toml`): entries dredgr creates are
-//! named `{Name} (dredgr)` and only names ending that way follow the indexer's (P1: adopted
+//! named `{Name} (dredgr)` and only names ending that way follow the indexer's (adopted
 //! entries, and names a user gave in the app, are kept); every sync is a full comparison of the
 //! app's list against the wanted set, so a change (an app's tags, too) applies at once rather
 //! than at the next scheduled sync; and the list is read once, not each entry again.
@@ -28,7 +28,7 @@
 
 use serde_json::{Map, Value, json};
 
-/// The suffix of the names dredgr gives the entries it creates (P1).
+/// The suffix of the names dredgr gives the entries it creates.
 pub const SUFFIX: &str = " (dredgr)";
 
 /// What the API key looks like in the apps' answers (they never show it).
@@ -394,7 +394,7 @@ pub fn plan_keyed(app: &App, indexers: &[Indexer], actual: &[Value], schema: &[V
     plan
 }
 
-/// The name of the entry the app test sends (P1's suffix, as Prowlarr's "Test (Prowlarr)").
+/// The name of the entry the app test sends, before [`SUFFIX`] (as Prowlarr's "Test (Prowlarr)").
 pub const TEST_NAME: &str = "Test";
 
 /// The entry the app test asks the app to test (`POST {api}/indexer/test`), as Prowlarr's

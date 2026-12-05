@@ -1,5 +1,5 @@
-//! The GUI (`gui/`; its design and budgets: `docs/GUI.md`) served by dredgr itself (
-//! D-345). `build.rs` gzips every file into the binary; only `api::handle`'s 404 arm comes here,
+//! The GUI (`gui/`; its budgets are checked by `tools/gui/check.sh`) served by dredgr itself.
+//! `build.rs` gzips every file into the binary; only `api::handle`'s 404 arm comes here,
 //! so the feed, grab and native API paths do no extra work.
 //!
 //! - `{base}/` is `index.html`: `no-cache` with an ETag (one a representation), so a new dredgr's
@@ -38,7 +38,7 @@ mod built {
 }
 pub use built::{ASSETS, HASH, INDEX};
 
-/// The CSP of `docs/GUI.md` (U-3 (4)): nothing from another site, no inline script or style,
+/// The GUI's CSP: nothing from another site, no inline script or style,
 /// images also as `data:` (captchas); `base-uri` and `form-action` are not covered by
 /// `default-src`. With it: no sniffing, no referrer (the URL holds searches; never to a tracker),
 /// the opener policy (tracker pages opened from Search).

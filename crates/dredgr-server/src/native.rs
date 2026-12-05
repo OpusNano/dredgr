@@ -1,4 +1,4 @@
-//! dredgr's own API, under `{url base}/dredgr/v1/` (DESIGN 3.5): JSON resources,
+//! dredgr's own API, under `{url base}/dredgr/v1/`: JSON resources,
 //! errors as RFC 9457 problem details (`application/problem+json`), the API key as the feeds take
 //! it (the `X-Api-Key` header or the `apikey` query parameter), and the OpenAPI document at
 //! `/dredgr/v1/openapi.json`, generated from [`ROUTES`] ([`crate::openapi`]).
@@ -1449,7 +1449,7 @@ async fn health(call: Call) -> Result<Health, Problem> {
 /// for. 33 KB in the binary instead of 261 KB; the answer is the same text.
 const OPENAPI_DEFLATED: &[u8] = include_bytes!("openapi.json.deflate");
 
-/// More than the document will ever be (261 KB at D-276, ~3.6 KB more a route).
+/// More than the document will ever be (261 KB when this was set, ~3.6 KB more a route).
 const OPENAPI_LIMIT: usize = 16 << 20;
 
 /// [`OPENAPI_DEFLATED`] as text.
@@ -2515,7 +2515,7 @@ mod tests {
         fx.store.call(|c| crate::store::logins::load(c, i64::MIN / 4, 0, 0)).await.expect("rows")
     }
 
-    /// Local addresses (V11-b3 step 3): under `forms` with a user and
+    /// Local addresses: under `forms` with a user and
     /// `disabledForLocalAddresses`, a request to this API from a local address, with no proxy
     /// header and a `Host` that is an address, `localhost` or allowed, counts as signed in; its
     /// changes need the per-process CSRF token (and this host's `Origin`), a change of the login
@@ -2576,7 +2576,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// Failed logins slowed per client (V11-b3 step 3), on a paused clock: 3 are free,
+    /// Failed logins slowed per client, on a paused clock: 3 are free,
     /// the fourth blocks 2 s, the fifth 4 s; a blocked client gets 429 `too-many-logins` with
     /// `Retry-After` even with the right password (nothing is checked), another client does not;
     /// a good login clears the count. Behind a proxy on this machine the client is the last
@@ -2651,7 +2651,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// The GUI's login sessions (V11-b3 step 2): a login takes JSON only and this host's
+    /// The GUI's login sessions: a login takes JSON only and this host's
     /// `Origin`, and fails as `login-failed`; its cookie (`HttpOnly; SameSite=Strict`, `Secure`
     /// behind a proxy saying `https`, 7 days with "remember me") opens this API, `/events`
     /// included; a change signed in with it needs the session's CSRF token and this host's
@@ -3311,7 +3311,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// G-2: settings waiting for a restart are a notice naming both values; the
+    /// Settings waiting for a restart are a notice naming both values; the
     /// downloaded definitions the loader is known to refuse are left out (not from the custom
     /// folder), other downloaded ones are a notice with nothing to do, the user's own a warning
     /// saying what to do; one issue for the check.
@@ -3364,7 +3364,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&data);
     }
 
-    /// D-291: Prowlarr's VIP checks replayed (golden `vip/vip.json`, `cargo xt compare vip`):
+    /// Prowlarr's VIP checks replayed (golden `vip/vip.json`, `cargo xt compare vip`):
     /// its Generic Torznab and Newznab indexers left after the values its checks cannot read
     /// were deleted, each VIP value as Prowlarr stored it and as dredgr's import takes it,
     /// asked at each of the recording's later points of its clock in its zone; the indexers
@@ -3459,7 +3459,7 @@ mod tests {
         assert!(seen.len() > 10, "the recording exercises the checks: {seen:?}");
     }
 
-    /// D-291: the VIP issues as the API gives them: most severe first, each indexer named with
+    /// The VIP issues as the API gives them: most severe first, each indexer named with
     /// its date; an indexer switched off left out, as Prowlarr's checks leave it out.
     #[tokio::test]
     async fn vip_issues_name_the_indexers_and_dates() {
@@ -3535,7 +3535,7 @@ mod tests {
         (port, got)
     }
 
-    /// D-292: webhooks through the API and the watch (`webhook::tick`): a test event on save (a
+    /// Webhooks through the API and the watch (`webhook::tick`): a test event on save (a
     /// receiver answering 500 refused unless `forceSave`), the method, Basic credentials and
     /// the password kept unshown, nothing in the start-up grace, then an event per check as it
     /// starts and stops, by level, in Prowlarr's bodies (golden `webhook/webhook.json`).
@@ -3574,7 +3574,7 @@ mod tests {
         }
         let tested = send_json(s, "POST", "/dredgr/v1/webhooks/3/test", json!(null)).await;
         assert_eq!((tested.body["ok"].clone(), tested.body["reason"].as_str().is_some_and(|r| r.contains("500"))), (json!(false), true), "{}", tested.body);
-        // D-294: failing from that test on; the others work, so a warning.
+        // Failing from that test on; the others work, so a warning.
         let checks = || async { ask(s, "GET", "/dredgr/v1/health/checks", Some("k/y+1")).await.body };
         let failing = json!({ "check": "webhooksFailing", "level": "warning", "message": "Webhooks failing: down (the webhook answered 500); the events that failed are not sent again.", "indexers": [], "definitions": [], "apps": [], "proxies": [], "webhooks": [3] });
         let got = checks().await;
@@ -3636,7 +3636,7 @@ mod tests {
         assert_eq!((all["failingSince"].clone(), all["lastCheck"].clone(), all["lastFailure"].clone()), (Value::Null, Value::Null, Value::Null), "{listed}");
         assert_eq!((down["lastCheckOk"].clone(), down["lastFailureReason"].clone()), (json!(false), json!("the webhook answered 500")), "{listed}");
         assert!(down["failingSince"].is_string() && down["failingSince"].as_str() <= down["lastCheck"].as_str(), "{listed}");
-        // D-294: the only webhook wanting events is failing: an error. A change sending it to
+        // The only webhook wanting events is failing: an error. A change sending it to
         // the same place untested keeps it failing; one tested that works ends it.
         let mut every = failing.clone();
         every["level"] = json!("error");
@@ -3660,7 +3660,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// D-296: grab events (golden `webhook/grab.json`, replayed by `webhook::tests`): after a
+    /// Grab events (golden `webhook/grab.json`, replayed by `webhook::tests`): after a
     /// grab through an indexer's download link, a failed one and a magnet too, a `Grab` event to
     /// each webhook that wants grabs and has no tags or shares one with the indexer; none for a
     /// grab refused before the site. Tags of webhooks must exist and keep the tag from deletion.
@@ -3741,7 +3741,7 @@ mod tests {
         assert_eq!(ask(s, "GET", &format!("/dredgr/v1/tags/{tag}"), Some("k/y+1")).await.body["webhookIds"], json!([]));
         let _ = grab(ids[1], "magnet:?xt=urn:btih:3333333333333333333333333333333333333333", "Again", "Radarr/5").await;
         assert_eq!(events(2).await.into_iter().map(|r| r.0).collect::<Vec<_>>(), ["/down", "/grabs"]);
-        // D-320: the list is kept between grabs; one written past the API (an import's way) is
+        // The list is kept between grabs; one written past the API (an import's way) is
         // read again at the next grab.
         let imported = crate::store::webhooks::Webhook { id: 9, name: "imported".into(), url: url("/imported"), put: false, username: String::new(), password: String::new(), on_health_issue: false, include_health_warnings: false, on_health_restored: false, on_grab: true, tags: Vec::new() };
         s.system.store.clone().expect("store").call(move |c| crate::store::webhooks::import(c, &imported)).await.expect("import");
@@ -5105,7 +5105,7 @@ mod tests {
     /// the site refuses or whose search fails, a Generic site that fails, are refused with the
     /// reason (secrets redacted) and nothing stored; the login of a passing test is the saved
     /// indexer's session (its first search logs in no more); a Generic site's test asks the caps
-    /// and a search; no releases is no failure (P9); a login with a captcha is refused with the
+    /// and a search; no releases is no failure; a login with a captcha is refused with the
     /// way to answer it; `forceSave` and a disabled indexer are saved untested.
     #[tokio::test]
     async fn every_enabled_indexer_is_tested_before_it_is_saved() {
@@ -5202,7 +5202,7 @@ mod tests {
         let mut renamed = def("lp renamed", "s3cret");
         renamed["settings"] = json!([{ "name": "username", "value": "bob" }]);
         let changed = send_json(s, "PUT", &path, renamed).await;
-        assert_eq!(changed.status, StatusCode::OK, "no releases is not a failure (P9): {}", changed.body);
+        assert_eq!(changed.status, StatusCode::OK, "no releases is not a failure: {}", changed.body);
         assert_eq!(asked(), (before.0 + 1, before.1 + 3), "tested again, no new login");
         set("fail");
         let mut broken = def("lp renamed", "s3cret");
@@ -5442,7 +5442,7 @@ mod tests {
         freeleech["settings"] = json!([{ "name": "username", "value": "me" }, { "name": "freeleechOnly", "value": "TRUE" }]);
         site.empty.store(true, SeqCst);
         let changed = send_json(s, "PUT", &path, freeleech).await;
-        assert_eq!(changed.status, StatusCode::OK, "no releases is not a failure (P9): {}", changed.body);
+        assert_eq!(changed.status, StatusCode::OK, "no releases is not a failure: {}", changed.body);
         assert_eq!(changed.body["settings"][3], json!({ "name": "freeleechOnly", "value": "true", "secret": false, "set": true }));
         assert_eq!(changed.body["settings"][2]["set"], true, "the PID kept");
         assert_eq!((site.logins.load(SeqCst), site.searches.load(SeqCst)), (3, 6), "tested again: other settings, a new login");
@@ -5568,7 +5568,7 @@ mod tests {
         Bytes::from(std::fs::read(&path).unwrap_or_else(|_| panic!("{path} is missing: run `cargo xt compare backup`")))
     }
 
-    /// OP-a1: `GET /backup` sends the archive with its length and a file name; `POST
+    /// `GET /backup` sends the archive with its length and a file name; `POST
     /// /restore` of it into another dredgr answers what it brings, stages it and rings the
     /// restart once the answer is sent; the next start puts it in place: the indexers, apps, tags,
     /// proxies and settings set through the API as they were, the download-link key and the
@@ -5619,7 +5619,7 @@ mod tests {
         from.done().await;
     }
 
-    /// D-283: scheduled backups. Due with none in the folder: written whole (the archive
+    /// Scheduled backups. Due with none in the folder: written whole (the archive
     /// `GET /backup` sends, under its name, owner-only), a crash's `.partial` removed; not due
     /// again within the interval; once it has passed, the next one written and those past the
     /// retention removed, the newest kept and nothing else in the folder touched; with backups
@@ -5712,7 +5712,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// V12-f: the backups' folder through the API. A backup made on request is written
+    /// The backups' folder through the API. A backup made on request is written
     /// to the folder, listed, counts as the schedule's last; `GET /backups/schedule` says so; one
     /// deleted is gone, other files untouched; no name but a listed backup's is taken (paths out
     /// of the folder refused, native and Prowlarr's routes); a failing folder is the health
@@ -5797,7 +5797,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// DF-a2c: a backup whose definition indexers lack their definitions (none downloaded
+    /// A backup whose definition indexers lack their definitions (none downloaded
     /// yet) has the source asked first, through the global proxy the import runs with (here the
     /// config file's, an HTTP proxy, which wins over the backup's). A failing source refuses the
     /// import (502, the indexers named, nothing written); one that serves three of the four has
@@ -5840,8 +5840,7 @@ mod tests {
         let custom = crate::config::custom_dir(&s.system.data_dir);
         assert_eq!(of("definitions"), Some(format!("{}, asked just now, holds none for the 1 indexer(s) that lack theirs (Prowlarr ran a definition its source has since dropped, or one of its own): put their files into {} and add those indexers through the API", src.url, custom.display())));
         let refused: Vec<&str> = notes.iter().filter(|n| n["outcome"] == "notImported").filter_map(|n| n["subject"].as_str()).filter(|s| s.starts_with("indexer ")).collect();
-        // PassThePopcorn and FileList are imported as dredgr's native trackers (
-        // NT-g).
+        // PassThePopcorn and FileList are imported as dredgr's native trackers.
         assert_eq!(refused, ["indexer 4 (0DayFiles)"]);
         assert!(ids.contains(&7) && ids.contains(&8), "{ids:?}");
         // Both asks went through the file's HTTP proxy (absolute form), none straight.
@@ -5870,7 +5869,7 @@ mod tests {
         (plan, now)
     }
 
-    /// D-270: a session Prowlarr's backup holds for a definition indexer it imports is that
+    /// A session Prowlarr's backup holds for a definition indexer it imports is that
     /// indexer's at once when imported through the API (and stored, for the next start); the
     /// report counts it. The recorded backup with indexer 2 moved to a rig login definition and
     /// a session for it and for a Generic feed (5), as Prowlarr writes them.
@@ -5912,7 +5911,7 @@ mod tests {
         fx.done().await;
     }
 
-    /// D-303: the token Prowlarr kept in an AvistaZ indexer's stored settings (golden
+    /// The token Prowlarr kept in an AvistaZ indexer's stored settings (golden
     /// `native/avistaz.json` group `kept`) is the imported indexer's session at once, and
     /// stored; its `IndexerStatus` row, empty as Prowlarr leaves it, adds nothing. The recorded
     /// backup with indexer 7 made an AvistaZ one (on a closed local port: nothing is asked).

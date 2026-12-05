@@ -217,8 +217,8 @@ pub fn lacking_outcome(before: &[Lacking], still: &[Lacking], url: &str, asked: 
 }
 
 /// `dredgr import <backup.zip> --config <file>`: read the backup, plan it against the
-/// definitions `config` offers (downloaded first when its indexers lack some and a source is set,
-/// DF-a2c), write it into the store of `config`'s data directory (dredgr stopped: a running one
+/// definitions `config` offers (downloaded first when its indexers lack some and a source is set),
+/// write it into the store of `config`'s data directory (dredgr stopped: a running one
 /// holds the store) and give the report. `now`: unix seconds.
 pub async fn command(config: &crate::config::ServiceConfig, backup: &std::path::Path, now: i64) -> Result<String, String> {
     if !config.indexers.is_empty() || !config.proxies.is_empty() {
@@ -382,7 +382,7 @@ mod tests {
         assert_eq!(indexers[..2], p.indexers[..]);
         assert_eq!(later, (10, 8, 6, 5, 7, 5));
         assert_eq!(proxies[..1], p.proxies[..]);
-        assert_eq!(webhooks[..1], p.webhooks[..], "with its password and every flag (D-293)");
+        assert_eq!(webhooks[..1], p.webhooks[..], "with its password and every flag");
         assert_eq!(tags.iter().map(|t| (t.id, t.label.as_str(), t.indexers.clone(), t.apps.clone())).take(2).collect::<Vec<_>>(), [(3, "tv", vec![2], vec![]), (7, "movies", vec![], vec![5])]);
         // Profile 1 replaced the default; the indexers hold theirs.
         assert_eq!(profiles.iter().map(|p| (p.id, p.name.as_str(), p.profile, p.indexers.clone())).take(2).collect::<Vec<_>>(), [(1, "Standard", plan().profiles[0].profile, vec![9, 10]), (4, "Interactive", plan().profiles[1].profile, vec![2])]);
@@ -401,7 +401,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// D-270: an imported definition indexer's session is loaded by the next start (and the
+    /// An imported definition indexer's session is loaded by the next start (and the
     /// API's import, which reads the same way) as one the indexer saved: bound to it as stored;
     /// a Generic site's is not written.
     #[test]
@@ -480,7 +480,7 @@ mod tests {
         format!("{root}/verify/golden/prowlarr-{version}/import/backup.zip").into()
     }
 
-    /// V13-b3: a Windows Prowlarr's backup, the recorded one as Prowlarr on Windows
+    /// A Windows Prowlarr's backup, the recorded one as Prowlarr on Windows
     /// writes it: `config.xml` with CRLF lines (.NET's newline there) and a byte-order mark, a
     /// certificate and a backup folder under `C:\ProgramData\Prowlarr`. It imports exactly as the
     /// recorded one; nothing in it is a path dredgr maps (Prowlarr's folders stay Prowlarr's);
@@ -535,7 +535,7 @@ mod tests {
         ids
     }
 
-    /// DF-a2c: `dredgr import` into a new data directory asks the source for the
+    /// `dredgr import` into a new data directory asks the source for the
     /// definitions its indexers lack first, through the config file's global proxy: a failing
     /// source refuses the import with nothing written, naming the indexers; a source serving
     /// them has them imported. With no source set, those indexers are not imported and the

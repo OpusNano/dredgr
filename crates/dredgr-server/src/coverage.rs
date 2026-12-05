@@ -75,7 +75,7 @@ mod tests {
         }
         assert_eq!(found, record::RECORD.len());
         assert!(found > 500, "the record holds the upstream definitions");
-        // Known entries (the corpus run of session 63): one each of L1 to L3, a declared
+        // Known entries (of the recorded corpus run): one each of L1 to L3, a declared
         // difference, a reason.
         let by_id = |id: &str| json["definitions"].as_array().unwrap().iter().find(|d| d["id"] == id).map(|d| of(&sha1_of(d["sha1"].as_str().unwrap()))).expect(id);
         assert_eq!(by_id("1337x"), Verification { level: 3, compared_with: Some(record::PROWLARR), declared: vec![], stopped_by: None });

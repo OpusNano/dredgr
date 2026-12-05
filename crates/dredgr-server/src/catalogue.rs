@@ -2,7 +2,7 @@
 //! (the custom folder in the data directory first, then the configured ones), each read as far as
 //! the API needs it: name, description, links and the settings a user fills in.
 //!
-//! Nothing here runs at start or on the search path (DESIGN 2, "Startup rule"): the folders are
+//! Nothing here runs at start or on the search path: the folders are
 //! read when the API first asks, on a blocking thread, and what was read is kept per file with
 //! its modification time and size, so a later listing reads again only the files that changed
 //! (581 upstream definitions take ~385 ms to load on one core, a listing of unchanged ones a stat
@@ -34,7 +34,7 @@ pub struct Summary {
 }
 
 impl Summary {
-    /// Whether a setting's value is a secret: written, never shown (DESIGN 3.5), and redacted
+    /// Whether a setting's value is a secret: written, never shown, and redacted
     /// from logs. Only checkbox and select values are not (they are the definition's
     /// own option keys); a name the definition does not declare is.
     pub fn is_secret(&self, name: &str) -> bool {
@@ -159,7 +159,7 @@ impl Catalogue {
         refresh(&mut files, &offered);
         // Files gone from the folders are forgotten, unless an indexer's own path asked for them.
         files.retain(|p, _| offered.iter().any(|(_, o)| o == p) || !self.dirs.iter().any(|d| p.parent() == Some(d.as_path())));
-        // By id, then the order found in (no sort of its own: D-164's size).
+        // By id, then the order found in (no sort of its own: binary size).
         let mut out: std::collections::BTreeMap<(&str, usize), File> = std::collections::BTreeMap::new();
         for (id, path) in &offered {
             let state = match files.get(path) {
@@ -303,8 +303,8 @@ mod tests {
         let refused: Vec<&str> = files.iter().filter(|f| matches!(f.state, FileState::Refused(_))).map(|f| f.id.as_str()).collect();
         assert_eq!(refused, EXPECTED_REFUSALS, "Health leaves out exactly these");
         assert_eq!(levels.values().sum::<usize>(), 579);
-        // The settings an indexer must choose (a select's default not among its options,
-        // D-165 (4)): exactly these two upstream; a new one is a question for the API's
+        // The settings an indexer must choose (a select's default not among its options):
+        // exactly these two upstream; a new one is a question for the API's
         // and the compile's rule, not a silent default.
         let unchosen: Vec<(String, String)> = files.iter().filter_map(|f| if let FileState::Offered(s) = &f.state { Some(s) } else { None }).flat_map(|s| s.settings.iter().filter(|d| !d.default_offered()).map(|d| (s.id.clone(), d.name.clone()))).collect();
         assert_eq!(unchosen, [("korsar".to_string(), "sort".to_string()), ("rousi-pro".into(), "type".into())]);

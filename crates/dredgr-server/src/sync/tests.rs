@@ -130,7 +130,7 @@ fn usenet_and_radarr_entries_get_only_their_fields() {
 }
 
 /// Lidarr's pack seed time is its discographies', Whisparr's its season packs'; Whisparr's
-/// entries have no blocklist flag; neither has anime fields (recorded, D-262; the whole of it
+/// entries have no blocklist flag; neither has anime fields (recorded; the whole of it
 /// against Prowlarr's writes: `xtask compare_syncmore::replay`).
 #[test]
 fn lidarr_and_whisparr_entries_get_their_fields() {

@@ -1,5 +1,5 @@
-//! The history of queries and grabs (FEATURES "History of queries and grabs",
-//! P9): what each indexer was asked, by whom, and what came of it.
+//! The history of queries and grabs (FEATURES "History of queries and grabs"): what each
+//! indexer was asked, by whom, and what came of it.
 //!
 //! - One [`Entry`] for every query and grab counted against an indexer's limits
 //!   (`crate::limits`: the same requests, at the same places), so the history and the limits
@@ -10,7 +10,7 @@
 //!   to the [`Saver`](crate::store::Saver), which packs it (the query's text put together then,
 //!   the entry freed with the request) and writes many in one transaction on the store's
 //!   writer thread ([`crate::store::history`]).
-//! - P9: a search that found nothing keeps a glimpse of the site's last answer ([`Glimpse`]:
+//! - A search that found nothing keeps a glimpse of the site's last answer ([`Glimpse`]:
 //!   status, content type, size and its first [`GLIMPSE_BYTES`] bytes), so a "no results" that
 //!   was a login page or a changed layout can be told apart later.
 //! - Kept for `historyDays` (Prowlarr's 30 by default; 0 keeps everything), pruned by the idle
@@ -74,7 +74,7 @@ pub enum What {
     Title(String),
 }
 
-/// A glimpse of the site's last answer to a search that found nothing (P9).
+/// A glimpse of the site's last answer to a search that found nothing.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Glimpse {
     pub status: u16,
@@ -142,7 +142,7 @@ pub struct Entry {
     pub error: Option<String>,
     /// The site's status in the answer that failed it, when one did.
     pub status: Option<u16>,
-    /// A search that found nothing: the site's last answer (P9), secrets left out.
+    /// A search that found nothing: the site's last answer, secrets left out.
     pub answer: Option<Box<Glimpse>>,
 }
 

@@ -1,13 +1,13 @@
 //! Waits for a host's turn that end on time.
 //!
 //! tokio's timer counts in 1 ms ticks: a wait ends at the first tick after its instant and the
-//! runtime parks for whole milliseconds, so a spaced request went out ~1.1 ms late (p50; D-051,
-//! D-204: two of H1-dl's 2.9 ms). On Linux the wait also arms a `timerfd` (a high-resolution
-//! timer the kernel never fires early) registered with the runtime's I/O driver, which wakes it
-//! as soon as the instant comes; whichever of the two ends first ends the wait. tokio's own
-//! sleep stays in the race, so the wait never ends later than before, works where no `timerfd`
-//! could be made, on other systems, and on a paused test clock (the `timerfd` runs on real
-//! time and loses there). The spacing is unchanged: neither ends before the instant.
+//! runtime parks for whole milliseconds, so a spaced request went out ~1.1 ms late (p50; two of the
+//! 2.9 ms a grab through a download block took beyond the site's time). On Linux the wait also arms
+//! a `timerfd` (a high-resolution timer the kernel never fires early) registered with the runtime's
+//! I/O driver, which wakes it as soon as the instant comes; whichever of the two ends first ends
+//! the wait. tokio's own sleep stays in the race, so the wait never ends later than before, works
+//! where no `timerfd` could be made, on other systems, and on a paused test clock (the `timerfd`
+//! runs on real time and loses there). The spacing is unchanged: neither ends before the instant.
 
 use tokio::time::Instant;
 

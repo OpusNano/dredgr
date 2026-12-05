@@ -189,8 +189,8 @@ pub struct Values {
     /// A path prefix when dredgr sits behind a reverse proxy under a sub-path (`/dredgr`):
     /// empty, or `/` and path segments, no `/` at the end.
     pub url_base: String,
-    /// The proxy carrying the requests of indexers without a proxy of their own (
-    /// D-218); none by default. Its text is `crate::proxy::Global`'s, empty for none.
+    /// The proxy carrying the requests of indexers without a proxy of their own; none by
+    /// default. Its text is `crate::proxy::Global`'s, empty for none.
     pub global_proxy: Option<crate::proxy::Global>,
     /// Where the upstream definitions are downloaded from: a zip archive of
     /// `<id>.yml` files; empty: none are downloaded. Prowlarr's source by default.

@@ -1,4 +1,4 @@
-//! Who a request comes from (V11-b3 step 3): whether it counts as local under
+//! Who a request comes from: whether it counts as local under
 //! `authenticationRequired: disabledForLocalAddresses` ([`counts_as_local`]), and the client a
 //! failed login is counted against ([`client`], `auth::failures`).
 //!
@@ -18,8 +18,8 @@ use hyper::header::{HOST, HeaderMap};
 const PROXY_HEADERS: [&str; 3] = ["x-forwarded-for", "forwarded", "x-real-ip"];
 
 /// Whether `ip` is a local address by Prowlarr's rule; `100.64.0.0/10` only with `cgnat`.
-/// [`crate::tls::is_local`]'s ranges (the certificate setting's) and, as D-381 read
-/// Prowlarr's login rule, the old IPv6 site-local `fec0::/10`.
+/// [`crate::tls::is_local`]'s ranges (the certificate setting's) and, as Prowlarr's login rule
+/// reads, the old IPv6 site-local `fec0::/10`.
 pub fn is_local(ip: IpAddr, cgnat: bool) -> bool {
     crate::tls::is_local(ip)
         || match ip.to_canonical() {

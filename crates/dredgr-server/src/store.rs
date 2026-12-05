@@ -1,5 +1,4 @@
-//! The store (`docs/DESIGN.md` 3.6): one SQLite file, `dredgr.db` in the data directory, compiled
-//! in.
+//! The store: one SQLite file, `dredgr.db` in the data directory, compiled in.
 //!
 //! - One writer thread owns the only connection; everything else hands it work through
 //!   [`Store::call`] and awaits the answer. The request path never touches the store: it reads a
@@ -9,7 +8,7 @@
 //!   exclusive locking (a second dredgr on the same data directory is refused at start instead of
 //!   writing the same file).
 //! - The file and its journal are the owner's only (mode 0600): they will hold the indexers'
-//!   credentials (DESIGN 3.6).
+//!   credentials.
 //! - Migrations are embedded and forward-only: `PRAGMA user_version` counts the ones applied, each
 //!   runs in its own transaction, and a file that already holds data is copied first
 //!   (`dredgr.db.v<N>.bak`, a consistent copy through `VACUUM INTO`). A file from a newer dredgr,
@@ -116,7 +115,7 @@ pub const MIGRATIONS: &[&str] = &[
         name TEXT PRIMARY KEY CHECK (name <> ''),
         value TEXT NOT NULL
     ) STRICT, WITHOUT ROWID;",
-    // 6: app sync (DESIGN 3.7). `sync_profile`: Prowlarr's app profiles; row 1 is the
+    // 6: app sync. `sync_profile`: Prowlarr's app profiles; row 1 is the
     // default ("Standard", Prowlarr's values), which an indexer without a profile of its own
     // has (`indexer.sync_profile` NULL: SQLite adds a column with a reference only with a NULL
     // default) and which is never deleted; a profile an indexer holds cannot be deleted (no ON
@@ -311,7 +310,7 @@ pub const MIGRATIONS: &[&str] = &[
     // 14: the history of queries and grabs (`crate::history`): `at_ms` when it ended,
     // Unix milliseconds; `query` the query's feed parameters or a grab's release title; the
     // words of `history::Event`, `Route` and `Upstream`; `status`, `content_type`, `bytes` and
-    // `excerpt` the site's answer to a search that found nothing (P9), `status` alone a
+    // `excerpt` the site's answer to a search that found nothing, `status` alone a
     // failure's. Goes with its indexer; kept for `historyDays`.
     "CREATE TABLE history (
         id INTEGER PRIMARY KEY,
@@ -564,8 +563,8 @@ impl Store {
 
     /// Give back what the writer thread's allocator holds free, without waiting: with mimalloc
     /// (the static build) each thread's free pages are its own, so [`crate::alloc::trim`] on
-    /// another thread does not reach the store's (SQLite's page buffers and a backup's copy,
-    /// D-328). glibc's `malloc_trim` covers every arena already: nothing to do.
+    /// another thread does not reach the store's (SQLite's page buffers and a backup's copy).
+    /// glibc's `malloc_trim` covers every arena already: nothing to do.
     pub fn trim(&self) {
         #[cfg(target_env = "musl")]
         self.submit(|_| crate::alloc::trim());
@@ -721,8 +720,8 @@ fn backup(conn: &Connection, path: &Path, version: usize) -> Result<PathBuf, Err
     Ok(target)
 }
 
-/// A value the request path reads and a writer replaces whole: the configuration snapshot
-/// (DESIGN 3.6). A read takes a shared lock for as long as it takes to clone what it needs (no
+/// A value the request path reads and a writer replaces whole: the configuration snapshot.
+/// A read takes a shared lock for as long as it takes to clone what it needs (no
 /// await inside); a replacement waits for the reads under way and never tears one.
 pub struct Current<T>(RwLock<Arc<T>>);
 

@@ -13,7 +13,7 @@ fn level_of(word: &str) -> HealthLevel {
     serde_json::from_value(json!(word)).expect("a level")
 }
 
-/// D-292: Prowlarr's webhook events replayed (golden `webhook/webhook.json`, `cargo xt compare
+/// Prowlarr's webhook events replayed (golden `webhook/webhook.json`, `cargo xt compare
 /// webhook`). Each step after the start-up grace is played as the issues Prowlarr's checks
 /// found at its end, each of Prowlarr's checks as dredgr's that finds the same (`source`), with
 /// Prowlarr's message; and before them the state an event of the step shows, where the end
@@ -120,7 +120,7 @@ fn levels_and_kinds_wanted() {
     assert_eq!(names.len(), all.len());
 }
 
-/// D-296: Prowlarr's grab events replayed (golden `webhook/grab.json`, `cargo xt compare
+/// Prowlarr's grab events replayed (golden `webhook/grab.json`, `cargo xt compare
 /// webhookgrab`). Each grab is played as dredgr's [`Grab`]: the indexer the site's request (or
 /// the redirect) names, with its tags as the recorder set them; the title its feed gave the
 /// link; the source by [`grab_source`] from the grab's `User-Agent`; the host of `127.0.0.1`.

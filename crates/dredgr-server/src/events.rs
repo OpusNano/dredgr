@@ -120,7 +120,7 @@ impl Hub {
         self.0.watching.load(Ordering::Relaxed) > 0
     }
 
-    /// End every stream (the process starts again, D-279: its clients reconnect to the new one).
+    /// End every stream (the process starts again: its clients reconnect to the new one).
     pub fn close(&self) {
         self.0.closed.store(true, Ordering::Release);
         self.0.wake.notify_waiters();

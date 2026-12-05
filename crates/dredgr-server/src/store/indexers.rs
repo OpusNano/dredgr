@@ -1,7 +1,7 @@
 //! The indexers in the store.
 //!
 //! Indexers come from two places: the config file (the bench, the rig, the tests and people who
-//! keep their setup in a file) and, from API-b on, the API. The file is the authority for the
+//! keep their setup in a file) and the API. The file is the authority for the
 //! indexers it lists: at each start they are written to the store where they differ from it,
 //! and those the file no longer lists are removed. Indexers added through the API belong to the
 //! store; the file never changes them, and an id that is in both refuses the start rather than
@@ -167,7 +167,7 @@ fn known_profile(conn: &Connection, profile: u32) -> Result<(), SyncError> {
 }
 
 /// The tags indexer `id` holds, each of which must exist (a tag id no tag has is refused, not
-/// kept as Prowlarr keeps it: D-172).
+/// kept as Prowlarr keeps it).
 fn write_tags(conn: &Connection, id: u32, tags: &[u32]) -> Result<(), SyncError> {
     if let Some(tag) = crate::store::tags::unknown(conn, tags)? {
         return Err(SyncError::UnknownTag(tag));

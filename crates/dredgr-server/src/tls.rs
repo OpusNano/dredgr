@@ -19,8 +19,8 @@
 //! indexers keep full validation. Prowlarr 2.7.0 ignores the list: a deliberate
 //! difference (`verify/EXPLAINED.toml`).
 //!
-//! The service's certificate validation setting ([`Validation`], Prowlarr's three values, D-151,
-//! D-152) skips the certificate checks for some connections: those it covers use one shared
+//! The service's certificate validation setting ([`Validation`], Prowlarr's three values)
+//! skips the certificate checks for some connections: those it covers use one shared
 //! configuration that accepts any certificate but still checks the handshake's signature against
 //! the certificate presented ([`unchecked`]), with a session cache of its own, so a session made
 //! without checks is never resumed by a checked connection.
@@ -298,7 +298,7 @@ impl Validation {
 /// A local address as Prowlarr's "disabled for local addresses" counts them:
 /// loopback, 10/8, 172.16/12, 192.168/16, 169.254/16, fc00::/7, fe80::/10; IPv4-mapped IPv6
 /// addresses as their IPv4 address. Not 100.64/10 (shared address space: the carrier's network
-/// as often as the user's, D-151 (5b)).
+/// as often as the user's).
 pub fn is_local(ip: IpAddr) -> bool {
     match ip.to_canonical() {
         IpAddr::V4(a) => a.is_loopback() || a.is_private() || a.is_link_local(),

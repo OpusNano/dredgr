@@ -1,11 +1,11 @@
-//! Definition refresh (product decision P4): the upstream definitions downloaded
+//! Definition refresh: the upstream definitions downloaded
 //! into the data directory, kept there, and refreshed on a schedule.
 //!
 //! The source is Prowlarr's: `package.zip` of the `Prowlarr/Indexers` definitions as Prowlarr
 //! 2.7 fetches it (schema 12, a flat archive of `<id>.yml` files with the v12 files in place of
 //! the v11 ones), every 24 h (Prowlarr's task interval, 1440 min, recorded in its
 //! `/api/v1/system/task`), through the global proxy unless it bypasses the host (as Prowlarr's,
-//! D-207 (3)), under the certificate validation setting. The setting `definitionsUrl` names
+//! recorded), under the certificate validation setting. The setting `definitionsUrl` names
 //! another archive of the same shape, or none (empty: no download).
 //!
 //! The archive is mirrored into `<data directory>/definitions/upstream`, the catalogue's second
@@ -28,7 +28,7 @@
 //! spell or a restart. "Refresh now" and the refresh's state are the API's
 //! `/definition-refresh`.
 //!
-//! Nothing here runs on the request path or before the socket listens (DESIGN 3.8).
+//! Nothing here runs on the request path or before the socket listens.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -314,7 +314,7 @@ pub async fn refresh_stopped(via: &Transport, data_dir: &Path, url: &str, now: i
 type Settle = Box<dyn FnOnce(&Path, Option<&std::collections::HashSet<String>>) -> Result<(usize, usize), String> + Send>;
 
 /// Boxed: its two callers (a running dredgr's refresh, `dredgr import`'s) share one copy of its
-/// code (inlined, each carried its own: D-232).
+/// code (inlined, each carried its own).
 fn fetch<'a>(transport: &'a Transport, data_dir: &'a Path, url: &'a str, meta: Option<&'a Meta>, now: i64, settle: Settle) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Done, String>> + Send + 'a>> {
     Box::pin(fetch_now(transport, data_dir, url, meta, now, settle))
 }

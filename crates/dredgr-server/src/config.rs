@@ -2,12 +2,11 @@
 //!
 //! One JSON file holds the service settings and, optionally, indexers. Over the file's settings
 //! and data directory, `DREDGR_*` environment variables, and over those command-line flags
-//! (`DESIGN.md` 3.6; OP-a3, D-261; [`Launch`]); the file is optional when they give what is
-//! needed, as in a container. A setting none of them sets may be set through the API (kept in
-//! the store); one they set is fixed (`crate::settings`). The indexers live in the
-//! store (`docs/DESIGN.md` 3.6): those the file lists are written to it at each start and the
-//! file stays their authority (`store::indexers`); the bench, the comparison harness and
-//! the tests configure dredgr this way.
+//! ([`Launch`]); the file is optional when they give what is needed, as in a container. A
+//! setting none of them sets may be set through the API (kept in the store); one they set is
+//! fixed (`crate::settings`). The indexers live in the store: those the file lists are written
+//! to it at each start and the file stays their authority (`store::indexers`); the bench, the
+//! comparison harness and the tests configure dredgr this way.
 
 use std::ffi::OsString;
 use std::net::SocketAddr;
@@ -368,7 +367,7 @@ pub struct IndexerConfig {
     #[serde(default)]
     pub settings: Vec<(String, String)>,
     /// A fixed limit in seconds on each request to the site, instead of the one learned from
-    /// its answers (P16); the service deadline still applies.
+    /// its answers; the service deadline still applies.
     #[serde(default)]
     pub request_timeout_s: Option<u64>,
     /// The tags the indexer holds (`store::tags`), by id, ascending, each once. Set through the
@@ -421,7 +420,7 @@ pub struct IndexerOptions {
     #[serde(default)]
     pub pack_seed_time_minutes: Option<u32>,
     /// Whether a release's link is its magnet link when it has one, instead of the torrent
-    /// file's download link (applied to the feed by SY-d2).
+    /// file's download link (applied to the feed).
     #[serde(default)]
     pub prefer_magnet_url: bool,
     /// At most this many queries (searches of any kind, RSS and paging, failed ones too; not
@@ -599,7 +598,7 @@ pub struct TorznabConfig {
     pub additional_parameters: Option<String>,
 }
 
-// Debug output never shows a secret (DESIGN 3.6): API keys and setting values are written as
+// Debug output never shows a secret: API keys and setting values are written as
 // set or unset; setting names are kept.
 const SET: &str = "<set>";
 

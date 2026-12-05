@@ -2,7 +2,7 @@
 //! rows dredgr would hold (tags, sync profiles, indexers, apps, the apps' entries, the last day's
 //! queries and grabs, the service settings and the API key) and a report of everything it does
 //! not take or takes changed, with the reason. Nothing is written here: applying a plan is
-//! IM-b2's.
+//! [`super::apply`]'s.
 //!
 //! - Ids are kept (indexers, apps, tags, profiles): the apps' entries point at
 //!   `{url}/{indexer id}/api`, and the sync's known pairs are Prowlarr's mappings.
@@ -340,7 +340,7 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
     if let Some(v) = config("backupfolder").filter(|v| !v.is_empty()) {
         note("backup folder".into(), Outcome::NotImported, format!("\"{v}\" is Prowlarr's folder, its backups stay there; dredgr writes its own to backups/ in its data directory unless backupFolder says otherwise"));
     }
-    // The key of Prowlarr's download links (R9): with it the links the apps still hold
+    // The key of Prowlarr's download links: with it the links the apps still hold
     // from Prowlarr are served after the switch.
     let prowlarr_link_key = match config("downloadprotectionkey") {
         Some(k) if crate::links::ProwlarrLinks::new(k).is_some() => Some(k.to_string()),
@@ -570,8 +570,8 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
         out.entries.push((app.id, entries));
     }
 
-    // The last day's queries and grabs of imported indexers (History's kinds as recorded,
-    // D-188 (2): 1 a grab, 2 a query, 3 an app's query without terms; the others count nothing).
+    // The last day's queries and grabs of imported indexers (History's kinds as recorded: 1 a
+    // grab, 2 a query, 3 an app's query without terms; the others count nothing).
     for e in &backup.history {
         let kind = match e.kind {
             1 => Use::Grab,
@@ -585,9 +585,9 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
     out.uses.sort_by_key(|u| u.2);
 
     // The sessions of imported definition indexers that Prowlarr did not count expired,
-    // and of native trackers whose session is cookies too (GreatPosterWall's, D-335; Secret
-    // Cinema's, D-341; DICMusic's, D-343; BrokenStones'); one without a date is taken (the site turns it away
-    // if it ended, then dredgr logs in).
+    // and of native trackers whose session is cookies too (GreatPosterWall's, Secret Cinema's,
+    // DICMusic's, BrokenStones'); one without a date is taken (the site turns it away if it
+    // ended, then dredgr logs in).
     for s in &backup.sessions {
         if s.expires.is_none_or(|e| e > now) && indexers.iter().any(|i| i.id == s.indexer_id && (i.definition.is_some() || i.native.as_deref().is_some_and(dredgr_native::session_is_cookies))) {
             out.sessions.push((s.indexer_id, s.cookies.clone()));
@@ -926,8 +926,8 @@ fn definition_settings(extra: Option<&Value>, def: &Summary, changes: &mut Vec<S
     let Some(extra) = extra.and_then(Value::as_object) else { return out };
     for (name, v) in extra {
         let Some(d) = def.settings.iter().find(|d| &d.name == name) else {
-            // `CAPTCHA`: the answer Prowlarr's add or edit form sent with its test (`cardigannCaptcha`,
-            // AC-b3b), good for that one login only; dredgr shows its own captcha.
+            // `CAPTCHA`: the answer Prowlarr's add or edit form sent with its test
+            // (`cardigannCaptcha`), good for that one login only; dredgr shows its own captcha.
             if !name.starts_with("info") && name != "CAPTCHA" && !v.is_null() && v != "" {
                 changes.push(format!("setting {name:?}: the definition has no such setting now: dropped"));
             }
@@ -1147,7 +1147,7 @@ mod tests {
         assert_eq!(p.uses, [(1, Use::Query, 98_000), (1, Use::Grab, 99_000)]);
     }
 
-    /// D-293, D-296: Prowlarr's Webhook notifications become webhooks with their ids, method,
+    /// Prowlarr's Webhook notifications become webhooks with their ids, method,
     /// credentials, health and grab flags and tags (`WebhookSettings`: `url`, `method` 1 POST or
     /// 2 PUT, `username`, `password`); the events dredgr does not send and the tags not imported
     /// are reported, other kinds not imported.
@@ -1201,7 +1201,7 @@ mod tests {
         assert_eq!(notes_of(&plan(&b, |_| None, 100_000), "table Notifications")[0].0, Outcome::NotImported);
     }
 
-    /// D-270: an imported definition indexer's session is taken while Prowlarr did not count it
+    /// An imported definition indexer's session is taken while Prowlarr did not count it
     /// expired (no date counts as not); none of an indexer not imported, of a Generic site or
     /// of a native tracker.
     #[test]
@@ -1230,7 +1230,7 @@ mod tests {
         assert!(p.notes.iter().all(|n| !n.subject.contains("IndexerStatus")), "{:?}", p.notes);
     }
 
-    /// D-303: an imported tracker of AvistaZ's family starts with the token Prowlarr kept in its
+    /// An imported tracker of AvistaZ's family starts with the token Prowlarr kept in its
     /// stored settings (`token`, golden `native/avistaz.json` group `kept`), and the setting is
     /// not reported dropped; an empty one is no session; another tracker's `token`, an indexer
     /// not imported and a Prowlarr `IndexerStatus` row of a native tracker give none.
@@ -1261,7 +1261,7 @@ mod tests {
         assert!(dropped[0].subject.contains("FL"), "{dropped:?}");
     }
 
-    /// AR-a2: Prowlarr's Lidarr and Whisparr apps are imported with their settings as its app
+    /// Prowlarr's Lidarr and Whisparr apps are imported with their settings as its app
     /// schema names them (golden `sync/syncmore.json`, `app_schema`); an anime setting stored
     /// with them is not carried; an app dredgr does not sync is reported, not imported.
     #[test]
@@ -1289,7 +1289,7 @@ mod tests {
         assert_eq!(notes_of(&p, "app 6 (Readarr)"), [(Outcome::NotImported, "dredgr syncs Sonarr, Radarr, Lidarr and Whisparr, not Readarr")]);
     }
 
-    /// NT-a3: a tracker Prowlarr runs with its own code that dredgr has natively is imported
+    /// A tracker Prowlarr runs with its own code that dredgr has natively is imported
     /// as dredgr's native tracker, its settings read by the names Prowlarr stores them under
     /// (its schema's): the default address when none is stored, limits and seed options as for
     /// any indexer, its app entries kept. One without a required credential is refused naming
@@ -1582,7 +1582,7 @@ mod tests {
         p.indexers.iter().map(|i| (i.id, i.options.enable)).collect()
     }
 
-    /// HI-a2: Prowlarr's history cleanup days are dredgr's `historyDays`, 0 (keep all)
+    /// Prowlarr's history cleanup days are dredgr's `historyDays`, 0 (keep all)
     /// included; a value dredgr cannot take is reported and its default kept.
     #[test]
     fn the_history_is_kept_as_long_as_prowlarr_kept_it() {
@@ -1605,7 +1605,7 @@ mod tests {
         }
     }
 
-    /// D-283: Prowlarr's backup interval and retention are dredgr's, a value dredgr cannot take
+    /// Prowlarr's backup interval and retention are dredgr's, a value dredgr cannot take
     /// reported and its default kept; Prowlarr's folder is reported, not taken.
     #[test]
     fn scheduled_backups_as_prowlarr_made_them() {
@@ -1628,7 +1628,7 @@ mod tests {
         assert!(notes_of(&p, "backup folder").is_empty());
     }
 
-    /// D-290: the key of Prowlarr's download links is taken as Prowlarr made it (32 characters);
+    /// The key of Prowlarr's download links is taken as Prowlarr made it (32 characters);
     /// any other value is reported, not taken; none, nothing said.
     #[test]
     fn prowlarrs_link_key_is_taken() {
@@ -1648,7 +1648,7 @@ mod tests {
         }
     }
 
-    /// OP-a2: Prowlarr's `LogLevel`: its default `debug` leaves dredgr's default (and
+    /// Prowlarr's `LogLevel`: its default `debug` leaves dredgr's default (and
     /// says so), `trace` is dredgr's `debug`, `info` is taken; a level dredgr has not is reported.
     #[test]
     fn the_log_level_as_the_user_chose_it_in_prowlarr() {
@@ -1667,7 +1667,7 @@ mod tests {
         }
     }
 
-    /// D-393: Prowlarr's own HTTPS is one warning, only with `EnableSsl` true: dredgr serves
+    /// Prowlarr's own HTTPS is one warning, only with `EnableSsl` true: dredgr serves
     /// plain HTTP, a reverse proxy adds HTTPS (the user docs named); the certificate's path and
     /// password are never in the report.
     #[test]
@@ -1695,7 +1695,7 @@ mod tests {
         }
     }
 
-    /// V11-b3: the sign-in as Prowlarr's `config.xml` and `Users` row hold it: Basic and
+    /// The sign-in as Prowlarr's `config.xml` and `Users` row hold it: Basic and
     /// an older Prowlarr's `AuthenticationEnabled` become forms; `AllowedHosts` without its IP
     /// addresses (dredgr takes them always); a salted row is the user, an unsalted legacy one is
     /// not (the method kept, so the GUI asks for a login); `TrustedNetworks` stays reported.
@@ -1746,7 +1746,7 @@ mod tests {
         assert!(p.user.is_none() && notes_of(&p, "table Users").len() == 1, "a hash dredgr does not read is reported");
     }
 
-    /// PX-c1: proxies, FlareSolverrs and the global proxy are imported with their ids,
+    /// Proxies, FlareSolverrs and the global proxy are imported with their ids,
     /// and the indexers they carry stay on; an indexer whose requests would go another way than
     /// Prowlarr's (its proxy or the global proxy not imported, or another proxy carrying it) is
     /// switched off and says why.

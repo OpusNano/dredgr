@@ -3,8 +3,8 @@
 //! site then lets through. An indexer bound to a solver keeps both and sends them with its
 //! requests; a request the check stops is solved once and sent again.
 //!
-//! The rule is Prowlarr 2.7.0's as recorded against the mock solver (`cargo xt compare flare`,
-//! D-220 (3); `compare_flare::tests`, replayed through dredgr by `compare_flare::replay`):
+//! The rule is Prowlarr 2.7.0's as recorded against the mock solver (`cargo xt compare flare`;
+//! `compare_flare::tests`, replayed through dredgr by `compare_flare::replay`):
 //!
 //! - **A challenge** ([`challenged`]) is an answer of status 403 or 503 whose `Server` is
 //!   `cloudflare`, `cloudflare-nginx` or `ddos-guard` (letter case aside) and whose page holds
@@ -42,8 +42,8 @@ pub struct Solver {
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// How much longer than its own timeout the solver is waited for: its answer that it gave up
-/// arrives after `maxTimeout` (assumed, D-220: Prowlarr waited 10 s for a solver hanging at a
-/// timeout of 5 s).
+/// arrives after `maxTimeout` (assumed; recorded: Prowlarr waited 10 s for a solver hanging at
+/// a timeout of 5 s).
 pub const SLACK: Duration = Duration::from_secs(5);
 
 impl Solver {

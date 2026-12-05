@@ -111,7 +111,7 @@ pub(super) async fn restore(state: Arc<State>, id: &str) -> Answer {
 }
 
 /// A backup's file at the path the list gives, with the API key as every `/api` route asks for
-/// it (Prowlarr's local exemption is not dredgr's: D-381).
+/// it (Prowlarr's local exemption is not dredgr's).
 pub(crate) async fn file<B>(state: Arc<State>, req: hyper::Request<B>, name: &str) -> Answer {
     let p = crate::api::params(req.uri().query());
     if !crate::api::key_given(&state, &p, req.headers()) {

@@ -215,7 +215,7 @@ pub fn resident_bytes() -> Option<u64> {
     u64::try_from(page).ok().map(|p| pages * p)
 }
 
-/// The process's resident memory (macOS, V13-c1, D-447: no `/proc`): the kernel's resident size
+/// The process's resident memory (macOS: no `/proc`): the kernel's resident size
 /// of the task, as `ps`'s RSS, not Activity Monitor's "Memory" (the footprint, compressed pages
 /// counted too).
 #[cfg(target_vendor = "apple")]

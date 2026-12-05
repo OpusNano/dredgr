@@ -5,8 +5,8 @@
 //!
 //! The token is AES-SIV (RFC 5297, deterministic authenticated encryption) of the site's link,
 //! with the indexer id as associated data, under a key that is created on first start and kept
-//! in the data directory. dredgr's own AES-SIV ([`Siv`], on the `aes` crate's block cipher;
-//! D-417): what depends only on the key or the indexer is computed once a feed, not once a link,
+//! in the data directory. dredgr's own AES-SIV ([`Siv`], on the `aes` crate's block cipher):
+//! what depends only on the key or the indexer is computed once a feed, not once a link,
 //! and the tokens are byte for byte those of the `aes-siv` crate it replaced (checked against it
 //! in the tests). Only dredgr can mint a token, a token only works for its indexer, and
 //! a changed token is rejected. Unlike Prowlarr's links, they do not carry the API key: the token
@@ -280,7 +280,7 @@ fn encrypt(cipher: &Aes128, x: u128) -> u128 {
     u128::from_be_bytes(b.into())
 }
 
-/// The key of the download links Prowlarr minted (R9), from its `Config` table's
+/// The key of the download links Prowlarr minted, from its `Config` table's
 /// `downloadprotectionkey` (in its backup), so that the links the apps still hold after the
 /// switch (a release waiting in a delay profile, the interactive-search cache) are served. A
 /// Prowlarr link's `link` is base64url (no padding) of the base64 text of a 16-byte IV and the
@@ -655,7 +655,7 @@ mod tests {
     /// A feed's link is the site link sealed into `/download?link=...&file=...`, escaped once so
     /// it reads the same as element text and as an attribute value; the magnet before the file
     /// only when the indexer prefers magnets.
-    /// The tokens are the `aes-siv` crate's (the one they were sealed with before D-417) for every
+    /// The tokens are the `aes-siv` crate's (the one they were sealed with before ours) for every
     /// length around the block edges and beyond the CTR's 8-block runs, both plain-text forms,
     /// several keys and indexers (the sealer's cached header changes between links), and the crate's
     /// tokens open; an altered tag or text, another indexer or key opens nothing.

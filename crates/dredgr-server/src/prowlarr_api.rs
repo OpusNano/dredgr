@@ -1,8 +1,8 @@
-//! Prowlarr's own REST API, its read-mostly part (tier 2: FEATURES P3), so
-//! that tools reading Prowlarr's API (dashboards such as Homarr and Homepage, mobile apps) work
-//! with dredgr: `/api` and the routes under `/api/v1` in Prowlarr's shapes, from the same data as
-//! dredgr's own API (`crate::native`). The feed (`/api/v1/indexer/{id}/newznab`) is not here: it
-//! is on the search path (`crate::api`).
+//! Prowlarr's own REST API, its main read routes (FEATURES: status, health, indexers, stats,
+//! search), so that tools reading Prowlarr's API (dashboards such as Homarr and Homepage, mobile
+//! apps) work with dredgr: `/api` and the routes under `/api/v1` in Prowlarr's shapes, from the
+//! same data as dredgr's own API (`crate::native`). The feed (`/api/v1/indexer/{id}/newznab`)
+//! is not here: it is on the search path (`crate::api`).
 //!
 //! As Prowlarr: the API key in the `X-Api-Key` header or the `apikey` query parameter, asked
 //! before anything else, a 401 with an empty body without it (never a login's cookie or the local

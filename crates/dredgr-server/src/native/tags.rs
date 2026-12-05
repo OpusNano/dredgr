@@ -88,8 +88,8 @@ enum Op {
 }
 
 /// Run `op` on the store's writer: every route goes through this one call, so one closure type
-/// and one future carry them all (each costs its own copy of the store's and tokio's code,
-/// D-165). Its answer: the tags it found, made or deleted (none when the tag is missing).
+/// and one future carry them all (each costs its own copy of the store's and tokio's code).
+/// Its answer: the tags it found, made or deleted (none when the tag is missing).
 async fn run(call: &Call, op: Op) -> Result<Result<Vec<crate::store::tags::Tag>, TagError>, Problem> {
     use crate::store::tags;
     store_of(call)?

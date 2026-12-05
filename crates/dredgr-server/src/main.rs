@@ -8,8 +8,8 @@
 //! ```
 //!
 //! The config file is optional when `DREDGR_*` environment variables or flags give the data
-//! directory; they give the service settings over the file's, a flag over a variable (
-//! D-261, `config::Launch`).
+//! directory; they give the service settings over the file's, a flag over a variable
+//! (`config::Launch`).
 //!
 //! `import` writes a Prowlarr backup into the store of a dredgr that holds no indexers or apps
 //! yet (dredgr stopped: a running one holds the store), prints what it imported and what not,
@@ -17,12 +17,11 @@
 //! with dredgr stopped, after the checks `POST /restore` makes: for a backup too
 //! large for the route, or a store that no longer opens.
 //!
-//! Start-up order (`docs/DESIGN.md` 2, "Startup rule", and 3.8): read the small configuration
-//! file, open the store (migrating it if this build's schema is newer), write the file's
-//! indexers to it and read every indexer back with the sessions they keep and
-//! their back-off and status, and the settings set through the API, bind the
-//! socket, answer. Definitions are
-//! compiled in the background afterwards, or on the first request that needs one.
+//! Start-up order (nothing that can wait until after the socket listens comes before it): read
+//! the small configuration file, open the store (migrating it if this build's schema is newer),
+//! write the file's indexers to it and read every indexer back with the sessions they keep and
+//! their back-off and status, and the settings set through the API, bind the socket, answer.
+//! Definitions are compiled in the background afterwards, or on the first request that needs one.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -312,7 +311,7 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
     dredgr_server::service::running();
 
     // SIGTERM and SIGINT end the process through `exit`, so exit handlers run (the training
-    // build of profile-guided optimisation writes its profile there, D-075; the sessions and
+    // build of profile-guided optimisation writes its profile there; the sessions and
     // statuses not yet written are saved and the store closed there, its journal folded into
     // the file) and the exit status is 0 rather than "killed by a signal".
     #[cfg(unix)]

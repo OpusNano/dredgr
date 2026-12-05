@@ -52,7 +52,7 @@ pub const PRESETS: &[Preset] = &[
 ];
 
 /// What a Generic Newznab base URL must not contain, in lower case, to be added without an API
-/// key: Prowlarr's list (its `Prowlarr.Core.dll` literals, D-233 (3); refused as recorded in
+/// key: Prowlarr's list (its `Prowlarr.Core.dll` literals; refused as recorded in
 /// `presets.json`'s `key_probes`). Torznab has none.
 const NEWZNAB_KEY_REQUIRED: &[&str] = &["nzbs.org", "nzb.life", "dognzb.cr", "nzbplanet.net", "nzbid.org", "nzbndx.com", "nzbindex.in"];
 

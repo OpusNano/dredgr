@@ -4,8 +4,9 @@
 //!
 //! - An entry is a line that begins with the time and the level ([`super::line`]) and the
 //!   lines after it that begin with [`super::INDENT`] (a message's own lines; the indent taken
-//!   off). A line of neither kind (a file from before D-372, or edited) reads on as the entry's
-//!   too; such lines at a file's very beginning, with no entry before them, are left out.
+//!   off). A line of neither kind (a file from before later lines were indented, or edited)
+//!   reads on as the entry's too; such lines at a file's very beginning, with no entry before
+//!   them, are left out.
 //! - A page ends at an entry's beginning: the [`Cursor`] names the file and the byte where it
 //!   begins, so the next page goes on there however many lines were written meanwhile, and
 //!   after the file is put aside (it keeps its inode). The file is told by its inode and its

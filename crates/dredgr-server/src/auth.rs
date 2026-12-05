@@ -1,4 +1,4 @@
-//! The GUI's login (this part D-382): the settings' words ([`Method`],
+//! The GUI's login: the settings' words ([`Method`],
 //! [`Required`]), the one user and its password hash ([`Hash`], [`User`]), and the check of a
 //! login ([`Auth::check`]). The feeds, `/api/v1` and every request with the API key never need
 //! a login: this is only for dredgr's own API as the GUI uses it.
@@ -287,7 +287,7 @@ mod tests {
         }
     }
 
-    /// A new hash: the scheme, the cost and sizes of D-381, a fresh salt each time; its text
+    /// A new hash: the module's scheme, cost and sizes, a fresh salt each time; its text
     /// reads back to the same hash, which takes the password and refuses others.
     #[test]
     fn a_hash_round_trips_and_refuses_a_wrong_password() {
