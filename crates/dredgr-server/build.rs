@@ -14,6 +14,19 @@ fn main() {
     gui();
     coverage();
     rustc();
+    relocations();
+}
+
+/// The x86_64 static build (musl, a static PIE that relocates itself at start) links its
+/// relocations packed (RELR): 7 kB of records instead of 528 kB of `.rela.dyn` that every start
+/// reads and keeps resident: idle resident memory and the binary each about 0.5 MB smaller, the
+/// searches as fast. Not the glibc build: its loader reads RELR only from glibc 2.36, and that
+/// build runs from 2.34 (Ubuntu 22.04, RHEL 9). Not the arm builds yet: not run with it.
+fn relocations() {
+    let var = |k: &str| std::env::var(k).unwrap_or_default();
+    if var("CARGO_CFG_TARGET_OS") == "linux" && var("CARGO_CFG_TARGET_ENV") == "musl" && var("CARGO_CFG_TARGET_ARCH") == "x86_64" {
+        println!("cargo::rustc-link-arg-bins=-Wl,-z,pack-relative-relocs");
+    }
 }
 
 /// The compiler's version (`1.92.0`), which Prowlarr's status names as its runtime's
