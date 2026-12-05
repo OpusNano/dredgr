@@ -101,8 +101,8 @@ decision logs, design or plan docs, progress or state files. The record is:
 - open work, found problems, ideas: a GitHub issue;
 - a fact that must stay with the code: a comment next to it.
 
-Old comments cite `D-<n>` entries and docs that were deleted; read them from git history:
-`git show $(git log --diff-filter=D -1 --format=%h -- docs/DECISIONS.md)^:docs/DECISIONS.md | grep -n 'D-123\b'`.
+Old comments cite `D-<n>` entries and docs of a planning record that is no longer kept: the
+comment's own words are what holds. Rewrite such a comment in plain words when you touch it.
 
 ## Commits
 
