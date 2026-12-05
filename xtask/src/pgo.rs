@@ -14,6 +14,9 @@
 //!    Cargo turns on the dev-dependencies' features too (tokio's `test-util`), which changes the
 //!    hash in every dependent crate's symbol names, so no function of dredgr's own crates found
 //!    its counts (this happened once). [`same_crates`] checks it.
+//! 6. For the glibc build, start that build as in step 4 under `perf record` of its page faults,
+//!    add the functions where it fetched code outside the order (the standard library's, C, ones
+//!    merged in the final build), and link again, a few rounds ([`fault_order`]).
 //!
 //! `cargo xtask pgo [set] musl` does the same for the static build (`x86_64-unknown-linux-musl`):
 //! trained on this machine as the glibc build is, the result in
@@ -118,7 +121,7 @@ pub fn build(set: &str, target: Option<&str>) -> Option<PathBuf> {
     // Functions whose code changed since training get no profile instead of a wrong one; the
     // warning about them is noise in a build that names the profile on purpose.
     let mut flags = format!("{BASE_FLAGS} -Cprofile-use={} -Cllvm-args=-no-pgo-warn-mismatch", merged.display());
-    if let Some(order) = order {
+    if let Some(order) = &order {
         // A name the build does not have (a function inlined everywhere) is no error.
         flags += &format!(" -Clink-arg=-Wl,--symbol-ordering-file={} -Clink-arg=-Wl,--no-warn-symbol-ordering", order.display());
     }
@@ -127,6 +130,24 @@ pub fn build(set: &str, target: Option<&str>) -> Option<PathBuf> {
         return None;
     }
     let bin = out(&pgo.join("use")).join("dredgr");
+    if let Some(order) = &order {
+        // Each round adds the functions the start-up still faulted in outside the order; the
+        // build is linked again with them. The resident code at idle falls with each round and
+        // levels off after about seven; later ones add a dozen small functions each.
+        for round in 1..=FAULT_ROUNDS {
+            let added = fault_order(&root, &pgo, &exe, &bin, order)?;
+            eprintln!("[pgo] fault round {round}: {added} functions added to the order");
+            if added == 0 {
+                break;
+            }
+            // Cargo does not see the order file change: the server's crate is built again so
+            // that it is linked again.
+            let _ = std::fs::File::open(root.join("crates/dredgr-server/src/main.rs")).and_then(|f| f.set_modified(std::time::SystemTime::now()));
+            if !cargo(&root, &pgo.join("use"), &flags, &gen_args) {
+                return None;
+            }
+        }
+    }
     let trained = out(&pgo.join("gen")).join("dredgr");
     if let Err(why) = same_crates(&std::fs::read(&trained).expect("instrumented build"), &std::fs::read(&bin).expect("profile-guided build")) {
         eprintln!("[pgo] the profile does not fit the build: {why}");
@@ -169,6 +190,81 @@ fn startup_order(root: &Path, pgo: &Path, exe: &Path, instrumented: &Path, profd
     std::fs::write(&order, names.join("\n") + "\n").expect("target/pgo/startup.order");
     eprintln!("[pgo] {} functions ran from start to idle: {}", names.len(), order.display());
     Some(order)
+}
+
+/// How many times [`fault_order`] adds to the order and the build is linked again, at most.
+const FAULT_ROUNDS: u32 = 8;
+
+/// The start-up trace counts only the code compiled with counters: not the standard library's
+/// precompiled functions, nor C (SQLite, ring), nor a function the final build merged into an
+/// identical one under the other's name. Those still run at start and each fault on them maps the
+/// 64 kB around it (the kernel's fault-around). This starts the profile-guided build `bin` as the
+/// trace does, under `perf record` of its page faults, and adds to `order` the functions in which
+/// an instruction fetch faulted outside it: the first function run in each such 64 kB, so a
+/// round finds what the previous one hid. Returns how many it added.
+fn fault_order(root: &Path, pgo: &Path, exe: &Path, bin: &Path, order: &Path) -> Option<usize> {
+    let data = pgo.join("faults.data");
+    let wrapper = pgo.join("faults.sh");
+    let _ = std::fs::remove_file(&data);
+    std::fs::write(&wrapper, format!("#!/bin/sh\nexec perf record -q -e page-faults -c 1 -d -o '{}' -- '{}' \"$@\"\n", data.display(), bin.display())).expect("target/pgo/faults.sh");
+    std::fs::set_permissions(&wrapper, std::os::unix::fs::PermissionsExt::from_mode(0o755)).expect("faults.sh mode");
+    let traced = Command::new(root.join("rig/in.sh")).arg(exe).args(["pgo", "train", "startup"]).env("DREDGR_BIN", &wrapper).status().is_ok_and(|s| s.success());
+    let script = Command::new("perf").arg("script").arg("-i").arg(&data).args(["-F", "ip,addr", "--show-mmap-events"]).output().ok().filter(|o| o.status.success());
+    let Some(script) = script.filter(|_| traced) else {
+        eprintln!("the page fault trace failed: it needs perf (linux-tools) and kernel.perf_event_paranoid at most 2");
+        return None;
+    };
+    let nm = Command::new(llvm_tool("llvm-nm")?).args(["--defined-only", "-S"]).arg(bin).output().ok().filter(|o| o.status.success())?;
+    let text = std::fs::read_to_string(order).expect("startup.order");
+    let known: std::collections::HashSet<&str> = text.lines().collect();
+    let added: Vec<String> = faulted_functions(&String::from_utf8_lossy(&script.stdout), &bin.to_string_lossy(), &String::from_utf8_lossy(&nm.stdout)).into_iter().filter(|n| !known.contains(n.as_str())).collect();
+    std::fs::write(order, text + &added.iter().map(|n| format!("{n}\n")).collect::<String>()).expect("startup.order");
+    Some(added.len())
+}
+
+/// The functions (by `llvm-nm -S` of the binary at `path`) in which an instruction fetch faulted,
+/// from `perf script -F ip,addr --show-mmap-events`: a sample whose fault address is its own
+/// instruction pointer, in the process whose mapping of `path` at file offset 0 gives the load
+/// address. In the order they first faulted; `_start`, run once by the kernel's entry, is left
+/// where the linker puts it.
+fn faulted_functions(script: &str, path: &str, nm: &str) -> Vec<String> {
+    let mut funcs: Vec<(u64, u64, &str)> = nm
+        .lines()
+        .filter_map(|l| {
+            let w: Vec<&str> = l.split_whitespace().collect();
+            let [addr, size, kind, name] = w[..] else { return None };
+            let size = u64::from_str_radix(size, 16).ok().filter(|&s| s > 0)?;
+            matches!(kind, "t" | "T" | "W" | "w").then(|| u64::from_str_radix(addr, 16).ok().map(|a| (a, size, name)))?
+        })
+        .collect();
+    funcs.sort_unstable();
+    let mut base = None;
+    let mut out: Vec<String> = Vec::new();
+    for line in script.lines() {
+        if line.contains("PERF_RECORD_MMAP2") {
+            // `... [0x<start>(0x<len>) @ <offset> ...]: r--p <path>`
+            if base.is_none() && line.trim_end().ends_with(path) {
+                let (start, offset) = (line.split_once("[0x").and_then(|(_, r)| r.split_once('(')), line.split_once(") @ ").and_then(|(_, r)| r.split_whitespace().next()));
+                if let (Some((start, _)), Some("0")) = (start, offset) {
+                    base = u64::from_str_radix(start, 16).ok();
+                }
+            }
+            continue;
+        }
+        let words: Vec<&str> = line.split_whitespace().collect();
+        let (Some(base), &[ip, addr]) = (base, &words[..]) else { continue };
+        let (Ok(ip), Ok(addr)) = (u64::from_str_radix(ip, 16), u64::from_str_radix(addr, 16)) else { continue };
+        let Some(at) = addr.checked_sub(base).filter(|_| ip == addr) else { continue };
+        let i = funcs.partition_point(|f| f.0 <= at);
+        if let Some(&(start, size, name)) = i.checked_sub(1).map(|i| &funcs[i])
+            && at < start + size
+            && name != "_start"
+            && !out.iter().any(|n| n == name)
+        {
+            out.push(name.to_string());
+        }
+    }
+    out
 }
 
 /// The linker's names of the functions `llvm-profdata show --covered` lists: a function local to
@@ -220,18 +316,50 @@ fn cargo(root: &Path, target_dir: &Path, rustflags: &str, args: &[&str]) -> bool
 
 /// `llvm-profdata` of the active toolchain (the `llvm-tools` component), matching its LLVM.
 fn llvm_profdata() -> Option<PathBuf> {
+    llvm_tool("llvm-profdata")
+}
+
+/// A tool of the active toolchain's `llvm-tools` component.
+fn llvm_tool(tool: &str) -> Option<PathBuf> {
     let out = Command::new("rustc").args(["--print", "sysroot"]).output().ok()?;
     let sysroot = String::from_utf8(out.stdout).ok()?;
     let host = Command::new("rustc").arg("-vV").output().ok()?;
     let host = String::from_utf8(host.stdout).ok()?;
     let triple = host.lines().find_map(|l| l.strip_prefix("host: "))?;
-    let p = Path::new(sysroot.trim()).join("lib/rustlib").join(triple).join("bin/llvm-profdata");
+    let p = Path::new(sysroot.trim()).join("lib/rustlib").join(triple).join("bin").join(tool);
     p.exists().then_some(p)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Only instruction fetches count (fault address equal to the instruction pointer), at the
+    /// load address of the mapping at offset 0, each function once, `_start` and addresses
+    /// outside a function left out.
+    #[test]
+    fn faulted_functions_are_instruction_fetches_in_the_binary() {
+        let path = "/b/target/pgo/use/release/dredgr";
+        let script = format!(
+            "PERF_RECORD_MMAP2 1/1: [0x7000(0x1000) @ 0x7000 00:00 0 0]: rw-p //anon\n\
+             PERF_RECORD_MMAP2 1/1: [0x100000(0xb9b000) @ 0 <ab>]: r--p {path}\n\
+             PERF_RECORD_MMAP2 1/1: [0x3e9000(0x841000) @ 0x2e8000 <ab>]: r-xp {path}\n\
+             \x20   102000     102000\n\
+             \x20   102010     102010\n\
+             \x20   102040     203000\n\
+             \x20   100100     100100\n\
+             \x20   102100     102100\n\
+             \x20   109000     109000\n\
+             \x20   102000     102000\n"
+        );
+        let nm = "0000000000002000 0000000000000040 t sqlite3_initialize\n\
+                  0000000000003000 0000000000000010 T _RNvCs1_3std3foo\n\
+                  0000000000000100 0000000000000010 T _start\n\
+                  0000000000002100 0000000000000020 W memcpy_like\n\
+                  0000000000004000 0000000000000000 t empty\n\
+                  0000000000005000 0000000000000010 d data\n";
+        assert_eq!(faulted_functions(&script, path, nm), ["sqlite3_initialize", "memcpy_like"]);
+    }
 
     #[test]
     fn order_names_drop_the_codegen_unit() {

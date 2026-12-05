@@ -92,6 +92,8 @@ Profiling: the `floor` and `serve_profile` examples; usage in each file's head.
 
 **Full benchmark run**, before a release. Set `CARGO_BUILD_JOBS=4` for every command, or
 fat-LTO builds run out of memory. Bench the PGO build: the plain one reads 10 to 17% slower.
+The glibc PGO build needs `llvm-tools` (`rustup component add llvm-tools`) and `perf` with
+`kernel.perf_event_paranoid` at most 2: it traces the start-up's page faults to lay its code out.
 Compare with the previous release's runs in the bench log.
 ```
 cargo xtask pgo                              # PGO build: target/pgo/use/release/dredgr

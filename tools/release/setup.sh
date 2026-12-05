@@ -75,6 +75,13 @@ if [ "$extra" = armv7 ]; then
     echo "$zig_dir" >>"${GITHUB_PATH:-/dev/null}"
     "$zig_dir/zig" version
 fi
+# The x86_64 profile-guided glibc build traces its start-up's page faults with perf
+# (xtask/src/pgo.rs): perf for the running kernel, allowed to sample the user's own processes.
+if [ -z "$extra" ] && [ "$(uname -m)" = x86_64 ]; then
+    apt_install linux-tools-common "linux-tools-$(uname -r)"
+    sudo sysctl -q -w kernel.perf_event_paranoid=2
+    perf --version
+fi
 # Ubuntu 24.04's AppArmor refuses unprivileged user namespaces, which bwrap needs.
 if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
     sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0
