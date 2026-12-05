@@ -4,6 +4,9 @@
 //! * `run`: the soak in the foreground for `SOAK_MINUTES` (45 by default), then its report.
 //! * `start`: the same detached for `SOAK_MINUTES` (360 by default, a release's 6 h soak); read
 //!   it later.
+//! * `--short [minutes]`: the release's short soak in the foreground, 30 min by default (or
+//!   `SOAK_MINUTES`): the same load and checks from minute 10 on, memory judged by its growth
+//!   rate ([`short_memory`]) where the long rule waits for an hour's warm-up.
 //! * `status`: whether it runs, how far it is, the last sample, unexpected answers so far.
 //! * `stop`: end it (everything in its namespace).
 //! * `report`: the verdict over what was sampled so far (memory: `memory`).
@@ -85,6 +88,21 @@ const STORE_CACHE_LIMIT_KB: u64 = 2100;
 /// a 6 h run as it failed a day; at least 512 kB, the noise of a short run.
 const HEAP_TOLERANCE_KB_PER_H: f64 = 100.0;
 const HEAP_TOLERANCE_MIN_KB: u64 = 512;
+
+/// The short soak judges the quiet samples from the end of its first cycle on (minute 10; the
+/// sample comes a few seconds after it, or later when a measurement paused the plan).
+const SHORT_FROM_S: u64 = ACTIVE_S + QUIET_S - 30;
+const SHORT_MINUTES: u64 = 30;
+
+/// The short soak's ceilings on the growth of quiet RssAnon and of the bytes in use, both as
+/// judged (less the store's page cache when measured), least-squares over the quiet samples from
+/// minute 10 on. Memory still grows fast then: the first three quiet samples (minutes 10 to 30)
+/// of seven soaks run from 2026-11-16 to 2026-12-02 grew RssAnon by 212 to 3,276 kB/h and the
+/// bytes in use by 217 to 1,069 kB/h, steadily from minute 20, all without a leak found by the
+/// long rule. The ceilings are 1.5 times the most seen, rounded: a leak must add about 500 kB an
+/// hour (some 400 B an answer) to the worst of them to fail. Smaller leaks are the long soak's.
+const SHORT_ANON_KB_PER_H: f64 = 5000.0;
+const SHORT_HEAP_KB_PER_H: f64 = 1600.0;
 
 const API_KEY: &str = "soakkey0123456789abcdef";
 
@@ -223,13 +241,24 @@ pub fn main(args: &[String]) -> bool {
     match args.first().map(String::as_str) {
         Some("run") => prepare(false) && launch(false, 45),
         Some("start") => prepare(true) && launch(true, 360),
+        Some("--short") => {
+            let minutes = match args.get(1).map(|m| m.parse::<u64>()) {
+                None => None,
+                Some(Ok(m)) if m > 0 => Some(m),
+                Some(_) => {
+                    eprintln!("usage: cargo xtask soak --short [minutes] (30 by default)");
+                    return false;
+                }
+            };
+            prepare(false) && launch_with(false, SHORT_MINUTES, minutes, true)
+        }
         Some("inner") => inner(),
         Some("status") => status(),
         Some("stop") => stop(),
         Some("report") => report(true),
         Some("log") => log(args.get(1).map_or_else(dir, PathBuf::from)),
         _ => {
-            eprintln!("usage: cargo xtask soak run|start|status|stop|report|log [dir] (SOAK_MINUTES=n for run and start)");
+            eprintln!("usage: cargo xtask soak run|start|--short [minutes]|status|stop|report|log [dir] (SOAK_MINUTES=n for run, start and --short)");
             false
         }
     }
@@ -271,9 +300,18 @@ fn prepare(detached: bool) -> bool {
 
 /// Run the copied program's `inner` inside the soak namespace, in the foreground or detached.
 fn launch(detached: bool, default_minutes: u64) -> bool {
-    let minutes = std::env::var("SOAK_MINUTES").ok().and_then(|v| v.parse::<u64>().ok()).unwrap_or(default_minutes);
+    launch_with(detached, default_minutes, None, false)
+}
+
+/// [`launch`] for `minutes` when given (else `SOAK_MINUTES`, else the default); `short`: the
+/// short soak's rule judges it (`state.json`'s `short`).
+fn launch_with(detached: bool, default_minutes: u64, minutes: Option<u64>, short: bool) -> bool {
+    let minutes = minutes.or_else(|| std::env::var("SOAK_MINUTES").ok().and_then(|v| v.parse::<u64>().ok())).unwrap_or(default_minutes);
     let mut cmd = Command::new(rig::root().join("rig/in.sh"));
     cmd.arg(bin_dir().join("xtask")).args(["soak", "inner"]).env("RIG_NS", NS).env("SOAK_MINUTES", minutes.to_string()).env("SOAK_COMMIT", rig::git_commit());
+    if short {
+        cmd.env("SOAK_SHORT", "1");
+    }
     if !detached {
         let ok = cmd.status().is_ok_and(|s| s.success());
         return report(true) && ok;
@@ -773,6 +811,7 @@ fn inner() -> bool {
         "dredgr_bytes": std::fs::metadata(bin_dir().join("dredgr")).map_or(0, |m| m.len()),
         "indexers": ixs.iter().map(|i| json!({"id": i.id, "site": i.site, "kind": i.kind, "control": i.control})).collect::<Vec<_>>(),
         "cycle_s": ACTIVE_S + QUIET_S, "deadline_s": DEADLINE_S,
+        "short": std::env::var("SOAK_SHORT").is_ok_and(|v| v == "1"),
     });
     std::fs::write(dir().join("state.json"), serde_json::to_string_pretty(&state).expect("json")).expect("state.json");
     eprintln!("soak: dredgr pid {pid}, mock pid {}, {} indexers, {minutes} min", mock.pid(), ixs.len());
@@ -1218,6 +1257,19 @@ fn memory(warm: &[&Value]) -> Memory {
     }
 }
 
+/// The short soak's memory rule over [`memory`]'s judged samples from minute 10 on: quiet RssAnon
+/// and the bytes in use may grow at most [`SHORT_ANON_KB_PER_H`] and [`SHORT_HEAP_KB_PER_H`];
+/// every sample must carry the bytes in use. No fill is allowed for: the ceilings come from runs
+/// whose growth includes it.
+struct ShortMemory {
+    anon_ok: bool,
+    heap_ok: bool,
+}
+
+fn short_memory(mem: &Memory) -> ShortMemory {
+    ShortMemory { anon_ok: mem.anon_slope_kb_per_h <= SHORT_ANON_KB_PER_H, heap_ok: mem.heap_measured && mem.heap_slope_kb_per_h <= SHORT_HEAP_KB_PER_H }
+}
+
 /// The verdict over the samples so far, printed and written to `report.json`.
 fn report(print: bool) -> bool {
     let state: Value = std::fs::read_to_string(dir().join("state.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
@@ -1233,7 +1285,9 @@ fn report(print: bool) -> bool {
     let (dredgr_panics, mock_panics) = (panics("dredgr.log"), panics("mock.log"));
     let same_pid = samples.iter().all(|s| s["dredgr"]["pid"].as_u64() == Some(pid) && s["dredgr"]["alive"] == true);
     let quiet: Vec<&Value> = samples.iter().filter(|s| s["quiet_end"] == true).collect();
-    let warm: Vec<&Value> = quiet.iter().copied().filter(|s| s["elapsed_s"].as_u64().unwrap_or(0) >= WARM_UP_S).collect();
+    let short = state["short"] == true;
+    let from_s = if short { SHORT_FROM_S } else { WARM_UP_S };
+    let warm: Vec<&Value> = quiet.iter().copied().filter(|s| s["elapsed_s"].as_u64().unwrap_or(0) >= from_s).collect();
     let all_quiet = |who: &str, f: &str| span(&quiet, who, f);
     let warm_span = |f: &str| span(&warm, "dredgr", f);
     let fds_steady = warm_span("fds").is_none_or(|(a, b)| a == b);
@@ -1248,8 +1302,11 @@ fn report(print: bool) -> bool {
             *classes.entry(k.clone()).or_default() += v.as_u64().unwrap_or(0);
         }
     }
-    let enough = !warm.is_empty();
-    let pass = dredgr_panics == 0 && same_pid && events.is_empty() && enough && fds_steady && threads_steady && mem.anon_ok && mem.heap_ok && mem.store_ok;
+    // The short rule needs a rate: two quiet samples at least.
+    let enough = if short { warm.len() >= 2 } else { !warm.is_empty() };
+    let rates = short_memory(&mem);
+    let memory_ok = if short { rates.anon_ok && rates.heap_ok && mem.store_ok } else { mem.anon_ok && mem.heap_ok && mem.store_ok };
+    let pass = dredgr_panics == 0 && same_pid && events.is_empty() && enough && fds_steady && threads_steady && memory_ok;
     let r = json!({
         "commit": state["commit"], "minutes_planned": state["minutes"], "elapsed_s": elapsed_s, "cycles": cycles.len(), "samples": samples.len(),
         "dredgr_panics": dredgr_panics, "mock_panics": mock_panics, "same_pid": same_pid, "unexpected": events.len(),
@@ -1280,12 +1337,32 @@ fn report(print: bool) -> bool {
             "store_cache_limit_kb": STORE_CACHE_LIMIT_KB, "store_ok": mem.store_ok,
             "warm_heap_judged_kb": mem.heap_kb, "warm_anon_judged_kb": mem.anon_kb,
         }).as_object().expect("object").clone());
+        // The short soak: "warm" is from minute 10 on, memory judged by its rate alone.
+        if short {
+            o.extend(json!({
+                "short": true, "judged_from_s": SHORT_FROM_S,
+                "anon_rate_limit_kb_per_h": SHORT_ANON_KB_PER_H, "anon_rate_ok": rates.anon_ok,
+                "heap_rate_limit_kb_per_h": SHORT_HEAP_KB_PER_H, "heap_rate_ok": rates.heap_ok,
+            }).as_object().expect("object").clone());
+        }
     }
     let _ = std::fs::write(dir().join("report.json"), serde_json::to_string_pretty(&r).expect("json"));
     if print {
         println!("{}", serde_json::to_string_pretty(&r).expect("json"));
-        if !enough {
+        if !enough && short {
+            println!("soak: fewer than two quiet samples from minute {} on (a cycle is {} min): no verdict", SHORT_FROM_S.div_ceil(60), (ACTIVE_S + QUIET_S) / 60);
+        } else if !enough {
             println!("soak: no quiet sample after the {} min warm-up yet: no verdict", WARM_UP_S / 60);
+        } else if short {
+            println!(
+                "soak --short: {}; quiet memory from minute 10 grew RssAnon {} kB/h (at most {SHORT_ANON_KB_PER_H}), bytes in use {} kB/h (at most {SHORT_HEAP_KB_PER_H}); unexpected answers {}, fds {:?}, threads {:?}",
+                if pass { "pass" } else { "FAIL" },
+                mem.anon_slope_kb_per_h,
+                mem.heap_slope_kb_per_h,
+                events.len(),
+                warm_span("fds"),
+                warm_span("threads")
+            );
         }
     }
     pass
@@ -1463,6 +1540,44 @@ mod tests {
             s["heap"]["live_kb"] = json!(s["heap"]["live_kb"].as_f64().expect("live") + h * 1270.0 * 100.0 / 1024.0);
         }
         assert!(!judge(&leak).heap_ok);
+    }
+
+    /// The short soak's quiet samples at minutes 10, 20 and 30 (RssAnon, bytes in use, the
+    /// store's cache), judged by its rate rule.
+    fn short(points: &[(u64, u64, u64, u64)]) -> ShortMemory {
+        let samples: Vec<Value> = points
+            .iter()
+            .map(|&(min, anon, live, cache)| {
+                json!({"elapsed_s": min * 60 + 5, "quiet_end": true, "dredgr": {"anon_kb": anon}, "heap": {"live_kb": live},
+                    "store": {"uses": min * 20, "store_cache_kb": cache}})
+            })
+            .collect();
+        short_memory(&judge(&samples))
+    }
+
+    /// The most recent soak's first half hour (the fastest bytes in use of the seven, 1,069
+    /// kB/h as judged at its real times) passes; the same with a leak of 1 kB an answer (~1,270 answers an hour)
+    /// fails on the bytes in use; RssAnon growing 6 MB an hour fails on its own.
+    #[test]
+    fn the_short_soak_judges_the_rate_from_minute_10() {
+        let seen = [(10, 4812, 1558, 209), (20, 5164, 1859, 260), (30, 5360, 1997, 290)];
+        let r = short(&seen);
+        assert!(r.anon_ok && r.heap_ok);
+        let m = judge(&seen.iter().map(|&(min, a, l, c)| json!({"elapsed_s": min * 60 + 5, "quiet_end": true, "dredgr": {"anon_kb": a}, "heap": {"live_kb": l}, "store": {"uses": 0, "store_cache_kb": c}})).collect::<Vec<_>>());
+        assert_eq!((m.anon_slope_kb_per_h, m.heap_slope_kb_per_h), (1401.0, 1074.0), "at exactly 10, 20 and 30 min");
+        let leak: Vec<_> = seen.iter().map(|&(min, a, l, c)| (min, a + min * 1270 / 60, l + min * 1270 / 60, c)).collect();
+        let r = short(&leak);
+        assert!(r.anon_ok && !r.heap_ok, "1,270 kB/h more on 1,069");
+        let anon: Vec<_> = seen.iter().map(|&(min, a, l, c)| (min, a + min * 100, l, c)).collect();
+        assert!(!short(&anon).anon_ok);
+        // The store's cache filling is not the leak: judged without it.
+        let cache: Vec<_> = seen.iter().map(|&(min, a, l, c)| (min, a + min * 40, l + min * 40, c + min * 40)).collect();
+        let r = short(&cache);
+        assert!(r.anon_ok && r.heap_ok);
+        // A sample without the bytes in use fails the rule.
+        let mut samples: Vec<Value> = seen.iter().map(|&(min, a, l, c)| json!({"elapsed_s": min * 60 + 5, "quiet_end": true, "dredgr": {"anon_kb": a}, "heap": {"live_kb": l}, "store": {"uses": 0, "store_cache_kb": c}})).collect();
+        samples[1].as_object_mut().expect("object").remove("heap");
+        assert!(!short_memory(&judge(&samples)).heap_ok);
     }
 
     /// Every warm sample must carry the bytes in use.

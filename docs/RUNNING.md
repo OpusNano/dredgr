@@ -17,7 +17,7 @@ scripts; logs in `.scratch/`. `cargo test --release` only with the full benchmar
 `cargo xt <task>` builds xtask fast (no LTO): for tasks that time nothing (`compare`, `login`,
 `corpus`, `defs`, `arr`, `soak status|stop|report|log`, `package <binary>`).
 `cargo xtask <task>` is the release build, required by the timed tasks (`bench`, `baseline`,
-`ab`, `floor`, `floor-ab`, `decode`, `pgo`, `package`, `soak run|start`, `arr bench`).
+`ab`, `floor`, `floor-ab`, `decode`, `pgo`, `package`, `soak run|start|--short`, `arr bench`).
 
 **Other systems**: targets and linkers are in `.cargo/config.toml`; a new machine needs
 `gcc-aarch64-linux-gnu gcc-arm-linux-gnueabihf zig qemu-user`, the `rustup` targets and
@@ -96,12 +96,21 @@ cargo test --release -j 4
 
 ```
 RIG_NS=soak rig/ns.sh up                     # its own namespace
+cargo xtask soak --short [minutes]           # the release soak: 30 min, memory judged by its rate
 cargo xtask soak run|start                   # foreground (SOAK_MINUTES, 45) or detached (360)
 cargo xt soak status|stop|report|log         # files in .rig/soak/; `log` writes rows to the bench log
 ```
 No benches while a soak runs. Timed xtasks hold `.rig/quiet.lock`; the soak idles meanwhile.
 
+The short soak runs for every release: unexpected answers, file handles and threads as in the
+long one, and quiet memory may grow only as fast as earlier soaks did from minute 10 on (it
+catches large leaks). The long soak (`soak start`, 6 h or more) runs before a major version: only
+it judges memory after an hour's warm-up, small enough to catch a leak of 100 bytes an answer.
+
 ## Releases
+
+Before tagging: the short soak (`cargo xtask soak --short`); before a major version, the long
+soak too (see Soak).
 
 ```
 cargo xtask package [musl]                   # PGO package of a clean tree into target/package/

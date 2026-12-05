@@ -196,7 +196,8 @@ fn main() -> std::process::ExitCode {
                  floor-ab   run two saved builds of the floor example in turn and compare their stages\n  \
                  decode     time decoding a compressed bench page (own inflate, CRC, brotli); appends L rows\n  \
                  soak       row I1: dredgr for a day under light faulted load in a namespace of its own:\n  \
-                            `soak run` (foreground, SOAK_MINUTES, 45), `soak start` (detached, 1440), `status`, `stop`, `report`\n  \
+                            `soak run` (foreground, SOAK_MINUTES, 45), `soak start` (detached, 1440), `status`, `stop`, `report`;\n  \
+                            `soak --short [minutes]`: a release's 30 min soak, memory judged by its rate from minute 10\n  \
                  pgo        profile-guided build: instrumented server trained in the rig, then target/pgo/use;\n  \
                             `pgo bench` or `pgo shapes` trains on one set only (default all)\n  \
                  package    the release package in target/package: the PGO build from a clean tree,\n  \
@@ -220,7 +221,7 @@ fn timed(task: &str, sub: &str) -> bool {
         "pgo" => sub != "train",
         // Without a binary it makes the PGO build (trained in the rig), glibc's or musl's.
         "package" => matches!(sub, "" | "musl"),
-        "soak" => matches!(sub, "run" | "start"),
+        "soak" => matches!(sub, "run" | "start" | "--short"),
         "arr" => sub == "bench",
         _ => false,
     }
@@ -238,7 +239,7 @@ mod tests {
     /// dev builds; `pgo train` (run by `pgo` itself) and the soak's reading tasks do not.
     #[test]
     fn the_timed_tasks_are_the_ones_refused_outside_the_release_build() {
-        let timed = [("baseline", ""), ("baseline", "startup"), ("bench", ""), ("bench", "b"), ("bench", "c2-prowlarr"), ("ab", "x"), ("floor", ""), ("floor-ab", "a"), ("decode", ""), ("pgo", ""), ("pgo", "bench+shapes"), ("pgo", "musl"), ("package", ""), ("package", "musl"), ("soak", "run"), ("soak", "start"), ("arr", "bench")];
+        let timed = [("baseline", ""), ("baseline", "startup"), ("bench", ""), ("bench", "b"), ("bench", "c2-prowlarr"), ("ab", "x"), ("floor", ""), ("floor-ab", "a"), ("decode", ""), ("pgo", ""), ("pgo", "bench+shapes"), ("pgo", "musl"), ("package", ""), ("package", "musl"), ("soak", "run"), ("soak", "start"), ("soak", "--short"), ("arr", "bench")];
         for (task, sub) in timed {
             assert!(super::timed(task, sub), "{task} {sub}");
         }
