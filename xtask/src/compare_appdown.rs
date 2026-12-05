@@ -3,9 +3,10 @@
 //! dredgr's.
 //!
 //! Prowlarr runs on the stepped clock with Generic Torznab indexers on mock
-//! sites, real Sonarr 4 and Radarr 6 behind SY-a's logging proxy (`compare_sync::Proxy`). The
-//! proxy in front of Sonarr can play the app down: it reads each request, records it (status 0)
-//! and closes the connection without an answer, so every attempt Prowlarr makes is seen.
+//! sites, real Sonarr 4 and Radarr 6 behind the sync recording's logging proxy
+//! (`compare_sync::Proxy`). The proxy in front of Sonarr can play the app down: it reads each
+//! request, records it (status 0) and closes the connection without an answer, so every attempt
+//! Prowlarr makes is seen.
 //! Steps: both apps up, test all; Sonarr down, test all; indexer changes while it is down, at
 //! once and after clock steps inside and past Prowlarr's first 15 minutes (are changes synced to
 //! an app in back-off? how long is its back-off?); a full sync and the tests during the back-off;
@@ -286,7 +287,7 @@ pub fn run() -> bool {
         run.at(run.t() + 70);
         run.rename_indexer(actions, 3, "syncall c");
     });
-    // Past Prowlarr's first 15 minutes (indexers: D-167, 900 s from its start).
+    // Past Prowlarr's first 15 minutes (its indexers' grace after start, 900 s from its start).
     run.step("Sonarr down, past 1000 s: a full sync", |run, actions| {
         run.at(1000);
         run.command(actions, "ApplicationIndexerSync");

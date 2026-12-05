@@ -337,7 +337,7 @@ mod replay {
     /// dredgr's preset (its API path, the site's key), the site played locally with the recorded
     /// answers. Its caps request and caps document, and for every case the requests the site got
     /// (path and query), the answer's status and its items equal Prowlarr's; item differences only
-    /// those the Generic replay declares for the same page (`nzitems`, `tzitems`: D-138).
+    /// those the Generic replay declares for the same page (`nzitems`, `tzitems`).
     #[tokio::test]
     async fn every_preset_asks_and_answers_as_prowlarr() {
         use dredgr_server::api::{self, State};

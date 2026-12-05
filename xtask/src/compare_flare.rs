@@ -947,7 +947,7 @@ mod tests {
         assert!(m.starts_with("Indexer proxies unavailable due to failures: ") && ["fserr", "fshang", "fsdown"].iter().all(|n| m.contains(n)) && !m.contains("fs,") && !m.ends_with(" fs"), "{m}");
     }
 
-    /// PX-b3: a site's own 429 without `Retry-After` backs Prowlarr's indexer off for an hour
+    /// A site's own 429 without `Retry-After` backs Prowlarr's indexer off for an hour
     /// without a solver (`t429cf`), but for the ladder's first step (60 s) when the indexer is
     /// bound to a FlareSolverr, whatever the page (`v-cf429`: Cloudflare's; `v-plain429`: plain
     /// text); the solver is not called for either. dredgr keeps the hour for both (EXPLAINED
@@ -984,11 +984,11 @@ mod tests {
         (via.into_iter().next().flatten(), solvers.into_iter().next())
     }
 
-    /// D-223: an indexer sharing tags with an HTTP proxy and a FlareSolverr is carried by both,
+    /// An indexer sharing tags with an HTTP proxy and a FlareSolverr is carried by both,
     /// whichever id is lower: every request to the site through the proxy (the one sent again
     /// after the call too), the solver called for the challenge, the call itself straight to
     /// the solver; of two solvers, the one of lower id. Refuted: one proxy or solver per
-    /// indexer, the lowest id whatever its kind (D-222's assumption): `mixA` would have had no
+    /// indexer, the lowest id whatever its kind (as first assumed): `mixA` would have had no
     /// solver, `mixB` no proxy.
     #[test]
     fn a_proxy_and_a_solver_carry_an_indexer_together() {
@@ -1036,12 +1036,12 @@ mod tests {
     }
 }
 
-/// PX-b2a: `flare.json`'s Generic Torznab cases through dredgr's server in process: the
+/// `flare.json`'s Generic Torznab cases through dredgr's server in process: the
 /// recorded site behind its check (the recorded challenge pages, the clearance cookie, the
 /// solver's agent) and a solver that hands out what the mock's did (or fails as the case's
 /// did), each case's steps as recorded; what dredgr sends the site and the solver held to the
 /// rule Prowlarr's record shows. The Cardigann cases (JSON, a POST search, a login) and the adds
-/// are replayed through the API in PX-b2b.
+/// are replayed through the API below.
 #[cfg(test)]
 mod replay {
     use std::sync::{Arc, Mutex};
@@ -1624,7 +1624,7 @@ mod replay {
         out
     }
 
-    /// PX-b2b2: the Cardigann cases (a JSON API, its search as a POST, a form login, one
+    /// The Cardigann cases (a JSON API, its search as a POST, a form login, one
     /// without a solver) through dredgr's API in process, side by side.
     #[tokio::test]
     async fn the_cardigann_cases_and_adds_through_the_api_by_the_rule() {
@@ -1658,7 +1658,7 @@ mod replay {
         assert!(diffs.is_empty(), "{} differences:\n{}", diffs.len(), diffs.join("\n"));
     }
 
-    /// PX-b3: the recorded solvers through the API in process, each played by a local solver
+    /// The recorded solvers through the API in process, each played by a local solver
     /// with its fault: added while failing, refused where Prowlarr refused it (its `forceSave`
     /// differs: EXPLAINED `solver-test-without-a-page`, `native::tests`); added while working,
     /// saved; made to fail, its test fails; the health check then names the solvers Prowlarr's
@@ -1720,8 +1720,8 @@ mod replay {
         assert!(diffs.is_empty(), "{} differences:\n{}", diffs.len(), diffs.join("\n"));
     }
 
-    /// D-223: dredgr's binding of the recorded proxy and solvers (their ids and tags) gives each
-    /// mixed indexer the proxy and solver Prowlarr's carried it with.
+    /// dredgr's binding of the recorded proxy and solvers (their ids and tags) gives each mixed
+    /// indexer the proxy and solver Prowlarr's carried it with.
     #[test]
     fn the_mixed_binding_as_recorded() {
         use dredgr_server::proxy::{Configured, Kind, Proxies, Proxy, Via};

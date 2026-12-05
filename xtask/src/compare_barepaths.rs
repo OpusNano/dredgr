@@ -1,4 +1,4 @@
-//! `cargo xt compare barepaths` (~1 to 2 min, five Prowlarr starts; D-482, issue #2): what the pinned Prowlarr answers for
+//! `cargo xt compare barepaths` (~1 to 2 min, five Prowlarr starts; issue #2): what the pinned Prowlarr answers for
 //! an indexer's bare path, `GET` and `HEAD` of `/<id>` and `/<id>/` (a client's connection test
 //! asks it before `/<id>/api`), with sign-in required or not, and under a URL base.
 //!

@@ -561,9 +561,9 @@ mod tests {
         golden(&super::RETROFLIX, Phase::Cases);
     }
 
-    /// D-303: Prowlarr keeps the token of the indexer's last login in the stored setting
-    /// `apiKey` (`kept`: after the add, and after the site's new token met by a test), always
-    /// the token the last search sent; what the import reads (`dredgr_native::stored_session`).
+    /// Prowlarr keeps the token of the indexer's last login in the stored setting `apiKey`
+    /// (`kept`: after the add, and after the site's new token met by a test), always the token
+    /// the last search sent; what the import reads (`dredgr_native::stored_session`).
     #[test]
     fn the_token_is_kept_in_api_key() {
         let doc = golden(&super::TRACKER, Phase::Cases);

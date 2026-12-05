@@ -422,7 +422,7 @@ pub(crate) fn ask_at(base: &str, site: &str, prowlarr_id: u64, key: &str, case: 
     let url = format!("{base}/{prowlarr_id}/api?{}&extended=1&apikey={key}", crate::compare::encode(&p));
     let mut reply = http::get(&url, 180).unwrap_or_else(|e| panic!("{site} {case}: feed at {base}: {e}"));
     // Prowlarr's own database races when several searches first write a config key at once
-    // (seen once, session 41: HTTP 500 "UNIQUE constraint failed: Config.Key"); that search is
+    // (seen once: HTTP 500 "UNIQUE constraint failed: Config.Key"); that search is
     // asked again, and only the second one's requests are kept.
     if reply.status == 500 && reply.body.contains("UNIQUE constraint failed: Config.Key") {
         eprintln!("{site} {case}: Prowlarr's config table raced (HTTP 500); asking again");
@@ -524,7 +524,7 @@ pub(crate) fn first_case_on(g: &Value, compiled: &CompiledDefinition, page: &Pag
     let upstream = first["upstream"].as_array().expect("upstream");
     let now = g["now"].as_i64().expect("now");
     let outcome = dredgr_case(compiled, g["url"].as_str().expect("url"), &pairs(&g["settings"]), &pairs(&first["params"]), page, now, zone, &mut Session::new(), upstream).1;
-    // A row dredgr leaves out (P11) fails the whole search in Prowlarr: a generated page
+    // A row dredgr leaves out fails the whole search in Prowlarr: a generated page
     // must have none, so the generator moves on from it as from a failed search.
     match outcome {
         Ok(o) if o.unread.is_some() => Err(SearchError::Row(o.unread.map(|u| u.first).unwrap_or_default())),

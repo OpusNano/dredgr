@@ -52,7 +52,7 @@ use crate::{corpus_login, http, rig};
 const SPACING: Duration = Duration::from_millis(2100);
 
 /// Headers the transport sets, not the indexer: each system's own (dredgr's user agent,
-/// D-012's connection reuse, its decoders' `Accept-Encoding`), or the mock's bookkeeping.
+/// its connection reuse, its decoders' `Accept-Encoding`), or the mock's bookkeeping.
 const TRANSPORT_HEADERS: &[&str] = &["host", "user-agent", "accept-encoding", "connection", "traceparent", "content-length", "accept"];
 
 /// The backup's proxies as the derived backup points them at the mock's proxies: (Prowlarr's
@@ -67,8 +67,8 @@ const PROXIES: &[(&str, &str, &str)] = &[
 const GLOBAL: (&str, &str) = ("127.0.21.34", r#"{"username":"globaluser","password":"globalpass1"}"#);
 
 /// The route each indexer's site requests take in the derived backup (`direct`: none), by the
-/// rule D-207 recorded: the proxy of lowest id sharing a tag, else the global proxy unless its
-/// bypass list (or local bypass, off here) takes the host.
+/// rule recorded from Prowlarr: the proxy of lowest id sharing a tag, else the global proxy unless
+/// its bypass list (or local bypass, off here) takes the host.
 const ROUTES: &[(&str, &str)] = &[
     ("1337x", GLOBAL.0),
     ("TorrentLeech", GLOBAL.0),
@@ -284,8 +284,8 @@ fn diff_upstream(p: &[Value], d: &[Value]) -> Vec<String> {
 /// Items dredgr answers and Prowlarr drops, each declared in `verify/EXPLAINED.toml`: (site,
 /// title, the difference).
 const DECLARED_ITEMS: &[(&str, &str, &str)] = &[
-    ("synctv", "Small Two 2024", "an item in a standard category the caps do not list (D-138 (2))"),
-    ("syncnzb", "10 Torznab attributes in a Newznab feed", "Torznab-namespace attributes in a Newznab feed (D-140)"),
+    ("synctv", "Small Two 2024", "an item in a standard category the caps do not list"),
+    ("syncnzb", "10 Torznab attributes in a Newznab feed", "Torznab-namespace attributes in a Newznab feed"),
 ];
 
 /// Every difference between Prowlarr's side and dredgr's for one indexer. `caps_failed`: the
@@ -460,7 +460,7 @@ pub fn run() -> bool {
     let p_between = proxy_mark();
     let wrong = check_routes(&jobs, &before, &between);
     if !wrong.is_empty() {
-        println!("PX-c2: Prowlarr did not route the derived backup as expected; nothing compared:\n{}", wrong.join("\n"));
+        println!("compare imported: Prowlarr did not route the derived backup as expected; nothing compared:\n{}", wrong.join("\n"));
         return false;
     }
 
@@ -535,7 +535,7 @@ pub fn run() -> bool {
     println!("   sign-in        {} tries: {}", SIGN_INS.len(), if same { "equal".to_string() } else { format!("Prowlarr {their_logins:?} | dredgr {our_logins:?}") });
     failed |= !same;
     if failed {
-        println!("\nIM-b3/PX-c2: dredgr differs from Prowlarr on the imported backup; nothing written");
+        println!("\ncompare imported: dredgr differs from Prowlarr on the imported backup; nothing written");
         return false;
     }
     let doc = json!({
@@ -547,7 +547,7 @@ pub fn run() -> bool {
     });
     let text = serde_json::to_string_pretty(&doc).expect("json");
     std::fs::write(golden.join("imported.json"), text + "\n").expect("write golden");
-    println!("\nIM-b3/PX-c2: every imported indexer answers as Prowlarr's; written to {}", golden.join("imported.json").display());
+    println!("\ncompare imported: every imported indexer answers as Prowlarr's; written to {}", golden.join("imported.json").display());
     true
 }
 
@@ -580,9 +580,10 @@ fn dredgr_signs_in(base: &str, password: &str) -> bool {
     true
 }
 
-/// IM-b3's recording replayed: the recorded backup planned as `dredgr import` plans it, each
-/// definition indexer's settings and base URL equal to those the run gave dredgr, and dredgr's
-/// engine with them sends Prowlarr's requests for every case and ends as Prowlarr's search did.
+/// The recording of the imported backup replayed: the recorded backup planned as `dredgr import`
+/// plans it, each definition indexer's settings and base URL equal to those the run gave dredgr,
+/// and dredgr's engine with them sends Prowlarr's requests for every case and ends as Prowlarr's
+/// search did.
 /// (The Generic indexers' requests are checked by the run itself, through dredgr's server.)
 #[cfg(test)]
 mod replay {
@@ -624,7 +625,7 @@ mod replay {
         assert!(failures.is_empty(), "{}", failures.join("\n"));
     }
 
-    /// PX-c2's routes are in the recording: every request of Prowlarr's went the way [`ROUTES`]
+    /// The proxy routes are in the recording: every request of Prowlarr's went the way [`ROUTES`]
     /// says, and each proxied site's proxy uses name that proxy with the backup's credentials.
     #[test]
     fn imported_requests_went_through_the_backups_proxies() {

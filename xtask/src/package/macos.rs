@@ -1,5 +1,5 @@
-//! `cargo xt package aarch64-apple-darwin` or `x86_64-apple-darwin`: the macOS package (
-//! D-448), made on a Mac only: the binary needs Apple's SDK to link (its Security and
+//! `cargo xt package aarch64-apple-darwin` or `x86_64-apple-darwin`: the macOS package, made
+//! on a Mac only: the binary needs Apple's SDK to link (its Security and
 //! CoreFoundation frameworks, through `rustls-native-certs`), whose licence allows it on Apple
 //! hardware only, and its line tables need Apple's `dsymutil`. The release's `macos` jobs run it
 //! on GitHub's macOS runners, one per processor; a Linux host checks the code only.
@@ -54,7 +54,7 @@ fn of_arch(arch: &str) -> Option<(&'static str, &'static str)> {
 
 pub fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
     if !cfg!(target_os = "macos") {
-        return Err("a macOS package is made on a Mac (Apple's linker, dsymutil, codesign): the release's macos jobs (D-448)".into());
+        return Err("a macOS package is made on a Mac (Apple's linker, dsymutil, codesign): the release's macos jobs".into());
     }
     let archs = output(Command::new("lipo").arg("-archs").arg(bin))?;
     let (system, target) = of_arch(archs.trim()).ok_or_else(|| format!("{} is built for {archs:?}, not one of arm64 and x86_64", bin.display()))?;

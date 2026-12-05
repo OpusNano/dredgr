@@ -24,9 +24,10 @@
 //!
 //! Prowlarr runs on the stepped clock (`rig::Clock`): the waits for a back-off to
 //! run out are clock steps, about 2 minutes a recording, written to `<stem>-stepped.json`. With
-//! `real` it waits in real time as D-167 did (`ladder.json` about 45 minutes, `ladder-grace.json`
-//! about 16); the test `the_stepped_clock_records_the_ladder_as_real_time_does` holds the two
-//! kinds of recording equal.
+//! `real` it waits in real time as the first recordings did (`ladder.json` about 45 minutes,
+//! `ladder-grace.json` about 16); the test
+//! `the_stepped_clock_records_the_ladder_as_real_time_does` holds the two kinds of recording
+//! equal.
 
 use std::time::{Duration, Instant};
 
@@ -241,7 +242,7 @@ impl Run<'_> {
         );
         lane.out.push(json!({
             "step": format!("{step:?}").to_lowercase(),
-            // After the step, as D-167's recordings have it; `sent_secs` when it was sent.
+            // After the step, as the real-time recordings have it; `sent_secs` when it was sent.
             "secs_since_prowlarr_start": self.secs(),
             "sent_secs": sent_secs,
             "answer_status": r.status,
@@ -338,8 +339,8 @@ pub fn run() -> bool {
     } else {
         Mode::Ladder
     };
-    // Real time only when asked (D-167's recordings, about 45 and 16 minutes); the stepped
-    // clock otherwise.
+    // Real time only when asked (as the first recordings, about 45 and 16 minutes); the
+    // stepped clock otherwise.
     let stepped = !has("real");
     if mode == Mode::Long && !stepped {
         eprintln!("compare ladder long: days of real time; only on the stepped clock");
@@ -390,7 +391,7 @@ pub fn run() -> bool {
         ids.push(r.json()["id"].as_u64().expect("id"));
     }
 
-    // The start as Prowlarr reads it, less the time the indexers took to add (as D-167's
+    // The start as Prowlarr reads it, less the time the indexers took to add (as the real-time
     // recordings counted from Prowlarr's first answer).
     let start = clock.as_ref().map_or_else(dredgr_server::indexer::unix_now, rig::Clock::now)
         - real_start.elapsed().as_secs() as i64;
@@ -499,11 +500,11 @@ pub(crate) mod replay {
     }
 
     /// The stepped clock is valid for Prowlarr's back-off: the recordings made on it
-    /// equal D-167's in real time rung for rung, the window after start included.
+    /// equal those made in real time rung for rung, the window after start included.
     #[test]
     fn the_stepped_clock_records_the_ladder_as_real_time_does() {
         for (real, stepped) in [("ladder.json", "ladder-stepped.json"), ("ladder-grace.json", "ladder-grace-stepped.json")] {
-            assert_eq!(golden(real)["clock"], serde_json::Value::Null, "{real} is D-167's real-time recording");
+            assert_eq!(golden(real)["clock"], serde_json::Value::Null, "{real} is the real-time recording");
             assert_eq!(golden(stepped)["clock"], "stepped", "{stepped}");
             assert_eq!(rungs(stepped), rungs(real), "{stepped} against {real}");
         }

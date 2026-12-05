@@ -576,7 +576,7 @@ pub fn run() -> bool {
         ok &= bench_app(name, &sites, [&dredgr, &prowlarr], &mut runs);
     }
     let note = format!(
-        "`cargo xtask arr bench` (row F3, D-113): real Sonarr {} and Radarr {} in the rig, one app process at a time, \
+        "`cargo xtask arr bench` (row F3): real Sonarr {} and Radarr {} in the rig, one app process at a time, \
          searching through dredgr and Prowlarr alternately (each manager's indexers tagged, one seeded series or movie per tag). \
          {SITES} mock sites, JSON and HTML in turn, latencies {LATENCY_MS:?} ms (two sites each, 10% jitter), releases per site {TOTALS:?} \
          by site number modulo 5. {SEARCHES} timed searches and {RSS_SYNCS} timed RSS syncs per manager and app after {WARM_SEARCHES} and \

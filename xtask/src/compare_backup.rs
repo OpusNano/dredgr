@@ -26,7 +26,8 @@ use crate::rig;
 /// Prowlarr's API key in this recording: made up, not hex (so no secret check mistakes it).
 pub(crate) const KEY: &str = "importrigkey-not-a-secret-000001";
 
-/// The password of Prowlarr's user in this recording (made up; V11-b3's import proof).
+/// The password of Prowlarr's user in this recording (made up; proves the import of the web
+/// interface's sign-in).
 pub(crate) const PASSWORD: &str = "rigpassword1";
 
 /// The Generic Torznab site's key (made up).
@@ -669,7 +670,7 @@ mod replay {
     }
 }
 
-/// IM-b1: what `import::plan` makes of the recorded backup, against Prowlarr's own API
+/// What `import::plan` makes of the recorded backup, against Prowlarr's own API
 /// view of the same indexers and apps; and Prowlarr's order of a select's options against every
 /// select of the corpus run's recorded schemas.
 #[cfg(test)]
@@ -715,9 +716,8 @@ pub(crate) mod plan_replay {
         let (b, doc, p, _catalogue) = planned();
         let api = &doc["api"];
         let mut diffs = Vec::new();
-        // Indexers: all (the native trackers FileList, 7, and PassThePopcorn, 8, are dredgr's since
-        // NT-g, D-246, and NT-c1), each on or off as in Prowlarr: the proxies that carried
-        // them are imported.
+        // Indexers: all (the native trackers FileList, 7, and PassThePopcorn, 8, are dredgr's
+        // too), each on or off as in Prowlarr: the proxies that carried them are imported.
         let ids: Vec<u32> = p.indexers.iter().map(|i| i.id).collect();
         assert_eq!(ids, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
         let switched_off: [u32; 0] = [];
@@ -865,7 +865,7 @@ pub(crate) mod plan_replay {
             diffs.extend(checks.into_iter().filter(|(_, ok)| !ok).map(|(n, _)| format!("{what}: {n}: API {want}")));
         }
         // Webhooks: each Webhook notification with its id, url, method, user,
-        // flags and tags; the recorded one wants grab events only, which dredgr sends since D-296:
+        // flags and tags; the recorded one wants grab events only, which dredgr sends too:
         // nothing to report.
         let shown_hooks = api["notifications"].as_array().expect("notifications");
         assert_eq!(p.webhooks.len(), shown_hooks.iter().filter(|n| n["implementation"] == "Webhook").count());
@@ -977,7 +977,7 @@ pub(crate) mod plan_replay {
     }
 }
 
-/// IM-b2: the recorded backup through `dredgr import`'s own code
+/// The recorded backup through `dredgr import`'s own code
 /// (`import::apply::command`) into a new data directory: the store then holds exactly the plan
 /// (every row with Prowlarr's id), the report names everything the plan noted, Prowlarr's API key
 /// is the one a start without `api_key` takes, and a second import is refused.
@@ -1079,7 +1079,7 @@ mod apply_replay {
     }
 }
 
-/// IM-b2b: the recorded backup posted to `POST /dredgr/v1/import` of a dredgr in process
+/// The recorded backup posted to `POST /dredgr/v1/import` of a dredgr in process
 /// with the upstream definitions: the answer is the plan's, the store holds the plan, and the
 /// running service serves every planned indexer (the definitions among them compiled and ready)
 /// with the uses the plan counts; a second post is refused.

@@ -1,14 +1,15 @@
 //! `cargo xtask package`: the release package.
 //!
-//! The binary that ships is the profile-guided build the milestone benches measure (`cargo
-//! xtask pgo`), linked against the system's glibc (not static: D-265 (2)), stripped, with its
-//! debug line tables in a separate file the binary names (`.gnu_debuglink`) and shares a build
-//! id with, so a crash's addresses can be read back to source lines without shipping them to
-//! every user. Into `target/package/`:
+//! The binary that ships is the profile-guided build the benches measure (`cargo xtask pgo`),
+//! linked against the system's glibc (not static: a static glibc build loads the system's
+//! name-service modules at its first name lookup), stripped, with its debug line tables in a
+//! separate file the binary names (`.gnu_debuglink`) and shares a build id with, so a crash's
+//! addresses can be read back to source lines without shipping them to every user. Into
+//! `target/package/`:
 //!
 //! - `dredgr-<version>-<commit>-x86_64-linux-gnu.tar.gz`: `dredgr-<version>-<commit>/` with
-//!   `dredgr`, `LICENSE`, `NOTICE` and the users' guides in `docs/` ([`USER_DOCS`], from `docs/user/`,
-//!   D-275);
+//!   `dredgr`, `LICENSE`, `NOTICE` and the users' guides in `docs/` ([`USER_DOCS`], from
+//!   `docs/user/`);
 //! - `dredgr-<version>-<commit>-x86_64-linux-gnu.debug.tar.gz`: `dredgr.debug` (compressed
 //!   sections);
 //! - `SHA256SUMS` of every archive there of the same version and commit, so the packages of
@@ -41,8 +42,8 @@
 //! and `qemu-arm`; the binary must say ARMv7 and hard-float calls.
 //!
 //! Windows (`cargo xt package x86_64-pc-windows-gnu`): a zip, [`windows`].
-//! macOS (`cargo xt package aarch64-apple-darwin` or `x86_64-apple-darwin`, on a Mac only,
-//! V13-c2): [`macos`].
+//! macOS (`cargo xt package aarch64-apple-darwin` or `x86_64-apple-darwin`, on a Mac only):
+//! [`macos`].
 
 mod macos;
 mod windows;
@@ -192,7 +193,7 @@ pub fn run(args: &[String]) -> bool {
     let bin = match args.first().map(String::as_str) {
         Some(target) if CROSS.contains(&target) || target == windows::TARGET || macos::TARGETS.contains(&target) => {
             if macos::TARGETS.contains(&target) && !cfg!(target_os = "macos") {
-                eprintln!("package: {target} links and packs on a Mac only (Apple's SDK, dsymutil): the release's macos jobs (D-448)");
+                eprintln!("package: {target} links and packs on a Mac only (Apple's SDK, dsymutil): the release's macos jobs");
                 return false;
             }
             if !committed(&root) {
@@ -426,7 +427,7 @@ fn check(arch: Arch, shipped: &Path, debug: &Path, version_line: &str) -> Result
             let syms = output(Command::new("readelf").args(["--dyn-syms", "-W"]).arg(shipped))?;
             let newest = newest_glibc(&syms).ok_or("no glibc symbol versions found")?;
             if newest > GLIBC_FLOOR {
-                return Err(format!("the binary needs GLIBC_{}.{}, newer than the floor {}.{} (D-265 (3))", newest.0, newest.1, GLIBC_FLOOR.0, GLIBC_FLOOR.1));
+                return Err(format!("the binary needs GLIBC_{}.{}, newer than the floor {}.{}", newest.0, newest.1, GLIBC_FLOOR.0, GLIBC_FLOOR.1));
             }
             lines.push(format!("needs {} only; glibc {}.{} or later", needed.join(", "), newest.0, newest.1));
         }
@@ -457,7 +458,7 @@ fn link_kind(headers: &str, needed: &[String], bytes: &[u8]) -> Result<Link, Str
         return Err(format!("the binary needs {} but has no interpreter to load it", needed.join(", ")));
     }
     if bytes.windows(7).any(|w| w == b"libnss_") {
-        return Err("a static glibc build (it loads the system's name-service modules, D-265 (2)); build for <arch>-unknown-linux-musl".into());
+        return Err("a static glibc build (it loads the system's name-service modules); build for <arch>-unknown-linux-musl".into());
     }
     Ok(Link::Musl)
 }

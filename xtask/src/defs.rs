@@ -1,5 +1,5 @@
 //! `cargo xtask defs`: run the strict loader over the upstream definitions and report every
-//! diagnostic. This is coverage level L0 (structure only, so far) from `docs/VERIFICATION.md`.
+//! diagnostic. This is coverage level L0 (structure only, so far) as `docs/COVERAGE.md` counts it.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;

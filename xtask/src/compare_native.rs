@@ -36,7 +36,6 @@ use crate::corpus::hex;
 use crate::http;
 use crate::rig;
 
-// Half B (ship-b) adds its trackers' modules here, at the start.
 mod gazellegames;
 mod myanonamouse;
 mod headphones;
@@ -105,7 +104,7 @@ pub struct Tracker {
     /// The groups of the second phase, on the stepped clock; their names start `c-`.
     pub clocked: fn() -> Vec<Group>,
     /// Request headers that are the tracker's protocol beyond those every golden keeps, kept
-    /// too (IPTorrents' `cookie` and `user-agent`, both settings: NT-h).
+    /// too (IPTorrents' `cookie` and `user-agent`, both settings).
     pub request_headers: &'static [&'static str],
     /// The name of the schema item to add from where Prowlarr's schema has several of the
     /// implementation (Torrent RSS: `showRSS` and `Torrent RSS Feed`, its default definitions);
@@ -155,7 +154,6 @@ impl Phase {
 /// Every tracker the harness records, in the v1 batch's order, then the second
 /// batch's.
 pub const TRACKERS: &[Tracker] = &[
-    // Half B (ship-b) adds its trackers here, at the start; half A at the end.
     gazellegames::TRACKER,
     myanonamouse::TRACKER,
     headphones::TRACKER,
@@ -214,7 +212,7 @@ pub const TRACKERS: &[Tracker] = &[
 
 /// Trackers recorded whose dredgr side is not built yet: `compare native` records them with the
 /// others; they move to [`TRACKERS`] (replayed, their settings checked) once `dredgr-native`
-/// has them (Torrent RSS was one from TR-a to TR-b2).
+/// has them (Torrent RSS was one for a while).
 pub const RECORDED_ONLY: &[Tracker] = &[];
 
 /// Trackers whose API is at one fixed name whatever address the indexer is added at (Knaben's
@@ -222,7 +220,6 @@ pub const RECORDED_ONLY: &[Tracker] = &[];
 /// added at. Every group reaches the same name through the mock's proxy, so the groups run one
 /// after another, each group's site removed when it ends ([`Tracker::api_host`] is set too).
 pub const FIXED_API: &[(&str, &str, &str)] = &[
-    // ship-b: half B's trackers.
     ("knaben", "api.knaben.org", "https://knaben.org/"),
 ];
 
@@ -596,8 +593,8 @@ fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &st
         std::thread::sleep(SETTLE);
         rec["ms"] = json!(started.elapsed().as_millis() as u64);
         rec["upstream"] = json!(upstream(&mock_log(&site, seq), bodies, t.request_headers));
-        // ship-b: a public application key the protocol sends (Headphones') kept out of
-        // the golden as a name.
+        // A public application key the protocol sends (Headphones') kept out of the golden as
+        // a name.
         scrub_app_keys(&mut rec);
         if let (Some(clock), Some(id)) = (clock, id) {
             std::thread::sleep(CLOCK_SETTLE);

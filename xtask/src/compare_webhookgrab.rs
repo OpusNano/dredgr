@@ -1,7 +1,7 @@
 //! `cargo xt compare webhookgrab` (~2 min): what the pinned Prowlarr's Webhook notification
-//! sends when an app grabs a release through Prowlarr's download link (`Grab` events; the part
-//! D-292 left out, built in D-296): which grabs send one (a file, a failure, a magnet the
-//! site redirects to, an indexer that hands out the site's link, a grab Prowlarr's own UI makes),
+//! sends when an app grabs a release through Prowlarr's download link (`Grab` events): which
+//! grabs send one (a file, a failure, a magnet the site redirects to, an indexer that hands out
+//! the site's link, a grab Prowlarr's own UI makes),
 //! to which webhooks (`onGrab`, `includeManualGrabs`, tags), with what body, and what a receiver
 //! answering 500 does to Prowlarr's health.
 //!
@@ -148,7 +148,7 @@ pub fn run() -> bool {
         assert_eq!(r.status, 200, "mock rejected {site}: {}", r.body);
     }
     // Every receiver answers 200 while the webhooks are added (Prowlarr saves none whose test
-    // fails, `forceSave` or not: D-292); the one answering 500 is switched after.
+    // fails, `forceSave` or not); the one answering 500 is switched after.
     let receiver = |r: &str, status: u16| {
         let c = json!({"kind": "xml", "total": 0, "fallback": {"status": status, "content_type": "text/plain", "body": ""}});
         let m = mock("PUT", &format!("/__mock/sites/{r}"), Some(&c.to_string()));

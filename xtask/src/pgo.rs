@@ -3,17 +3,17 @@
 //! 1. Build an instrumented `dredgr` (`-Cprofile-generate`) into `target/pgo/gen`.
 //! 2. Train it inside the rig against `dredgr-mock` (`train.rs`): the bench's searches and
 //!    bursts and pages of other shapes read by definitions in the corpus's patterns (`all`, the
-//!    default), or sets joined by `+` (`cargo xtask pgo bench`, `shapes`, `shapes+bench+corpus`;
-//!    D-088); it writes its counts when it exits on SIGTERM.
+//!    default), or sets joined by `+` (`cargo xtask pgo bench`, `shapes`,
+//!    `shapes+bench+corpus`); it writes its counts when it exits on SIGTERM.
 //! 3. Merge them with `llvm-profdata` (`rustup component add llvm-tools`) into
 //!    `target/pgo/dredgr.profdata`.
 //! 4. Build `dredgr` with `-Cprofile-use` into `target/pgo/use`, alone: built with an example,
 //!    Cargo turns on the dev-dependencies' features too (tokio's `test-util`), which changes the
 //!    hash in every dependent crate's symbol names, so no function of dredgr's own crates found
-//!    its counts (found in D-311's build). [`same_crates`] checks it.
+//!    its counts (this happened once). [`same_crates`] checks it.
 //!
-//! `cargo xtask pgo [set] musl` does the same for the static build (`x86_64-unknown-linux-musl`,
-//! MU-c): trained on this machine as the glibc build is, the result in
+//! `cargo xtask pgo [set] musl` does the same for the static build (`x86_64-unknown-linux-musl`):
+//! trained on this machine as the glibc build is, the result in
 //! `target/pgo/use/x86_64-unknown-linux-musl/release/dredgr`.
 //!
 //! Nothing here leaves loopback: training runs only inside the rig, against the mock.

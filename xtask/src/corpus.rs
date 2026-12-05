@@ -1,5 +1,5 @@
 //! `cargo xtask corpus`: the upstream definitions themselves, run through the pinned Prowlarr and
-//! through dredgr, compared (the coverage ladder of `docs/VERIFICATION.md` 2.1).
+//! through dredgr, compared (the coverage levels L0 to L3 that `docs/COVERAGE.md` counts).
 //!
 //! Every definition keeps its own text except `links`, which is rewritten to a mock site on its
 //! own loopback address (`127.10.x.y`, from a hash of its id: [`hosts`]); the mock answers by
@@ -186,7 +186,7 @@ impl Inputs {
 
 /// The digest of what every record of a run shares and the run itself does not send: the record
 /// format, the rig's pins (Prowlarr's version among them), the running mock's log format (what
-/// its answers are checked by, not its source: RH-a3), and the host's OS release, ICU
+/// its answers are checked by, not its source), and the host's OS release, ICU
 /// libraries and time zone (Prowlarr orders custom categories with ICU and reads dates in the
 /// local zone).
 fn run_inputs() -> String {
@@ -547,7 +547,7 @@ pub fn run() -> bool {
     println!("  L3 run (requests equal): {}; page generated: {}", entries.iter().filter(|e| e.l3_page.is_some()).count(), entries.iter().filter(|e| matches!(e.l3_page, Some(Ok(_)))).count());
     println!("  L3 (items equal): {}", entries.iter().filter(|e| matches!(e.l3, Some(Ok(true)))).count());
     println!(
-        "  grabs through a download block (DL-b2): {} planned, {} asked, {} equal; not planned: {}",
+        "  grabs through a download block: {} planned, {} asked, {} equal; not planned: {}",
         entries.iter().filter(|e| matches!(e.grab, Some(Ok(_)))).count(),
         entries.iter().filter(|e| has_grab_case(e)).count(),
         entries.iter().filter(|e| has_grab_case(e) && matches!(e.l3, Some(Ok(_)))).count(),
@@ -603,7 +603,7 @@ pub fn run() -> bool {
         println!("  x{:<3} {why}\n        {}", ids.len(), ids.join(", "));
     }
     if !spot_failures.is_empty() {
-        println!("\nPROWLARR NO LONGER ANSWERS {} REUSED RECORD(S) AS RECORDED; nothing written. Find what the inputs digest misses (D-129), or run with CORPUS_FRESH=1:", spot_failures.len());
+        println!("\nPROWLARR NO LONGER ANSWERS {} REUSED RECORD(S) AS RECORDED; nothing written. Find what the inputs digest misses, or run with CORPUS_FRESH=1:", spot_failures.len());
         for f in &spot_failures {
             println!("  {f}");
         }
@@ -1220,7 +1220,7 @@ fn coverage(entries: &[Entry], version: &str) -> Value {
             })
         })
         .collect();
-    json!({"prowlarr": version, "levels": "L0 loads in dredgr; L1 caps equal Prowlarr's; L2 the requests of the query matrix equal Prowlarr's; L3 the feed items of a generated page equal Prowlarr's (docs/VERIFICATION.md 2.1)", "definitions": defs})
+    json!({"prowlarr": version, "levels": "L0 loads in dredgr; L1 caps equal Prowlarr's; L2 the requests of the query matrix equal Prowlarr's; L3 the feed items of a generated page equal Prowlarr's", "definitions": defs})
 }
 
 /// Whether a definition's record holds a grab case.
@@ -1285,7 +1285,7 @@ fn render(record: &Value) -> String {
 /// Definitions asked at once in L2 and L3 (`CORPUS_THREADS` to change it): each
 /// definition's chain is bound by Prowlarr's 2 s spacing of requests to one indexer, not by its
 /// CPU: at 96, the 96 longest took 181 to 187 s (their spacing alone ~170 s) with Prowlarr at
-/// 0.44 cores, at most 1.34 in a 10 s window, of the rig's 4 (the bench machine then; 8 since).
+/// 0.44 cores, at most 1.34 in a 10 s window, of the rig's 4 (the machine's then; 8 since).
 const THREADS: usize = 96;
 
 /// How long a definition holds a thread in L2, in requests to its site (each one spaced 2 s by

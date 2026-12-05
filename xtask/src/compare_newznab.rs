@@ -424,7 +424,7 @@ pub fn run() -> bool {
                 "status": reply.status,
                 "headers": kept_headers(&reply),
                 "elapsed_ms": elapsed_ms,
-                // The replay's clock (`maxage` drops releases by it); recorded since session 70.
+                // The replay's clock (`maxage` drops releases by it); older recordings lack it.
                 "now": http::now_us() / 1_000_000,
                 "upstream": upstream,
                 "items": items,
@@ -508,7 +508,7 @@ pub(crate) mod replay {
     use crate::compare::{CentralEurope, Item, diff_items, dredgr_items_of, query_from};
     use crate::rig;
 
-    /// The differences D-138 decided, as the replay reports them: (site, cases, what), each
+    /// The deliberate differences, as the replay reports them: (site, cases, what), each
     /// reported as `<site>-<case>: <what>` for every case listed. Each has its entry in
     /// `verify/EXPLAINED.toml`.
     pub(crate) const DIFFERENT: &[(&str, &[&str], &str)] = &[

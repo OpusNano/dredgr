@@ -166,7 +166,7 @@ fn spawn(name: &'static str, cmd: &mut Command, log: &Path) -> Proc {
     }
     if matches!(name, "dredgr" | "prowlarr") {
         // Both read OpenSSL's variable: dredgr through rustls-native-certs, .NET on Linux through
-        // OpenSSL itself (measured in D-148). Only HTTPS connections read it.
+        // OpenSSL itself (measured). Only HTTPS connections read it.
         cmd.env("SSL_CERT_FILE", rig_ca());
     }
     let child = cmd
@@ -220,7 +220,7 @@ pub fn start_mock() -> Proc {
 pub fn start_mock_with(bin: &Path, log: &Path) -> Proc {
     assert!(bin.exists(), "build the mock first: cargo build --release -p dredgr-mock");
     // A mock left by an earlier run (its parent killed) keeps the port: the new one could not
-    // listen, and the run would measure the old binary's pages without a word (session 133).
+    // listen, and the run would measure the old binary's pages without a word (it happened).
     assert!(
         http::get(&mock_url("/__mock/health"), 1).is_err(),
         "a mock already answers on port {MOCK_PORT} in this namespace, likely left by an earlier run: `rig/in.sh pgrep -af dredgr-mock`, then stop it"
@@ -747,7 +747,8 @@ pub fn start_arr(app: &'static str, data: &Path, fresh: bool) -> Arr {
 /// when none.
 static SUT_CORE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(usize::MAX);
 
-/// The machine's cores as the bench notes give them (the bench machine's: 4 until 2026-11-30, 8 since).
+/// The machine's cores as the bench notes give them (the older rows' machine: 4 until
+/// 2026-11-30, 8 since).
 pub fn cores() -> usize {
     std::thread::available_parallelism().map_or(1, std::num::NonZero::get)
 }

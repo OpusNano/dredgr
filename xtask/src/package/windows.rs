@@ -30,7 +30,7 @@ pub const TARGET: &str = "x86_64-pc-windows-gnu";
 pub const SYSTEM: &str = "x86_64-windows";
 
 /// The DLLs the program may import: Windows' own, present on every Windows 10 and later (as
-/// the build imports them, D-442; compared without case).
+/// the build imports them; compared without case).
 const DLLS: [&str; 9] = ["advapi32.dll", "api-ms-win-core-synch-l1-2-0.dll", "bcrypt.dll", "bcryptprimitives.dll", "crypt32.dll", "kernel32.dll", "msvcrt.dll", "ntdll.dll", "ws2_32.dll"];
 
 /// A Windows program: the DOS header's `MZ`.

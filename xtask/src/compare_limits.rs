@@ -417,7 +417,7 @@ pub fn run() -> bool {
     true
 }
 
-/// Prowlarr's rule as recorded, replayed over the golden: the model SY-e2 builds.
+/// Prowlarr's rule as recorded, replayed over the golden: the model dredgr's limits follow.
 #[cfg(test)]
 mod tests {
     use serde_json::Value;
@@ -758,7 +758,7 @@ mod replay {
                 checked += 1;
                 continue;
             }
-            // A finished search is shared with an identical one for the hosts' spacing (P6):
+            // A finished search is shared with an identical one for the hosts' spacing:
             // Prowlarr asked the site again, so the replay waits as the recording did.
             if !paths_seen.insert(path.to_string()) {
                 tokio::time::sleep(dredgr_server::transport::HOST_SPACING + std::time::Duration::from_millis(100)).await;

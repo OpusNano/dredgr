@@ -1,5 +1,5 @@
 //! `cargo xt compare sync`: what the pinned Prowlarr's application sync writes into the pinned
-//! Sonarr (v4) and Radarr, recorded as golden data for dredgr's own sync (SY-b on).
+//! Sonarr (v4) and Radarr, recorded as golden data for dredgr's own sync.
 //!
 //! The mock serves the two Cardigann bench sites of `cargo xt arr` and Generic Torznab and
 //! Newznab sites whose caps cover different categories (TV with anime, movies, audio only, all of
@@ -728,7 +728,7 @@ pub fn run() -> bool {
 /// own edits in the app applied), dredgr's indexers and apps as the step leaves Prowlarr's; the
 /// writes dredgr plans must be the writes Prowlarr sent (POST, PUT, DELETE; a PUT the app refused
 /// and Prowlarr sent again with `forceSave` counts once), but for the differences
-/// `verify/EXPLAINED.toml` declares: names (P1; a name the user gave is kept), an app's tags
+/// `verify/EXPLAINED.toml` declares: names (a name the user gave is kept), an app's tags
 /// applied by the step that sets them, the list read once (GETs are not compared). The driver
 /// ([`replay::steps`]) is shared with `compare_syncmore`'s replay (Lidarr and Whisparr).
 #[cfg(test)]

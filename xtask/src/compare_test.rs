@@ -190,9 +190,9 @@ pub fn run() -> bool {
     true
 }
 
-/// Replays of `verify/golden/<prowlarr>/test/` through dredgr's server, in process (
-/// D-166). The test action on definition indexers is replayed by `login`'s replay (its requests,
-/// through the engine), the back-off around it here and in `dredgr-server`'s own tests.
+/// Replays of `verify/golden/<prowlarr>/test/` through dredgr's server, in process. The test
+/// action on definition indexers is replayed by `login`'s replay (its requests, through the
+/// engine), the back-off around it here and in `dredgr-server`'s own tests.
 #[cfg(test)]
 mod replay {
     use std::collections::BTreeSet;

@@ -40,19 +40,18 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
     ("terms-b", "tv-tvdb-bad", "Prowlarr's API refuses a TVDb id that is not a number (400, every indexer); dredgr's takes it (After v1)"),
     ("terms-b", "tv-season-text", "Prowlarr's API refuses a season that is not a number (400, every indexer); dredgr's takes it (After v1)"),
     ("modes-b", "movie-imdb-0", "Prowlarr's API refuses the IMDb id tt0000000 (400, every indexer); dredgr's searches the term (After v1)"),
-    ("modes-d", "music-year-text", "Prowlarr's API refuses a year that is not a number (400, every indexer); dredgr's searches without it (Libble, D-348)"),
-    ("modes-d", "movie-imdb-bad", "Prowlarr's API refuses an IMDb id that is not a number (400, every indexer); dredgr's searches without it (HD-Torrents, D-349)"),
-    ("modes-e", "movie-imdb-zero", "Prowlarr's API refuses the IMDb id tt0000000 (400, every indexer); dredgr's searches the term (Speed.CD, D-350)"),
-    ("modes-c", "tv-imdb-bad", "Prowlarr's API refuses an IMDb id that is not a number (400, every indexer); dredgr's searches the term without it (BitHDTV, D-354)"),
-    ("modes-c", "movie-imdb-bad", "Prowlarr's API refuses an IMDb id that is not a number (400, every indexer); dredgr's searches the term without it (TorrentBytes, D-355)"),
+    ("modes-d", "music-year-text", "Prowlarr's API refuses a year that is not a number (400, every indexer); dredgr's searches without it (Libble)"),
+    ("modes-d", "movie-imdb-bad", "Prowlarr's API refuses an IMDb id that is not a number (400, every indexer); dredgr's searches without it (HD-Torrents)"),
+    ("modes-e", "movie-imdb-zero", "Prowlarr's API refuses the IMDb id tt0000000 (400, every indexer); dredgr's searches the term (Speed.CD)"),
+    ("modes-c", "tv-imdb-bad", "Prowlarr's API refuses an IMDb id that is not a number (400, every indexer); dredgr's searches the term without it (BitHDTV)"),
+    ("modes-c", "movie-imdb-bad", "Prowlarr's API refuses an IMDb id that is not a number (400, every indexer); dredgr's searches the term without it (TorrentBytes)"),
 ];
 
 /// Searches answered with another status than Prowlarr's on purpose: (tracker, group, case,
 /// Prowlarr's status, dredgr's, the items dredgr answers, why). (BroadcasTheNet's
-/// `download-relative`, Prowlarr 500, is a torrent left out since D-287:
+/// `download-relative`, Prowlarr 500, is a torrent left out:
 /// [`LEFT_OUT_WHERE_PROWLARR_FAILS`].)
 const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
-    // ship-b: half B's trackers.
     ("myanonamouse", "json-upper", "keyword", 429, 200, 3, "EXPLAINED myanonamouse-json-type: `Application/JSON` read as JSON; Prowlarr fails the search"),
     ("myanonamouse", "json-upper", "after", 429, 200, 3, "EXPLAINED myanonamouse-json-type: `Application/JSON` read as JSON; Prowlarr fails the search: no back-off after it"),
     ("myanonamouse", "author-empty-list", "author-empty-list", 429, 200, 3, "EXPLAINED myanonamouse-author-info: an `author_info` that is no object of names read as no author; Prowlarr fails the search"),
@@ -119,7 +118,6 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
 /// Searches whose items differ from Prowlarr's in these attributes only, on purpose: (tracker,
 /// group, case, attributes, why). The attributes must differ; the rest is compared.
 const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
-    // ship-b: half B's trackers.
     ("gazellegames", "size-neg", "size-neg", &["size", "enclosure"], "EXPLAINED gazellegames-out-of-range: a size below 0 written as 0; Prowlarr writes -5"),
     ("gazellegames", "seed-neg", "seed-neg", &["attr:seeders", "attr:peers"], "EXPLAINED gazellegames-out-of-range: seeders below 0 written as 0, peers never below 0; Prowlarr writes -3 and -1"),
     ("gazellegames", "leech-sum", "leech-sum", &["attr:peers"], "EXPLAINED gazellegames-out-of-range: the sum past 32 bits as it is; Prowlarr writes its overflow"),
@@ -320,7 +318,7 @@ const FEWER_ITEMS: &[(&str, &str, &str, &[usize], &str)] = &[
     ("uniotaku", "two-no-link", "two-no-link", &[0], "EXPLAINED uniotaku-no-name: a row without a details link Prowlarr reads, or without a name; Prowlarr answers the group alone, the site's address its link"),
 ];
 
-/// As [`MORE_ITEMS`], half B's (ship-b).
+/// As [`MORE_ITEMS`], continued for later trackers.
 const MORE_ITEMS_B: &[(&str, &str, &str, usize, &str)] = &[
     ("headphones", "cats-standard", "keyword", 2, "EXPLAINED headphones-standard-categories: items in standard categories Prowlarr does not map kept; Prowlarr drops them"),
     ("headphones", "usenetdate-bad", "keyword", 2, "EXPLAINED headphones-bad-usenetdate: an item whose usenetdate is no date dated by its pubDate; Prowlarr drops it"),
@@ -337,14 +335,13 @@ const DIFFERENT_GROUPS: &[(&str, &str, &str)] = &[
 ];
 
 /// Searches Prowlarr failed on one torrent it could not read, where dredgr leaves that torrent out
-/// and answers the others (EXPLAINED `rows-left-out`, P11): (tracker, group, case, the
+/// and answers the others (EXPLAINED `rows-left-out`): (tracker, group, case, the
 /// releases dredgr keeps, whether the rest of the group is left uncompared). dredgr must answer
 /// 200 with exactly that many items and name the indexer in `indexersLeavingRowsOut`. The rest
 /// of a clocked group follows the back-off Prowlarr took after its failure, which dredgr does
 /// not take (a page none of whose torrents can be read still backs off as any failure: the
 /// other clocked groups).
 const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
-    // ship-b: half B's trackers.
     ("gazellegames", "time-text", "time-text", 1, false),
     ("gazellegames", "time-number", "time-number", 1, false),
     ("gazellegames", "time-zero", "time-zero", 1, false),
@@ -1231,21 +1228,18 @@ const FAILED_WHERE_PROWLARR_EMPTY: &[(&str, &str, &str, &str)] = &[
 /// Prowlarr refuses them (429, the indexer disabled): (tracker, why). Nothing is asked of the
 /// site and the back-off is not touched, so the rest of the group is compared.
 const MAGNET_GRABS_IN_BACKOFF: &[(&str, &str)] = &[
-    // ship-b: half B's trackers.
     ("subsplease", "EXPLAINED magnet-in-backoff: a magnet grabbed while the indexer is backed off is handed out; Prowlarr answers 429"),
 ];
 
-/// Trackers whose add is asked by the clock of the group's first timed step (ship-b):
+/// Trackers whose add is asked by the clock of the group's first timed step:
 /// MyAnonamouse keeps the user's class an hour by it, from the add's test on.
 const ADD_AT_FIRST_TIMED_STEP: &[&str] = &[
-    // ship-b: half B's trackers.
     "myanonamouse",
 ];
 
 /// Grabs of an item whose link Prowlarr's server does not serve (the recording keeps it as
 /// written): (tracker, group, Prowlarr's link, the status dredgr's grab answers, why).
 const DIFFERENT_LINKS: &[(&str, &str, &str, u16, &str)] = &[
-    // ship-b: half B's trackers.
     ("torrentscsv", "rows", "", 301, "EXPLAINED torrentscsv-magnet: Prowlarr writes an empty link, dredgr the magnet of the info hash"),
 ];
 
@@ -1253,7 +1247,6 @@ const DIFFERENT_LINKS: &[(&str, &str, &str, u16, &str)] = &[
 /// status, dredgr's, why); the group's first grab Prowlarr answered so. Prowlarr backed the
 /// indexer off for its failure and dredgr does not, so the rest of the group is left uncompared.
 const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
-    // ship-b: half B's trackers.
     ("gazellegames", "passkey-reset", 500, 200, "EXPLAINED gazellegames-passkey: the test after a passkey reset at the site keeps the new passkey; Prowlarr's links keep the add's, the site refuses it and Prowlarr backs off"),
     ("gazellegames", "user-passkey-spaces", 500, 200, "EXPLAINED gazellegames-passkey: the passkey kept trimmed; Prowlarr sends `%20<passkey>`, the site refuses it and Prowlarr backs off"),
     ("anidex", "grab-magnet-only", 500, 301, "EXPLAINED anidex-magnet-only: a row with a magnet and no `/dl/` link; dredgr hands out the magnet, Prowlarr fetches the site's page, fails the grab and backs off"),
@@ -1306,8 +1299,7 @@ const GRAB_LOGINS: &[(&str, &str, &str)] = &[
 /// Prowlarr's status, dredgr's, why). The site is not asked for them by dredgr where `forceSave`
 /// was given.
 const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
-    // ship-b: half B's trackers.
-    ("gazellegames", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search with its failure object, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
+    ("gazellegames", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search with its failure object, no releases; Prowlarr refuses the add, dredgr saves it"),
     ("myanonamouse", "cookie-spaces", 400, 201, "EXPLAINED myanonamouse-cookie-setting: the `mam_id` sent trimmed and without its name; Prowlarr sends it as pasted and the site refuses it"),
     ("myanonamouse", "cookie-named", 400, 201, "EXPLAINED myanonamouse-cookie-setting: the `mam_id` sent trimmed and without its name; Prowlarr sends it as pasted and the site refuses it"),
     ("myanonamouse", "class-403", 400, 201, "EXPLAINED myanonamouse-class: the user's data failing, the search answered as for a user who is no VIP; Prowlarr fails the add"),
@@ -1315,27 +1307,27 @@ const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
     ("myanonamouse", "class-html", 400, 201, "EXPLAINED myanonamouse-class: the user's data failing, the search answered as for a user who is no VIP; Prowlarr fails the add"),
     ("myanonamouse", "class-list", 400, 201, "EXPLAINED myanonamouse-class: the user's data failing, the search answered as for a user who is no VIP; Prowlarr fails the add"),
     ("headphones", "add-401", 400, 400, "EXPLAINED headphones-401-once: the add's 401 asked once; Prowlarr asks twice"),
-    ("nzbindex", "add-unquoted", 400, 201, "EXPLAINED native-add-empty: the site's only collection has no quoted name, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
-    ("shazbat", "login-no-cookie", 400, 201, "EXPLAINED native-add-empty: a login that sets no cookie, the latest releases after it the login page without releases; Prowlarr refuses the add, dredgr saves it (P9)"),
-    ("knaben", "add-dead", 400, 201, "EXPLAINED native-add-empty: the site's only hit has no seeders, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
-    ("toloka", "login-marker-elsewhere", 400, 201, "EXPLAINED native-add-empty: a login answered with `logout=true` only in a comment and no cookie, the search after it the guest page without releases; Prowlarr refuses the add, dredgr saves it (P9)"),
-    ("rutracker", "login-marker-elsewhere", 400, 201, "EXPLAINED native-add-empty: a login answered with the user's name only in a comment and no cookie, the search after it the guest page without releases; Prowlarr refuses the add, dredgr saves it (P9)"),
-    ("anidub", "login-no-cookie", 400, 201, "EXPLAINED native-add-empty: a login that sets no cookie, the list after it the guest page without releases; Prowlarr refuses the add, dredgr saves it (P9)"),
-    ("bakabt", "freeleech-none", 400, 201, "EXPLAINED native-add-empty: freeleech only on a site without a free torrent; Prowlarr refuses the add, dredgr saves it (P9)"),
+    ("nzbindex", "add-unquoted", 400, 201, "EXPLAINED native-add-empty: the site's only collection has no quoted name, no releases; Prowlarr refuses the add, dredgr saves it"),
+    ("shazbat", "login-no-cookie", 400, 201, "EXPLAINED native-add-empty: a login that sets no cookie, the latest releases after it the login page without releases; Prowlarr refuses the add, dredgr saves it"),
+    ("knaben", "add-dead", 400, 201, "EXPLAINED native-add-empty: the site's only hit has no seeders, no releases; Prowlarr refuses the add, dredgr saves it"),
+    ("toloka", "login-marker-elsewhere", 400, 201, "EXPLAINED native-add-empty: a login answered with `logout=true` only in a comment and no cookie, the search after it the guest page without releases; Prowlarr refuses the add, dredgr saves it"),
+    ("rutracker", "login-marker-elsewhere", 400, 201, "EXPLAINED native-add-empty: a login answered with the user's name only in a comment and no cookie, the search after it the guest page without releases; Prowlarr refuses the add, dredgr saves it"),
+    ("anidub", "login-no-cookie", 400, 201, "EXPLAINED native-add-empty: a login that sets no cookie, the list after it the guest page without releases; Prowlarr refuses the add, dredgr saves it"),
+    ("bakabt", "freeleech-none", 400, 201, "EXPLAINED native-add-empty: freeleech only on a site without a free torrent; Prowlarr refuses the add, dredgr saves it"),
     ("*", "force-fails", 400, 201, "EXPLAINED native-force-save: Prowlarr refuses an add whose test fails even with forceSave; dredgr saves it untested"),
-    ("*", "add-empty", 400, 201, "EXPLAINED native-add-empty: Prowlarr refuses an add whose test finds no releases; dredgr saves it (P9)"),
+    ("*", "add-empty", 400, 201, "EXPLAINED native-add-empty: Prowlarr refuses an add whose test finds no releases; dredgr saves it"),
     ("torrentsyndikat", "types-unknown", 201, 400, "EXPLAINED native-select-options: Prowlarr saves a release type the site does not have and searches with it; dredgr refuses it (its searches not asked)"),
     ("*", "add-sort-bad", 201, 400, "EXPLAINED native-select-options: Prowlarr saves a select's value that is none of its options; dredgr refuses it"),
     ("torrentrss", "bom", 400, 201, "EXPLAINED torrentrss-text: Prowlarr refuses a feed that starts with a byte order mark as not XML; dredgr reads it"),
-    ("greatposterwall", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
-    ("redacted", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
-    ("orpheus", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
-    ("secretcinema", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
-    ("dicmusic", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
-    ("mteamtp", "add-adult-only", 400, 201, "EXPLAINED native-add-empty: the test, a basic search without categories, asks only for the normal torrents, of which there are none; Prowlarr refuses the add, dredgr saves it (P9)"),
-    ("brokenstones", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
-    ("desigaane", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
-    ("alpharatio", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it (P9)"),
+    ("greatposterwall", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it"),
+    ("redacted", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it"),
+    ("orpheus", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it"),
+    ("secretcinema", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it"),
+    ("dicmusic", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it"),
+    ("mteamtp", "add-adult-only", 400, 201, "EXPLAINED native-add-empty: the test, a basic search without categories, asks only for the normal torrents, of which there are none; Prowlarr refuses the add, dredgr saves it"),
+    ("brokenstones", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it"),
+    ("desigaane", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it"),
+    ("alpharatio", "bad-creds", 400, 201, "EXPLAINED native-add-empty: the site answers every search `bad credentials` as a failure without torrents, no releases; Prowlarr refuses the add, dredgr saves it"),
 ];
 
 /// A request the local site got.
@@ -1514,7 +1506,7 @@ async fn conversation<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin>(m
             buf.drain(..end + 4 + length);
             let (method, target) = (first.first().copied().unwrap_or("").to_string(), first.get(1).copied().unwrap_or("").to_string());
             let (status, ct, data, extra) = site.answer(&method, &target, &headers, &body);
-            // ship-b: public application keys named as the goldens name them.
+            // Public application keys named as the goldens name them.
             let target = super::named_app_keys(&target).into_owned();
             site.asked.lock().unwrap().push(Asked { method, uri: target, headers, body, status, answer: String::from_utf8_lossy(&data).into_owned() });
             let extra: String = extra.iter().map(|(k, v)| format!("{k}: {v}\r\n")).collect();
@@ -1697,7 +1689,7 @@ fn rutracker_dance<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, u16)>, 
 
 /// Prowlarr's requests of a Shazbat search with each show tab answered 5xx counted three times:
 /// Prowlarr asks a tab once, dredgr's transport three times as any GET (EXPLAINED
-/// `native-5xx-asked-again`; ship-b).
+/// `native-5xx-asked-again`).
 fn shazbat_tabs<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, u16)>) -> Vec<(&'a str, &'a str, u16)> {
     let mut out = Vec::new();
     for r in upstream {
@@ -1822,8 +1814,8 @@ fn without_call_id(body: &str) -> String {
 /// again on a 5xx; dredgr's test, a search, asks a 5xx three times as every search.
 fn their_upstream(t: &Tracker, step: &Step, s: &Value) -> Vec<Value> {
     let mut theirs = s["upstream"].as_array().cloned().unwrap_or_default();
-    // ship-b: GazelleGames' user data answered 5xx, which Prowlarr asks once and dredgr
-    // three times as every request of a search (EXPLAINED `gazellegames-passkey`).
+    // GazelleGames' user data answered 5xx, which Prowlarr asks once and dredgr three times
+    // as every request of a search (EXPLAINED `gazellegames-passkey`).
     if t.name == "gazellegames" && theirs.iter().any(|u| u["uri"].as_str().is_some_and(|x| x.ends_with("request=quick_user")) && u["status"].as_u64().is_some_and(|c| c >= 500)) {
         return theirs.iter().flat_map(|u| if u["status"].as_u64().is_some_and(|c| c >= 500) { vec![u.clone(); 1 + dredgr_server::transport::RETRIES_5XX as usize] } else { vec![u.clone()] }).collect();
     }
@@ -1999,9 +1991,9 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         if s["skipped"] == true || s["missing"] == true {
             continue;
         }
-        // ship-b: the add of a tracker that keeps something by the clock asked when
-        // Prowlarr's was, just before the group's first timed step (the clocked phase's clock
-        // runs ahead of the real one).
+        // The add of a tracker that keeps something by the clock asked when Prowlarr's was,
+        // just before the group's first timed step (the clocked phase's clock runs ahead of the
+        // real one).
         if matches!(step, Step::Add { .. }) && ADD_AT_FIRST_TIMED_STEP.contains(&t.name)
             && let Some(at) = steps.iter().find_map(|x| x["at"].as_i64())
         {
@@ -2340,7 +2332,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         } else {
             (theirs, ours)
         };
-        // ship-b: Shazbat's login is a form whose redirects are followed.
+        // Shazbat's login is a form whose redirects are followed.
         let (theirs, ours) = if t.name == "shazbat" {
             (
                 form_dance("/login", shazbat_tabs(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"].as_u64().unwrap_or(0) as u16))).into_iter(), true),
@@ -2349,7 +2341,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         } else {
             (theirs, ours)
         };
-        // ship-b: Toloka's login is a form whose redirects are followed.
+        // Toloka's login is a form whose redirects are followed.
         let (theirs, ours) = if t.name == "toloka" {
             (
                 form_dance("/login.php", upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"].as_u64().unwrap_or(0) as u16)), true),
@@ -2358,7 +2350,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         } else {
             (theirs, ours)
         };
-        // ship-b: RuTracker's login is a form whose redirects are followed.
+        // RuTracker's login is a form whose redirects are followed.
         let (theirs, ours) = if t.name == "rutracker" {
             (
                 rutracker_dance(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"].as_u64().unwrap_or(0) as u16)), true),
@@ -2367,7 +2359,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         } else {
             (theirs, ours)
         };
-        // ship-b: Anidub's login is the front page and a form.
+        // Anidub's login is the front page and a form.
         let (theirs, ours) = if t.name == "anidub" {
             (
                 anidub_dance(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""))), true),
@@ -2475,7 +2467,6 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
             assert!(spec.declared.contains(&"rows-left-out"), "{}: leaves torrents out but does not declare `rows-left-out`", t.name);
         }
         let login_path = match t.name {
-            // ship-b: half B's trackers.
             "gazellegames" => "-",
             "myanonamouse" => "-",
             "headphones" => "-",

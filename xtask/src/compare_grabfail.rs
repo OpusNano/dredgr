@@ -463,8 +463,8 @@ mod tests {
 /// sites built from the case's recorded mock configuration (the site, the other host's and the
 /// closing one, each on its own port, so spacing is per site as in the rig), one indexer as
 /// Prowlarr had it, the search, the first release grabbed through the feed's link, the
-/// indexer's back-off, the second release and a search again. dredgr answers by D-205 (4)'s
-/// rule: Prowlarr's answer and back-off, but a release gone at the site (its link answered 404
+/// indexer's back-off, the second release and a search again. dredgr answers by this rule:
+/// Prowlarr's answer and back-off, but a release gone at the site (its link answered 404
 /// or 410, after redirects) is 404 without a back-off (EXPLAINED `grab-gone-404`). dredgr's
 /// site requests for the grab are Prowlarr's with some left out, in order (a 5xx asked once).
 #[cfg(test)]

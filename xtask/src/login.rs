@@ -37,8 +37,7 @@ pub(crate) enum Step {
     Captcha,
     /// Type this into the `cardigannCaptcha` field, as a user who read the image would.
     Answer(&'static str),
-    /// A grab, as an app sends it: the first download link of the last search's feed (I1b2,
-    /// D-145).
+    /// A grab, as an app sends it: the first download link of the last search's feed.
     Grab,
 }
 
@@ -231,7 +230,7 @@ fn relogin_xml(name: &'static str, answer: Value) -> Scenario {
     }
 }
 
-/// A grab from a site whose session ends between two grabs (I1b2): the search logs in,
+/// A grab from a site whose session ends between two grabs: the search logs in,
 /// the first grab carries its session, then the site ends it (`answer` is its logged-out answer,
 /// `takelogin` its login after that) and two more grabs follow: whether a grab logs in again, and
 /// what the app gets when it cannot. `json`: `dredgrloginpost` (JSON search, links under
@@ -445,7 +444,7 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
         html_session_page("html-session-rows-nologout", ROWS_NO_LOGOUT, None),
         html_session_page("html-session-norows-logout", NO_ROWS_LOGOUT, Some("search=again")),
         relogin_html("html-relogin-500", json!({"status": 500, "body": "oops"})),
-        // Grabs from a login site (I1b2).
+        // Grabs from a login site.
         grab_relogin("grab-relogin-302", false, json!({"status": 302, "headers": [["Location", "login.php?returnto=%2Fdownload.php"]]}), takelogin_ok()),
         grab_relogin("grab-relogin-200-loginpage", false, json!({"status": 200, "body": LOGIN_FORM}), takelogin_ok()),
         grab_relogin("grab-relogin-403", false, json!({"status": 403, "body": "no"}), takelogin_ok()),
@@ -1043,7 +1042,7 @@ fn site_urls() -> std::collections::BTreeMap<String, String> {
 
 /// The name of the scenario's own copy of its definition in Prowlarr. Every scenario gets one:
 /// Prowlarr keeps some of a Cardigann indexer's state with the definition, not the indexer (a
-/// captcha's login page, D-128; scenarios of one definition run at once sent each other's
+/// captcha's login page; scenarios of one definition run at once sent each other's
 /// cookies).
 fn installed_name(s: &Scenario) -> String {
     format!("{}{}", s.def, site_name(s))
@@ -1199,8 +1198,8 @@ fn record(s: &Scenario, url: &str, schema: &[Value], key: &str, version: &str) -
     let mut steps_out = Vec::new();
     let mut text = String::new();
     let _ = writeln!(text, "\n=== {} ({})", s.name, s.def);
-    // LOGIN_DEBUG=1: what Prowlarr sent this site before the scenario's first step (how
-    // D-128 found that Prowlarr keeps a captcha's login page with the definition).
+    // LOGIN_DEBUG=1: what Prowlarr sent this site before the scenario's first step (how the
+    // captcha scenarios found that Prowlarr keeps a captcha's login page with the definition).
     if std::env::var_os("LOGIN_DEBUG").is_some() {
         for e in upstream(&site, 0) {
             let _ = writeln!(text, "    (before the first step) {} {} {}", e["method"], e["uri"], e["headers"]);
@@ -1378,7 +1377,7 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
         // asks the page again and fails then (`post-500`; EXPLAINED `login-error-status`).
         let stopped_at_login = matches!(&outcome, Err(SearchError::Login(LoginError::Status(_)))) && status != 200 && status != 201;
         // A 429 to a search request that went with a session ends dredgr's search there, failed;
-        // Prowlarr logs in and asks again (P12, D-285; EXPLAINED `no-login-on-429`).
+        // Prowlarr logs in and asks again (EXPLAINED `no-login-on-429`).
         let stopped_at_429 = matches!(&outcome, Err(SearchError::Status(429))) && sent > 0 && is_429_with_session(&upstream[sent - 1]);
         if sent < upstream.len() && !stopped_at_login && !stopped_at_429 {
             diffs.push(format!("{label}: Prowlarr sent {} request(s), dredgr {sent}", upstream.len()));

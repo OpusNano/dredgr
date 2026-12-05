@@ -1,8 +1,8 @@
-//! Whether the mock still gives a corpus record's requests the answers Prowlarr got (
-//! D-216, refining D-129): the record keeps a digest of every answer in full; the run sends the
-//! recorded requests to the mock it has now, byte for byte, and reuses the record when the mock
-//! logs each of them as recorded and answers it byte-identically. Prowlarr's requests depend only
-//! on what it is sent and answered, so equal answers to its own requests mean it would ask and
+//! Whether the mock still gives a corpus record's requests the answers Prowlarr got: the record
+//! keeps a digest of every answer in full; the run sends the recorded requests to the mock it
+//! has now, byte for byte, and reuses the record when the mock logs each of them as recorded
+//! and answers it byte-identically. Prowlarr's requests depend only on what it is sent and
+//! answered, so equal answers to its own requests mean it would ask and
 //! answer the same again. A change to the mock's source no longer re-asks every definition; a
 //! change to what it answers a definition re-asks that one.
 

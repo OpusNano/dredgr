@@ -1,8 +1,8 @@
 //! The training load of the profile-guided build, run inside the rig by
 //! `cargo xtask pgo train <set>` against the build `rig::dredgr_bin` names.
 //!
-//! Two sets: `bench`, the bench's own searches and bursts (`baseline::train`; with B3's Generic
-//! Torznab and B6's PassThePopcorn searches since D-313), and `shapes`, which
+//! Two sets: `bench`, the bench's own searches and bursts (`baseline::train`; with its Generic
+//! Torznab and PassThePopcorn searches), and `shapes`, which
 //! never touches the bench pages: the UNIT3D-style HTML list and API pages of `dredgr-mock`
 //! (`style: unit3d`) read by the training definitions `rig/defs/dredgrtrain{html,json}.yml`
 //! (written in the patterns the corpus uses most), at several row counts and settings, plus the

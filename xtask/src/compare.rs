@@ -1,6 +1,6 @@
 //! `cargo xtask compare`: differential check of dredgr's engine against the pinned Prowlarr, on
-//! the rig's own JSON definitions served by the mock (coverage levels L2 and L3 of
-//! `docs/VERIFICATION.md`).
+//! the rig's own JSON definitions served by the mock (coverage levels L2 and L3, as
+//! `docs/COVERAGE.md` names them).
 //!
 //! For every query of a fixed matrix and every indexer, Prowlarr is asked through its Torznab feed
 //! while the mock records what Prowlarr sent upstream. Then dredgr's engine runs the same query
@@ -214,9 +214,10 @@ const LINK_PROBES: &[(&str, &str)] = &[
     ("dl", "http://dl.invalid:80/a.torrent"),
     ("dl", "https:/dl.invalid/a.torrent"),
     ("dt", "HTTP:/dt.invalid/a"),
-    // Round 3: the probes D-110 left: default ports of other schemes, `\` in an absolute
-    // path, inside a relative one, in a query and after a drive letter, a drive letter's case,
-    // hosts with capitals outside ASCII; `.Result` of each link shows in the description.
+    // Round 3: the probes the first rounds left open: default ports of other schemes, `\` in an
+    // absolute path, inside a relative one, in a query and after a drive letter, a drive
+    // letter's case, hosts with capitals outside ASCII; `.Result` of each link shows in the
+    // description.
     ("po", "ftp://img.invalid:21/a.jpg"),
     ("po", "ftp://img.invalid:80/a.jpg"),
     ("po", "ws://img.invalid:80/a"),
@@ -327,8 +328,8 @@ const FILTER_PROBES: &[&str] = &[
     r#"{"ct": "Ärger"}"#,
     r#"{"ct": "ärger"}"#,
     r#"{"ct": "ÄRGER"}"#,
-    // D-280: which case fold: `ß` against `SS` and the capital `ẞ`, dotless `ı` and dotted `İ`
-    // against `I`, the long `ſ` against `S`, the Kelvin sign against `K`.
+    // Which case fold: `ß` against `SS` and the capital `ẞ`, dotless `ı` and dotted `İ` against
+    // `I`, the long `ſ` against `S`, the Kelvin sign against `K`.
     r#"{"ct": "STRASSE"}"#,
     r#"{"ct": "Strasse"}"#,
     r#"{"ct": "straße"}"#,
@@ -586,10 +587,10 @@ const XML_PROBE_MODES: &[&str] = &["main", "nbsp", "amp", "html", "truncated", "
 const READ_WHERE_PROWLARR_FAILS: &[(&str, usize)] = &[("rss on probexmlbom", 2), ("rss on probexmldoctype", 2), ("rss on probexmldoctypeint", 2)];
 
 /// Cases where Prowlarr fails the search on a row it cannot read and dredgr deliberately leaves
-/// such rows out and answers the others (`verify/EXPLAINED.toml` `rows-left-out`, P11):
+/// such rows out and answers the others (`verify/EXPLAINED.toml` `rows-left-out`):
 /// (case, releases dredgr keeps, rows it leaves out). `probefailfield`: a required field that
 /// finds something on one row of twelve (Prowlarr refuses even to add the indexer).
-/// `probeafterodd`: `rows.after: 1` and a last torrent without its second row (P14).
+/// `probeafterodd`: `rows.after: 1` and a last torrent without its second row.
 const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, usize, usize)] = &[("rss on probefailfield", 1, 11), ("rss on probeafterodd", 2, 1)];
 
 /// Whether dredgr's answer is the one [`READ_WHERE_PROWLARR_FAILS`] or
@@ -606,7 +607,7 @@ fn read_as_declared(case: &str, o: &dredgr_engine::search::Outcome) -> Option<Re
 }
 
 /// Cases where Prowlarr answers "no results" and dredgr deliberately fails the search, with the
-/// failure dredgr must give instead (`verify/EXPLAINED.toml`, P13): a page without rows
+/// failure dredgr must give instead (`verify/EXPLAINED.toml`): a page without rows
 /// whose `search.error` check matches, or an XML path's Torznab `<error>` alone.
 const FAILED_WHERE_PROWLARR_FINDS_NOTHING: &[(&str, &str)] = &[
     ("rss on probexmlerrorpage", "the site says: Incorrect user credentials"),
@@ -626,7 +627,7 @@ fn failed_as_declared(case: &str, items: usize, e: &dredgr_engine::search::Searc
 
 /// Encoding probe modes whose page says it is UTF-8 and is (a UTF-8 `Content-Type` charset, a
 /// UTF-8 byte order mark), which Prowlarr still reads in the definition's windows-1251 (garbled
-/// text) and dredgr reads as UTF-8 (P17, D-289, `verify/EXPLAINED.toml` `utf8-page-says-so`),
+/// text) and dredgr reads as UTF-8 (`verify/EXPLAINED.toml` `utf8-page-says-so`),
 /// each with the mode serving the same text in windows-1251, which Prowlarr reads right:
 /// dredgr's items must be that mode's Prowlarr items moved to this site ([`as_twin_reads`]), and
 /// Prowlarr's own must differ from them (else the declaration is stale).
@@ -2113,7 +2114,8 @@ mod replay {
             let params: Vec<(&str, &str)> = params.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
             let clock = Clock { now: Timestamp(g["now"].as_i64().expect("now")), zone: &CentralEurope };
             let responses: Vec<Vec<u8>> = g["responses"].as_array().expect("responses").iter().map(golden_body_bytes).collect();
-            // Recorded since D-122; older answers were all `text/html` or JSON in UTF-8.
+            // Recorded since the legacy-encoding probes; older answers were all `text/html` or
+            // JSON in UTF-8.
             let content_types: Vec<Option<String>> = g["content_types"].as_array().map(|a| a.iter().map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default();
             let mut sent: Vec<Request> = Vec::new();
             let mut session = Session::new();

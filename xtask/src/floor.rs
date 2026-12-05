@@ -2,9 +2,10 @@
 //! Builds and runs `crates/dredgr-server/examples/floor.rs`
 //! on the bench pages (the mock's own HTML and JSON pages, 100 rows) and appends one row per
 //! stage to the bench log (area `L`, microseconds). Nothing is sent
-//! anywhere, so this runs outside the rig. Run nothing else CPU-heavy meanwhile. Since D-088 it
-//! also times the UNIT3D-style training pages (rows `L-trainhtml-*`, `L-trainjson-*`), and
-//! `FLOOR_BIN=<path>` times a saved build (a profile-guided one) instead of building.
+//! anywhere, so this runs outside the rig. Run nothing else CPU-heavy meanwhile. It also times
+//! the profile-guided build's UNIT3D-style training pages (rows `L-trainhtml-*`,
+//! `L-trainjson-*`), and `FLOOR_BIN=<path>` times a saved build (a profile-guided one) instead
+//! of building.
 
 use serde_json::{Value, json};
 
@@ -66,9 +67,9 @@ pub fn run(iterations: Option<usize>) -> bool {
     }
     run.append(
         "`cargo xtask floor`: the local cost of one search, stage by stage, on one core, without server or network \
-         (`crates/dredgr-server/examples/floor.rs`; D-053). Microseconds. `search` is a whole engine search over the page \
+         (`crates/dredgr-server/examples/floor.rs`). Microseconds. `search` is a whole engine search over the page \
          (request, parse, rows, fields, releases); `feed` writes the Torznab feed of its 100 releases with sealed links; \
-         `cold` stages run after the process's memory was flushed from the caches and the TLBs emptied (D-095).",
+         `cold` stages run after the process's memory was flushed from the caches and the TLBs emptied.",
     );
     true
 }
@@ -151,9 +152,9 @@ pub fn ab(args: &[String]) -> bool {
 /// `cargo xtask decode [iterations]`: what decoding a compressed bench page costs.
 /// Builds and runs `crates/dredgr-server/examples/inflate.rs` on one core: dredgr's gzip, zlib
 /// and raw inflate, CRC-32 and Adler-32, against flate2 on `miniz_oxide` with `crc32fast`, and
-/// brotli, on the mock's bench pages compressed as its D9 sites send them; once hot and once with
-/// the branch predictor disturbed before every decode (the example's `--disturbed`, Z-d, D-156:
-/// what the server sees). Appends rows `L-decode-<page>-<decoder>` and
+/// brotli, on the mock's bench pages compressed as its sites for the compression rows send them;
+/// once hot and once with the branch predictor disturbed before every decode (the example's
+/// `--disturbed`: what the server sees). Appends rows `L-decode-<page>-<decoder>` and
 /// `L-decode-<page>-<decoder>-disturbed` (microseconds per decode) to the bench log.
 pub fn decode(iterations: Option<usize>) -> bool {
     let root = rig::root();
@@ -205,9 +206,9 @@ pub fn decode(iterations: Option<usize>) -> bool {
         });
     }
     run.append(
-        "`cargo xtask decode`: decoding one compressed bench page on one core (`crates/dredgr-server/examples/inflate.rs`; D-154). \
-         Microseconds per decode, the decoded page counted whole. gzip at level 6 and brotli at quality 5, window 22, as the mock's D9 sites send. \
-         `-disturbed` rows: about 100,000 unpredictable branches before each decode, so the predictor has not learned the stream (as in the server; D-156).",
+        "`cargo xtask decode`: decoding one compressed bench page on one core (`crates/dredgr-server/examples/inflate.rs`). \
+         Microseconds per decode, the decoded page counted whole. gzip at level 6 and brotli at quality 5, window 22, as the mock's compressed-answer sites send. \
+         `-disturbed` rows: about 100,000 unpredictable branches before each decode, so the predictor has not learned the stream (as in the server).",
     );
     true
 }

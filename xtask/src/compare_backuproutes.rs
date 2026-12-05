@@ -1,5 +1,5 @@
-//! `cargo xt compare backuproutes`: the pinned Prowlarr's backup routes (System, Backup; V12-f,
-//! D-405), recorded as golden data for dredgr's Prowlarr-shaped and native backup routes: the
+//! `cargo xt compare backuproutes`: the pinned Prowlarr's backup routes (System, Backup),
+//! recorded as golden data for dredgr's Prowlarr-shaped and native backup routes: the
 //! list (`GET /api/v1/system/backup`), a backup's file at the `path` the list gives, its delete
 //! (`DELETE /api/v1/system/backup/{id}`), restore of a listed one (`POST
 //! /api/v1/system/backup/restore/{id}`) and of an upload, with the key in the header, in the query

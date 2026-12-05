@@ -188,15 +188,15 @@ fn main() -> std::process::ExitCode {
                  entities   regenerate the HTML character reference table from vendor/html5lib-tests\n  \
                  floor      time each stage of one search without server or network; appends L rows to the bench log\n  \
                  floor-ab   run two saved builds of the floor example in turn and compare their stages\n  \
-                 decode     time decoding a compressed bench page (own inflate, CRC, brotli; D-154); appends L rows\n  \
-                 soak       row I1: dredgr for a day under light faulted load in a namespace of its own (D-143):\n  \
+                 decode     time decoding a compressed bench page (own inflate, CRC, brotli); appends L rows\n  \
+                 soak       row I1: dredgr for a day under light faulted load in a namespace of its own:\n  \
                             `soak run` (foreground, SOAK_MINUTES, 45), `soak start` (detached, 1440), `status`, `stop`, `report`\n  \
                  pgo        profile-guided build: instrumented server trained in the rig, then target/pgo/use;\n  \
-                            `pgo bench` or `pgo shapes` trains on one set only (default all, D-088)\n  \
-                 package    the release package in target/package (D-265): the PGO build from a clean tree,\n  \
+                            `pgo bench` or `pgo shapes` trains on one set only (default all)\n  \
+                 package    the release package in target/package: the PGO build from a clean tree,\n  \
                             stripped, its debug file apart, checked and started in the rig; `cargo xt package <binary>`;\n  \
-                            `cargo xt package aarch64-unknown-linux-gnu|-musl`: the arm64 release build (D-307);\n  \
-                            `cargo xt package armv7-unknown-linux-gnueabihf|-musleabihf`: 32-bit ARM's (D-440)\n\n\
+                            `cargo xt package aarch64-unknown-linux-gnu|-musl`: the arm64 release build;\n  \
+                            `cargo xt package armv7-unknown-linux-gnueabihf|-musleabihf`: 32-bit ARM's\n\n\
                  Tasks that start a system under test re-run themselves inside the rig's isolated\n\
                  network namespace (rig/ns.sh, rig/in.sh). Build first: cargo build --release\n                 The bench log is log.jsonl in $DREDGR_BENCH_DIR (default bench/, which git ignores)."
             );

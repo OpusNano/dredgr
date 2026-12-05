@@ -2,8 +2,8 @@
 //! going through the mock's faults, sampled every minute.
 //!
 //! * `run`: the soak in the foreground for `SOAK_MINUTES` (45 by default), then its report.
-//! * `start`: the same detached for `SOAK_MINUTES` (360 by default, AC-d's 6 h); read it
-//!   later.
+//! * `start`: the same detached for `SOAK_MINUTES` (360 by default, a release's 6 h soak); read
+//!   it later.
 //! * `status`: whether it runs, how far it is, the last sample, unexpected answers so far.
 //! * `stop`: end it (everything in its namespace).
 //! * `report`: the verdict over what was sampled so far (memory: `memory`).
@@ -56,7 +56,7 @@ const CLIENT_TIMEOUT_S: u64 = DEADLINE_S + 30;
 const WARM_UP_S: u64 = 3600;
 
 /// The pass rule's memory tolerance: quiet RssAnon after warm-up may span at most this much.
-/// Set before the 24 h run from session 76's 40 min trial, never fitted to it: its
+/// Set before the 24 h run from a 40 min trial, never fitted to it: its
 /// quiet samples rose 7,332 to 8,372 kB (1,040 kB, all within warm-up), and 2 MB is about twice
 /// that; a leak of 100 bytes a feed request (217 a cycle, 138 cycles after warm-up: 3 MB)
 /// would exceed it. The bytes in use (the heap probe) are held to the same.
@@ -65,8 +65,8 @@ const RSS_ANON_TOLERANCE_KB: u64 = 2048;
 /// Bytes of memory a stored use holds: the last day's queries and grabs fill SQLite's page cache
 /// and the indexers' lists for a day, then level. Measured 63.5 B a use at
 /// 8 h and 58.6 B at a day (`store::uses::tests::a_day_of_uses_fills_then_levels_off`); rounded
-/// up. The rule for soaks without the store's cache in their samples (before D-295), which
-/// predates the history: its rows fill the same cache, about 130 B a use more.
+/// up. The rule for soaks without the store's cache in their samples, which predates the
+/// history: its rows fill the same cache, about 130 B a use more.
 const FILL_B_PER_USE: u64 = 64;
 
 /// Bytes a use holds outside the store's page cache, once that cache is measured apart:
@@ -80,8 +80,8 @@ const LISTS_B_PER_USE: u64 = 16;
 /// SQLite's bounded cache and fails the soak.
 const STORE_CACHE_LIMIT_KB: u64 = 2100;
 
-/// The bytes-in-use rule's tolerance on top of that fill: D-144 (4)'s 2 MB over the 24 h
-/// run's 23 judged hours, per hour, so a leak of 100 B an answer (~1,270 answers an hour) fails
+/// The bytes-in-use rule's tolerance on top of that fill: the day's run's 2 MB over its 23
+/// judged hours, per hour, so a leak of 100 B an answer (~1,270 answers an hour) fails
 /// a 6 h run as it failed a day; at least 512 kB, the noise of a short run.
 const HEAP_TOLERANCE_KB_PER_H: f64 = 100.0;
 const HEAP_TOLERANCE_MIN_KB: u64 = 512;
@@ -362,9 +362,9 @@ fn proc_sample(pid: u32) -> Value {
 /// From dredgr's metrics at a quiet end: the uses it counted since its start (every
 /// query and grab counted against an indexer's limits, as the store keeps them: the summed
 /// `dredgr_indexer_requests_total`; none leave the store in a run shorter than a day) and its
-/// store's page cache in kB (`dredgr_store_cache_bytes`). D-214 read the store's file instead,
-/// which dredgr holds locked (`locking_mode` EXCLUSIVE): that read never worked. Null fields
-/// when the scrape fails.
+/// store's page cache in kB (`dredgr_store_cache_bytes`). Older soaks read the store's file
+/// instead, which dredgr holds locked (`locking_mode` EXCLUSIVE): that read never worked. Null
+/// fields when the scrape fails.
 fn scraped(base: &str) -> Value {
     let text = http::get(&format!("{base}/dredgr/v1/metrics?apikey={API_KEY}"), 30).ok().filter(|r| r.status == 200).map(|r| r.body).unwrap_or_default();
     let (uses, cache) = metrics_read(&text);
@@ -519,7 +519,7 @@ fn ask(sh: &Shared, ix: &Ix, what: Ask, fault: Fault) {
     let ok = match (what, class) {
         (_, "dropped" | "other") => false,
         (Ask::Caps, "caps") => true,
-        // Caps are refused during back-off, as Prowlarr refuses them (D-044's captured
+        // Caps are refused during back-off, as Prowlarr refuses them (its captured failure
         // signals); a Generic site's are fetched on first need and may fail then.
         (Ask::Caps, "backoff") => !ix.control,
         (Ask::Caps, "error") => ix.generic() && !ix.control,
@@ -1119,7 +1119,7 @@ fn log(from: PathBuf) -> bool {
                    "tolerance_kb": if r["heap_tolerance_kb"].is_null() { &r["anon_tolerance_kb"] } else { &r["heap_tolerance_kb"] },
                    "fill_expected_kb": r["fill_expected_kb"], "warm_uses": r["warm_uses"]}));
     }
-    run.append("`cargo xtask soak` (row I1, D-143): dredgr for the planned time in a namespace of its own under three simulated apps, every site through the mock's faults; quiet samples at each cycle's end. `cargo xt soak log` wrote these rows from the soak's report.");
+    run.append("`cargo xtask soak` (row I1): dredgr for the planned time in a namespace of its own under three simulated apps, every site through the mock's faults; quiet samples at each cycle's end. `cargo xt soak log` wrote these rows from the soak's report.");
     true
 }
 
@@ -1366,9 +1366,9 @@ mod tests {
         memory(&samples.iter().collect::<Vec<_>>())
     }
 
-    /// AC-d's 6 h run as the 8 h trial behaved: ~1,000 uses an hour at 64 B each, plus
-    /// the ~20 kB an hour not attributed, passes; the same with a leak of 100 B an answer
-    /// (~1,270 answers an hour) fails, as D-144 (4) wanted of the day's run.
+    /// A 6 h soak as the 8 h trial behaved: ~1,000 uses an hour at 64 B each, plus the ~20 kB
+    /// an hour not attributed, passes; the same with a leak of 100 B an answer (~1,270 answers
+    /// an hour) fails, as the day's run's rule has it.
     #[test]
     fn a_day_of_uses_is_allowed_a_leak_is_not() {
         let uses = |h: f64| (h * 1000.0) as u64;
@@ -1382,7 +1382,7 @@ mod tests {
         assert!(!m.heap_ok && m.anon_ok, "the leak is ~620 kB in 5 h, within RssAnon's 2 MB: {m:?}");
     }
 
-    /// Without the stored uses (soaks before D-214) the fill is not allowed.
+    /// Without the stored uses (older soaks) the fill is not allowed.
     #[test]
     fn no_fill_without_the_counted_uses() {
         let heap = |h: f64| 3700.0 + h * 2000.0 * FILL_B_PER_USE as f64 / 1024.0;
@@ -1401,7 +1401,7 @@ mod tests {
     }
 
     /// Past a day old uses leave the store as new ones come; the pages they filled stay: the fill
-    /// counts the most uses stored. A day's run gets D-144's 2 MB, per hour.
+    /// counts the most uses stored. A day's run gets the day's 2 MB, per hour.
     #[test]
     fn the_fill_counts_the_most_uses_stored() {
         let uses = |h: f64| (h.min(24.0) * 1000.0 - (h - 24.0).max(0.0) * 500.0) as u64;
@@ -1420,7 +1420,7 @@ mod tests {
         assert_eq!(metrics_read(""), (None, None), "a failed scrape");
     }
 
-    /// AC-d's first run (45f0497a) as the store's cache measured apart would judge it: the
+    /// The first 6 h release soak as the store's cache measured apart would judge it: the
     /// bytes in use rose with the history's pages in the cache (about 190 B a use in all), which
     /// stays within its limit; the rest is the lists and noise. The same rise without the cache
     /// measured fails, as that run did; a cache past its limit fails.

@@ -348,7 +348,7 @@ async fn replay(g: &Value) -> Vec<String> {
         } else {
             "a failure".to_string()
         };
-        // A failure's status by D-205 (4)'s rule: Prowlarr's, but 404 where the link answered
+        // A failure's status by this rule: Prowlarr's, but 404 where the link answered
         // 404 or 410 (Prowlarr: 410, or 500 for the site's 410; EXPLAINED `grab-gone-404`). A
         // block's page answering 404 is no link found (`dl-sel-404`): 500 in both. After a
         // failure that backed off, Prowlarr's 429 is due here too.

@@ -4,7 +4,8 @@
 //! `pid`) answering `{"token": ...}`, then `GET api/v1/jackett/torrents?...` with
 //! `Authorization: Bearer <token>` answering `{"data": [rows]}`; 401 or 412 means log in again,
 //! 404 no releases, 429 the site's own limit. No public API documentation could be read without
-//! an account. The rest of the family (CinemaZ, PrivateHD, ExoticaZ, AnimeZ) is NT-b's.
+//! an account. The rest of the family (CinemaZ, PrivateHD, ExoticaZ, AnimeZ) is recorded apart
+//! (`family.rs`).
 
 use serde_json::{Value, json};
 
@@ -408,7 +409,7 @@ fn groups() -> Vec<Group> {
         });
     }
     // A search answered with an error: each the last step of its group (the back-off that
-    // follows is NT-a3's, on the stepped clock).
+    // follows is recorded in the clocked phase, on the stepped clock).
     let failing: [(&'static str, Value); 8] = [
         ("e404", json_route(None, TORRENTS, 404, &json!({"message": "Not found"}), true)),
         ("e429", json_route(None, TORRENTS, 429, &json!({"message": "Too Many Attempts."}), true)),
@@ -614,10 +615,10 @@ mod tests {
         u["headers"].as_array().expect("headers").iter().find(|kv| kv[0] == name).and_then(|kv| kv[1].as_str())
     }
 
-    /// D-303: what Prowlarr keeps of the session (`kept`): the token of the indexer's last login
-    /// in its stored settings (`token`), from the add on and after the site's new token met by a
-    /// test; always the token the last search sent; its `IndexerStatus` row, once there, holds
-    /// no cookies. What the import reads (`dredgr_native::stored_session`).
+    /// What Prowlarr keeps of the session (`kept`): the token of the indexer's last login in its
+    /// stored settings (`token`), from the add on and after the site's new token met by a test;
+    /// always the token the last search sent; its `IndexerStatus` row, once there, holds no
+    /// cookies. What the import reads (`dredgr_native::stored_session`).
     #[test]
     fn the_token_is_kept_in_the_stored_settings() {
         let doc = golden();
@@ -652,7 +653,7 @@ mod tests {
     /// A login is a form POST of `username`, `password` and the PID (only the PID trimmed),
     /// asking for JSON; every search carries `Authorization: Bearer <token>` of the indexer's
     /// last login (bare `Bearer` before any; a test's own first login is not the indexer's, its
-    /// search's is: D-303), asks for JSON and has no body. Downloads carry neither.
+    /// search's is), asks for JSON and has no body. Downloads carry neither.
     #[test]
     fn logins_are_forms_and_searches_carry_the_last_token() {
         let doc = golden();
@@ -661,7 +662,7 @@ mod tests {
             let mut token: Option<String> = None;
             for s in g["steps"].as_array().expect("steps") {
                 // A test action logs in with settings of its own: that token is not the
-                // indexer's; the one its search's login got is (stored, D-303 `kept`).
+                // indexer's; the one its search's login got is (stored, `kept`).
                 let before_test = token.clone();
                 let mut search_login: Option<String> = None;
                 // An add's or test's first search goes out before any token is kept.
