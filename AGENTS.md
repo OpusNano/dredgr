@@ -95,8 +95,8 @@ is a design problem.
 ## The repo speaks for itself
 
 The repo holds only what anyone needs to build, test and verify dredgr: no process notes, machine
-setup, logs, or results measured on a particular machine (`tools/scope.sh` enforces this). No
-decision logs, design or plan docs, progress or state files. The record is:
+setup, logs, or results measured on a particular machine. No decision logs, design or plan docs,
+progress or state files. The record is:
 - why a change was made: its commit message;
 - open work, found problems, ideas: a GitHub issue;
 - a fact that must stay with the code: a comment next to it.

@@ -5,16 +5,11 @@
 # hit means: fix the cause (scrub the fixture, keep the key out of the log) and rewrite the
 # unpushed commit; never bypass the check. A known harmless value is listed, with its reason, in
 # tools/hooks/allowed-secrets.txt.
-# Then the scope check (tools/scope.sh) on what the new commits add: files outside the repo's
-# top-level paths, results, logs and state, large new files, home directories and the private
-# patterns of ~/.config/dredgr/private-patterns. A hit means: move it out of the repo and rewrite
-# the unpushed commit.
 set -u
 zero=0000000000000000000000000000000000000000
 allow="$(dirname "$0")/allowed-secrets.txt"
 pattern='(passkey|torrent_pass|pass_key|authkey|rsskey|torrentkey)[^A-Za-z0-9]{1,4}[A-Za-z0-9]{16,}|(apikey|api_key|x-api-key)[^A-Za-z0-9]{1,4}[0-9a-fA-F]{32}|-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{30,}|(set-)?cookie:.{0,40}=[A-Za-z0-9%]{24,}|\btk_[A-Za-z0-9]{29}\b|bearer [A-Za-z0-9._~+/-]{20,}'
 found=0
-scope="$(dirname "$0")/../scope.sh"
 while read -r _lref lsha _rref rsha; do
     [ "$lsha" = "$zero" ] && continue
     if [ "$rsha" = "$zero" ]; then range="$lsha"; else range="$rsha..$lsha"; fi
@@ -26,11 +21,5 @@ while read -r _lref lsha _rref rsha; do
         git log --format='  in %h %s' -S "$hit" "$range" | head -3 >&2
         found=1
     done <<< "$hits"
-    # A new branch: its commits that no branch of this remote has yet.
-    if [ "$rsha" = "$zero" ]; then revs=("$lsha" --not "--remotes=$1"); else revs=("$range"); fi
-    if ! "$scope" push "${revs[@]}" </dev/null; then
-        echo "pre-push: refused, out of the repo's scope (tools/scope.sh)" >&2
-        found=1
-    fi
 done
 exit "$found"

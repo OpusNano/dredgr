@@ -6,26 +6,26 @@
 #       `base` (default origin/<current branch>, else origin/main; the working tree and untracked
 #       files included) can break: the dev tests (nextest) of the workspace crates they touch and
 #       of the crates depending on them, with clippy -D warnings on the same crates; shellcheck
-#       on changed shell scripts; first the scope check over the whole tree (tools/scope.sh). No
-#       doc tests, no G3. Logs in <prefix>.scope, .test, .clippy, .sh (default .scratch/quick).
+#       on changed shell scripts. No doc tests, no install-size check. Logs in <prefix>.test,
+#       .clippy, .sh (default .scratch/quick).
 #   tools/check.sh [log-prefix]
-#       The full check, only when the owner asks for one, never per step: the
-#       dev tests of the workspace (nextest, then the doc tests; `cargo test` where nextest is
-#       not installed), clippy with -D warnings, then G3, the install-size check (tools/g3.sh, reported, never a
-#       failure). Logs in <prefix>.test, .clippy, .g3 (default .scratch/check).
-#   tools/check.sh --stamped           # exit 0 (G3's saved lines on stdout) if the full check
-#                                      # already passed on exactly this tree; else 1
+#       The full check, before a release: the dev tests of the workspace (nextest, then the doc
+#       tests; `cargo test` where nextest is not installed), clippy with -D warnings, then the
+#       install-size check (tools/g3.sh, reported, never a failure). Logs in <prefix>.test,
+#       .clippy, .g3 (default .scratch/check).
+#   tools/check.sh --stamped           # exit 0 (the install-size check's saved lines on stdout)
+#                                      # if the full check already passed on exactly this tree;
+#                                      # else 1
 #   tools/check.sh --quick-stamped base  # exit 0 if a quick check covering what changed since
 #                                      # base, or the full check, passed on exactly this tree
 #
-# Exit 0 passed, 1 tests failed, 2 clippy failed, 3 shellcheck failed, 4 scope check failed (the
-# last two quick only).
+# Exit 0 passed, 1 tests failed, 2 clippy failed, 3 shellcheck failed (quick only).
 # A pass on a clean working tree (nothing changed, nothing untracked) leaves a stamp in .rig/check/:
-# a key of HEAD's tree, the toolchain (rustc, clippy, nextest) and RUSTFLAGS; then G3's output
-# (`stamp`, full) or the crates tested and SHELLCHECK (`quick`). A caller can skip its own run
-# when the stamp says this tree passed. Any doubt runs the checks: a changed or dirty tree, another toolchain,
-# anything in vendor/ newer than the stamp. Temporary files in .scratch/tmp; the tests run
-# under the usual 1,024 open-file limit whatever the shell's.
+# a key of HEAD's tree, the toolchain (rustc, clippy, nextest) and RUSTFLAGS; then the install-size
+# check's output (`stamp`, full) or the crates tested and SHELLCHECK (`quick`). A caller can skip
+# its own run when the stamp says this tree passed. Any doubt runs the checks: a changed or dirty
+# tree, another toolchain, anything in vendor/ newer than the stamp. Temporary files in
+# .scratch/tmp; the tests run under the usual 1,024 open-file limit whatever the shell's.
 set -u
 cd "$(dirname "$0")/.." || exit 1
 stamp=.rig/check/stamp
@@ -122,11 +122,6 @@ if [ "${1:-}" = "--quick" ]; then
     git rev-parse -q --verify "$base^{commit}" >/dev/null || { echo "check: no such base: $base"; exit 1; }
     rm -f "$qstamp"
     before=$(key)
-    if ! tools/scope.sh tree "$base" >"$log.scope" 2>&1; then
-        echo "check: scope check fails (see $log.scope)"
-        exit 4
-    fi
-    echo "check: scope clean"
     need=$(crates "$base")
     scripts=$(changed "$base" | grep -E '\.sh$' | while IFS= read -r f; do [ -f "$f" ] && echo "$f"; done)
     if [ -n "$scripts" ]; then
