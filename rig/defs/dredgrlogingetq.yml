@@ -4,7 +4,7 @@
 # `cargo xtask login` loads it into Prowlarr and into dredgr and compares the two.
 id: dredgrlogingetq
 name: dredgr login get query
-description: "Login probe for the dredgr rig (get method, a query in the login path, D-105), served by dredgr-mock"
+description: "Login probe for the dredgr rig (get method, a query in the login path), served by dredgr-mock"
 language: en-US
 type: private
 encoding: UTF-8

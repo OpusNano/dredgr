@@ -1,11 +1,11 @@
-# Research: Prowlarr's Generic Torznab and Generic Newznab (session 69, D-137)
+# Research: Prowlarr's Generic Torznab and Generic Newznab
 
 Two sources. **Read**: Prowlarr 2.7.0.5723's own implementation of these custom-code indexers
 (`src/NzbDrone.Core/Indexers/Definitions/Newznab/*.cs`, `Torznab/*.cs`, `Indexers/RssParser.cs`,
 `TorrentRssParser.cs`; fetched into `vendor/prowlarr-src/`, never committed), to learn the
 protocol and its edge cases (AGENTS.md's rule for custom-code indexers). **Observed**: `cargo xtask
 compare newznab` (36 mock sites, 253 cases, `verify/golden/prowlarr-2.7.0.5723/newznab/`). Tags:
-**[R]** read in the source, **[O]** observed in the recording. dredgr's design is its own (B3b).
+**[R]** read in the source, **[O]** observed in the recording. dredgr's design is its own.
 
 ## Settings and adding
 
@@ -38,7 +38,8 @@ compare newznab` (36 mock sites, 253 cases, `verify/golden/prowlarr-2.7.0.5723/n
   on caps without it) [O].
 - `limit` and `offset` go upstream only when the app sent them (`limit=0` not at all), unclamped
   (`limit=500` with caps max 50) [O]. Paging reaches the site: `offset=100` returns items 101 to
-  150 (unlike definition indexers, D-133) [O].
+  150 (unlike definition indexers, which ask the site once: all on the first page, an empty
+  second) [O].
 - `season=0` is sent as `00`; an IMDb id loses `tt` [O]. A `+` in the app's term becomes `%2520`
   upstream (`NewsnabifyTitle` writes `%20`, then the query is encoded again) [R, O].
 - `maxage` goes upstream and Prowlarr also drops older items itself [O].
@@ -77,7 +78,7 @@ compare newznab` (36 mock sites, 253 cases, `verify/golden/prowlarr-2.7.0.5723/n
 - Relative links resolve against the request URL [R, O]; a missing title becomes `Unknown` [R, O];
   a missing guid becomes a random one [R].
 
-## Where Prowlarr's answer looks wrong for the user (decided in session 70, D-138)
+## Where Prowlarr's answer looks wrong for the user
 
 All seven are changed in dredgr (`verify/EXPLAINED.toml`, replayed in
 `compare_newznab.rs`'s `replay`): (1) answered empty without asking; (2) standard ids kept;
@@ -101,10 +102,10 @@ not sent upstream, an unsupported id makes the search answer empty.
 6. A named zone such as `EST` in `pubDate` is read as UTC (item 11).
 7. A magnet-only item loses its info hash (item 4).
 
-## Generic Newznab in dredgr (session 72, D-140)
+## Generic Newznab in dredgr
 
 The same indexer as Torznab with a protocol: requests, caps and failures follow the same rules
 (the `nz*` recording shows no difference). Usenet items: the nzb (or typeless) enclosure,
 `usenetdate` first, no torrent fields, languages split at commas; written as Newznab items.
-Carried over from D-138: `tt` ids read, `+` as a space, and the mirror of the namespace rule
-(Torznab `attr` elements in a Newznab feed are read, `nzitems` 10).
+Carried over from the Torznab changes above: `tt` ids read, `+` as a space, and the mirror of the
+namespace rule (Torznab `attr` elements in a Newznab feed are read, `nzitems` 10).

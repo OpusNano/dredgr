@@ -17,7 +17,7 @@ Prowlarr pin.
 | Adding an indexer sends one search request to the site immediately (the test) | Mock log during `POST /api/v1/indexer` |
 | An empty search term is omitted from the upstream query string entirely | `GET /site/.../api/torrents` with no `q` on RSS and on the add-time test |
 | Spaces in keywords go upstream as `+` | `q=hello+world` |
-| A failing upstream (HTTP 500) is retried: three requests, 2 s apart, before giving up; a POST (login, download block) is not retried (D-202: `post-500`, `dl-before-500`, `dl-post-500`) | Mock log for one client request: statuses 500, 500, 500 |
+| A failing upstream (HTTP 500) is retried: three requests, 2 s apart, before giving up; a POST (login, download block) is not retried (cases `post-500`, `dl-before-500`, `dl-post-500`) | Mock log for one client request: statuses 500, 500, 500 |
 
 ## What the client sees
 
@@ -128,18 +128,19 @@ is in "Primitive semantics, as probed" below. The behaviours most likely to surp
   `today`, `yesterday` and `tomorrow` count from the **UTC** date, read in local wall time:
   at 2026-11-11 23:23 UTC (00:23 on Nov 12 at +0100) `today` was `Wed, 11 Nov 2026 00:00:00
   +0100`; a time may follow (`yesterday 10:00`, `today at 23:30`, read on that day); `now` is
-  written in UTC (`+0000`) where other dates carry the local offset (session 12, D-073).
+  written in UTC (`+0000`) where other dates carry the local offset.
 - **Definition updates:** at start Prowlarr tries to download definition updates; inside the rig
   this fails ("Definition update failed", "fallback to reading from disk"), as it must.
 
-## HTML definitions (from `cargo xtask compare`, session 7, 2026-11-11)
+## HTML definitions (from `cargo xtask compare`, 2026-11-11)
 
 Three probe definitions (`rig/defs/dredgrprobe{html,after,dh}.yml`, pages in `rig/pages/`); the
 full list is in "Primitive semantics, as probed" below. The surprises:
 
 - **`search.error` does nothing on a search.** A 200 page whose error selector matches is read
   for rows as usual; with no rows it is "no results". Nothing is logged. A tracker's "search
-  failed" or "too many requests" page is an empty answer to the apps, not a failure (P13).
+  failed" or "too many requests" page is an empty answer to the apps, not a failure (dredgr
+  reports it as a failure: `site-says-failed` in `verify/EXPLAINED.toml`).
 - **Selectors see the element they start from.** `tr.r` from a row finds the row itself; a `case`
   key `td.c` matches the selected `td.c`, and `*` matches any selected element.
 - **`case` without a match is null**, not the selected text (JSON keeps the text).
@@ -149,7 +150,8 @@ full list is in "Primitive semantics, as probed" below. The surprises:
   before the first header are silently dropped.
 - **An empty HTML page means "log in".** For a definition with a login, a 200 `text/html` page
   without rows (login form, maintenance notice, or a real empty result) makes Prowlarr log in and
-  search again; every empty search on a private HTML tracker costs a login (P15).
+  search again; every empty search on a private HTML tracker costs a login (a later
+  probe: only a page without the element of the definition's login test does).
 - **The add-time test refuses an indexer whose search finds nothing** ("Query successful, but no
   results were returned"), so the harness serves a page with rows while adding and switches to
   the page under test afterwards.
@@ -233,7 +235,7 @@ Open questions the probes must answer, collected as the primitives are written (
 | Regex `$` | Before a final `\n` (the .NET rule)? Are field values trimmed before filters so it rarely matters? | .NET rule implemented |
 | Regex replacement | `$12` with fewer than 12 groups, `${name}`, `$+`, unmatched groups | .NET documentation rules implemented |
 | `dateparse` | `ParseExact` with the invariant culture and no style flags (exact spaces, no surrounding whitespace)? Two-digit year window? Day-name check? | Yes to all; years 00-49 are 2000-2049 |
-| Zone-less dates | Read in Prowlarr's host zone or in UTC? Same for "today" when a format has no date | Host zone (the caller's `Clock`); the `date` field's day words count from the UTC date (observed, D-073); the `fuzzytime` filter's still from the local date (**Probe**) |
+| Zone-less dates | Read in Prowlarr's host zone or in UTC? Same for "today" when a format has no date | Host zone (the caller's `Clock`); the `date` field's day words count from the UTC date (observed); the `fuzzytime` filter's still from the local date (**Probe**) |
 | Date filter output | The text `dateparse`/`timeago`/`fuzzytime` leave in a field (seen only if a template copies it) | RFC 1123 in UTC, `+0000` |
 | `timeago` | Unknown words (`Added 2 hours ago`), `a`/`an`, fractions, months and years as calendar steps or fixed lengths | Unknown words fail; `a`/`an` are 1; fractions only below months; calendar steps |
 | `fuzzytime` | Order of attempts; all-digit text; `01-31`; weekday plus time; general date shapes | See `date::fuzzytime` and `date::parse_loose` |
@@ -244,7 +246,7 @@ Open questions the probes must answer, collected as the primitives are written (
 | `urlencode` | Upper or lower case hex (`WebUtility` or `HttpUtility`)? Site encoding or UTF-8? | Upper case, UTF-8 |
 | `validfilename` | Which characters (the .NET list is per operating system) | Windows' list plus control characters |
 | `htmldecode` | HTML 4 entity set only? Numeric references to C1 controls | HTML 4 plus `apos`; taken literally |
-| `diacritics` | Which characters lose what: `й`/`ё` (Cyrillic, 7 definitions), letters without a decomposition (`Đ`, `Ø`), non-spacing versus spacing marks | Observed (D-278, `dredgrprobediacritics`): NFD, the BMP's non-spacing marks (Mn) removed, NFC, at Unicode 15.0; spacing, enclosing and non-BMP marks stay |
+| `diacritics` | Which characters lose what: `й`/`ё` (Cyrillic, 7 definitions), letters without a decomposition (`Đ`, `Ø`), non-spacing versus spacing marks | Observed (`dredgrprobediacritics`): NFD, the BMP's non-spacing marks (Mn) removed, NFC, at Unicode 15.0; spacing, enclosing and non-BMP marks stay |
 | `tolower`/`toupper` | Culture; one-to-many mappings (`ß`) | Invariant, one-to-one only |
 | JSON values | Text of numbers (`1.0`, `1e20`), booleans (`True`?), null, arrays and objects; ISO dates with an offset (converted to host local time?) | Newtonsoft `ToString()` reading, see `json.rs` |
 | JSON null | Does a member holding `null` count as present for `:has()`, `optional` and defaults? | Present, text `""` |
@@ -266,13 +268,13 @@ Open questions the probes must answer, collected as the primitives are written (
 | Release | No `date` field, or a null one; `tomorrow` | Now; midnight tomorrow |
 | Release | Infohash of a base32 or upper-case magnet; whether magnet links pass through `Uri` | Taken as written; not normalised |
 | Feed | Tags for factors other than 0, 0.5 and an upload factor of 2; guid of a release with only a details page; characters XML cannot hold | None; the details URL; dropped |
-| HTML parse | AngleSharp's scripting flag (`<noscript>` content as text or as markup); `<hr>` inside `<select>` (2023 rule); the 2025 relaxed `<select>` rules (not followed) | On; kept; not followed (D-050) |
+| HTML parse | AngleSharp's scripting flag (`<noscript>` content as text or as markup); `<hr>` inside `<select>` (2023 rule); the 2025 relaxed `<select>` rules (not followed) | On; kept; not followed |
 | Release | Sizes: units beyond B to PB, unit words in other languages | Not recognised: read as bytes |
 | Release | Ids: links holding several numbers | First run of digits (`tt` digits for IMDb) |
-| Login trigger | An HTML page without a content type (XML paths settled: status only, D-121; `noResultsMessage` does not count on HTML pages, D-127) | No login |
+| Login trigger | An HTML page without a content type (XML paths settled: status only; `noResultsMessage` does not count on HTML pages) | No login |
 | HTML fields | `remove` matching the selected element itself; `case` with no match and a `default`, or filters after it; a `dateheaders` attribute the header lacks; an ancestor of a row as its header | Removed; null, no filters; empty text; never |
 | HTML text | Text that is not UTF-8 in a UTF-8 definition | Replacement characters (.NET's decoder default) |
-| HTML errors | Whether `search.error` picks the message of a non-200 answer | Not applied at all (P13) |
+| HTML errors | Whether `search.error` picks the message of a non-200 answer | Not applied at all |
 | Login trigger | A second path turned away after the login of the first | Fails the search: one login per search |
 | Login | `login.headers` (one definition); order against the search headers | Sent after the search headers |
 | Login | Inputs that render empty | Sent |
@@ -289,7 +291,7 @@ Settled against Prowlarr 2.7.0 by `cargo xtask compare` (2026-11-11), each now a
 golden replay test (`xtask/src/compare.rs`, data in `verify/golden/`) and removed from the open
 list above where it was there:
 
-- **HTML pages** (session 7, D-048, `dredgrprobe{html,after,dh}`). Text is `textContent` trimmed
+- **HTML pages** (`dredgrprobe{html,after,dh}`). Text is `textContent` trimmed
   at both ends (no-break spaces too), inner whitespace kept, script and style text included,
   comments and `<br>` adding nothing; entities decoded; empty or whitespace-only text is found, not
   missing; selected text is not rendered as a template. A field's selector and a `case` key can
@@ -352,7 +354,7 @@ list above where it was there:
   `audio-search` repeats `music-search`; standard categories by id with their mapped children
   (a parent appears for a mapped child); custom categories (mappings with a description) sorted
   by name, case only as a tie-break with lower case first; a non-numeric tracker id gets
-  `100000` plus the first two bytes (little-endian) of the SHA-1 of the id (D-046).
+  `100000` plus the first two bytes (little-endian) of the SHA-1 of the id.
 - **Search parameters.** Every non-empty parameter the client sends must be one the search mode
   takes, or the answer is empty and nothing is sent (`year` on a movie mode without it, `imdbid`
   plus an unsupported `tvmazeid`); a mode the definition does not declare takes only `q`, so
@@ -373,7 +375,7 @@ list above where it was there:
   Counts: the digits of the text, unreadable text 0. Factors: decimal comma allowed, unreadable
   text 0. Dates: all digits are Unix seconds (beyond the year 9999 fails), `yesterday` is local
   midnight of the day before the UTC date (`today`, `tomorrow` alike; a time of day may follow,
-  `yesterday 10:00`, `today at 23:30`; probed between local and UTC midnight, D-073), `Z`/`GMT` are ignored and read as local time, numeric offsets are honoured,
+  `yesterday 10:00`, `today at 23:30`; probed between local and UTC midnight), `Z`/`GMT` are ignored and read as local time, numeric offsets are honoured,
   `07.11.2024` is month first, an empty date fails the search. Relative links resolve against the
   page's URL, not the site link. `peers` is seeders plus leechers; `imdb` is written with 7
   digits; a download factor of 0 or 0.5 adds the tag `freeleech` or `halfleech`.

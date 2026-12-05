@@ -80,7 +80,7 @@ search:
     q: "{{ .Keywords }}"
 
   # Torznab's error answer, as the upstream XML definitions check it: whether Prowlarr applies
-  # the checks to a 200 XML page (it does not on HTML pages, P13), with rows and without.
+  # the checks to a 200 XML page (it does not on HTML pages), with rows and without.
   error:
     - selector: error
       message:

@@ -1,7 +1,7 @@
 ---
 # Probe for the dredgr rig: which rows without a download link Prowlarr keeps (found by `cargo
-# xtask corpus`, L3: a row with a details page and no download link was dropped, while D-106 kept
-# a row with an empty download text and an empty info hash). One row per page, with or without a
+# xtask corpus`, L3: a row with a details page and no download link was dropped, while a row with
+# an empty download text and an empty info hash was kept). One row per page, with or without a
 # download link (`dl`), magnet (`mg`), info hash (`ih`) and details page (`dt`), each optional.
 # Served by dredgr-mock; never points at a real site.
 id: dredgrprobenolink

@@ -6,9 +6,9 @@
 # (Bittorrentfiles: `Today 13:30:04+01:00`), and the case of a tracker category id (torrentby:
 # `other` against the mapping `Other`). One row per page, each value optional (`fz`, `tp`, `dt`,
 # `ct`, and `dp`: `dateparse` as `tp` has it); `.Result` of the filtered fields shows in the
-# description. D-110: the case of a `categorydesc` (`cd`) and of an id with letters outside ASCII;
-# D-280: which case fold (`ß`, `ẞ`, `ı`, `İ`, `ſ`, the Kelvin sign).
-# AC-b1: `timeago` (`ta`, the date) on months, years, weeks across a change of summer time, texts
+# description. Also the case of a `categorydesc` (`cd`) and of an id with letters outside ASCII,
+# and which case fold (`ß`, `ẞ`, `ı`, `İ`, `ſ`, the Kelvin sign).
+# And `timeago` (`ta`, the date) on months, years, weeks across a change of summer time, texts
 # without an amount and unknown words. `fa`: `fuzzytime` of a relative text, read into the date
 # (where the compare allows for the two sides' clocks) and not printed in the description; the
 # undated row's date when it gives nothing.

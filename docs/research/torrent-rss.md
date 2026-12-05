@@ -1,4 +1,4 @@
-# Research: Prowlarr's Torrent RSS Feed indexer (session 223, D-297)
+# Research: Prowlarr's Torrent RSS Feed indexer
 
 Two sources. **Read**: Prowlarr 2.7.0.5723's own implementation of this custom-code indexer
 (`src/NzbDrone.Core/Indexers/Definitions/TorrentRss/*.cs`, `Indexers/TorrentRssParser.cs`,
@@ -7,7 +7,7 @@ Two sources. **Read**: Prowlarr 2.7.0.5723's own implementation of this custom-c
 rule for custom-code indexers). **Observed**: `cargo xt compare native torrentrss` (golden
 `verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json` and `torrentrss-clock.json`; case
 table `xtask/src/compare_native/torrentrss.rs`). Tags: **[R]** read, **[O]** observed. dredgr's
-design is its own (TR-b).
+design is its own.
 
 ## Settings and the indexer [R]
 
@@ -107,7 +107,7 @@ content size."), a size above 0 and under 2 MiB ("Size of one or more releases l
   garbage back off 60 s, a 429 with `Retry-After: 120` 300 s; held searches (with a term too)
   answered Prowlarr's 429 document without asking; the next search after the back-off asks.
 
-## For TR-b (to decide with this evidence; each difference in `verify/EXPLAINED.toml`)
+## For dredgr's design (to decide with this evidence; each difference in `verify/EXPLAINED.toml`)
 
 Candidates where Prowlarr's answer looks wrong for the user: the byte order mark refused; a zone
 abbreviation dropped (EST read as UTC); the shape guessed once and kept for 7 days though the

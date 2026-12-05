@@ -1,7 +1,8 @@
 ---
-# Probe for the dredgr rig: what a `querystring` filter whose key the link lacks leaves (D-108 (8)
-# left open): whether the filters after it run, whether one after another filter misses the
-# same way, and what a size or a count read through one becomes (absent, empty or its default).
+# Probe for the dredgr rig: what a `querystring` filter whose key the link lacks leaves (left open
+# by the HTML corpus pages): whether the filters after it run, whether one after another filter
+# misses the same way, and what a size or a count read through one becomes (absent, empty or its
+# default).
 # One row per page. Served by dredgr-mock; never points at a real site.
 id: dredgrprobeqs
 name: dredgr probe qs

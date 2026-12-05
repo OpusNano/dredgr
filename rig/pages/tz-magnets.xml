@@ -2,7 +2,7 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
 <channel>
 <title>dredgr Torznab magnet probe</title>
-<description>Releases with a download link, a magnet, both and neither (SY-d2: prefer magnet)</description>
+<description>Releases with a download link, a magnet, both and neither (the apps' prefer-magnet setting)</description>
 <link>http://tracker.invalid/</link>
 <item>
   <title>01 Both, magnet as attribute</title>

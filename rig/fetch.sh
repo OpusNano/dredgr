@@ -4,7 +4,7 @@
 #
 #   rig/fetch.sh            # everything
 #   rig/fetch.sh prowlarr   # one item: prowlarr | sonarr | radarr | lidarr | whisparr | definitions | html5lib-tests
-#                           #   | sonarr3-src (not in `all`: read as data for D-180 only)
+#                           #   | sonarr3-src (not in `all`: Sonarr v3's API, read as data only)
 #                           #   | prowlarr-src (not in `all`: the native trackers, read as data)
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
