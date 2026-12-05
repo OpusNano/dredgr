@@ -13,7 +13,7 @@
 //!   `.torrent` (unless switched off, for XXX and full discs the name); the factors from
 //!   freeleech, category, medium and origin; files at `download.php?id=&passkey=`, fetched as
 //!   linked. A torrent Prowlarr cannot convert (a value of the wrong kind, its own or in its
-//!   `imdb` or `tvdb`; not an object) is left out (P11, `rows-left-out`).
+//!   `imdb` or `tvdb`; not an object) is left out (`rows-left-out`).
 
 use std::fmt;
 use std::time::Duration;

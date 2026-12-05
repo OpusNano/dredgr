@@ -27,7 +27,6 @@ use dredgr_engine::newznab::Caps;
 use dredgr_engine::release::Releases;
 use dredgr_engine::search::{Outcome, Query, Response, Run, SearchError, Step, Unread};
 
-// Half B (ship-b) adds its trackers' modules here, at the start.
 pub mod gazellegames;
 pub mod myanonamouse;
 pub mod headphones;
@@ -166,7 +165,6 @@ pub struct Spec {
 
 /// Every native tracker, in the v1 batch's order, then the second batch's.
 pub const TRACKERS: &[&Spec] = &[
-    // Half B (ship-b) adds its trackers here, at the start; half A at the end.
     &gazellegames::SPEC,
     &myanonamouse::SPEC,
     &headphones::SPEC,
@@ -228,7 +226,6 @@ pub const TRACKERS: &[&Spec] = &[
 /// Newznab's and synced to the apps as a Newznab indexer (NZBIndex); every other is a
 /// torrent tracker.
 pub fn usenet(id: &str) -> bool {
-    // ship-b: half B's Usenet trackers.
     matches!(id, "headphones" | "nzbindex")
 }
 
@@ -247,7 +244,7 @@ pub type SessionValues = Vec<(String, String)>;
 /// group `kept`). The setting's name, and the session from its value (`None` when
 /// empty); `None` for the others, which keep none there.
 pub fn stored_session(implementation: &str, stored: &serde_json::Value) -> Option<(&'static str, Option<SessionValues>)> {
-    // ship-b: GazelleGames keeps the passkey its add's test asked for there.
+    // GazelleGames keeps the passkey its add's test asked for there.
     if implementation == gazellegames::SPEC.implementation {
         return Some((gazellegames::STORED_PASSKEY, gazellegames::session_of(stored.get(gazellegames::STORED_PASSKEY).and_then(serde_json::Value::as_str).unwrap_or(""))));
     }
@@ -674,8 +671,8 @@ impl Native {
     }
 
     /// The term the test action searches for where Prowlarr's test sends one: a tracker without
-    /// RSS, whose empty search asks nothing (Prowlarr's `TestConnection` then searches `test`,
-    /// D-B9); none: the search an app's RSS check sends.
+    /// RSS, whose empty search asks nothing (Prowlarr's `TestConnection` then searches `test`);
+    /// none: the search an app's RSS check sends.
     pub fn test_term(&self) -> Option<&'static str> {
         match self {
             Native::TorrentsCsv(_) => Some("test"),
@@ -684,13 +681,13 @@ impl Native {
     }
 
     /// The session as the test action starts it, so that the settings are what is tested
-    /// (ship-b D-B13: MyAnonamouse forgets the `mam_id` the site set, observed `cookie-rotated`:
+    /// (MyAnonamouse forgets the `mam_id` the site set, observed `cookie-rotated`:
     /// Prowlarr's test sends the setting's); other trackers' unchanged.
     pub fn before_test(&self, session: &mut Session) {
         if let Native::MyAnonamouse(_) = self {
             myanonamouse::forget_cookies(session);
         }
-        // ship-b: GazelleGames asks for the passkey again, as Prowlarr's test does.
+        // GazelleGames asks for the passkey again, as Prowlarr's test does.
         if let Native::GazelleGames(_) = self {
             gazellegames::forget_passkey(session);
         }
@@ -1428,7 +1425,7 @@ impl Run for NativeRun<'_> {
     }
 }
 
-/// How an answer's torrents went (P11 for the native trackers), as a definition's rows go
+/// How an answer's torrents went for the native trackers, as a definition's rows go:
 /// a torrent that cannot be read ([`SearchError::Row`]: a field missing, a date or link
 /// that cannot be read) is left out and the others are kept, where Prowlarr fails the whole
 /// search on it; an answer none of whose torrents could be read fails with the first one's
@@ -1508,7 +1505,7 @@ mod tests {
     use super::*;
 
     /// A torrent that cannot be read is left out and counted; none read fails with the first one's
-    /// error as it was; other errors are the search's (P11).
+    /// error as it was; other errors are the search's.
     #[test]
     fn torrents_that_cannot_be_read_are_left_out() {
         let bad = |why: &str| Err::<u32, _>(SearchError::Row(why.into()));

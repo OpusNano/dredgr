@@ -13,7 +13,7 @@
 //! - Answer: a JSON object read as System.Text.Json reads it into Prowlarr's classes
 //!   ([`Answer`]); `Error` fails the search, `Matches` 0 is no releases. A group or torrent with
 //!   a value of the wrong kind is left out (a group with each of its torrents), the rest read
-//!   (P11, V12-g4; Prowlarr fails the search).
+//!   (Prowlarr fails the search).
 //! - Releases: a group's names (its series name, else its full name decoded; the Japanese,
 //!   Romaji and alternative titles as set) each make a title with the torrent's properties, and
 //!   a single file (subtitles and the like aside) one by its name; newest first; once per guid;
@@ -489,7 +489,7 @@ fn contains_ignore_case(text: &str, part: &str) -> bool {
 }
 
 /// The releases of one group (Prowlarr's parser, in its order: each failure where it fails,
-/// there failing the search, here leaving the torrent out, D-287; a group without its torrents
+/// there failing the search, here leaving the torrent out; a group without its torrents
 /// left out as one).
 fn group_items(t: &AnimeBytes, g: &Group, items: &mut Vec<Item>, rows: &mut Rows) -> Result<(), SearchError> {
     let category = g.category.as_deref().unwrap_or("");

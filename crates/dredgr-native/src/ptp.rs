@@ -449,7 +449,7 @@ fn check_page(page: &Page<'_>) -> Result<(), SearchError> {
 }
 
 /// A film's own shape: its fields of their kind, `Tags` texts, `Torrents` a list. A film that
-/// fails is left out with all of its torrents (P11, V12-g; Prowlarr fails the answer).
+/// fails is left out with all of its torrents (Prowlarr fails the answer).
 fn check_film(f: &Film<'_>) -> Result<(), String> {
     check(&f.f, FILM_FIELDS)?;
     match &f.tags {
@@ -583,8 +583,8 @@ fn read(map: &CategoryMap, resp: &Response, clock: &Clock<'_>, requested: &[u32]
             };
             // The torrent written into `r`, and its peers; none when it is dropped.
             let read = (|| -> Result<Option<Option<u64>>, SearchError> {
-                // A value of a kind the API does not send leaves out the torrent (P11, V12-g;
-                // Prowlarr: the search), even one the freeleech filter would drop.
+                // A value of a kind the API does not send leaves out the torrent (Prowlarr
+                // fails the search), even one the freeleech filter would drop.
                 check(t, TORRENT_FIELDS).map_err(SearchError::Row)?;
                 // Read as Prowlarr reads it: the freeleech filter first, then each value in turn
                 // (a value that cannot be read fails the torrent; Prowlarr: the search).

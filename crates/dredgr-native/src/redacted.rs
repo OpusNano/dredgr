@@ -570,8 +570,8 @@ fn release(t: &Redacted, title: String, details: String, id: i32, flags: Flags, 
 
 /// A music torrent's date key, release and peers; none when it is dropped (tokens required and
 /// none can be spent, freeload only, a blank title, no known category, the requested
-/// categories). One Prowlarr cannot convert ([`SearchError::Row`]) is left out (P11, D-287;
-/// Prowlarr fails the search on it).
+/// categories). One Prowlarr cannot convert ([`SearchError::Row`]) is left out, the others
+/// kept (Prowlarr fails the search on it).
 fn music(t: &Redacted, g: &GroupInfo, r: Item<Torrent>, requested: &[u32], now: Timestamp) -> Result<Option<(i64, Release, u64)>, SearchError> {
     let row = SearchError::Row;
     let r = match r {

@@ -1,4 +1,4 @@
-//! An answer read straight into the places a tracker's reader looks at (MB-4b), instead of
+//! An answer read straight into the places a tracker's reader looks at, instead of
 //! a whole `serde_json::Value` tree: texts borrowed from the answer, no key or map kept.
 //!
 //! What is accepted is exactly what `serde_json::from_slice::<Value>` accepts, with the same

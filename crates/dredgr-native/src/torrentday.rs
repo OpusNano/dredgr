@@ -345,8 +345,8 @@ fn torrent(t: &TorrentDay, row: &Obj<Row>, requested: &[u32]) -> Result<Option<(
         Obj::Is(row) => row,
         Obj::Other(v) => return Err(SearchError::Row(format!("a torrent that is {}", kind(v)))),
     };
-    // In Prowlarr's order, each failing as its conversion does (there the search; here the torrent,
-    // D-287).
+    // In Prowlarr's order, each failing as its conversion does (there the search; here the
+    // torrent).
     let title = text(row.name.as_ref(), "name")?;
     let id = long(row.t.as_ref(), "t")?;
     let seeders = int(row.seeders.as_ref(), "seeders")?;

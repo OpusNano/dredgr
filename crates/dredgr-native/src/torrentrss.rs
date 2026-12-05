@@ -14,7 +14,7 @@
 //!   from each answer itself, by Prowlarr's order of tries ([`Shape::guess`]). Prowlarr guesses
 //!   once, from a fetch of its own, and keeps the guess 7 days (EXPLAINED
 //!   `torrentrss-shape-per-answer`).
-//! - Every release is in Other (8000). An item whose date cannot be read is left out (P11).
+//! - Every release is in Other (8000). An item whose date cannot be read is left out.
 //! - What Prowlarr refuses at the add (no items, no sizes, repeated guids, a title or a file
 //!   missing, an item without a date) is found from the same answer and given by
 //!   [`SearchRun::refusal`]: the add's test and the test action fail with it, backing nothing

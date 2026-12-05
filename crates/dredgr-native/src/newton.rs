@@ -1,6 +1,6 @@
 //! JSON values as Newtonsoft hands them to the typed properties of Prowlarr's classes, read
-//! one object at a time so a value one row cannot take leaves out that row only (P11):
-//! the Gazelle base's trackers (GreatPosterWall, D-335; Redacted).
+//! one object at a time so a value one row cannot take leaves out that row only:
+//! the Gazelle base's trackers (GreatPosterWall, Redacted).
 
 use std::fmt;
 

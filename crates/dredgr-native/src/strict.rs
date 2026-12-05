@@ -1,5 +1,5 @@
 //! JSON values as System.Text.Json reads them into Prowlarr's classes for the trackers it reads
-//! with its `STJson` (observed BeyondHD, NT-f; FileList): no text for a number, no number
+//! with its `STJson` (observed BeyondHD, FileList): no text for a number, no number
 //! for a text, numbers for booleans, keys without case.
 
 use std::fmt;
@@ -200,7 +200,7 @@ pub(crate) fn without_comments(body: &[u8]) -> Option<Vec<u8>> {
 }
 
 /// A value of the wrong kind in one row (`id` a text, a torrent not an object): that row is left
-/// out, the answer's other rows read (P11).
+/// out, the answer's other rows read.
 #[derive(Debug)]
 pub(crate) struct Kind(pub(crate) String);
 

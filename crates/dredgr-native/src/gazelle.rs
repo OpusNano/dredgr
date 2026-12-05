@@ -259,7 +259,7 @@ fn release(t: &GreatPosterWall, title: String, details: String, id: i32, flags: 
 
 /// A group's torrent: its date key, release and peers; none when dropped (tokens required and
 /// none usable, no known category, the requested categories). One Prowlarr cannot convert
-/// ([`SearchError::Row`]) is left out (P11, D-287; Prowlarr fails the search on it).
+/// ([`SearchError::Row`]) is left out, the others kept (Prowlarr fails the search on it).
 fn torrent(t: &GreatPosterWall, g: &GroupInfo, poster: Option<&str>, r: Item<Torrent>, requested: &[u32], now: Timestamp) -> Result<Option<(i64, Release, u64)>, SearchError> {
     let row = SearchError::Row;
     let r = match r {

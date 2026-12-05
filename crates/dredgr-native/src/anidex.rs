@@ -1,7 +1,7 @@
 //! Anidex, whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/Anidex.cs` speaks
 //! (read as data, the custom-code rule); a public site, no login. Checked against Prowlarr in the
-//! mock: goldens `native/anidex.json` and `anidex-clock.json` (`cargo xt compare native anidex`,
-//! D-B2), replayed by `compare_native::replay`.
+//! mock: goldens `native/anidex.json` and `anidex-clock.json` (`cargo xt compare native anidex`),
+//! replayed by `compare_native::replay`.
 //!
 //! - Search: `GET <base>?page=search&s=upload_timestamp&o=desc&group_id=0&q=<term>[&a=1]
 //!   [&id=<categories>][&lang_id=<languages>]`, `Accept: text/html`; the term cleaned and

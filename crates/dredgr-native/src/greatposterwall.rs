@@ -27,8 +27,8 @@
 //!
 //! Secret Cinema, DICMusic, BrokenStones and AlphaRatio log in and ask the same way and run on these runs
 //! too ([`Kind`]): the address and session rules are the Gazelle base's (`gazelle.rs`), the
-//! answer Secret Cinema's own (`secretcinema.rs`) or the base's (DICMusic, D-343;
-//! BrokenStones, D-347; AlphaRatio).
+//! answer Secret Cinema's own (`secretcinema.rs`) or the base's (DICMusic,
+//! BrokenStones, AlphaRatio).
 
 use std::time::Duration;
 
@@ -565,7 +565,7 @@ fn poster(base: &str, cover: &str) -> Option<String> {
 
 /// A torrent's date key, release and peers; none when it is dropped (tokens required and none
 /// can be spent, a blank name, the requested categories). One Prowlarr cannot convert
-/// ([`SearchError::Row`]) is left out (P11, D-287; Prowlarr fails the search on it).
+/// ([`SearchError::Row`]) is left out, the others kept (Prowlarr fails the search on it).
 fn torrent(t: &GreatPosterWall, g: &GroupInfo, r: Item<Torrent>, requested: &[u32]) -> Result<Option<(i64, Release, u64)>, SearchError> {
     let r = match r {
         Item::Is(r) => r,
@@ -1344,7 +1344,7 @@ mod tests {
         assert_eq!(grab(&c, link, vec![file]).0[0].1.as_deref(), Some("session=c-9"));
         assert_eq!(without_token("https://x/t.php?action=download&usetoken=1&id=9"), "https://x/t.php?action=download&id=9");
     }
-    /// V12-d (EXPLAINED `gazelle-grab-login`): a grab turned away to the login page logs in
+    /// EXPLAINED `gazelle-grab-login`: a grab turned away to the login page logs in
     /// once and asks for the link again; turned away again it fails on the login page, no loop;
     /// without a session the login comes first; a cookie setting never logs in for a grab;
     /// DICMusic's grabs (the other Gazelle kinds) as GreatPosterWall's.

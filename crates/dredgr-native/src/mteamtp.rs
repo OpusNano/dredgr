@@ -18,7 +18,7 @@
 //!   as UTC+8 in exactly `yyyy-MM-dd HH:mm:ss`; one without a readable date last, dated by the
 //!   search. A torrent of no known category or with a blank name is dropped (as Prowlarr); one
 //!   Prowlarr cannot convert (an id, count or size that is no number, no name, no status, a
-//!   value of the wrong kind, null) is left out (P11, `rows-left-out`).
+//!   value of the wrong kind, null) is left out (`rows-left-out`).
 //! - A grab: `POST <link>` (the token, no body), its `data` the file's address, then that file
 //!   with the agent only. A token answered otherwise than 2xx or 429, or an address that is not
 //!   absolute, fails the grab without a back-off (observed `token-401`, `token-500`,
@@ -337,7 +337,7 @@ fn read(t: &MTeamTp, resp: &Response, requested: &[u32], now: Timestamp, rows: &
 
 /// A torrent's date key, release and peers; none when it is dropped (no known category, a blank
 /// name, the requested categories). A torrent Prowlarr cannot convert ([`SearchError::Row`]) is
-/// left out (P11, D-287; Prowlarr fails the search on it).
+/// left out, the others kept (Prowlarr fails the search on it).
 fn torrent(t: &MTeamTp, r: Result<Torrent, String>, requested: &[u32], now: Timestamp) -> Result<Option<(i64, Release, u64)>, SearchError> {
     // A torrent null, not an object or with a value of the wrong kind is left out.
     let r = r.map_err(SearchError::Row)?;

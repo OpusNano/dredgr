@@ -163,7 +163,8 @@ struct SiteConfig {
     /// allow); `false`: every handshake is a full one.
     tls_resume: bool,
     /// HTTPS connections to `host` get the certificate made for this name instead of their own:
-    /// one certificate at two addresses (whose thumbprint exceptions count where: H-c).
+    /// one certificate at two addresses (to test where a definition's certificate exceptions
+    /// apply).
     tls_as: Option<String>,
     /// Every answer says `Connection: close`, so every request comes on a new connection (and
     /// over HTTPS with a new handshake), as from a site that keeps no connection alive.
@@ -1048,8 +1049,8 @@ async fn serve_site(state: Arc<State>, conn: u64, conn_req: u64, tls: bool, via:
 
 /// A listener on the port after the mock's that never accepts, with its accept queue filled by
 /// the mock itself: further connections to it neither succeed nor fail, as with a site whose
-/// address drops them. The bench points one failure-matrix indexer at it (P16's connect limit,
-/// D-063).
+/// address drops them. The bench points one failure-matrix indexer at it (the transport's
+/// 10 s connect limit).
 async fn blackhole(mut addr: SocketAddr) {
     addr.set_port(addr.port() + 1);
     let socket = if addr.is_ipv4() { tokio::net::TcpSocket::new_v4() } else { tokio::net::TcpSocket::new_v6() };

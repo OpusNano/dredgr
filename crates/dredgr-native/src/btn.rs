@@ -15,7 +15,7 @@
 //! - Rows: one release per torrent, in the object's order; the resolution as the category; files
 //!   at the torrent's `DownloadURL` (the passkey in it), fetched as linked. A torrent Prowlarr
 //!   cannot convert (a value of the wrong kind, a key no whole number, not an object) is left
-//!   out (P11, `rows-left-out`).
+//!   out (`rows-left-out`).
 
 use std::fmt;
 use std::time::Duration;
