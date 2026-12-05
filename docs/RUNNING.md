@@ -5,13 +5,13 @@
 ```
 cargo build -p dredgr-server                 # dev build: for work and rig checks, unless timing matters
 cargo nextest run -p <crate> <name>          # targeted tests while working
-tools/check.sh --quick                       # a step's check: after committing, before pushing
-tools/check.sh                               # the full check (tests, doc tests, clippy, tools/g3.sh size); only when asked
+tools/check.sh --quick                       # a change's check: after committing, before pushing
+tools/check.sh                               # the full check (tests, doc tests, clippy, tools/g3.sh size); before a release
 REPLAY_ONLY=<tracker> cargo test -p xtask compare_native::replay   # replay one native tracker
 ```
 
 `--quick` covers the crates changed since `origin/<branch>`, their dependents and changed
-scripts; logs in `.scratch/`. `cargo test --release` only at the milestone bench. Replays:
+scripts; logs in `.scratch/`. `cargo test --release` only with the full benchmark run. Replays:
 `REPLAY_THREADS=n`, `SERIAL=1`. `target/debug/incremental` grows fast: delete its day-old folders.
 
 `cargo xt <task>` builds xtask fast (no LTO): for tasks that time nothing (`compare`, `login`,
@@ -82,9 +82,9 @@ cargo xtask floor | floor-ab A B | decode    # local per-stage costs, no rig
 prints rows without appending. Hardware counters need `sudo sysctl kernel.perf_event_paranoid=2`.
 Profiling: the `floor` and `serve_profile` examples; usage in each file's head.
 
-**Milestone bench**, only when the owner asks. Set `CARGO_BUILD_JOBS=4` for every command, or
+**Full benchmark run**, before a release. Set `CARGO_BUILD_JOBS=4` for every command, or
 fat-LTO builds run out of memory. Bench the PGO build: the plain one reads 10 to 17% slower.
-Compare with the previous milestone's runs in the bench log.
+Compare with the previous release's runs in the bench log.
 ```
 cargo xtask pgo                              # PGO build: target/pgo/use/release/dredgr
 DREDGR_BIN=$PWD/target/pgo/use/release/dredgr cargo xtask bench      # twice; then c2, b3, tls, z once
@@ -119,5 +119,5 @@ run starts from.
 ## Scratch files
 
 Never put scratch in `/tmp` (often a tmpfs in RAM). Use `.scratch/` (gitignored, on disk) for
-worktrees, binary copies, perf data and logs, and `TMPDIR=$PWD/.scratch/tmp` for tools. What a
-later step needs goes in `.rig/`. A test that leaves a folder in `TMPDIR` is a bug.
+worktrees, binary copies, perf data and logs, and `TMPDIR=$PWD/.scratch/tmp` for tools. What must
+outlast a run goes in `.rig/`. A test that leaves a folder in `TMPDIR` is a bug.
