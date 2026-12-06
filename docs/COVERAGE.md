@@ -6,12 +6,12 @@ the table below, measured against Prowlarr 2.7.0.5723 on the pinned definitions
 
 | Level | Definitions |
 |---|---|
-| all | 581 |
-| L0 loads in dredgr | 581 |
-| L0, search flow runs it | 581 |
-| L1 caps equal Prowlarr's | 581 |
-| L2 requests equal Prowlarr's | 578 |
-| L3 feed items of a generated page equal Prowlarr's | 569 |
+| all | 584 |
+| L0 loads in dredgr | 584 |
+| L0, search flow runs it | 584 |
+| L1 caps equal Prowlarr's | 584 |
+| L2 requests equal Prowlarr's | 581 |
+| L3 feed items of a generated page equal Prowlarr's | 572 |
 | with a download block: its grab on that page equals Prowlarr's | 66 of 68 |
 
 ## Not at the top level, and why
@@ -29,7 +29,7 @@ the table below, measured against Prowlarr 2.7.0.5723 on the pinned definitions
 | thefallingangels | L2 | html | form | L3 page generated, but neither dredgr nor Prowlarr keeps a row of it |
 | thenewheaven | L2 | html | form | L3 page not generated: no candidate left: row 2: field files: a count beyond 2147483647 |
 | whiteangel | L2 | html | post | L3 page not generated: no candidate left: row 0: field date: DateTime parsing failed for `22:30 22:30 +01:00` |
-| world-of-tomorrow-api | L1 | xml | get | Prowlarr failed: rss (429): Indexer is disabled till 12/05/2026 14:24:35 due to recent failures. |
+| world-of-tomorrow-api | L1 | xml | get | Prowlarr failed: rss (429): Indexer is disabled till 12/06/2026 13:48:25 due to recent failures. |
 
 ## Download blocks without a compared grab
 

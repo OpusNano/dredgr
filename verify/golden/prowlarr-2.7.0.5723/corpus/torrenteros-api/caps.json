@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n    </category>\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"100004\" name=\"Conciertos\" />\n    <category id=\"100001\" name=\"Movies\" />\n    <category id=\"100003\" name=\"Musica\" />\n    <category id=\"100002\" name=\"TV\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "torrenteros-api",
   "file": "v11/torrenteros-api.yml",
-  "inputs": "fea777a1daa244b5304e6480774c3094ae702729",
+  "inputs": "66b521bce00693c1fa059bcafb397d37cf9704eb",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

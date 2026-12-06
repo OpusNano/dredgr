@@ -942,7 +942,7 @@ pub(crate) mod plan_replay {
     }
 
     /// Prowlarr keeps a select as the option's place in its own order: the order every recorded
-    /// schema of the corpus run shows (910 selects of 579 definitions), predicted from the keys.
+    /// schema of the corpus run shows (916 selects of 584 definitions), predicted from the keys.
     #[test]
     fn selects_in_prowlarrs_order() {
         let version = rig::pin("PROWLARR_VERSION");
@@ -955,7 +955,7 @@ pub(crate) mod plan_replay {
             let Ok(text) = std::fs::read_to_string(dir.join("caps.json")) else { continue };
             let caps: Value = serde_json::from_str(&text).expect("caps.json");
             let Some(fields) = caps["schema"]["fields"].as_array() else { continue };
-            let file = upstream().parent().expect("definitions").join(caps["file"].as_str().expect("file"));
+            let file = crate::corpus::source_path(caps["file"].as_str().expect("file"));
             let def: Arc<Summary> = catalogue.describe(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
             let sha1 = dredgr_engine::sha1::sha1(&std::fs::read(&def.path).expect("read"));
             assert_eq!(caps["sha1"], sha1.iter().map(|b| format!("{b:02x}")).collect::<String>(), "{}: vendor/ is not the file the corpus run recorded", def.id);
@@ -973,7 +973,7 @@ pub(crate) mod plan_replay {
             }
         }
         assert!(misses.is_empty(), "{} of {checked} selects in another order:\n{}", misses.len(), misses.join("\n"));
-        assert_eq!(checked, 914, "the recorded selects");
+        assert_eq!(checked, 916, "the recorded selects");
     }
 }
 

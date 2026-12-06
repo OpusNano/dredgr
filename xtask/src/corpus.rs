@@ -45,7 +45,8 @@ use crate::rig;
 /// One upstream definition file.
 pub(crate) struct Source {
     pub id: String,
-    /// Path under `vendor/indexers/definitions/`, such as `v11/abtorrents.yml`.
+    /// Path under `vendor/indexers/definitions/`, such as `v11/abtorrents.yml`; for one of
+    /// Jackett's ([`corpus_sources`]), `jackett/<file name>`.
     pub file: String,
     pub text: String,
     pub sha1: String,
@@ -75,6 +76,32 @@ pub(crate) fn sources() -> Vec<Source> {
             Source { id, file, text, sha1 }
         })
         .collect()
+}
+
+/// The definitions the corpus runs: [`sources`], then the pinned Jackett's files that dredgr
+/// takes despite Prowlarr/Indexers' blocklist (`upstream::TAKEN_DESPITE_BLOCKLIST`), which
+/// Prowlarr loads as custom definitions like the rest. None of them is among [`sources`].
+pub(crate) fn corpus_sources() -> Vec<Source> {
+    let mut all = sources();
+    for name in dredgr_server::upstream::TAKEN_DESPITE_BLOCKLIST {
+        let file = format!("jackett/{name}");
+        let path = source_path(&file);
+        let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e} (run rig/fetch.sh jackett)", path.display()));
+        let id = name.strip_suffix(".yml").expect("a .yml name").to_string();
+        assert!(all.iter().all(|s| s.id != id), "{id} is also a Prowlarr/Indexers definition");
+        let sha1 = hex(&dredgr_engine::sha1::sha1(&bytes));
+        let text = String::from_utf8(bytes).unwrap_or_else(|_| panic!("{name} is not UTF-8"));
+        all.push(Source { id, file, text, sha1 });
+    }
+    all
+}
+
+/// The file a [`Source::file`] names.
+pub(crate) fn source_path(file: &str) -> PathBuf {
+    match file.strip_prefix("jackett/") {
+        Some(name) => rig::root().join(format!("vendor/jackett/{}/Jackett/Definitions/{name}", rig::pin("JACKETT_VERSION"))),
+        None => rig::root().join("vendor/indexers/definitions").join(file),
+    }
 }
 
 pub(crate) fn hex(bytes: &[u8]) -> String {
@@ -439,7 +466,7 @@ pub fn run() -> bool {
     let golden = golden_dir();
     let zone = SystemZone::new();
     let now = http::now_us() as i64 / 1_000_000;
-    let all = sources();
+    let all = corpus_sources();
     let mut hosts = hosts(all.iter().map(|s| s.id.as_str()));
     let mut entries: Vec<Entry> = all
         .into_iter()
@@ -1400,7 +1427,7 @@ mod replay {
     /// (the recorded answers name it).
     #[test]
     fn hosts_are_distinct_and_stable() {
-        let all = sources();
+        let all = corpus_sources();
         let ids: Vec<&str> = all.iter().map(|s| s.id.as_str()).collect();
         let h = hosts(ids.iter().copied());
         assert_eq!(h.len(), ids.len());
@@ -1456,7 +1483,7 @@ mod replay {
     fn unrecorded_definitions_rank_above_recorded_ones() {
         let golden = golden_dir();
         let mut checked = 0;
-        for src in sources() {
+        for src in corpus_sources() {
             let Some((_, Some(search))) = read_record(&golden, &src.id) else { continue };
             let Some(chain) = recorded_chain(&search) else { continue };
             let cases = search["cases"].as_array().unwrap().iter().filter(|c| !matches!(c["case"].as_str(), Some("l3-rss" | "grab"))).count();
@@ -1511,7 +1538,7 @@ mod replay {
         let Ok(read) = std::fs::read_dir(&dir) else {
             panic!("{} is missing: run `cargo xtask corpus`", dir.display());
         };
-        let sources: BTreeMap<String, Source> = sources().into_iter().map(|s| (s.id.clone(), s)).collect();
+        let sources: BTreeMap<String, Source> = corpus_sources().into_iter().map(|s| (s.id.clone(), s)).collect();
         let mut failures = Vec::new();
         let mut n = 0;
         for entry in read {
@@ -1575,7 +1602,7 @@ mod replay {
 
     fn pages_dry_run(kind: &str) {
         let dir = golden_dir();
-        let sources: BTreeMap<String, Source> = sources().into_iter().map(|s| (s.id.clone(), s)).collect();
+        let sources: BTreeMap<String, Source> = corpus_sources().into_iter().map(|s| (s.id.clone(), s)).collect();
         let only: Option<Vec<String>> = std::env::var("CORPUS_ONLY").ok().map(|v| v.split(',').map(str::to_string).collect());
         let (mut ok, mut failed) = (0, Vec::new());
         // `CORPUS_FROM=<dir>`: the `<id>.search.json` documents of a `CORPUS_DUMP` run instead.
@@ -1636,7 +1663,7 @@ mod replay {
     #[test]
     #[ignore]
     fn grab_pages_dry_run() {
-        let sources: BTreeMap<String, Source> = sources().into_iter().map(|s| (s.id.clone(), s)).collect();
+        let sources: BTreeMap<String, Source> = corpus_sources().into_iter().map(|s| (s.id.clone(), s)).collect();
         let only: Option<Vec<String>> = std::env::var("CORPUS_ONLY").ok().map(|v| v.split(',').map(str::to_string).collect());
         let (mut ok, mut failed) = (0, Vec::new());
         for (id, src) in &sources {
@@ -1678,7 +1705,7 @@ mod replay {
     /// does not get, or a request Prowlarr never sent, is a difference.
     #[test]
     fn grab_cases_catch_a_different_grab() {
-        let sources: BTreeMap<String, Source> = sources().into_iter().map(|s| (s.id.clone(), s)).collect();
+        let sources: BTreeMap<String, Source> = corpus_sources().into_iter().map(|s| (s.id.clone(), s)).collect();
         let zone = crate::compare::CentralEurope;
         for (id, change) in [("0magnet", "magnet"), ("dimeadozen", "file"), ("dimeadozen", "request")] {
             let (_, g) = read_record(&golden_dir(), id).expect("a record");
@@ -1707,7 +1734,7 @@ mod replay {
     #[test]
     #[ignore]
     fn l3_releases() {
-        let sources: BTreeMap<String, Source> = sources().into_iter().map(|s| (s.id.clone(), s)).collect();
+        let sources: BTreeMap<String, Source> = corpus_sources().into_iter().map(|s| (s.id.clone(), s)).collect();
         let only: Vec<String> = std::env::var("CORPUS_ONLY").expect("CORPUS_ONLY").split(',').map(str::to_string).collect();
         for id in only {
             let path = match std::env::var("CORPUS_FROM") {
@@ -1739,7 +1766,7 @@ mod replay {
     #[test]
     fn corpus_requests_equal_prowlarrs() {
         let dir = golden_dir();
-        let sources: BTreeMap<String, Source> = sources().into_iter().map(|s| (s.id.clone(), s)).collect();
+        let sources: BTreeMap<String, Source> = corpus_sources().into_iter().map(|s| (s.id.clone(), s)).collect();
         let mut failures = Vec::new();
         let mut n = 0;
         for entry in std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("{}: {e} (run `cargo xtask corpus`)", dir.display())) {

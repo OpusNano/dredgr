@@ -2546,7 +2546,7 @@ The service settings: each value as set, and where it comes from. The deadline a
 - `listen` (string, always present): The address and port dredgr listens on from its next start.
 - `listenInUse` (string, always present): The address and port dredgr listens on now.
 - `logLevel` ([Level](#level), always present): How much dredgr logs, to stdout and to `logs/dredgr.txt` in its data directory (1 MiB a file, the 4 before it kept as `dredgr.1.txt` to `dredgr.4.txt`).
-- `offerBlocklistedDefinitions` (boolean, always present): Whether Jackett's definitions that Prowlarr/Indexers' `scripts/blocklist.txt` names (those it does not copy from Jackett) are offered too; false by default. A change has the next refresh download Jackett's archive again, at once.
+- `offerBlocklistedDefinitions` (boolean, always present): Whether Jackett's definitions that Prowlarr/Indexers' `scripts/blocklist.txt` names (those it does not copy from Jackett) are offered too; false by default. Those blocked only for refusing Prowlarr's user agent (anirena, magnetz, rutracker-ru) are offered either way. A change has the next refresh download Jackett's archive again, at once.
 - `sources` ([SettingSources](#settingsources), always present): Where each value comes from.
 - `trustCgnatIpAddresses` (boolean, always present): Whether 100.64.0.0/10 (carrier-grade NAT, Tailscale) counts as local.
 - `urlBase` (string, always present): The path prefix of every route from the next start (`/dredgr` behind a reverse proxy serving dredgr under that path); empty for none.

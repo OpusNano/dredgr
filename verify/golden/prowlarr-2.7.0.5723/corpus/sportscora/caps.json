@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\" />\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"4000\" name=\"PC\" />\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"100005\" name=\"Application\" />\n    <category id=\"100004\" name=\"Game\" />\n    <category id=\"100001\" name=\"Movie\" />\n    <category id=\"100003\" name=\"Music\" />\n    <category id=\"100002\" name=\"TV\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "sportscora",
   "file": "v11/sportscora.yml",
-  "inputs": "09ce42cafda9f76ec02b8d16fa7c8e18766d7af5",
+  "inputs": "77cf3422d3109ceecb3968c4c1735cc5d5620256",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

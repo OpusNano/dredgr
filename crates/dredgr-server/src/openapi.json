@@ -3849,7 +3849,7 @@
             "description": "How much dredgr logs, to stdout and to `logs/dredgr.txt` in its data directory (1 MiB a file, the 4 before it kept as `dredgr.1.txt` to `dredgr.4.txt`)."
           },
           "offerBlocklistedDefinitions": {
-            "description": "Whether Jackett's definitions that Prowlarr/Indexers' `scripts/blocklist.txt` names (those it does not copy from Jackett) are offered too; false by default. A change has the next refresh download Jackett's archive again, at once.",
+            "description": "Whether Jackett's definitions that Prowlarr/Indexers' `scripts/blocklist.txt` names (those it does not copy from Jackett) are offered too; false by default. Those blocked only for refusing Prowlarr's user agent (anirena, magnetz, rutracker-ru) are offered either way. A change has the next refresh download Jackett's archive again, at once.",
             "type": "boolean"
           },
           "sources": {

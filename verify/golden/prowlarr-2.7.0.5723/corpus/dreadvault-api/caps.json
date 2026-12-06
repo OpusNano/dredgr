@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"100003\" name=\"eBook\" />\n    <category id=\"100001\" name=\"Movie\" />\n    <category id=\"100004\" name=\"SoundTrack\" />\n    <category id=\"100002\" name=\"TV\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "dreadvault-api",
   "file": "v11/dreadvault-api.yml",
-  "inputs": "65a5c872a7cb82d6f8c5d03ef6bf7d181ed027ac",
+  "inputs": "0f50083965ddb06a6a7d3d98176ecaf0d70a9693",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

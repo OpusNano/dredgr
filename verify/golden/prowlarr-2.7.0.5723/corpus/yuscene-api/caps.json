@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\" />\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n    </category>\n    <category id=\"4000\" name=\"PC\" />\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n    </category>\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"100009\" name=\"Application\" />\n    <category id=\"100013\" name=\"Audiobook\" />\n    <category id=\"100012\" name=\"eBook\" />\n    <category id=\"100007\" name=\"Game\" />\n    <category id=\"100001\" name=\"Movies\" />\n    <category id=\"100008\" name=\"Music\" />\n    <category id=\"100010\" name=\"Music Video\" />\n    <category id=\"100011\" name=\"Sport\" />\n    <category id=\"100002\" name=\"TV\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "yuscene-api",
   "file": "v11/yuscene-api.yml",
-  "inputs": "51b28bdfda6984bcae9fc6f4345f856dd69ee719",
+  "inputs": "f56acd6918b278f535be1a2d75affb1fc2ee1798",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

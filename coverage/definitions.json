@@ -7307,7 +7307,7 @@
       "privacy": "private",
       "search_flow": true,
       "sha1": "f28683ede56d5f7e3672ec2a3ffa3c8a65d43458",
-      "stopped_by": "Prowlarr failed: rss (429): Indexer is disabled till 12/05/2026 14:24:35 due to recent failures."
+      "stopped_by": "Prowlarr failed: rss (429): Indexer is disabled till 12/06/2026 13:48:25 due to recent failures."
     },
     {
       "declared": [
@@ -7655,6 +7655,47 @@
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "1706088612ff2b7ad9617cfb098d0f0299cc57ec",
+      "stopped_by": null
+    },
+    {
+      "declared": [],
+      "file": "jackett/anirena.yml",
+      "grab": null,
+      "id": "anirena",
+      "kind": "html",
+      "level": "L3",
+      "login": "none",
+      "privacy": "public",
+      "search_flow": true,
+      "sha1": "7b46f1ee1303fe4c3e3576aab4f5ac08c9fd75a2",
+      "stopped_by": null
+    },
+    {
+      "declared": [],
+      "file": "jackett/magnetz.yml",
+      "grab": null,
+      "id": "magnetz",
+      "kind": "xml",
+      "level": "L3",
+      "login": "get",
+      "privacy": "semiprivate",
+      "search_flow": true,
+      "sha1": "d7a4b257ffb4c19fe1e4482c0ffe3e472e28f4b2",
+      "stopped_by": null
+    },
+    {
+      "declared": [
+        "custom category order"
+      ],
+      "file": "jackett/rutracker-ru.yml",
+      "grab": null,
+      "id": "rutracker-ru",
+      "kind": "html",
+      "level": "L3",
+      "login": "none",
+      "privacy": "public",
+      "search_flow": true,
+      "sha1": "5c7b7ede1d13a1880bcac2074fc2dff14322d1c4",
       "stopped_by": null
     }
   ],

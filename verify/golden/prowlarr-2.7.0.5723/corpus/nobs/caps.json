@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\" />\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2020\" name=\"Movies/Other\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n    </category>\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"100004\" name=\"Anime Movies\" />\n    <category id=\"100005\" name=\"Anime TV Shows\" />\n    <category id=\"100008\" name=\"Audiobooks\" />\n    <category id=\"100007\" name=\"E-Books\" />\n    <category id=\"100001\" name=\"Movies\" />\n    <category id=\"100003\" name=\"Retro Arcade\" />\n    <category id=\"100002\" name=\"TV\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "nobs",
   "file": "v11/nobs.yml",
-  "inputs": "410b556cfee02cb0dae89ee65faf119a07d3b44f",
+  "inputs": "3f4e2caee3b98d32024cf417bcfaacf3269c4524",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

@@ -222,7 +222,8 @@ pub struct Values {
     /// Whether 100.64.0.0/10 (carrier-grade NAT, Tailscale) counts as local; false by default.
     pub trust_cgnat_ip_addresses: bool,
     /// Whether Jackett's definitions that Prowlarr/Indexers' blocklist names are offered
-    /// (`crate::upstream`); false by default, as Prowlarr/Indexers copies none of them.
+    /// (`crate::upstream`); false by default, as Prowlarr/Indexers copies none of them (but for
+    /// the few `upstream::TAKEN_DESPITE_BLOCKLIST` names, offered either way).
     pub offer_blocklisted_definitions: bool,
 }
 

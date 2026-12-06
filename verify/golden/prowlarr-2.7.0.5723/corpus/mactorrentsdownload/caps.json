@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4030\" name=\"PC/Mac\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"109600\" name=\"Apps\" />\n    <category id=\"107168\" name=\"Design Assets\" />\n    <category id=\"110205\" name=\"Games\" />\n    <category id=\"134700\" name=\"Uncategorized\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "mactorrentsdownload",
   "file": "v11/mactorrentsdownload.yml",
-  "inputs": "866e305861bd838b363be6dbeb1042ba7d0b28b1",
+  "inputs": "322155d4d506713db0abcef64c55474a298b02b6",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

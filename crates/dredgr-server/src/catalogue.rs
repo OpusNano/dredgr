@@ -282,20 +282,31 @@ mod tests {
     }
 
     /// Upstream's definitions as Prowlarr uses them (`v11`, a `v12` file of the same name in its
-    /// place, as the corpus run takes them): each one the record holds is offered with the
-    /// record's level, compared with the record's Prowlarr; nothing else is offered.
+    /// place, as the corpus run takes them), then the pinned Jackett's files taken despite
+    /// Prowlarr/Indexers' blocklist (`crate::upstream::TAKEN_DESPITE_BLOCKLIST`): each one the
+    /// record holds is offered with the record's level, compared with the record's Prowlarr;
+    /// nothing else is offered.
     #[test]
     fn upstream_definitions_carry_the_records_level() {
-        let root = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../vendor/indexers/definitions"));
+        let vendor = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../vendor"));
+        let root = vendor.join("indexers/definitions");
         assert!(root.join("v11").is_dir(), "{}: run rig/fetch.sh", root.display());
+        let pins = include_str!("../../../rig/pins.env");
+        let jackett_version = pins.lines().find_map(|l| l.strip_prefix("JACKETT_VERSION=")).expect("JACKETT_VERSION pinned");
+        let jackett = dir("jackett-taken");
+        for name in crate::upstream::TAKEN_DESPITE_BLOCKLIST {
+            let from = vendor.join(format!("jackett/{jackett_version}/Jackett/Definitions/{name}"));
+            std::fs::copy(&from, jackett.join(name)).unwrap_or_else(|e| panic!("{}: {e} (run rig/fetch.sh jackett)", from.display()));
+        }
         let record: serde_json::Value = serde_json::from_str(include_str!("../../../coverage/definitions.json")).expect("record");
-        let c = Catalogue::new(vec![root.join("v12"), root.join("v11")]);
+        let c = Catalogue::new(vec![root.join("v12"), root.join("v11"), jackett.clone()]);
         let files = c.files();
         let mut levels = std::collections::BTreeMap::new();
         for d in record["definitions"].as_array().expect("definitions") {
             let id = d["id"].as_str().expect("id");
             let f = files.iter().find(|f| f.id == id).unwrap_or_else(|| panic!("{id} not in the folders"));
-            assert_eq!(f.path, root.join(d["file"].as_str().expect("file")), "{id}");
+            let file = d["file"].as_str().expect("file");
+            assert_eq!(f.path, file.strip_prefix("jackett/").map_or_else(|| root.join(file), |name| jackett.join(name)), "{id}");
             match (&f.state, d["level"].as_str().expect("level")) {
                 (FileState::Refused(_), "none") => {}
                 (FileState::Offered(s), level) => {
@@ -309,7 +320,7 @@ mod tests {
         assert_eq!(files.iter().filter(|f| matches!(f.state, FileState::Offered(_) | FileState::Refused(_))).count(), record["definitions"].as_array().unwrap().len(), "a definition the record does not hold");
         let refused: Vec<&str> = files.iter().filter(|f| matches!(f.state, FileState::Refused(_))).map(|f| f.id.as_str()).collect();
         assert_eq!(refused, Vec::<&str>::new(), "Health reports any refused, so none is expected");
-        assert_eq!(levels.values().sum::<usize>(), 581);
+        assert_eq!(levels.values().sum::<usize>(), 584);
         // The settings an indexer must choose (a select's default not among its options):
         // exactly these two upstream; a new one is a question for the API's
         // and the compile's rule, not a silent default.

@@ -70,8 +70,9 @@ api_object! {
         /// Whether 100.64.0.0/10 (carrier-grade NAT, Tailscale) counts as local.
         pub trust_cgnat_ip_addresses: bool,
         /// Whether Jackett's definitions that Prowlarr/Indexers' `scripts/blocklist.txt` names
-        /// (those it does not copy from Jackett) are offered too; false by default. A change
-        /// has the next refresh download Jackett's archive again, at once.
+        /// (those it does not copy from Jackett) are offered too; false by default. Those blocked
+        /// only for refusing Prowlarr's user agent (anirena, magnetz, rutracker-ru) are offered
+        /// either way. A change has the next refresh download Jackett's archive again, at once.
         pub offer_blocklisted_definitions: bool,
     }
 }

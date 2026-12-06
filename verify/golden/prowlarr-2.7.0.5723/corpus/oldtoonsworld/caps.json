@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2020\" name=\"Movies/Other\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n    </category>\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"100007\" name=\"Anime Movies\" />\n    <category id=\"100008\" name=\"Anime TV\" />\n    <category id=\"100004\" name=\"Audio\" />\n    <category id=\"100003\" name=\"Books\" />\n    <category id=\"100005\" name=\"Games\" />\n    <category id=\"100001\" name=\"Movies\" />\n    <category id=\"100002\" name=\"TV\" />\n    <category id=\"100006\" name=\"WOC\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "oldtoonsworld",
   "file": "v11/oldtoonsworld.yml",
-  "inputs": "fa9afb8266e25ca48953c54fbbd20d633747ef9a",
+  "inputs": "f36f15044f7bba826a41384d9210cd9c8ed7a7cd",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

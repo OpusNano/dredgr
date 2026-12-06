@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"147827\" name=\"EBooks\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "xingtan",
   "file": "v11/xingtan.yml",
-  "inputs": "1c852df728abb63bee7c77885d24cf15517cf316",
+  "inputs": "61f52ff5735fe7f3c6d85e77773a1d55ddb921c6",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

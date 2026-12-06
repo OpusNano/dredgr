@@ -17,7 +17,8 @@
 //!   ([`BLOCKLIST`]);
 //! - GitHub's archive of Jackett: `src/Jackett.Common/Definitions/<id>.yml`, less the ids
 //!   Prowlarr/Indexers' blocklist names (those its script does not copy): the blocklist of a
-//!   listed Prowlarr/Indexers source, else the copy here ([`BLOCKLIST_COPY`]); all of them with
+//!   listed Prowlarr/Indexers source, else the copy here ([`BLOCKLIST_COPY`]), but for the few
+//!   blocked for refusing Prowlarr's user agent ([`TAKEN_DESPITE_BLOCKLIST`]); all of them with
 //!   the setting `offerBlocklistedDefinitions` (a change of it is noticed through
 //!   [`Meta::blocklisted`]). Checked over the
 //!   whole corpus (2026-12-06): dredgr's loader reads every Jackett file but `hqmusic.yml`, whose
@@ -97,6 +98,17 @@ const BLOCKLIST_COPY: &[&str] = &[
     "uniongang.yml", "uniongangcookie.yml", "ygg-api.yml", "yggtorrent.yml", "yggcookie.yml", "yggtorrent-turbo.yml", "yggcookie-turbo.yml", "u2p.yml", "sharewood.yml",
     "anirena.yml", "torrentgalaxy.yml", "scenelinks.yml", "therarbg.yml", "ildragonero.yml", "rutracker-ru.yml", "magnetz.yml", "tvchaosuk.yml", "torrentgalaxyclone.yml",
 ];
+/// Jackett's definitions taken although Prowlarr/Indexers' blocklist names them: it blocked them
+/// because the site refused user agents starting with `Prowlarr`, and dredgr identifies as
+/// dredgr. `anirena` (Prowlarr/Indexers fa90b73, 2024-12), `rutracker-ru` (Prowlarr/Indexers#889)
+/// and `magnetz` (Prowlarr/Indexers#900; Jackett's file has used the site's Torznab API, not the
+/// refused page, since 2026-11). Each is replayed against Prowlarr in the corpus recording.
+pub const TAKEN_DESPITE_BLOCKLIST: &[&str] = &["anirena.yml", "magnetz.yml", "rutracker-ru.yml"];
+
+/// The blocklist `names` without [`TAKEN_DESPITE_BLOCKLIST`].
+fn blocked_by(names: impl Iterator<Item = String>) -> HashSet<String> {
+    names.filter(|n| !TAKEN_DESPITE_BLOCKLIST.contains(&n.as_str())).collect()
+}
 
 /// The sources a `definitionsUrl` lists, in order (the setting keeps them apart by spaces).
 pub fn sources(text: &str) -> impl Iterator<Item = &str> {
@@ -604,10 +616,11 @@ pub async fn refresh_stopped(via: &Transport, data_dir: &Path, text: &str, offer
 }
 
 /// The definitions a Jackett archive's are not taken for: Prowlarr/Indexers' blocklist as the
-/// folders of the sources `text` lists keep it, else the copy here.
+/// folders of the sources `text` lists keep it, else the copy here; less
+/// [`TAKEN_DESPITE_BLOCKLIST`].
 fn blocklist(data_dir: &Path, text: &str) -> HashSet<String> {
-    let kept: HashSet<String> = dirs(data_dir, text).iter().filter_map(|d| std::fs::read_to_string(d.join(BLOCKLIST)).ok()).flat_map(|t| t.lines().map(str::to_string).collect::<Vec<_>>()).filter(|l| !l.is_empty()).collect();
-    if kept.is_empty() { BLOCKLIST_COPY.iter().map(|s| s.to_string()).collect() } else { kept }
+    let kept: Vec<String> = dirs(data_dir, text).iter().filter_map(|d| std::fs::read_to_string(d.join(BLOCKLIST)).ok()).flat_map(|t| t.lines().map(str::to_string).collect::<Vec<_>>()).filter(|l| !l.is_empty()).collect();
+    if kept.is_empty() { blocked_by(BLOCKLIST_COPY.iter().map(|s| s.to_string())) } else { blocked_by(kept.into_iter()) }
 }
 
 /// What becomes of the files the source no longer holds: given the folder and the archive's names
@@ -732,7 +745,7 @@ const NEW: &str = ".new";
 /// `.dropped`), unchanged ones left alone. Every file is read and checked before the first rename,
 /// so an archive that fails leaves the folder as it was.
 pub fn install(dir: &Path, zip: &[u8], keep: &dyn Fn(&str) -> bool) -> Result<Installed, String> {
-    let s = stage(dir, zip, &BLOCKLIST_COPY.iter().map(|s| s.to_string()).collect())?;
+    let s = stage(dir, zip, &blocked_by(BLOCKLIST_COPY.iter().map(|s| s.to_string())))?;
     let (removed, kept) = settle_dropped(dir, Some(&s.names), keep)?;
     Ok(Installed { files: s.names.len(), written: s.written, removed, kept, skipped: s.skipped, blocked: s.blocked })
 }

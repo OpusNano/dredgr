@@ -1,0 +1,383 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3010\" name=\"Audio/MP3\" />\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n      <subcat id=\"3040\" name=\"Audio/Lossless\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4020\" name=\"PC/ISO\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7030\" name=\"Books/Comics\" />\n    </category>\n    <category id=\"8000\" name=\"Other\">\n      <subcat id=\"8010\" name=\"Other/Misc\" />\n    </category>\n    <category id=\"146065\" name=\"Anime\" />\n    <category id=\"138625\" name=\"Anime / Music Video\" />\n    <category id=\"121321\" name=\"Anime / RAW\" />\n    <category id=\"122851\" name=\"Anime / Subtitle(s) and/or Audio(s)\" />\n    <category id=\"155980\" name=\"Audio\" />\n    <category id=\"156156\" name=\"Audio / Lossless\" />\n    <category id=\"155744\" name=\"Audio / Lossy\" />\n    <category id=\"132449\" name=\"Literature\" />\n    <category id=\"122212\" name=\"Literature / RAW\" />\n    <category id=\"160545\" name=\"Literature / Subtitle(s) and/or Text\" />\n    <category id=\"103724\" name=\"Live Action\" />\n    <category id=\"119239\" name=\"Live Action / Idol/Promotional Video\" />\n    <category id=\"111652\" name=\"Live Action / RAW\" />\n    <category id=\"100566\" name=\"Live Action / Subtitle(s) and/or Audio(s)\" />\n    <category id=\"127929\" name=\"Manga/Manhwa/Comic\" />\n    <category id=\"123905\" name=\"Manga/Manhwa/Comic / Doujinshi\" />\n    <category id=\"135364\" name=\"Manga/Manhwa/Comic / RAW\" />\n    <category id=\"127246\" name=\"Other\" />\n    <category id=\"124211\" name=\"Pictures\" />\n    <category id=\"116098\" name=\"Pictures / Graphics\" />\n    <category id=\"139367\" name=\"Pictures / Photos\" />\n    <category id=\"153402\" name=\"Software\" />\n    <category id=\"124017\" name=\"Software / Application\" />\n    <category id=\"149344\" name=\"Software / Game\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "anirena",
+  "file": "jackett/anirena.yml",
+  "inputs": "87f290b9d7ece41a1b0bb7bcb981e724845623b7",
+  "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 146065,
+          "name": "Anime",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            },
+            {
+              "id": 3040,
+              "name": "Audio/Lossless",
+              "subCategories": []
+            },
+            {
+              "id": 3010,
+              "name": "Audio/MP3",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 138625,
+          "name": "Anime / Music Video",
+          "subCategories": []
+        },
+        {
+          "id": 122851,
+          "name": "Anime / Subtitle(s) and/or Audio(s)",
+          "subCategories": []
+        },
+        {
+          "id": 121321,
+          "name": "Anime / RAW",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7030,
+              "name": "Books/Comics",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 127929,
+          "name": "Manga/Manhwa/Comic",
+          "subCategories": []
+        },
+        {
+          "id": 123905,
+          "name": "Manga/Manhwa/Comic / Doujinshi",
+          "subCategories": []
+        },
+        {
+          "id": 135364,
+          "name": "Manga/Manhwa/Comic / RAW",
+          "subCategories": []
+        },
+        {
+          "id": 155980,
+          "name": "Audio",
+          "subCategories": []
+        },
+        {
+          "id": 156156,
+          "name": "Audio / Lossless",
+          "subCategories": []
+        },
+        {
+          "id": 155744,
+          "name": "Audio / Lossy",
+          "subCategories": []
+        },
+        {
+          "id": 132449,
+          "name": "Literature",
+          "subCategories": []
+        },
+        {
+          "id": 160545,
+          "name": "Literature / Subtitle(s) and/or Text",
+          "subCategories": []
+        },
+        {
+          "id": 122212,
+          "name": "Literature / RAW",
+          "subCategories": []
+        },
+        {
+          "id": 103724,
+          "name": "Live Action",
+          "subCategories": []
+        },
+        {
+          "id": 100566,
+          "name": "Live Action / Subtitle(s) and/or Audio(s)",
+          "subCategories": []
+        },
+        {
+          "id": 119239,
+          "name": "Live Action / Idol/Promotional Video",
+          "subCategories": []
+        },
+        {
+          "id": 111652,
+          "name": "Live Action / RAW",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": [
+            {
+              "id": 8010,
+              "name": "Other/Misc",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 124211,
+          "name": "Pictures",
+          "subCategories": []
+        },
+        {
+          "id": 116098,
+          "name": "Pictures / Graphics",
+          "subCategories": []
+        },
+        {
+          "id": 139367,
+          "name": "Pictures / Photos",
+          "subCategories": []
+        },
+        {
+          "id": 153402,
+          "name": "Software",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4020,
+              "name": "PC/ISO",
+              "subCategories": []
+            },
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 124017,
+          "name": "Software / Application",
+          "subCategories": []
+        },
+        {
+          "id": 149344,
+          "name": "Software / Game",
+          "subCategories": []
+        },
+        {
+          "id": 127246,
+          "name": "Other",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "anirena",
+    "description": "AniRena is a Public torrent tracker for the latest anime and Japanese related torrents",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "anirena"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/prowlarr/faq#can-i-use-flaresolverr-indexers",
+        "isFloat": false,
+        "label": "FlareSolverr Info",
+        "name": "info_flaresolverr",
+        "order": 0,
+        "privacy": "normal",
+        "type": "info",
+        "value": "This site may use Cloudflare DDoS Protection, therefore Prowlarr requires <a href=\"https://wiki.servarr.com/prowlarr/faq#can-i-use-flaresolverr-indexers\" target=\"_blank\" rel=\"noreferrer\">FlareSolverr</a> to access it."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.215.80:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#anirena",
+    "language": "en-US",
+    "legacyUrls": [],
+    "name": "AniRena",
+    "presets": [],
+    "priority": 25,
+    "privacy": "public",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "anirena",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "7b46f1ee1303fe4c3e3576aab4f5ac08c9fd75a2",
+  "status": 200
+}

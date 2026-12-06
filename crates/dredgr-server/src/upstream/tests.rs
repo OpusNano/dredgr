@@ -454,6 +454,9 @@ fn reads_the_repositories_of_prowlarr_and_jackett() {
     // `install` blocks by the copy of Prowlarr/Indexers' blocklist.
     let copied = archive(&[("Jackett-master/src/Jackett.Common/Definitions/a.yml", "ja"), ("Jackett-master/src/Jackett.Common/Definitions/therarbg.yml", "t")]);
     assert_eq!(install(&root.join("j2"), &copied, &|_| false).map(|i| (i.files, i.blocked)), Ok((1, 1)));
+    // ...but takes the ones blocked only for refusing Prowlarr's user agent.
+    let taken = archive(&[("Jackett-master/src/Jackett.Common/Definitions/anirena.yml", "an"), ("Jackett-master/src/Jackett.Common/Definitions/magnetz.yml", "m"), ("Jackett-master/src/Jackett.Common/Definitions/rutracker-ru.yml", "r")]);
+    assert_eq!(install(&root.join("j3"), &taken, &|_| false).map(|i| (i.files, i.blocked)), Ok((3, 0)));
 
     for bad in [archive(&[("x/readme.md", "")]), archive(&[("x/definitions/v13/a.yml", "a13")]), archive(&[("x/src/Jackett.Common/Definitions/a.json", "{}")])] {
         assert!(stage(&root.join("none"), &bad, &HashSet::new()).is_err_and(|e| e.starts_with("the archive holds no definition")));
@@ -567,4 +570,22 @@ async fn the_blocklisted_definitions_follow_the_setting() {
     let got = once(&st, &src.url, false).await;
     assert_eq!(got[0].1.last_done, Some(Done::Unchanged));
     assert_eq!(asked(3).as_deref(), Some("\"j1\""), "the setting and the folder agree: asked with the ETag");
+}
+
+/// The blocklist a Jackett archive is read with, from Prowlarr/Indexers' kept in a listed
+/// source's folder or else the copy, never holds the definitions taken despite it: a list naming
+/// them is followed for the rest.
+#[test]
+fn some_blocklisted_definitions_are_taken_anyway() {
+    let data = scratch("taken-anyway");
+    let copy = blocklist(&data, "");
+    assert!(copy.contains("therarbg.yml") && copy.contains("ildragonero.yml") && copy.contains("torrentgalaxyclone.yml"));
+    for name in TAKEN_DESPITE_BLOCKLIST {
+        assert!(BLOCKLIST_COPY.contains(name), "{name} is not on the blocklist: no exception needed");
+        assert!(!copy.contains(*name), "{name}");
+    }
+    let url = "https://example.com/Indexers.zip";
+    std::fs::create_dir_all(dir(&data, url)).expect("folder");
+    std::fs::write(dir(&data, url).join(BLOCKLIST), "anirena.yml\nzz.yml\nrutracker-ru.yml\n").expect("blocklist");
+    assert_eq!(blocklist(&data, url), HashSet::from(["zz.yml".to_string()]));
 }

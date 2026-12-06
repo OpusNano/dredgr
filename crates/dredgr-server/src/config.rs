@@ -246,7 +246,7 @@ pub struct ServiceConfig {
     #[serde(default)]
     pub trust_cgnat_ip_addresses: Option<bool>,
     /// Whether Jackett's definitions that Prowlarr/Indexers' blocklist names are offered, false
-    /// by default.
+    /// by default (the few `upstream::TAKEN_DESPITE_BLOCKLIST` names are offered either way).
     #[serde(default)]
     pub offer_blocklisted_definitions: Option<bool>,
     /// The settings the environment and the flags give over the file's ([`Launch`]).
