@@ -100,16 +100,9 @@ impl Release {
     }
 }
 
-/// The releases of one search: their text in one buffer and their category ids in one
-/// list, so a search makes a few allocations for all its releases instead of about five per
-/// release, and the thread that writes the feed frees three blocks instead of hundreds that
-/// another thread allocated. Read them through [`Releases::iter`]; [`Releases::to_vec`] gives
-/// owned [`Release`] values.
-///
-/// A release is kept packed ([`Packed`], 40 bytes, and 8 in `slots` for each optional field it
-/// has) rather than as a [`ReleaseValues`] (456 bytes, mostly empty options): a finished search's
-/// releases are kept for the identical searches of the next 2 s, and with 200 indexers searched
-/// at once those were most of the server's peak memory.
+/// The releases of one search: their text in one buffer, their category ids in one list, and
+/// each release packed ([`Packed`]). Read them through [`Releases::iter`]; [`Releases::to_vec`]
+/// gives owned [`Release`] values.
 #[derive(Clone, Debug, Default)]
 pub struct Releases {
     text: String,
@@ -197,7 +190,7 @@ impl Slot for f64 {
 /// [`Field`] names, and packing and unpacking a release.
 macro_rules! optional_fields {
     ($($name:ident),* $(,)?) => {
-        #[allow(non_camel_case_types)]
+        #[allow(non_camel_case_types, reason = "each variant is named as its field")]
         #[derive(Clone, Copy)]
         enum Field {
             $($name),*
@@ -426,8 +419,7 @@ impl Releases {
         self.iter().map(|r| r.to_owned()).collect()
     }
 
-    /// Give back the room reserved and not used (a page's text is reserved at a guess and grows
-    /// by doubling), for releases that are kept a while.
+    /// Give back the room reserved and not used, for releases that are kept a while.
     pub fn shrink_to_fit(&mut self) {
         self.text.shrink_to_fit();
         self.categories.shrink_to_fit();
@@ -497,12 +489,8 @@ impl Releases {
     }
 
     /// Keep only the first release of each guid (the site's own, else the download link, else
-    /// the magnet, else the details link, as the feed writes it); releases with none of them are all kept. Their text
-    /// stays in the buffer.
-    ///
-    /// It runs on every search, so it allocates nothing for a page of up to 256 releases: an
-    /// open-addressing table on the stack holds the kept ones, found by a word-at-a-time hash of
-    /// the guid, and the releases are compacted in place.
+    /// the magnet, else the details link, as the feed writes it); releases with none of them are
+    /// all kept. Their text stays in the buffer. Allocates nothing for up to 256 releases.
     pub fn dedup_by_guid(&mut self) {
         let n = self.items.len();
         if n < 2 {
@@ -512,15 +500,15 @@ impl Releases {
             let span = |f| r.field::<Span>(p, f);
             span(Field::guid).or_else(|| span(Field::download)).or_else(|| span(Field::magnet)).or_else(|| span(Field::details)).map(|s| r.at(s))
         }
-        // Slots hold 1 + the position of a kept release, 0 when empty; at most half full.
         const ON_STACK: usize = 512;
+        const EMPTY: u32 = u32::MAX;
         let size = (2 * n).next_power_of_two();
-        let mut stack = [0u32; ON_STACK];
+        let mut stack = [EMPTY; ON_STACK];
         let mut heap = Vec::new();
         let table: &mut [u32] = if size <= ON_STACK {
             &mut stack[..size]
         } else {
-            heap.resize(size, 0);
+            heap.resize(size, EMPTY);
             &mut heap
         };
         let mask = size - 1;
@@ -533,17 +521,16 @@ impl Releases {
                     let mut slot = guid_hash(g) as usize & mask;
                     loop {
                         match table[slot] {
-                            0 => {
-                                table[slot] = kept as u32 + 1;
+                            EMPTY => {
+                                table[slot] = kept as u32;
                                 break true;
                             }
-                            e if guid(self, &self.items[e as usize - 1]) == Some(g) => break false,
+                            e if guid(self, &self.items[e as usize]) == Some(g) => break false,
                             _ => slot = (slot + 1) & mask,
                         }
                     }
                 }
             };
-            // Moved only once one before it was dropped.
             if keep {
                 if kept != i {
                     self.keep_at(kept, p);
@@ -685,7 +672,6 @@ const NO_DIGIT: NumberError = "separators without a digit";
 /// when only separators are kept (`x.y`) or the text holds a decimal digit other than 0 to 9
 /// (`٥`, `５`: .NET keeps them as digits and then cannot read the number).
 pub fn parse_decimal(text: &str) -> Result<Option<f64>, NumberError> {
-    // First pass: is there a digit, and where is the last separator.
     let (mut digits, mut last_sep, mut non_ascii) = (0usize, None, false);
     for (i, b) in text.bytes().enumerate() {
         match b {
@@ -701,9 +687,7 @@ pub fn parse_decimal(text: &str) -> Result<Option<f64>, NumberError> {
     if digits == 0 {
         return if last_sep.is_some() { Err(NO_DIGIT) } else { Ok(None) };
     }
-    // Second pass: the digits, with the decimal point where the last separator was. Bytes, not
-    // chars: no byte of a multi-byte character is an ASCII digit or separator. On the stack; a
-    // longer number (never seen in a field) is collected in a string.
+    // Bytes, not chars: no byte of a multi-byte UTF-8 character is an ASCII digit or separator.
     const MAX: usize = 96;
     let mut buf = [0u8; MAX];
     let mut long = String::new();
@@ -753,8 +737,8 @@ const FOREIGN_DIGITS: [u16; 36] = [
 /// **Probe**: case folding beyond ASCII (the Kelvin sign).
 pub fn parse_size(text: &str) -> Result<i64, NumberError> {
     let Some(value) = parse_decimal(text)? else { return Ok(0) };
-    // One pass over the `b`s: the family of the unit that ends there (`kb`, `kib`, ...); the
-    // smallest family found anywhere wins, as K is looked for before M, M before G, G before T.
+    // Prowlarr looks for K before M, M before G, G before T: the smallest unit found anywhere
+    // wins.
     let t = text.as_bytes();
     let family = |c: u8| match c.to_ascii_lowercase() {
         b'k' => 1,
@@ -816,7 +800,7 @@ pub fn parse_count(text: &str) -> Result<u64, NumberError> {
 /// Leechers as Prowlarr reads them: as [`parse_count`], with the same cap as seeders (observed
 /// 2026-11-14, `cargo xtask compare`, `dredgrprobepeers`: 6000000 and 5000000 leechers read 0,
 /// 4999999 is kept), and text that is no number reads 0 instead of failing the search
-/// (observed, `cargo xtask corpus`, L3: pixelcove's leechers `A generated description, row 3`
+/// (observed, `cargo xtask corpus`: pixelcove's leechers `A generated description, row 3`
 /// gave peers equal to the seeders, where such seeders fail the search). **Probe**: whether
 /// such leechers are 0 or absent (the feed shows only peers); grabs and files.
 pub fn parse_leechers(text: &str) -> u64 {
@@ -901,7 +885,6 @@ pub fn parse_date(text: &str, clock: &Clock<'_>) -> Result<Timestamp, date::Date
     if t.as_bytes().windows(3).any(|w| w.eq_ignore_ascii_case(b"ago")) {
         return date::timeago(t, clock).map_err(|_| fail());
     }
-    // What the date filters leave, read directly; the general reader agrees on it.
     if let Some(ts) = date::parse_local_form(t, clock) {
         return Ok(ts);
     }
@@ -926,8 +909,8 @@ pub fn parse_id(text: &str, imdb: bool) -> Option<u64> {
 /// empty pieces dropped, each piece's `_` made a space, a piece equal to an earlier one dropped
 /// (case counts), joined with `, `. Tabs and line breaks are not separators.
 pub fn push_genre(raw: &str, out: &mut String) {
-    // Bytes, not chars: every separator and `_` is ASCII, so the pieces end on character
-    // boundaries (2,400 instructions a genre with the `char` pattern split).
+    // Every separator and `_` is ASCII, so the pieces split from the bytes end on UTF-8
+    // character boundaries.
     let is_sep = |c: u8| matches!(c, b',' | b'|' | b'/' | b';' | b'.' | b' ');
     let b = raw.as_bytes();
     let start = out.len();
@@ -957,7 +940,6 @@ pub fn push_genre(raw: &str, out: &mut String) {
         } else {
             out.push_str(piece);
         }
-        // The pieces written so far are what lies between the `, ` (a piece holds no comma).
         let (before, new) = out.split_at(from);
         if at > start && before[start..at].split(", ").any(|p| p == new) {
             out.truncate(at);
@@ -968,8 +950,6 @@ pub fn push_genre(raw: &str, out: &mut String) {
 /// A BitTorrent v1 info hash as Prowlarr accepts it: 40 hexadecimal digits, any case (observed:
 /// a base32 hash, a short one and one with other letters each failed the whole search).
 pub fn is_info_hash(hash: &str) -> bool {
-    // Without early exits, so the 40 checks run side by side (one per row of most searches:
-    // the short-circuiting form cost 840 instructions a row).
     let b = hash.as_bytes();
     b.len() == 40 && b.iter().fold(true, |ok, &c| ok & ((c.wrapping_sub(b'0') < 10) | ((c | 0x20).wrapping_sub(b'a') < 6)))
 }
@@ -1020,12 +1000,8 @@ pub fn push_magnet(hash: &str, title: &str, out: &mut String) {
     out.push_str(MAGNET_TRACKERS);
 }
 
-/// A hash of a guid for [`Releases::dedup_by_guid`]: eight bytes at a time, multiplied and
-/// rotated (guids of one page share long prefixes, so every word counts). The last word goes
-/// through a folded multiply (the product's halves joined), so each of its bits reaches the low
-/// bits the table keeps: a plain product carries a byte's change only upward, so links whose id
-/// ends high in the last word (`https://tracker.example/torrent/100042`) shared a few slots and
-/// a 100-row page's dedup took 2.75 instead of 0.98 us.
+/// A hash of a guid for [`Releases::dedup_by_guid`]: every byte reaches the low bits, which
+/// the table keeps.
 fn guid_hash(s: &str) -> u64 {
     const K: u64 = 0x9E37_79B9_7F4A_7C15;
     let b = s.as_bytes();
@@ -1073,8 +1049,7 @@ pub fn resolve_url(base: &str, link: &str) -> String {
     UrlBase::new(base).resolve(link)
 }
 
-/// A base address taken apart once, for resolving every link of a page against it
-/// ([`resolve_url`] for each link would split the same address again).
+/// A base address taken apart once, for resolving every link of a page against it.
 pub struct UrlBase<'a> {
     base: &'a str,
     /// Scheme, authority, everything after the authority, its path, and the path's directory
@@ -1082,14 +1057,12 @@ pub struct UrlBase<'a> {
     parts: Option<(&'a str, &'a str, &'a str, &'a str, &'a str)>,
     /// `scheme://authority` of the base when [`UrlBase::resolve_link_into`] would write it as it
     /// stands (lower case, no user, no default or empty port): a link that starts with it and a
-    /// `/` needs no check of its own authority (most links are the site link and a path).
+    /// `/` needs no check of its own authority.
     plain_origin: Option<&'a str>,
 }
 
 impl<'a> UrlBase<'a> {
     pub fn new(base: &'a str) -> UrlBase<'a> {
-        // The first `://`, found from its colons (a substring searcher costs more to set up
-        // than this whole scan).
         let sep = base.match_indices(':').map(|(i, _)| i).find(|&i| base[i + 1..].starts_with("//"));
         let parts = sep.map(|i| (&base[..i], &base[i + 3..])).map(|(scheme, rest)| {
             let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
@@ -1134,7 +1107,6 @@ impl<'a> UrlBase<'a> {
     ///   (`http://h?x=1` gave `http://h/?x=1`), and `.` and `..` segments are removed;
     /// - a one-letter scheme is a drive letter: `c:\a.jpg` is `file:///c:/a.jpg`, `x:y` is refused;
     /// - other schemes are kept as written (`javascript:void(0)`, `mailto:...`, `data:...`, `xy:z`).
-    ///
     ///
     /// Observed 2026-11-18 (the same probe): the default ports of [`default_port`]; `\` in
     /// an absolute link's path as [`converts_path_slashes`] says, in a relative one and after a
@@ -1186,7 +1158,6 @@ impl<'a> UrlBase<'a> {
         };
         let authority_end = find_authority_end(net.as_bytes()).unwrap_or(net.len());
         let (authority, tail) = net.split_at(authority_end);
-        // The usual link, written as it is.
         if tail.starts_with('/') && plain_authority(scheme, authority) && !path_has_dot_segment(tail.as_bytes()) && memchr::memchr(b'\\', tail.as_bytes()).is_none() {
             out.push_str(link);
             return Some(scheme.len() + 3 + authority_end);
@@ -1302,7 +1273,6 @@ impl<'a> UrlBase<'a> {
             out.push_str(link);
             return;
         };
-        // `scheme://authority`, then what the reference adds.
         out.push_str(scheme);
         out.push_str("://");
         if let Some(net) = link.strip_prefix("//") {
@@ -1385,7 +1355,6 @@ fn converts_path_slashes(scheme: &str) -> bool {
 /// A link's scheme (RFC 3986: a letter, then letters, digits, `+`, `-` and `.`) and what follows
 /// its `:`.
 fn split_scheme(link: &str) -> Option<(&str, &str)> {
-    // Most relative links have no `:` at all: one search, then the bytes before it.
     let colon = memchr::memchr(b':', link.as_bytes())?;
     let scheme = &link.as_bytes()[..colon];
     (scheme.first()?.is_ascii_alphabetic() && scheme.iter().all(|&c| c.is_ascii_alphanumeric() || matches!(c, b'+' | b'-' | b'.')))
@@ -1394,11 +1363,10 @@ fn split_scheme(link: &str) -> Option<(&str, &str)> {
 
 /// Whether the path of a link (up to its `?` or `#`) holds `/.`, where a dot segment may start.
 fn path_has_dot_segment(link: &[u8]) -> bool {
-    // Dots are few (`17.torrent`), so look at each and the byte before it.
     memchr::memchr_iter(b'.', link).any(|i| i > 0 && link[i - 1] == b'/' && memchr::memchr2(b'?', b'#', &link[..i]).is_none())
 }
 
-/// Whether a path holds `/.` (a dot segment may start there), without a substring searcher.
+/// Whether a path holds `/.` (a dot segment may start there).
 #[inline]
 fn has_slash_dot(s: &str) -> bool {
     s.as_bytes().windows(2).any(|w| w == b"/.")
@@ -1408,9 +1376,8 @@ fn has_slash_dot(s: &str) -> bool {
 /// `..` segments removed (RFC 3986 5.2.4); query and fragment are kept as they are.
 fn push_without_dots(out: &mut String, dir: &str, link: &str) {
     let link_path = &link[..link.find(['?', '#']).unwrap_or(link.len())];
-    // The joined path has a dot segment only if one of the pieces has, or the link's first
-    // segment starts with a dot right after `dir`'s slash.
-    if !has_slash_dot(dir) && !has_slash_dot(link_path) && !(dir.ends_with('/') && link_path.starts_with('.')) {
+    let may_have_dot_segment = has_slash_dot(dir) || has_slash_dot(link_path) || (dir.ends_with('/') && link_path.starts_with('.'));
+    if !may_have_dot_segment {
         out.push_str(dir);
         out.push_str(link);
         return;
@@ -1457,9 +1424,6 @@ fn push_without_dots(out: &mut String, dir: &str, link: &str) {
 mod tests {
     use super::*;
 
-    /// Releases dropped from the middle (duplicates, sizes, titles, the tail) take their packed
-    /// values with them: every release left reads back whole, the last field and every kind of
-    /// value included, and a release pushed afterwards too.
     #[test]
     fn dropping_releases_keeps_the_others_whole() {
         let full = |t: &str, guid: &str, size: i64| Release {
@@ -1493,7 +1457,6 @@ mod tests {
         assert_eq!(kept.slots.len(), kept.items.iter().map(|p| p.present.count_ones() as usize).sum::<usize>(), "no slot left behind");
     }
 
-    /// The sizes a search asked for keep the releases within them; one of no known size stays.
     #[test]
     fn sizes_asked_for_are_kept() {
         let mut all = Releases::default();
@@ -1508,8 +1471,6 @@ mod tests {
         assert_eq!(titles(&all), ["small", "mid", "none"]);
     }
 
-    /// Releases kept in one buffer read back as the owned releases they were built from, and a
-    /// release taken back leaves nothing behind.
     #[test]
     fn releases_share_a_buffer() {
         let a = Release { title: "A".into(), download: Some("http://x/a".into()), categories: vec![2000, 100_001], size: Some(7), ..Release::default() };
@@ -1572,7 +1533,6 @@ mod tests {
         // Not digits to .NET: `Nl`/`No` characters and digits outside the BMP are dropped.
         // (Derived from `char.IsDigit`, not probed.)
         assert_eq!(parse_decimal("\u{bd}5\u{2165}\u{1d7ce}"), Ok(Some(5.0)));
-        // Longer than the stack buffer: read the same way.
         let long = format!("{}.5", "1".repeat(120));
         assert_eq!(parse_decimal(&format!("x{long}y")), Ok(Some(long.parse().unwrap())));
     }
@@ -1734,8 +1694,6 @@ mod tests {
 
     #[test]
     fn releases_are_kept_once_per_guid() {
-        // Download link, else magnet, else details; releases with none are all kept. Enough of
-        // them for the table to leave the stack too.
         for n in [3usize, 300] {
             let mut rs = Releases::default();
             for i in 0..n {
@@ -1762,9 +1720,6 @@ mod tests {
 
     #[test]
     fn every_byte_of_a_guid_reaches_its_hash() {
-        // A byte left out would keep dedup right but put a page's guids, which differ in a few
-        // bytes, in one chain of the table. Every length around the word size, every position
-        // changed.
         for n in 1..=50 {
             let base: Vec<u8> = (0..n).map(|i| b'a' + (i % 26) as u8).collect();
             let h = guid_hash(std::str::from_utf8(&base).unwrap());
@@ -1775,10 +1730,6 @@ mod tests {
             }
         }
         assert_ne!(guid_hash("ab"), guid_hash("ab\0"));
-        // A page's guids differ in a few digits, anywhere in the link: their slots must spread
-        // over a 512-slot table as random ones would (~165 of 200 distinct). Short ones too: a
-        // Generic Torznab or Newznab site's own guid is often a bare id. With an earlier hash the
-        // links ending in `torrent/{}` and `id={}`, `{}` and `tracker-{}` took 40 slots.
         let mut few = Vec::new();
         for form in ["https://tracker.example/torrent/{}", "https://tracker.example/torrents.php?action=download&id={}", "https://tracker.example/download.php?id={}&name=Some.Release.2026.1080p", "https://tracker.example/torrents/download/{}", "tracker-{}", "{}", "{}0"] {
             let slots: std::collections::HashSet<u64> = (100_000..100_200).map(|id| guid_hash(&form.replace("{}", &id.to_string())) & 511).collect();
@@ -1900,9 +1851,6 @@ mod tests {
         }
     }
 
-    /// The direct reading of the date filters' output gives what the general reader gives, for
-    /// every year, month, day of the month, weekday (right and wrong) and the edges of the day,
-    /// in zones on both sides of UTC.
     #[test]
     fn filter_output_is_read_as_the_general_reader_reads_it() {
         let now = Timestamp(1_794_394_368);

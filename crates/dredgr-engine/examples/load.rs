@@ -25,7 +25,6 @@ fn main() {
         let errors: Vec<String> = loaded.diagnostics.iter().filter(|d| d.severity == Severity::Error).map(|d| format!("line {} ({}): {}", d.line, d.path, d.message)).collect();
         if loaded.definition.is_none() || !errors.is_empty() {
             let why = if errors.is_empty() { "not a definition".to_string() } else { errors.join("; ") };
-            // One line per file, whatever the message holds.
             println!("{name}\t{}", why.replace(['\n', '\t'], " "));
         }
     }

@@ -188,7 +188,6 @@ pub trait Sink {
 /// Replace CR LF and lone CR by LF, as the input stream preprocessing requires. Borrows when
 /// there is no CR.
 pub fn preprocess(text: &str) -> std::borrow::Cow<'_, str> {
-    // `memchr` checks a page several times faster than the standard library's search.
     if memchr::memchr(b'\r', text.as_bytes()).is_none() {
         return std::borrow::Cow::Borrowed(text);
     }
@@ -350,21 +349,17 @@ pub struct Tokenizer<'a> {
 }
 
 /// The first position at or after `from` holding `a`, `b` or `c` (or the length), eight bytes
-/// at a time: the runs this looks through (attribute values, text between tags) are mostly 10
-/// to 30 bytes, too short for `memchr`'s vector code to pay off and long enough for a byte loop
-/// to cost.
+/// at a time.
 #[inline]
 fn find3(bytes: &[u8], from: usize, a: u8, b: u8, c: u8) -> usize {
     const LO: u64 = 0x0101_0101_0101_0101;
     const HI: u64 = 0x8080_8080_8080_8080;
-    // Bytes equal to the target become zero; a zero byte's high bit survives the subtraction
-    // trick, and the lowest one marks the first match exactly.
-    let zero = |v: u64| v.wrapping_sub(LO) & !v & HI;
+    let zero_byte_high_bits = |v: u64| v.wrapping_sub(LO) & !v & HI;
     let (ma, mb, mc) = (LO * a as u64, LO * b as u64, LO * c as u64);
     let mut i = from;
     while i + 8 <= bytes.len() {
         let v = u64::from_le_bytes(bytes[i..i + 8].try_into().expect("eight bytes"));
-        let hit = zero(v ^ ma) | zero(v ^ mb) | zero(v ^ mc);
+        let hit = zero_byte_high_bits(v ^ ma) | zero_byte_high_bits(v ^ mb) | zero_byte_high_bits(v ^ mc);
         if hit != 0 {
             return i + (hit.trailing_zeros() / 8) as usize;
         }
@@ -457,7 +452,6 @@ impl<'a> Tokenizer<'a> {
     /// Called when an attribute's name is complete: a later attribute with the same name is
     /// dropped.
     fn finish_attr_name<K: Sink>(&mut self, sink: &mut K) {
-        // Every attribute name of a tag ends here, so the bits cover all the earlier ones.
         let attrs = sink.attrs();
         let bit = attrs.last_name_bit();
         self.attr_dup = self.attr_bits & bit != 0 && attrs.last_is_duplicate(self.tag.first);
@@ -518,7 +512,6 @@ impl<'a> Tokenizer<'a> {
     fn named_ref(&mut self, in_attr: bool) -> Option<Decoded> {
         let bytes = self.input.as_bytes();
         let start = self.pos;
-        // Candidates: the longest run of alphanumerics (and one `;`) the table could hold.
         let mut end = start;
         while end < bytes.len() && end - start < entities::LONGEST && bytes[end].is_ascii_alphanumeric() {
             end += 1;
@@ -532,7 +525,7 @@ impl<'a> Tokenizer<'a> {
                 let last_semi = bytes[start + len - 1] == b';';
                 let next = bytes.get(start + len).copied();
                 if in_attr && !last_semi && next.is_some_and(|n| n == b'=' || n.is_ascii_alphanumeric()) {
-                    // Historical reasons: left as written.
+                    // Left as written "for historical reasons", as the HTML standard says.
                     return None;
                 }
                 self.pos = start + len;
@@ -614,8 +607,6 @@ impl<'a> Tokenizer<'a> {
             if bytes.get(p) != Some(&b'=') {
                 sink.attrs().push_name_lower(&input[name_start..name_end], upper);
                 self.finish_attr_name(sink);
-                // No value: what follows is `/`, `>`, the next name, or the end of the input
-                // (read at the top of the loop).
                 if p < len {
                     self.finish_attr(sink);
                 }
@@ -640,8 +631,6 @@ impl<'a> Tokenizer<'a> {
                         sink.attrs().push_name_lower(&input[name_start..name_end], true);
                         sink.attrs().push_value(&input[p..i]);
                     } else {
-                        // The name, what separates it from the value and the value's first run
-                        // in one copy.
                         sink.attrs().push_name_and_value(&input[name_start..i], name_end - name_start, p - name_start);
                     }
                     self.finish_attr_name(sink);
@@ -689,7 +678,6 @@ impl<'a> Tokenizer<'a> {
                                 p = self.pos;
                             }
                             Some(_) => {
-                                // Whitespace or `>`, read at the top of the loop.
                                 self.finish_attr(sink);
                                 p = i;
                                 break;
@@ -824,7 +812,6 @@ impl<'a> Tokenizer<'a> {
                     }
                 },
                 S::TagName => {
-                    // Fast path: a run of ordinary name characters.
                     let i = scan(bytes, self.pos, |b| is_ws(b) || matches!(b, b'/' | b'>' | 0) || b.is_ascii_uppercase());
                     self.tag.buf.push_str(&input[self.pos..i]);
                     self.pos = i;
@@ -1769,10 +1756,6 @@ impl Decoded {
 /// The value of a named character reference (with its `;` if it has one), if the name is in
 /// the table.
 fn lookup(name: &str) -> Option<Decoded> {
-    // The references tracker pages are full of (`&amp;` in every link with a query), without
-    // the search. A name with its `;` is complete, so these are the longest match too. Byte
-    // patterns and `char` values compile to immediates: byte-string patterns and `&str` values
-    // would each read a constant from its own cache line.
     let c = match name.as_bytes() {
         [b'a', b'm', b'p', b';'] => '&',
         [b'n', b'b', b's', b'p', b';'] => '\u{A0}',
@@ -1784,9 +1767,7 @@ fn lookup(name: &str) -> Option<Decoded> {
     Some(Decoded::Char(c))
 }
 
-/// [`lookup`] through [`ENTITY_TABLE`]: a name the table holds costs its slots (mostly one
-/// line), its index entry, its name and its value; a name it does not hold, mostly one line.
-/// The binary search this replaced read about 30 lines for one name.
+/// [`lookup`] through [`ENTITY_TABLE`].
 fn lookup_table(name: &str) -> Option<&'static str> {
     let b = name.as_bytes();
     let names = entities::NAMES.as_bytes();
@@ -1797,7 +1778,6 @@ fn lookup_table(name: &str) -> Option<&'static str> {
         if e == 0 {
             return None;
         }
-        // Only a slot with the name's check bits is worth reading the index for.
         if e >> 16 == h & 0xFFFF {
             let (no, nl, vo, vl) = entities::INDEX[(e & 0xFFFF) as usize - 1];
             if eq_short(&names[no as usize..no as usize + nl as usize], b) {
@@ -1907,7 +1887,6 @@ mod tests {
 
     #[test]
     fn eq_short_is_slice_equality_at_every_length_and_position() {
-        // Every length up to 40, a difference at every position, and lengths that differ.
         for n in 0..=40usize {
             let a: Vec<u8> = (0..n as u8).map(|i| b'a' + i % 26).collect();
             assert!(eq_short(&a, &a.clone()), "{n}");

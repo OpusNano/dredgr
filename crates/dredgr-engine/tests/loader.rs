@@ -188,9 +188,7 @@ fn bench_definitions_load_clean() {
 #[test]
 fn filters_are_compiled_and_placed() {
     let field_filter = |filter: &str| with("    title:\n      selector: a\n", &format!("    title:\n      selector: a\n      filters:\n{filter}"));
-    // Clean: known filters with valid arguments.
     clean(&field_filter("        - name: dateparse\n          args: \"yyyy-MM-dd HH:mm zzz\"\n        - name: split\n          args: [\"/\", -1]\n"));
-    // Each of these is one error at the filter.
     for bad in [
         "        - name: nosuch\n",
         "        - name: dateparse\n          args: \"yyyy g\"\n",
@@ -202,7 +200,6 @@ fn filters_are_compiled_and_placed() {
         assert_eq!(errs.len(), 1, "{bad}: {errs:#?}");
         assert!(errs[0].path.starts_with("search.fields.title.filters[0]"), "{errs:#?}");
     }
-    // `andmatch` and the dump filters are allowed on rows; value filters are not.
     clean(&with("    selector: tr\n", "    selector: tr\n    filters:\n      - name: andmatch\n        args: 66\n      - name: strdump\n"));
     let errs = errors(&with("    selector: tr\n", "    selector: tr\n    filters:\n      - name: tolower\n"));
     assert_eq!(errs.len(), 1, "{errs:#?}");
@@ -219,10 +216,7 @@ fn json_selectors_are_compiled_in_json_definitions() {
     let errs = errors(&json.replacen("      selector: a\n", "      selector: a:first\n", 1));
     assert_eq!(errs.len(), 1, "{errs:#?}");
     assert_eq!(errs[0].path, "search.fields.title.selector");
-    // A templated selector is checked as a template only.
     clean(&json.replacen("    selector: tr\n", "    selector: \"data{{ if .Config.x }}:not(y){{ else }}{{ end }}\"\n", 1));
-    // In an HTML definition selectors are CSS: CSS that is no JSON selector loads clean, and
-    // text that is no CSS is an error.
     clean(&with("    selector: tr\n", "    selector: \"tr + tr:has(> td:nth-child(2n+1)):contains('x')\"\n"));
     let errs = errors(&with("    selector: tr\n", "    selector: data[*]\n"));
     assert_eq!(errs.len(), 1, "{errs:#?}");

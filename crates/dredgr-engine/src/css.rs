@@ -141,7 +141,6 @@ impl Selector {
 
 impl Complex {
     fn shape(&self) -> shape::Complex {
-        // Stored right to left: the subject, then each step with the combinator leading from it.
         let mut compounds = Vec::with_capacity(self.steps.len() + 1);
         let mut comb = Combinator::Descendant;
         for (c, compound) in self.steps.iter().rev() {
@@ -207,14 +206,10 @@ impl Selector {
     /// [`Selector::select_all`] appended to `out`.
     pub fn select_all_into(&self, doc: &Document, context: NodeId, out: &mut Vec<NodeId>) {
         let scope = scope_of(doc, context);
-        // The subject's name first: most of a page is other elements and text.
         out.extend(doc.descendants(context).filter(|&el| self.matches_fast(doc, el, scope)));
     }
 }
 
-/// For each selector, the first element in document order among `el` and what is below it that
-/// matches, with `el` as `:scope`: what a field selector finds from a row (`el` itself when it
-/// matches). One walk answers all of them.
 /// Several selectors answered by one walk of an element and its descendants, each finding its
 /// first match in document order (as [`select_first_each`]), built once for a page's rows: each
 /// candidate is tested only against the selectors whose subject can have its name. It holds its
@@ -314,6 +309,9 @@ impl FirstEach {
     }
 }
 
+/// For each selector, the first element in document order among `el` and what is below it that
+/// matches, with `el` as `:scope`: what a field selector finds from a row (`el` itself when it
+/// matches). One walk answers all of them.
 pub fn select_first_each(sels: &[&Selector], doc: &Document, el: NodeId, out: &mut Vec<Option<NodeId>>) {
     out.clear();
     out.resize(sels.len(), None);
@@ -455,7 +453,6 @@ impl Simple {
 fn has_match(doc: &Document, subject: NodeId, rel: &Complex) -> bool {
     let sibling_first = matches!(rel.steps.last(), Some((Combinator::Adjacent | Combinator::Sibling, _)));
     if sibling_first {
-        // Following siblings and everything below them.
         doc.following_elements(subject).any(|s| rel.matches(doc, s, subject) || doc.descendants(s).any(|d| rel.matches(doc, d, subject)))
     } else {
         doc.descendants(subject).any(|d| rel.matches(doc, d, subject))
@@ -465,7 +462,6 @@ fn has_match(doc: &Document, subject: NodeId, rel: &Complex) -> bool {
 /// Whether a whitespace-separated list (a `class` value) holds this word, compared inline.
 #[inline]
 fn has_word(list: &[u8], word: &[u8]) -> bool {
-    // The same words as `split_ascii_whitespace`, which skips empty ones.
     list.split(|&b| is_class_space(b)).any(|w| !w.is_empty() && eq_short(w, word))
 }
 
@@ -549,7 +545,6 @@ impl Parser<'_> {
     }
 
     fn complex(&mut self, relative: bool) -> Result<Complex, SelectorError> {
-        // Left to right first, then reversed.
         let mut parts: Vec<(Combinator, Compound)> = Vec::new();
         let mut pending = Combinator::Descendant;
         if relative {
@@ -575,7 +570,6 @@ impl Parser<'_> {
                 _ => return Err(self.err("expected a combinator")),
             }
         }
-        // parts[i].0 is the combinator between parts[i-1] and parts[i].
         let mut rev = parts.into_iter().rev();
         let (mut comb, subject) = rev.next().expect("at least one compound");
         let mut steps = Vec::new();
@@ -686,7 +680,6 @@ impl Parser<'_> {
             "last-child" => nth(0, 1, true, false),
             "first-of-type" => nth(0, 1, false, true),
             "last-of-type" => nth(0, 1, true, true),
-            // First and last child at once: not (second or later) and not (second-last or earlier).
             "only-child" => {
                 Simple::Not(Selector::from_list(vec![
                     Complex { subject: Compound { tag: None, simple: vec![nth(1, 2, false, false)] }, steps: vec![] },
@@ -717,8 +710,7 @@ impl Parser<'_> {
                 let text = match self.peek() {
                     Some(q @ (b'"' | b'\'')) => self.string(q)?,
                     // Unquoted: up to `)`, with CSS escapes read as in a string (audionews'
-                    // `td:contains(\00a0GB)` is a no-break space before `GB`; found by `cargo
-                    // xtask corpus`, L3).
+                    // `td:contains(\00a0GB)` is a no-break space before `GB`).
                     _ => {
                         let mut out = String::new();
                         while let Some(c) = self.peek().filter(|&c| c != b')') {
@@ -886,8 +878,6 @@ mod tests {
             .collect()
     }
 
-    /// The tag-indexed walk finds what testing every selector on every element finds, for
-    /// selectors with and without a subject name, unknown element names and repeated selectors.
     #[test]
     fn first_each_equals_every_selector_on_every_element() {
         let page = PAGE.replace("<p></p>", "<p></p><torrent class=\"x\">t</torrent><torrent>u</torrent><span class=\" \tx\n tab  y\x0c\">s</span>");
@@ -895,7 +885,6 @@ mod tests {
         let texts = [
             "a", "td.name > a", "a[href^=\"download\"]", "*", ".reason", "torrent", "torrent.x", "b", "tr#tor_2 td", "[lang|=en]", "td:nth-child(2)",
             "p:has(span)", "table", "a", "nosuch", "div *",
-            // Class words, which the walk compares once per candidate.
             "td.name", ".box.wide", ".wide.box", "div.wide", ".BOX", "p.error, div.box", "p.error, .box.error", ".x", "torrent.x.y", "span.tab",
             "td.name:not(.other)", "p.error span.reason",
         ];
@@ -911,7 +900,6 @@ mod tests {
             walk.run(&doc, el, &mut got);
             assert_eq!(got, want, "below {}", doc.name(el));
         }
-        // More than 64 selectors fall back to testing them all.
         let many: Vec<&Selector> = std::iter::repeat_n(&compiled[1], 70).collect();
         let root = doc.root_element().expect("root");
         select_first_each(&many, &doc, root, &mut want);
@@ -1038,7 +1026,6 @@ mod tests {
         let row = Selector::new("tr#tor_1").unwrap().select_first(&doc, DOCUMENT).unwrap();
         let a = Selector::new(":scope > td > a").unwrap().select_all(&doc, row);
         assert_eq!(a.len(), 2);
-        // Matching sees the whole document, candidates are only below the context.
         assert_eq!(Selector::new("table td.name a").unwrap().select_all(&doc, row).len(), 1);
         assert_eq!(Selector::new("tr").unwrap().select_all(&doc, row).len(), 0);
     }

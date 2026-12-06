@@ -1,7 +1,5 @@
 //! SHA-1 (FIPS 180-4), used only to derive Prowlarr's custom category ids for tracker categories
 //! whose id is not a number (`categories`). Not used for anything that needs a secure hash.
-//! Twenty lines of a published algorithm, checked against the standard's test vectors, instead
-//! of a dependency.
 
 pub fn sha1(data: &[u8]) -> [u8; 20] {
     let mut h: [u32; 5] = [0x6745_2301, 0xEFCD_AB89, 0x98BA_DCFE, 0x1032_5476, 0xC3D2_E1F0];

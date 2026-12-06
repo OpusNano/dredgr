@@ -3,7 +3,7 @@
 //!
 //! Time is a [`Timestamp`]: whole seconds since the Unix epoch, UTC. The engine never reads the
 //! system clock; the caller passes a [`Clock`] holding "now" and the [`Zone`] that dates without
-//! an offset are read in, so results are reproducible and testable.
+//! an offset are read in.
 //!
 //! `dateparse` follows .NET `DateTime.ParseExact` with the invariant culture and no style flags,
 //! which is this module's reading of the format reference (it links the .NET custom format
@@ -118,9 +118,7 @@ fn fail<T>(message: impl Into<String>) -> Result<T, DateError> {
     Err(DateError(message.into()))
 }
 
-// ----- calendar arithmetic (proleptic Gregorian) -----
-
-/// Days since 1970-01-01 for a civil date.
+/// Days since 1970-01-01 for a civil date of the proleptic Gregorian calendar.
 pub fn days_from_civil(year: i64, month: u32, day: u32) -> i64 {
     let y = if month <= 2 { year - 1 } else { year };
     let era = if y >= 0 { y } else { y - 399 } / 400;
@@ -199,8 +197,7 @@ pub fn format_local(t: Timestamp, zone: &dyn Zone) -> String {
     out
 }
 
-/// [`format_local`] appended to a buffer, written digit by digit (no formatter, no allocation
-/// once the buffer has room): every row of a search with a date filter does this.
+/// [`format_local`] appended to a buffer; allocates nothing once the buffer has room.
 pub fn push_local(t: Timestamp, zone: &dyn Zone, out: &mut String) {
     let offset = zone.offset_at(t.0);
     push_wall(t.0 + i64::from(offset), offset, out);
@@ -217,8 +214,6 @@ fn push_wall(wall: i64, offset: i32, out: &mut String) {
     if !(0..10_000).contains(&c.year) {
         return push_wall_wide(c, wall, offset, out);
     }
-    // Written into a fixed buffer and appended once: a push per character cost a capacity check
-    // each, and 2.9 KB of code on every dated row's path.
     let mut b = *b"Thu, 01 Jan 1970 00:00:00 +00";
     let two = |b: &mut [u8; 29], at: usize, v: u32| {
         b[at] = b'0' + (v / 10 % 10) as u8;
@@ -245,8 +240,7 @@ fn push_wall(wall: i64, offset: i32, out: &mut String) {
         b[27] = b'0' + h as u8;
         28
     };
-    // Only ASCII was written.
-    out.push_str(std::str::from_utf8(&b[..len]).unwrap_or_default());
+    out.push_str(std::str::from_utf8(&b[..len]).expect("ASCII"));
 }
 
 /// [`push_wall`] for a year outside four digits, as `{:04}` writes it.
@@ -272,17 +266,13 @@ fn push_wall_wide(c: Civil, wall: i64, offset: i32, out: &mut String) {
 
 /// The instant of a text exactly as [`format_local`] writes it (names as it capitalises them, a
 /// weekday that fits the date, an offset of one or two digits up to 14, which is ignored), read
-/// as local time without the general reader: the search flow reads every date filter's output
-/// back, and this is that output's shape. `None` for any other text, which then goes through
-/// the general reader; that reader gives the same instant for every text this accepts (checked
-/// over generated dates in the tests).
+/// as local time. `None` for any other text; [`parse_loose_local`] gives the same instant for
+/// every text this accepts.
 pub fn parse_local_form(text: &str, clock: &Clock<'_>) -> Option<Timestamp> {
     let b = text.as_bytes();
     if !(27..=28).contains(&b.len()) || &b[3..5] != b", " || b[7] != b' ' || b[11] != b' ' || b[16] != b' ' || b[19] != b':' || b[22] != b':' || b[25] != b' ' || !matches!(b[26], b'+' | b'-') {
         return None;
     }
-    // Inlined: every row of a search with a date filter reads one of these (out of line, the
-    // closure cost about 60 instructions a date).
     #[inline(always)]
     fn num(t: &[u8]) -> Option<u32> {
         t.iter().all(u8::is_ascii_digit).then(|| t.iter().fold(0, |n, d| n * 10 + u32::from(d - b'0')))
@@ -317,13 +307,10 @@ pub fn parse_local_form(text: &str, clock: &Clock<'_>) -> Option<Timestamp> {
     Some(Timestamp(clock.local_to_utc(days * 86_400 + i64::from(hour * 3600 + minute * 60 + second))))
 }
 
-// ----- .NET custom date formats -----
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Item {
     /// A character that must appear as written.
     Lit(char),
-    /// A space in the format.
     Space,
     Day { len: u8 },
     DayName { full: bool },
@@ -752,8 +739,6 @@ impl Fields {
     }
 }
 
-// ----- free text: timeago -----
-
 /// A time-ago text as Prowlarr reads it, for the `timeago` filter, the date field's texts with
 /// `ago` and IPTorrents (observed, `cargo xt compare`, `dredgrprobefilter` rows 34 to 52;
 /// the same reader as IPTorrents' `ago-*`, `sub-*`): lowercased; any text holding `now`,
@@ -780,7 +765,6 @@ pub fn timeago(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError> {
         let tail = tail.trim_start();
         let unit_len = tail.find(|c: char| c.is_ascii_digit() || c == '.' || c.is_whitespace()).unwrap_or(tail.len());
         if unit_len == 0 {
-            // An amount without a unit ends the text.
             break;
         }
         let unit = &tail[..unit_len];
@@ -805,11 +789,8 @@ pub fn timeago(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError> {
         secs += amount * size;
         rest = &tail[unit_len..];
     }
-    // From the local wall-clock time, then back to an instant.
     Ok(Timestamp(clock.local_to_utc(clock.local_now() - secs.round() as i64)))
 }
-
-// ----- free text: fuzzytime and the general reader -----
 
 /// A fuzzy date text, tried in this order:
 /// 1. A time-ago text ([`timeago`]): one holding `ago`; `now` and `just now`.
@@ -852,7 +833,7 @@ pub fn fuzzytime(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError>
     if let Some(shift) = shift {
         let day = local_now.div_euclid(86_400) + shift;
         // A day word alone is that day's midnight, local time (observed 2026-11-14, `cargo xtask
-        // corpus`, L3: comicat's `yesterday` was 00:00 the day before; the format reference
+        // corpus`: comicat's `yesterday` was 00:00 the day before; the format reference
         // says the time of day is kept). **Probe**: `today` and `tomorrow` (assumed alike).
         if rest.is_empty() {
             return Ok(Timestamp(clock.local_to_utc(day * 86_400)));
@@ -867,7 +848,7 @@ pub fn fuzzytime(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError>
             Some((tod, None)) => Ok(Timestamp(clock.local_to_utc(day * 86_400 + tod))),
             // Any other text the general reader reads, its zone honoured: the local time of day
             // of that instant, on the word's day; its date is dropped (observed 2026-11-18, `cargo
-            // xtask corpus` L3: `Today 2026-07-15T22:30:05.000000Z` was 00:30:05 local
+            // xtask corpus`: `Today 2026-07-15T22:30:05.000000Z` was 00:30:05 local
             // today, July's 22:30 UTC at summer time's +02:00; `Yesterday` the same the day
             // before; `Today 2026-01-03T08:05:09.000000Z` 09:05:09). **Probe**: a zone name or
             // no zone after the time alone (`Today 22:30 GMT`).
@@ -886,7 +867,7 @@ pub fn fuzzytime(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError>
         return Ok(Timestamp(clock.local_to_utc((today - back) * 86_400 + tod)));
     }
     // Zones ignored, as the `date` field's reader ignores them (observed 2026-11-14, `cargo
-    // xtask corpus`, L3: bitturk's `2026-07-15T22:30:05.000000Z` through `fuzzytime` was 22:30
+    // xtask corpus`: bitturk's `2026-07-15T22:30:05.000000Z` through `fuzzytime` was 22:30
     // local).
     parse_loose_local(text, clock)
 }
@@ -952,8 +933,7 @@ pub(crate) fn time_of_day(text: &str) -> Option<i64> {
 /// `+hh`, `+hhmm`, `+hh:mm`), month names (full or three letters, `Sept`), day names (ignored),
 /// the ISO `T`, and up to three numbers. Numbers are read as year-month-day when the first has
 /// four digits, as day and year around a month name, otherwise month first (US order). A missing
-/// year is the current one. This is also how the search flow reads the text the date filters
-/// produce. **Probe**: Prowlarr's general date reading.
+/// year is the current one. **Probe**: Prowlarr's general date reading.
 pub fn parse_loose(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError> {
     loose(input, clock, false)
 }
@@ -961,9 +941,9 @@ pub fn parse_loose(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateErro
 /// [`parse_loose`], except that every zone is ignored, named (`Z`, `GMT`, `UTC`, `UT`) or numeric
 /// (`+02:00`, `-0500`, `+1`), and the time is read as local time. This is how Prowlarr reads the
 /// `date` field (observed on HTML pages: `2024-11-07T10:00:00+02:00`,
-/// `Thu, 07 Nov 2024 10:00:00 -0500` and `... GMT` all came out as 10:00 local). An offset
-/// seemed to be honoured in earlier probes only because they passed the text through a
-/// setting, which Prowlarr's JSON layer turns into local time first ([`crate::json::setting_text`]).
+/// `Thu, 07 Nov 2024 10:00:00 -0500` and `... GMT` all came out as 10:00 local). A setting's
+/// text has been turned into local time by Prowlarr's JSON layer first
+/// ([`crate::json::setting_text`]).
 pub fn parse_loose_local(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError> {
     loose(input, clock, true)
 }
@@ -983,9 +963,7 @@ fn digits_value(chars: &[char]) -> Option<i64> {
 }
 
 fn loose(input: &str, clock: &Clock<'_>, zones_ignored: bool) -> Result<Timestamp, DateError> {
-    // The lower-cased characters, on the stack for a date of usual length; no other memory is
-    // needed on the way to a result. ASCII text (nearly every date) lower-cased byte by byte,
-    // which gives the same characters as `char::to_lowercase` without its iterator.
+    // For ASCII text, ASCII lower-casing gives the same characters as `char::to_lowercase`.
     let text = input.trim();
     if text.is_ascii() {
         return with_chars(text.bytes().map(|b| char::from(b.to_ascii_lowercase())), |chars| loose_chars(chars, input, clock, zones_ignored));
@@ -996,7 +974,6 @@ fn loose(input: &str, clock: &Clock<'_>, zones_ignored: bool) -> Result<Timestam
 fn loose_chars(chars: &[char], input: &str, clock: &Clock<'_>, zones_ignored: bool) -> Result<Timestamp, DateError> {
     let bad = || DateError(format!("`{input}` is not a date"));
     let mut i = 0;
-    // Value and digit count of up to three numbers; a fourth makes the text no date.
     let mut numbers: [(i64, usize); 3] = [(0, 0); 3];
     let mut n_numbers = 0;
     let mut month_name: Option<u32> = None;
@@ -1012,7 +989,6 @@ fn loose_chars(chars: &[char], input: &str, clock: &Clock<'_>, zones_ignored: bo
             }
             let digits = &chars[start..i];
             if i < chars.len() && chars[i] == ':' && tod.is_none() {
-                // A time.
                 let mut parts = [digits_value(digits).ok_or_else(bad)?, 0, 0];
                 let mut n_parts = 1;
                 while i < chars.len() && chars[i] == ':' && n_parts < 3 {
@@ -1040,7 +1016,6 @@ fn loose_chars(chars: &[char], input: &str, clock: &Clock<'_>, zones_ignored: bo
                 tod = Some(h * 3600 + m * 60 + s);
                 continue;
             }
-            // Ordinal suffixes: 1st, 2nd, 3rd, 4th.
             for suffix in [['s', 't'], ['n', 'd'], ['r', 'd'], ['t', 'h']] {
                 if chars[i..].starts_with(&suffix) && !chars.get(i + 2).is_some_and(|c| c.is_alphabetic()) {
                     i += 2;
@@ -1055,7 +1030,6 @@ fn loose_chars(chars: &[char], input: &str, clock: &Clock<'_>, zones_ignored: bo
             continue;
         }
         if (c == '+' || c == '-') && tod.is_some() && offset.is_none() && chars.get(i + 1).is_some_and(char::is_ascii_digit) {
-            // An offset after the time.
             let sign = if c == '+' { 1 } else { -1 };
             i += 1;
             let s = i;
@@ -1103,7 +1077,6 @@ fn loose_chars(chars: &[char], input: &str, clock: &Clock<'_>, zones_ignored: bo
             }
             continue;
         }
-        // Separators.
         if c.is_whitespace() || ",./-".contains(c) {
             i += 1;
             continue;
@@ -1111,7 +1084,6 @@ fn loose_chars(chars: &[char], input: &str, clock: &Clock<'_>, zones_ignored: bo
         return Err(bad());
     }
     let numbers = &numbers[..n_numbers];
-    // Read, so that the text must still be well formed, but not applied.
     let offset = if zones_ignored { None } else { offset };
     if let (Some(pm), Some(t)) = (pm, tod) {
         let h = t / 3600;
@@ -1178,8 +1150,6 @@ mod tests {
         let mut utc = String::new();
         push_utc(Timestamp(NOW), &mut utc);
         assert_eq!(utc, "Mon, 18 Sep 2017 19:17:24 +0");
-        // Written as the formatter writes it, across the years (four digits and not), the
-        // zones' signs and one- and two-digit hours (no longer digit by digit).
         for offset in [3600i32, 0, -1800, -36_000, 50_400] {
             let mut t = -70_000_000_000i64;
             while t < 300_000_000_000 {
@@ -1221,12 +1191,10 @@ mod tests {
 
     #[test]
     fn dateparse_is_exact() {
-        // Two letters need two digits; a single space is a single space; nothing may be left.
         assert!(parse("dd/MM/yyyy", "8/09/2017").is_err());
         assert!(parse("dd MM yyyy", "08  09 2017").is_err());
         assert!(parse("dd/MM/yyyy", "08/09/2017 ").is_err());
         assert!(parse("dd/MM/yyyy", " 08/09/2017").is_err());
-        // Out of range, wrong day name, contradicting designator.
         assert!(parse("dd/MM/yyyy", "31/09/2017").is_err());
         assert!(parse("ddd dd/MM/yyyy", "Tue 18/09/2017").is_err());
         assert!(parse("HH:mm tt", "09:00 PM").is_err());
@@ -1242,9 +1210,7 @@ mod tests {
         assert_eq!(parse("HH:mm zzz", "23:30 +05:00"), Ok(ts(2017, 9, 18, 18, 30, 0)));
         assert_eq!(parse("HH:mm zzz", "01:00 +05:00"), Ok(ts(2017, 9, 17, 20, 0, 0)));
         assert_eq!(parse("HH:mm zzz", "10:00 -05:00"), Ok(ts(2017, 9, 18, 15, 0, 0)));
-        // No year: this year.
         assert_eq!(parse("MM/dd HH:mm", "01/31 10:00"), Ok(ts(2017, 1, 31, 10, 0, 0)));
-        // Year only: 1 January.
         assert_eq!(parse("yyyy", "2001"), Ok(ts(2001, 1, 1, 0, 0, 0)));
     }
 
@@ -1327,7 +1293,7 @@ mod tests {
         assert!(fuzzytime("not a date", &c).is_err());
     }
 
-    /// A day word before a full date and time (corpus L3: the goldens of bitturk,
+    /// A day word before a full date and time (the corpus goldens of bitturk,
     /// abtorrents, btnext, korsar, torrent-turk, turktorrent), on that run's clock, Wed 18 Nov
     /// 2026 20:03:23 +01:00: that instant's local time of day on the word's day, its date
     /// dropped.
@@ -1349,7 +1315,6 @@ mod tests {
 
     #[test]
     fn loose_reads_common_shapes_and_its_own_output() {
-        // ASCII text is lower-cased byte by byte: the same characters as `to_lowercase`.
         for b in 0..=127u8 {
             assert_eq!(char::from(b).to_lowercase().collect::<String>(), char::from(b.to_ascii_lowercase()).to_string());
         }
@@ -1365,7 +1330,6 @@ mod tests {
         assert_eq!(parse_loose("18 Sep 17", &c), Ok(ts(2017, 9, 18, 0, 0, 0)));
         assert!(parse_loose("31/31/2017", &c).is_err());
         assert!(parse_loose("hello", &c).is_err());
-        // Every zone ignored, the time read as local.
         let cet = FixedZone(3600);
         let c = clock(&cet);
         let ten_local = ts(2024, 11, 7, 9, 0, 0);

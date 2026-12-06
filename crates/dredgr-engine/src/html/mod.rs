@@ -1,5 +1,5 @@
 //! HTML documents: tree construction as the WHATWG HTML standard specifies it, by dredgr's own
-//! tokenizer and tree builder (it used html5ever at first), into a compact arena.
+//! tokenizer and tree builder, into a compact arena.
 //!
 //! Nodes are indexes into one vector and are linked to their parent, first and last child and
 //! siblings, so inserting, moving and detaching a node is constant time and walking the tree
@@ -20,7 +20,6 @@ pub(crate) use tree::TAG_COUNT;
 /// Index of a node in its [`Document`].
 pub type NodeId = usize;
 
-/// The document node is always node 0.
 pub const DOCUMENT: NodeId = 0;
 
 /// "No node" in the links.
@@ -96,13 +95,12 @@ enum NodeData {
     Element { name: Name, ns: Ns, attrs: (u32, u32) },
     Text(Span),
     Comment(Span),
-    /// Index into [`Document::doctypes`] (kept out of the node, which stays small).
+    /// Index into [`Document::doctypes`].
     Doctype(u32),
-    /// A template's contents (a fragment outside the tree).
-    Other,
+    /// A template's contents: a fragment outside the tree.
+    Fragment,
 }
 
-/// What a node is, with its data.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind<'a> {
     Document,
@@ -114,7 +112,6 @@ pub enum Kind<'a> {
     Fragment,
 }
 
-/// The namespace of an element.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Ns {
     #[default]
@@ -141,7 +138,6 @@ struct Node {
     child_elems: u32,
 }
 
-// Nodes are written once per tag and read by every selector walk: keep them small.
 const _: () = assert!(std::mem::size_of::<Node>() == 48);
 
 #[inline]
@@ -164,8 +160,7 @@ thread_local! {
 }
 
 /// Frees the buffers every thread keeps for its next parse (documents' and the tree builder's):
-/// a set per thread that parsed, each as large as the largest page that thread parsed. Call when
-/// nothing has been parsed for a while (dredgr's server does at its quiet-spell trim); the next
+/// a set per thread that parsed, each as large as the largest page that thread parsed. The next
 /// parse on each thread then allocates afresh.
 pub fn release_spares() {
     SPARES.release();
@@ -199,10 +194,8 @@ pub struct Document {
 }
 
 impl Document {
-    /// Parse a whole document, as a browser would.
-    ///
-    /// The scripting flag is on, as in the default of html5ever, which dredgr used at first:
-    /// `<noscript>` content is text. **Probe**: what Prowlarr (AngleSharp) does.
+    /// Parse a whole document, as a browser would, with the scripting flag on: `<noscript>`
+    /// content is text. **Probe**: what Prowlarr (AngleSharp) does.
     pub fn parse(text: &str) -> Document {
         tree::parse(text, true)
     }
@@ -222,15 +215,9 @@ impl Document {
         tree::parse(text, scripting)
     }
 
-    /// An empty document (just the document node), with room for a page of `input_len` bytes so
-    /// that parsing does not grow the arena step by step (each step copies it). The ratios are
-    /// generous for tracker pages (the bench page: 168 kB, 5,817 nodes, 5,212 attributes, 128 kB
-    /// of strings). Reserved but untouched memory costs nothing until it is written.
-    ///
+    /// An empty document (just the document node), with room for a page of `input_len` bytes.
     /// The buffers come from this thread's spare set when a document was dropped on it before
-    /// (see [`Drop`]): a search then parses into memory that is already mapped, instead of
-    /// having the allocator hand fresh pages over and take them back on every page (measured:
-    /// about a sixth of an HTML search went to that before).
+    /// (see [`Drop`]).
     fn with_capacity(input_len: usize) -> Document {
         let (mut nodes, mut strings, mut attrs) = spare::take(&SPARE).unwrap_or_default();
         nodes.reserve(input_len / 24 + 16);
@@ -260,14 +247,12 @@ impl Document {
         &self.strings[s.range()]
     }
 
-    /// Add text to the arena.
     fn push_str(&mut self, s: &str) -> Span {
         let start = self.strings.len() as u32;
         self.strings.push_str(s);
         Span { start, len: s.len() as u32 }
     }
 
-    /// What a node is.
     pub fn kind(&self, id: NodeId) -> Kind<'_> {
         match &self.nodes[id].data {
             NodeData::Document => Kind::Document,
@@ -278,7 +263,7 @@ impl Document {
                 let d = &self.doctypes[*i as usize];
                 Kind::Doctype { name: &d[0], public_id: &d[1], system_id: &d[2] }
             }
-            NodeData::Other => Kind::Fragment,
+            NodeData::Fragment => Kind::Fragment,
         }
     }
 
@@ -342,8 +327,6 @@ impl Document {
     #[inline]
     pub fn has_name(&self, id: NodeId, name: &ElementName) -> bool {
         match &self.nodes[id].data {
-            // A known name is never `T::Other`, so a name the tree builder does not know never
-            // equals it.
             NodeData::Element { name: Name::Known(t), .. } => *t == name.known,
             NodeData::Element { name: Name::Arena(s, l), .. } => name.known == T::Other && self.str(arena_span(*s, *l)) == name.text,
             _ => false,
@@ -391,7 +374,6 @@ impl Document {
     #[inline]
     fn attr_by(&self, id: NodeId, name: &str, exact: bool) -> Option<&str> {
         let NodeData::Element { attrs: (first, count), .. } = &self.nodes[id].data else { return None };
-        // Names compare as bytes, length first; only the value found is sliced as text.
         let (bytes, want) = (self.strings.as_bytes(), name.as_bytes());
         self.attrs[*first as usize..(*first + *count) as usize]
             .iter()
@@ -452,17 +434,13 @@ impl Document {
         Descendants { doc: self, root: id as u32, cur: id as u32 }
     }
 
-    // ----- changing the tree --------------------------------------------------------------
-
     fn push_node(&mut self, data: NodeData) -> NodeId {
         self.nodes.push(Node::new(data));
         self.nodes.len() - 1
     }
 
     /// A new node appended to `parent`'s children: what `push_node` and then `link_before`
-    /// with no `before` do, with the node written once. Inlined: since the XML reader also calls
-    /// it it was a call of its own, the node data copied through it, 92k instructions
-    /// more in the bench's HTML search.
+    /// with no `before` do, with the node written once.
     #[inline]
     fn push_child(&mut self, parent: NodeId, data: NodeData) -> NodeId {
         let id = self.nodes.len();
@@ -508,8 +486,8 @@ impl Document {
         n.next = NONE;
     }
 
-    /// Link a detached node into `parent`, before `before` (at the end without one), without
-    /// updating element positions.
+    /// Link a node into `parent`, before `before` (at the end without one). Appending a detached
+    /// node keeps element positions current; anything else marks them stale.
     fn link_before(&mut self, parent: NodeId, child: NodeId, before: Option<NodeId>) {
         self.unlink(child);
         let prev = match before {
@@ -532,8 +510,6 @@ impl Document {
         n.parent = parent as u32;
         n.prev = prev;
         n.next = before.map_or(NONE, |b| b as u32);
-        // Appending keeps the positions right as it goes (the parse's usual case); anything
-        // else leaves them to be recomputed.
         if before.is_some() {
             self.positions_stale = true;
         } else if matches!(n.data, NodeData::Element { .. }) {
@@ -618,7 +594,6 @@ impl Document {
             text.clear();
             self.push_text(id, text);
             let found = text.contains(needle);
-            // The text of a large element (a whole page) is not kept held.
             if text.capacity() > 16 * 1024 {
                 *text = String::new();
             }
@@ -632,7 +607,6 @@ impl Document {
             out.push_str(self.str(*t));
             return;
         }
-        // Pre-order walk below `id`.
         let root = id as u32;
         let mut cur = self.nodes[id].first_child;
         while cur != NONE {
@@ -753,8 +727,6 @@ mod tests {
 
     #[test]
     fn tables_get_tbody_and_misplaced_content_is_moved_out() {
-        // A row directly in a table gets a tbody; text inside a table but outside a cell is
-        // foster-parented before the table.
         let doc = Document::parse("<table><tr><td>a</td></tr>stray</table>");
         assert_eq!(names(&doc), ["html", "head", "body", "table", "tbody", "tr", "td"]);
         let body = doc.descendants(DOCUMENT).find(|&n| doc.name(n) == "body").unwrap();

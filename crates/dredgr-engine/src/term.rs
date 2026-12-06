@@ -1,8 +1,7 @@
 //! The term filter Prowlarr runs after some searches (`IndexerBase.FilterReleasesByQuery`, its
 //! rule read from Prowlarr's source): on the releases of the native trackers that filter by the
 //! term (BeyondHD, FileList, IPTorrents) and of every definition with an `andmatch` row filter
-//! (observed, `cargo xt compare`, `dredgrprobeandmatch*`). Moved here from
-//! `dredgr_native::term` so that the engine runs it for definitions.
+//! (observed, `cargo xt compare`, `dredgrprobeandmatch*`).
 
 use crate::search::Query;
 
@@ -12,7 +11,6 @@ pub fn non_words(text: &str) -> String {
     static RUNS: std::sync::OnceLock<crate::regex::Regex> = std::sync::OnceLock::new();
     let runs = RUNS.get_or_init(|| crate::regex::Regex::new(r"[^\w]+").expect("the pattern compiles"));
     let space = crate::regex::Replacement::new(" ", runs);
-    // A character class: it cannot give up on any input.
     runs.replace_all(text, &space).map_or_else(|_| text.to_string(), |c| c.into_owned()).trim().to_string()
 }
 
@@ -50,7 +48,6 @@ impl Words {
         held >= if self.0.len() > 1 { 2 } else { 1 }
     }
 
-    /// Whether a release of this title is kept.
     pub fn kept(&self, title: &str) -> bool {
         let title = title.to_lowercase();
         let held = self.0.iter().filter(|w| title.contains(w.as_str())).count();

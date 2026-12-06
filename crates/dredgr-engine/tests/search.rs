@@ -282,7 +282,6 @@ fn rich_rows() {
     // Newtonsoft turns the ISO string into `11/07/2024 10:00:00`, which the format reads.
     assert_eq!(r[0].published, Timestamp(1_730_973_600));
 
-    // The templated rows selector: with freeleech set only rows that have `free` are kept.
     let mut free = config.clone();
     free.set("freeleech", "true");
     let outcome = run_blocking(def.search(&free, &mut Session::new(), &Query::default(), clock()), |_| ok(RICH_PAGE)).unwrap();
@@ -328,7 +327,7 @@ fn andmatch_keeps_rows_with_every_word() {
 
 #[test]
 fn unsupported_definitions_make_no_request() {
-    // A captcha of a type no upstream definition has (only `image` is probed).
+    // A captcha of a type no upstream definition has.
     let login = "login:\n  path: login.php\n  method: form\n  captcha:\n    type: recaptcha\n    selector: img.captcha\n    input: code\n  inputs:\n    user: x\n";
     let text = RICH.replace("search:\n  paths:", &format!("{login}search:\n  paths:"));
     let def = CompiledDefinition::compile(&text).unwrap_or_else(|d| panic!("{d:#?}"));
@@ -412,8 +411,6 @@ fn captcha_logins() {
     let image = session.captcha().expect("a captcha kept");
     assert_eq!((image.content_type.as_str(), image.data.as_slice()), ("image/gif", &gif[..]));
 
-    // Logged out and no answer yet: no login is submitted; the login page is asked again and its
-    // new captcha kept in place of the old one.
     let query = Query::default();
     let gif2 = b"GIF89a-second";
     let mut sent = Vec::new();
@@ -430,7 +427,6 @@ fn captcha_logins() {
     assert_eq!(urls, [format!("{site}api/torrents"), format!("{site}login.php"), format!("{site}cap.php?id=1")]);
     assert_eq!(session.captcha().map(|c| c.data.as_slice()), Some(&gif2[..]), "the new captcha waits");
 
-    // Still unanswered, and the site no longer shows a captcha: an ordinary login.
     let mut unanswered = session.clone();
     let plain = b"<form id=\"loginform\" action=\"takelogin.php\"><input name=\"csrf\" value=\"t\"></form>";
     let mut sent = Vec::new();
@@ -495,7 +491,6 @@ fn grabs_follow_redirects_and_log_in_once_when_turned_away() {
     };
     let file = |o: &Result<Outcome, SearchError>| matches!(o, Ok(Outcome { grabbed: Some(Grabbed::File(r)), .. }) if r.body == TORRENT);
 
-    // Redirects: relative to the last URL, then to another host without the session.
     let mut session = Session::new();
     session.absorb(&[("Set-Cookie".into(), "sid=1; path=/".into())]);
     let (sent, outcome) = grab(&mut session, &format!("{site}a/b.php?id=1"), &mut |req| match req.url.as_str() {
@@ -510,15 +505,12 @@ fn grabs_follow_redirects_and_log_in_once_when_turned_away() {
     assert_eq!(sent.iter().map(cookie).collect::<Vec<_>>(), [Some("sid=1".to_string()), Some("sid=1".into()), Some("sid=1".into()), None]);
     assert_eq!(session.header().as_deref(), Some("sid=1"), "the other host's cookie is not kept");
 
-    // A magnet link.
     let (_, outcome) = grab(&mut session, &format!("{site}download.php?id=2"), &mut |_| answer(302, &[("Location", "magnet:?xt=urn:btih:abc")], b""));
     assert!(matches!(&outcome, Ok(Outcome { grabbed: Some(Grabbed::Magnet(m)), .. }) if m == "magnet:?xt=urn:btih:abc"), "{outcome:?}");
 
-    // Not found: no login.
     let (sent, outcome) = grab(&mut session, &format!("{site}download.php?id=3"), &mut |_| answer(404, &[], b"no such torrent"));
     assert_eq!((sent.len(), &outcome), (1, &Err(SearchError::Status(404))));
 
-    // The session ended: the link redirects to the login page; one login, then the file.
     let (sent, outcome) = grab(&mut session, &format!("{site}download.php?id=4"), &mut |req| match req.url.rsplit('/').next().unwrap_or("") {
         "takelogin.php" => answer(302, &[("Location", "welcome.php"), ("Set-Cookie", "sid=2; path=/")], b""),
         "welcome.php" => answer(200, &[("Content-Type", "text/html")], b"<a href=\"logout.php\">Logout</a>"),
@@ -530,7 +522,6 @@ fn grabs_follow_redirects_and_log_in_once_when_turned_away() {
     let paths: Vec<&str> = sent.iter().map(|r| r.url.rsplit('/').next().unwrap_or("")).collect();
     assert_eq!(paths, ["download.php?id=4", "login.php?returnto=%2Fdownload.php", "takelogin.php", "welcome.php", "download.php?id=4"]);
 
-    // Still turned away after the login: the grab fails.
     let (sent, outcome) = grab(&mut session, &format!("{site}download.php?id=5"), &mut |req| match req.url.rsplit('/').next().unwrap_or("") {
         "takelogin.php" => answer(302, &[("Location", "welcome.php"), ("Set-Cookie", "sid=3; path=/")], b""),
         "welcome.php" => answer(200, &[("Content-Type", "text/html")], b"<a href=\"logout.php\">Logout</a>"),
@@ -558,10 +549,9 @@ fn a_download_block_on_a_login_site_logs_in_once_when_turned_away() {
     let cookie = |r: &Request| r.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("cookie")).map(|(_, v)| v.clone());
     let link = format!("{site}details.php?id=1&hit=1");
     let html = ("Content-Type", "text/html");
-    // The site: `good` is the session it takes; the block's answers set cookies of their own.
-    let site_of = |good: &'static str, logout_link: bool| {
+    let site_of = |session_cookie: &'static str, logout_link: bool| {
         move |req: &Request| -> Response {
-            let ok = cookie(req).is_some_and(|c| c.split("; ").any(|c| c == good));
+            let ok = cookie(req).is_some_and(|c| c.split("; ").any(|c| c == session_cookie));
             let path = req.url.rsplit('/').next().unwrap_or("");
             match path {
                 "takelogin.php" => answer(302, &[("Location", "welcome.php"), ("Set-Cookie", "sid=2; path=/")], b""),
@@ -587,7 +577,6 @@ fn a_download_block_on_a_login_site_logs_in_once_when_turned_away() {
     let file = |o: &Result<Outcome, SearchError>| matches!(o, Ok(Outcome { grabbed: Some(Grabbed::File(r)), .. }) if r.body == TORRENT);
     let paths = |sent: &[Request]| sent.iter().map(|r| format!("{:?} {}", r.method, r.url.rsplit('/').next().unwrap_or(""))).collect::<Vec<_>>();
 
-    // A live session: `before`, the page, the file, each with the session's cookie only.
     let mut session = Session::new();
     session.absorb(&[("Set-Cookie".into(), "sid=1; path=/".into())]);
     let (sent, outcome) = grab(&mut session, &site_of("sid=1", false));
@@ -596,7 +585,6 @@ fn a_download_block_on_a_login_site_logs_in_once_when_turned_away() {
     assert_eq!(sent.iter().map(cookie).collect::<Vec<_>>(), vec![Some("sid=1".to_string()); 3]);
     assert_eq!(session.header().as_deref(), Some("sid=1"), "the block's cookies are not kept");
 
-    // The session ended: one login, then the block from the start.
     let (sent, outcome) = grab(&mut session, &site_of("sid=2", false));
     assert!(file(&outcome), "{outcome:?}");
     assert_eq!(
@@ -606,12 +594,10 @@ fn a_download_block_on_a_login_site_logs_in_once_when_turned_away() {
     assert_eq!(cookie(&sent[5]).as_deref(), Some("sid=2"));
     assert_eq!(session.header().as_deref(), Some("sid=2"));
 
-    // Still turned away after the login: the grab fails, one login only.
     let (sent, outcome) = grab(&mut session, &site_of("sid=9", false));
     assert!(matches!(&outcome, Err(SearchError::NoLink(m)) if m.contains("selectors didn't match")), "{outcome:?}");
     assert_eq!(sent.iter().filter(|r| r.url.ends_with("takelogin.php")).count(), 1);
 
-    // A page that shows the session but has no link: no login.
     let mut session = Session::new();
     session.absorb(&[("Set-Cookie".into(), "sid=1; path=/".into())]);
     let (sent, outcome) = grab(&mut session, &site_of("sid=1", true));
@@ -632,7 +618,6 @@ fn a_429_with_a_session_fails_without_logging_in() {
     config.set("username", "bob");
     config.set("password", "s3cret");
     let page = b"{\"data\":[]}";
-    // The site answers `first` to the search, then a login and the search again.
     let search = |session: &mut Session, first: u16| {
         let mut urls = Vec::new();
         let outcome = run_blocking(def.search(&config, session, &q("x"), clock()), |req| {

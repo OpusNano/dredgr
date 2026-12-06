@@ -181,7 +181,6 @@ mod tests {
             ("\u{1D15E}", "\u{1D157}\u{1D165}"),
             // Unicode 15.0's tables: U+0ECE (15.0) is removed, U+0897 (16.0) is not a mark yet.
             ("\u{0897}a \u{0ECE}a \u{0CF3}b", "\u{0897}a a \u{0CF3}b"),
-            // A removed mark between the parts no longer blocks their composition.
             ("\u{09C7}\u{0981}\u{09BE} \u{1100}\u{0301}\u{1161} \u{AC00}\u{0301}\u{11A8}", "ো 가 각"),
         ] {
             assert_eq!(remove(text), want, "{text:?}");
@@ -198,8 +197,6 @@ mod tests {
         }
     }
 
-    /// Marks and the parts of compositions in every order, so that canonical order and blocking
-    /// are exercised, also with removed marks of class 0 between kept ones.
     #[test]
     fn mixed_sequences_as_the_rule() {
         let mn = mn();
@@ -207,7 +204,6 @@ mod tests {
             .chars()
             .collect();
         pool.extend(COMPOSED.iter().flat_map(|&(a, b, _)| [a, b]).filter_map(char::from_u32));
-        // A fixed linear congruential sequence: reproducible, no dependency.
         let mut seed = 0x2545_F491_4F6C_DD1Du64;
         for _ in 0..200_000 {
             let mut text = String::new();
@@ -221,8 +217,7 @@ mod tests {
         }
     }
 
-    /// The table is what the generator writes (it needs Perl's Unicode 15.0 data; skipped, with a
-    /// note, where Perl has another version).
+    /// Needs Perl with Unicode 15.0 data: skipped, with a note, where Perl has another version.
     #[test]
     fn the_table_is_generated() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");

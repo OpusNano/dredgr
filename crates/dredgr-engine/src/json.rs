@@ -125,9 +125,6 @@ pub fn parse<'a>(text: &'a str, clock: &Clock<'_>) -> Result<Doc<'a>, JsonError>
     if u32::try_from(text.len()).is_err() {
         return Err(JsonError { offset: 0, message: "larger than 4 GiB".into() });
     }
-    // Room for a member per 32 bytes of text and an element per 256 (tracker answers have about
-    // one per 35 and one per 460), so the vectors are not copied while they grow; what is not
-    // touched costs nothing. The open runs hold one object's members and one array's elements.
     let (members, items) = (Vec::with_capacity(text.len() / 32 + 4), Vec::with_capacity(text.len() / 256 + 4));
     let doc = Doc { text, side: String::new(), top: N { kind: Kind::Null, side: false, a: 0, b: 0, c: 0 }, members, items, walls: Vec::new() };
     let mut p = Reader { b: text.as_bytes(), pos: 0, clock, doc, open_members: Vec::with_capacity(32), open_items: Vec::with_capacity(128) };
@@ -159,7 +156,6 @@ impl<'a> Reader<'a, '_> {
         Err(JsonError { offset: self.pos, message: message.to_string() })
     }
 
-    /// Skip whitespace: one compare when there is none (tracker answers are mostly compact).
     #[inline]
     fn ws(&mut self) {
         if self.b.get(self.pos).is_some_and(|&c| c <= b' ') {
@@ -169,7 +165,6 @@ impl<'a> Reader<'a, '_> {
         }
     }
 
-    /// `c` after any whitespace, tested before the whitespace is looked for.
     #[inline]
     fn eat_ws(&mut self, c: u8) -> bool {
         if self.eat(c) {
@@ -192,8 +187,6 @@ impl<'a> Reader<'a, '_> {
         N { kind, side, a: a as u32, b: b as u32, c: c as u32 }
     }
 
-    /// Read one value: a scalar here, inlined where values are read, so the many scalars of an
-    /// answer cost no call each; objects and arrays out of line.
     #[inline(always)]
     fn value(&mut self, depth: usize) -> Result<N, JsonError> {
         match self.b.get(self.pos) {
@@ -202,8 +195,6 @@ impl<'a> Reader<'a, '_> {
             Some(b'[') => self.array(depth),
             Some(b'"') => {
                 let (side, a, b) = self.string()?;
-                // What cannot be a date (the length and first byte `newtonsoft_date` checks
-                // first) is not sliced as text to ask.
                 let bytes = if side { self.doc.side.as_bytes() } else { self.b };
                 if !(19..=40).contains(&(b - a)) || !bytes[a].is_ascii_digit() {
                     return Ok(Self::node(Kind::Str, side, a, b, 0));
@@ -249,8 +240,6 @@ impl<'a> Reader<'a, '_> {
         }
         self.pos += 1;
         let start = self.open_members.len();
-        // The (length, first byte) buckets of this object's names so far: a name whose bucket
-        // is new cannot repeat one, so the scan for a repeat is mostly skipped.
         let mut seen = 0u64;
         if !self.eat_ws(b'}') {
             loop {
@@ -264,7 +253,7 @@ impl<'a> Reader<'a, '_> {
                 self.ws();
                 let value = self.value(depth + 1)?;
                 let m = M { value, len: (b - a) as u32, a: a as u32, side };
-                // A repeated name keeps its place and takes the later value.
+                // Newtonsoft keeps a repeated name in its first place, with the later value.
                 let name = if side { &self.doc.side.as_bytes()[a..b] } else { &self.b[a..b] };
                 let bit = 1u64 << FirstMembers::bucket(name.len(), u64::from(name.first().copied().unwrap_or(0)));
                 let repeat = if seen & bit != 0 { self.open_members[start..].iter_mut().find(|o| self.doc.name_is(o, name)) } else { None };
@@ -317,7 +306,6 @@ impl<'a> Reader<'a, '_> {
         Ok(n)
     }
 
-    /// A number: its integer part here, a fraction or exponent out of line.
     #[inline(always)]
     fn number(&mut self) -> Result<N, JsonError> {
         let start = self.pos;
@@ -330,7 +318,6 @@ impl<'a> Reader<'a, '_> {
         if matches!(self.b.get(self.pos), Some(b'.' | b'e' | b'E')) {
             self.fraction_and_exponent()?;
         }
-        // Only ASCII was consumed, so both ends are character boundaries.
         Ok(Self::node(Kind::Number, false, start, self.pos, 0))
     }
 
@@ -358,13 +345,13 @@ impl<'a> Reader<'a, '_> {
     /// Read a string: its span, in the text when it has no escapes, else in the side buffer.
     #[inline(always)]
     fn string(&mut self) -> Result<(bool, usize, usize), JsonError> {
-        let first = self.pos + 1; // after the opening quote
-        let end = string_stop(self.b, first);
+        let after_quote = self.pos + 1;
+        let end = string_stop(self.b, after_quote);
         if self.b.get(end) == Some(&b'"') {
             self.pos = end + 1;
-            return Ok((false, first, end));
+            return Ok((false, after_quote, end));
         }
-        self.pos = first;
+        self.pos = after_quote;
         self.escaped_string()
     }
 
@@ -376,7 +363,6 @@ impl<'a> Reader<'a, '_> {
         loop {
             let start = self.pos;
             self.pos = string_stop(self.b, self.pos);
-            // The input is a &str and we stopped on ASCII, so this slice is valid UTF-8.
             let text = self.doc.text;
             let run = &text[start..self.pos];
             self.doc.side.push_str(run);
@@ -507,7 +493,7 @@ fn newtonsoft_date(s: &str, clock: &Clock<'_>) -> Option<i64> {
 }
 
 /// Where a string's plain run starting at `from` ends: the first `"`, `\` or control character
-/// (or the length), eight bytes at a time (titles and hashes are tens of bytes).
+/// (or the length).
 #[inline]
 fn string_stop(b: &[u8], from: usize) -> usize {
     const LO: u64 = 0x0101_0101_0101_0101;
@@ -516,8 +502,6 @@ fn string_stop(b: &[u8], from: usize) -> usize {
     let mut i = from;
     while i + 8 <= b.len() {
         let v = u64::from_le_bytes(b[i..i + 8].try_into().expect("eight bytes"));
-        // A byte below 0x20 borrows in the subtraction (bytes from 0x80 up have their high bit
-        // already, which `!v` clears); the lowest flagged byte is the first stop exactly.
         let below = v.wrapping_sub(LO * 0x20) & !v & HI;
         let hit = zero(v ^ (LO * b'"' as u64)) | zero(v ^ (LO * b'\\' as u64)) | below;
         if hit != 0 {
@@ -531,8 +515,7 @@ fn string_stop(b: &[u8], from: usize) -> usize {
     i
 }
 
-/// Where a run of ASCII digits starting at `from` ends, eight bytes at a time (sizes and dates
-/// are ten digits and more).
+/// Where a run of ASCII digits starting at `from` ends.
 #[inline]
 fn digit_stop(b: &[u8], from: usize) -> usize {
     const LO: u64 = 0x0101_0101_0101_0101;
@@ -540,9 +523,6 @@ fn digit_stop(b: &[u8], from: usize) -> usize {
     let mut i = from;
     while i + 8 <= b.len() {
         let v = u64::from_le_bytes(b[i..i + 8].try_into().expect("eight bytes"));
-        // Per byte: below `0` borrows in `v - 0x30` (high bit set), above `9` reaches the high
-        // bit in `v + 0x46` (from 0xBA up it wraps, but `v - 0x30` has the high bit). A borrow
-        // or carry only leaves a flagged byte upwards, so the lowest flagged byte is exact.
         let hit = (v.wrapping_sub(LO * 0x30) | v.wrapping_add(LO * 0x46)) & HI;
         if hit != 0 {
             return i + (hit.trailing_zeros() / 8) as usize;
@@ -555,8 +535,7 @@ fn digit_stop(b: &[u8], from: usize) -> usize {
     i
 }
 
-/// A date's text as Newtonsoft's `ToString()` gives it, `MM/dd/yyyy HH:mm:ss`, written digit by
-/// digit.
+/// A date's text as Newtonsoft's `ToString()` gives it, `MM/dd/yyyy HH:mm:ss`.
 fn push_newtonsoft_date(wall: i64, out: &mut String) {
     let c = Civil::from_secs(wall);
     let two = |out: &mut String, v: u32| {
@@ -583,7 +562,6 @@ fn push_newtonsoft_date(wall: i64, out: &mut String) {
 
 
 impl<'a> Doc<'a> {
-    /// The document's top value.
     pub fn root(&self) -> Node<'_> {
         Node { doc: self, n: &self.top }
     }
@@ -594,13 +572,11 @@ impl<'a> Doc<'a> {
         &s[n.a as usize..n.b as usize]
     }
 
-    /// A member's name.
     fn name(&self, m: &M) -> &str {
         let s: &str = if m.side { &self.side } else { self.text };
         &s[m.a as usize..(m.a + m.len) as usize]
     }
 
-    /// Whether a member's name is `name`: lengths first, then the bytes.
     #[inline]
     fn name_is(&self, m: &M, name: &[u8]) -> bool {
         if m.len as usize != name.len() {
@@ -611,7 +587,6 @@ impl<'a> Doc<'a> {
     }
 }
 
-/// The elements of an array.
 pub struct Items<'d> {
     doc: &'d Doc<'d>,
     it: std::slice::Iter<'d, N>,
@@ -646,7 +621,6 @@ impl<'d> Node<'d> {
         if n.kind != Kind::Number {
             return false;
         }
-        // Up to 18 characters always fit (the limits have 19 digits); most numbers stop here.
         let text = self.doc.str(n);
         text.len() > 18 && !text.contains(['.', 'e', 'E']) && text.parse::<i64>().is_err()
     }
@@ -745,9 +719,7 @@ impl<'d> Node<'d> {
 }
 
 /// Several member names looked up in one pass over an object's members (a JSON row's fields):
-/// for each name, the first member of that name, as [`Node::get`] finds it, so the
-/// object is read once instead of once a field. A member is matched by a 64-entry table of
-/// (length, first byte), then by its first and last eight bytes as words (names are short).
+/// for each name, the first member of that name, as [`Node::get`] finds it.
 #[derive(Clone, Debug)]
 pub struct FirstMembers {
     names: Vec<Wanted>,
@@ -802,7 +774,6 @@ impl FirstMembers {
             let last = if n.len() > 8 { word_at(n, n.len() - 8, 8) } else { 0 };
             p.names.push(Wanted { first: word_at(n, 0, n.len()), last, len: n.len(), name: (*n).into(), next: 0 });
         }
-        // Pushed at the front of their bucket, last name first, so each chain is in name order.
         for j in (0..names.len()).rev() {
             let b = Self::bucket(p.names[j].len, p.names[j].first);
             p.names[j].next = p.head[b];
@@ -880,11 +851,8 @@ fn write_json_string(out: &mut String, s: &str) {
 
 /// The text of a JSON number as Newtonsoft holds it: integers as integers, anything with a
 /// fraction or exponent as a double printed the .NET way (shortest round-trip digits, scientific
-/// from 1E+17 up and below 1E-04; observed).
+/// from 1E+17 up and below 1E-04; observed); an integer of zeros, `-0` too, is `0`.
 fn push_number_text(n: &str, out: &mut String) {
-    // One pass: a fraction or exponent makes it a double; an integer of zeros (after a leading
-    // `-`) is written `0`.
-    // Flags gathered without a branch a byte: which digits are zero is the data's.
     let (mut double, mut other) = (false, false);
     for (i, &b) in n.as_bytes().iter().enumerate() {
         double |= matches!(b, b'.' | b'e' | b'E');
@@ -932,7 +900,6 @@ pub fn push_dotnet_double(v: f64, out: &mut String) {
     let exp: i32 = exp.parse().expect("exponent digits");
     let negative = mantissa.starts_with('-');
     let mantissa = mantissa.trim_start_matches('-');
-    // The digits without the point: the first one, then those after the point.
     let (first, rest) = mantissa.split_at(1);
     let rest = rest.strip_prefix('.').unwrap_or(rest);
     // Digits `from..to` of `first` followed by `rest` (`to` is at least 1).
@@ -999,8 +966,6 @@ impl fmt::Write for StackText {
     }
 }
 
-// ----- selectors -----
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Step {
     Member(String),
@@ -1019,10 +984,7 @@ const INLINE_STEPS: usize = 3;
 const INLINE_NAMES: usize = 22;
 
 /// A selector's path. One of up to [`INLINE_STEPS`] steps whose member names fit in
-/// [`INLINE_NAMES`] bytes is held inline (in the corpus, 97% of JSON field selectors have at
-/// most 16 bytes of names and 88% have one step), so following it reads no memory beyond the
-/// selector itself. Held as a list of owned names, a cold search waited on two dependent cache
-/// misses per field: the list, then the name.
+/// [`INLINE_NAMES`] bytes, and whose indexes fit in a byte, is held inline.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Path {
     Inline { len: u8, steps: [InlineStep; INLINE_STEPS], names: [u8; INLINE_NAMES] },
@@ -1060,7 +1022,6 @@ impl Path {
     }
 }
 
-/// A compiled JSON selector.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Selector {
     /// Starts at the parent of the row (`..name`).
@@ -1079,8 +1040,7 @@ pub struct Scope<'a> {
 
 impl Selector {
     /// Compile a selector. Paths use names and `[n]` indexes; anything else from JSONPath
-    /// (wildcards, recursive descent, filters, quoted names) is an error until a definition
-    /// needs it.
+    /// (wildcards, recursive descent, filters, quoted names) is an error.
     pub fn new(text: &str) -> Result<Selector, String> {
         let mut p = SelParser { s: text, pos: 0 };
         let sel = p.selector()?;
@@ -1134,7 +1094,6 @@ impl Selector {
     #[inline]
     pub fn select_from_first<'a>(&self, first: Option<Node<'a>>) -> Option<Node<'a>> {
         let first = first?;
-        // A one-name path without pseudo-classes, as most fields are: the member is the node.
         if self.pseudos.is_empty() && matches!(&self.path, Path::Inline { len: 1, .. }) {
             return Some(first);
         }
@@ -1316,7 +1275,6 @@ mod tests {
             inputs.push("{\"a\":".repeat(n) + "1" + &"}".repeat(n));
             inputs.push("[{\"a\":".repeat(n / 2) + "[]" + &"}]".repeat(n / 2));
         }
-        // Every member-name bucket, twice: (length, first byte) collisions with distinct names.
         let mut many = String::from("{");
         for i in 0..200 {
             let _ = write!(many, "\"{}{}\":{i},", (b'a' + (i % 26) as u8) as char, "z".repeat(i / 26));
@@ -1333,8 +1291,6 @@ mod tests {
             .collect()
     }
 
-    /// Malformed input fails at the same byte with the same message, and well-formed input reads
-    /// to the same tree, as the reader before it was rewritten for speed (its outcomes, recorded).
     #[test]
     fn outcomes_are_the_recorded_ones() {
         let want = include_str!("../tests/data/json_outcomes.txt");
@@ -1347,7 +1303,6 @@ mod tests {
 
     #[test]
     fn digit_stop_finds_the_first_non_digit() {
-        // Every byte value as the stop, at every place in and after the first word.
         for stop in 0..=255u8 {
             for at in 0..20 {
                 let mut b = vec![b'7'; 24];
@@ -1398,9 +1353,6 @@ mod tests {
         Selector::new(sel).unwrap().select(Scope { node: json.root(), parent: None }).map(|n| n.text())
     }
 
-    /// The row pass answers every selector exactly as [`Selector::select`] does: the first member
-    /// of a name (duplicates, escaped names, names sharing a bucket), deeper paths and
-    /// pseudo-classes after it, rows that are not objects.
     #[test]
     fn first_members_select_what_select_does() {
         let rows = [
@@ -1443,7 +1395,6 @@ mod tests {
                 assert!(got.zip(want).is_none_or(|(g, w)| g == w), "the same node");
             }
         }
-        // More names than a byte holds are refused by the plan's caller, not here.
         let many: Vec<String> = (0..FirstMembers::MAX).map(|i| format!("n{i}")).collect();
         let many: Vec<&[u8]> = many.iter().map(|n| n.as_bytes()).collect();
         let j = doc(r#"{"n254": 1, "n0": 2}"#);
@@ -1539,12 +1490,10 @@ mod tests {
         assert_eq!(pick(&j, "short").as_deref(), Some("2021-10-18"));
         assert_eq!(pick(&j, "space").as_deref(), Some("2021-10-18 00:34:50"));
         assert_eq!(pick(&j, "bad").as_deref(), Some("2021-13-18T00:34:50"));
-        // An offset is converted to the local zone; `Z` and no zone are not.
         let cet = FixedZone(3600);
         let j = parse(r#"["2021-10-18T02:34:50+02:00", "2021-10-18T00:34:50Z"]"#, &Clock { now: Timestamp(0), zone: &cet }).unwrap();
         assert_eq!(pick(&j, "$[0]").as_deref(), Some("10/18/2021 01:34:50"));
         assert_eq!(pick(&j, "$[1]").as_deref(), Some("10/18/2021 00:34:50"));
-        // Re-serialised dates keep their original text.
         assert_eq!(doc(r#"["2021-10-18T00:34:50Z"]"#).root().text(), "[\n  \"2021-10-18T00:34:50Z\"\n]");
     }
 
@@ -1579,7 +1528,6 @@ mod tests {
 
     #[test]
     fn repeated_names_keep_the_first_place_and_the_last_value() {
-        // `a` is `a` written with an escape (side buffer); it repeats the plain `a`.
         let j = doc(r#"{"a": 1, "b": {"x": [1, {"y": 2}]}, "a": [3, 4], "c": "é", "a": {"z": 5}, "b": 6}"#);
         assert_eq!(pick(&j, "a.z").as_deref(), Some("5"));
         assert_eq!(pick(&j, "b").as_deref(), Some("6"));
@@ -1613,8 +1561,6 @@ mod tests {
         assert_eq!(Selector::new("..title").unwrap().select(Scope { node: j.root(), parent: None }), None);
     }
 
-    /// Paths held inline and paths that do not fit (too many steps, too many bytes of names, a
-    /// large index) select alike, at and just past each limit.
     #[test]
     fn inline_and_heap_paths_select_alike() {
         let long = "n".repeat(INLINE_NAMES);

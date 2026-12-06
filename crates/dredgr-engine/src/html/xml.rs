@@ -287,7 +287,6 @@ impl<'a> Reader<'a> {
                 "apos" => "'",
                 _ => match self.entities.iter().find(|(n, _)| *n == name) {
                     Some((_, v)) => {
-                        // Replacement text as declared (character references expanded).
                         out.push_str(v);
                         return Ok(());
                     }
@@ -459,8 +458,8 @@ impl<'a> Reader<'a> {
                         self.i += 1;
                         let Some(end) = self.s[self.i..].iter().position(|&c| c == q).map(|k| self.i + k) else { return self.err("unclosed entity value") };
                         let mut v = String::new();
-                        // Character references are expanded in the entity value; general entity
-                        // references stay as written (expanded when used: not supported).
+                        // XML 1.0 4.5: character references are expanded in an entity value,
+                        // general entity references only where the entity is used (not supported).
                         while self.i < end {
                             if self.starts(b"&#") {
                                 self.reference(&mut v)?;
@@ -475,7 +474,6 @@ impl<'a> Reader<'a> {
                         self.i = end + 1;
                         Some(v)
                     }
-                    // An external entity (SYSTEM or PUBLIC): never fetched.
                     _ => None,
                 };
                 let Some(close) = self.find(b">") else { return self.err("unclosed ENTITY") };
@@ -487,7 +485,6 @@ impl<'a> Reader<'a> {
                     self.entities.push((name, v));
                 }
             } else if self.starts(b"<!") {
-                // ELEMENT, ATTLIST, NOTATION: skipped, quoted parts included.
                 self.i += 2;
                 loop {
                     match self.s.get(self.i) {
@@ -507,7 +504,6 @@ impl<'a> Reader<'a> {
                     }
                 }
             } else if self.s[self.i] == b'%' {
-                // A parameter entity reference: skipped.
                 match self.find(b";") {
                     Some(e) => self.i = e + 1,
                     None => return self.err("bad parameter entity reference"),

@@ -59,7 +59,6 @@ impl PendingLogin {
         PendingLogin { url, body, content_type, cookies, captcha, answer: None }
     }
 
-    /// The captcha shown on the page, if any.
     pub fn captcha(&self) -> Option<&CaptchaImage> {
         self.captcha.as_ref()
     }
@@ -128,7 +127,6 @@ impl Session {
         }
     }
 
-    /// Take the kept login page out of the session.
     pub fn take_pending(&mut self) -> Option<PendingLogin> {
         self.pending.take().map(|b| *b)
     }
@@ -146,7 +144,6 @@ impl Session {
         self.cookies.is_empty()
     }
 
-    /// Put back cookies taken with [`Session::cookies`].
     pub(crate) fn set_cookies(&mut self, cookies: Vec<(String, String)>) {
         self.cookies = cookies;
     }
@@ -209,7 +206,6 @@ impl Session {
     }
 }
 
-/// Why a login failed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LoginError {
     /// The site answered the login with a status other than 2xx (observed: reported as an HTTP
@@ -247,7 +243,6 @@ impl fmt::Display for LoginError {
     }
 }
 
-/// What the login flow needs from the search that runs it.
 pub(crate) struct LoginEnv<'a> {
     pub def: &'a Definition,
     /// The definition's encoding: login pages are read and form bodies written in it.
@@ -286,7 +281,6 @@ enum Phase {
     Submit,
 }
 
-/// One login in progress.
 #[derive(Debug)]
 pub(crate) struct LoginFlow {
     phase: Phase,
@@ -307,7 +301,6 @@ pub(crate) struct LoginFlow {
     page_url: Option<String>,
 }
 
-/// A request with the definition headers, the referer and the session's cookies.
 fn request(method: Method, url: String, body: Option<String>, headers: &[(String, String)], referer: &str, session: &Session) -> Request {
     let mut h = headers.to_vec();
     h.push(("Referer".into(), referer.to_string()));
@@ -509,7 +502,6 @@ impl LoginFlow {
             // a captcha stops after the image ("Found captcha during automatic login, aborting").
             return if self.challenge_only { Ok(None) } else { Err(LoginError::Captcha) };
         }
-        // The `form` login's page: fetch its captcha if it shows one, else submit its form.
         let landing = match self.page_url.take() {
             Some(u) if self.redirects == 0 => u,
             _ => self.current.url.clone(),
@@ -539,7 +531,6 @@ impl LoginFlow {
         Ok(Some(req))
     }
 
-    /// The login's final answer: rejected when an `error` check matches it, else done.
     fn finish(&self, env: &LoginEnv<'_>, resp: &Response) -> Result<Option<Request>, LoginError> {
         let doc = Document::parse(&page_text(env.encoding, &resp.body, resp.header("content-type")));
         let login = env.def.login.as_ref().expect("login block");
@@ -635,7 +626,6 @@ impl LoginFlow {
     }
 }
 
-/// `login.selectors`: the `name` of the first element on the page that `key` selects.
 fn selected_name<'d>(doc: &'d Document, key: &str) -> Result<&'d str, LoginError> {
     let sel = css::Selector::new(key).map_err(|e| LoginError::Definition(format!("login input selector `{key}`: {e}")))?;
     let el = sel.select_first(doc, DOCUMENT).ok_or_else(|| LoginError::NoInput(key.to_string()))?;
@@ -676,7 +666,6 @@ pub(crate) fn fixed_cookies(entries: &[String]) -> Vec<(&str, &str)> {
                     continue;
                 }
             }
-            // No cookie starts here: try from the next character.
             let step = rest.chars().next().map_or(1, char::len_utf8);
             rest = &rest[step..];
         }
@@ -721,8 +710,6 @@ fn compiled<'s>(sel: &'s crate::definition::Sel) -> Result<std::borrow::Cow<'s, 
     }
 }
 
-/// A value picked from a page by a selector block: its `text`, or the text (or `attribute`) of
-/// the first element the selector finds, then its filters.
 fn select_value(env: &LoginEnv<'_>, doc: &Document, sel: &Selector) -> Result<String, LoginError> {
     let value = if let Some(t) = &sel.text {
         env.render(t)?
@@ -754,8 +741,6 @@ fn element_text(doc: &Document, el: NodeId) -> String {
     doc.text(el).trim().to_string()
 }
 
-/// The first `error` check that matches the page, as its message: the rendered `message.text`,
-/// the text the `message` selector finds, or the matched element's own text.
 pub(crate) fn check_errors(env: &LoginEnv<'_>, checks: &[ErrorCheck], doc: &Document) -> Result<Option<String>, LoginError> {
     for check in checks {
         let Some(el) = compiled(&check.selector)?.select_first(doc, DOCUMENT) else { continue };
@@ -803,7 +788,6 @@ mod tests {
         assert_eq!(fixed_cookies_refused(&entries), None);
         assert!(fixed_cookies_refused(&["$z=1".to_string()]).is_some());
         assert!(fixed_cookies_refused(&["w=ä".to_string()]).is_some());
-        // A piece the scan drops cannot fail anything.
         assert_eq!(fixed_cookies_refused(&["JAVA=OK ä".to_string()]), None);
     }
 

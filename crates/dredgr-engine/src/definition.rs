@@ -22,8 +22,7 @@ use crate::yaml::{self, Node, Scalar};
 #[derive(Clone)]
 pub struct Tpl {
     text: String,
-    /// `None` when the value renders as its text: then rendering reads the text and nothing else
-    /// (a cold search otherwise waited on the template's node list, then its copy of the text).
+    /// `None` when the value renders as its text.
     template: Option<Template>,
 }
 
@@ -123,8 +122,6 @@ impl fmt::Debug for Tpl {
 #[derive(Clone, Default)]
 pub struct Sel {
     pub text: Tpl,
-    /// One of the two forms at most, so they share their space (the field array a search reads
-    /// stays smaller).
     compiled: CompiledSel,
 }
 
@@ -328,10 +325,6 @@ impl PartialEq for Filter {
 impl Eq for Filter {}
 
 /// How to get one value out of a page or a row.
-///
-/// The keys most fields leave out (`default`, `case`, `remove`) are held in one block of their
-/// own, [`SelectorMore`], so a definition's field array stays small: a search reads every
-/// field's selector on every row, and a cold search waited on its lines.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Selector {
     pub selector: Option<Sel>,
@@ -575,7 +568,6 @@ impl Loader {
                 }
                 Some(Reader { entries, used: vec![false; entries.len()], path: path.to_string(), line: *line })
             }
-            // `key:` with nothing after it is an empty mapping for our purposes.
             Node::Scalar(s) if s.is_null() => Some(Reader { entries: &[], used: Vec::new(), path: path.to_string(), line: s.line }),
             other => {
                 self.error(path, other.line(), format!("expected a mapping, found {}", other.kind()));
@@ -1029,8 +1021,6 @@ impl Loader {
             let name = self.required_text(&mut f, "name");
             let args_path = join(&path, "args");
             let args = f.take("args").map(|n| self.text_list(n, &args_path)).unwrap_or_default();
-            // Every filter must compile: name, arguments, patterns, templates and date formats.
-            // `andmatch` works on whole rows, so it belongs in `rows.filters` and only there.
             let compiled = match crate::filter::Filter::compile(&name, &args) {
                 Err(e) => {
                     self.error(&args_path, item.line(), e.to_string());
@@ -1197,8 +1187,6 @@ impl Loader {
         if search.paths.is_empty() {
             self.error("search.paths", r.line, "at least one search path is required");
         }
-        // JSON definitions select with JSON paths; those must compile. Mixed response types
-        // do not occur in the corpus.
         let json = search.paths.iter().all(|p| p.response == ResponseKind::Json) && !search.paths.is_empty();
         search.allow_empty_inputs = self.boolean(&mut r, "allowEmptyInputs", false);
         search.inputs = self.opt_tpl_pairs(&mut r, "inputs");

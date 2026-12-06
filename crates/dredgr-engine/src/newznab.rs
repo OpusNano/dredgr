@@ -117,7 +117,6 @@ pub struct SiteCategory {
     pub parent: Option<u32>,
 }
 
-/// What the site's caps say.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Caps {
     /// `limits`: (default, max).
@@ -354,7 +353,6 @@ impl Caps {
         others.iter().any(|(name, v)| nonblank(v).is_some() && !mode.takes(name))
     }
 
-    /// The mode a search of this kind uses.
     pub fn mode(&self, kind: SearchType) -> &Mode {
         match kind {
             SearchType::Search => &self.search,
@@ -685,7 +683,6 @@ impl ItemReader<'_> {
             },
         };
         let count = |v: Option<i64>| v.map(|n| n.max(0) as u64);
-        // Ids: the first of the names that reads as a number, 0 being none.
         let id = |names: &[&str]| names.iter().find_map(|n| attr(n).and_then(|v| v.trim().parse::<i32>().ok())).filter(|&n| n > 0).map(|n| n as u64);
         // An IMDb id may carry its `tt` (Prowlarr then reads none).
         let imdb = ["imdb", "imdbid"].iter().find_map(|n| attr(n).and_then(|v| {
@@ -713,7 +710,6 @@ impl ItemReader<'_> {
                 flags |= tags::SCENE;
             }
         }
-        // Size: the `size` attribute as a whole number, else the enclosure's length.
         let size = attr("size")
             .and_then(|v| v.trim().parse::<i64>().ok())
             .or_else(|| self.doc.attr(enclosure, "length").and_then(|v| v.trim().parse::<i64>().ok()))
@@ -863,8 +859,8 @@ fn rfc822(t: &str) -> Option<Option<Timestamp>> {
         Some(_) => return None,
     };
     let days = date::days_from_civil(year, month, day);
-    // A day past the month's end (31 November) is no date.
-    if date::civil_from_days(days) != (year, month, day) {
+    let day_exists = date::civil_from_days(days) == (year, month, day);
+    if !day_exists {
         return Some(None);
     }
     if let Some(w) = weekday {
@@ -942,7 +938,6 @@ mod tests {
         let nz_read = |body: &str, url: &str| nz.read(&Query::default(), &resp(body), url, &clock).map(|r| r.len());
         assert_eq!(nz_read(apikey, url), Err(FeedError::Auth("Indexer requires an API key".into())));
         assert!(matches!(nz_read(apikey, "http://x/api?t=search&apikey=k"), Err(FeedError::Api { .. })), "a key was sent: the site's error as it is");
-        // A Newznab item without `pubDate` is dated by `usenetdate`; without either the feed fails.
         let item = |attrs: &str| format!(r#"<rss xmlns:newznab="{NEWZNAB_NS}"><channel><item><title>x</title><enclosure url="http://x/1.nzb" type="application/x-nzb"/><newznab:attr name="category" value="5000"/>{attrs}</item></channel></rss>"#);
         assert_eq!(nz_read(&item(r#"<newznab:attr name="usenetdate" value="Mon, 09 Nov 2026 22:00:00 +0000"/>"#), url), Ok(1));
         assert_eq!(nz_read(&item(""), url), Err(FeedError::MissingDate));

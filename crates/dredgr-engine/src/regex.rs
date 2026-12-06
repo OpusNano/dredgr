@@ -27,8 +27,7 @@
 //! `m`, `n` and `x` inline options (none of which the corpus uses).
 //!
 //! Matching options are those of a .NET `Regex` built with no options: case-sensitive, `.` does
-//! not match `\n`, Unicode classes. Whether Prowlarr passes options of its own is to be settled
-//! with the probe definitions in `rig/defs/`.
+//! not match `\n`, Unicode classes. **Probe**: whether Prowlarr passes options of its own.
 
 use std::borrow::Cow;
 use std::fmt;
@@ -248,7 +247,6 @@ impl Replacement {
             };
             lit.push_str(&text[i..i + rel]);
             i += rel;
-            // `i` is at a `$`.
             let rest = &text[i + 1..];
             let mut part = None;
             let mut consumed = 1;
@@ -364,14 +362,14 @@ struct Translated {
     hidden: Option<usize>,
 }
 
-/// Unicode blocks that `\p{Is...}` may name. Only blocks the corpus uses plus a few close
-/// relatives; anything else is a compile error so it gets added deliberately.
 /// The general categories .NET's `\p{...}` accepts, case-sensitive.
 const CATEGORIES: &[&str] = &[
     "L", "Lu", "Ll", "Lt", "Lm", "Lo", "M", "Mn", "Mc", "Me", "N", "Nd", "Nl", "No", "P", "Pc", "Pd", "Ps", "Pe", "Pi", "Pf", "Po", "S", "Sm", "Sc",
     "Sk", "So", "Z", "Zs", "Zl", "Zp", "C", "Cc", "Cf", "Cs", "Co", "Cn",
 ];
 
+/// Unicode blocks that `\p{Is...}` may name. Only blocks the corpus uses plus a few close
+/// relatives; anything else is a compile error so it gets added deliberately.
 const BLOCKS: &[(&str, u32, u32)] = &[
     ("BasicLatin", 0x0000, 0x007F),
     ("Latin-1Supplement", 0x0080, 0x00FF),
@@ -397,11 +395,9 @@ fn translate(pattern: &str) -> Result<Translated, String> {
     let mut groups = Vec::new();
     let mut i = 0;
     let mut in_class = false;
-    // Position (in `chars`) where the current class's content starts, for the leading-`]` rule.
     let mut class_start = 0;
     let mut numeric_backref = false;
     let mut hidden = None;
-    // Inside a class: the previous element was a class escape (`\s`, `\p{L}`...).
     let mut class_escape_before = false;
     const END: &str = r"(?=\n?\z)";
 
@@ -535,7 +531,6 @@ fn translate(pattern: &str) -> Result<Translated, String> {
                 continue;
             }
             '(' => {
-                // `(?` constructs.
                 let rest: String = chars[i + 2..].iter().take(3).collect();
                 if rest.starts_with('#') {
                     let close = chars[i..].iter().position(|&c| c == ')').ok_or("unclosed comment")? + i;
@@ -558,7 +553,7 @@ fn translate(pattern: &str) -> Result<Translated, String> {
                     let close = chars[start..].iter().position(|&c| c == close_char).ok_or("unclosed group name")? + start;
                     let name: String = chars[start..close].iter().collect();
                     if name.contains('-') {
-                        return Err("balancing groups are not supported (risk R1)".into());
+                        return Err("balancing groups are not supported".into());
                     }
                     if name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || c == '_') || name.starts_with(|c: char| c.is_ascii_digit()) {
                         return Err(format!("group name `{name}` is not supported"));
@@ -573,7 +568,6 @@ fn translate(pattern: &str) -> Result<Translated, String> {
                 if chars.get(i + 2) == Some(&'(') {
                     return Err("conditionals are not supported".into());
                 }
-                // Inline options `(?imsnx-imsnx)` or `(?imsnx-imsnx:...)`.
                 let mut j = i + 2;
                 while let Some(&f) = chars.get(j) {
                     match f {
@@ -625,8 +619,6 @@ fn balanced_idiom(chars: &[char]) -> Option<(usize, String, String)> {
         let n = text.chars().count();
         (chars.get(*at..*at + n)?.iter().copied().eq(text.chars())).then(|| *at += n)
     };
-    // One bracket character, escaped or plain (in a class, any punctuation that means nothing
-    // there; outside, only `<` and `>`).
     let bracket = |at: &mut usize, in_class: bool| -> Option<char> {
         match *chars.get(*at)? {
             '\\' => {
@@ -791,7 +783,6 @@ mod tests {
 
     #[test]
     fn plain_matches_and_groups_step_alike() {
-        // `<$&>` takes the path without groups, `<$1>` (the same text here) the one with them.
         for p in ["x*", "^", "$", r"\s+", r"(?<=a)", r"\b", "a|", "a(?=b)", r"\d*", r"(?<q>a)\k<q>", r"(?<!x)\w"] {
             for input in ["", "abc", "a b  c\n", "aab", "x1 22 x\n\nab"] {
                 let plain = replace(&format!("(?:{p})"), input, "<$&>");
@@ -844,7 +835,6 @@ mod tests {
 
     #[test]
     fn balanced_brackets_idiom_matches_like_dotnet() {
-        // Every text of up to 7 characters from `()ab`, with each kind of continuation.
         type Next = fn(&str) -> bool;
         let nexts: [(&str, Next); 5] = [
             ("", |_| true),
@@ -896,7 +886,6 @@ mod tests {
         let caps = re.captures("xy(1(2)3)z").unwrap().unwrap();
         assert_eq!((caps.get(1), caps.get(2), caps.get(3), caps.get(4), caps.get(5)), (Some("x"), Some("1(2)3"), Some("y"), None, Some("z")));
         assert_eq!(replace(&format!(r"\(({BALANCED})\)"), "(a)", "[$1|$2|${o}|$+]"), "[a|||]");
-        // Square brackets, plain angle brackets, and the class naming them the other way round.
         assert_eq!(replace(r"\[((?>[^\]\[]+|(?<d>)\[|(?<-d>)\])*(?(d)(?!)))\]", "[a[b]c]", "$1"), "a[b]c");
         assert_eq!(replace(r"<((?>[^<>]+|(?<d>)<|(?<-d>)>)*(?(d)(?!)))>", "<a<b>c>", "$1"), "a<b>c");
     }

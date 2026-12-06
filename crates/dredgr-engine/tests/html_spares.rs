@@ -24,7 +24,6 @@ fn spares_are_shared_and_released_from_any_thread() {
     release_spares();
     assert_eq!(spare_bytes(), 0);
 
-    // A document dropped on a thread that stays alive: its buffers are kept, and visible here.
     let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
     let (parsed_tx, parsed_rx) = std::sync::mpsc::channel::<(String, usize)>();
     let t = text.clone();
@@ -41,24 +40,19 @@ fn spares_are_shared_and_released_from_any_thread() {
     let one = spare_bytes();
     assert!(one > text.len(), "one page's buffers kept: {one} bytes for a {} byte page", text.len());
 
-    // A parse here, on another thread, does not take the worker's set: each thread keeps its own.
     let doc = Document::parse(&text);
     assert_eq!(names(&doc), first, "a parse into fresh buffers reads the same");
-    // The worker's set still kept; this thread's tree table (a small part of a set) given back
-    // at the parse's end, the document's buffers in use.
     let parsed = spare_bytes();
     assert!(parsed > one && parsed < one + one / 8, "the worker's set is still kept: {parsed} against {one}");
     drop(doc);
     let two = spare_bytes();
     assert!(two >= 2 * one - one / 8, "a set per thread: {two} against one {one}");
-    // Taken again here: this thread's own set, given back after.
     let doc = Document::parse(&text);
     assert_eq!(names(&doc), first, "a parse into reused buffers reads the same");
     assert_eq!(spare_bytes(), parsed, "this thread's set is in use again");
     drop(doc);
     assert_eq!(spare_bytes(), two);
 
-    // Released from here while the worker that dropped the first is still alive: all freed.
     release_spares();
     assert_eq!(spare_bytes(), 0);
     let doc = Document::parse(&text);

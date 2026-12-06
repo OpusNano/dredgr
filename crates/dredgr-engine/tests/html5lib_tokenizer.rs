@@ -22,17 +22,8 @@ impl Collect {
             self.out.push(json!(["Character", std::mem::take(&mut self.text)]));
         }
     }
-}
 
-impl Sink for Collect {
-    fn start_tag(&mut self, tag: &mut Tag<'_>) -> Option<State> {
-        self.flush();
-        let attrs: serde_json::Map<String, Value> = tag.attrs(&self.attr_text, &self.attr_spans).map(|(n, v)| (n.to_string(), json!(v))).collect();
-        // The tag's attributes are all that is in the storage: nothing is left of earlier
-        // tags, dropped duplicates or abandoned reads. Each name starts where the attribute
-        // before it ended, only what separates a name from its value in the input (`=`,
-        // quotes, whitespace) lies between the two (copied with them), and nothing
-        // follows the last.
+    fn assert_storage_holds_only_attributes_of(&self, tag: &Tag<'_>) {
         assert_eq!((tag.first_attr() as usize, tag.attr_count()), (0, self.attr_spans.len()));
         let base = self.attr_text.as_ptr() as usize;
         let mut end = 0;
@@ -43,12 +34,19 @@ impl Sink for Collect {
                 let gap = &self.attr_text[ns + n.len()..vs];
                 assert!(gap.bytes().all(|b| matches!(b, b'=' | b'"' | b'\'' | b'\t' | b'\n' | b'\x0C' | b' ')), "{gap:?} in {:?}", self.attr_text);
             } else {
-                // No value: its empty span stays where the attribute began.
-                assert!(v.is_empty() && vs == ns, "{:?}", self.attr_text);
+                assert!(v.is_empty() && vs == ns, "an attribute without a value has an empty span where it began: {:?}", self.attr_text);
             }
             end = (ns + n.len()).max(vs + v.len());
         }
         assert_eq!(end, self.attr_text.len(), "{:?}", self.attr_text);
+    }
+}
+
+impl Sink for Collect {
+    fn start_tag(&mut self, tag: &mut Tag<'_>) -> Option<State> {
+        self.flush();
+        let attrs: serde_json::Map<String, Value> = tag.attrs(&self.attr_text, &self.attr_spans).map(|(n, v)| (n.to_string(), json!(v))).collect();
+        self.assert_storage_holds_only_attributes_of(tag);
         self.attr_spans.clear();
         self.attr_text.clear();
         if tag.self_closing {
@@ -60,7 +58,6 @@ impl Sink for Collect {
     }
     fn end_tag(&mut self, tag: &mut Tag<'_>) {
         self.flush();
-        // An end tag's attributes are gone by the time the sink sees it.
         assert!(self.attr_spans.len() == tag.first_attr() as usize && tag.attr_count() == 0);
         self.out.push(json!(["EndTag", tag.name()]));
     }

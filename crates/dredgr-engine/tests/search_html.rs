@@ -18,8 +18,8 @@ fn compile(fields: &str, rows: &str) -> CompiledDefinition {
     CompiledDefinition::compile(&text).unwrap_or_else(|d| panic!("{d:#?}\n{text}"))
 }
 
-/// The fields every release needs, after the ones under test.
-// The download link differs per row (from the title): rows with one guid are kept once.
+/// The fields every release needs, after the ones under test. The download link, and so the
+/// guid, differs per row.
 const BASE: &str = "    category:\n      text: 1\n    download:\n      text: \"dl/{{ .Result.title }}\"\n    size:\n      text: 1 GB\n    seeders:\n      text: 1\n    date:\n      text: \"1730973600\"\n";
 
 fn run(def: &CompiledDefinition, page: &str) -> Result<Outcome, SearchError> {
@@ -112,12 +112,10 @@ fn an_incomplete_last_group_of_after_rows_is_left_out() {
     assert_eq!(out.releases.iter().map(|r| r.title().to_string()).collect::<Vec<_>>(), ["A|A2"]);
     let unread = out.unread.expect("the last group left out");
     assert_eq!((unread.rows, unread.first.as_str()), (1, "row 1: rows.after is 2, but the page ends with 2 of the torrent's 3 rows"));
-    // Its rows were not merged into the row before it.
-    assert!(!out.releases.iter().any(|r| r.title().contains('C')));
+    assert!(!out.releases.iter().any(|r| r.title().contains('C')), "its rows were not merged into the row before it");
 
     let alone = page("<tr><td class=\"t\">C</td><td>c</td></tr>");
     assert!(matches!(run(&def, &alone), Err(SearchError::Row(m)) if m == "row 0: rows.after is 2, but the page ends with 1 of the torrent's 3 rows"));
-    // An unreadable full group before it: the page has no readable row and fails with the first.
     let need = compile(&format!("    _need:\n      selector: td.need\n{fields}{BASE}"), "    selector: tr\n    after: 2");
     assert!(matches!(run(&need, &odd), Err(SearchError::Row(m)) if m.starts_with("row 0: ") && m.contains("_need")));
 }
@@ -175,8 +173,7 @@ fn an_error_check_on_a_page_without_rows_fails_the_search() {
     assert_eq!(fails("<div class=\"error\"> Search <b>failed</b>, try later </div>"), "Search failed, try later");
     assert_eq!(fails("<div class=\"warn\">Warning: <span>Too many requests</span></div>"), "Too many requests");
     assert_eq!(fails("<div class=\"fixed\">Wartung</div>"), "site is down");
-    // The first check that matches gives the message.
-    assert_eq!(fails("<div class=\"fixed\">x</div><div class=\"error\">first</div>"), "first");
+    assert_eq!(fails("<div class=\"fixed\">x</div><div class=\"error\">first</div>"), "first", "the first check that matches");
     assert_eq!(SearchError::SiteSays("x".into()).to_string(), "the site says: x");
     let empty = run(&def, &format!("<html><body><div class=\"error\">There are no results found.</div>{}</body></html>", page(""))).unwrap();
     assert!(empty.releases.is_empty());
@@ -196,7 +193,6 @@ fn a_page_meaning_log_in_first_logs_in_before_its_error_check_counts() {
     assert!(matches!(out, Err(SearchError::SiteSays(ref m)) if m == "Please log in"), "{out:?}");
     assert_eq!(urls.len(), 3, "search, login, search again: {urls:?}");
     assert!(urls[1].ends_with("login.php"), "{urls:?}");
-    // Logged in, the same check fails the first page at once.
     let inside = "<html><body><a class=\"logout\">out</a><div class=\"error\">Search failed</div></body></html>";
     let (out, urls) = run_pages(&def, &[inside]);
     assert!(matches!(out, Err(SearchError::SiteSays(ref m)) if m == "Search failed"), "{out:?}");
@@ -251,9 +247,8 @@ fn a_row_that_cannot_be_read_is_left_out_of_a_page_with_others() {
 
     let none = page("<tr><td class=\"t\">x</td></tr><tr><td class=\"t\">y</td><td class=\"need\">1</td><td class=\"h\">xyz</td></tr>");
     assert!(matches!(run(&def, &none), Err(SearchError::Row(m)) if m.starts_with("row 0: ") && m.contains("_need")));
-    // Rows a filter or category drops were read: such a page is no results, not a failure.
     let dropped = run(&def, &page("<tr><td class=\"t\"></td><td class=\"need\">1</td></tr>")).unwrap();
-    assert!(dropped.releases.is_empty() && dropped.unread.is_none(), "{dropped:?}");
+    assert!(dropped.releases.is_empty() && dropped.unread.is_none(), "rows a filter drops were read, not unreadable: {dropped:?}");
 }
 
 #[test]
@@ -311,7 +306,6 @@ fn a_page_that_says_utf8_and_is_reads_as_utf8_on_a_legacy_definition() {
             .collect()
     };
     const UTF8: &str = "text/html; charset=utf-8";
-    // The search page, then the login's answer; the requests' URLs.
     let run = |search: (&str, Vec<u8>), login: Vec<u8>| {
         let config = Config::new(&def.definition, SITE);
         let clock = Clock { now: Timestamp(1_731_000_000), zone: &UTC };
@@ -325,17 +319,13 @@ fn a_page_that_says_utf8_and_is_reads_as_utf8_on_a_legacy_definition() {
     };
     let inside = "<html><body><a href=\"/out\">Выход</a><table id=\"t\"><tbody><tr><td>Привет</td></tr></tbody></table></body></html>";
     let titles = |out: Result<Outcome, SearchError>| out.unwrap_or_else(|e| panic!("{e}")).releases.iter().map(|r| r.title().to_string()).collect::<Vec<_>>();
-    // Says UTF-8 and is: the row reads right, the page passes the login test (no login).
     let (out, urls) = run((UTF8, inside.as_bytes().to_vec()), Vec::new());
     assert_eq!((titles(out), urls.len()), (vec!["Привет".to_string()], 1));
     let bom = [&b"\xEF\xBB\xBF"[..], inside.as_bytes()].concat();
     let (out, urls) = run(("text/html", bom), Vec::new());
     assert_eq!((titles(out), urls.len()), (vec!["Привет".to_string()], 1));
-    // windows-1251 bytes under the wrong header: read in the definition's encoding, as before.
     let (out, urls) = run((UTF8, cp1251(inside)), Vec::new());
     assert_eq!((titles(out), urls.len()), (vec!["Привет".to_string()], 1));
-    // UTF-8 that does not say so: windows-1251 reads it (garbled), the test fails, a login
-    // follows, and its answer, which says UTF-8, gives its error message intact.
     let (out, urls) = run(("text/html", inside.as_bytes().to_vec()), "<html><body><div class=\"error\">Неверный пароль</div></body></html>".as_bytes().to_vec());
     assert_eq!(out.map(|_| ()).unwrap_err().to_string(), "login failed: Неверный пароль");
     assert!(urls.len() >= 2 && urls[1].ends_with("login.php"), "{urls:?}");

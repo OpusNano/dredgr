@@ -19,8 +19,7 @@ macro_rules! tags {
         pub(crate) const TAG_COUNT: usize = TAG_NAMES.len() + 1;
         const TAG_VALUES: &[T] = &[$(T::$v,)*];
         impl T {
-            /// The id of a lower-case tag name: one hash, one probe or two, one compare, all
-            /// in one cache line for every known name but one.
+            /// The id of a lower-case tag name; `T::Other` for a name the rules do not mention.
             #[inline]
             pub(crate) fn of(name: &str) -> T {
                 let b = name.as_bytes();
@@ -83,8 +82,7 @@ const fn tag_hash(b: &[u8]) -> usize {
 }
 
 /// A slot of [`TAG_TABLE`]: the name, its length (0: empty slot) and its id together, four to
-/// a cache line, so a lookup reads one line (it once read three: the slot, the name's
-/// `&str` and the name's bytes).
+/// a cache line.
 #[derive(Clone, Copy)]
 #[repr(C, align(16))]
 struct TagSlot {
@@ -313,15 +311,12 @@ impl Builder {
         doc
     }
 
-    // ----- the tree -------------------------------------------------------------------------
-
     fn create(&mut self, data: NodeData, info: Info) -> NodeId {
         self.info.push(info);
         self.doc.push_node(data)
     }
 
-    /// [`Builder::create`] and, with a location, insert there: appending (the usual case)
-    /// writes the node once with its links set.
+    /// [`Builder::create`] and, with a location, insert there.
     fn create_at(&mut self, data: NodeData, info: Info, at: Option<(NodeId, Option<NodeId>)>) -> NodeId {
         match at {
             Some((parent, None)) => {
@@ -346,7 +341,6 @@ impl Builder {
             T::Other => Name::arena(self.doc.push_str(t.name)),
             known => Name::Known(known),
         };
-        // The element takes the token's attributes where the tokenizer wrote them.
         let (first, count) = t.attrs;
         self.attrs_taken |= count > 0;
         if ns == Ns::Html {
@@ -356,9 +350,7 @@ impl Builder {
             && t.tag == T::AnnotationXml
             && (self.attr_is(t, "encoding", "text/html") || self.attr_is(t, "encoding", "application/xhtml+xml"));
         for i in first as usize..(first + count) as usize {
-            // SVG and MathML attribute names that are not all lower case get their own text; tag
-            // names stay lower case in the arena (the engine's selectors compare lower-case
-            // names).
+            // "Adjust MathML attributes" and "adjust SVG attributes" of the HTML standard.
             let n = self.doc.str(self.doc.attrs[i][0]);
             let fixed = match ns {
                 Ns::MathMl => (n == "definitionurl").then_some("definitionURL"),
@@ -390,7 +382,7 @@ impl Builder {
     fn finish_element(&mut self, data: NodeData, info: Info, at: Option<(NodeId, Option<NodeId>)>) -> NodeId {
         let id = self.create_at(data, info, at);
         if info.ns == Ns::Html && info.tag == Some(T::Template) {
-            let content = self.create(NodeData::Other, Info::default());
+            let content = self.create(NodeData::Fragment, Info::default());
             self.templates.push((id, content));
         }
         id
@@ -472,7 +464,6 @@ impl Builder {
             ),
             Ns::MathMl => matches!(t, T::Mi | T::Mo | T::Mn | T::Ms | T::Mtext | T::AnnotationXml),
             Ns::Svg => matches!(t, T::ForeignObject | T::Desc | T::Title),
-            // The tree builder never makes XML elements.
             Ns::Xml => false,
         }
     }
@@ -655,8 +646,6 @@ impl Builder {
         if let Some(p) = prev
             && let NodeData::Text(span) = self.doc.nodes[p].data
         {
-            // Text is appended in place when it ends the arena (the usual case), else moved to
-            // the end first.
             let merged = if span.end() == self.doc.strings.len() {
                 self.doc.strings.push_str(text);
                 Span { start: span.start, len: span.len + text.len() as u32 }
@@ -681,13 +670,11 @@ impl Builder {
             if self.doc.attrs(id).any(|(have, _)| have == self.doc.str(pair[0])) {
                 continue;
             }
-            // The element's run must end the table to grow; move it there if it does not.
             if (first + count) as usize != self.doc.attrs.len() {
                 let at = self.doc.attrs.len() as u32;
                 self.doc.attrs.extend_from_within(first as usize..(first + count) as usize);
                 first = at;
             }
-            // The token's text stays where it is; only the spans are copied.
             self.doc.attrs.push(pair);
             count += 1;
             if let NodeData::Element { attrs, .. } = &mut self.doc.nodes[id].data {
@@ -696,12 +683,22 @@ impl Builder {
         }
     }
 
+    /// Remove the attributes `(first, count)` of a start tag no element took (an ignored tag, or
+    /// `<html>` or `<body>` copying them onto an open element), when nothing was written to the
+    /// attribute table after them (their text: when nothing was written after `text_end`).
+    fn drop_untaken_attrs(&mut self, first: u32, count: u32, text_end: usize) {
+        if count > 0 && self.doc.attrs.len() == (first + count) as usize {
+            if self.doc.strings.len() == text_end {
+                self.doc.strings.truncate(self.doc.attrs[first as usize][0].start as usize);
+            }
+            self.doc.attrs.truncate(first as usize);
+        }
+    }
+
     /// Whether two elements have the same attributes (in any order).
     fn same_attrs(&self, a: NodeId, b: NodeId) -> bool {
         self.doc.attrs(a).count() == self.doc.attrs(b).count() && self.doc.attrs(a).all(|x| self.doc.attrs(b).any(|y| x == y))
     }
-
-    // ----- active formatting elements ---------------------------------------------------------
 
     fn push_formatting(&mut self, id: NodeId) {
         // Noah's Ark: at most three equal entries after the last marker.
@@ -727,8 +724,7 @@ impl Builder {
         self.active.iter().rposition(|e| matches!(e, Formatting::Element(n, _) if *n == node))
     }
 
-    /// Whether a node is on the stack of open elements, searched from the top (where the
-    /// formatting elements this is asked about usually are).
+    /// Whether a node is on the stack of open elements.
     fn is_open(&self, node: NodeId) -> bool {
         self.open.iter().rev().any(|&n| n == node)
     }
@@ -771,9 +767,6 @@ impl Builder {
     fn adoption_agency(&mut self, subject: T, name: &str) -> bool {
         let cur = self.current();
         if self.matches_end(cur, subject, name) {
-            // The usual `</a>` or `</b>`: the current node is the last formatting entry. It is
-            // then the formatting element, on the stack, in scope, with nothing above it, so
-            // the algorithm below pops it and removes its entry; that is done straight away.
             if matches!(self.active.last(), Some(&Formatting::Element(n, _)) if n == cur) {
                 self.open.pop();
                 self.active.pop();
@@ -785,7 +778,6 @@ impl Builder {
             }
         }
         for _ in 0..8 {
-            // The formatting element: the last entry after the last marker with this name.
             let mut fe_index = None;
             for (i, e) in self.active.iter().enumerate().rev() {
                 match e {
@@ -854,7 +846,6 @@ impl Builder {
             let new = self.clone_element(fe_src);
             self.doc.move_children(furthest_block, new);
             self.append(furthest_block, new);
-            // Replace the formatting element's entry by the new element at the bookmark.
             let fe_now = self.active_index(fe).expect("formatting element still listed");
             self.active.remove(fe_now);
             if fe_now < bookmark {
@@ -977,8 +968,6 @@ impl Builder {
         }
     }
 
-    // ----- dispatch -------------------------------------------------------------------------
-
     /// Whether a token goes to the insertion mode (not to the rules for foreign content).
     fn html_content(&self, start: Option<&StartTag<'_>>, text: bool) -> bool {
         let Some(&cur) = self.open.last() else { return true };
@@ -1000,10 +989,6 @@ impl Builder {
             self.ignore_lf = false;
         }
         if self.mode == Mode::InTableText {
-            // The pending table text ends at any token that is not text. Its mode is only
-            // entered with a table element current, and text leaves that so, so the token
-            // would be read in this mode as HTML content: the text is flushed here and the
-            // token read in the mode it returns to.
             self.flush_table_text();
         }
         loop {
@@ -1031,8 +1016,6 @@ impl Builder {
             s = &s[n..];
         }
     }
-
-    // ----- text in each mode ----------------------------------------------------------------
 
     /// Handle a run of characters in a mode; returns how many bytes were consumed (fewer than
     /// all when the mode changed and the rest must be reprocessed).
@@ -1072,8 +1055,6 @@ impl Builder {
                     self.table_text_dirty = false;
                     self.original = self.mode;
                     self.mode = Mode::InTableText;
-                    // The run is read in "in table text" right away: the current node stays a
-                    // table element, so the next pass would choose that mode again.
                     self.text(Mode::InTableText, s)
                 } else {
                     self.foster = true;
@@ -1098,7 +1079,6 @@ impl Builder {
                     return n;
                 }
                 if !self.current_is(T::Colgroup) {
-                    // Ignore one character.
                     return s.chars().next().map_or(1, char::len_utf8);
                 }
                 self.pop();
@@ -1121,7 +1101,6 @@ impl Builder {
                 0
             }
             Mode::InFrameset | Mode::AfterFrameset => {
-                // Whitespace is inserted, everything else ignored.
                 let ws: String = s.chars().filter(|c| matches!(c, '\t' | '\n' | '\x0C' | ' ')).collect();
                 self.insert_text(&ws);
                 s.len()
@@ -1135,9 +1114,6 @@ impl Builder {
     }
 
     fn body_text(&mut self, s: &str) -> usize {
-        // The data state hands U+0000 over alone, so most text has none; `memchr` says so fastest
-        // for long runs, a loop for short ones (most are a line break between tags, and the
-        // call cost more than the look).
         let b = s.as_bytes();
         let nul = if b.len() <= 16 { b.contains(&0) } else { memchr::memchr(0, b).is_some() };
         if nul {
@@ -1199,8 +1175,6 @@ impl Builder {
             _ => unreachable!("no shared anything-else for {mode:?}"),
         }
     }
-
-    // ----- tokens other than text in each mode ----------------------------------------------
 
     fn step(&mut self, mode: Mode, tok: &Tok<'_>) -> Flow {
         match mode {
@@ -1783,7 +1757,6 @@ impl Builder {
         for i in (0..self.open.len()).rev() {
             let node = self.open[i];
             if self.matches_end(node, t, name) {
-                // Unknown names are never among the implied end tags, so `None` is the same rule.
                 self.generate_implied_end_tags(Some(t).filter(|&t| t != T::Other));
                 self.pop_until_node(node);
                 return;
@@ -2336,8 +2309,6 @@ impl Builder {
         }
     }
 
-    // ----- foreign content ------------------------------------------------------------------
-
     fn foreign(&mut self, tok: &Tok<'_>) -> Flow {
         match tok {
             Tok::Comment(c) => {
@@ -2562,13 +2533,8 @@ impl Sink for Builder {
         self.attrs_taken = false;
         let text_end = self.doc.strings.len();
         self.dispatch(Tok::Start(t));
-        // Attributes no element took (an ignored tag; `<html>` and `<body>` copy theirs) are
-        // removed while nothing has been written after them.
-        if !self.attrs_taken && count > 0 && self.doc.attrs.len() == (first + count) as usize {
-            if self.doc.strings.len() == text_end {
-                self.doc.strings.truncate(self.doc.attrs[first as usize][0].start as usize);
-            }
-            self.doc.attrs.truncate(first as usize);
+        if !self.attrs_taken {
+            self.drop_untaken_attrs(first, count, text_end);
         }
         self.switch_to.take()
     }
@@ -2617,8 +2583,6 @@ mod tests {
         for other in ["", "x", "ab", "tablex", "tabl", "Table", "TD", "annotation-xmlx", "foreignObject", "divdivdivdivdivdiv", "td\0"] {
             assert_eq!(T::of(other), T::Other, "{other:?}");
         }
-        // Every byte of every name changed, and every name a byte shorter or longer: another
-        // known name or none.
         let known = |n: &str| TAG_NAMES.iter().position(|&k| k == n).map_or(T::Other, |i| TAG_VALUES[i]);
         for name in TAG_NAMES {
             let b = name.as_bytes();

@@ -74,7 +74,6 @@ impl Encoding {
             return String::from_utf8_lossy(bytes);
         };
         if bytes.is_ascii() {
-            // ASCII is the same in every encoding here, and valid UTF-8.
             return Cow::Borrowed(std::str::from_utf8(bytes).expect("ASCII"));
         }
         let mut out = String::with_capacity(bytes.len() + bytes.len() / 2);
@@ -250,7 +249,6 @@ mod tests {
             for c in e.fit_chars {
                 assert!(!high.contains(c), "{name}: U+{c:04X} both decodes and is a best fit");
             }
-            // Every byte decodes to a character that is written as that byte again.
             for b in 0x80..=0xFFu8 {
                 let text = e.decode(&[b]).into_owned();
                 let c = text.chars().next().unwrap();
@@ -305,7 +303,6 @@ mod tests {
         let utf8 = "Привет".as_bytes();
         let cp1251 = b"\xcf\xf0\xe8\xe2\xe5\xf2";
         let bom = [&b"\xEF\xBB\xBF"[..], utf8].concat();
-        // The page says UTF-8 and is: read as UTF-8, the mark dropped.
         assert_eq!(e.page(&bom, None), "Привет");
         assert_eq!(e.page(&bom, Some("text/html; charset=windows-1251")), "Привет");
         for ct in ["text/html; charset=utf-8", "text/html;charset=UTF8", "text/html; Charset=\"utf-8\"", "text/html; q=1; charset= utf-8 "] {
@@ -316,11 +313,8 @@ mod tests {
         assert_eq!(e.page(utf8, Some("text/html")), "РџСЂРёРІРµС‚");
         assert_eq!(e.page(utf8, Some("text/html; charset=windows-1251")), "РџСЂРёРІРµС‚");
         assert_eq!(e.page(utf8, Some("text/utf-8")), "РџСЂРёРІРµС‚", "a type, not a charset");
-        // A wrong header on a page in the definition's encoding, or a mark before bytes that are
-        // not UTF-8: the definition's encoding reads every byte, the mark's too.
         assert_eq!(e.page(cp1251, Some("text/html; charset=utf-8")), "Привет");
         assert_eq!(e.page(&[&b"\xEF\xBB\xBF"[..], cp1251].concat(), None), "п»їПривет");
-        // ASCII reads the same either way; UTF-8 definitions drop the mark and replace bad bytes.
         assert!(matches!(e.page(b"plain", Some("text/html; charset=utf-8")), Cow::Borrowed("plain")));
         assert_eq!(UTF8.page(&bom, None), "Привет");
         assert_eq!(UTF8.page(cp1251, Some("text/html; charset=windows-1251")), "\u{FFFD}".repeat(6));

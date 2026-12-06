@@ -13,9 +13,8 @@
 //! };
 //! ```
 //!
-//! What runs so far: JSON responses, with the `get`, `post`, `form` and `cookie` logins
-//! ([`crate::login`]), without `search.error` checks. Definitions that need more are refused with
-//! [`SearchError::Unsupported`] before any request is made, never run half-way.
+//! A definition that needs what the flow cannot do is refused with [`SearchError::Unsupported`]
+//! before any request is made, never run half-way.
 //!
 //! The order of work follows the format reference: keywords through `keywordsfilters`, one request
 //! per selected path with the inputs rendered and encoded, then rows, then fields in the order
@@ -341,13 +340,9 @@ pub struct CompiledDefinition {
     pub categories: CategoryMap,
     /// Warnings from loading; errors make [`CompiledDefinition::compile`] fail.
     pub warnings: Vec<Diagnostic>,
-    /// What the search flow cannot do yet, found once here rather than on every search.
     unsupported: Option<String>,
-    /// Per field, what reading a row needs to know of it, found once here ([`FieldInfo`]).
     field_info: Vec<FieldInfo>,
-    /// How an HTML page's rows are read: one walk per row answers the field selectors.
     row_plan: RowPlan,
-    /// How a JSON page's rows are read: one pass over a row's members answers the fields.
     json_plan: JsonPlan,
     /// The definition's `encoding` (UTF-8 when it names one dredgr does not know; such a
     /// definition is refused, [`find_unsupported`]).
@@ -526,27 +521,19 @@ impl Shown {
     }
 }
 
-/// Whether any text of the fields (templates, `case` values, defaults, filter arguments,
-/// selectors) reads `.Result.<name>`. Only then is the value Prowlarr would show computed: a
-/// search of a definition that never reads it back does no work for it.
-/// `field <name>: <message>`, the error of a field that could not be read; out of line and cold
-/// so that its formatting code is not interleaved with the row's path.
 #[cold]
 #[inline(never)]
 fn field_error(name: &str, message: impl std::fmt::Display) -> String {
     format!("field {name}: {message}")
 }
 
-/// What reading a row needs to know of a field beyond its selector, found once per definition
-/// rather than by comparing names on every row.
+/// What reading a row needs to know of a field beyond its selector.
 #[derive(Clone, Copy, Debug)]
 struct FieldInfo {
-    /// Its release slot ([`release_slot`]).
     slot: Option<usize>,
     /// What `.Result.<name>` holds once it is read, when that is not the field's text and a
     /// template of the definition reads it ([`Shown`]).
     shown: Option<Shown>,
-    /// The `append` modifier.
     append: bool,
     /// `category` or `categorydesc`: its values also go to that list.
     list: Option<CategoryList>,
@@ -558,6 +545,8 @@ enum CategoryList {
     Descs,
 }
 
+/// Whether any text of the fields (templates, `case` values, defaults, filter arguments,
+/// selectors) reads `.Result.<name>`.
 fn reads_result(fields: &[Field], name: &str) -> bool {
     let needle = format!(".Result.{name}");
     let hit = |t: &str| t.match_indices(needle.as_str()).any(|(i, _)| !t[i + needle.len()..].starts_with(|c: char| c.is_alphanumeric() || c == '_'));
@@ -614,8 +603,6 @@ fn find_unsupported(def: &Definition) -> Option<String> {
             return Some(why);
         }
     }
-    // Legacy encodings are read and written as Prowlarr does, searches and logins
-    // alike.
     if encoding::lookup(&def.encoding).is_none() {
         return Some(format!("encoding {}", def.encoding));
     }
@@ -623,8 +610,7 @@ fn find_unsupported(def: &Definition) -> Option<String> {
         return Some("queryseparator".into());
     }
     let json = def.search.paths.iter().any(|p| p.response == ResponseKind::Json);
-    // XML paths are read as documents too, with the same row and field rules.
-    let html = def.search.paths.iter().any(|p| matches!(p.response, ResponseKind::Html | ResponseKind::Xml));
+    let markup = def.search.paths.iter().any(|p| matches!(p.response, ResponseKind::Html | ResponseKind::Xml));
     if json {
         if let Some(f) = def.search.fields.iter().find(|f| f.selector.attribute.is_some() || f.selector.remove().is_some()) {
             return Some(format!("`attribute` or `remove` on JSON field {}", f.name));
@@ -636,7 +622,7 @@ fn find_unsupported(def: &Definition) -> Option<String> {
             return Some("rows.after or rows.dateheaders on a JSON path".into());
         }
     }
-    if html {
+    if markup {
         let rows = &def.search.rows;
         if rows.attribute.is_some() || rows.multiple || rows.missing_attribute_equals_no_results {
             return Some("rows.attribute, rows.multiple or missingAttributeEqualsNoResults on an HTML or XML path".into());
@@ -802,8 +788,7 @@ struct QueryVars<'q> {
     requested_categories: Option<Vec<String>>,
     limit: Option<String>,
     offset: Option<String>,
-    /// `.Today.Year`, written out when a template reads it (a few definitions' inputs do;
-    /// formatted every search it filled 8 code lines).
+    /// `.Today.Year`, written out only when a template reads it.
     today_year: i64,
     /// `.DownloadUri`: the link of a grab through a `download` block.
     download_uri: Option<download::DownloadUri>,
@@ -1087,7 +1072,7 @@ impl<'a> SearchRun<'a> {
                 State::Next(_) => {
                     // A release is kept once per guid, whether found by more than one path
                     // (observed: the same two rows on three paths give two items) or more than
-                    // once on one page (observed 2026-11-14, `cargo xtask corpus`, L3:
+                    // once on one page (observed 2026-11-14, `cargo xtask corpus`:
                     // freejavtorrent's four rows with one download link gave one item).
                     // **Probe**: several rows with no guid at all (kept here).
                     self.outcome.releases.dedup_by_guid();
@@ -1232,8 +1217,7 @@ impl<'a> SearchRun<'a> {
         // the cookies `before` and the page set went with no later request, nor with the next
         // search); those of a login the grab runs are.
         let keep = self.dl.is_none() || matches!(self.state, State::LoginWaiting(_));
-        // Whether the request went with a session (cookies), before the answer's are taken.
-        let carried = !self.session.is_empty();
+        let sent_with_session = !self.session.is_empty();
         if !std::mem::take(&mut self.follow_foreign) && keep {
             self.session.absorb(&response.headers);
         }
@@ -1242,7 +1226,7 @@ impl<'a> SearchRun<'a> {
             State::Waiting(i) if self.grab.is_some() => self.grab_answer(i, response),
             State::Waiting(i) if self.follows(i, &response) => self.follow_redirect(i, &response),
             State::Waiting(i) => {
-                if self.turned_away(i, &response, carried) {
+                if self.turned_away(i, &response, sent_with_session) {
                     if self.logged_in {
                         Err(SearchError::LoggedOut(response.status))
                     } else {
@@ -1264,8 +1248,6 @@ impl<'a> SearchRun<'a> {
                             self.logged_in = true;
                             self.start_login(i)
                         }
-                        // A page without rows that says the search failed fails it, after the
-                        // login a page meaning "log in first" asks for.
                         Ok(()) if self.site_says.is_some() => Err(SearchError::SiteSays(self.site_says.take().unwrap_or_default())),
                         // A page that adds no releases ends the search: the paths after it are
                         // not asked (observed 2026-11-13, `cargo xtask compare`, `dredgrprobepaths`:
@@ -1304,8 +1286,7 @@ impl<'a> SearchRun<'a> {
     /// a 302 loop asked five times) and never logs in on one: a grab after the site ended the
     /// session fails with "Download failed" and the indexer goes into back-off (observed:
     /// `grab-relogin-*`, `grab-login-refused`). dredgr logs in once and asks again, as a search
-    /// does: the user gets the file the site would give. Kept out of [`SearchRun::feed`]:
-    /// inlined there it grew that function by 3 KB and HTML searches by 6% (B2, `cargo xtask ab`).
+    /// does: the user gets the file the site would give.
     #[cold]
     #[inline(never)]
     fn grab_answer(&mut self, i: usize, resp: Response) -> Result<State, SearchError> {
@@ -1317,8 +1298,6 @@ impl<'a> SearchRun<'a> {
             self.outcome.grabbed = Some(Grabbed::File(resp));
             return Ok(State::Next(self.requests.len()));
         }
-        // A page the link redirected to is the site turning the grab away; a page answered
-        // at the link itself is, unless it shows the session (the login's test).
         let turned_away = matches!(resp.status, 300..=399 | 401 | 403) || ((200..300).contains(&resp.status) && !(page && self.hops == 0 && self.page_passes_login_test(&resp)?));
         if turned_away && self.compiled.definition.login.is_some() {
             if self.logged_in {
@@ -1406,15 +1385,15 @@ impl<'a> SearchRun<'a> {
     /// 2026-11-15, `cargo xtask login`, `xml-relogin-*`: 302 and 401 log in; a 200 login
     /// page as `text/html` or as RSS, plain text, well-formed HTML or a Torznab `<error>` do not).
     ///
-    /// A 429 to a request that `carried` a session is the site's rate limit, not a lost session
+    /// A 429 to a request sent with a session is the site's rate limit, not a lost session
     /// (`verify/EXPLAINED.toml` `no-login-on-429`): Prowlarr logs in and asks again,
     /// sending a site that asked for fewer requests three or four more; dredgr fails the search
     /// with the 429 and its `Retry-After`, and the indexer backs off. A session the site did end
     /// meanwhile shows itself on the first search after the back-off (a redirect, 401, 403) and
     /// is renewed then. Without a session (none yet, or a `get` login that keeps no cookies) the
     /// search cannot succeed without one, so a 429 still logs in, as in Prowlarr.
-    fn turned_away(&self, i: usize, resp: &Response, carried: bool) -> bool {
-        if self.compiled.definition.login.is_none() || (resp.status == 429 && carried) {
+    fn turned_away(&self, i: usize, resp: &Response, sent_with_session: bool) -> bool {
+        if self.compiled.definition.login.is_none() || (resp.status == 429 && sent_with_session) {
             return false;
         }
         if !(200..300).contains(&resp.status) {
@@ -1429,7 +1408,7 @@ impl<'a> SearchRun<'a> {
     /// nothing makes Prowlarr log in and ask again, once per search, whether the page has rows
     /// or not (observed 2026-11-14, `cargo xtask login`: `html-session-rows-nologout`, two rows
     /// and no logout link, logged in again; `html-session-norows-logout`, no rows and the logout
-    /// link, did not; the corpus's L3 pages with rows and without the link were asked twice).
+    /// link, did not; the corpus's pages with rows and without the link were asked twice).
     /// Logins without a `test` never do (comicat, miobt, immortuos and zappateers, `cargo xtask
     /// corpus`). The same page sent as `application/json` does not (2026-11-11, `html-relogin-*`).
     /// With `preprocessingfilters` the test is checked on the page as it came; an HTML
@@ -1684,8 +1663,6 @@ impl<'a> SearchRun<'a> {
         let text: Cow<'_, str> = match path.response {
             _ if !encoding.is_utf8() => encoding.page(body, response.header("content-type")),
             ResponseKind::Json => Cow::Borrowed(std::str::from_utf8(body).map_err(|e| SearchError::Response(format!("not UTF-8: {e}")))?),
-            // `from_utf8` first: it validates much faster than the lossy decoder's chunk walk,
-            // which is only needed for pages that are not valid UTF-8.
             _ => match std::str::from_utf8(body) {
                 Ok(t) => Cow::Borrowed(t),
                 Err(_) => String::from_utf8_lossy(body),
@@ -1779,7 +1756,6 @@ impl<'a> SearchRun<'a> {
             }
         }
         let mut scratch = RowScratch::new(self.compiled, false);
-        // Room for every row at once, text included (growing by doubling copies).
         let mut out = std::mem::take(&mut self.outcome.releases);
         out.reserve(rows.len(), TEXT_PER_RELEASE);
         let mut page = PageRows::default();
@@ -1807,12 +1783,10 @@ impl<'a> SearchRun<'a> {
         // The login's test, on the page as it came (`after` and `remove` change it), before the
         // `preprocessingfilters` too (observed 2026-11-15, `cargo xtask login`:
         // `pre-cookie-test`, whose test finds the `<script>` the filters cut away, asked once per
-        // search; `pre-cookie-nouser`, whose page fails the test but makes rows, twice). Only
-        // then is the raw page parsed as well, and only while a failed test would still matter.
+        // search; `pre-cookie-nouser`, whose page fails the test but makes rows, twice).
         if let Some(test) = self.compiled.definition.login.as_ref().and_then(|l| l.test.as_ref()).and_then(|t| t.selector.as_ref()) {
             let test = self.css_selector(test, &[])?;
             self.html_test_failed = match raw {
-                // Not looked at after a login in this search ([`SearchRun::page_means_login`]).
                 Some(_) if self.logged_in => None,
                 Some(raw) => Some(test.select_first(&Document::parse(raw), DOCUMENT).is_none()),
                 None => Some(test.select_first(&doc, DOCUMENT).is_none()),
@@ -1839,10 +1813,9 @@ impl<'a> SearchRun<'a> {
             self.site_says = self.page_says_failed(&doc)?;
             return Ok(());
         }
-        // An incomplete last group of `after` rows, left out after the others are read.
-        let mut short = None;
+        let mut incomplete_group = None;
         if let Some(after) = rows_def.after.filter(|&n| n > 0) {
-            short = merge_rows(&mut doc, &mut rows, after as usize);
+            incomplete_group = merge_rows(&mut doc, &mut rows, after as usize);
         }
         let mut out = std::mem::take(&mut self.outcome.releases);
         out.reserve(rows.len(), TEXT_PER_RELEASE);
@@ -1873,7 +1846,7 @@ impl<'a> SearchRun<'a> {
             let read = self.row(&mut out, &mut scratch, &mut RowSrc::Html { doc: &mut doc, row }, header, page_url);
             page.count(i, read, &mut out, mark);
         }
-        if let Some((i, why)) = short {
+        if let Some((i, why)) = incomplete_group {
             let mark = out.mark();
             page.count(i, Err(why), &mut out, mark);
         }
@@ -1975,8 +1948,6 @@ impl<'a> SearchRun<'a> {
             Some(params) => params.iter().any(|p| p == name),
             None => name == "q",
         };
-        // The values only, beside a constant list of their names: a list of (name, value) pairs
-        // built every search filled 11 code lines.
         let sent = [&q.q, &q.imdbid, &q.tvdbid, &q.tmdbid, &q.rid, &q.tvmazeid, &q.traktid, &q.doubanid, &q.year, &q.genre, &q.album, &q.artist, &q.label, &q.track, &q.author, &q.title, &q.publisher];
         sent.iter().zip(SENT_PARAMS).any(|(v, name)| v.as_deref().is_some_and(|v| !v.trim().is_empty()) && !supported(name))
     }
@@ -1985,10 +1956,6 @@ impl<'a> SearchRun<'a> {
     /// A selector template sees `.Result` of the row's fields read so far (`result`; observed
     /// 2026-11-14, `cargo xtask compare`, `dredgrprobeselres`: `{{ if .Result._staff }}td.b{{ else
     /// }}td.a{{ end }}` picked `td.b` in the row with the link, `td.a` in the other).
-    ///
-    /// The loader's form is taken inline and the rendering kept out of line: a row's fields read
-    /// a selector each, and a `Result<Cow<_>>` handed back through memory from a call made the
-    /// row path wait on the copy (about 40 cycles a field on the JSON bench page).
     #[inline(always)]
     fn css_selector<'s>(&self, sel: &'s Sel, result: &[(&str, Option<String>)]) -> Result<Cow<'s, css::Selector>, SearchError> {
         match sel.css() {
@@ -2004,8 +1971,7 @@ impl<'a> SearchRun<'a> {
         css::Selector::new(&text).map_err(|e| SearchError::Definition(format!("selector `{text}` does not compile: {e}")))
     }
 
-    /// The compiled form of a selector: compiled by the loader, or rendered and compiled now
-    /// (inline and out of line as [`SearchRun::css_selector`]).
+    /// The compiled form of a selector: compiled by the loader, or rendered and compiled now.
     #[inline(always)]
     fn json_selector<'s>(&self, sel: &'s Sel, result: &[(&str, Option<String>)]) -> Result<Cow<'s, json::Selector>, SearchError> {
         match sel.json() {
@@ -2071,16 +2037,12 @@ impl<'a> SearchRun<'a> {
                 }
                 continue;
             }
-            // Written into the row's scratch buffer first: most values read the same (`3` files),
-            // and then nothing moves.
             if let (Some(kind), Some(v)) = (info.shown, value.as_mut()) {
                 if kind == Shown::Genre {
                     s.genre_done = Some(s.fields.len());
                 }
                 s.shown.clear();
                 self.shown(kind, v, page_url, &mut s.shown).map_err(|e| format!("field {}: {e}", field.name))?;
-                // Copied, not swapped: each buffer keeps its role from row to row, so none grows
-                // again (swapping cost about one allocation a row).
                 if s.shown != *v {
                     let mut kept = s.raw_spare.pop().unwrap_or_default();
                     kept.clear();
@@ -2115,12 +2077,10 @@ impl<'a> SearchRun<'a> {
     /// `pre` is what the field's selector finds on this row, and `case` what its `case` keys
     /// find, when the row's one walk ([`RowPlan`]) already found it; `first`, on a JSON row,
     /// which member the selector's first name is, when the row's pass ([`JsonPlan`]) found it.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments, reason = "the row's scratch is lent field by field, each part borrowed apart")]
     fn field(&self, field: &Field, src: &mut RowSrc<'_, '_>, result: &[(&str, Option<String>)], spare: &mut Vec<String>, removed: &mut Vec<NodeId>, pre: Option<Option<NodeId>>, case: Option<CaseHits<'_>>, first: Option<Option<u32>>) -> Result<Option<String>, String> {
         let sel = &field.selector;
         let mut element: Option<NodeId> = None;
-        // The value is built in a buffer of an earlier value, so reading it allocates nothing
-        // once the first rows are read.
         let mut value = spare.pop().unwrap_or_default();
         value.clear();
         let found = if let Some(text) = &sel.text {
@@ -2130,8 +2090,6 @@ impl<'a> SearchRun<'a> {
             match src {
                 RowSrc::Json(row) => match &sel.selector {
                     Some(s) => {
-                        // A plain reference on the usual path (the loader's form), so nothing
-                        // passes through memory.
                         let picked = match (s.json(), first) {
                             (Some(c), Some(hit)) => c.select_from_first(hit.map(|k| row.node.member_value(k))),
                             (Some(c), None) => c.select(*row),
@@ -2178,10 +2136,6 @@ impl<'a> SearchRun<'a> {
                             // looked up as written, and the corpus has none).
                             // **Probe**: an attribute value is trimmed as it is read, as an
                             // element's text and a JSON value are (assumed).
-                            // With `case` keys the value read here is never used: a key that
-                            // matches gives the value, none gives null (below). Only whether the
-                            // attribute is there counts (a row's whole text was read for
-                            // a `case` on the row).
                             let keyed = !sel.case().is_empty();
                             match &sel.attribute {
                                 Some(a) => doc.attr(el, a).map(|v| if !keyed { value.push_str(v.trim()) }).is_some(),
@@ -2227,7 +2181,7 @@ impl<'a> SearchRun<'a> {
                     Some(c) => c.keys.iter().position(|&k| c.hits[k].is_some()),
                     None => sel.case_css().iter().position(|c| select_first_inclusive(c, doc, el).is_some()),
                 } {
-                    // The value is trimmed (observed 2026-11-14, `cargo xtask corpus`, L3:
+                    // The value is trimmed (observed 2026-11-14, `cargo xtask corpus`:
                     // insanetracker's `Verified: {{ .Result.description_text }}` without the
                     // text gave `Verified:`), unlike a `text` template's.
                     // **Probe**: leading white space; the JSON `case`.
@@ -2254,7 +2208,7 @@ impl<'a> SearchRun<'a> {
         // tried has none (observed 2026-11-14, `cargo xtask compare`: an optional `infohash` of
         // `""` was not written, a required one was, `dredgrprobenolink` against
         // `dredgrprobenolinkreq`; torrent9's empty `<i>` still took its `case` value, `cargo xtask
-        // corpus`, L3). With a `default` the empty value is kept and filtered (`dredgrprobehtml`'s
+        // corpus`). With a `default` the empty value is kept and filtered (`dredgrprobehtml`'s
         // `_empty` and `_emptyattr` gave `!`). **Probe**: white space only on HTML rows (JSON
         // values are trimmed as read).
         if sel.optional && sel.default().is_none() && sel.text.is_none() && value.is_empty() {
@@ -2267,7 +2221,7 @@ impl<'a> SearchRun<'a> {
                 let compiled = f.compiled.as_ref().ok_or_else(|| field_error(&field.name, format_args!("filter {} did not compile", f.name)))?;
                 // A `querystring` whose key the link lacks leaves no value: no `default` stands
                 // in, whatever filters follow (observed 2026-11-14, `cargo xtask compare`,
-                // `dredgrprobeselres`: `_d6`, `_d13`, `_d14`; hdspace's title in the corpus, L3,
+                // `dredgrprobeselres`: `_d6`, `_d13`, `_d14`; hdspace's title in the corpus
                 // was "No title provided" in Prowlarr's log). The filters after it do not run, a
                 // miss after another filter is one too, and a size or count through it is absent
                 // (observed 2026-11-14, `dredgrprobeqs`).
@@ -2281,7 +2235,7 @@ impl<'a> SearchRun<'a> {
         // unfiltered; a required one keeps the empty value (observed 2026-11-14, `cargo xtask
         // compare`, `dredgrprobeselres`: a `regexp` that matched nothing, a `re_replace` to
         // nothing and a value of spaces all gave the default when optional, `""` when not;
-        // limetorrents' category in the corpus, L3). **Probe**: `text` fields.
+        // limetorrents' category in the corpus). **Probe**: `text` fields.
         if sel.optional
             && sel.text.is_none()
             && let Some(default) = sel.default()
@@ -2298,11 +2252,8 @@ impl<'a> SearchRun<'a> {
     }
 
     /// What `.Result.<name>` reads once a release field has been read ([`Shown`]); a value that
-    /// cannot be read fails the field, as the release would fail later.
-    /// The text is written into `out` (a row buffer, so a row allocates nothing for it).
-    ///
-    /// Out of line: most definitions read no release field back, and its parsing and writing
-    /// code then stays off the row's path.
+    /// cannot be read fails the field, as the release would fail later. The text is appended to
+    /// `out`.
     #[inline(never)]
     fn shown(&self, kind: Shown, v: &str, page_url: &release::UrlBase<'_>, out: &mut String) -> Result<(), String> {
         use std::fmt::Write as _;
@@ -2356,15 +2307,13 @@ impl<'a> SearchRun<'a> {
     /// Build the release from a row's fields into `out`, and keep it when it is in a wanted
     /// category. Relative links are resolved against the address of the page they came from
     /// (observed: `details.php?id=1` from `.../api/probe/main` became
-    /// `.../api/probe/details.php?id=1`). Its text goes straight into the search's one buffer.
-    #[allow(clippy::too_many_arguments)]
+    /// `.../api/probe/details.php?id=1`).
+    #[allow(clippy::too_many_arguments, reason = "the row's fields and scratch lists are lent apart from the scratch that holds them")]
     #[inline(never)]
     fn release(&self, out: &mut Releases, result: &[(&str, Option<String>)], result_slots: &[Option<usize>], (raw, genre_done): (&[(usize, String)], Option<usize>), categories: &TextList, descs: &TextList, date_header: Option<String>, page_url: &release::UrlBase<'_>) -> Result<(), String> {
         // A field that is present: its value, possibly empty. A null value (an optional field that
-        // found nothing) counts as absent. The last field of a name wins. One pass files every
-        // field under its release field (`result_slots`: each entry's slot, found once per
-        // search), instead of a scan of all fields per lookup. A field whose `.Result` shows
-        // another text is read from the text it had (`raw`).
+        // found nothing) counts as absent. The last field of a name wins. A field whose `.Result`
+        // shows another text is read from the text it had (`raw`).
         let mut slots: [Option<Option<&str>>; RELEASE_FIELDS] = [None; RELEASE_FIELDS];
         for (j, ((_, v), k)) in result.iter().zip(result_slots).enumerate() {
             if let Some(k) = *k {
@@ -2372,9 +2321,7 @@ impl<'a> SearchRun<'a> {
                 slots[k] = Some(kept.or(v.as_deref()));
             }
         }
-        // The genre the row's write-back already put in Prowlarr's form, when it is the one used
-        // (the last genre field).
-        let genre_kept: Option<&str> = genre_done.and_then(|done| {
+        let genre_in_prowlarr_form: Option<&str> = genre_done.and_then(|done| {
             let last = result_slots.iter().rposition(|k| *k == Some(slot!("genre")))?;
             (last == done).then(|| result[last].1.as_deref()).flatten()
         });
@@ -2399,7 +2346,7 @@ impl<'a> SearchRun<'a> {
         };
         let text = |out: &mut Releases, k: usize| get(k).map(|v| out.push_text(v));
         // A release without a title is dropped, the search goes on (observed 2026-11-14, `cargo
-        // xtask corpus`, L3: hdspace's titles from a `querystring` that found nothing gave 200
+        // xtask corpus`: hdspace's titles from a `querystring` that found nothing gave 200
         // with no items, "Invalid Release ... No title provided" in Prowlarr's log).
         let Some(title) = as_given(slot!("title")) else { return Ok(()) };
         let mark = out.mark();
@@ -2501,7 +2448,7 @@ impl<'a> SearchRun<'a> {
         r.douban = get(slot!("doubanid")).and_then(|v| release::parse_id(v, false));
         r.poster = url(out, slot!("poster"));
         r.description = kept(out, slot!("description"));
-        r.genre = if let Some(g) = genre_kept {
+        r.genre = if let Some(g) = genre_in_prowlarr_form {
             (!g.is_empty()).then(|| out.push_text(g))
         } else {
             get(slot!("genre")).and_then(|g| {
@@ -2525,10 +2472,8 @@ impl<'a> SearchRun<'a> {
 
 /// How a page's rows went: a row that cannot be read is taken back out and left
 /// out, the others are kept; a page none of whose rows could be read fails the search with the
-/// first row's reason, as Prowlarr fails it on any such row. A definition whose fields no longer
-/// fit the site fails on every row, so it is still seen failing (back-off, health), while one
-/// odd row (a torrent without a size, a date the site wrote differently) no longer costs the
-/// page's other releases.
+/// first row's reason, as Prowlarr fails it on any such row (`verify/EXPLAINED.toml`
+/// `rows-left-out`).
 #[derive(Default)]
 struct PageRows {
     /// Rows read (kept, or dropped by a filter or category as any read row may be).
@@ -2608,8 +2553,7 @@ const RELEASE_NAMES: [&str; RELEASE_FIELDS] = [
     "track",
 ];
 
-/// The slot of a release field name (a `const fn`, so a literal name costs nothing at run time:
-/// [`slot!`]).
+/// The slot of a release field name in [`RELEASE_NAMES`].
 const fn release_slot(name: &str) -> Option<usize> {
     let mut i = 0;
     while i < RELEASE_FIELDS {
@@ -2644,10 +2588,7 @@ fn element_text(doc: &Document, el: NodeId) -> String {
     out
 }
 
-/// [`element_text`] into an empty buffer.
-/// `v.trim()`, without decoding characters when both ends are visible ASCII, as nearly every
-/// value's are (`str::trim` decodes from both ends: 4.5% of a JSON search's time once values
-/// were trimmed as read).
+/// `v.trim()`, without decoding characters when both ends are visible ASCII.
 #[inline]
 fn trim(v: &str) -> &str {
     match (v.as_bytes().first(), v.as_bytes().last()) {
@@ -2668,6 +2609,7 @@ fn trim_in_place(s: &mut String) {
     }
 }
 
+/// [`element_text`] into an empty buffer.
 fn push_element_text(doc: &Document, el: NodeId, out: &mut String) {
     debug_assert!(out.is_empty());
     doc.push_text(el, out);
@@ -2681,7 +2623,7 @@ fn push_element_text(doc: &Document, el: NodeId, out: &mut String) {
 /// changes the row, so what later fields find is only known after it ran), and the `case` keys
 /// of those fields that read the row element itself (no `selector`, no `text`, no `remove`:
 /// their keys are tried on the row, as the walk tries them). A selector used by several fields
-/// or keys is walked for once. Built once per definition.
+/// or keys is walked for once.
 #[derive(Clone, Debug, Default)]
 struct RowPlan {
     /// Per field, the index of its selector among the walk's, when the walk answers it.
@@ -2697,8 +2639,7 @@ impl RowPlan {
     fn for_fields(fields: &[Field]) -> RowPlan {
         let mut plan = RowPlan::default();
         let mut sels: Vec<&css::Selector> = Vec::new();
-        // The index of a selector in `sels`, added when it is not there yet.
-        let mut add = |c| match sels.iter().position(|&have| have == c) {
+        let mut intern = |c| match sels.iter().position(|&have| have == c) {
             Some(k) => k,
             None => {
                 sels.push(c);
@@ -2711,12 +2652,12 @@ impl RowPlan {
                 (None, Some(s)) if !on_document(s) => s.css(),
                 _ => None,
             };
-            let slot = compiled.map(&mut add);
+            let slot = compiled.map(&mut intern);
             plan.slot.push(slot);
             // The keys are compiled for every key, or for none (a key that does not compile);
             // then none is planned and the field finds no key, as without the plan.
             let on_row = sel.text.is_none() && sel.selector.is_none() && sel.remove().is_none();
-            let keys = if on_row && sel.case_css().len() == sel.case().len() { sel.case_css().iter().map(&mut add).collect() } else { Vec::new() };
+            let keys = if on_row && sel.case_css().len() == sel.case().len() { sel.case_css().iter().map(&mut intern).collect() } else { Vec::new() };
             plan.case.push(keys);
             if sel.remove().is_some() {
                 break;
@@ -2728,7 +2669,7 @@ impl RowPlan {
 }
 
 /// How a JSON page's rows are read: the first member name of each field's selector,
-/// looked up in one pass over the row's members, instead of a scan of them per field.
+/// looked up in one pass over the row's members.
 #[derive(Clone, Debug, Default)]
 struct JsonPlan {
     /// Per field, the index of its selector's first name among the pass's, when it has one.
@@ -2774,8 +2715,7 @@ struct CaseHits<'p> {
 type Fields<'d> = Vec<(&'d str, Option<String>)>;
 
 /// What reading a row needs, kept from one row to the next so that a row's values reuse the
-/// memory of the row before (measured before: about 80 allocations per row of the HTML bench
-/// page, most of them field names, values and category lists).
+/// memory of the row before.
 #[derive(Default)]
 struct RowScratch<'d> {
     fields: Fields<'d>,
@@ -2786,7 +2726,6 @@ struct RowScratch<'d> {
     raw: Vec<(usize, String)>,
     /// Where a field's `.Result` text is written before it replaces the value.
     shown: String,
-    /// Buffers for `raw`, kept apart from `spare` so that each keeps its role.
     raw_spare: Vec<String>,
     /// The entry of `fields` whose genre the write-back put in Prowlarr's form already.
     genre_done: Option<usize>,
@@ -2820,8 +2759,6 @@ impl<'d> RowScratch<'d> {
         for (_, v) in self.raw.drain(..).rev() {
             self.raw_spare.push(v);
         }
-        // Last field first, so the next row's first field takes this row's first value's
-        // buffer: a field's values are of like length row after row, so buffers rarely grow.
         for (_, v) in self.fields.drain(..).rev() {
             if let Some(v) = v {
                 self.spare.push(v);
@@ -2860,17 +2797,17 @@ impl TextList {
     }
 }
 
-/// The first element a field's selector finds from `el`: `el` itself when it matches, else the
-/// first match below it in document order (observed: `tr.r` from a row finds the row, and a
-/// `case` key `td.c` matches the selected `td.c`). `:scope` is `el`.
 /// Whether a field selector is looked up in the whole page rather than in the row: one that
-/// starts with `:root` (observed 2026-11-14, `cargo xtask corpus`, L3: bjshare's
+/// starts with `:root` (observed 2026-11-14, `cargo xtask corpus`: bjshare's
 /// `:root td:contains('Categoria:') + td a` gave a row without that cell the first row's
 /// category). **Probe**: `case` keys and `remove` starting with `:root`.
 fn on_document(sel: &Sel) -> bool {
     sel.text.as_str().trim_start().starts_with(":root")
 }
 
+/// The first element a field's selector finds from `el`: `el` itself when it matches, else the
+/// first match below it in document order (observed: `tr.r` from a row finds the row, and a
+/// `case` key `td.c` matches the selected `td.c`). `:scope` is `el`.
 fn select_first_inclusive(sel: &css::Selector, doc: &Document, el: NodeId) -> Option<NodeId> {
     if sel.matches(doc, el, el) { Some(el) } else { sel.select_first(doc, el) }
 }
@@ -2902,8 +2839,7 @@ fn merge_rows(doc: &mut Document, rows: &mut Vec<NodeId>, after: usize) -> Optio
 }
 
 /// For each row, the last element before it in document order that the `dateheaders` selector
-/// matches (observed: a header in an earlier `tbody` dates the rows of the next). One pass over
-/// the document. **Probe**: whether an ancestor of the row can be its header (here it cannot).
+/// matches (observed: a header in an earlier `tbody` dates the rows of the next). **Probe**: whether an ancestor of the row can be its header (here it cannot).
 fn header_elements(doc: &Document, rows: &[NodeId], sel: &css::Selector) -> Vec<Option<NodeId>> {
     let mut out = vec![None; rows.len()];
     let mut pos: std::collections::HashMap<NodeId, usize> = rows.iter().enumerate().map(|(i, &r)| (r, i)).collect();
@@ -2930,7 +2866,7 @@ fn is_ancestor(doc: &Document, a: NodeId, mut b: NodeId) -> bool {
 }
 
 /// A search or grab in progress as the caller drives it: a definition's [`SearchRun`], or a
-/// native tracker's run (`dredgr-native`, DESIGN 3.2), which speak the same steps: requests out,
+/// native tracker's run (`dredgr-native`), which speak the same steps: requests out,
 /// answers in, one login at a time per indexer.
 pub trait Run {
     /// The next thing the run needs ([`SearchRun::step`]).
@@ -2988,8 +2924,7 @@ impl Run for SearchRun<'_> {
     }
 }
 
-/// Run a search to the end with a function that answers requests. Convenient for tests and for
-/// callers without an async runtime.
+/// Run a search to the end with a function that answers requests.
 pub fn run_blocking(mut run: SearchRun<'_>, mut send: impl FnMut(&Request) -> Response) -> Result<Outcome, SearchError> {
     loop {
         match run.step() {

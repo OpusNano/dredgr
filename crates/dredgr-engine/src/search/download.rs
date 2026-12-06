@@ -168,7 +168,7 @@ pub(super) fn unsupported(def: &crate::definition::Definition) -> Option<String>
 /// The magnet link Prowlarr answers for a download block's `infohash` (observed, `dl-hash`,
 /// `dl-hash-chars`): [`release::push_magnet`]'s link as .NET's `Uri` writes it, `%7e` as `~` and
 /// the escapes of bytes above ASCII in upper case (the search flow's magnet keeps both as made,
-/// observed). **Probe**: `` ` ^ | { } \ < > `` in a title (escaped, assumed).
+/// observed). `` ` ^ | { } \ < > `` in a title are escaped (**Probe**).
 pub fn magnet_link(hash: &str, title: &str) -> String {
     let mut made = String::new();
     release::push_magnet(hash, title, &mut made);
@@ -222,7 +222,6 @@ pub fn is_torrent(body: &[u8]) -> bool {
             return false;
         }
         let Some(key_end) = bencode_value(body, i, 1) else { return false };
-        // A string checked by `bencode_value`: digits, a colon, the key.
         let key = body[i..key_end].splitn(2, |&b| b == b':').nth(1).unwrap_or_default();
         let Some(value_end) = bencode_value(body, key_end, 1) else { return false };
         if key == b"info" && body[key_end] == b'd' {
@@ -369,8 +368,9 @@ impl SearchRun<'_> {
     }
 
     /// The download link itself, with the block's `method` (`post`: no body, no type, the
-    /// transport's `Content-Length: 0`; observed with hdsky's shape, `dl-post`). **Probe**: `method` with `selectors` or `infohash`
-    /// (assumed: the page is fetched with it; no upstream definition has both).
+    /// transport's `Content-Length: 0`; observed with hdsky's shape, `dl-post`). With `selectors`
+    /// or `infohash` the page is fetched with `method` too (**Probe**: no upstream
+    /// definition has both).
     fn link_request(&self) -> Result<Request, SearchError> {
         let block = self.compiled.definition.download.as_ref().expect("a download block");
         let post = block.method.as_deref().is_some_and(|m| m.trim().eq_ignore_ascii_case("post"));
@@ -470,7 +470,7 @@ impl SearchRun<'_> {
             let text = if sel.use_before_response { dl.before.as_deref() } else { dl.page.as_deref() };
             let Some(text) = text else {
                 if sel.use_before_response {
-                    // No `before`: nothing to read. **Probe** (no definition has it).
+                    // **Probe**: no definition has `usebeforeresponse` without `before`.
                     self.dl.as_mut().expect("a download run").next += 1;
                     continue;
                 }

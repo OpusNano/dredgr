@@ -1,8 +1,8 @@
 //! Categories: the standard Newznab table, and the mapping between a definition's tracker
 //! categories and standard ones in both directions.
 //!
-//! The *arr apps store category ids, so these must come out exactly as Prowlarr's do. What is
-//! known so far (`docs/research/prowlarr-observed.md`): a tracker category with a description is
+//! The *arr apps store category ids, so these must come out exactly as Prowlarr's do. Observed
+//! (`docs/research/prowlarr-observed.md`): a tracker category with a description is
 //! also offered as a custom category, whose id is 100000 plus the tracker's id when that is a
 //! number, and 100000 plus a 16-bit hash of the id otherwise ([`custom_id`]). The rest is this
 //! module's reading of the format reference and is marked **Probe** (to be settled against
@@ -97,7 +97,7 @@ pub const CUSTOM_BASE: u32 = 100_000;
 /// (`007` is 7), otherwise `100000` plus the first two bytes of the SHA-1 of the id's UTF-8
 /// text, read little-endian. Inferred from eleven ids in Prowlarr 2.7.0's caps (2026-11-11,
 /// `dredgrfeedfull`: `x` 162993, `Other` 127246, `other` 138096, `1a` 111419, ...), all matched
-/// by this rule; no Prowlarr source was read. **Probe**: negative and very large numbers.
+/// by this rule. **Probe**: negative and very large numbers.
 pub fn custom_id(tracker: &str) -> u32 {
     match tracker.parse::<u32>() {
         Ok(n) => CUSTOM_BASE.saturating_add(n),
@@ -130,7 +130,6 @@ pub fn wanted(categories: &[u32], requested: &[u32]) -> bool {
 pub struct Mapping {
     /// The tracker's id, as written.
     pub tracker: String,
-    /// The standard category.
     pub standard: u32,
     /// The custom category offered for it, if any.
     pub custom: Option<u32>,
@@ -204,12 +203,9 @@ impl CategoryMap {
         out
     }
 
-    /// [`CategoryMap::release_categories`] appended to `out`, skipping ids `out` already holds
-    /// (the same list as appending each id of `release_categories` that is not there yet,
-    /// without building it first).
-    ///
-    /// `out[from..]` is the release's list so far (the list before `from` belongs to other
-    /// releases); an id already in it is not added again.
+    /// [`CategoryMap::release_categories`] appended to `out`. `out[from..]` is the release's list
+    /// so far (the list before `from` belongs to other releases); an id already in it is not
+    /// added again.
     ///
     /// The tracker category is matched without regard to case (observed 2026-11-14, `cargo xtask
     /// compare`, `dredgrprobefilter`: `other` and `OTHER` both found the mapping `Other`, as
@@ -242,7 +238,7 @@ impl CategoryMap {
 
     /// The categories of a release whose `categorydesc` is `desc`: of the mapping (or mappings)
     /// with that description only, its standard category then its custom one, not every mapping
-    /// of the same tracker id (observed 2026-11-14, `cargo xtask corpus`, L3: nethd's `Movie` and
+    /// of the same tracker id (observed 2026-11-14, `cargo xtask corpus`: nethd's `Movie` and
     /// `TV` both map id 401; `Movie` gave 2000, 100401 and `TV` 5000, 100401). The description
     /// is matched without regard to case, as the id is (observed 2026-11-14, `cargo xtask
     /// compare`, `dredgrprobefilter`: `séries hd`, `SéRIES HD` and `SÉRIES HD` all found
@@ -367,8 +363,6 @@ mod tests {
         assert_eq!(map.release_categories("3"), [5030]);
         assert_eq!(map.release_categories("x"), [3000, 162_993], "a non-numeric id gets a hashed custom id");
         assert!(map.release_categories("9").is_empty());
-        // In a list shared by the releases of a search, each release gets its ids even
-        // when an earlier release already has them, and none twice.
         let mut shared = Vec::new();
         map.add_release_categories("1", &mut shared, 0);
         let second = shared.len();

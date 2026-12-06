@@ -50,7 +50,6 @@ impl fmt::Display for FilterError {
 
 impl std::error::Error for FilterError {}
 
-/// A compiled filter.
 #[derive(Clone, Debug)]
 pub enum Filter {
     /// `querystring`: the value of one parameter of the URL in the value.
@@ -109,8 +108,7 @@ thread_local! {
 }
 
 /// An empty buffer to build a filter's output in: the buffer of an earlier filter's input,
-/// handed back by [`give_back`]. A chain of filters on every row then swaps two buffers instead
-/// of allocating an output per filter.
+/// handed back by [`give_back`].
 fn spare() -> String {
     SPARE.take()
 }
@@ -325,7 +323,6 @@ impl Filter {
         }
     }
 
-    /// Apply the filter to a value.
     pub fn apply(&self, input: String, env: &Env<'_>) -> Result<String, FilterError> {
         let name = self.name();
         let render = |t: &Template| t.render(env.ctx).or_else(|e| err(name, e.0));
@@ -357,7 +354,6 @@ impl Filter {
                         &rendered
                     }
                 };
-                // As `str::replace`, into a spare buffer.
                 let mut out = spare();
                 let mut last = 0;
                 for (at, _) in input.match_indices(from.as_str()) {
@@ -372,7 +368,6 @@ impl Filter {
             Filter::Split { separator, index } => {
                 let count = input.split(*separator).count();
                 let i = if *index < 0 { count as i64 + index } else { *index };
-                // The piece is cut out of the input's own buffer.
                 match usize::try_from(i).ok().and_then(|i| input.split(*separator).nth(i)) {
                     Some(p) => {
                         let start = p.as_ptr() as usize - input.as_ptr() as usize;
@@ -390,7 +385,6 @@ impl Filter {
             Filter::Regexp(regex) => {
                 let caps = regex.captures(&input).or_else(|e| err(name, e.to_string()))?;
                 let group = if regex.group_count() > 1 { 1 } else { 0 };
-                // The group is cut out of the input's own buffer.
                 let range = caps.and_then(|c| c.range(group)).unwrap_or(0..0);
                 let mut out = input;
                 out.truncate(range.end);
@@ -407,7 +401,6 @@ impl Filter {
                     give_back(input);
                     out
                 } else {
-                    // Nothing matched: the input as it is, without a copy.
                     give_back(out);
                     input
                 }
@@ -420,7 +413,6 @@ impl Filter {
                 let kept: Vec<&str> = allowed.iter().filter(|a| words.contains(a)).map(String::as_str).collect();
                 kept.join(", ")
             }
-            // The date is written into the input's own buffer: one allocation fewer per row.
             Filter::DateParse(format) => match format.parse(input.trim(), &env.clock) {
                 Ok(t) => reuse_for_date(input, t, env.clock.zone),
                 Err(_) => input,
@@ -470,7 +462,6 @@ impl Filter {
     }
 }
 
-/// Apply filters in order.
 pub fn apply_all(filters: &[Filter], mut value: String, env: &Env<'_>) -> Result<String, FilterError> {
     for f in filters {
         value = f.apply(value, env)?;
@@ -512,7 +503,6 @@ impl Filter {
     /// [`Filter::apply`], or `None` for a `querystring` filter whose key `input` lacks. Its value
     /// is then no value at all rather than empty text: an optional field's `default` does not
     /// stand in for it (observed 2026-11-14, `cargo xtask compare`, `dredgrprobeselres`).
-    /// The query is read once for both.
     pub fn apply_present(&self, input: String, env: &Env<'_>) -> Result<Option<String>, FilterError> {
         match self {
             Filter::QueryString(key) => Ok(query_lookup(input, key)),
@@ -521,7 +511,6 @@ impl Filter {
     }
 }
 
-/// The key of a `key=value` pair of a query.
 fn query_key(pair: &str) -> &str {
     pair.split_once('=').map_or(pair, |(k, _)| k)
 }
@@ -549,7 +538,6 @@ fn query_lookup(mut url: String, key: &str) -> Option<String> {
     let base = query.as_ptr() as usize - url.as_ptr() as usize;
     let mut out = String::new();
     let mut matches = 0;
-    // The one value that needs no decoding, as a range of `url` (the usual case: `cat=1`).
     let mut plain: Option<std::ops::Range<usize>> = None;
     for pair in query.split('&') {
         let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
@@ -571,17 +559,15 @@ fn query_lookup(mut url: String, key: &str) -> Option<String> {
         }
     }
     if matches == 0 {
-        // The key as written, decoded it is another (rare: the usual key has no `+` or `%`).
-        let there = query.split('&').any(|pair| query_key(pair).eq_ignore_ascii_case(key));
+        let key_as_written = query.split('&').any(|pair| query_key(pair).eq_ignore_ascii_case(key));
         url.clear();
-        if there {
+        if key_as_written {
             return Some(url);
         }
         give_back(url);
         return None;
     }
     match plain {
-        // Reuse the input's buffer for the value.
         Some(r) => {
             url.truncate(r.end);
             url.drain(..r.start);
@@ -695,8 +681,7 @@ pub fn url_encode(text: &str) -> String {
     out
 }
 
-/// [`url_encode`] appended to `out`. Runs of bytes that stay are copied whole (release titles
-/// are mostly letters, digits and dots).
+/// [`url_encode`] appended to `out`.
 pub fn push_url_encoded(text: &str, out: &mut String) {
     const HEX: &[u8; 16] = b"0123456789ABCDEF";
     out.reserve(text.len());
@@ -706,7 +691,6 @@ pub fn push_url_encoded(text: &str, out: &mut String) {
         if URL_KEEP[usize::from(c)] {
             continue;
         }
-        // A run holds only ASCII bytes, so both its ends are character boundaries.
         if run < i {
             out.push_str(&text[run..i]);
         }
@@ -917,8 +901,6 @@ mod tests {
         }
     }
 
-    /// The run-copying encoder against one that encodes byte by byte: every two-character case
-    /// (ASCII, a two-byte and a three-byte character) at each offset inside a plain title.
     #[test]
     fn url_encoding_equals_the_reference() {
         fn reference(text: &str) -> String {
@@ -1022,8 +1004,6 @@ mod tests {
 
     #[test]
     fn outputs_built_beside_their_input() {
-        // Each of these builds its output in a spare buffer or cuts its input; run in a row,
-        // they hand buffers to each other.
         for _ in 0..3 {
             assert_eq!(run("replace", &["a", "xy"], "banana"), "bxynxynxy");
             assert_eq!(run("replace", &["na", ""], "banana"), "ba");
@@ -1092,11 +1072,9 @@ mod tests {
     #[test]
     fn date_filters_on_unreadable_values() {
         let none = Vars(Vec::new());
-        // `dateparse` and `timeparse` pass what they cannot read through.
         assert_eq!(run_with("dateparse", &["yyyy-MM-dd"], "yesterday", &none).unwrap(), "yesterday");
         assert_eq!(run_with("timeparse", &["HH:mm zzz"], " 8:05 +08:00", &none).unwrap(), " 8:05 +08:00");
         assert_eq!(run("timeparse", &["yyyy-MM-dd HH:mm:ss zzz"], " 2017-09-18 19:17:24 +00:00 "), "Mon, 18 Sep 2017 19:17:24 +0");
-        // `timeago` fails on a unit it does not know; `fuzzytime` gives an empty value.
         assert!(run_with("timeago", &[], "2 fortnights ago", &none).is_err());
         assert_eq!(run_with("fuzzytime", &[], "soon", &none).unwrap(), "");
     }

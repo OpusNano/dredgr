@@ -10,7 +10,7 @@
 //!
 //! Semantics that are this module's best reading of the format reference and still need
 //! confirming against Prowlarr with the probe definitions in `rig/defs/` are marked
-//! **Probe** below. In short:
+//! **Probe**:
 //!
 //! - A value is null, a string, or a list. Missing variables are null. Null renders as nothing.
 //! - Truth (**Probe**): null, the empty string and the empty list are false; anything else is
@@ -84,9 +84,8 @@ impl Value<'_> {
     }
 }
 
-/// Where variables come from. The engine implements this over its own state; tests use a map.
-/// A variable that cannot be read fails the render (Prowlarr fails the search when a field reads
-/// `.Result.<name>` of a field that has not been evaluated yet).
+/// Where variables come from. A variable that cannot be read fails the render (Prowlarr fails
+/// the search when a field reads `.Result.<name>` of a field that has not been evaluated yet).
 pub trait Context {
     fn var(&self, var: &Var) -> Result<Value<'_>, RenderError>;
 }
@@ -106,7 +105,7 @@ impl fmt::Display for TemplateError {
 
 impl std::error::Error for TemplateError {}
 
-/// A rendering failure: only a regex that gave up can cause one.
+/// A rendering failure: a variable that cannot be read, `join` of null, or a regex that gave up.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RenderError(pub String);
 
@@ -118,8 +117,6 @@ impl fmt::Display for RenderError {
 
 impl std::error::Error for RenderError {}
 
-/// A compiled template. Its lists are boxed slices of exactly their length, and its nodes small
-/// (56 bytes; were 88, in `Vec`s grown four at a time): the corpus holds thousands.
 #[derive(Clone, Debug)]
 pub struct Template {
     /// Rendered lazily, as Prowlarr does: a variable is read only where the render reaches it,
@@ -137,8 +134,8 @@ enum Node {
     Range { list: Var, body: Box<[Node]> },
 }
 
-/// `repr(u8)`: a tag of its own. Without it Rust stores the tag in `Var`'s spare tag values
-/// (24 bytes instead of 32) and every match decodes it: +5% instructions in `eval`.
+/// `repr(u8)`: a tag byte of its own. Without it rustc stores the tag in `Var`'s spare tag
+/// values (24 bytes instead of 32) and every match on `Expr` has to decode it.
 #[derive(Clone, Debug)]
 #[repr(u8)]
 enum Expr {
@@ -152,7 +149,7 @@ enum Expr {
     Or(Box<[Expr]>),
     Eq(Box<Expr>, Box<Expr>),
     Ne(Box<Expr>, Box<Expr>),
-    /// The list and the separator; one box, so `Expr` stays at 32 bytes (`join` is rare).
+    /// The list and the separator.
     Join(Box<(Expr, Box<str>)>),
     ReReplace(Box<Expr>, Box<(Regex, Replacement)>),
 }
@@ -202,7 +199,6 @@ impl Template {
 
     /// Render into an existing buffer.
     pub fn render_into(&self, ctx: &dyn Context, out: &mut String) -> Result<(), RenderError> {
-        // `push_plain` as its own type, not a function pointer: no indirect call per action.
         render_nodes(&self.nodes, ctx, None, out, push_plain)
     }
 
@@ -234,7 +230,6 @@ fn render_nodes<P: Fn(&str, &mut String) + Copy>(nodes: &[Node], ctx: &dyn Conte
             Node::Print(e) => match eval(e, ctx, frame)? {
                 Value::Null => {}
                 Value::Str(s) => print(&s, out),
-                // Printing a list is outside the subset; the compiler refuses it.
                 Value::List(_) => unreachable!("lists are not printable; rejected at compile time"),
             },
             Node::If { cond, branches, split } => {
@@ -308,8 +303,6 @@ fn eval<'a>(e: &'a Expr, ctx: &'a dyn Context, frame: Option<Frame<'a>>) -> Resu
 }
 
 fn truth(b: bool) -> Value<'static> {
-    // What a comparison yields when printed is not used by the corpus; `True`/null keeps it
-    // consistent with `.True` and `.False`.
     if b { Value::Str(Cow::Borrowed("True")) } else { Value::Null }
 }
 
@@ -321,9 +314,6 @@ fn equal(a: &Value<'_>, b: &Value<'_>) -> bool {
         _ => false,
     }
 }
-
-// ---------------------------------------------------------------------------------------------
-// Lexing: split the text into literal text and actions, and actions into words.
 
 #[derive(Clone, Debug, PartialEq)]
 enum Tok {
@@ -438,9 +428,6 @@ fn lex_action(body: &str, base: usize) -> Result<Vec<(Word, usize)>, TemplateErr
     }
     Ok(words)
 }
-
-// ---------------------------------------------------------------------------------------------
-// Parsing: tokens into nodes.
 
 /// The nodes of a block and, if a keyword ended it, the keyword's offset and name.
 type Block = (Vec<Node>, Option<(usize, &'static str)>);
@@ -753,17 +740,15 @@ mod tests {
         for t in ["{{ if .True }}a{{ end }}", "{{ if .False }}{{ .Result.f }}{{ end }}", "p{{ .Result.f }}{{ if .True }}x{{ end }}"] {
             assert!(Template::compile(t).is_err(), "{t}");
         }
-        // Every `if` with its `else`, so only the nesting is refused (Prowlarr does not evaluate it).
+        // Prowlarr does not evaluate a nested `if`, so it is refused even with every `else`.
         for nested in ["{{ if .Keywords }}{{ if .Result.empty }}x{{ else }}y{{ end }}{{ else }}z{{ end }}", "{{ if .Keywords }}z{{ else }}{{ if .Result.empty }}x{{ else }}y{{ end }}{{ end }}"] {
             let e = Template::compile(nested).err().unwrap_or_else(|| panic!("nested if is refused: {nested}"));
             assert!(e.message.contains("inside `if`"), "{nested}: {}", e.message);
         }
     }
 
-    /// Both branches of an `if` share one block split at the end of `then`: each branch
-    /// renders all of its own nodes and none of the other's, whatever their lengths.
     #[test]
-    fn if_branches_split() {
+    fn each_if_branch_renders_all_its_nodes_and_none_of_the_other() {
         let ctx = Map::default().with(Var::Keywords, "k").with(res("t"), "T");
         for (cond, want) in [(".Keywords", true), (".Result.missing", false)] {
             let pick = |then: &str, otherwise: &str| if want { then.to_string() } else { otherwise.to_string() };
@@ -799,7 +784,6 @@ mod tests {
         let t = r#"{{ if or (eq .Result.cat "movie") (or (eq .Result.cat "movie_etc") (eq .Result.cat "movie_eng")) }}2 GB{{ else }}512 MB{{ end }}"#;
         assert_eq!(render(t, &ctx), "2 GB");
         assert_eq!(render(r#"{{ if ne .Result.cat "movie" }}y{{ else }}{{ end }}"#, &ctx), "y");
-        // A missing query id equals `.False` (both null).
         assert_eq!(render("{{ if and (eq .Query.IMDBID .False) (eq .Query.DoubanID .False) }}none{{ else }}{{ end }}", &ctx), "none");
         assert_eq!(render(r#"{{ if and (.Config.lang) (eq .Result.cat "movie_eng") (.Result.cat) }}y{{ else }}{{ end }}"#, &ctx), "y");
         // Three `eq` calls under one `or` (world-of-tomorrow-api's `t` input): Go's rules. Prowlarr

@@ -3,8 +3,8 @@
 //! The engine is a library with no network code of its own, so it can be embedded in any program.
 //! It contains the strict definition loader, the template evaluator, the .NET regex layer, the
 //! filters, the date parsers, the JSON reader and selectors, the HTML document and CSS selectors,
-//! the category tables, the search flow for JSON definitions ([`search`]) and the login it runs
-//! when a site turns a search away ([`login`]). HTML and XML searches follow.
+//! the category tables, the search flow ([`search`]) and the login it runs
+//! when a site turns a search away ([`login`]).
 //!
 //! ```
 //! let loaded = dredgr_engine::definition::load("id: x\n");
