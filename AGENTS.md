@@ -99,7 +99,23 @@ setup, logs, or results measured on a particular machine. No decision logs, desi
 progress or state files. The record is:
 - why a change was made: its commit message;
 - open work, found problems, ideas: a GitHub issue;
-- a fact that must stay with the code: a comment next to it.
+- a fact about the code that the code itself cannot say: a comment next to it (see Comments).
+
+## Comments
+
+The code says what it does; a comment says only what it cannot. A comment is one of:
+- a license or copyright header;
+- behaviour forced by something we cannot change: Prowlarr's or Cardigann's behaviour that dredgr
+  copies, a tracker's or site's quirk, an HTTP, Torznab or Newznab detail, an OS or platform
+  limit, a dependency's bug;
+- a doc comment (`///`, `//!`) stating a contract the signature does not show: units,
+  invariants, errors, panics, ordering, thread safety;
+- a link to an issue, RFC or upstream source explaining a constraint the code cannot express.
+
+Nothing else: no narration, section banners, commented-out code, TODOs (open an issue), or notes
+explaining a surprise in our own code (make the code unsurprising: a name, a function, a type).
+A "do not change" warning becomes a test, a type or an assertion. Lint suppressions only for
+pedantic or style lints, with the reason.
 
 ## Commits
 
