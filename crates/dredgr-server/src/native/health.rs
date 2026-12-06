@@ -87,8 +87,7 @@ api_enum! {
         /// Files in the definition folders that dredgr's loader refuses: not offered
         /// (`/definition-files` says why). A warning when a folder of the user's own holds one
         /// (the custom folder, or one the config lists), a notice when only downloaded ones are
-        /// refused. The downloaded definitions the loader is known to refuse
-        /// (`catalogue::EXPECTED_REFUSALS`) are left out, except from the custom folder.
+        /// refused.
         DefinitionsRefused = "definitionsRefused",
     }
 }
@@ -158,7 +157,7 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
     let all = by_id(state);
     let catalogue = Arc::clone(&state.system.catalogue);
     let paths: Vec<(u32, std::path::PathBuf)> = all.iter().filter_map(|ix| ix.cfg.definition.clone().map(|p| (ix.id, p))).collect();
-    let (custom, downloads) = (crate::config::custom_dir(&state.system.data_dir), crate::upstream::dir(&state.system.data_dir));
+    let downloads = crate::upstream::dir(&state.system.data_dir);
     let (unusable, refused) = blocking(move || {
         let unusable: Vec<u32> = paths.iter().filter(|(_, p)| catalogue.describe(p).is_err()).map(|(id, _)| *id).collect();
         // Each refused file's id, and whether it was downloaded (not the user's own).
@@ -166,7 +165,6 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
             .files()
             .into_iter()
             .filter(|f| matches!(f.state, crate::catalogue::FileState::Refused(_)))
-            .filter(|f| !crate::catalogue::EXPECTED_REFUSALS.contains(&f.id.as_str()) || f.path.parent() == Some(custom.as_path()))
             .map(|f| (f.id, f.path.parent() == Some(downloads.as_path())))
             .collect();
         (unusable, refused)

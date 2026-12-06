@@ -5204,13 +5204,13 @@
       "file": "v11/puntotorrent.yml",
       "grab": null,
       "id": "puntotorrent",
-      "kind": null,
-      "level": "none",
-      "login": null,
-      "privacy": null,
-      "search_flow": null,
+      "kind": "html",
+      "level": "L3",
+      "login": "post",
+      "privacy": "private",
+      "search_flow": true,
       "sha1": "b863d61a0673dfc511d2f1b885c615b3730c63cc",
-      "stopped_by": "search.fields._bluray.selector (line 224): CSS selector does not compile: expected a combinator at 40 in `td:nth-child(2) a:not(:contains(\"HDTV\"))a:not(:contains(\"hdtv\"))a:not(:contains(\"REMUX\"))a:not(:contains(\"Remux\"))a:not(:contains(\"remux\"))a:not(:contains(\"WEB\"))a:not(:contains(\"web\"))a:not(:contains(\"Web\"))a:contains(\"1080\"),:contains(\"2160\"):contains(\"uhd\")`"
+      "stopped_by": null
     },
     {
       "declared": [],

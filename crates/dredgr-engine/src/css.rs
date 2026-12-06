@@ -611,6 +611,22 @@ impl Parser<'_> {
                     self.i += 1;
                     out.simple.push(self.pseudo()?);
                 }
+                // An element name after other simple selectors, with no combinator before it, joins
+                // their compound, as Prowlarr reads puntotorrent's `_bluray` (its corpus page: the
+                // `a` holding "1080" and no excluded word is found, the lone `a` without "1080" is
+                // not). A second, different name is refused (not seen in any definition).
+                Some(c) if is_ident_start(c) && self.i > start => {
+                    let at = self.i;
+                    let tag = ElementName::new(&self.ident()?.to_ascii_lowercase());
+                    match &out.tag {
+                        None => out.tag = Some(tag),
+                        Some(t) if *t == tag => {}
+                        Some(_) => {
+                            self.i = at;
+                            return Err(self.err("two element names in one compound"));
+                        }
+                    }
+                }
                 _ => break,
             }
         }
@@ -1000,6 +1016,20 @@ mod tests {
         assert_eq!(sel(&doc, "a:contains(Two H)"), ["a:Two HD"], "text across child elements, unquoted");
         assert_eq!(sel(&doc, r#":root:contains("Login failed")"#).len(), 1);
         assert_eq!(sel(&doc, r#":root:contains("login failed")"#).len(), 0, "case-sensitive");
+    }
+
+    /// An element name after other simple selectors, with no combinator before it, joins their
+    /// compound (puntotorrent's `a:not(:contains("HDTV"))a:not(:contains("WEB"))a:contains("1080")`).
+    #[test]
+    fn element_name_later_in_a_compound() {
+        let doc = Document::parse(PAGE);
+        assert_eq!(sel(&doc, r#"td a:not(:contains("One"))a:not(:contains("Three"))a:contains("T")"#), ["a:Two HD"]);
+        assert_eq!(sel(&doc, r#"tr:contains("dl")tr"#), ["tr#tor_1", "tr#tor_3"]);
+        assert_eq!(sel(&doc, ".nameTD"), Vec::<String>::new(), "a class name takes the letters, no element name follows");
+        assert_eq!(sel(&doc, r#":contains("GB")td"#), ["td:1 GB", "td:2 GB", "td:3 GB"], "the only element name, written last");
+        for bad in [r#"a:contains("x")td"#, "td.name*", "a[href]a b|c"] {
+            assert!(Selector::new(bad).is_err(), "{bad} should not compile");
+        }
     }
 
     #[test]

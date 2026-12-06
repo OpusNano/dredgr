@@ -7,11 +7,11 @@ the table below, measured against Prowlarr 2.7.0.5723 on the pinned definitions
 | Level | Definitions |
 |---|---|
 | all | 581 |
-| L0 loads in dredgr | 580 |
-| L0, search flow runs it | 580 |
-| L1 caps equal Prowlarr's | 580 |
-| L2 requests equal Prowlarr's | 577 |
-| L3 feed items of a generated page equal Prowlarr's | 568 |
+| L0 loads in dredgr | 581 |
+| L0, search flow runs it | 581 |
+| L1 caps equal Prowlarr's | 581 |
+| L2 requests equal Prowlarr's | 578 |
+| L3 feed items of a generated page equal Prowlarr's | 569 |
 | with a download block: its grab on that page equals Prowlarr's | 66 of 68 |
 
 ## Not at the top level, and why
@@ -22,7 +22,6 @@ the table below, measured against Prowlarr 2.7.0.5723 on the pinned definitions
 | bestcore | L2 | html | cookie | L3 page not generated: no candidate left: row 0: field seeders: a count beyond 2147483647 |
 | coastalcrew | L2 | html | form | L3 page generated, but neither dredgr nor Prowlarr keeps a row of it |
 | goldengate | L2 | html | form | L3 page generated, but neither dredgr nor Prowlarr keeps a row of it |
-| puntotorrent | none | - | - | search.fields._bluray.selector (line 224): CSS selector does not compile: expected a combinator at 40 in `td:nth-child(2) a:not(:contains("HDTV"))a:not(:contains("hdtv"))a:not(:contains("REMUX"))a:not(:contains("Remux"))a:not(:contains("remux"))a:not(:contains("WEB"))a:not(:contains("web"))a:not(:contains("Web"))a:contains("1080"),:contains("2160"):contains("uhd")` |
 | rainbowtracker | L1 | html | form | login site not generated: login.form `div.mrg_16 > table > tbody` is not a compound selector the generator knows |
 | redstartorrent | L2 | html | post | L3 page not generated: no candidate left: row 0: field description: filter `prepend`: the given key '.Result.description' was not present |
 | tapochek | L1 | html | form | login site not generated: selectorinput `sid`: `input[name="sid"]:not(input[id="dl-sid"])` is not a compound selector the generator knows |

@@ -3311,9 +3311,8 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// Settings waiting for a restart are a notice naming both values; the
-    /// downloaded definitions the loader is known to refuse are left out (not from the custom
-    /// folder), other downloaded ones are a notice with nothing to do, the user's own a warning
+    /// Settings waiting for a restart are a notice naming both values; refused
+    /// downloaded definitions are a notice with nothing to do, the user's own a warning
     /// saying what to do; one issue for the check.
     #[tokio::test]
     async fn health_says_what_waits_and_what_to_do() {
@@ -3329,22 +3328,17 @@ mod tests {
             std::fs::create_dir_all(d).expect("dir");
         }
         let broken = "name: [";
-        for id in ["puntotorrent", "newly"] {
-            std::fs::write(downloads.join(format!("{id}.yml")), format!("id: {id}\n{broken}")).expect("write");
-        }
         let system = |dirs: Vec<std::path::PathBuf>| System { data_dir: data.clone(), catalogue: Arc::new(crate::catalogue::Catalogue::new(dirs)), ..System::default() };
-        // Only the expected one: nothing to report.
-        std::fs::remove_file(downloads.join("newly.yml")).expect("rm");
+        // None refused: nothing to report.
         assert_eq!(checks(state("", system(vec![custom.clone(), downloads.clone()]))).await, []);
-        // A downloaded one refused that is not expected: a notice, nothing to do.
+        // A downloaded one refused: a notice, nothing to do.
         std::fs::write(downloads.join("newly.yml"), format!("id: newly\n{broken}")).expect("write");
         let got = checks(state("", system(vec![custom.clone(), downloads.clone()]))).await;
         assert_eq!(got, [("definitionsRefused".into(), "notice".into(), "Downloaded definition files dredgr cannot load, so their sites cannot be added: newly. Nothing to do on your side: a later download or dredgr version may load them (Settings, Definitions says why).".into(), json!(["newly"]))]);
-        // The user's own (an expected id in the custom folder is reported; it hides the
-        // downloaded one): a warning first saying what to do, the downloaded ones after.
-        std::fs::write(custom.join("puntotorrent.yml"), format!("id: puntotorrent\n{broken}")).expect("write");
+        // The user's own: a warning first saying what to do, the downloaded ones after.
+        std::fs::write(custom.join("mine.yml"), format!("id: mine\n{broken}")).expect("write");
         let got = checks(state("", system(vec![custom.clone(), downloads.clone()]))).await;
-        assert_eq!(got, [("definitionsRefused".into(), "warning".into(), "Definition files of your own dredgr cannot load, so they are not offered: puntotorrent. Settings, Definitions says why for each: correct the file (dredgr reads it again) or remove it. Downloaded definition files dredgr cannot load, so their sites cannot be added: newly. Nothing to do on your side: a later download or dredgr version may load them (Settings, Definitions says why).".into(), json!(["newly", "puntotorrent"]))]);
+        assert_eq!(got, [("definitionsRefused".into(), "warning".into(), "Definition files of your own dredgr cannot load, so they are not offered: mine. Settings, Definitions says why for each: correct the file (dredgr reads it again) or remove it. Downloaded definition files dredgr cannot load, so their sites cannot be added: newly. Nothing to do on your side: a later download or dredgr version may load them (Settings, Definitions says why).".into(), json!(["mine", "newly"]))]);
         // Settings saved for the next start: the address, then the URL base; each when it differs.
         let s = state("/old", System { data_dir: data.clone(), ..System::default() });
         let got = checks(Arc::clone(&s)).await;
