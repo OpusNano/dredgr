@@ -129,6 +129,10 @@ impl Proc {
     }
 
     pub fn stop(&mut self) {
+        // Stopped already (an explicit stop, then the drop's): its pid may be another's by now.
+        if matches!(self.child.try_wait(), Ok(Some(_))) {
+            return;
+        }
         // SIGTERM first so the process can flush; then make sure.
         let _ = Command::new("kill").arg(self.child.id().to_string()).status();
         let deadline = Instant::now() + Duration::from_secs(10);
@@ -455,6 +459,61 @@ pub fn start_prowlarr_clocked(data: &Path, clock: Option<&Clock>) -> Prowlarr {
         .map(|(k, _)| k.to_string())
         .expect("ApiKey in config.xml");
     Prowlarr { proc, key, version, ready_after }
+}
+
+/// A Jackett started by [`start_jackett`]: the reference for trackers Prowlarr lacks.
+pub struct Jackett {
+    pub proc: Proc,
+    pub port: u16,
+    /// The Torznab feeds' `apikey`.
+    pub key: String,
+    /// The admin API's session cookie (`Jackett=...`): Jackett without an admin password hands
+    /// it to whoever asks.
+    pub cookie: String,
+}
+
+impl Jackett {
+    pub fn url(&self, path: &str) -> String {
+        format!("http://127.0.0.1:{}{path}", self.port)
+    }
+
+    /// A request to Jackett's admin API (`/api/v2.0/...`) in its session.
+    pub fn admin(&self, method: &str, path: &str, body: Option<&str>) -> http::Reply {
+        let mut headers = vec![("cookie", self.cookie.as_str())];
+        if body.is_some() {
+            headers.push(("content-type", "application/json"));
+        }
+        http::request(method, &self.url(path), &headers, body, 120).unwrap_or_else(|e| panic!("Jackett {method} {path}: {e}"))
+    }
+}
+
+/// Start the pinned Jackett at `port` on a fresh data directory `data` (its config under
+/// `XDG_CONFIG_HOME`): updates off, its result cache off (every search reaches the site, as
+/// Prowlarr's do), local only; then wait until it answers and log in to its admin API. Its own
+/// outside traffic fails inside the namespace.
+pub fn start_jackett(data: &Path, port: u16) -> Jackett {
+    let version = pin("JACKETT_VERSION");
+    let bin = root().join(format!("vendor/jackett/{version}/Jackett/jackett"));
+    assert!(bin.exists(), "Jackett {version} is not fetched: run rig/fetch.sh jackett");
+    let _ = std::fs::remove_dir_all(data);
+    let conf = data.join("Jackett");
+    std::fs::create_dir_all(&conf).expect("Jackett data dir");
+    let seed = format!("{:?}{}{port}", Instant::now(), std::process::id());
+    let key: String = dredgr_engine::sha1::sha1(seed.as_bytes())[..16].iter().map(|b| format!("{b:02x}")).collect();
+    let config = serde_json::json!({"Port": port, "LocalBindAddress": "127.0.0.1", "AllowExternal": false, "APIKey": key, "AdminPassword": null, "UpdateDisabled": true, "CacheEnabled": false});
+    std::fs::write(conf.join("ServerConfig.json"), config.to_string()).expect("Jackett's config");
+    let mut cmd = Command::new(bin);
+    cmd.env("XDG_CONFIG_HOME", data).args(["--NoUpdates", "--NoRestart", "--ListenPrivate", "--Port", &port.to_string()]);
+    let proc = spawn("jackett", &mut cmd, &data.join("jackett.log"));
+    // The login page sets the session cookie once the browser shows it keeps cookies.
+    let login = format!("http://127.0.0.1:{port}/UI/Login?cookiesChecked=1");
+    let mut cookie = String::new();
+    wait_until("Jackett", Duration::from_secs(120), || {
+        let Ok(r) = http::request("GET", &login, &[("cookie", "TestCookie=1")], None, 2) else { return false };
+        cookie = r.headers.iter().filter(|(k, _)| k.eq_ignore_ascii_case("set-cookie")).filter_map(|(_, v)| v.split(';').next()).find(|c| c.starts_with("Jackett=")).unwrap_or("").to_string();
+        !cookie.is_empty()
+    });
+    Jackett { proc, port, key, cookie }
 }
 
 /// Resident and peak resident memory of a process in kB, from `/proc`.

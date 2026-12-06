@@ -215,6 +215,10 @@ pub const TRACKERS: &[Tracker] = &[
 /// has them (Torrent RSS was one for a while).
 pub const RECORDED_ONLY: &[Tracker] = &[];
 
+/// Trackers Prowlarr lacks: their model and case table, recorded and replayed against Jackett
+/// only (`compare jackett`, [`crate::compare_jackett::REFERENCES`]), never against Prowlarr.
+pub const JACKETT_ONLY: &[Tracker] = &[];
+
 /// Trackers whose API is at one fixed name whatever address the indexer is added at (Knaben's
 /// `https://api.knaben.org/v1`): the tracker, the API's host, the base URL its groups are
 /// added at. Every group reaches the same name through the mock's proxy, so the groups run one
@@ -286,7 +290,7 @@ pub enum Step {
 
 /// The settle after a step before its requests are read from the mock's log: Prowlarr answers
 /// before some of its own writes (status, back-off) are done.
-const SETTLE: Duration = Duration::from_millis(300);
+pub(crate) const SETTLE: Duration = Duration::from_millis(300);
 
 /// The digest of a tracker's model and table of one phase: what is sent to Prowlarr and the
 /// mock, with the harness's format and the pinned Prowlarr.
@@ -352,13 +356,13 @@ pub fn with_base(model: &str, base: &str) -> String {
 }
 
 /// The mock site's name of a group (the mock's log is read by it).
-fn site_name(tracker: &str, group: &str) -> String {
+pub(crate) fn site_name(tracker: &str, group: &str) -> String {
     format!("nt-{tracker}-{group}")
 }
 
 /// A body kept in the tracker's folder (`<tracker>/<sha1>`); the document keeps that path,
 /// relative to `native/`.
-fn keep(bodies: &Path, bytes: &[u8]) -> String {
+pub(crate) fn keep(bodies: &Path, bytes: &[u8]) -> String {
     let name = hex(&dredgr_engine::sha1::sha1(bytes));
     let path = bodies.join(&name);
     if !path.exists() {
@@ -377,7 +381,7 @@ fn logged_bytes(entry: &Value, key: &str) -> Vec<u8> {
 /// The requests the site got, as the golden keeps them: method, path and query, the headers
 /// that are the tracker's protocol (not `host`, `traceparent`, the agent or the connection's,
 /// unless the tracker names them in `kept`), the request body, and the answer the mock gave.
-fn upstream(log: &[Value], bodies: &Path, kept: &[&str]) -> Vec<Value> {
+pub(crate) fn upstream(log: &[Value], bodies: &Path, kept: &[&str]) -> Vec<Value> {
     log.iter()
         .map(|e| {
             let dropped = |k: &str| matches!(k, "traceparent" | "user-agent" | "host" | "connection" | "content-length" | "accept-encoding") && !kept.contains(&k);
@@ -455,7 +459,7 @@ fn item_for(schema: &Value, group: &Group, name: &str, base: &str) -> Value {
 }
 
 /// The download links of a feed's items, in order.
-fn links(feed: &str) -> Vec<String> {
+pub(crate) fn links(feed: &str) -> Vec<String> {
     feed.split("<item>").skip(1).filter_map(|c| c.split("<link>").nth(1)?.split("</link>").next().map(|l| l.replace("&amp;", "&"))).collect()
 }
 

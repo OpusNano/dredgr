@@ -148,7 +148,7 @@ fn native(root: &Path, path: &Path) -> Value {
             }
         }
     }
-    json!({"path": relative(root, path), "kind": "native", "implementation": g["implementation"], "prowlarr": g["prowlarr"],
+    json!({"path": relative(root, path), "kind": "native", "implementation": g["implementation"], "prowlarr": g["prowlarr"], "jackett": g["jackett"],
         "groups": groups.len(), "steps": kinds.to_json(), "items": items.to_json()})
 }
 
@@ -242,10 +242,12 @@ fn terse(s: &Value) -> String {
     let n = |v: &Value| v.as_u64().unwrap_or(0);
     for f in s["files"].as_array().into_iter().flatten() {
         let what = match f["kind"].as_str() {
+            Some("native") if f["jackett"].is_string() => format!("native, {} groups", n(&f["groups"])),
             Some("native") => format!("native {}, {} groups", f["implementation"].as_str().unwrap_or("?"), n(&f["groups"])),
             _ => format!("definition {}", f["file"].as_str().unwrap_or("?")),
         };
-        out += &format!("{} ({what}; Prowlarr {})\n", f["path"].as_str().unwrap_or(""), f["prowlarr"].as_str().unwrap_or("?"));
+        let reference = f["jackett"].as_str().map_or_else(|| format!("Prowlarr {}", f["prowlarr"].as_str().unwrap_or("?")), |j| format!("Jackett {j}"));
+        out += &format!("{} ({what}; {reference})\n", f["path"].as_str().unwrap_or(""));
         if let Some(caps) = f.get("caps") {
             out += &format!("  caps: status {}, {} categories, {} subcategories\n", caps["status"], n(&caps["categories"]), n(&caps["subcategories"]));
         }

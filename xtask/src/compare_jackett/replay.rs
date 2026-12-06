@@ -1,0 +1,406 @@
+//! The Jackett goldens replayed through dredgr's server in process, and compared with the
+//! Prowlarr golden of the same tracker where there is one (the harness's check: what Jackett's
+//! recording says must be what Prowlarr's says, but for the declared differences).
+//!
+//! Jackett's feeds differ from Prowlarr's and dredgr's in shape by design, so the comparison is
+//! of what the user gets, step by step ([`Outcome`]): whether the indexer was saved and its test
+//! passed; a search's releases, or that it failed; the search modes and parameters the caps
+//! offer; a grabbed file's bytes and the requests its download made to the site. A release is
+//! compared as [`view`] reads it: its title, size, date (as an instant), seeders, peers, grabs,
+//! volume factors, info hash, standard categories, details link (decoded), and the magnet's info
+//! hash. Not compared: the guid, each manager's own elements and attributes (`jackettindexer`,
+//! `prowlarrindexer`, `type`, tags, an empty genre), the order of elements, the trackers Jackett
+//! adds to magnets, categories past the standard range (each manager's own ids).
+//!
+//! Every difference is declared in [`DIFFERENT`] with its reason (each also in
+//! `verify/EXPLAINED.toml`), and every declared difference must occur in each comparison, so a
+//! stale row fails too.
+
+use std::sync::Arc;
+
+use serde_json::Value;
+
+use super::{REFERENCES, Reference, golden_dir, tracker};
+use crate::compare::{Item, diff_items, encode, feed_items};
+use crate::compare_native::replay::{Ours, Site, serve, settings, template_store};
+use crate::compare_native::{self as native, Group, Phase, Step, Tracker};
+use crate::rig;
+
+/// Steps whose outcome differs from Jackett's on purpose: (tracker, group, the search's case or
+/// the step, against whom, why); the group `*`: any group's step of that name. Against [`BOTH`]:
+/// Jackett differs from Prowlarr and dredgr alike; [`DREDGR`]: Jackett answers as Prowlarr and
+/// dredgr differs from both (its difference from Prowlarr explained already); [`PROWLARR`]:
+/// Jackett answers as dredgr. Any difference in that step is accepted; each row must be met in
+/// each comparison it names.
+const DIFFERENT: &[(&str, &str, &str, &[&str], &str)] = &[
+    ("torrentscsv", "modes-a", "rss", BOTH, EMPTY),
+    ("torrentscsv", "modes-a", "q-blank", BOTH, EMPTY),
+    ("torrentscsv", "modes-a", "q-emoji-one", BOTH, EMPTY),
+    ("torrentscsv", "modes-tv", "tv-rss", BOTH, EMPTY),
+    ("torrentscsv", "modes-tv", "tv-ep-no-q", BOTH, EMPTY),
+    ("torrentscsv", "modes-c", "movie-rss", BOTH, EMPTY),
+    ("torrentscsv", "modes-tv", "tv-imdb", BOTH, UNSUPPORTED),
+    ("torrentscsv", "modes-c", "movie-imdb", BOTH, UNSUPPORTED),
+    ("torrentscsv", "modes-c", "music", BOTH, UNSUPPORTED),
+    ("torrentscsv", "modes-c", "book", BOTH, UNSUPPORTED),
+    ("torrentscsv", "modes-c", "movie-year", BOTH, UNSUPPORTED),
+    ("torrentscsv", "paging", "limit", BOTH, LIMIT),
+    ("torrentscsv", "add-failing", "add", BOTH, UNTESTED),
+    ("torrentscsv", "add-failing", "keyword", BOTH, UNTESTED),
+    ("torrentscsv", "add-empty", "add", PROWLARR, "EXPLAINED jackett-add-untested, native-add-empty: the site has no releases; Jackett saves without asking it, dredgr saves after its test, Prowlarr refuses"),
+    ("torrentscsv", "add-empty", "keyword", PROWLARR, "EXPLAINED native-add-empty: Prowlarr refused the add, so it has no indexer to search"),
+    ("torrentscsv", "redirect-away", "keyword", BOTH, REDIRECT),
+    ("torrentscsv", "redirect-301", "keyword", BOTH, REDIRECT),
+    ("torrentscsv", "torrent-null", "keyword", BOTH, NULL_TORRENT),
+    ("torrentscsv", "*", "after", BOTH, NO_BACKOFF),
+    ("torrentscsv", "cats", "all", BOTH, FUTURE),
+    ("torrentscsv", "cats", "other", BOTH, FUTURE),
+    ("torrentscsv", "cats", "movies-and-other", BOTH, FUTURE),
+    ("torrentscsv", "cats", "tv-other", BOTH, FUTURE),
+    ("torrentscsv", "rows", "keyword", BOTH, FUTURE),
+    ("torrentscsv", "created-last", "created-last", BOTH, FUTURE),
+    ("torrentscsv", "shapes", "shapes", BOTH, "EXPLAINED jackett-padded-name, torrentscsv-negative-count, torrentscsv-peers: Jackett trims a name's white space in its details link and escapes an info hash's in the magnet; dredgr writes negative counts as 0 and a sum past 32 bits as it is, Jackett and Prowlarr negative"),
+    ("torrentscsv", "modes-a", "q-accent", DREDGR, "EXPLAINED torrentscsv-combining-term: dredgr asks the site for a term of two letters once composed, Prowlarr and Jackett nothing"),
+    ("torrentscsv", "torrent-number", "keyword", DREDGR, ROWS),
+    ("torrentscsv", "seeders-text", "seeders-text", DREDGR, ROWS),
+    ("torrentscsv", "seeders-float", "seeders-float", DREDGR, ROWS),
+    ("torrentscsv", "seeders-big", "seeders-big", DREDGR, ROWS),
+    ("torrentscsv", "leechers-text", "leechers-text", DREDGR, ROWS),
+    ("torrentscsv", "completed-text", "completed-text", DREDGR, ROWS),
+    ("torrentscsv", "completed-bool", "completed-bool", DREDGR, ROWS),
+    ("torrentscsv", "size-null", "size-null", DREDGR, ROWS),
+    ("torrentscsv", "size-text", "size-text", DREDGR, ROWS),
+    ("torrentscsv", "size-float", "size-float", DREDGR, ROWS),
+    ("torrentscsv", "size-huge", "size-huge", DREDGR, ROWS),
+    ("torrentscsv", "created-null", "created-null", DREDGR, ROWS),
+    ("torrentscsv", "created-text", "created-text", DREDGR, ROWS),
+    ("torrentscsv", "created-float", "created-float", DREDGR, ROWS),
+    ("torrentscsv", "created-ms", "created-ms", DREDGR, ROWS),
+    ("torrentscsv", "created-far", "created-far", DREDGR, ROWS),
+    ("torrentscsv", "created-before-one", "created-before-one", DREDGR, ROWS),
+    ("torrentscsv", "name-number", "name-number", DREDGR, ROWS),
+    ("torrentscsv", "hash-number", "hash-number", DREDGR, ROWS),
+    ("torrentscsv", "not-object", "not-object", DREDGR, ROWS),
+];
+
+const BOTH: &[&str] = &["dredgr", "Prowlarr"];
+const DREDGR: &[&str] = &["dredgr"];
+const PROWLARR: &[&str] = &["Prowlarr"];
+
+const EMPTY: &str = "EXPLAINED jackett-empty-search: Jackett answers a search with no term a placeholder release";
+const UNSUPPORTED: &str = "EXPLAINED jackett-unsupported-search: Jackett answers a search the caps lack with a Torznab error, or searches without the parameter";
+const LIMIT: &str = "EXPLAINED jackett-limit: Jackett cuts an indexer's feed at `limit`";
+const UNTESTED: &str = "EXPLAINED jackett-add-untested: Jackett saves the indexer without asking the site";
+const REDIRECT: &str = "EXPLAINED jackett-redirect: Jackett fails a search the site answers with a redirect";
+const NULL_TORRENT: &str = "EXPLAINED jackett-null-torrent: Jackett fails the whole answer for one null torrent";
+
+const FUTURE: &str = "EXPLAINED jackett-future-date: Jackett dates a release from the future now";
+const ROWS: &str = "EXPLAINED rows-left-out: dredgr leaves out the one torrent it cannot read and answers the others; Prowlarr and Jackett fail the search";
+const NO_BACKOFF: &str = "EXPLAINED jackett-no-backoff: Jackett asks the site again right after a failed search";
+
+/// What a step gave the user.
+#[derive(Debug, PartialEq)]
+enum Outcome {
+    /// The step was not run (the indexer not saved, or a step the reference has no counterpart of).
+    Skipped,
+    Saved(bool),
+    Tested(bool),
+    /// A search's releases as [`view`] reads them; `None`: it failed.
+    Feed(Option<Vec<Item>>),
+    /// The caps' search modes, each with whether it is available and its parameters.
+    Caps(Vec<String>),
+    /// A grab: whether a file came, its bytes' SHA-1 and the site's requests (method and URI).
+    Grab(bool, String, Vec<String>),
+}
+
+/// A release as the user gets it (see the module's comment).
+fn view(i: &Item) -> Item {
+    let mut v = Item::new();
+    let mut put = |k: &str, val: Option<String>| {
+        if let Some(val) = val.filter(|s| !s.is_empty()) {
+            v.insert(k.to_string(), val);
+        }
+    };
+    let get = |k: &str| i.get(k).cloned().filter(|s| !s.is_empty());
+    put("title", get("title"));
+    put("size", get("size").or_else(|| i.get("enclosure").and_then(|e| e.strip_prefix("length=")).and_then(|e| e.split(' ').next()).map(str::to_string)));
+    put("pubDate", get("pubDate"));
+    put("seeders", get("attr:seeders"));
+    put("peers", get("attr:peers"));
+    put("grabs", get("attr:grabs").or_else(|| get("grabs")));
+    put("downloadvolumefactor", get("attr:downloadvolumefactor"));
+    put("uploadvolumefactor", get("attr:uploadvolumefactor"));
+    put("infohash", get("attr:infohash").map(|h| h.to_ascii_lowercase()));
+    put("comments", get("comments").map(|c| decoded(&c)));
+    let magnet = ["guid", "attr:magneturl"].iter().filter_map(|k| i.get(*k)).find_map(|m| m.strip_prefix("magnet:?xt=urn:btih:"));
+    put("magnet", magnet.map(|m| m.split('&').next().unwrap_or("").to_ascii_lowercase()));
+    let mut cats: Vec<&str> = i.get("category").map(String::as_str).unwrap_or("").split(',').filter(|c| c.parse::<u32>().is_ok_and(|n| n < 100_000)).collect();
+    cats.sort_unstable();
+    put("category", Some(cats.join(",")));
+    v
+}
+
+/// `text` with its percent escapes decoded (Jackett escapes a details link's spaces, Prowlarr
+/// and dredgr do not).
+fn decoded(text: &str) -> String {
+    let b = text.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        let hex = |c: u8| (c as char).to_digit(16);
+        if b[i] == b'%'
+            && let (Some(h), Some(l)) = (b.get(i + 1).copied().and_then(hex), b.get(i + 2).copied().and_then(hex))
+        {
+            out.push((h * 16 + l) as u8);
+            i += 3;
+            continue;
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// The search modes of a caps document: `<mode> <available> <params>` each.
+fn caps_modes(body: &str) -> Vec<String> {
+    let searching = body.split_once("<searching>").and_then(|(_, r)| r.split_once("</searching>")).map_or("", |(s, _)| s);
+    let attr = |tag: &str, name: &str| tag.split_once(&format!("{name}=\"")).and_then(|(_, v)| v.split_once('"')).map_or(String::new(), |(v, _)| v.to_string());
+    searching.split('<').skip(1).filter(|t| !t.starts_with('/')).map(|t| format!("{} {} {}", t.split([' ', '/', '>']).next().unwrap_or(""), attr(t, "available"), attr(t, "supportedParams"))).collect()
+}
+
+/// The site's requests of a recorded step, as `METHOD uri`.
+fn asked_of(s: &Value) -> Vec<String> {
+    s["upstream"].as_array().into_iter().flatten().map(|u| format!("{} {}", u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""))).collect()
+}
+
+/// The outcome of a recorded step (Jackett's or Prowlarr's); `None`: a step not compared (the
+/// site's, a forced save, what Prowlarr's database keeps, the clock, a grab of a magnet link,
+/// which [`view`]'s `magnet` covers).
+fn recorded(s: &Value, bodies: &std::path::Path) -> Option<Outcome> {
+    if s["skipped"] == true {
+        return match s["step"].as_str() {
+            Some("search" | "test" | "caps" | "grab") => Some(Outcome::Skipped),
+            _ => None,
+        };
+    }
+    let ok = s["status"].as_u64().is_some_and(|n| n / 100 == 2);
+    Some(match s["step"].as_str()? {
+        "add" | "retry" => Outcome::Saved(ok),
+        "test" => Outcome::Tested(ok),
+        "search" => Outcome::Feed(s["items"].as_array().filter(|_| s["status"] == 200).map(|items| items.iter().map(|i| view(&serde_json::from_value(i.clone()).expect("an item"))).collect())),
+        "caps" => Outcome::Caps(caps_modes(s["body"].as_str().unwrap_or(""))),
+        "grab" if s["missing"] == true => Outcome::Skipped,
+        "grab" if s.get("link").is_some() => return None,
+        "grab" => {
+            let bytes = s["body_file"].as_str().map(|f| std::fs::read(bodies.join(f)).expect("a grabbed file")).unwrap_or_default();
+            Outcome::Grab(s["status"] == 200, crate::corpus::hex(&dredgr_engine::sha1::sha1(&bytes)), asked_of(s))
+        }
+        _ => return None,
+    })
+}
+
+/// The differences between two outcomes, as lines.
+fn differences(theirs: &Outcome, ours: &Outcome) -> Vec<String> {
+    match (theirs, ours) {
+        (Outcome::Feed(Some(a)), Outcome::Feed(Some(b))) => {
+            if a.len() != b.len() {
+                return vec![format!("{} releases | {}", a.len(), b.len())];
+            }
+            let clock = dredgr_engine::date::Clock { now: dredgr_engine::date::Timestamp(0), zone: &crate::compare::CentralEurope };
+            a.iter().zip(b).enumerate().flat_map(|(n, (x, y))| diff_items(x, y, &clock, 0).into_iter().map(move |(k, d)| format!("release {n} {k}: {}", d.replacen("prowlarr ", "", 1).replacen("dredgr ", "", 1)))).collect()
+        }
+        _ if theirs == ours => Vec::new(),
+        _ => vec![format!("{theirs:?} | {ours:?}")],
+    }
+}
+
+/// A step's label in [`DIFFERENT`]: the search's case, else the step.
+fn label(s: &Value) -> &str {
+    s["case"].as_str().or_else(|| s["step"].as_str()).unwrap_or("")
+}
+
+/// The differences of `theirs` (a reference's outcomes) from `ours`, step by step, those
+/// declared left out and counted in `met`.
+fn compare(t: &str, group: &str, steps: &[(String, Outcome, Outcome)], met: &mut Vec<(&'static str, &'static str, &'static str)>, who: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for (step, theirs, ours) in steps {
+        let d = differences(theirs, ours);
+        if d.is_empty() {
+            continue;
+        }
+        if let Some(row) = DIFFERENT.iter().find(|r| r.0 == t && (r.1 == group || r.1 == "*") && r.2 == step && r.3.contains(&who)) {
+            if !met.iter().any(|m| (m.0, m.1, m.2) == (row.0, row.1, row.2)) {
+                met.push((row.0, row.1, row.2));
+            }
+            continue;
+        }
+        out.push(format!("{t}/{group} {step}: Jackett | {who}: {}", d.join("; ")));
+    }
+    out
+}
+
+/// The rows of [`DIFFERENT`] of tracker `t` against `who` that no step met.
+fn unmet(t: &str, met: &[(&str, &str, &str)], who: &str) -> Vec<String> {
+    DIFFERENT.iter().filter(|r| r.0 == t && r.3.contains(&who) && !met.iter().any(|m| (m.0, m.1, m.2) == (r.0, r.1, r.2))).map(|r| format!("{}/{} {}: declared different from {who} but the same ({})", r.0, r.1, r.2, r.4)).collect()
+}
+
+/// A tracker's Jackett golden, checked against its model's digest.
+fn golden(r: &Reference) -> Value {
+    let path = golden_dir().join(format!("{}.json", r.tracker));
+    let doc: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))).expect("golden JSON");
+    assert_eq!(doc["digest"], super::digest(r).as_str(), "{}: the model or table changed since Jackett was recorded: run `cargo xt compare jackett {}`", r.tracker, r.tracker);
+    doc
+}
+
+/// One group through dredgr, as Jackett was asked: each compared step's label, Jackett's
+/// outcome and dredgr's.
+async fn replay_group(t: &Tracker, table: &Group, rec: &Value, template: &std::path::Path) -> Vec<(String, Outcome, Outcome)> {
+    let site = Arc::new(Site::default());
+    let served = serve(Arc::clone(&site)).await;
+    let base = format!("http://{}/", served.addr);
+    let theirs_base = rec["base"].as_str().expect("base").to_string();
+    let name = format!("jackett-{}-{}", t.name, table.name);
+    let ours = Ours::open(&name, template, None).await;
+    let bodies = golden_dir();
+    let mut id: Option<u64> = None;
+    let mut last_feed = String::new();
+    let mut out = Vec::new();
+    let steps = rec["steps"].as_array().expect("steps");
+    assert_eq!(steps.len(), table.steps.len(), "{}: the golden is of another table", table.name);
+    for (step, s) in table.steps.iter().zip(steps) {
+        if let Step::Site { site: model } = step {
+            *site.model.lock().unwrap() = serde_json::from_str(&native::with_base(&model.to_string(), &base)).expect("site JSON");
+            continue;
+        }
+        let Some(theirs) = recorded(s, &bodies) else { continue };
+        site.asked.lock().unwrap().clear();
+        let mine = match (step, id) {
+            _ if theirs == Outcome::Skipped => Outcome::Skipped,
+            (Step::Add { force: false } | Step::Retry, _) => {
+                let spec = dredgr_native::spec(t.name).expect("a native tracker");
+                let body = serde_json::json!({"name": name, "kind": "native", "definition": t.name, "baseUrl": base,
+                    "settings": settings(table, spec).into_iter().map(|(k, v)| serde_json::json!({"name": k, "value": native::with_base(&v, &base)})).collect::<Vec<_>>()});
+                let (status, _, answer) = ours.send("POST", "/dredgr/v1/indexers".into(), Some(body)).await;
+                if status == 201 {
+                    id = serde_json::from_slice::<Value>(&answer).ok().and_then(|a| a["id"].as_u64());
+                }
+                Outcome::Saved(status == 201)
+            }
+            (_, None) => Outcome::Skipped,
+            (Step::Test, Some(n)) => {
+                let (status, _, answer) = ours.send("POST", format!("/dredgr/v1/indexers/{n}/test"), None).await;
+                Outcome::Tested(status == 200 && serde_json::from_slice::<Value>(&answer).is_ok_and(|a| a["ok"] == true))
+            }
+            (Step::Search { params, .. }, Some(n)) => {
+                let (status, _, body) = ours.send("GET", format!("/{n}/api?{}&extended=1&apikey=k", encode(params)), None).await;
+                let body = String::from_utf8(body).expect("UTF-8").replace(&base, &theirs_base);
+                if status == 200 {
+                    last_feed.clone_from(&body);
+                }
+                Outcome::Feed((status == 200).then(|| feed_items(&body).iter().map(view).collect()))
+            }
+            (Step::Caps, Some(n)) => {
+                let (_, _, body) = ours.send("GET", format!("/{n}/api?t=caps&apikey=k"), None).await;
+                Outcome::Caps(caps_modes(&String::from_utf8_lossy(&body)))
+            }
+            (Step::Grab { item }, Some(_)) => match native::links(&last_feed).get(*item).and_then(|l| l.split_once("://")).and_then(|(_, r)| r.split_once('/')).map(|(_, p)| format!("/{p}")) {
+                None => Outcome::Skipped,
+                Some(path) => {
+                    let (status, _, bytes) = ours.send("GET", path, None).await;
+                    let asked = site.asked.lock().unwrap().iter().map(|a| format!("{} {}", a.method, a.uri)).collect();
+                    Outcome::Grab(status == 200, crate::corpus::hex(&dredgr_engine::sha1::sha1(&bytes)), asked)
+                }
+            },
+            _ => Outcome::Skipped,
+        };
+        out.push((label(s).to_string(), theirs, mine));
+    }
+    ours.close().await;
+    drop(served);
+    out
+}
+
+/// Every group of every tracker recorded against Jackett through dredgr: the same outcomes
+/// but for the declared differences.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn every_group_answers_as_jackett() {
+    let template = Arc::new(template_store().await);
+    let mut diffs = Vec::new();
+    let mut groups = 0;
+    for r in REFERENCES {
+        let t = tracker(r);
+        let doc = golden(r);
+        let gate = Arc::new(tokio::sync::Semaphore::new(16));
+        let runs: Vec<_> = Phase::Cases
+            .groups(t)
+            .into_iter()
+            .map(|g| {
+                let rec = doc["groups"].as_array().expect("groups").iter().find(|x| x["name"] == g.name).unwrap_or_else(|| panic!("{}/{}: not recorded", t.name, g.name)).clone();
+                let (gate, template) = (Arc::clone(&gate), Arc::clone(&template));
+                tokio::spawn(async move {
+                    let _turn = gate.acquire_owned().await.expect("gate");
+                    let steps = replay_group(t, &g, &rec, &template).await;
+                    (g.name, steps)
+                })
+            })
+            .collect();
+        let mut met = Vec::new();
+        for run in runs {
+            let (group, steps) = run.await.unwrap_or_else(|e| std::panic::resume_unwind(e.into_panic()));
+            groups += 1;
+            diffs.extend(compare(t.name, group, &steps, &mut met, "dredgr"));
+        }
+        diffs.extend(unmet(t.name, &met, "dredgr"));
+    }
+    let _ = std::fs::remove_dir_all(&*template);
+    assert!(groups > 0);
+    assert!(diffs.is_empty(), "{} differences from Jackett:\n{}", diffs.len(), diffs.join("\n"));
+}
+
+/// The harness's check: for a tracker recorded against both, Jackett's recording and
+/// Prowlarr's give the user the same, but for the declared differences, the same ones the
+/// replay meets.
+#[test]
+fn jackett_agrees_with_prowlarr_where_both_record() {
+    let prowlarr = rig::root().join(format!("verify/golden/prowlarr-{}/native", rig::pin("PROWLARR_VERSION")));
+    let mut diffs = Vec::new();
+    let mut checked = 0;
+    for r in REFERENCES {
+        let Ok(text) = std::fs::read_to_string(prowlarr.join(format!("{}.json", r.tracker))) else { continue };
+        checked += 1;
+        let theirs: Value = serde_json::from_str(&text).expect("Prowlarr's golden");
+        let jackett = golden(r);
+        let mut met = Vec::new();
+        for g in jackett["groups"].as_array().expect("groups") {
+            let name = g["name"].as_str().expect("group name");
+            let p = theirs["groups"].as_array().expect("groups").iter().find(|x| x["name"] == name).unwrap_or_else(|| panic!("{}/{name}: not in Prowlarr's golden", r.tracker));
+            let steps: Vec<(String, Outcome, Outcome)> = g["steps"]
+                .as_array()
+                .expect("steps")
+                .iter()
+                .zip(p["steps"].as_array().expect("steps"))
+                .filter_map(|(j, p)| {
+                    let jo = recorded(j, &golden_dir())?;
+                    let po = if jo == Outcome::Skipped { Outcome::Skipped } else { recorded(p, &prowlarr).unwrap_or(Outcome::Skipped) };
+                    Some((label(j).to_string(), jo, po))
+                })
+                .collect();
+            diffs.extend(compare(r.tracker, name, &steps, &mut met, "Prowlarr"));
+        }
+        diffs.extend(unmet(r.tracker, &met, "Prowlarr"));
+    }
+    assert!(checked > 0, "no tracker recorded against both Jackett and Prowlarr");
+    assert!(diffs.is_empty(), "{} differences between Jackett's and Prowlarr's recordings:\n{}", diffs.len(), diffs.join("\n"));
+}
+
+/// Every declared difference names its entries in `verify/EXPLAINED.toml`, and they are there.
+#[test]
+fn every_declared_difference_is_explained() {
+    let explained = std::fs::read_to_string(rig::root().join("verify/EXPLAINED.toml")).expect("EXPLAINED.toml");
+    for row in DIFFERENT {
+        let names = row.4.strip_prefix("EXPLAINED ").and_then(|r| r.split_once(':')).map(|(n, _)| n).unwrap_or_else(|| panic!("{row:?}: no EXPLAINED name"));
+        for name in names.split(", ") {
+            assert!(explained.contains(&format!("what = \"{name}: ")), "{row:?}: {name} is not in verify/EXPLAINED.toml");
+        }
+    }
+}

@@ -6,6 +6,7 @@ mod arr_grabfail;
 mod baseline;
 mod bench_ab;
 mod compare;
+mod compare_jackett;
 mod compare_newznab;
 mod compare_ladder;
 mod compare_restart;
@@ -132,6 +133,7 @@ fn main() -> std::process::ExitCode {
                 Some("schema") => compare_schema::run(),
                 Some("legacy") => compare_legacy::run(),
                 Some("native") => compare_native::run(),
+                Some("jackett") => compare_jackett::run(),
                 Some("vip") => compare_vip::run(),
                 Some("webhook") => compare_webhook::run(),
                 Some("webhookgrab") => compare_webhookgrab::run(),
@@ -193,7 +195,8 @@ fn main() -> std::process::ExitCode {
                  arr        real Sonarr and Radarr against dredgr and Prowlarr in the rig: Test and RSS sync;\n  \
                             `arr bench`: row F3, their searches and RSS syncs timed (about 6 min)\n  \
                  compare    compare dredgr's engine with the pinned Prowlarr on the rig's JSON definitions;\n             \
-                 `compare newznab`: record Prowlarr's Generic Torznab and Newznab on mock sites\n  \
+                 `compare newznab`: record Prowlarr's Generic Torznab and Newznab on mock sites;\n             \
+                 `compare jackett`: native trackers recorded against Jackett\n  \
                  corpus     run every upstream definition through Prowlarr and dredgr (caps so far), write coverage\n  \
                  login      observe and compare how Prowlarr and dredgr log in, on the rig's login probes\n  \
                  defs       run the strict loader over the upstream definitions and list diagnostics\n  \

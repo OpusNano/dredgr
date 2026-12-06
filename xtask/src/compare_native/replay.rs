@@ -1332,21 +1332,21 @@ const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
 
 /// A request the local site got.
 #[derive(Clone, Debug)]
-struct Asked {
-    method: String,
-    uri: String,
-    headers: Vec<(String, String)>,
-    body: String,
-    status: u16,
+pub(crate) struct Asked {
+    pub method: String,
+    pub uri: String,
+    pub headers: Vec<(String, String)>,
+    pub body: String,
+    pub status: u16,
     /// The site's answer.
     answer: String,
 }
 
 /// The local site: the model it plays now and what it was asked.
 #[derive(Default)]
-struct Site {
-    model: Mutex<Value>,
-    asked: Mutex<Vec<Asked>>,
+pub(crate) struct Site {
+    pub model: Mutex<Value>,
+    pub asked: Mutex<Vec<Asked>>,
 }
 
 impl Site {
@@ -1390,8 +1390,8 @@ impl Site {
 }
 
 /// A site being served: its address; dropped, the port and every connection to it closed.
-struct Served {
-    addr: std::net::SocketAddr,
+pub(crate) struct Served {
+    pub addr: std::net::SocketAddr,
     task: tokio::task::AbortHandle,
 }
 
@@ -1404,7 +1404,7 @@ impl Drop for Served {
 /// Serve `site` on a loopback port: HTTP/1.1 with keep-alive, bodies by `Content-Length`. Served
 /// while the [`Served`] lives: a run replays about 1,000 groups, and sites left open past their
 /// group exhaust a 1,024 file limit.
-async fn serve(site: Arc<Site>) -> Served {
+pub(crate) async fn serve(site: Arc<Site>) -> Served {
     listen(site, None).await
 }
 
@@ -1866,7 +1866,7 @@ const SPACING: Duration = Duration::from_millis(5);
 /// A data directory's store as a new one's, made once a phase and copied for each group: its
 /// migrations' syncs cost ~90 ms a group in a dev build. Named apart per call: both
 /// phases' tests run at once in one `cargo test` process, and one's must not remove the other's.
-async fn template_store() -> std::path::PathBuf {
+pub(crate) async fn template_store() -> std::path::PathBuf {
     static MADE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let n = MADE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!("dredgr-replay-native-template-{}-{n}", std::process::id()));
@@ -1892,11 +1892,79 @@ fn replay_threads() -> usize {
     std::env::var("REPLAY_THREADS").ok().and_then(|v| v.parse().ok()).unwrap_or(16).max(1)
 }
 
+/// dredgr's server in process for one group: a store of the group's own (a copy of the
+/// phase's template, named after it and the group), the API building the indexer with short
+/// spacing and no tracker spacing (replays only).
+pub(crate) struct Ours {
+    pub state: Arc<dredgr_server::api::State>,
+    store: dredgr_server::store::Store,
+    dir: std::path::PathBuf,
+}
+
+impl Ours {
+    /// For group `name`, from the phase's `template` store; a tracker whose API is at another
+    /// host (`proxy_port`: the site's proxy) reaches names through that proxy.
+    pub(crate) async fn open(name: &str, template: &std::path::Path, proxy_port: Option<u16>) -> Ours {
+        use dredgr_server::api::State;
+        // Named after the phase's template, so the phases' groups never share a directory.
+        let dir = template.with_file_name(format!("{}-{name}", template.file_name().and_then(|f| f.to_str()).expect("template name")));
+        let _ = std::fs::remove_dir_all(&dir);
+        copy_store(template, &dir);
+        let store = dredgr_server::store::Store::open(&dir).expect("store");
+        // No syncs: nothing here must outlast a power cut, and 973 groups' syncs queue on one disk.
+        store.call(|c| c.pragma_update(None, "synchronous", "OFF")).await.expect("synchronous=OFF");
+        let system = dredgr_server::api::System {
+            store: Some(store.clone()),
+            saver: Some(dredgr_server::store::Saver::new(store.clone())),
+            data_dir: dir.clone(),
+            limits: dredgr_server::transport::Limits { spacing: SPACING, tracker_spacing: false, ..Default::default() },
+            ..Default::default()
+        };
+        let berlin = dredgr_server::tz::LocalZone::from_tzif("Europe/Berlin", &std::fs::read("/usr/share/zoneinfo/Europe/Berlin").expect("Europe/Berlin zone file")).expect("zone");
+        let state = Arc::new(State {
+            api_key: "k".into(),
+            url_base: String::new(),
+            deadline: Duration::from_secs(20).into(),
+            config: dredgr_server::store::Current::new(dredgr_server::api::Snapshot { indexers: Default::default() }),
+            hosts: Default::default(),
+            zone: berlin,
+            links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
+            system,
+        });
+        if let Some(port) = proxy_port {
+            // Names reach the site through the proxy, as Prowlarr's through the mock's; its
+            // certificate is the replay's own, not checked.
+            let proxy = dredgr_server::proxy::Proxy { kind: dredgr_server::proxy::Kind::Http, host: "127.0.0.1".into(), port, username: String::new(), password: String::new() };
+            state.system.global_proxy.set(Some(dredgr_server::proxy::Global { proxy: Arc::new(proxy), bypass: Vec::new(), bypass_local: true }));
+            state.system.validation.set(dredgr_server::tls::Validation::Disabled);
+        }
+        Ours { state, store, dir }
+    }
+
+    /// A request to dredgr's API (its key sent): the status, `Retry-After` in seconds and the body.
+    pub(crate) async fn send(&self, method: &str, uri: String, body: Option<Value>) -> (u16, Option<i64>, Vec<u8>) {
+        use http_body_util::BodyExt as _;
+        let mut req = hyper::Request::builder().method(method).uri(&uri).header("host", "localhost:9696").header("x-api-key", "k");
+        if body.is_some() {
+            req = req.header("content-type", "application/json");
+        }
+        let bytes = body.map_or_else(Vec::new, |b| b.to_string().into_bytes());
+        let req = req.body(http_body_util::Full::new(hyper::body::Bytes::from(bytes))).expect("request");
+        let answer = dredgr_server::api::handle(Arc::clone(&self.state), req).await;
+        let status = answer.status().as_u16();
+        let retry_after: Option<i64> = answer.headers().get("retry-after").and_then(|v| v.to_str().ok()?.trim().parse().ok());
+        (status, retry_after, answer.into_body().collect().await.expect("body").to_bytes().to_vec())
+    }
+
+    /// The store closed and its directory removed.
+    pub(crate) async fn close(self) {
+        self.store.close().await;
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
 /// One group through dredgr: the differences from Prowlarr's recording.
 async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str, phase: Phase, template: &std::path::Path) -> Vec<String> {
-    use dredgr_server::api::{self, State};
-    use http_body_util::BodyExt as _;
-
     let site = Arc::new(Site::default());
     let theirs_base = rec["base"].as_str().expect("base").to_string();
     // The group's site, closed when the group ends: at a loopback port, or for a tracker
@@ -1911,55 +1979,9 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         (served, base)
     };
     let name = format!("{}-{}", t.name, table.name);
-    // A store of the group's own, as a new data directory's; the API builds the indexer with
-    // short spacing and no tracker spacing (replays only).
-    // Named after the phase's template, so the phases' groups never share a directory.
-    let dir = template.with_file_name(format!("{}-{name}", template.file_name().and_then(|f| f.to_str()).expect("template name")));
-    let _ = std::fs::remove_dir_all(&dir);
-    copy_store(template, &dir);
-    let store = dredgr_server::store::Store::open(&dir).expect("store");
-    // No syncs: nothing here must outlast a power cut, and 973 groups' syncs queue on one disk.
-    store.call(|c| c.pragma_update(None, "synchronous", "OFF")).await.expect("synchronous=OFF");
-    let system = dredgr_server::api::System {
-        store: Some(store.clone()),
-        saver: Some(dredgr_server::store::Saver::new(store.clone())),
-        data_dir: dir.clone(),
-        limits: dredgr_server::transport::Limits { spacing: SPACING, tracker_spacing: false, ..Default::default() },
-        ..Default::default()
-    };
-    let berlin = dredgr_server::tz::LocalZone::from_tzif("Europe/Berlin", &std::fs::read("/usr/share/zoneinfo/Europe/Berlin").expect("Europe/Berlin zone file")).expect("zone");
-    let state = Arc::new(State {
-        api_key: "k".into(),
-        url_base: String::new(),
-        deadline: Duration::from_secs(20).into(),
-        config: dredgr_server::store::Current::new(dredgr_server::api::Snapshot { indexers: Default::default() }),
-        hosts: Default::default(),
-        zone: berlin,
-        links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
-        system,
-    });
-    if t.api_host {
-        // Names reach the site through the proxy, as Prowlarr's through the mock's; its
-        // certificate is the replay's own, not checked.
-        let proxy = dredgr_server::proxy::Proxy { kind: dredgr_server::proxy::Kind::Http, host: "127.0.0.1".into(), port: served.addr.port(), username: String::new(), password: String::new() };
-        state.system.global_proxy.set(Some(dredgr_server::proxy::Global { proxy: Arc::new(proxy), bypass: Vec::new(), bypass_local: true }));
-        state.system.validation.set(dredgr_server::tls::Validation::Disabled);
-    }
-    let send = |method: &'static str, uri: String, body: Option<Value>| {
-        let state = Arc::clone(&state);
-        async move {
-            let mut req = hyper::Request::builder().method(method).uri(&uri).header("host", "localhost:9696").header("x-api-key", "k");
-            if body.is_some() {
-                req = req.header("content-type", "application/json");
-            }
-            let bytes = body.map_or_else(Vec::new, |b| b.to_string().into_bytes());
-            let req = req.body(http_body_util::Full::new(hyper::body::Bytes::from(bytes))).expect("request");
-            let answer = api::handle(state, req).await;
-            let status = answer.status().as_u16();
-            let retry_after: Option<i64> = answer.headers().get("retry-after").and_then(|v| v.to_str().ok()?.trim().parse().ok());
-            (status, retry_after, answer.into_body().collect().await.expect("body").to_bytes().to_vec())
-        }
-    };
+    let ours_server = Ours::open(&name, template, t.api_host.then(|| served.addr.port())).await;
+    let state = &ours_server.state;
+    let send = |method: &'static str, uri: String, body: Option<Value>| ours_server.send(method, uri, body);
     let ask = |uri: String| send("GET", uri, None);
     let clock = dredgr_engine::date::Clock { now: dredgr_engine::date::Timestamp(0), zone: &crate::compare::CentralEurope };
     // The clocked phase: dredgr's request-path clock held, moved only past a back-off.
@@ -2428,8 +2450,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
     if our_logins > their_logins {
         diffs.push(format!("{}/{}: dredgr logged in {our_logins} times, Prowlarr {their_logins}", t.name, table.name));
     }
-    store.close().await;
-    let _ = std::fs::remove_dir_all(&dir);
+    ours_server.close().await;
     diffs
 }
 

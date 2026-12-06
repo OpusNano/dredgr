@@ -3,6 +3,9 @@
 # The comparison harness (`cargo xtask compare`, its replay in `cargo test`) leaves exactly these
 # out of what it compares; anything else that differs fails the run.
 # Add an entry only with a reason and a decision behind it; never to get a run green.
+# Entries named `jackett-...` are differences from Jackett, the reference for trackers Prowlarr
+# lacks (`cargo xtask compare jackett`): `jackett` says what Jackett does, `prowlarr` whether
+# Prowlarr does the same.
 
 [[difference]]
 what = "gazellegames-passkey: the GazelleGames passkey the file links carry, asked at `api.php?request=quick_user`"
@@ -1711,3 +1714,75 @@ prowlarr = "loads it and pairs the tags wrongly, leaving some as text and droppi
 dredgr = "refuses the definition at load, naming the inner `if`"
 reason = "No condition, true or false, gives the text the author wrote for it, so there is no Prowlarr meaning to follow; refusing says where the template breaks. No upstream definition nests `if` blocks."
 compared = "dredgr-engine template::tests::if_else_and_truth; a rig probe through Prowlarr, not kept: dredgr cannot load it"
+
+[[difference]]
+what = "jackett-empty-search: a search with no term, or one with only blanks or an emoji, on a tracker that needs a term (TorrentsCSV)"
+jackett = "answers a placeholder release, `[NOT IMPLEMENTED] Empty search is unsupported in this indexer`, of size 0 dated now, without asking the site (verify/golden/jackett-0.25.103/native/torrentscsv.json: `rss`, `q-blank`, `q-emoji-one`, `tv-rss`, `tv-ep-no-q`, `movie-rss`)"
+prowlarr = "answers an empty feed without asking the site, as dredgr"
+dredgr = "answers an empty feed without asking the site"
+reason = "A placeholder is not a release: an app would list it, and an RSS sync would keep it as new."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
+
+[[difference]]
+what = "jackett-unsupported-search: a search by an id or in a mode the tracker's caps do not offer (TorrentsCSV: `imdbid`, music, book), or with a parameter they do not offer (`year` on a movie search)"
+jackett = "answers a Torznab error: 201 (`does not support the requested query`) with status 200, or 203 with status 400 for an IMDb id on a TV search; with `year`, searches the term without it (verify/golden/jackett-0.25.103/native/torrentscsv.json: `tv-imdb`, `movie-imdb`, `music`, `book`, `movie-year`)"
+prowlarr = "answers an empty feed without asking the site, as dredgr"
+dredgr = "answers an empty feed without asking the site"
+reason = "The apps only send what the caps offer. Searching without the year would return releases from other years as matches; an empty answer is not a failure that sends the indexer into back-off."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
+
+[[difference]]
+what = "jackett-limit: a search with `limit` lower than the releases the site gives in one answer (TorrentsCSV, which has no paging)"
+jackett = "cuts the feed at `limit` (verify/golden/jackett-0.25.103/native/torrentscsv.json: `paging`, `limit`: 2 of 7)"
+prowlarr = "answers every release of the answer, as dredgr"
+dredgr = "answers every release of the answer (7 for `limit=2`)"
+reason = "Keeps Prowlarr's behaviour for now. Whether to cut at `limit` is open as issue #59."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
+
+[[difference]]
+what = "jackett-add-untested: adding a TorrentsCSV indexer whose site has no releases or fails"
+jackett = "saves it without asking the site; its test passes without asking it either (verify/golden/jackett-0.25.103/native/torrentscsv.json: `add-empty`, `add-failing`, `rows`: test)"
+prowlarr = "tests the add with a search and refuses it when the site fails or has no releases (`add-empty` too: native-add-empty)"
+dredgr = "tests the add with a search and refuses it when the site fails; saves an add whose search finds no releases (native-add-empty)"
+reason = "A user who adds an indexer that cannot work should learn it when adding it, not from failed searches later."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
+
+[[difference]]
+what = "jackett-redirect: a TorrentsCSV search the site answers with a redirect (302 to another path, 301)"
+jackett = "fails the search (verify/golden/jackett-0.25.103/native/torrentscsv.json: `redirect-away`, `redirect-301`)"
+prowlarr = "follows the redirect and reads the answer, as dredgr"
+dredgr = "follows the redirect and reads the answer"
+reason = "A redirect is part of HTTP. The answer at its target is the site's answer."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
+
+[[difference]]
+what = "jackett-null-torrent: a TorrentsCSV answer with a `null` among its torrents"
+jackett = "fails the whole search (verify/golden/jackett-0.25.103/native/torrentscsv.json: `torrent-null`)"
+prowlarr = "leaves the null out and answers the others, as dredgr"
+dredgr = "leaves the null out and answers the others"
+reason = "A null entry is not a torrent. The others are the site's releases."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
+
+[[difference]]
+what = "jackett-no-backoff: the search right after one the site failed (an HTTP error, an answer that cannot be read)"
+jackett = "asks the site again at once (verify/golden/jackett-0.25.103/native/torrentscsv.json: every group's `after`)"
+prowlarr = "holds the indexer back for a while and answers 429, as dredgr"
+dredgr = "holds the indexer back for a while and answers 429 with `Retry-After` (see the `native-*` and back-off entries)"
+reason = "A failing site is asked less while it fails; the apps back off on the 429."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
+
+[[difference]]
+what = "jackett-future-date: a TorrentsCSV torrent created in the future (`created_unix` of 2030, or of 9999-12-31)"
+jackett = "dates it now (verify/golden/jackett-0.25.103/native/torrentscsv.json: `cats`, `rows`, `created-last`)"
+prowlarr = "writes the site's date, as dredgr"
+dredgr = "writes the site's date"
+reason = "The site's date is the only date there is; writing now would make an old release look new to an RSS sync."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
+
+[[difference]]
+what = "jackett-padded-name: a TorrentsCSV torrent whose name or info hash has white space around it"
+jackett = "trims the end of the name in the details link and percent-escapes the info hash's spaces in the magnet (verify/golden/jackett-0.25.103/native/torrentscsv.json: `shapes`)"
+prowlarr = "writes the name in the details link as it is, and the info hash's spaces in the magnet as spaces, as dredgr"
+dredgr = "writes the name in the details link as it is, and the info hash's spaces in the magnet as spaces"
+reason = "Keeps Prowlarr's behaviour: the name is the site's, and a magnet with spaces in its hash is broken for every client however it is written."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"

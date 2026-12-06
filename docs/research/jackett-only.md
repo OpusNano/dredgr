@@ -33,7 +33,7 @@ Jackett or Prowlarr/Indexers, and none is a native indexer in Prowlarr.
 | TorrentNetwork | private, German | native, #48 | Alive (back after each outage, latest 2026-10); a small JSON API. |
 | TVStore | private, Hungarian TV | skip | No sign of life or maintenance since 2022–2024; a request per result. |
 
-The native trackers need a reference to record against: Jackett in the rig (#44).
+The native trackers are recorded against Jackett in the rig: `cargo xt compare jackett`.
 
 ## Jackett definitions Prowlarr/Indexers blocklists
 

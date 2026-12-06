@@ -3,7 +3,7 @@
 # Talks to GitHub only. Nothing here contacts a tracker or indexer.
 #
 #   rig/fetch.sh            # everything
-#   rig/fetch.sh prowlarr   # one item: prowlarr | sonarr | radarr | lidarr | whisparr | definitions | html5lib-tests
+#   rig/fetch.sh prowlarr   # one item: prowlarr | jackett | sonarr | radarr | lidarr | whisparr | definitions | html5lib-tests
 #                           #   | sonarr3-src (not in `all`: Sonarr v3's API, read as data only)
 #                           #   | prowlarr-src (not in `all`: the native trackers, read as data)
 set -euo pipefail
@@ -39,6 +39,20 @@ fetch_arr() {
     || { echo "$app: checksum mismatch (got $(sha256sum "$dir/$name" | cut -d' ' -f1))" >&2; exit 1; }
   tar -xzf "$dir/$name" -C "$dir"
   echo "$app $version: fetched"
+}
+
+# Jackett's release into vendor/jackett/<version>/Jackett/: the reference for trackers Prowlarr
+# lacks, run only in the rig's namespace.
+fetch_jackett() {
+  local dir="$root/vendor/jackett/$JACKETT_VERSION" name="Jackett.Binaries.LinuxAMDx64.tar.gz"
+  if [ -x "$dir/Jackett/jackett" ]; then echo "jackett $JACKETT_VERSION: present"; return; fi
+  mkdir -p "$dir"
+  curl -fsSL --http1.1 --retry 5 --retry-all-errors -C - -o "$dir/$name" \
+    "https://github.com/Jackett/Jackett/releases/download/v$JACKETT_VERSION/$name"
+  echo "$JACKETT_SHA256  $dir/$name" | sha256sum -c - >/dev/null \
+    || { echo "jackett: checksum mismatch (got $(sha256sum "$dir/$name" | cut -d' ' -f1))" >&2; exit 1; }
+  tar -xzf "$dir/$name" -C "$dir"
+  echo "jackett $JACKETT_VERSION: fetched"
 }
 
 fetch_sonarr() {
@@ -108,6 +122,7 @@ fetch_html5lib_tests() {
 
 case "${1:-all}" in
   prowlarr) fetch_prowlarr ;;
+  jackett) fetch_jackett ;;
   sonarr) fetch_sonarr ;;
   radarr) fetch_radarr ;;
   lidarr) fetch_lidarr ;;
@@ -117,6 +132,6 @@ case "${1:-all}" in
   prowlarr-src) fetch_prowlarr_src ;;
   definitions) fetch_definitions ;;
   html5lib-tests) fetch_html5lib_tests ;;
-  all) fetch_prowlarr; fetch_sonarr; fetch_radarr; fetch_lidarr; fetch_whisparr; fetch_definitions; fetch_html5lib_tests ;;
+  all) fetch_prowlarr; fetch_jackett; fetch_sonarr; fetch_radarr; fetch_lidarr; fetch_whisparr; fetch_definitions; fetch_html5lib_tests ;;
   *) echo "unknown item: $1" >&2; exit 2 ;;
 esac

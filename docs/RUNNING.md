@@ -30,7 +30,7 @@ Windows under Wine (`WINEPREFIX=$PWD/.rig/wine CARGO_TARGET_X86_64_PC_WINDOWS_GN
 ## The rig
 
 ```
-rig/fetch.sh [all|prowlarr|arr|definitions|html5lib-tests|prowlarr-src]   # pinned downloads into vendor/
+rig/fetch.sh [all|prowlarr|jackett|arr|definitions|html5lib-tests|prowlarr-src]   # pinned downloads into vendor/
 rig/ns.sh up|down|status                     # the isolated namespace (loopback only)
 rig/in.sh <command>                          # run a command inside it
 cargo build --release -p dredgr-mock         # the mock is always the release build
@@ -45,11 +45,15 @@ time: use the stepped clock (`rig::Clock`) or the command API; never sleep in lo
 ## Recordings and replays
 
 Each `compare` task records Prowlarr into `verify/golden/`; `cargo test -p xtask` replays it.
+A tracker Prowlarr lacks is recorded against Jackett instead (`compare jackett`, its list in
+`xtask/src/compare_jackett.rs`), compared by what the user gets rather than by the feed's shape;
+TorrentsCSV is recorded against both, the check that Jackett's recording agrees with Prowlarr's.
 `verify/golden/`, `coverage/` and `docs/COVERAGE.md` come only from these runs, never by hand.
 
 ```
 cargo xt compare [<topic>]                   # engine and feeds, or one topic (list in xtask/src/main.rs)
 cargo xt compare native [<tracker>...]       # native trackers; unchanged digests are skipped
+cargo xt compare jackett [<tracker>...]      # native trackers against Jackett (for those Prowlarr lacks)
 cargo xt login [names]                       # login scenarios through Prowlarr, then dredgr
 cargo xt corpus                              # every upstream definition; also rewrites coverage/
 cargo xt defs                                # strict loader over all upstream definitions
