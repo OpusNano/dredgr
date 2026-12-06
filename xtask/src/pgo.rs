@@ -26,7 +26,7 @@
 //! commit, the training set, the target and the toolchain); a later build with the same key
 //! takes it from there in a second instead of 15 minutes (`--rebuild` builds anyway). A tree
 //! with uncommitted changes is never cached. `bench --ab --pgo` builds other commits from their
-//! worktrees through the same cache ([`build`]'s `src`).
+//! worktrees through the same cache ([`build`]'s `src`), in `target/pgo/worktrees/`.
 //!
 //! Nothing here leaves loopback: training runs only inside the rig, against the mock.
 
@@ -61,6 +61,7 @@ pub fn run(args: &[String]) -> bool {
     // `target/pgo/use/.../dredgr` stays the last result, also when it came from the cache. It
     // is removed first: Cargo hard-links it to its own copy in `deps/`, which must not change.
     let last = use_dir(&root.join("target/pgo"), target).join("dredgr");
+    let _ = std::fs::create_dir_all(last.parent().expect("use dir"));
     if bin != last && (std::fs::remove_file(&last).is_err_and(|e| e.kind() != std::io::ErrorKind::NotFound) || std::fs::copy(&bin, &last).is_err()) {
         eprintln!("[pgo] could not copy {} to {}", bin.display(), last.display());
         return false;
@@ -153,6 +154,14 @@ fn build_fresh(src: &Path, set: &str, target: Option<&str>) -> Option<PathBuf> {
     let target_args: Vec<&str> = target.map_or_else(Vec::new, |t| vec!["--target", t]);
     let root = rig::root();
     let pgo = root.join("target/pgo");
+    // Another tree's builds go to target directories of their own. Cargo names a workspace
+    // crate's build by its path within the workspace, not the checkout's, and finds it fresh
+    // when its sources are older than the build: the checkout's sources, older than a build
+    // just made from a worktree of another commit, would be linked with that commit's crates.
+    // (It happened: the checkout's build ran a build script made in a removed worktree.) A new
+    // worktree's files are newer than any earlier build, so worktrees can share theirs.
+    let dirs = if src == root { pgo.clone() } else { pgo.join("worktrees") };
+    let (gen_target, use_target) = (dirs.join("gen"), dirs.join("use"));
     let raw = pgo.join("raw");
     let _ = std::fs::remove_dir_all(&raw);
     std::fs::create_dir_all(&raw).expect("target/pgo/raw");
@@ -163,7 +172,7 @@ fn build_fresh(src: &Path, set: &str, target: Option<&str>) -> Option<PathBuf> {
 
     eprintln!("[pgo] building the instrumented server...");
     let gen_args = [&["-p", "dredgr-server", "--bin", "dredgr"][..], &target_args].concat();
-    if !cargo(src, &pgo.join("gen"), &format!("{BASE_FLAGS} -Cprofile-generate={}", raw.display()), &gen_args) {
+    if !cargo(src, &gen_target, &format!("{BASE_FLAGS} -Cprofile-generate={}", raw.display()), &gen_args) {
         return None;
     }
     if !cargo(&root, &root.join("target"), BASE_FLAGS, &["-p", "dredgr-mock"]) {
@@ -183,7 +192,7 @@ fn build_fresh(src: &Path, set: &str, target: Option<&str>) -> Option<PathBuf> {
     let trained = Command::new(root.join("rig/in.sh"))
         .arg(&exe)
         .args(["pgo", "train", set])
-        .env("DREDGR_BIN", out(&pgo.join("gen")).join("dredgr"))
+        .env("DREDGR_BIN", out(&gen_target).join("dredgr"))
         .env("LLVM_PROFILE_FILE", raw.join("dredgr-%p-%m.profraw"))
         .status()
         .is_ok_and(|s| s.success());
@@ -208,7 +217,7 @@ fn build_fresh(src: &Path, set: &str, target: Option<&str>) -> Option<PathBuf> {
     // The glibc build is linked by lld (Rust's default there), which lays out the functions the
     // start-up trace ran first, together; the static build's GNU ld does not read the file.
     let order = match target {
-        None => Some(startup_order(&root, &pgo, &exe, &out(&pgo.join("gen")).join("dredgr"), &profdata)?),
+        None => Some(startup_order(&root, &pgo, &exe, &out(&gen_target).join("dredgr"), &profdata)?),
         Some(_) => None,
     };
 
@@ -221,10 +230,10 @@ fn build_fresh(src: &Path, set: &str, target: Option<&str>) -> Option<PathBuf> {
         flags += &format!(" -Clink-arg=-Wl,--symbol-ordering-file={} -Clink-arg=-Wl,--no-warn-symbol-ordering", order.display());
     }
     // The same arguments as the instrumented build: the same features, so the same symbol names.
-    if !cargo(src, &pgo.join("use"), &flags, &gen_args) {
+    if !cargo(src, &use_target, &flags, &gen_args) {
         return None;
     }
-    let bin = out(&pgo.join("use")).join("dredgr");
+    let bin = out(&use_target).join("dredgr");
     if let Some(order) = &order {
         // Each round adds the functions the start-up still faulted in outside the order; the
         // build is linked again with them. The resident code at idle falls with each round and
@@ -238,12 +247,12 @@ fn build_fresh(src: &Path, set: &str, target: Option<&str>) -> Option<PathBuf> {
             // Cargo does not see the order file change: the server's crate is built again so
             // that it is linked again.
             let _ = std::fs::File::open(src.join("crates/dredgr-server/src/main.rs")).and_then(|f| f.set_modified(std::time::SystemTime::now()));
-            if !cargo(src, &pgo.join("use"), &flags, &gen_args) {
+            if !cargo(src, &use_target, &flags, &gen_args) {
                 return None;
             }
         }
     }
-    let trained = out(&pgo.join("gen")).join("dredgr");
+    let trained = out(&gen_target).join("dredgr");
     if let Err(why) = same_crates(&std::fs::read(&trained).expect("instrumented build"), &std::fs::read(&bin).expect("profile-guided build")) {
         eprintln!("[pgo] the profile does not fit the build: {why}");
         return None;
