@@ -131,6 +131,17 @@ const DIFFERENT: &[(&str, &str, &str, &[&str], &str)] = &[
     ("mejortorrent", "details-404", "rss", DREDGR, "EXPLAINED rows-left-out: dredgr leaves out the row whose page is gone and answers the others; Jackett fails the search"),
     ("mejortorrent", "episode-text", "rss", DREDGR, "EXPLAINED mejortorrent-title-spaces: dredgr writes one space where an episode ends in a dash; Jackett two"),
     ("mejortorrent", "add-empty", "add", DREDGR, "EXPLAINED native-add-empty: the site has no releases; dredgr saves after its test, Jackett refuses"),
+    ("dontorrent", "modes", "tv-ep", DREDGR, "EXPLAINED dontorrent-season: dredgr answers the episode asked; Jackett none"),
+    ("dontorrent", "modes", "tv-ep-range", DREDGR, "EXPLAINED dontorrent-season: dredgr finds episode 4 in `S01E03-E04`; Jackett none"),
+    ("dontorrent", "modes", "tv-ep-pair", DREDGR, "EXPLAINED dontorrent-season: dredgr finds episode 6 in `S01E05-E06`; Jackett none"),
+    ("dontorrent", "modes", "tv-ep-only", DREDGR, "EXPLAINED dontorrent-season: dredgr answers season 2's episode 1 of the newest; Jackett every episode"),
+    ("dontorrent", "cats", "tv", DREDGR, "EXPLAINED dontorrent-tv-parent: dredgr answers TV with the documentaries (TV/Documentary) too; Jackett without"),
+    ("dontorrent", "titles", "rss", DREDGR, "EXPLAINED dontorrent-tags, dontorrent-season: dredgr writes `4K.Directors.Cut` and `Cosmos.S01E01`; Jackett `4KDirectors.Cut` and `Cosmos.E01`"),
+    ("dontorrent", "grab-refused", "grab", DREDGR, "EXPLAINED dontorrent-grab-refused: dredgr fails the grab when the API refuses; Jackett asks the details page too, and fails"),
+    ("dontorrent", "details-500", "rss", DREDGR, "EXPLAINED rows-left-out: dredgr leaves out the row whose page fails and answers the others; Jackett fails the search"),
+    ("dontorrent", "details-404", "rss", DREDGR, "EXPLAINED rows-left-out: dredgr leaves out the row whose page is gone and answers the others; Jackett fails the search"),
+    ("dontorrent", "newest-other", "rss", DREDGR, "EXPLAINED dontorrent-newest-other: dredgr fails the search on a page without the list; Jackett answers it empty"),
+    ("dontorrent", "add-empty", "add", DREDGR, "EXPLAINED native-add-empty: the site has no releases; dredgr saves after its test, Jackett refuses"),
 ];
 
 const BOTH: &[&str] = &["dredgr", "Prowlarr"];
@@ -277,8 +288,15 @@ fn grabbed(ok: bool, bytes: &[u8], location: Option<&str>, asked: Vec<String>) -
 }
 
 /// Trackers some of whose releases are dated when they are searched (the site shows no date):
-/// dredgr is asked by the clock Jackett was, and the dates compared to a few seconds.
-const SEARCH_DATED: &[&str] = &["mejortorrent"];
+/// dredgr is asked by the clock Jackett was when the search started, and the dates compared to
+/// this many seconds. Jackett dates a DonTorrent movie when its page is read, each page 2.1 s
+/// after the last: a search of the model reads up to ten.
+const SEARCH_DATED: &[(&str, i64)] = &[("mejortorrent", 5), ("dontorrent", 30)];
+
+/// A tracker's slack of [`SEARCH_DATED`]; none: 0.
+fn date_slack(t: &str) -> i64 {
+    SEARCH_DATED.iter().find(|d| d.0 == t).map_or(0, |d| d.1)
+}
 
 /// The differences between two outcomes, as lines; dates `slack` seconds apart at most.
 fn differences(theirs: &Outcome, ours: &Outcome, slack: i64) -> Vec<String> {
@@ -305,8 +323,9 @@ fn label(s: &Value) -> &str {
 fn compare(t: &str, group: &str, steps: &[(String, Outcome, Outcome)], met: &mut Vec<(&'static str, &'static str, &'static str)>, who: &str) -> Vec<String> {
     let mut out = Vec::new();
     for (step, theirs, ours) in steps {
+        let theirs = &single_slash(t, theirs);
         let (theirs, ours) = &made_up(t, theirs, ours);
-        let d = differences(theirs, ours, if SEARCH_DATED.contains(&t) { 5 } else { 0 });
+        let d = differences(theirs, ours, date_slack(t));
         if d.is_empty() {
             continue;
         }
@@ -328,7 +347,9 @@ type Invented = (&'static str, &'static [&'static str]);
 /// (tracker, [(the release's field, the values Jackett writes)]). AudioBook Bay's lists show no
 /// seeders or peers: Jackett writes 1 and 1 (EXPLAINED `audiobookbay-peers`). MejorTorrent's
 /// show no seeders, peers or size: Jackett writes 1 and 2 and a size guessed from the kind and
-/// the quality, 100 MiB to 50 GiB (EXPLAINED `mejortorrent-made-up`).
+/// the quality, 100 MiB to 50 GiB (EXPLAINED `mejortorrent-made-up`). DonTorrent's show no
+/// seeders or peers, and a series' page no size: Jackett writes 1 and 2 and a size guessed from
+/// the kind and the quality, times the episodes (EXPLAINED `dontorrent-made-up`).
 const MADE_UP: &[(&str, &[Invented])] = &[
     ("audiobookbay", &[("seeders", &["1"]), ("peers", &["1"])]),
     (
@@ -339,7 +360,34 @@ const MADE_UP: &[(&str, &[Invented])] = &[
             ("size", &["104857600", "536870912", "1073741824", "1610612736", "7516192768", "17179869184", "21474836480", "53687091200"]),
         ],
     ),
+    ("dontorrent", &[("seeders", &["1"]), ("peers", &["2"]), ("size", &DONTORRENT_SIZES)]),
 ];
+
+/// The sizes Jackett guesses for DonTorrent's releases of the model: a 4K movie 20 GiB; an
+/// episode in HDTV 500 MiB, in HDTV 720p 1 GiB, times the episodes its number holds.
+const DONTORRENT_SIZES: [&str; 6] = ["21474836480", "524288000", "1048576000", "1572864000", "1073741824", "2147483648"];
+
+/// Trackers whose details links Jackett writes with two slashes after the host (DonTorrent's
+/// newest list: the site's address, ending in `/`, before a link from its root): a dredgr
+/// details link is compared to Jackett's with one.
+const DOUBLE_SLASH: &[&str] = &["dontorrent"];
+
+/// `theirs` with its details links' `//` after the host one `/`, for a tracker of
+/// [`DOUBLE_SLASH`].
+fn single_slash(t: &str, theirs: &Outcome) -> Outcome {
+    let Outcome::Feed(Some(a)) = theirs else { return theirs.clone() };
+    if !DOUBLE_SLASH.contains(&t) {
+        return theirs.clone();
+    }
+    let fix = |v: &String| {
+        let host = v.find("://").map_or(0, |s| s + 3);
+        match v[host..].find('/').map(|i| host + i) {
+            Some(path) if v[path..].starts_with("//") => format!("{}{}", &v[..path], &v[path + 1..]),
+            _ => v.clone(),
+        }
+    };
+    Outcome::Feed(Some(a.iter().map(|item| item.iter().map(|(k, v)| (k.clone(), if k == "comments" { fix(v) } else { v.clone() })).collect()).collect()))
+}
 
 /// `theirs` without what Jackett makes up for a tracker of [`MADE_UP`]: a release's field
 /// that holds one of the values listed where dredgr's release beside it has none, or a size of
@@ -422,7 +470,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, template: &std::p
                 Outcome::Tested(status == 200 && serde_json::from_slice::<Value>(&answer).is_ok_and(|a| a["ok"] == true))
             }
             (Step::Search { params, .. }, Some(n)) => {
-                if let Some(at) = s["at"].as_i64().filter(|_| SEARCH_DATED.contains(&t.name)) {
+                if let Some(at) = s["at"].as_i64().filter(|_| date_slack(t.name) > 0) {
                     ours.state.system.clock.set(at);
                 }
                 let (status, _, body) = ours.send("GET", format!("/{n}/api?{}&extended=1&apikey=k", encode(params)), None).await;

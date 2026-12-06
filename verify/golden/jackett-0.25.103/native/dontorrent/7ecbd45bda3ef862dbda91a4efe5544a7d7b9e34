@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html><head><title>DonTorrent - Buscar</title></head><body>
+<div class="seccion" id="buscador"><div class="card"><div class="card-body">
+<p class="lead">Resultados para <b>busqueda</b>: <b>7</b> encontrados</p>
+<ul class="list-group">
+<li class="list-group-item"><span><a class="text-decoration-none" href="/pelicula/6981/dune-parte-dos">Dune: Parte Dos</a> <span class="text-muted">(BluRay-1080p)</span></span></li>
+<li class="list-group-item"><span><a class="text-decoration-none" href="/serie/3001/the-mandalorian-1-temporada">The Mandalorian - 1ª Temporada</a> <span class="text-muted">(HDTV-720p)</span></span></li>
+<li class="list-group-item"><span><a class="text-decoration-none" href="/pelicula/6982/oppenheimer">Oppenheimer</a> <span class="text-muted">(4K)</span></span></li>
+<li class="list-group-item"><span><a class="text-decoration-none" href="/documental/5001/planeta-tierra-ii">Planeta Tierra II - 1ª Temporada</a> <span class="text-muted">(HDTV)</span></span></li>
+<li class="list-group-item"><span><a class="text-decoration-none" href="/serie/3002/la-casa-de-papel-2-temporada">La Casa de Papel - 2ª Temporada</a> <span class="text-muted">(HDTV)</span></span></li>
+</ul>
+</div></div></div>
+</body></html>

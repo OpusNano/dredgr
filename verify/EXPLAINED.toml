@@ -883,7 +883,7 @@ reason = "An empty answer is a right answer; refusing it would keep a working si
 compared = "dredgr-server native::tests::every_enabled_indexer_is_tested_before_it_is_saved (a change on an empty site and a Generic add on one, saved)"
 
 [[difference]]
-what = "native-add-empty: adding or changing a native tracker whose test the site answers with no releases (the AvistaZ family; AvistaZ freeleech only; PassThePopcorn; GreatPosterWall: `add-empty`, `bad-creds`; Redacted: `add-empty`, `bad-creds`; Orpheus: `add-empty`, `bad-creds`; Secret Cinema: `add-empty`, `bad-creds`; DICMusic: `add-empty`, `bad-creds`; BrokenStones: `add-empty`, `bad-creds`; AlphaRatio: `add-empty`, `bad-creds`; BakaBT; Anidex; SubsPlease; Anidub; RuTracker.org; Toloka.to; Knaben; TorrentsCSV; Shazbat; NZBIndex; Headphones VIP; MyAnonamouse; GazelleGames; Simurg: `add-empty`, where Jackett refuses it too: \"Your API Key did not work: Found 0 results in the tracker\", verify/golden/jackett-0.25.103/native/simurg.json; Torrent Network: `add-empty`, where Jackett refuses it too: \"Found no results while trying to browse this tracker\", verify/golden/jackett-0.25.103/native/torrentnetwork.json; Anilibria: `add-empty`, where Jackett refuses it too: \"API unavailable or unknown error\", verify/golden/jackett-0.25.103/native/anilibria.json; AudioBook Bay: `add-empty`, where Jackett refuses it too: \"Could not find releases from this URL\", verify/golden/jackett-0.25.103/native/audiobookbay.json; MejorTorrent: `add-empty`, where Jackett refuses it too: \"Could not find releases from this URL\", verify/golden/jackett-0.25.103/native/mejortorrent.json)"
+what = "native-add-empty: adding or changing a native tracker whose test the site answers with no releases (the AvistaZ family; AvistaZ freeleech only; PassThePopcorn; GreatPosterWall: `add-empty`, `bad-creds`; Redacted: `add-empty`, `bad-creds`; Orpheus: `add-empty`, `bad-creds`; Secret Cinema: `add-empty`, `bad-creds`; DICMusic: `add-empty`, `bad-creds`; BrokenStones: `add-empty`, `bad-creds`; AlphaRatio: `add-empty`, `bad-creds`; BakaBT; Anidex; SubsPlease; Anidub; RuTracker.org; Toloka.to; Knaben; TorrentsCSV; Shazbat; NZBIndex; Headphones VIP; MyAnonamouse; GazelleGames; Simurg: `add-empty`, where Jackett refuses it too: \"Your API Key did not work: Found 0 results in the tracker\", verify/golden/jackett-0.25.103/native/simurg.json; Torrent Network: `add-empty`, where Jackett refuses it too: \"Found no results while trying to browse this tracker\", verify/golden/jackett-0.25.103/native/torrentnetwork.json; Anilibria: `add-empty`, where Jackett refuses it too: \"API unavailable or unknown error\", verify/golden/jackett-0.25.103/native/anilibria.json; AudioBook Bay: `add-empty`, where Jackett refuses it too: \"Could not find releases from this URL\", verify/golden/jackett-0.25.103/native/audiobookbay.json; MejorTorrent: `add-empty`, where Jackett refuses it too: \"Could not find releases from this URL\", verify/golden/jackett-0.25.103/native/mejortorrent.json; DonTorrent: `add-empty`, where Jackett refuses it too, verify/golden/jackett-0.25.103/native/dontorrent.json)"
 prowlarr = "refuses it (400 \"Query successful, but no results were returned from your indexer...\"; verify/golden/.../native/avistaz.json and ptp.json: `add-empty`)"
 dredgr = "saves it; the test action (`POST /dredgr/v1/indexers/{id}/test`) still says `ok` false with the reason"
 reason = "An empty answer is a right answer (no freeleech release now is a fact about the site, not a failure); refusing it would keep a working tracker out until something is free. As dredgr's test does not back off on it."
@@ -1968,3 +1968,52 @@ jackett = "names it `The Mandalorian S03E01  SPANISH HDTV 720p`, two spaces (ver
 dredgr = "names it with one space: `The Mandalorian S03E01 SPANISH HDTV 720p`"
 reason = "The second space is a leftover of the dash, not part of the name."
 compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native mejortorrent::tests"
+
+[[difference]]
+what = "dontorrent-season: a DonTorrent TV search for a season or an episode (`modes`: `tv-ep`, `tv-ep-range`, `tv-ep-pair`, `tv-ep-only`), and a series or documentary whose title states no season (`titles`: `Cosmos`, episode `1x01`)"
+jackett = "keeps every episode of the series found whatever the season asked, and none at all when an episode is asked (no title it builds holds the episode's `S01E02`); names an episode whose title states no season without one: `Cosmos.E01.HDTV.SPANISH` (verify/golden/jackett-0.25.103/native/dontorrent.json: `modes`, `titles`)"
+dredgr = "keeps the episodes of the season asked, and of those the one asked, also inside a range (`S01E03-E04` for episode 4); a movie is not a season's; takes the season from the episode's own `1x01` when the title states none: `Cosmos.S01E01.HDTV.SPANISH`"
+reason = "Sonarr searches a season or an episode and parses `S01E01`; an `E01` alone or the wrong season's episodes are noise it must sort out, and an episode it asked for that is never answered is lost."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native dontorrent::tests"
+
+[[difference]]
+what = "dontorrent-tags: a DonTorrent title with a bracketed tag (`titles`: `Oppenheimer [V. Extendida]`)"
+jackett = "writes the tag right after the quality, without a dot: `Oppenheimer.2023.4KDirectors.Cut.SPANISH` (verify/golden/jackett-0.25.103/native/dontorrent.json: `titles`)"
+dredgr = "writes a dot between them: `Oppenheimer.2023.4K.Directors.Cut.SPANISH`"
+reason = "`4KDirectors` is one word to Radarr's parser, which then reads neither the 4K quality nor the edition."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native dontorrent::tests"
+
+[[difference]]
+what = "dontorrent-made-up: the size, seeders and peers of a DonTorrent release (every search)"
+jackett = "writes 1 seeder and 2 peers for every release, and where the page shows no size (a series' episodes, a movie without its size block) a size guessed from the kind and the quality times the episodes (500 MiB an HDTV episode, 1 GiB in 720p, 20 GiB a 4K movie) (verify/golden/jackett-0.25.103/native/dontorrent.json)"
+dredgr = "writes no seeders or peers, and the size only where the movie's page shows it, else unknown (0)"
+reason = "A made-up number is not read from the site. The apps skip their size limits for a release of unknown size (Sonarr's `AcceptableSizeSpecification`: \"Release has unknown size, skipping size check\") and their minimum seeders for one without a count, where Jackett's guesses reject or accept releases by numbers the site never gave."
+compared = "xtask compare_jackett::replay (MADE_UP): every_group_answers_as_jackett; dredgr-native dontorrent::tests"
+
+[[difference]]
+what = "dontorrent-tv-parent: a DonTorrent search in TV (5000), the parent of the documentaries' TV/Documentary (`cats`: `tv`)"
+jackett = "keeps a row only when the categories asked hold its own category itself, so TV finds the series but not the documentaries (verify/golden/jackett-0.25.103/native/dontorrent.json: `cats`)"
+dredgr = "keeps a release whose category is the one asked or a child of it, as for every other indexer"
+reason = "Sonarr asks for TV and its children; a parent category stands for all of them in Torznab."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native dontorrent::tests"
+
+[[difference]]
+what = "dontorrent-details-link: the details link of a DonTorrent release from the newest torrents (every newest search)"
+jackett = "writes the site's address and the link from its root with two slashes between them: `https://dontorrent.bargains//pelicula/6981/...` (verify/golden/jackett-0.25.103/native/dontorrent.json: `newest`)"
+dredgr = "resolves the link against the site's address: `https://dontorrent.bargains/pelicula/6981/...`"
+reason = "The link the site wrote; a doubled slash is a different path to a server that does not fold it."
+compared = "xtask compare_jackett::replay (DOUBLE_SLASH): every_group_answers_as_jackett"
+
+[[difference]]
+what = "dontorrent-grab-refused: grabbing a DonTorrent release whose download the site's proof-of-work API refuses (`grab-refused`)"
+jackett = "asks the release's details page as the torrent after the refusal (verify/golden/jackett-0.25.103/native/dontorrent.json: `grab-refused`); the grab fails in both"
+dredgr = "fails the grab when the API refuses, saying so"
+reason = "The details page is a web page, never the torrent: asking it is a request to the site for nothing."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native dontorrent::tests"
+
+[[difference]]
+what = "dontorrent-newest-other: a DonTorrent newest torrents' page without its list (`newest-other`: a maintenance page)"
+jackett = "answers no releases (verify/golden/jackett-0.25.103/native/dontorrent.json: `newest-other`)"
+dredgr = "fails the search: the page is not the list"
+reason = "A page that is not the list says nothing about the releases; answering it empty tells the apps the site works and has nothing, so they never back off while it is down or changed."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native dontorrent::tests"

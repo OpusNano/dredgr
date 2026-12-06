@@ -67,6 +67,7 @@ pub const REFERENCES: &[Reference] = &[
     },
     Reference { tracker: "audiobookbay", id: "audiobookbay", settings: &[] },
     Reference { tracker: "mejortorrent", id: "mejortorrent", settings: &[("matchWords", "matchwordsintitle")] },
+    Reference { tracker: "dontorrent", id: "dontorrent", settings: &[("matchWords", "matchwordsintitle")] },
 ];
 
 /// The tracker's model and case table.

@@ -251,7 +251,7 @@ impl MejorTorrent {
 }
 
 /// The term as the site is asked it, and a year taken from its end.
-fn site_term(raw: &str) -> (String, Option<String>) {
+pub(crate) fn site_term(raw: &str) -> (String, Option<String>) {
     let t = drop_episodes(&term::sanitized(raw));
     let t: String = t.chars().map(|c| if (1..=0xff).contains(&(c as u32)) { c } else { ' ' }).collect();
     let mut t = spaced(&t);
@@ -289,7 +289,7 @@ fn drop_episodes(text: &str) -> String {
 }
 
 /// Whether `c` is a word's character (.NET's `\w`).
-fn word_char(c: char) -> bool {
+pub(crate) fn word_char(c: char) -> bool {
     c.is_alphanumeric() || c == '_'
 }
 
@@ -316,7 +316,7 @@ fn drop_spanish(text: &str) -> String {
 }
 
 /// White space runs one space, trimmed.
-fn spaced(text: &str) -> String {
+pub(crate) fn spaced(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
@@ -334,7 +334,7 @@ fn wildcards(term: &str) -> String {
 }
 
 /// The words of `text` (letters, digits, `_` and `'`), lower case, accents off.
-fn words(text: &str) -> Vec<String> {
+pub(crate) fn words(text: &str) -> Vec<String> {
     text.split(|c: char| !(word_char(c) || c == '\''))
         .map(|w| w.trim_matches('\''))
         .filter(|w| !w.is_empty())
@@ -462,7 +462,7 @@ fn madrid_offset(utc: i64) -> i32 {
 }
 
 /// A `yyyy-MM-dd` date at midnight in Madrid.
-fn site_date(text: &str) -> Option<Timestamp> {
+pub(crate) fn site_date(text: &str) -> Option<Timestamp> {
     let t = text.trim();
     let b = t.as_bytes();
     if b.len() != 10 || b[4] != b'-' || b[7] != b'-' {
