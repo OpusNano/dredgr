@@ -30,6 +30,8 @@ use std::time::Duration;
 use serde_json::Value;
 
 use super::{Group, Phase, Step, Tracker};
+use dredgr_engine::date::{EuZone, Timestamp, Zone};
+
 use crate::compare::{Item, diff_items, feed_items};
 use crate::rig;
 
@@ -113,6 +115,14 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     ("alpharatio", "s-gt-ago", "s-gt-ago", 429, 200, 1, "EXPLAINED dicmusic-group-time: `2 hours ago` read; Prowlarr fails the search"),
     ("immortalseed", "download-relative", "download-relative", 500, 200, 8, "EXPLAINED immortalseed-links: a relative download link read against the site's address; Prowlarr fails the search on it"),
     ("uniotaku", "login", "renewed", 429, 200, 3, "EXPLAINED uniotaku-session-ended: the site ended the session; dredgr logs in again, Prowlarr reads the login page and fails"),
+];
+
+/// Trackers whose zone-less dates dredgr reads in the site's zone, summer time included, where
+/// Prowlarr adds one fixed offset: (tracker, Prowlarr's offset in seconds east, the site's zone,
+/// why). Each of Prowlarr's dates is taken back to the wall-clock text it read and that text read
+/// in the zone, then compared; a group must have at least one date the two read apart.
+const SITE_ZONE_DATES: &[(&str, i32, EuZone, &str)] = &[
+    ("filelist", 10_800, EuZone(7200), "EXPLAINED filelist-summer-time: the site's time read in Bucharest's zone (+0200 in winter); Prowlarr 2.7.0.5723 adds +0300 all year"),
 ];
 
 /// Searches whose items differ from Prowlarr's in these attributes only, on purpose: (tracker,
@@ -1998,6 +2008,9 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
     }
     let mut diffs = Vec::new();
     let mut last_feed = String::new();
+    let site_zone = SITE_ZONE_DATES.iter().find(|(tr, ..)| *tr == t.name);
+    // Whether a date of this group was read apart by the site's zone, and one was seen at all.
+    let (mut zone_moved, mut zone_dated) = (false, false);
     let mut last_query: Option<String> = None;
     // How far apart the `Retry-After`s may be: [`CLOCK_SLACK`], and the time Prowlarr's clock
     // ran on through the failed search the back-off began at (ImmortalSeed's 5 s spacing: three
@@ -2196,6 +2209,16 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                 if status == 200 {
                     let mut theirs: Vec<Item> = s["items"].as_array().expect("items").iter().map(|i| i.as_object().expect("item").iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string())).collect()).collect();
                     let mut ours = feed_items(&body);
+                    if let Some(&(_, fixed, zone, _)) = site_zone {
+                        for item in &mut theirs {
+                            let Some(p) = item.get("pubDate").and_then(|d| dredgr_engine::date::parse_loose(d, &clock).ok()) else { continue };
+                            let wall = p.0 + i64::from(fixed);
+                            let at = wall - i64::from(zone.offset_at(wall - i64::from(zone.offset_at(wall))));
+                            zone_dated = true;
+                            zone_moved |= at != p.0;
+                            item.insert("pubDate".into(), dredgr_server::torznab::pub_date(Timestamp(at), &dredgr_engine::date::UTC));
+                        }
+                    }
                     if let Some((.., why)) = REORDERED.iter().find(|(tr, g, c, _)| *tr == t.name && *g == table.name && c == case) {
                         let guids = |items: &[Item]| items.iter().map(|i| i.get("guid").cloned().unwrap_or_default()).collect::<Vec<_>>();
                         if guids(&theirs) == guids(&ours) {
@@ -2456,6 +2479,9 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
     }
     if our_logins > their_logins {
         diffs.push(format!("{}/{}: dredgr logged in {our_logins} times, Prowlarr {their_logins}", t.name, table.name));
+    }
+    if let Some((.., why)) = site_zone.filter(|_| zone_dated && !zone_moved) {
+        diffs.push(format!("{}/{}: declared ({why}) but every date read alike", t.name, table.name));
     }
     ours_server.close().await;
     diffs

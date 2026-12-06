@@ -6,9 +6,10 @@
 //! failure. A file is `download.php?id=<id>&passkey=<passkey>`, fetched as linked. Prowlarr
 //! drops releases whose title lacks the term's words (`IndexerBase.FilterReleasesByQuery`, as
 //! for BeyondHD). The torrent's fields from Prowlarr's `FileListTorrent`; the date as
-//! `yyyy-MM-dd HH:mm:ss` in the site's zone (Prowlarr adds `+0300`). No account and no public
-//! API page: the values' kinds (numbers for the flags, as the site's PHP is likely to give) and
-//! the refusal of wrong credentials (401 with `{"error": ..}`) are assumed.
+//! `yyyy-MM-dd HH:mm:ss` in the site's zone (Prowlarr adds `+0300`; dredgr reads it in
+//! Bucharest's, EXPLAINED `filelist-summer-time`). No account and no public API page: the
+//! values' kinds (numbers for the flags, as the site's PHP is likely to give) and the refusal of
+//! wrong credentials (401 with `{"error": ..}`) are assumed.
 //!
 //! The passkey is fake; its dashes keep it from looking like a secret to the pre-push check.
 

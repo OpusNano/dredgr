@@ -18,7 +18,7 @@ use std::fmt;
 use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
-use dredgr_engine::date::{Clock, FixedZone, Timestamp};
+use dredgr_engine::date::{Clock, EuZone, Timestamp};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
@@ -343,18 +343,21 @@ fn torrent(t: &FileList, r: Result<Torrent, String>, requested: &[u32], words: O
     Ok(Some((release, Some(u64::try_from(i64::from(r.seeders) + i64::from(r.leechers)).unwrap_or(0)))))
 }
 
-/// The site's date as Prowlarr reads it: the text with ` +0300` added, read by .NET's
-/// `DateTime.Parse` (observed `rows`, `upload-iso`, `upload-date`, `upload-dst`: always three
-/// hours ahead of UTC); a text with a zone of its own fails (`upload-z`, `upload-offset`).
+/// The site's date: Romanian wall-clock time, read in Bucharest's zone with its summer time.
+/// Prowlarr adds a fixed offset that it changes by hand in its releases around the switches
+/// (`+0300` in 2.7.0.5723, `+0200` from 2026-11-01), so its dates are an hour off whenever its
+/// offset and the season disagree (EXPLAINED `filelist-summer-time`). A text with a zone of its own fails, as in Prowlarr (`upload-z`,
+/// `upload-offset`).
 fn site_date(text: &str) -> Option<Timestamp> {
     if text.bytes().any(|b| matches!(b, b'Z' | b'z' | b'+')) || text.trim_end().rsplit(' ').next().is_some_and(|w| w.starts_with('-')) {
         return None;
     }
-    // Read as UTC, then three hours back: the text with ` +0300` read as .NET reads it.
-    let utc = FixedZone(0);
-    let clock = Clock { now: Timestamp(0), zone: &utc };
-    term::date(text, &clock).map(|t| Timestamp(t.0 - 3 * 3600))
+    let clock = Clock { now: Timestamp(0), zone: &BUCHAREST };
+    term::date(text, &clock)
 }
+
+/// The site's zone: EET, EEST in summer.
+const BUCHAREST: EuZone = EuZone(7200);
 
 /// An IMDb id as Prowlarr reads FileList's (observed `rows`, `imdb-*`): longer than two
 /// characters, leading `t`s dropped (not `T`), then .NET's `int.TryParse` (white space around it
@@ -532,8 +535,8 @@ mod tests {
         let r = one("");
         assert_eq!((r.guid.as_deref(), r.details.as_deref(), r.download.as_deref()), (Some("FileList-1"), Some("https://fl.test/details.php?id=1"), Some(format!("https://fl.test/download.php?id=1&passkey={KEY}").as_str())));
         assert_eq!((r.categories.as_slice(), r.imdb, r.files, r.grabs, r.genre.as_deref(), r.description.as_deref()), (&[2040, 100_004][..], Some(111_161), Some(12), Some(140), Some("Drama, Thriller"), Some("Drama, Thriller")));
-        // Three hours ahead of UTC, all year.
-        assert_eq!(r.published.0, 1_794_314_096 - 3 * 3600);
+        // November: two hours ahead of UTC (EET).
+        assert_eq!(r.published.0, 1_794_314_096 - 2 * 3600);
         assert_eq!((r.minimum_ratio, r.minimum_seed_time, r.download_volume_factor, r.upload_volume_factor), (Some(1.0), Some(SEED_TIME), Some(1.0), Some(1.0)));
         assert_eq!(one(r#","category":"RO Dubbed""#).categories, [2010, 100_028, 5020, 100_028]);
         assert_eq!(one(r#","category":"movies hd""#).categories, [2040, 100_004]);
@@ -548,7 +551,20 @@ mod tests {
         assert_eq!(one(r#","size":-5"#).size, Some(-5));
         let missing = one("").title.clone();
         assert_eq!(missing, "Some Film 1");
-        for (date, want) in [("2026-11-10T12:34:56", 1_794_314_096 - 10_800), ("2026-11-10", 1_794_268_800 - 10_800), ("2026-07-10 12:34:56", 1_783_686_896 - 10_800)] {
+        // Bucharest's wall clock: EET (+2), EEST (+3) from 03:00 on the last Sunday of March to
+        // 04:00 on the last Sunday of October (01:00 UTC both).
+        let wall = |y, m, d, h: i64| dredgr_engine::date::days_from_civil(y, m, d) * 86_400 + h * 3600;
+        for (date, want) in [
+            ("2026-11-10T12:34:56", 1_794_314_096 - 7200),
+            ("2026-11-10", 1_794_268_800 - 7200),
+            ("2026-07-10 12:34:56", 1_783_686_896 - 10_800),
+            ("2026-03-29 02:00:00", wall(2026, 3, 29, 2) - 7200),
+            ("2026-03-29 04:00:00", wall(2026, 3, 29, 4) - 10_800),
+            ("2026-10-25 02:00:00", wall(2026, 10, 25, 2) - 10_800),
+            ("2026-10-25 04:00:00", wall(2026, 10, 25, 4) - 7200),
+            ("2027-03-28 04:00:00", wall(2027, 3, 28, 4) - 10_800),
+            ("2027-03-27 12:00:00", wall(2027, 3, 27, 12) - 7200),
+        ] {
             assert_eq!(one(&format!(r#","upload_date":"{date}""#)).published.0, want, "{date}");
         }
         for ok in [r#","download_link":null"#, r#","moderated":"x""#, r#","extra":{"a":[1]}"#, r#","NAME":"Some Film 1""#] {

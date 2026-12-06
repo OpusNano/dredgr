@@ -57,6 +57,24 @@ impl Zone for FixedZone {
 
 pub const UTC: FixedZone = FixedZone(0);
 
+/// A zone on the EU's summer-time rule (since 1996): `standard` seconds east of UTC, an hour more
+/// from the last Sunday of March to the last Sunday of October, both at 01:00 UTC. Madrid is
+/// `EuZone(3600)`, Bucharest `EuZone(7200)`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EuZone(pub i32);
+
+impl Zone for EuZone {
+    fn offset_at(&self, utc: i64) -> i32 {
+        let (year, _, _) = civil_from_days(utc.div_euclid(86_400));
+        let last_sunday = |month: u32, days: u32| {
+            let last = days_from_civil(year, month, days);
+            last - (last + 4).rem_euclid(7)
+        };
+        let summer = last_sunday(3, 31) * 86_400 + 3600..last_sunday(10, 31) * 86_400 + 3600;
+        if summer.contains(&utc) { self.0 + 3600 } else { self.0 }
+    }
+}
+
 /// "Now" and the local zone, supplied by the caller.
 #[derive(Clone, Copy)]
 pub struct Clock<'a> {
@@ -1248,6 +1266,14 @@ mod tests {
     impl Zone for Cet {
         fn offset_at(&self, utc: i64) -> i32 {
             if (1_774_746_000..1_792_890_000).contains(&utc) { 7200 } else { 3600 }
+        }
+    }
+
+    #[test]
+    fn eu_zone_switches_as_the_rigs_zone() {
+        for utc in [1_774_745_999, 1_774_746_000, 1_783_686_896, 1_792_889_999, 1_792_890_000, 1_795_016_799] {
+            assert_eq!(EuZone(3600).offset_at(utc), Cet.offset_at(utc), "{utc}");
+            assert_eq!(EuZone(7200).offset_at(utc), Cet.offset_at(utc) + 3600, "{utc}");
         }
     }
 

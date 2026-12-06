@@ -44,7 +44,7 @@ use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id, wanted};
 use dredgr_engine::css::Selector;
-use dredgr_engine::date::{Clock, Timestamp, days_from_civil};
+use dredgr_engine::date::{Clock, EuZone, Timestamp, Zone, days_from_civil};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::newznab::{Caps, Mode};
@@ -448,19 +448,6 @@ fn episode_pairs(text: &str) -> Vec<(&str, &str)> {
     out
 }
 
-/// Madrid's offset from UTC at `utc`: CET, CEST from the last Sunday of March to the last of
-/// October at 01:00 UTC (the EU's rule since 1996).
-fn madrid_offset(utc: i64) -> i32 {
-    let (year, _, _) = dredgr_engine::date::civil_from_days(utc.div_euclid(86_400));
-    let last_sunday = |month: u32, days: u32| {
-        let last = days_from_civil(year, month, days);
-        last - (last + 4).rem_euclid(7)
-    };
-    let start = last_sunday(3, 31) * 86_400 + 3600;
-    let end = last_sunday(10, 31) * 86_400 + 3600;
-    if (start..end).contains(&utc) { 7200 } else { 3600 }
-}
-
 /// A `yyyy-MM-dd` date at midnight in Madrid.
 pub(crate) fn site_date(text: &str) -> Option<Timestamp> {
     let t = text.trim();
@@ -474,7 +461,7 @@ pub(crate) fn site_date(text: &str) -> Option<Timestamp> {
         return None;
     }
     let local = days_from_civil(y, m, d) * 86_400;
-    let offset = madrid_offset(local - 3600);
+    let offset = EuZone(3600).offset_at(local - 3600);
     Some(Timestamp(local - i64::from(offset)))
 }
 
