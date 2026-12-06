@@ -10,6 +10,14 @@ AMD Ryzen 9 9955HX): one search over a 100-row page and its Torznab feed, p50 10
 for the JSON page and p50 498 µs for the HTML page (168 kB); the search alone p50 74 µs and
 464 µs.
 
+Two profile-guided builds of one commit are not the same binary: the training run differs. As
+last measured (2026-12-06, the same machine, `cargo xtask pgo --rebuild`, then `cargo xtask ab`
+and 3 rounds of `bench d6` per build), they differed by 1.5 and 1.8% in the JSON and HTML
+search's p50, 1% in idle memory, and in peak memory with 200 indexers by less than one build's
+own spread over its rounds (43.9 to 47.1 MB). A gap of that size between two profile-guided builds
+of different commits is no evidence: compare the plain release builds (`bench --ab`), or one
+cached build against itself for the run-to-run spread.
+
 | Row | Measured, scenario | Target |
 |---|---|---|
 | A1 | exec to first `t=caps`; 76 indexers, warm disk | p50 ≤ 200 ms |
