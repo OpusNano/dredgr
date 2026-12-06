@@ -1,5 +1,5 @@
-// Settings, Definitions (#/settings/definitions): where the upstream
-// definitions come from (the `definitionsUrl` setting) and how their refresh went (GET
+// Settings, Definitions (#/settings/definitions): where the downloaded definitions come from
+// (the `definitionsUrl` setting, sources in order) and how each source's refresh went (GET
 // /definition-refresh) with Refresh now (POST), and the files of the definition folders (GET
 // /definition-files): those not offered first, with why. The files are not paged by the API (a few
 // hundred): at most 100 rows show, a filter by id narrows them. The URL holds the filter
@@ -38,14 +38,14 @@ export async function render({el, query, signal}) {
     has("GET /settings") ? api("settings", {signal}) : null, has("GET /definition-files") ? api("definition-files", {signal}) : null]), "definitions");
   files = list;
   const status = h("div", {class: "set-section"});
-  const source = s ? settingsForm(s, [{rows: [{name: "definitionsUrl", label: "Definitions source", kind: "text", mono: true,
-    placeholder: "https://…/package.zip", check: urlProblem,
-    hint: "A zip archive of definition files, asked for every 24 h with what it holds kept meanwhile; Prowlarr's by default. Empty: none are downloaded."}]}],
+  const source = s ? settingsForm(s, [{rows: [{name: "definitionsUrl", label: "Definitions sources", kind: "text", mono: true,
+    placeholder: "https://…/package.zip https://…", check: urlsProblem,
+    hint: "Addresses apart by spaces, in order: for a definition that several hold, the first wins. Each is a zip archive of definition files or GitHub's archive of Prowlarr/Indexers or Jackett, asked for every 24 h with what it holds kept meanwhile; Prowlarr/Indexers', then Jackett's by default. Empty: none are downloaded."}]}],
   "def", () => reread(signal)) : null;
   const list_ = h("section", {class: "set-section", "aria-labelledby": "def-files-title"});
   fill(el, h("div", {class: "set-page"}, tabs("definitions"), h("div", {class: "set"},
     h("section", {class: "set-section", "aria-labelledby": "def-source-title"},
-      h("div", {class: "set-section-head"}, h("h2", {id: "def-source-title"}, "Source")), refresh ? status : null, source?.el),
+      h("div", {class: "set-section-head"}, h("h2", {id: "def-source-title"}, "Sources")), refresh ? status : null, source?.el),
     files ? list_ : null)));
   ui = {status, list: list_, signal};
   if (source) watch(source, signal);
@@ -64,6 +64,17 @@ export function commands() {
   return ui?.refresh && !ui.busy ? [{label: "Refresh the definitions now", keywords: "download update source", run: () => ui.refresh.click()}] : [];
 }
 
+// Every address a URL, none twice.
+function urlsProblem(v) {
+  const urls = v.split(/\s+/).filter(Boolean);
+  for (const u of urls) {
+    const p = urlProblem(u);
+    if (p) return urls.length > 1 ? `${u}: ${p}` : p;
+  }
+  const twice = urls.find((u, i) => urls.indexOf(u) !== i);
+  return twice ? `${twice} is listed twice.` : null;
+}
+
 // A new source is asked at once: its outcome shows a moment later.
 async function reread(signal) {
   if (!has("GET /definition-refresh")) return;
@@ -75,29 +86,45 @@ async function reread(signal) {
 
 const fact = (label, value) => h("div", {class: "fact"}, h("dt", null, label), h("dd", null, value));
 
+// Each source's state, in the setting's order; one Refresh now for all.
 function drawRefresh(r) {
-  const failed = r.outcome === "failed";
-  const [word, dot, reason] = !r.source ? ["No source", "off", "No definitions are downloaded: only the folders' own files are offered."]
-    : failed ? ["Refresh failed", "error", r.error || "No reason given."]
-    : r.outcome === "installed" ? ["Updated", "ok", `${plural(r.written, "definition")} written, ${count(r.removed)} removed${r.kept ? `, ${count(r.kept)} kept for the indexers that use them` : ""}.`]
-    : r.outcome === "unchanged" ? ["Up to date", "ok", "The source has nothing new since the last download."]
-    : r.checked ? ["Downloaded", "ok", "Not asked since dredgr started."] : ["Not downloaded yet", "notice", "The source is asked soon after a start."];
-  const button = r.source && has("POST /definition-refresh") ? h("button", {type: "button", class: "btn", id: "def-refresh"},
+  const sources = r.sources || [];
+  const button = sources.length && has("POST /definition-refresh") ? h("button", {type: "button", class: "btn", id: "def-refresh"},
     ui.busy ? [h("span", {class: "spinner", "aria-hidden": "true"}), h("span", null, "Refreshing…")] : h("span", null, "Refresh now")) : null;
   if (ui.busy) button?.setAttribute("aria-disabled", "true");
   button?.addEventListener("click", () => run(button));
   ui.refresh = button;
-  fill(ui.status, h("div", {class: "set-refresh"},
-    h("section", {class: `detail-status tone-${failed ? "danger" : dot === "ok" ? "ok" : "off"}`, "aria-label": "Status", "aria-live": "polite"},
-      h("p", {class: `status ${failed ? "danger" : dot === "ok" ? "ok" : "off"}`}, icon(dot), h("strong", null, word)),
-      h("p", {class: `reason${failed ? "" : " quiet"}`, dir: "auto"}, reason),
-      h("p", {class: "status-times muted"}, r.lastTry ? ["Last asked ", when(r.lastTry)] : "Not asked since dredgr started",
-        failed && r.failures > 1 ? ` · ${plural(r.failures, "failure")} in a row` : null)),
-    button ? h("div", {class: "detail-buttons"}, button) : null),
-  r.checked || r.lastModified || r.next ? h("dl", {class: "facts set-facts"},
-    r.checked ? fact("Holds", [plural(r.definitions, "definition"), h("span", {class: "muted"}, " · downloaded "), when(r.checked)]) : null,
-    r.lastModified ? fact("Source's date", h("span", {class: "mono"}, r.lastModified)) : null,
-    r.next ? fact("Next ask", when(r.next)) : null) : null);
+  if (!sources.length) {
+    fill(ui.status, h("div", {class: "set-refresh"}, h("section", {class: "detail-status tone-off", "aria-label": "Status", "aria-live": "polite"},
+      h("p", {class: "status off"}, icon("off"), h("strong", null, "No source")),
+      h("p", {class: "reason quiet", dir: "auto"}, "No definitions are downloaded: only the folders' own files are offered."))));
+    return;
+  }
+  fill(ui.status, ...sources.map((src, i) => drawSource(src, i === 0 ? button : null)));
+}
+
+function drawSource(r, button) {
+  const failed = r.outcome === "failed";
+  const [word, dot, reason] = failed ? ["Refresh failed", "error", r.error || "No reason given."]
+    : r.outcome === "installed" ? ["Updated", "ok", `${plural(r.written, "definition")} written, ${count(r.removed)} removed${r.kept ? `, ${count(r.kept)} kept for the indexers that use them` : ""}${r.blocked ? `, ${count(r.blocked)} not taken (Prowlarr/Indexers' blocklist)` : ""}.`]
+    : r.outcome === "unchanged" ? ["Up to date", "ok", "The source has nothing new since the last download."]
+    : r.checked ? ["Downloaded", "ok", "Not asked since dredgr started."] : ["Not downloaded yet", "notice", "The source is asked soon after a start."];
+  const tone = failed ? "danger" : dot === "ok" ? "ok" : "off";
+  return h("div", {class: "def-source"},
+    h("p", {class: "mono def-source-url", dir: "ltr"}, r.source),
+    h("div", {class: "set-refresh"},
+      h("section", {class: `detail-status tone-${tone}`, "aria-label": `Status of ${r.source}`, "aria-live": "polite"},
+        h("p", {class: `status ${tone}`}, icon(dot), h("strong", null, word)),
+        h("p", {class: `reason${failed ? "" : " quiet"}`, dir: "auto"}, reason),
+        r.note ? h("p", {class: "reason", dir: "auto"}, r.note) : null,
+        h("p", {class: "status-times muted"}, r.lastTry ? ["Last asked ", when(r.lastTry)] : "Not asked since dredgr started",
+          failed && r.failures > 1 ? ` · ${plural(r.failures, "failure")} in a row` : null)),
+      button ? h("div", {class: "detail-buttons"}, button) : null),
+    h("dl", {class: "facts set-facts"},
+      r.checked ? fact("Holds", [plural(r.definitions, "definition"), h("span", {class: "muted"}, " · downloaded "), when(r.checked)]) : null,
+      r.lastModified ? fact("Source's date", h("span", {class: "mono"}, r.lastModified)) : null,
+      fact("Folder", h("span", {class: "mono", dir: "ltr"}, r.folder)),
+      fact("Next ask", when(r.next))));
 }
 
 async function run(button) {
@@ -116,11 +143,16 @@ async function run(button) {
     if (ui) ui.busy = false;
   }
   if (!r) return reread(signal);
-  toast(r.outcome === "failed" ? "The refresh failed" : r.outcome === "installed" ? `Definitions updated: ${plural(r.written, "file")} written.` : "The definitions are up to date.",
-    {tone: r.outcome === "failed" ? "danger" : "ok", detail: r.outcome === "failed" ? r.error || "" : ""});
+  const sources = r.sources || [];
+  const failed = sources.filter(x => x.outcome === "failed");
+  const installed = sources.filter(x => x.outcome === "installed");
+  const written = installed.reduce((n, x) => n + x.written, 0);
+  toast(failed.length ? (failed.length === sources.length ? "The refresh failed" : `${plural(failed.length, "source")} of ${count(sources.length)} failed`)
+    : installed.length ? `Definitions updated: ${plural(written, "file")} written.` : "The definitions are up to date.",
+    {tone: failed.length ? "danger" : "ok", detail: failed.map(x => `${x.source}: ${x.error || "no reason given"}`).join(" ")});
   if (!ui || signal.aborted) return;
   drawRefresh(r);
-  if (r.outcome === "installed" && has("GET /definition-files")) {
+  if (installed.length && has("GET /definition-files")) {
     try {
       files = await api("definition-files", {signal});
       drawFiles();

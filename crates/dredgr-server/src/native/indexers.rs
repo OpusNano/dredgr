@@ -218,6 +218,10 @@ api_object! {
         /// For `refused`, the loader's errors with their lines; for `hidden`, the file used
         /// instead; for `dropped`, that its source dropped it; null for `offered`.
         pub reason: Option<String>,
+        /// The source (`definitionsUrl`) it was downloaded from; null for the user's own files
+        /// (`definitions/custom`, the config file's folders) and those of a source no longer
+        /// listed.
+        pub source: Option<String>,
     }
 }
 
@@ -531,6 +535,8 @@ pub(super) async fn list_definition_files(call: Call) -> Result<Vec<DefinitionFi
     use crate::catalogue::FileState;
     let catalogue = Arc::clone(&call.state.system.catalogue);
     let files = blocking(move || catalogue.files()).await?;
+    let text = definitions_url(&call);
+    let by_folder: Vec<(std::path::PathBuf, &str)> = crate::upstream::sources(&text).map(|u| (crate::upstream::dir(&call.state.system.data_dir, u), u)).collect();
     Ok(files
         .into_iter()
         .map(|f| {
@@ -540,7 +546,8 @@ pub(super) async fn list_definition_files(call: Call) -> Result<Vec<DefinitionFi
                 FileState::Hidden(by) => (DefinitionFileState::Hidden, Some(by.display().to_string())),
                 FileState::Dropped => (DefinitionFileState::Dropped, Some("its source holds it no more; kept while an indexer uses it".to_string())),
             };
-            DefinitionFile { id: f.id, file: f.path.display().to_string(), state, reason }
+            let source = by_folder.iter().find(|(d, _)| f.path.parent() == Some(d.as_path())).map(|(_, u)| u.to_string());
+            DefinitionFile { id: f.id, file: f.path.display().to_string(), state, reason, source }
         })
         .collect())
 }
@@ -557,7 +564,7 @@ pub(super) async fn get_definition(call: Call) -> Result<Definition, Problem> {
 }
 
 api_enum! {
-    /// What the last ask of the definitions' source since dredgr started did.
+    /// What the last ask of a definitions source since dredgr started did.
     pub enum RefreshOutcome {
         /// A new archive was downloaded and mirrored into the folder.
         Installed = "installed",
@@ -570,66 +577,85 @@ api_enum! {
 }
 
 api_object! {
-    /// The upstream definitions' refresh: the source, what the folder holds, and how the last
-    /// ask went.
+    /// The downloaded definitions' refresh: each source the `definitionsUrl` setting lists, in
+    /// its order (the earlier one wins for an id that several hold).
     pub struct DefinitionRefresh {
-        /// The source, the `definitionsUrl` setting; empty: none is downloaded.
+        /// None when the setting is empty: no definitions are downloaded.
+        pub sources: Vec<SourceRefresh>,
+    }
+}
+
+api_object! {
+    /// One source of definitions: what its folder holds, and how the last ask went.
+    pub struct SourceRefresh {
+        /// The source's URL, as the setting lists it.
         pub source: String,
+        /// The folder its definitions are downloaded into.
+        pub folder: String,
         /// When the source the folder holds was last asked successfully (kept across starts);
         /// null when nothing was downloaded yet.
         pub checked: Option<DateTime>,
-        /// The source's `Last-Modified` for what the folder holds, sent back as
-        /// `If-Modified-Since`; null when it sent none.
+        /// The source's `ETag` and `Last-Modified` for what the folder holds, sent back as
+        /// `If-None-Match` and `If-Modified-Since`; null when it sent none.
+        pub etag: Option<String>,
         pub last_modified: Option<String>,
         /// How many definitions the last download held.
         pub definitions: u32,
-        /// When the source is next asked; null when there is none.
-        pub next: Option<DateTime>,
+        /// What the source holds that dredgr does not read (a newer schema version of
+        /// Prowlarr/Indexers); null for nothing.
+        pub note: Option<String>,
+        /// When the source is next asked.
+        pub next: DateTime,
         /// When the source was last asked since dredgr started, and what that did; null when it
         /// was not asked since.
         pub last_try: Option<DateTime>,
         pub outcome: Option<RefreshOutcome>,
         /// For `installed`: definitions written (new or changed), removed (the source holds them
-        /// no more) and kept (the source holds them no more, but an indexer uses them: not
-        /// offered, kept until no indexer does); 0 otherwise.
+        /// no more), kept (the source holds them no more, but an indexer uses them: not offered,
+        /// kept until no indexer does) and blocked (Jackett's that Prowlarr/Indexers' blocklist
+        /// names: not taken); 0 otherwise.
         pub written: u32,
         pub removed: u32,
         pub kept: u32,
+        pub blocked: u32,
         /// Failed asks in a row, and the last one's reason; 0 and null after a success.
         pub failures: u32,
         pub error: Option<String>,
     }
 }
 
-fn refresh_of(state: &crate::api::State, url: &str, status: &crate::upstream::Status) -> DefinitionRefresh {
+fn refresh_of(state: &crate::api::State, url: &str, status: &crate::upstream::Status) -> SourceRefresh {
     use crate::upstream::Done;
-    let meta = crate::upstream::read_meta(&state.system.data_dir).filter(|m| m.url == url);
+    let data_dir = &state.system.data_dir;
+    let meta = crate::upstream::read_meta(data_dir, url);
     let n = |v: usize| u32::try_from(v).unwrap_or(u32::MAX);
-    let this = status.url == url;
-    let outcome = match (this, status.failures, status.last_done) {
-        (false, ..) => None,
-        (true, f, _) if f > 0 => Some(RefreshOutcome::Failed),
-        (true, _, Some(Done::Installed(_))) => Some(RefreshOutcome::Installed),
-        (true, _, Some(Done::Unchanged)) => Some(RefreshOutcome::Unchanged),
-        (true, _, None) => None,
+    let outcome = match (status.failures, status.last_done) {
+        (f, _) if f > 0 => Some(RefreshOutcome::Failed),
+        (_, Some(Done::Installed(_))) => Some(RefreshOutcome::Installed),
+        (_, Some(Done::Unchanged)) => Some(RefreshOutcome::Unchanged),
+        (_, None) => None,
     };
     let installed = match status.last_done {
         Some(Done::Installed(i)) if outcome == Some(RefreshOutcome::Installed) => i,
         _ => crate::upstream::Installed::default(),
     };
-    DefinitionRefresh {
+    SourceRefresh {
         source: url.to_string(),
+        folder: crate::upstream::dir(data_dir, url).display().to_string(),
         checked: meta.as_ref().map(|m| at(m.checked)),
+        etag: meta.as_ref().and_then(|m| m.etag.clone()),
         last_modified: meta.as_ref().and_then(|m| m.last_modified.clone()),
         definitions: meta.as_ref().map_or(0, |m| n(m.files)),
-        next: (!url.is_empty()).then(|| at(crate::upstream::next(state, url).max(state.now()))),
-        last_try: status.last_try.filter(|_| this).map(at),
+        note: meta.as_ref().and_then(|m| m.note.clone()),
+        next: at(crate::upstream::next(state, url).max(state.now())),
+        last_try: status.last_try.map(at),
         outcome,
         written: n(installed.written),
         removed: n(installed.removed),
         kept: n(installed.kept),
-        failures: if this { status.failures } else { 0 },
-        error: status.error.clone().filter(|_| this),
+        blocked: n(installed.blocked),
+        failures: status.failures,
+        error: status.error.clone(),
     }
 }
 
@@ -645,24 +671,22 @@ pub(super) async fn refresh_definitions(call: Call) -> Result<DefinitionRefresh,
     definition_refresh(call, true).await
 }
 
-/// The refresh's state; with `now`, after a refresh now: the source asked at once (with
-/// `If-Modified-Since` what the folder holds), after the refresh under way if one is, and the
+/// The refresh's state; with `now`, after a refresh now: every source asked at once (each
+/// conditionally on what its folder holds), after the refresh under way if one is, and the
 /// indexers whose definition changed taking it. One future for both routes (binary size). The
-/// record read here is ~150 bytes: not worth a blocking task.
+/// records read here are ~200 bytes each: not worth a blocking task.
 async fn definition_refresh(call: Call, now: bool) -> Result<DefinitionRefresh, Problem> {
-    let url = definitions_url(&call);
-    let status = if now {
-        if url.is_empty() {
+    let text = definitions_url(&call);
+    let sys = &call.state.system;
+    if now {
+        if text.is_empty() {
             return Err(Problem::new(StatusCode::CONFLICT, "No source is set (`definitionsUrl` is empty): set one in `/settings` first."));
         }
-        let status = crate::upstream::once(&call.state, &url, false).await;
+        crate::upstream::once(&call.state, &text, false).await;
         // The schedule looks again (its next ask is a day after this one).
-        call.state.system.definitions.wake();
-        status
-    } else {
-        call.state.system.definitions.status()
-    };
-    Ok(refresh_of(&call.state, &url, &status))
+        sys.definitions.wake();
+    }
+    Ok(DefinitionRefresh { sources: crate::upstream::sources(&text).map(|u| refresh_of(&call.state, u, &sys.definitions.status(u))).collect() })
 }
 
 /// An indexer as the API shows it; `summary` is its definition as read (None when it cannot be

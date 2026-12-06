@@ -10,7 +10,7 @@ You do almost everything on dredgr's web page: `http://<server>:9696`.
 | Get a message when something breaks | [Notifications](#notifications) |
 | Set a username and password | [Sign-in](#sign-in) |
 | Back up or restore | [Backups](#backups) |
-| Use my own definition files | [Custom definitions](#custom-definitions) |
+| Use my own definition files, or other sources | [Definitions](#definitions) |
 | Set things at start (Docker, service) | [Start-up settings](#start-up-settings) |
 | Script it | [The API](#the-api) |
 
@@ -110,13 +110,29 @@ Go to **Settings → Backups**.
 
 Without the web page, with dredgr stopped: `dredgr restore <backup>.zip`.
 
-## Custom definitions
+## Definitions
 
 Put your own definition files (Prowlarr's `.yml` format) in `definitions/custom/` in the data
 folder. A file with the same id as a downloaded one replaces it.
 
-**Settings → Definitions** lists every file and whether it loaded. **Refresh now** downloads the
-newest definitions. dredgr also does this every day.
+dredgr downloads the other definitions every day from the sources in **Definitions sources**, in
+order. By default these are the two projects that write them, straight from GitHub:
+Prowlarr/Indexers first, then Jackett. dredgr keeps updating as long as either one is there. For
+a definition that several hold, the custom folder wins, then the sources in the listed order.
+Jackett's definitions that Prowlarr/Indexers leaves out on purpose (its blocklist) are not taken.
+
+A source is one of:
+
+- a zip of `.yml` files, such as Prowlarr's `https://indexers.prowlarr.com/master/12/package.zip`;
+- GitHub's zip of Prowlarr/Indexers (a fork or another branch too);
+- GitHub's zip of Jackett.
+
+Each source has its own folder in `definitions/`. One that is down holds up no other, and what it
+gave before stays in use. When a source drops a definition an indexer uses, the indexer moves to
+the same definition from another source, or keeps the old file while none has it.
+
+**Settings → Definitions** shows each source and lists every file and whether it loaded.
+**Refresh now** asks every source at once.
 
 ## Start-up settings
 
@@ -153,7 +169,7 @@ A flag wins over a variable, a variable over the file, the file over the web pag
 | Request deadline, seconds | `deadline_s` | `DREDGR_DEADLINE_S` | `--deadline-s` | `deadlineSeconds` | `95` | at once |
 | Certificate validation | `certificate_validation` | `DREDGR_CERTIFICATE_VALIDATION` | `--certificate-validation` | `certificateValidation` | `enabled` | at once |
 | Global proxy | `global_proxy` | `DREDGR_GLOBAL_PROXY` | `--global-proxy` | `globalProxy` | none | at once |
-| Definitions source | `definitions_url` | `DREDGR_DEFINITIONS_URL` | `--definitions-url` | `definitionsUrl` | `https://indexers.prowlarr.com/master/12/package.zip` | at once |
+| Definitions sources | `definitions_url` | `DREDGR_DEFINITIONS_URL` | `--definitions-url` | `definitionsUrl` | `https://codeload.github.com/Prowlarr/Indexers/zip/refs/heads/master https://codeload.github.com/Jackett/Jackett/zip/refs/heads/master` | at once |
 | Days of history kept | `history_days` | `DREDGR_HISTORY_DAYS` | `--history-days` | `historyDays` | `30` | at once |
 | Log level | `log_level` | `DREDGR_LOG_LEVEL` | `--log-level` | `logLevel` | `info` | at once |
 | Backup folder | `backup_folder` | `DREDGR_BACKUP_FOLDER` | `--backup-folder` | `backupFolder` | none | at once |
@@ -173,7 +189,7 @@ The values:
 | Request deadline | 1 to 600. Keep it under 100: the apps give up at 100. |
 | Certificate validation | `enabled`, `disabledForLocalAddresses` or `disabled`. `localhost` is never checked. |
 | Global proxy | JSON, see below. Put a password in the variable or the file, never in a flag. |
-| Definitions source | A zip of `.yml` files. `""` downloads none. |
+| Definitions sources | Addresses in order, apart by spaces; in the config file also a list. See [Definitions](#definitions). `""` downloads none. |
 | Days of history kept | `0` keeps everything. |
 | Log level | `error`, `warn`, `info` or `debug`. |
 | Backup folder | Empty means `backups/` in the data folder. |

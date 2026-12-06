@@ -50,8 +50,8 @@ Every path below is under `/dredgr/v1`, after the URL base when one is set (with
   - [`POST /indexers/{id}/test`](#post-indexersidtest): Test an indexer now.
 - [Definitions](#routes-definitions)
   - [`GET /definition-files`](#get-definition-files): Every file in the definition folders, and what became of it.
-  - [`GET /definition-refresh`](#get-definition-refresh): The upstream definitions' refresh: source, schedule, last outcome.
-  - [`POST /definition-refresh`](#post-definition-refresh): Refresh the upstream definitions now.
+  - [`GET /definition-refresh`](#get-definition-refresh): The downloaded definitions' refresh: each source's folder, schedule, last outcome.
+  - [`POST /definition-refresh`](#post-definition-refresh): Refresh the downloaded definitions now.
   - [`GET /definitions`](#get-definitions): The definitions indexers can be made of.
   - [`GET /definitions/{id}`](#get-definitionsid): One definition and the settings it takes.
   - [`GET /presets`](#get-presets): The Generic Newznab and Torznab sites dredgr knows by name.
@@ -179,7 +179,7 @@ Answers:
 
 **A backup of dredgr: everything a restore needs, as a zip archive.**
 
-Made now: a consistent copy of the store (indexers with their credentials, apps, tags, sync profiles, proxies, the settings set through the API, sessions, back-off, history, the limits' counts), with what was waiting to be stored; the download-link key, so the links the apps hold work after a restore; the config file; the custom definitions and the downloaded definitions the indexers run on (one the definitions source has dropped since is in no later download). Sent as it is read, with its length; while the store is copied (a second or so for a large history) changes through the API wait. The archive holds every credential dredgr holds: keep it as safe as the data directory. `POST /restore` takes it back.
+Made now: a consistent copy of the store (indexers with their credentials, apps, tags, sync profiles, proxies, the settings set through the API, sessions, back-off, history, the limits' counts), with what was waiting to be stored; the download-link key, so the links the apps hold work after a restore; the config file; the custom definitions and the downloaded definitions the indexers run on (one its source has dropped since is in no later download). Sent as it is read, with its length; while the store is copied (a second or so for a large history) changes through the API wait. The archive holds every credential dredgr holds: keep it as safe as the data directory. `POST /restore` takes it back.
 
 Answers:
 
@@ -748,9 +748,9 @@ Answers:
 
 ### GET /definition-refresh
 
-**The upstream definitions' refresh: source, schedule, last outcome.**
+**The downloaded definitions' refresh: each source's folder, schedule, last outcome.**
 
-The definitions downloaded from `definitionsUrl` (Prowlarr's `package.zip` by default) are kept in the data directory's `definitions/upstream` and asked for again every 24 h, with `If-Modified-Since`; a failed ask is tried again after 5 min, doubling up to the 24 h, the folder kept meanwhile. A definition the source drops is no longer offered, but kept while an indexer uses it; one the source changes is taken at once by the indexers that use it.
+The sources `definitionsUrl` lists (Prowlarr/Indexers', then Jackett's repository on GitHub by default) are each kept in a folder of their own in the data directory's `definitions` and asked for again every 24 h, with `If-None-Match` and `If-Modified-Since`; a failed ask is tried again after 5 min, doubling up to the 24 h, that folder kept meanwhile and the other sources unaffected. For an id that several folders hold, `definitions/custom` wins, then the sources in the listed order. A definition a source drops is no longer offered from it; an indexer that uses it moves to the file the folders offer for its id, or keeps it while none does. One a source changes is taken at once by the indexers that use it.
 
 Answers:
 
@@ -760,9 +760,9 @@ Answers:
 
 ### POST /definition-refresh
 
-**Refresh the upstream definitions now.**
+**Refresh the downloaded definitions now.**
 
-Asks the source now (after the refresh under way, if one is), with `If-Modified-Since` what the folder holds, and answers the refresh's state after it: a new archive is mirrored into the folder and taken at once by the indexers whose definition changed. A failure is answered in the state (`outcome` `failed`, `error`), not as an error; the folder stays as it was.
+Asks every source now, together (after the refresh under way, if one is), each conditionally on what its folder holds, and answers the refresh's state after it: a new archive is mirrored into its folder and taken at once by the indexers whose definition changed. A failure is answered in that source's state (`outcome` `failed`, `error`), not as an error; its folder stays as it was.
 
 Answers:
 
@@ -775,7 +775,7 @@ Answers:
 
 **The definitions indexers can be made of.**
 
-Every definition in the definition folders (the data directory's `definitions/custom` first, then the configured ones; the first folder holding a name has it), by id, with the settings an indexer of it takes and how far it is verified. A file the loader refuses is not offered, nor one its source dropped (kept while an indexer uses it); `/definition-files` lists both. dredgr's native trackers (`kind` `native`, AvistaZ) are listed among them, at the level `prowlarrOnly`. Read when asked, not at start: the first answer after a start, or after the files change, takes longer.
+Every definition in the definition folders (the data directory's `definitions/custom` first, then the folders of the sources `definitionsUrl` lists in its order, then the configured ones; the first folder holding a name has it), by id, with the settings an indexer of it takes and how far it is verified. A file the loader refuses is not offered, nor one its source dropped (kept while an indexer uses it); `/definition-files` lists both. dredgr's native trackers (`kind` `native`, AvistaZ) are listed among them, at the level `prowlarrOnly`. Read when asked, not at start: the first answer after a start, or after the files change, takes longer.
 
 Answers:
 
@@ -1372,7 +1372,7 @@ Answers:
 
 **Make dredgr what a Prowlarr backup holds.**
 
-The body is a backup Prowlarr made (System, Backup: the zip itself, as the file's bytes). Into a dredgr without indexers, apps, tags or sync profiles of its own, it writes Prowlarr's indexers, apps (with the indexer entries Prowlarr made in them, adopted at their first sync), tags, sync profiles, the last day's queries and grabs (counted against the indexers' limits), settings and the key of Prowlarr's download links (so the links the apps still hold from Prowlarr are served, given the API key as Prowlarr took them), every one with Prowlarr's id, in one go or not at all; then serves them at once. The deadline and certificate validation are in use at once; the address, the URL base and Prowlarr's API key from dredgr's next start (until then the key in use stays). What is not imported, or imported with a difference, is in the answer's notes. When indexers of the backup run on definitions dredgr does not have yet (none downloaded so far, or older ones), the definitions source (`definitionsUrl`) is asked first, through the global proxy and under the certificate validation the import brings; with no source set, those indexers are not imported and the notes say so. No app is synced by the import: each is at its next scheduled sync, or `POST /apps/{id}/sync`. From the command line, with dredgr stopped: `dredgr import <backup.zip> --config <file>`.
+The body is a backup Prowlarr made (System, Backup: the zip itself, as the file's bytes). Into a dredgr without indexers, apps, tags or sync profiles of its own, it writes Prowlarr's indexers, apps (with the indexer entries Prowlarr made in them, adopted at their first sync), tags, sync profiles, the last day's queries and grabs (counted against the indexers' limits), settings and the key of Prowlarr's download links (so the links the apps still hold from Prowlarr are served, given the API key as Prowlarr took them), every one with Prowlarr's id, in one go or not at all; then serves them at once. The deadline and certificate validation are in use at once; the address, the URL base and Prowlarr's API key from dredgr's next start (until then the key in use stays). What is not imported, or imported with a difference, is in the answer's notes. When indexers of the backup run on definitions dredgr does not have yet (none downloaded so far, or older ones), the definitions sources (`definitionsUrl`) are asked first, through the global proxy and under the certificate validation the import brings; with no source set, those indexers are not imported and the notes say so. No app is synced by the import: each is at its next scheduled sync, or `POST /apps/{id}/sync`. From the command line, with dredgr stopped: `dredgr import <backup.zip> --config <file>`.
 
 Body (`application/zip`): any
 
@@ -1383,7 +1383,7 @@ Answers:
 - `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
 - `409`: dredgr already holds indexers, apps, tags or sync profiles (the detail names them): nothing was imported ([Problem](#problem) as `application/problem+json`)
 - `413`: The body is larger than the import takes ([Problem](#problem) as `application/problem+json`)
-- `502`: Indexers of the backup lack their definitions and downloading them from the definitions source failed (the detail names them and the reason): nothing was imported. Import again once the source answers, or set `definitionsUrl` to "" to import without them ([Problem](#problem) as `application/problem+json`)
+- `502`: Indexers of the backup lack their definitions and downloading them from a definitions source failed (the detail names them and the reason): nothing was imported. Import again once the source answers, or set `definitionsUrl` to "" to import without them ([Problem](#problem) as `application/problem+json`)
 - `503`: dredgr's store has stopped: nothing can be changed ([Problem](#problem) as `application/problem+json`)
 - other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
 
@@ -1676,6 +1676,7 @@ A `.yml` file in the definition folders.
 - `file` (string, always present)
 - `id` (string, always present): The id it would offer: its file's name without `.yml`.
 - `reason` (string or null, always present): For `refused`, the loader's errors with their lines; for `hidden`, the file used instead; for `dropped`, that its source dropped it; null for `offered`.
+- `source` (string or null, always present): The source (`definitionsUrl`) it was downloaded from; null for the user's own files (`definitions/custom`, the config file's folders) and those of a source no longer listed.
 - `state` ([DefinitionFileState](#definitionfilestate), always present)
 
 ### DefinitionFileState
@@ -1691,20 +1692,9 @@ Type: string, one of `offered`, `refused`, `hidden`, `dropped`
 
 ### DefinitionRefresh
 
-The upstream definitions' refresh: the source, what the folder holds, and how the last ask went.
+The downloaded definitions' refresh: each source the `definitionsUrl` setting lists, in its order (the earlier one wins for an id that several hold).
 
-- `checked` (string (date-time) or null, always present): When the source the folder holds was last asked successfully (kept across starts); null when nothing was downloaded yet.
-- `definitions` (integer, always present): How many definitions the last download held.
-- `error` (string or null, always present)
-- `failures` (integer, always present): Failed asks in a row, and the last one's reason; 0 and null after a success.
-- `kept` (integer, always present)
-- `lastModified` (string or null, always present): The source's `Last-Modified` for what the folder holds, sent back as `If-Modified-Since`; null when it sent none.
-- `lastTry` (string (date-time) or null, always present): When the source was last asked since dredgr started, and what that did; null when it was not asked since.
-- `next` (string (date-time) or null, always present): When the source is next asked; null when there is none.
-- `outcome` ([RefreshOutcome](#refreshoutcome) or null, always present)
-- `removed` (integer, always present)
-- `source` (string, always present): The source, the `definitionsUrl` setting; empty: none is downloaded.
-- `written` (integer, always present): For `installed`: definitions written (new or changed), removed (the source holds them no more) and kept (the source holds them no more, but an indexer uses them: not offered, kept until no indexer does); 0 otherwise.
+- `sources` (array of [SourceRefresh](#sourcerefresh), always present): None when the setting is empty: no definitions are downloaded.
 
 ### DefinitionSetting
 
@@ -2312,7 +2302,7 @@ What dredgr has seen of a proxy, FlareSolverr or webhook since it started (or si
 
 ### RefreshOutcome
 
-What the last ask of the definitions' source since dredgr started did.
+What the last ask of a definitions source since dredgr started did.
 
 - `installed`: A new archive was downloaded and mirrored into the folder.
 - `unchanged`: The source answered that nothing changed since the last download.
@@ -2548,7 +2538,7 @@ The service settings: each value as set, and where it comes from. The deadline a
 - `certificateValidation` ([Validation](#validation), always present)
 - `deadlineSeconds` (integer, always present): How long a feed request, a grab or a test may take, in seconds, before dredgr answers with a failure. The apps stop waiting after 100 s, so a deadline under that lets them hear of the failure. A request keeps the deadline it started with.
 - `defaults` ([SettingDefaults](#settingdefaults), always present): The value each setting has when nothing sets it: what `DELETE /settings/{name}` brings back.
-- `definitionsUrl` (string, always present): Where the upstream definitions are downloaded from, every 24 h: a zip archive of `<id>.yml` files (Prowlarr's `package.zip` by default); empty: none are downloaded.
+- `definitionsUrl` (string, always present): Where definitions are downloaded from, every 24 h: the sources in order, apart by a space (the earlier one wins for an id that several hold). Each is a zip archive of `<id>.yml` files (as Prowlarr's `package.zip`) or GitHub's archive of Prowlarr/Indexers' or Jackett's repository; by default Prowlarr/Indexers', then Jackett's on GitHub. Empty: none are downloaded.
 - `globalProxy` ([GlobalProxy](#globalproxy) or null, always present): The global proxy, in use as shown; null: none.
 - `historyDays` (integer, always present): How many days of history are kept (`/history`), 30 by default; 0 keeps everything. Older entries go within the hour.
 - `listen` (string, always present): The address and port dredgr listens on from its next start.
@@ -2571,7 +2561,7 @@ The settings to change; one left out (or `null`) stays as it is. Back to the def
 - `backupRetentionDays` (integer or null): Days, 1 to 3650; from the next hourly check.
 - `certificateValidation` ([Validation](#validation) or null): At once: a connection made without the check the new value asks for is not used again.
 - `deadlineSeconds` (integer or null): Seconds, 1 to 600; at once.
-- `definitionsUrl` (string or null): An `http` or `https` URL, or empty for no download; at once (a new source is asked right away).
+- `definitionsUrl` (string or null): `http` or `https` URLs in order, apart by spaces or line breaks, none twice; empty for no download. At once (a new source is asked right away).
 - `globalProxy` ([GlobalProxyInput](#globalproxyinput) or null): The global proxy; at once (connections already made through another way are not used for a request that now goes this way).
 - `historyDays` (integer or null): Days, 0 (keep everything) to 36500; at once (older entries go within the hour).
 - `listen` (string or null): An IP address and a port other than 0 (`0.0.0.0:9696`, `[::]:9696`); at the next start.
@@ -2590,6 +2580,27 @@ Where a setting's value comes from.
 - `api`: Set through this API, kept in dredgr's store.
 
 Type: string, one of `default`, `file`, `environment`, `flag`, `api`
+
+### SourceRefresh
+
+One source of definitions: what its folder holds, and how the last ask went.
+
+- `blocked` (integer, always present)
+- `checked` (string (date-time) or null, always present): When the source the folder holds was last asked successfully (kept across starts); null when nothing was downloaded yet.
+- `definitions` (integer, always present): How many definitions the last download held.
+- `error` (string or null, always present)
+- `etag` (string or null, always present): The source's `ETag` and `Last-Modified` for what the folder holds, sent back as `If-None-Match` and `If-Modified-Since`; null when it sent none.
+- `failures` (integer, always present): Failed asks in a row, and the last one's reason; 0 and null after a success.
+- `folder` (string, always present): The folder its definitions are downloaded into.
+- `kept` (integer, always present)
+- `lastModified` (string or null, always present)
+- `lastTry` (string (date-time) or null, always present): When the source was last asked since dredgr started, and what that did; null when it was not asked since.
+- `next` (string (date-time), always present): When the source is next asked.
+- `note` (string or null, always present): What the source holds that dredgr does not read (a newer schema version of Prowlarr/Indexers); null for nothing.
+- `outcome` ([RefreshOutcome](#refreshoutcome) or null, always present)
+- `removed` (integer, always present)
+- `source` (string, always present): The source's URL, as the setting lists it.
+- `written` (integer, always present): For `installed`: definitions written (new or changed), removed (the source holds them no more), kept (the source holds them no more, but an indexer uses them: not offered, kept until no indexer does) and blocked (Jackett's that Prowlarr/Indexers' blocklist names: not taken); 0 otherwise.
 
 ### SourceStats
 

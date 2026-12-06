@@ -327,7 +327,7 @@ pub static ROUTES: &[Route] = &[
         "GET" "/definitions" => list_definitions -> Vec<indexers::Definition>,
         id: "listDefinitions", tag: "definitions", public: false,
         summary: "The definitions indexers can be made of.",
-        description: "Every definition in the definition folders (the data directory's `definitions/custom` first, then the configured ones; the first folder holding a name has it), by id, with the settings an indexer of it takes and how far it is verified. A file the loader refuses is not offered, nor one its source dropped (kept while an indexer uses it); `/definition-files` lists both. dredgr's native trackers (`kind` `native`, AvistaZ) are listed among them, at the level `prowlarrOnly`. Read when asked, not at start: the first answer after a start, or after the files change, takes longer.",
+        description: "Every definition in the definition folders (the data directory's `definitions/custom` first, then the folders of the sources `definitionsUrl` lists in its order, then the configured ones; the first folder holding a name has it), by id, with the settings an indexer of it takes and how far it is verified. A file the loader refuses is not offered, nor one its source dropped (kept while an indexer uses it); `/definition-files` lists both. dredgr's native trackers (`kind` `native`, AvistaZ) are listed among them, at the level `prowlarrOnly`. Read when asked, not at start: the first answer after a start, or after the files change, takes longer.",
         errors: [],
     },
     route! {
@@ -340,15 +340,15 @@ pub static ROUTES: &[Route] = &[
     route! {
         "GET" "/definition-refresh" => get_definition_refresh -> indexers::DefinitionRefresh,
         id: "getDefinitionRefresh", tag: "definitions", public: false,
-        summary: "The upstream definitions' refresh: source, schedule, last outcome.",
-        description: "The definitions downloaded from `definitionsUrl` (Prowlarr's `package.zip` by default) are kept in the data directory's `definitions/upstream` and asked for again every 24 h, with `If-Modified-Since`; a failed ask is tried again after 5 min, doubling up to the 24 h, the folder kept meanwhile. A definition the source drops is no longer offered, but kept while an indexer uses it; one the source changes is taken at once by the indexers that use it.",
+        summary: "The downloaded definitions' refresh: each source's folder, schedule, last outcome.",
+        description: "The sources `definitionsUrl` lists (Prowlarr/Indexers', then Jackett's repository on GitHub by default) are each kept in a folder of their own in the data directory's `definitions` and asked for again every 24 h, with `If-None-Match` and `If-Modified-Since`; a failed ask is tried again after 5 min, doubling up to the 24 h, that folder kept meanwhile and the other sources unaffected. For an id that several folders hold, `definitions/custom` wins, then the sources in the listed order. A definition a source drops is no longer offered from it; an indexer that uses it moves to the file the folders offer for its id, or keeps it while none does. One a source changes is taken at once by the indexers that use it.",
         errors: [],
     },
     route! {
         "POST" "/definition-refresh" => refresh_definitions -> indexers::DefinitionRefresh,
         id: "refreshDefinitions", tag: "definitions", public: false,
-        summary: "Refresh the upstream definitions now.",
-        description: "Asks the source now (after the refresh under way, if one is), with `If-Modified-Since` what the folder holds, and answers the refresh's state after it: a new archive is mirrored into the folder and taken at once by the indexers whose definition changed. A failure is answered in the state (`outcome` `failed`, `error`), not as an error; the folder stays as it was.",
+        summary: "Refresh the downloaded definitions now.",
+        description: "Asks every source now, together (after the refresh under way, if one is), each conditionally on what its folder holds, and answers the refresh's state after it: a new archive is mirrored into its folder and taken at once by the indexers whose definition changed. A failure is answered in that source's state (`outcome` `failed`, `error`), not as an error; its folder stays as it was.",
         errors: [(409, "No source is set: `definitionsUrl` is empty.")],
     },
     route! {
@@ -952,7 +952,7 @@ pub static ROUTES: &[Route] = &[
         "GET" "/backup" => get_backup -> backup::BackupFile,
         id: "getBackup", tag: "system", public: false,
         summary: "A backup of dredgr: everything a restore needs, as a zip archive.",
-        description: "Made now: a consistent copy of the store (indexers with their credentials, apps, tags, sync profiles, proxies, the settings set through the API, sessions, back-off, history, the limits' counts), with what was waiting to be stored; the download-link key, so the links the apps hold work after a restore; the config file; the custom definitions and the downloaded definitions the indexers run on (one the definitions source has dropped since is in no later download). Sent as it is read, with its length; while the store is copied (a second or so for a large history) changes through the API wait. The archive holds every credential dredgr holds: keep it as safe as the data directory. `POST /restore` takes it back.",
+        description: "Made now: a consistent copy of the store (indexers with their credentials, apps, tags, sync profiles, proxies, the settings set through the API, sessions, back-off, history, the limits' counts), with what was waiting to be stored; the download-link key, so the links the apps hold work after a restore; the config file; the custom definitions and the downloaded definitions the indexers run on (one its source has dropped since is in no later download). Sent as it is read, with its length; while the store is copied (a second or so for a large history) changes through the API wait. The archive holds every credential dredgr holds: keep it as safe as the data directory. `POST /restore` takes it back.",
         headers: [("Content-Disposition", "`attachment; filename=\"dredgr_backup_v<version>_<UTC date>_<UTC time>.zip\"`: the name a scheduled backup made then would have.")],
         errors: [(500, "The backup could not be made (the data directory could not be read or written); the detail says why."), (503, "dredgr's store has stopped.")],
     },
@@ -1028,12 +1028,12 @@ pub static ROUTES: &[Route] = &[
         id: "importProwlarrBackup", tag: "import", public: false,
         raw: ("application/zip", import::BODY_LIMIT),
         summary: "Make dredgr what a Prowlarr backup holds.",
-        description: "The body is a backup Prowlarr made (System, Backup: the zip itself, as the file's bytes). Into a dredgr without indexers, apps, tags or sync profiles of its own, it writes Prowlarr's indexers, apps (with the indexer entries Prowlarr made in them, adopted at their first sync), tags, sync profiles, the last day's queries and grabs (counted against the indexers' limits), settings and the key of Prowlarr's download links (so the links the apps still hold from Prowlarr are served, given the API key as Prowlarr took them), every one with Prowlarr's id, in one go or not at all; then serves them at once. The deadline and certificate validation are in use at once; the address, the URL base and Prowlarr's API key from dredgr's next start (until then the key in use stays). What is not imported, or imported with a difference, is in the answer's notes. When indexers of the backup run on definitions dredgr does not have yet (none downloaded so far, or older ones), the definitions source (`definitionsUrl`) is asked first, through the global proxy and under the certificate validation the import brings; with no source set, those indexers are not imported and the notes say so. No app is synced by the import: each is at its next scheduled sync, or `POST /apps/{id}/sync`. From the command line, with dredgr stopped: `dredgr import <backup.zip> --config <file>`.",
+        description: "The body is a backup Prowlarr made (System, Backup: the zip itself, as the file's bytes). Into a dredgr without indexers, apps, tags or sync profiles of its own, it writes Prowlarr's indexers, apps (with the indexer entries Prowlarr made in them, adopted at their first sync), tags, sync profiles, the last day's queries and grabs (counted against the indexers' limits), settings and the key of Prowlarr's download links (so the links the apps still hold from Prowlarr are served, given the API key as Prowlarr took them), every one with Prowlarr's id, in one go or not at all; then serves them at once. The deadline and certificate validation are in use at once; the address, the URL base and Prowlarr's API key from dredgr's next start (until then the key in use stays). What is not imported, or imported with a difference, is in the answer's notes. When indexers of the backup run on definitions dredgr does not have yet (none downloaded so far, or older ones), the definitions sources (`definitionsUrl`) are asked first, through the global proxy and under the certificate validation the import brings; with no source set, those indexers are not imported and the notes say so. No app is synced by the import: each is at its next scheduled sync, or `POST /apps/{id}/sync`. From the command line, with dredgr stopped: `dredgr import <backup.zip> --config <file>`.",
         errors: [
             (400, "The backup could not be read (not a Prowlarr backup, or from a Prowlarr on Postgres); the detail says why."),
             (409, "dredgr already holds indexers, apps, tags or sync profiles (the detail names them): nothing was imported."),
             (413, "The body is larger than the import takes."),
-            (502, "Indexers of the backup lack their definitions and downloading them from the definitions source failed (the detail names them and the reason): nothing was imported. Import again once the source answers, or set `definitionsUrl` to \"\" to import without them."),
+            (502, "Indexers of the backup lack their definitions and downloading them from a definitions source failed (the detail names them and the reason): nothing was imported. Import again once the source answers, or set `definitionsUrl` to \"\" to import without them."),
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
     },
@@ -2950,11 +2950,11 @@ mod tests {
             "sources": { "deadlineSeconds": "default", "certificateValidation": "file", "listen": "default", "urlBase": "default", "globalProxy": "default", "definitionsUrl": "default", "historyDays": "default", "logLevel": "default", "backupFolder": "default", "backupIntervalDays": "default", "backupRetentionDays": "default", "authenticationMethod": "default", "authenticationRequired": "default", "allowedHosts": "default", "trustCgnatIpAddresses": "default" },
             "defaults": {
                 "deadlineSeconds": 95, "certificateValidation": "enabled", "listen": "127.0.0.1:9696", "urlBase": "", "globalProxy": null,
-                "definitionsUrl": "https://indexers.prowlarr.com/master/12/package.zip", "historyDays": 30, "logLevel": "info",
+                "definitionsUrl": crate::upstream::DEFAULT_URL, "historyDays": 30, "logLevel": "info",
                 "backupFolder": "", "backupIntervalDays": 7, "backupRetentionDays": 28, "authenticationMethod": "none", "authenticationRequired": "enabled", "allowedHosts": [], "trustCgnatIpAddresses": false,
             },
             "listenInUse": "127.0.0.1:9696", "urlBaseInUse": "", "globalProxy": null,
-            "definitionsUrl": "https://indexers.prowlarr.com/master/12/package.zip", "historyDays": 30, "logLevel": "info",
+            "definitionsUrl": crate::upstream::DEFAULT_URL, "historyDays": 30, "logLevel": "info",
             "backupFolder": "", "backupFolderInUse": s.system.data_dir.join("backups").to_string_lossy(), "backupIntervalDays": 7, "backupRetentionDays": 28, "authenticationMethod": "none", "authenticationRequired": "enabled", "allowedHosts": [], "trustCgnatIpAddresses": false,
         }));
         assert!(!got.body.to_string().contains("k/y+1"));
@@ -3226,8 +3226,8 @@ mod tests {
         assert_eq!((&list[0]["state"], &list[0]["file"]), (&json!("refused"), &json!(dir.join("broken.yml").display().to_string())));
         assert!(list[0]["reason"].as_str().expect("reason").contains("line "), "{}", list[0]);
         let login: Vec<&Value> = list.iter().filter(|f| f["id"] == "dredgrbenchlogin").collect();
-        assert_eq!(login[0], &json!({ "id": "dredgrbenchlogin", "file": dir.join("dredgrbenchlogin.yml").display().to_string(), "state": "offered", "reason": null }));
-        assert_eq!(login[1], &json!({ "id": "dredgrbenchlogin", "file": rig_def("dredgrbenchlogin").display().to_string(), "state": "hidden", "reason": dir.join("dredgrbenchlogin.yml").display().to_string() }));
+        assert_eq!(login[0], &json!({ "id": "dredgrbenchlogin", "file": dir.join("dredgrbenchlogin.yml").display().to_string(), "state": "offered", "reason": null, "source": null }));
+        assert_eq!(login[1], &json!({ "id": "dredgrbenchlogin", "file": rig_def("dredgrbenchlogin").display().to_string(), "state": "hidden", "reason": dir.join("dredgrbenchlogin.yml").display().to_string(), "source": null }));
         assert_eq!(list.iter().filter(|f| f["state"] == "offered").count(), rig);
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -3323,10 +3323,11 @@ mod tests {
         };
         let data = std::env::temp_dir().join(format!("dredgr-native-{}-truth", std::process::id()));
         let _ = std::fs::remove_dir_all(&data);
-        let (custom, downloads) = (crate::config::custom_dir(&data), crate::upstream::dir(&data));
+        let (custom, downloads) = (crate::config::custom_dir(&data), crate::upstream::dir(&data, crate::upstream::PROWLARR));
         for d in [&custom, &downloads] {
             std::fs::create_dir_all(d).expect("dir");
         }
+        crate::upstream::claim(&downloads).expect("a download folder");
         let broken = "name: [";
         let system = |dirs: Vec<std::path::PathBuf>| System { data_dir: data.clone(), catalogue: Arc::new(crate::catalogue::Catalogue::new(dirs)), ..System::default() };
         // None refused: nothing to report.
@@ -5807,7 +5808,7 @@ mod tests {
         let proxy = format!(r#"{{"kind":"http","host":"127.0.0.1","port":{port},"bypass_local":false}}"#);
         let url = src.url.clone();
         let fx = Stored::empty_with("import-lacking", move |sys| {
-            sys.catalogue = Arc::new(crate::catalogue::Catalogue::new(vec![crate::config::custom_dir(&sys.data_dir), crate::upstream::dir(&sys.data_dir)]));
+            sys.catalogue = Arc::new(crate::catalogue::Catalogue::new(vec![crate::config::custom_dir(&sys.data_dir), crate::upstream::dir(&sys.data_dir, &url)]));
             let file = [(crate::settings::Name::DefinitionsUrl, url, crate::settings::Source::File), (crate::settings::Name::GlobalProxy, proxy, crate::settings::Source::File)];
             sys.settings = std::sync::Mutex::new(crate::settings::Settings::resolve(&file, &[]).expect("settings"));
         })
@@ -5819,10 +5820,10 @@ mod tests {
         let refused = post().await;
         assert_eq!(refused.status, StatusCode::BAD_GATEWAY, "{}", refused.body);
         let detail = refused.body["detail"].as_str().expect("detail");
-        let named = "4 indexer(s) of the backup run on definitions dredgr does not have yet (indexer 1 (1337x): 1337x, indexer 2 (TorrentLeech): torrentleech, indexer 3 (13City): 13city, indexer 4 (0DayFiles): 0dayfiles-api), and downloading the definitions from ";
+        let named = "4 indexer(s) of the backup run on definitions dredgr does not have yet (indexer 1 (1337x): 1337x, indexer 2 (TorrentLeech): torrentleech, indexer 3 (13City): 13city, indexer 4 (0DayFiles): 0dayfiles-api), and downloading the definitions failed: ";
         assert!(detail.starts_with(named) && detail.contains(": answered 503. Nothing was imported: ") && detail.ends_with("set definitionsUrl to \"\" to import without those indexers."), "{detail}");
         assert!(fx.stored().await.is_empty());
-        assert_eq!(s.system.definitions.status().failures, 1);
+        assert_eq!(s.system.definitions.status(&src.url).failures, 1);
 
         let got = post().await;
         assert_eq!(got.status, StatusCode::OK, "{}", got.body);
@@ -5841,11 +5842,12 @@ mod tests {
         let heads = src.heads.lock().expect("heads").clone();
         assert_eq!(heads.len(), 2, "{heads:?}");
         assert!(heads.iter().all(|h| h.starts_with(&format!("GET {} HTTP/1.1\r\n", src.url))), "{heads:?}");
-        let mut files: Vec<String> = std::fs::read_dir(crate::upstream::dir(&s.system.data_dir)).expect("folder").map(|e| e.expect("entry").file_name().to_string_lossy().into_owned()).collect();
+        let mut files: Vec<String> = std::fs::read_dir(crate::upstream::dir(&s.system.data_dir, &src.url)).expect("folder").map(|e| e.expect("entry").file_name().to_string_lossy().into_owned()).collect();
         files.sort();
         assert_eq!(files, ["1337x.yml", "13city.yml", "torrentleech.yml"]);
-        let st = s.system.definitions.status();
-        assert_eq!((st.failures, st.last_done), (0, Some(crate::upstream::Done::Installed(crate::upstream::Installed { files: 3, written: 3, removed: 0, kept: 0, skipped: 0 }))));
+        let st = s.system.definitions.status(&src.url);
+        assert_eq!((st.failures, st.last_done), (0, Some(crate::upstream::Done::Installed(crate::upstream::Installed { files: 3, written: 3, removed: 0, kept: 0, skipped: 0, blocked: 0 }))));
+        assert_eq!(files.len(), 3);
         fx.done().await;
     }
 

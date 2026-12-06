@@ -9,8 +9,10 @@
 //! - `config.json`: the config file as it is now, for the operator (a restore never writes it:
 //!   it is the operator's, may be read-only, and names the data directory);
 //! - `definitions/custom/<id>.yml`: the custom definitions;
-//! - `definitions/upstream/<id>.yml`: the downloaded definitions the indexers run on (one the
-//!   source has dropped since is in no later download).
+//! - `definitions/<folder>/<id>.yml`: the downloaded definitions the indexers run on, in their
+//!   source's folder (`crate::upstream`; `definitions/upstream` before dredgr 1.4): one the
+//!   source has dropped since is in no later download. Restored where no file is there already;
+//!   an indexer on one moves to the file the folders offer for its id after the next refresh.
 //!
 //! It holds every secret dredgr holds; its files unzip owner-only.
 //!
@@ -38,7 +40,8 @@ pub const DB: &str = "dredgr.db";
 pub const LINK_KEY: &str = "link.key";
 pub const CONFIG: &str = "config.json";
 const CUSTOM: &str = "definitions/custom/";
-const UPSTREAM: &str = "definitions/upstream/";
+/// The downloaded definitions the indexers use: `definitions/<the source's folder>/<file>`.
+const DEFINITIONS: &str = "definitions/";
 
 /// The staging folder in the data directory, and the file that says it is complete.
 pub const STAGE: &str = "restore";
@@ -308,14 +311,13 @@ pub async fn make(store: &crate::store::Store, saver: Option<&std::sync::Arc<cra
             let p = custom.join(&n);
             a.add(&format!("{CUSTOM}{n}"), std::fs::read(&p).map_err(io_err(&p))?)?;
         }
-        let upstream = crate::upstream::dir(&data_dir);
-        let paths: Vec<PathBuf> = indexers.into_iter().filter_map(|ix| ix.definition).collect();
-        let mut used: Vec<String> = crate::upstream::files_in(&paths, &upstream).into_iter().filter(|n| definition_name(n)).collect();
+        let mut used: Vec<PathBuf> = indexers.into_iter().filter_map(|ix| ix.definition).filter(|p| crate::upstream::downloaded(&data_dir, p) && p.file_name().and_then(|n| n.to_str()).is_some_and(definition_name)).collect();
         used.sort_unstable();
-        for n in used {
-            let p = upstream.join(&n);
+        used.dedup();
+        for p in used {
+            let (Some(folder), Some(n)) = (p.parent().and_then(|f| f.file_name()).and_then(|f| f.to_str()), p.file_name().and_then(|n| n.to_str())) else { continue };
             match std::fs::read(&p) {
-                Ok(d) => a.add(&format!("{UPSTREAM}{n}"), d)?,
+                Ok(d) => a.add(&format!("{DEFINITIONS}{folder}/{n}"), d)?,
                 // The indexer names a file that is gone: nothing to keep.
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
                 Err(e) => return Err(io_err(&p)(e)),
@@ -434,7 +436,7 @@ async fn stage_in(zip: Bytes, data_dir: &Path, stage: &Path, next: Option<Next>,
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(io(stage)(e)),
         _ => {}
     }
-    let (custom, upstream) = (stage.join("custom"), stage.join("upstream"));
+    let (custom, upstream) = (stage.join("custom"), stage.join("downloaded"));
     for d in [&custom, &upstream] {
         std::fs::create_dir_all(d).map_err(io(d))?;
     }
@@ -446,12 +448,21 @@ async fn stage_in(zip: Bytes, data_dir: &Path, stage: &Path, next: Option<Next>,
         write_private(&p, k).map_err(io(&p))?;
     }
     let (mut custom_definitions, mut upstream_definitions) = (0, 0);
-    let upstream_now = crate::upstream::dir(data_dir);
+    let downloaded_now = crate::upstream::root(data_dir);
     for e in &entries {
         let (folder, name) = if let Some(n) = e.name.strip_prefix(CUSTOM) {
-            (&custom, n)
-        } else if let Some(n) = e.name.strip_prefix(UPSTREAM) {
-            (&upstream, n)
+            (custom.clone(), n)
+        } else if let Some(rest) = e.name.strip_prefix(DEFINITIONS) {
+            // `definitions/<folder>/<file>`, the folder a source's (`definitions/upstream`
+            // before dredgr 1.4).
+            let Some((f, n)) = rest.split_once('/') else { continue };
+            if f.is_empty() || f.starts_with('.') || !f.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b)) {
+                return Err(Refused::Unreadable(format!("{}: not a definitions folder's name", e.name)));
+            }
+            if !n.is_empty() && downloaded_now.join(f).join(n).exists() {
+                continue; // the one downloaded since is kept
+            }
+            (upstream.join(f), n)
         } else {
             continue;
         };
@@ -461,13 +472,11 @@ async fn stage_in(zip: Bytes, data_dir: &Path, stage: &Path, next: Option<Next>,
             }
             return Err(Refused::Unreadable(format!("{}: not a definition's file name", e.name)));
         }
-        if folder == &upstream && upstream_now.join(name).exists() {
-            continue; // the one downloaded since is kept
-        }
         let data = zip::read(&zip, e, u32::MAX as usize).map_err(|e| Refused::Unreadable(e.to_string()))?;
+        std::fs::create_dir_all(&folder).map_err(io(&folder))?;
         let p = folder.join(name);
         write_private(&p, &data).map_err(io(&p))?;
-        if folder == &custom {
+        if folder == custom {
             custom_definitions += 1;
         } else {
             upstream_definitions += 1;
@@ -620,11 +629,13 @@ pub fn apply_staged(data_dir: &Path) -> Result<Option<Applied>, String> {
         std::fs::create_dir_all(parent).map_err(io_err(parent))?;
         rename(&stage.join("custom"), &custom)?;
     }
-    let upstream = crate::upstream::dir(data_dir);
-    if let Ok(entries) = std::fs::read_dir(stage.join("upstream")) {
-        std::fs::create_dir_all(&upstream).map_err(io_err(&upstream))?;
-        for e in entries.filter_map(|e| e.ok()) {
-            let to = upstream.join(e.file_name());
+    let root = crate::upstream::root(data_dir);
+    for folder in std::fs::read_dir(stage.join("downloaded")).into_iter().flatten().filter_map(|e| e.ok()) {
+        let to_folder = root.join(folder.file_name());
+        for e in std::fs::read_dir(folder.path()).into_iter().flatten().filter_map(|e| e.ok()) {
+            std::fs::create_dir_all(&to_folder).map_err(io_err(&to_folder))?;
+            crate::upstream::claim(&to_folder).map_err(io_err(&to_folder))?;
+            let to = to_folder.join(e.file_name());
             if !to.exists() {
                 rename(&e.path(), &to)?;
             }

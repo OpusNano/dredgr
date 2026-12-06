@@ -291,7 +291,7 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
         LocalZone::utc()
     });
     let links = LinkKey::load_or_create(&config.data_dir.join("link.key")).map_err(|e| format!("download-link key: {e}"))?;
-    let definition_dirs = config.definition_dirs();
+    let definition_dirs = config.definition_dirs(&values.definitions_url);
     let validation = dredgr_server::tls::Shared::from(values.certificate_validation);
     let global_proxy = dredgr_server::proxy::Shared::from(values.global_proxy.clone());
     let indexers: HashMap<u32, Arc<Indexer>> = stored

@@ -36,8 +36,11 @@ api_object! {
         pub url_base_in_use: String,
         /// The global proxy, in use as shown; null: none.
         pub global_proxy: Option<GlobalProxy>,
-        /// Where the upstream definitions are downloaded from, every 24 h: a zip archive of
-        /// `<id>.yml` files (Prowlarr's `package.zip` by default); empty: none are downloaded.
+        /// Where definitions are downloaded from, every 24 h: the sources in order, apart by a
+        /// space (the earlier one wins for an id that several hold). Each is a zip archive of
+        /// `<id>.yml` files (as Prowlarr's `package.zip`) or GitHub's archive of
+        /// Prowlarr/Indexers' or Jackett's repository; by default Prowlarr/Indexers', then
+        /// Jackett's on GitHub. Empty: none are downloaded.
         pub definitions_url: String,
         /// How many days of history are kept (`/history`), 30 by default; 0 keeps everything.
         /// Older entries go within the hour.
@@ -198,8 +201,8 @@ api_input! {
         /// The global proxy; at once (connections already made through another way are not
         /// used for a request that now goes this way).
         pub global_proxy: Option<GlobalProxyInput>,
-        /// An `http` or `https` URL, or empty for no download; at once (a new source is asked
-        /// right away).
+        /// `http` or `https` URLs in order, apart by spaces or line breaks, none twice; empty
+        /// for no download. At once (a new source is asked right away).
         pub definitions_url: Option<String>,
         /// Days, 0 (keep everything) to 36500; at once (older entries go within the hour).
         pub history_days: Option<u32>,
@@ -348,7 +351,10 @@ pub(super) async fn apply(call: &Call, changes: Vec<(Name, Option<String>)>, use
         crate::log!(Info, "settings back to their defaults through the API: {}", reset.join(", "));
     }
     super::proxies::forget_unused(sys);
-    // A new source is asked at once (an unchanged one keeps its schedule).
+    // The listed sources' folders are read in the listed order at once, and a new source is
+    // asked at once (an unchanged one keeps its schedule).
+    let text = sys.settings.lock().expect("settings lock").values.definitions_url.clone();
+    sys.catalogue.set_sources(&sys.data_dir, crate::upstream::catalogue_dirs(&sys.data_dir, &text));
     sys.definitions.wake();
     Ok(ends)
 }

@@ -62,6 +62,9 @@
 .set-refresh { display: grid; gap: var(--s3); align-items: start; }
 .set-refresh:has(> .detail-buttons) { grid-template-columns: minmax(0, 1fr) auto; }
 #def-refresh { min-width: 8.5rem; }
+.def-source { display: grid; gap: var(--s2); }
+.def-source + .def-source { padding-top: var(--s3); border-top: 1px solid var(--border); }
+.def-source-url { margin: 0; overflow-wrap: anywhere; font-weight: 600; }
 #bk-download { min-width: 10rem; }
 #bk-make { min-width: 10.5rem; }
 /* The backups' folder: made, name (wrapped, never cut), size, then download, restore, delete; under 44rem without

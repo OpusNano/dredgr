@@ -3215,14 +3215,15 @@ class Flows(unittest.TestCase):
         seg = lambda k: p.text_content(f".segment[data-value={k}] .seg-count")  # noqa: E731
         self.assertEqual([seg("problems"), seg("offered"), seg("all")],
                          [str(len(refused)), f"{len(files) - len(refused):,}", f"{len(files):,}"])
-        self.assertIn("Refused", p.text_content(".def-table tbody tr:first-child .c-state"))
+        # The first file not offered (the pinned definitions all load now: a hidden one).
+        first = next(f for f in files if f["id"] == refused[0] and f["state"] != "offered")
+        self.assertIn(first["state"].capitalize(), p.text_content(".def-table tbody tr:first-child .c-state"))
         # The folders said once, each row's path under them (whole in its title), every state counted;
         # a refusal's reason without the path, a hidden file's the one used instead.
         base = os.path.commonpath([f["file"] for f in files]) + "/"
         by = {k: sum(f["state"] == k for f in files) for k in ("refused", "dropped", "hidden", "offered")}
         self.assertEqual(p.text_content(".set-section-head p"), f"{len(files):,} files in {base}: "
                          + ", ".join(f"{n:,} {k}" for k, n in by.items() if n) + ".")
-        first = next(f for f in files if f["id"] == refused[0])
         self.assertEqual(p.text_content(".def-table tbody tr:first-child .def-file"), first["file"][len(base):])
         self.assertEqual(p.get_attribute(".def-table tbody tr:first-child .def-file", "title"), first["file"])
         self.assertNotIn(first["file"], p.text_content(".def-table tbody tr:first-child .c-why"))
@@ -3250,13 +3251,15 @@ class Flows(unittest.TestCase):
 
         # With a source: Refresh now, then the files read again.
         now = "2026-11-20T12:00:00Z"
-        state = {"source": "https://defs.example/package.zip", "checked": now, "lastModified": None, "definitions": 580, "next": "2026-11-21T12:00:00Z",
-                 "lastTry": now, "outcome": "unchanged", "written": 0, "removed": 0, "kept": 0, "failures": 0, "error": None}
+        one = {"source": "https://defs.example/package.zip", "folder": "/data/definitions/defs.example-package.zip-0a1b2c3d", "checked": now,
+               "etag": None, "lastModified": None, "definitions": 580, "note": None, "next": "2026-11-21T12:00:00Z",
+               "lastTry": now, "outcome": "unchanged", "written": 0, "removed": 0, "kept": 0, "blocked": 0, "failures": 0, "error": None}
+        state = {"sources": [one]}
         q = self.page()
         reads = []
         q.on("request", lambda r: reads.append(r.method) if r.url.endswith("/definition-files") else None)
         q.route("**/dredgr/v1/definition-refresh", lambda r: r.fulfill(json=state if r.request.method == "GET" else
-                {**state, "outcome": "installed", "written": 3, "removed": 1, "kept": 2}))
+                {"sources": [{**one, "outcome": "installed", "written": 3, "removed": 1, "kept": 2}]}))
         q.goto(self.base + "#/settings/definitions")
         q.wait_for_selector(READY + " #def-refresh")
         self.assertIn("Up to date", q.text_content(".set-refresh"))

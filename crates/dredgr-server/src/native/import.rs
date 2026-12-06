@@ -141,9 +141,9 @@ pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
             drop(edit);
             let status = crate::upstream::once_via(&call.state, &via, &url).await;
             edit = sys.edit.lock().await;
-            Some(status.error.map_or(Ok(()), Err))
+            Some(status.into_iter().filter_map(|(u, s)| s.error.filter(|_| s.failures > 0).map(|why| format!("{u}: {why}"))).collect::<Vec<_>>())
         };
-        let still = if matches!(asked, Some(Ok(()))) {
+        let still = if asked.is_some() {
             let catalogue = Arc::clone(&sys.catalogue);
             let (again, still) = blocking(move || {
                 let plan = crate::import::plan::plan(&read, |id| catalogue.find(id), now);
@@ -155,7 +155,7 @@ pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
         } else {
             before.clone()
         };
-        lacking = apply::lacking_outcome(&before, &still, &url, asked, "definitionsUrl", &crate::config::custom_dir(&sys.data_dir)).map_err(|why| Problem::new(StatusCode::BAD_GATEWAY, why))?;
+        lacking = apply::lacking_outcome(&still, &url, asked, "definitionsUrl", &crate::config::custom_dir(&sys.data_dir)).map_err(|why| Problem::new(StatusCode::BAD_GATEWAY, why))?;
     }
     let mut notes = notes(&call, &plan);
     // After the plan's own notes, before what the file and the key add.

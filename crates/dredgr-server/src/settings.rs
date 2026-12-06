@@ -192,8 +192,9 @@ pub struct Values {
     /// The proxy carrying the requests of indexers without a proxy of their own; none by
     /// default. Its text is `crate::proxy::Global`'s, empty for none.
     pub global_proxy: Option<crate::proxy::Global>,
-    /// Where the upstream definitions are downloaded from: a zip archive of
-    /// `<id>.yml` files; empty: none are downloaded. Prowlarr's source by default.
+    /// Where definitions are downloaded from: the sources in order, apart by one space
+    /// (`crate::upstream::sources`); empty: none are downloaded. Prowlarr/Indexers', then
+    /// Jackett's on GitHub by default.
     pub definitions_url: String,
     /// How many days of history are kept: Prowlarr's 30 by default (observed,
     /// its `historyCleanupDays`); 0 keeps everything.
@@ -363,17 +364,22 @@ fn url_base(text: &str) -> Result<String, String> {
     Ok(base)
 }
 
-/// A definitions source: empty (none), or an `http` or `https` URL with a host and no spaces or
-/// control characters (sent as written).
+/// Definition sources in order, apart by spaces or line breaks: none (no download), or
+/// `http` or `https` URLs with a host and no control characters (each sent as written), none
+/// twice. Kept apart by one space.
 fn definitions_url(text: &str) -> Result<String, String> {
-    if text.is_empty() {
-        return Ok(String::new());
+    let mut out: Vec<&str> = Vec::new();
+    for url in text.split_ascii_whitespace() {
+        let rest = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://")).ok_or_else(|| format!("{url:?} is not an http or https URL (empty: no download)"))?;
+        if rest.is_empty() || rest.starts_with(['/', '?', '#']) || url.bytes().any(|b| b < b' ' || b == 0x7f) {
+            return Err(format!("{url:?} has no host, or holds a control character"));
+        }
+        if out.contains(&url) {
+            return Err(format!("{url:?} is listed twice"));
+        }
+        out.push(url);
     }
-    let rest = text.strip_prefix("https://").or_else(|| text.strip_prefix("http://")).ok_or_else(|| format!("{text:?} is not an http or https URL (empty: no download)"))?;
-    if rest.is_empty() || rest.starts_with(['/', '?', '#']) || text.bytes().any(|b| b <= b' ' || b == 0x7f) {
-        return Err(format!("{text:?} has no host, or holds a space or a control character"));
-    }
-    Ok(text.to_string())
+    Ok(out.join(" "))
 }
 
 /// The API key in effect: the one given at start (the config file's or `DREDGR_API_KEY`), else
@@ -494,6 +500,9 @@ mod tests {
             (Name::DefinitionsUrl, "https://indexers.prowlarr.com/master/12/package.zip", "https://indexers.prowlarr.com/master/12/package.zip"),
             (Name::DefinitionsUrl, "http://127.0.0.1:8080/defs.zip?x=1", "http://127.0.0.1:8080/defs.zip?x=1"),
             (Name::DefinitionsUrl, "", ""),
+            (Name::DefinitionsUrl, " \n", ""),
+            (Name::DefinitionsUrl, "https://a/p.zip\n", "https://a/p.zip"),
+            (Name::DefinitionsUrl, "https://a/1.zip\n  http://b/2.zip?x=a,b ", "https://a/1.zip http://b/2.zip?x=a,b"),
             (Name::BackupFolder, "/mnt/nas/dredgr backups", "/mnt/nas/dredgr backups"),
             (Name::BackupFolder, "../backups", "../backups"),
             (Name::BackupFolder, "", ""),
@@ -550,7 +559,9 @@ mod tests {
             (Name::DefinitionsUrl, "https://"),
             (Name::DefinitionsUrl, "https:///p.zip"),
             (Name::DefinitionsUrl, "https://a/p q.zip"),
-            (Name::DefinitionsUrl, "https://a/p.zip\n"),
+            (Name::DefinitionsUrl, "https://a/p.zip\u{7f}"),
+            (Name::DefinitionsUrl, "https://a/1.zip https://b/2.zip https://a/1.zip"),
+            (Name::DefinitionsUrl, "https://a/1.zip ftp://b/2.zip"),
             (Name::LogLevel, "verbose"),
             (Name::LogLevel, ""),
             (Name::BackupFolder, "/a\nb"),

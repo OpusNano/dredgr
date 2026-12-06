@@ -52,7 +52,7 @@ impl Schema for BackupFile {
     const CONTENT_TYPE: &'static str = ZIP;
 
     fn schema(_: &mut Components) -> Value {
-        json!({ "type": "string", "contentMediaType": ZIP, "description": "The backup: a zip archive of `dredgr-backup.json` (dredgr's version, the time, the data directory), `dredgr.db` (the store), `link.key` (the download-link key), `config.json` (the config file), `definitions/custom/*.yml` and the downloaded definitions the indexers run on (`definitions/upstream/*.yml`). It holds every credential dredgr holds." })
+        json!({ "type": "string", "contentMediaType": ZIP, "description": "The backup: a zip archive of `dredgr-backup.json` (dredgr's version, the time, the data directory), `dredgr.db` (the store), `link.key` (the download-link key), `config.json` (the config file), `definitions/custom/*.yml` and the downloaded definitions the indexers run on (`definitions/<source folder>/*.yml`). It holds every credential dredgr holds." })
     }
 }
 

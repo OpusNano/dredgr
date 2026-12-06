@@ -494,7 +494,7 @@ It finds names only through `/etc/hosts` and DNS.
 | `dredgr.db` | Indexers, apps, settings, history. It holds your trackers' passwords: keep it private, on a local disk. |
 | `link.key` | Seals the download links the apps hold. Lose it and those links stop working. |
 | `definitions/custom/` | Your own indexer definitions. |
-| `definitions/upstream/` | Definitions dredgr downloads every day. |
+| `definitions/<source>/` | Definitions dredgr downloads every day: one folder per source. |
 | `logs/` | The log, at most 5 files of 1 MB. |
 | `backups/` | The weekly backups, kept 4 weeks. |
 

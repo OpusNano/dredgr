@@ -100,18 +100,29 @@ struct Cached {
 }
 
 pub struct Catalogue {
-    dirs: Vec<PathBuf>,
+    /// The folders in order; the sources' change with the setting ([`Catalogue::set_sources`]).
+    dirs: std::sync::RwLock<Vec<PathBuf>>,
     /// Per file path. Held while a listing reads, so two first listings do not both read.
     files: Mutex<HashMap<PathBuf, Cached>>,
 }
 
 impl Catalogue {
     pub fn new(dirs: Vec<PathBuf>) -> Catalogue {
-        Catalogue { dirs, files: Mutex::new(HashMap::new()) }
+        Catalogue { dirs: std::sync::RwLock::new(dirs), files: Mutex::new(HashMap::new()) }
     }
 
-    pub fn dirs(&self) -> &[PathBuf] {
-        &self.dirs
+    pub fn dirs(&self) -> Vec<PathBuf> {
+        self.dirs.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// Read `sources` (the downloaded definitions' folders, in order) in place of the folders in
+    /// `<data_dir>/definitions` it read: after `definitions/custom`, before the config file's.
+    pub fn set_sources(&self, data_dir: &Path, sources: Vec<PathBuf>) {
+        let custom = crate::config::custom_dir(data_dir);
+        let root = crate::upstream::root(data_dir);
+        let mut dirs = self.dirs.write().unwrap_or_else(|e| e.into_inner());
+        let (front, rest): (Vec<PathBuf>, Vec<PathBuf>) = dirs.drain(..).filter(|d| d.parent() != Some(root.as_path()) || *d == custom).partition(|d| *d == custom);
+        *dirs = front.into_iter().chain(sources).chain(rest).collect();
     }
 
     /// Every definition the folders offer, by id; where two folders hold the same id, the
@@ -130,7 +141,8 @@ impl Catalogue {
         let mut hidden: Vec<(String, PathBuf)> = Vec::new();
         let mut dropped: Vec<(String, PathBuf)> = Vec::new();
         let mut claimed: HashMap<String, usize> = HashMap::new();
-        for dir in &self.dirs {
+        let dirs = self.dirs();
+        for dir in &dirs {
             // A folder that is not there offers nothing (the custom folder usually is not).
             let Ok(entries) = std::fs::read_dir(dir) else { continue };
             let gone = dropped_in(dir);
@@ -153,7 +165,7 @@ impl Catalogue {
         }
         refresh(&mut files, &offered);
         // Files gone from the folders are forgotten, unless an indexer's own path asked for them.
-        files.retain(|p, _| offered.iter().any(|(_, o)| o == p) || !self.dirs.iter().any(|d| p.parent() == Some(d.as_path())));
+        files.retain(|p, _| offered.iter().any(|(_, o)| o == p) || !dirs.iter().any(|d| p.parent() == Some(d.as_path())));
         // By id, then the order found in (no sort of its own: binary size).
         let mut out: std::collections::BTreeMap<(&str, usize), File> = std::collections::BTreeMap::new();
         for (id, path) in &offered {
@@ -182,7 +194,7 @@ impl Catalogue {
             return None;
         }
         let file = format!("{id}.yml");
-        let path = self.dirs.iter().filter(|d| !dropped_in(d).contains(&file)).map(|d| d.join(&file)).find(|p| p.is_file())?;
+        let path = self.dirs().iter().filter(|d| !dropped_in(d).contains(&file)).map(|d| d.join(&file)).find(|p| p.is_file())?;
         self.describe(&path).ok()
     }
 

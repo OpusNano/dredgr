@@ -10,8 +10,9 @@
 //!   higher ones.
 //! - Settings and the API key go into the store's `setting` table: the config file wins over
 //!   them where it sets the same ([`file_wins`] says so in the report).
-//! - Indexers whose definition dredgr lacks (none downloaded yet) have the definitions source
-//!   asked first; a failed ask refuses the import ([`lacking_outcome`]).
+//! - Indexers whose definition dredgr lacks (none downloaded yet) have the definitions sources
+//!   asked first; a failed ask refuses the import when some still lack theirs
+//!   ([`lacking_outcome`]).
 
 use rusqlite::Connection;
 
@@ -192,26 +193,28 @@ pub fn values_after(current: &crate::settings::Settings, plan: &Plan) -> crate::
     s.values
 }
 
-/// What the import does about the backup's indexers that lacked their definition (`before`) once
-/// the source was asked: `asked` the download's outcome (None: no source set), `still` those
-/// lacking after it, `setting` how the user names the source, `custom` the custom folder. A failed
-/// download refuses the whole import (Err, saying which indexers and how to go on): imported
-/// without them, they could not be imported later, as an import goes only into an empty dredgr.
-/// Else the report's note on those still lacking, if any (the plan notes each).
-pub fn lacking_outcome(before: &[Lacking], still: &[Lacking], url: &str, asked: Option<Result<(), String>>, setting: &str, custom: &std::path::Path) -> Result<Option<Note>, String> {
+/// What the import does about the backup's indexers that lacked their definition once the
+/// sources were asked: `asked` the sources that failed, each with why (None: no source set),
+/// `still` the indexers lacking theirs after, `setting` how the user names the sources, `custom`
+/// the custom folder. A failed download while some still lack theirs refuses the whole import
+/// (Err, saying which indexers and how to go on): imported without them, they could not be
+/// imported later, as an import goes only into an empty dredgr. Else the report's note on those
+/// still lacking, if any (the plan notes each).
+pub fn lacking_outcome(still: &[Lacking], url: &str, asked: Option<Vec<String>>, setting: &str, custom: &std::path::Path) -> Result<Option<Note>, String> {
     let add = format!("put their files into {} and add those indexers through the API", custom.display());
     let why = match asked {
-        Some(Err(why)) => {
-            let list: Vec<String> = before.iter().map(|l| format!("indexer {} ({}): {}", l.indexer, l.name, l.definition)).collect();
+        Some(failed) if !failed.is_empty() && !still.is_empty() => {
+            let why = failed.join("; ");
+            let list: Vec<String> = still.iter().map(|l| format!("indexer {} ({}): {}", l.indexer, l.name, l.definition)).collect();
             return Err(format!(
-                "{} indexer(s) of the backup run on definitions dredgr does not have yet ({}), and downloading the definitions from {url} failed: {why}. Nothing was imported: import again once the source answers, or set {setting} to \"\" to import without those indexers.",
-                before.len(),
+                "{} indexer(s) of the backup run on definitions dredgr does not have yet ({}), and downloading the definitions failed: {why}. Nothing was imported: import again once the source answers, or set {setting} to \"\" to import without those indexers.",
+                still.len(),
                 list.join(", ")
             ));
         }
         _ if still.is_empty() => return Ok(None),
         None => format!("no source of definitions is set ({setting} is empty), so none were downloaded for the {} indexer(s) that lack theirs: {add}, or set a source before importing", still.len()),
-        Some(Ok(())) => format!("{url}, asked just now, holds none for the {} indexer(s) that lack theirs (Prowlarr ran a definition its source has since dropped, or one of its own): {add}", still.len()),
+        Some(_) => format!("{url}, asked just now, holds none for the {} indexer(s) that lack theirs (Prowlarr ran a definition its source has since dropped, or one of its own): {add}", still.len()),
     };
     Ok(Some(Note { subject: "definitions".into(), outcome: Outcome::NotImported, why }))
 }
@@ -241,30 +244,30 @@ async fn imported(config: &crate::config::ServiceConfig, read: &super::Backup, s
     if let Some(held) = held {
         return Err(Refused::NotEmpty(held).to_string());
     }
-    let catalogue = crate::catalogue::Catalogue::new(config.definition_dirs());
+    let current = crate::settings::Settings::resolve(&config.settings(), &stored)?;
+    let catalogue = crate::catalogue::Catalogue::new(config.definition_dirs(&current.values.definitions_url));
     let has = |id: &str| catalogue.find(id).is_some();
     let mut plan = super::plan::plan(read, |id| catalogue.find(id), now);
     let before = super::plan::lacking(read, &has);
     let mut lacking = None;
     if !before.is_empty() {
-        let current = crate::settings::Settings::resolve(&config.settings(), &stored)?;
         let (url, via) = source_for(&current, &plan);
         let asked = if url.is_empty() {
             None
         } else {
-            let got = crate::upstream::refresh_stopped(&via, &config.data_dir, &url, now).await;
-            if let Ok(crate::upstream::Done::Installed(i)) = &got {
-                crate::log!(Info, "definitions: {} from {url} ({} written, {} removed)", i.files, i.written, i.removed);
+            let mut failed = Vec::new();
+            for (url, got) in crate::upstream::refresh_stopped(&via, &config.data_dir, &url, now).await {
+                match got {
+                    Ok(crate::upstream::Done::Installed(i)) => crate::log!(Info, "definitions: {} from {url} ({} written, {} removed)", i.files, i.written, i.removed),
+                    Ok(crate::upstream::Done::Unchanged) => {}
+                    Err(why) => failed.push(format!("{url}: {why}")),
+                }
             }
-            Some(got.map(|_| ()))
-        };
-        let still = if matches!(asked, Some(Ok(()))) {
             plan = super::plan::plan(read, |id| catalogue.find(id), now);
-            super::plan::lacking(read, &has)
-        } else {
-            before.clone()
+            Some(failed)
         };
-        lacking = lacking_outcome(&before, &still, &url, asked, "definitions_url", &crate::config::custom_dir(&config.data_dir))?;
+        let still = super::plan::lacking(read, &has);
+        lacking = lacking_outcome(&still, &url, asked, "definitions_url", &crate::config::custom_dir(&config.data_dir))?;
     }
     let mut notes = plan.notes.clone();
     notes.extend(lacking);
@@ -548,11 +551,11 @@ mod tests {
         let package = crate::import::zip::tests::archive(&[("1337x.yml", &def), ("torrentleech.yml", &def), ("13city.yml", &def), ("0dayfiles-api.yml", &def)]);
         let src = rt.block_on(source(move |n, _| if n == 0 { status("500 Internal Server Error", "") } else { ok(DAY1, &package) }));
         let port: u16 = src.url.trim_start_matches("http://127.0.0.1:").split('/').next().and_then(|p| p.parse().ok()).expect("port");
-        let config = config_in(&d, "data", serde_json::json!({ "definitions_url": src.url, "global_proxy": { "kind": "http", "host": "127.0.0.1", "port": port, "bypass_local": false } }));
+        let config = config_in(&d, "data", serde_json::json!({ "definitions_url": [src.url], "global_proxy": { "kind": "http", "host": "127.0.0.1", "port": port, "bypass_local": false } }));
         let (backup, now) = (golden_backup(), 1_790_000_000);
 
         let refused = rt.block_on(command(&config, &backup, now)).expect_err("refused");
-        assert!(refused.starts_with("4 indexer(s) of the backup run on definitions dredgr does not have yet (indexer 1 (1337x): 1337x, indexer 2 (TorrentLeech): torrentleech, indexer 3 (13City): 13city, indexer 4 (0DayFiles): 0dayfiles-api), and downloading the definitions from "), "{refused}");
+        assert!(refused.starts_with("4 indexer(s) of the backup run on definitions dredgr does not have yet (indexer 1 (1337x): 1337x, indexer 2 (TorrentLeech): torrentleech, indexer 3 (13City): 13city, indexer 4 (0DayFiles): 0dayfiles-api), and downloading the definitions failed: http://"), "{refused}");
         assert!(refused.ends_with(": answered 500. Nothing was imported: import again once the source answers, or set definitions_url to \"\" to import without those indexers."), "{refused}");
         assert_eq!(stored_ids(&config.data_dir, &rt), Vec::<u32>::new());
 
@@ -563,7 +566,7 @@ mod tests {
         let heads = src.heads.lock().expect("heads").clone();
         assert_eq!(heads.len(), 2, "{heads:?}");
         assert!(heads.iter().all(|h| h.starts_with(&format!("GET {} HTTP/1.1\r\n", src.url))), "through the proxy: {heads:?}");
-        assert_eq!(crate::upstream::read_meta(&config.data_dir).map(|m| m.files), Some(4));
+        assert_eq!(crate::upstream::read_meta(&config.data_dir, &src.url).map(|m| m.files), Some(4));
 
         let none = config_in(&d, "none", serde_json::json!({ "definitions_url": "" }));
         let report = rt.block_on(command(&none, &backup, now)).expect("imported");
@@ -598,14 +601,15 @@ mod tests {
     fn lacking_definitions_reported_by_what_the_source_did() {
         let l = |id: u32, def: &str| Lacking { indexer: id, name: format!("n{id}"), definition: def.into() };
         let (before, custom) = (vec![l(1, "a"), l(2, "b")], std::path::Path::new("/d/definitions/custom"));
-        assert_eq!(lacking_outcome(&[], &[], "u", None, "s", custom), Ok(None));
-        assert_eq!(lacking_outcome(&before, &[], "u", Some(Ok(())), "s", custom), Ok(None), "the source had them");
-        let still = lacking_outcome(&before, &before[1..], "http://src/p.zip", Some(Ok(())), "s", custom).expect("a note").expect("noted");
+        assert_eq!(lacking_outcome(&[], "u", None, "s", custom), Ok(None));
+        assert_eq!(lacking_outcome(&[], "u", Some(Vec::new()), "s", custom), Ok(None), "the source had them");
+        assert_eq!(lacking_outcome(&[], "u", Some(vec!["u: answered 502".into()]), "s", custom), Ok(None), "another source had them");
+        let still = lacking_outcome(&before[1..], "http://src/p.zip", Some(Vec::new()), "s", custom).expect("a note").expect("noted");
         assert_eq!((still.subject.as_str(), still.outcome), ("definitions", Outcome::NotImported));
         assert!(still.why.starts_with("http://src/p.zip, asked just now, holds none for the 1 indexer(s) that lack theirs "), "{}", still.why);
-        let failed = lacking_outcome(&before, &before, "http://src/p.zip", Some(Err("answered 502".into())), "s", custom).expect_err("refused");
-        assert_eq!(failed, "2 indexer(s) of the backup run on definitions dredgr does not have yet (indexer 1 (n1): a, indexer 2 (n2): b), and downloading the definitions from http://src/p.zip failed: answered 502. Nothing was imported: import again once the source answers, or set s to \"\" to import without those indexers.");
-        let none = lacking_outcome(&before, &before, "", None, "s", custom).expect("a note").expect("noted");
+        let failed = lacking_outcome(&before, "http://src/p.zip", Some(vec!["http://src/p.zip: answered 502".into()]), "s", custom).expect_err("refused");
+        assert_eq!(failed, "2 indexer(s) of the backup run on definitions dredgr does not have yet (indexer 1 (n1): a, indexer 2 (n2): b), and downloading the definitions failed: http://src/p.zip: answered 502. Nothing was imported: import again once the source answers, or set s to \"\" to import without those indexers.");
+        let none = lacking_outcome(&before, "", None, "s", custom).expect("a note").expect("noted");
         assert!(none.why.starts_with("no source of definitions is set (s is empty), so none were downloaded for the 2 indexer(s) "), "{}", none.why);
     }
 }

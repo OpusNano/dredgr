@@ -157,7 +157,7 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
     let all = by_id(state);
     let catalogue = Arc::clone(&state.system.catalogue);
     let paths: Vec<(u32, std::path::PathBuf)> = all.iter().filter_map(|ix| ix.cfg.definition.clone().map(|p| (ix.id, p))).collect();
-    let downloads = crate::upstream::dir(&state.system.data_dir);
+    let data_dir = state.system.data_dir.clone();
     let (unusable, refused) = blocking(move || {
         let unusable: Vec<u32> = paths.iter().filter(|(_, p)| catalogue.describe(p).is_err()).map(|(id, _)| *id).collect();
         // Each refused file's id, and whether it was downloaded (not the user's own).
@@ -165,7 +165,7 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
             .files()
             .into_iter()
             .filter(|f| matches!(f.state, crate::catalogue::FileState::Refused(_)))
-            .map(|f| (f.id, f.path.parent() == Some(downloads.as_path())))
+            .map(|f| (f.id, crate::upstream::downloaded(&data_dir, &f.path)))
             .collect();
         (unusable, refused)
     })

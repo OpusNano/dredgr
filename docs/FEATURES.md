@@ -7,8 +7,9 @@ you can switch to dredgr, keep your indexers working in the apps and lose nothin
 
 **Indexers**
 - Prowlarr's Cardigann definitions (schema v11 and v12): HTML, JSON and XML sites, every login
-  method, image-captcha logins. Downloaded from the public definitions repository, cached and
-  refreshed on a schedule; works offline from the cache. Your own definitions folder too.
+  method, image-captcha logins. Downloaded from Prowlarr/Indexers and Jackett on GitHub (or any
+  sources set, in order), cached and refreshed on a schedule, each source on its own; works
+  offline from the cache. Your own definitions folder too.
 - A definition dredgr cannot fully understand is refused and reported, never run half-understood.
 - Built-in trackers that Prowlarr writes in code, such as PassThePopcorn, BroadcasTheNet, HDBits,
   the AvistaZ family, AnimeBytes, Redacted, MyAnonamouse and the rest Prowlarr offers.

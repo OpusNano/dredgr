@@ -64,7 +64,7 @@ fn config(data_dir: &Path, rest: &str) -> Next {
 /// custom and downloaded definitions; the config file `a.json`. Its backup.
 async fn backed_up(a: &Path) -> Vec<u8> {
     let store = Store::open(a).expect("store");
-    let def = |name: &str| crate::upstream::dir(a).join(name).to_string_lossy().into_owned();
+    let def = |name: &str| crate::upstream::root(a).join("upstream").join(name).to_string_lossy().into_owned();
     let (x, gone) = (def("x.yml"), def("gone.yml"));
     store
         .call(move |c| {
@@ -85,8 +85,8 @@ async fn backed_up(a: &Path) -> Vec<u8> {
     put(&a.join("link.key"), &[7; crate::links::KEY_LEN]);
     put(&crate::config::custom_dir(a).join("mine.yml"), b"id: mine");
     put(&crate::config::custom_dir(a).join(".hidden.yml"), b"no");
-    put(&crate::upstream::dir(a).join("x.yml"), b"id: x (the backup's)");
-    put(&crate::upstream::dir(a).join("unused.yml"), b"id: unused");
+    put(&crate::upstream::root(a).join("upstream").join("x.yml"), b"id: x (the backup's)");
+    put(&crate::upstream::root(a).join("upstream").join("unused.yml"), b"id: unused");
     let config_path = a.join("a.json");
     put(&config_path, b"{\"data_dir\": \"a\"}");
     let archive = make(&store, None, a, Some(&config_path), 1_763_469_296).await.expect("backup");
@@ -148,7 +148,7 @@ async fn a_backup_restores_into_another_data_directory() {
     store.close().await;
     put(&b.join("link.key"), &[1; crate::links::KEY_LEN]);
     put(&crate::config::custom_dir(&b).join("old.yml"), b"id: old");
-    put(&crate::upstream::dir(&b).join("x.yml"), b"id: x (downloaded since)");
+    put(&crate::upstream::root(&b).join("upstream").join("x.yml"), b"id: x (downloaded since)");
 
     let staged = stage(z.clone().into(), &b, Some(config(&b, "")), 1_800_000_000).await.expect("staged");
     assert_eq!(staged, Staged { made: "2025-11-18T12:34:56Z".into(), made_by: env!("CARGO_PKG_VERSION").into(), indexers: 3, apps: 0, tags: 1, proxies: 0, link_key: true, custom_definitions: 1, upstream_definitions: 0, config_file: ConfigFile::Differs, url_base: "/old".into(), listen: "127.0.0.1:9696".parse().expect("addr") });
@@ -165,14 +165,14 @@ async fn a_backup_restores_into_another_data_directory() {
     assert_eq!(sorted(&b), ["definitions", "dredgr.db", "dredgr.db.before-restore-1800000000", "link.key", "link.key.before-restore-1800000000"]);
     assert_eq!(sorted(&b.join("definitions")), ["custom", "custom.before-restore-1800000000", "upstream"]);
     assert_eq!(sorted(&crate::config::custom_dir(&b)), ["mine.yml"]);
-    assert_eq!(std::fs::read(crate::upstream::dir(&b).join("x.yml")).expect("x"), b"id: x (downloaded since)");
+    assert_eq!(std::fs::read(crate::upstream::root(&b).join("upstream").join("x.yml")).expect("x"), b"id: x (downloaded since)");
     assert_eq!(std::fs::read(b.join("link.key")).expect("key"), [7; crate::links::KEY_LEN]);
     let store = Store::open(&b).expect("restored store");
     let ix = store.call(|c| crate::store::indexers::load(c)).await.expect("indexers");
     // The GUI's user comes back; the backup's login sessions do not.
     let (user, logins) = store.call(|c| Ok((crate::store::settings::user(c)?, c.query_row("SELECT count(*) FROM login_session", [], |r| r.get::<_, i64>(0))?))).await.expect("user");
     assert_eq!((user.map(|u| u.0), logins), (Some("riguser".to_string()), 0));
-    assert_eq!(ix.iter().map(|i| (i.id, i.definition.clone())).collect::<Vec<_>>(), [(3, Some(crate::upstream::dir(&b).join("x.yml"))), (4, Some(crate::upstream::dir(&b).join("gone.yml"))), (9, None)]);
+    assert_eq!(ix.iter().map(|i| (i.id, i.definition.clone())).collect::<Vec<_>>(), [(3, Some(crate::upstream::root(&b).join("upstream").join("x.yml"))), (4, Some(crate::upstream::root(&b).join("upstream").join("gone.yml"))), (9, None)]);
     store.close().await;
     let before = rusqlite::Connection::open(b.join("dredgr.db.before-restore-1800000000")).expect("kept");
     assert_eq!(before.query_row("SELECT name FROM indexer", [], |r| r.get::<_, String>(0)).expect("row"), "mine");
@@ -180,7 +180,7 @@ async fn a_backup_restores_into_another_data_directory() {
 
     // A second restore: the first one's copies go once it is in; a downloaded definition the
     // data directory lacks is put back.
-    std::fs::remove_file(crate::upstream::dir(&b).join("x.yml")).expect("rm");
+    std::fs::remove_file(crate::upstream::root(&b).join("upstream").join("x.yml")).expect("rm");
     let staged = stage(z.clone().into(), &b, None, 1_800_000_100).await.expect("staged");
     assert_eq!((staged.upstream_definitions, staged.config_file), (1, ConfigFile::Differs));
     // Checked against a start without a config file: the backup's file unused.
@@ -190,7 +190,7 @@ async fn a_backup_restores_into_another_data_directory() {
     apply_staged(&b).expect("applied");
     assert_eq!(sorted(&b), ["definitions", "dredgr.db", "dredgr.db.before-restore-1800000100", "link.key", "link.key.before-restore-1800000100"]);
     assert_eq!(sorted(&b.join("definitions")), ["custom", "custom.before-restore-1800000100", "upstream"]);
-    assert_eq!(std::fs::read(crate::upstream::dir(&b).join("x.yml")).expect("x"), b"id: x (the backup's)");
+    assert_eq!(std::fs::read(crate::upstream::root(&b).join("upstream").join("x.yml")).expect("x"), b"id: x (the backup's)");
 }
 
 /// What the start would refuse is refused before anything is replaced, and nothing is left

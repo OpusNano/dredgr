@@ -739,6 +739,13 @@
               "null"
             ]
           },
+          "source": {
+            "description": "The source (`definitionsUrl`) it was downloaded from; null for the user's own files (`definitions/custom`, the config file's folders) and those of a source no longer listed.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "state": {
             "$ref": "#/components/schemas/DefinitionFileState"
           }
@@ -747,7 +754,8 @@
           "id",
           "file",
           "state",
-          "reason"
+          "reason",
+          "source"
         ],
         "type": "object"
       },
@@ -762,101 +770,18 @@
         "type": "string"
       },
       "DefinitionRefresh": {
-        "description": "The upstream definitions' refresh: the source, what the folder holds, and how the last ask went.",
+        "description": "The downloaded definitions' refresh: each source the `definitionsUrl` setting lists, in its order (the earlier one wins for an id that several hold).",
         "properties": {
-          "checked": {
-            "description": "When the source the folder holds was last asked successfully (kept across starts); null when nothing was downloaded yet.",
-            "format": "date-time",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "definitions": {
-            "description": "How many definitions the last download held.",
-            "maximum": 4294967295,
-            "minimum": 0,
-            "type": "integer"
-          },
-          "error": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "failures": {
-            "description": "Failed asks in a row, and the last one's reason; 0 and null after a success.",
-            "maximum": 4294967295,
-            "minimum": 0,
-            "type": "integer"
-          },
-          "kept": {
-            "maximum": 4294967295,
-            "minimum": 0,
-            "type": "integer"
-          },
-          "lastModified": {
-            "description": "The source's `Last-Modified` for what the folder holds, sent back as `If-Modified-Since`; null when it sent none.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "lastTry": {
-            "description": "When the source was last asked since dredgr started, and what that did; null when it was not asked since.",
-            "format": "date-time",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "next": {
-            "description": "When the source is next asked; null when there is none.",
-            "format": "date-time",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "outcome": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/RefreshOutcome"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "removed": {
-            "maximum": 4294967295,
-            "minimum": 0,
-            "type": "integer"
-          },
-          "source": {
-            "description": "The source, the `definitionsUrl` setting; empty: none is downloaded.",
-            "type": "string"
-          },
-          "written": {
-            "description": "For `installed`: definitions written (new or changed), removed (the source holds them no more) and kept (the source holds them no more, but an indexer uses them: not offered, kept until no indexer does); 0 otherwise.",
-            "maximum": 4294967295,
-            "minimum": 0,
-            "type": "integer"
+          "sources": {
+            "description": "None when the setting is empty: no definitions are downloaded.",
+            "items": {
+              "$ref": "#/components/schemas/SourceRefresh"
+            },
+            "type": "array"
           }
         },
         "required": [
-          "source",
-          "checked",
-          "lastModified",
-          "definitions",
-          "next",
-          "lastTry",
-          "outcome",
-          "written",
-          "removed",
-          "kept",
-          "failures",
-          "error"
+          "sources"
         ],
         "type": "object"
       },
@@ -3019,7 +2944,7 @@
         "type": "object"
       },
       "RefreshOutcome": {
-        "description": "What the last ask of the definitions' source since dredgr started did.\n\n- `installed`: A new archive was downloaded and mirrored into the folder.\n- `unchanged`: The source answered that nothing changed since the last download.\n- `failed`: The source could not be asked or answered otherwise (`error` says why); the folder stays as it was.",
+        "description": "What the last ask of a definitions source since dredgr started did.\n\n- `installed`: A new archive was downloaded and mirrored into the folder.\n- `unchanged`: The source answered that nothing changed since the last download.\n- `failed`: The source could not be asked or answered otherwise (`error` says why); the folder stays as it was.",
         "enum": [
           "installed",
           "unchanged",
@@ -3883,7 +3808,7 @@
             "description": "The value each setting has when nothing sets it: what `DELETE /settings/{name}` brings back."
           },
           "definitionsUrl": {
-            "description": "Where the upstream definitions are downloaded from, every 24 h: a zip archive of `<id>.yml` files (Prowlarr's `package.zip` by default); empty: none are downloaded.",
+            "description": "Where definitions are downloaded from, every 24 h: the sources in order, apart by a space (the earlier one wins for an id that several hold). Each is a zip archive of `<id>.yml` files (as Prowlarr's `package.zip`) or GitHub's archive of Prowlarr/Indexers' or Jackett's repository; by default Prowlarr/Indexers', then Jackett's on GitHub. Empty: none are downloaded.",
             "type": "string"
           },
           "globalProxy": {
@@ -4038,7 +3963,7 @@
             ]
           },
           "definitionsUrl": {
-            "description": "An `http` or `https` URL, or empty for no download; at once (a new source is asked right away).",
+            "description": "`http` or `https` URLs in order, apart by spaces or line breaks, none twice; empty for no download. At once (a new source is asked right away).",
             "type": [
               "string",
               "null"
@@ -4110,6 +4035,128 @@
           "api"
         ],
         "type": "string"
+      },
+      "SourceRefresh": {
+        "description": "One source of definitions: what its folder holds, and how the last ask went.",
+        "properties": {
+          "blocked": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "checked": {
+            "description": "When the source the folder holds was last asked successfully (kept across starts); null when nothing was downloaded yet.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "definitions": {
+            "description": "How many definitions the last download held.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "etag": {
+            "description": "The source's `ETag` and `Last-Modified` for what the folder holds, sent back as `If-None-Match` and `If-Modified-Since`; null when it sent none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "failures": {
+            "description": "Failed asks in a row, and the last one's reason; 0 and null after a success.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "folder": {
+            "description": "The folder its definitions are downloaded into.",
+            "type": "string"
+          },
+          "kept": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "lastModified": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastTry": {
+            "description": "When the source was last asked since dredgr started, and what that did; null when it was not asked since.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "next": {
+            "description": "When the source is next asked.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "note": {
+            "description": "What the source holds that dredgr does not read (a newer schema version of Prowlarr/Indexers); null for nothing.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefreshOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "removed": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "source": {
+            "description": "The source's URL, as the setting lists it.",
+            "type": "string"
+          },
+          "written": {
+            "description": "For `installed`: definitions written (new or changed), removed (the source holds them no more), kept (the source holds them no more, but an indexer uses them: not offered, kept until no indexer does) and blocked (Jackett's that Prowlarr/Indexers' blocklist names: not taken); 0 otherwise.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source",
+          "folder",
+          "checked",
+          "etag",
+          "lastModified",
+          "definitions",
+          "note",
+          "next",
+          "lastTry",
+          "outcome",
+          "written",
+          "removed",
+          "kept",
+          "blocked",
+          "failures",
+          "error"
+        ],
+        "type": "object"
       },
       "SourceStats": {
         "description": "One app's entries, summed.",
@@ -5906,7 +5953,7 @@
     },
     "/backup": {
       "get": {
-        "description": "Made now: a consistent copy of the store (indexers with their credentials, apps, tags, sync profiles, proxies, the settings set through the API, sessions, back-off, history, the limits' counts), with what was waiting to be stored; the download-link key, so the links the apps hold work after a restore; the config file; the custom definitions and the downloaded definitions the indexers run on (one the definitions source has dropped since is in no later download). Sent as it is read, with its length; while the store is copied (a second or so for a large history) changes through the API wait. The archive holds every credential dredgr holds: keep it as safe as the data directory. `POST /restore` takes it back.",
+        "description": "Made now: a consistent copy of the store (indexers with their credentials, apps, tags, sync profiles, proxies, the settings set through the API, sessions, back-off, history, the limits' counts), with what was waiting to be stored; the download-link key, so the links the apps hold work after a restore; the config file; the custom definitions and the downloaded definitions the indexers run on (one its source has dropped since is in no later download). Sent as it is read, with its length; while the store is copied (a second or so for a large history) changes through the API wait. The archive holds every credential dredgr holds: keep it as safe as the data directory. `POST /restore` takes it back.",
         "operationId": "getBackup",
         "responses": {
           "200": {
@@ -5914,7 +5961,7 @@
               "application/zip": {
                 "schema": {
                   "contentMediaType": "application/zip",
-                  "description": "The backup: a zip archive of `dredgr-backup.json` (dredgr's version, the time, the data directory), `dredgr.db` (the store), `link.key` (the download-link key), `config.json` (the config file), `definitions/custom/*.yml` and the downloaded definitions the indexers run on (`definitions/upstream/*.yml`). It holds every credential dredgr holds.",
+                  "description": "The backup: a zip archive of `dredgr-backup.json` (dredgr's version, the time, the data directory), `dredgr.db` (the store), `link.key` (the download-link key), `config.json` (the config file), `definitions/custom/*.yml` and the downloaded definitions the indexers run on (`definitions/<source folder>/*.yml`). It holds every credential dredgr holds.",
                   "type": "string"
                 }
               }
@@ -6218,7 +6265,7 @@
               "application/zip": {
                 "schema": {
                   "contentMediaType": "application/zip",
-                  "description": "The backup: a zip archive of `dredgr-backup.json` (dredgr's version, the time, the data directory), `dredgr.db` (the store), `link.key` (the download-link key), `config.json` (the config file), `definitions/custom/*.yml` and the downloaded definitions the indexers run on (`definitions/upstream/*.yml`). It holds every credential dredgr holds.",
+                  "description": "The backup: a zip archive of `dredgr-backup.json` (dredgr's version, the time, the data directory), `dredgr.db` (the store), `link.key` (the download-link key), `config.json` (the config file), `definitions/custom/*.yml` and the downloaded definitions the indexers run on (`definitions/<source folder>/*.yml`). It holds every credential dredgr holds.",
                   "type": "string"
                 }
               }
@@ -6440,7 +6487,7 @@
     },
     "/definition-refresh": {
       "get": {
-        "description": "The definitions downloaded from `definitionsUrl` (Prowlarr's `package.zip` by default) are kept in the data directory's `definitions/upstream` and asked for again every 24 h, with `If-Modified-Since`; a failed ask is tried again after 5 min, doubling up to the 24 h, the folder kept meanwhile. A definition the source drops is no longer offered, but kept while an indexer uses it; one the source changes is taken at once by the indexers that use it.",
+        "description": "The sources `definitionsUrl` lists (Prowlarr/Indexers', then Jackett's repository on GitHub by default) are each kept in a folder of their own in the data directory's `definitions` and asked for again every 24 h, with `If-None-Match` and `If-Modified-Since`; a failed ask is tried again after 5 min, doubling up to the 24 h, that folder kept meanwhile and the other sources unaffected. For an id that several folders hold, `definitions/custom` wins, then the sources in the listed order. A definition a source drops is no longer offered from it; an indexer that uses it moves to the file the folders offer for its id, or keeps it while none does. One a source changes is taken at once by the indexers that use it.",
         "operationId": "getDefinitionRefresh",
         "responses": {
           "200": {
@@ -6474,13 +6521,13 @@
             "description": "Any other failure, as RFC 9457 problem details."
           }
         },
-        "summary": "The upstream definitions' refresh: source, schedule, last outcome.",
+        "summary": "The downloaded definitions' refresh: each source's folder, schedule, last outcome.",
         "tags": [
           "definitions"
         ]
       },
       "post": {
-        "description": "Asks the source now (after the refresh under way, if one is), with `If-Modified-Since` what the folder holds, and answers the refresh's state after it: a new archive is mirrored into the folder and taken at once by the indexers whose definition changed. A failure is answered in the state (`outcome` `failed`, `error`), not as an error; the folder stays as it was.",
+        "description": "Asks every source now, together (after the refresh under way, if one is), each conditionally on what its folder holds, and answers the refresh's state after it: a new archive is mirrored into its folder and taken at once by the indexers whose definition changed. A failure is answered in that source's state (`outcome` `failed`, `error`), not as an error; its folder stays as it was.",
         "operationId": "refreshDefinitions",
         "responses": {
           "200": {
@@ -6524,7 +6571,7 @@
             "description": "Any other failure, as RFC 9457 problem details."
           }
         },
-        "summary": "Refresh the upstream definitions now.",
+        "summary": "Refresh the downloaded definitions now.",
         "tags": [
           "definitions"
         ]
@@ -6532,7 +6579,7 @@
     },
     "/definitions": {
       "get": {
-        "description": "Every definition in the definition folders (the data directory's `definitions/custom` first, then the configured ones; the first folder holding a name has it), by id, with the settings an indexer of it takes and how far it is verified. A file the loader refuses is not offered, nor one its source dropped (kept while an indexer uses it); `/definition-files` lists both. dredgr's native trackers (`kind` `native`, AvistaZ) are listed among them, at the level `prowlarrOnly`. Read when asked, not at start: the first answer after a start, or after the files change, takes longer.",
+        "description": "Every definition in the definition folders (the data directory's `definitions/custom` first, then the folders of the sources `definitionsUrl` lists in its order, then the configured ones; the first folder holding a name has it), by id, with the settings an indexer of it takes and how far it is verified. A file the loader refuses is not offered, nor one its source dropped (kept while an indexer uses it); `/definition-files` lists both. dredgr's native trackers (`kind` `native`, AvistaZ) are listed among them, at the level `prowlarrOnly`. Read when asked, not at start: the first answer after a start, or after the files change, takes longer.",
         "operationId": "listDefinitions",
         "responses": {
           "200": {
@@ -6921,7 +6968,7 @@
     },
     "/import": {
       "post": {
-        "description": "The body is a backup Prowlarr made (System, Backup: the zip itself, as the file's bytes). Into a dredgr without indexers, apps, tags or sync profiles of its own, it writes Prowlarr's indexers, apps (with the indexer entries Prowlarr made in them, adopted at their first sync), tags, sync profiles, the last day's queries and grabs (counted against the indexers' limits), settings and the key of Prowlarr's download links (so the links the apps still hold from Prowlarr are served, given the API key as Prowlarr took them), every one with Prowlarr's id, in one go or not at all; then serves them at once. The deadline and certificate validation are in use at once; the address, the URL base and Prowlarr's API key from dredgr's next start (until then the key in use stays). What is not imported, or imported with a difference, is in the answer's notes. When indexers of the backup run on definitions dredgr does not have yet (none downloaded so far, or older ones), the definitions source (`definitionsUrl`) is asked first, through the global proxy and under the certificate validation the import brings; with no source set, those indexers are not imported and the notes say so. No app is synced by the import: each is at its next scheduled sync, or `POST /apps/{id}/sync`. From the command line, with dredgr stopped: `dredgr import <backup.zip> --config <file>`.",
+        "description": "The body is a backup Prowlarr made (System, Backup: the zip itself, as the file's bytes). Into a dredgr without indexers, apps, tags or sync profiles of its own, it writes Prowlarr's indexers, apps (with the indexer entries Prowlarr made in them, adopted at their first sync), tags, sync profiles, the last day's queries and grabs (counted against the indexers' limits), settings and the key of Prowlarr's download links (so the links the apps still hold from Prowlarr are served, given the API key as Prowlarr took them), every one with Prowlarr's id, in one go or not at all; then serves them at once. The deadline and certificate validation are in use at once; the address, the URL base and Prowlarr's API key from dredgr's next start (until then the key in use stays). What is not imported, or imported with a difference, is in the answer's notes. When indexers of the backup run on definitions dredgr does not have yet (none downloaded so far, or older ones), the definitions sources (`definitionsUrl`) are asked first, through the global proxy and under the certificate validation the import brings; with no source set, those indexers are not imported and the notes say so. No app is synced by the import: each is at its next scheduled sync, or `POST /apps/{id}/sync`. From the command line, with dredgr stopped: `dredgr import <backup.zip> --config <file>`.",
         "operationId": "importProwlarrBackup",
         "requestBody": {
           "content": {
@@ -6989,7 +7036,7 @@
                 }
               }
             },
-            "description": "Indexers of the backup lack their definitions and downloading them from the definitions source failed (the detail names them and the reason): nothing was imported. Import again once the source answers, or set `definitionsUrl` to \"\" to import without them."
+            "description": "Indexers of the backup lack their definitions and downloading them from a definitions source failed (the detail names them and the reason): nothing was imported. Import again once the source answers, or set `definitionsUrl` to \"\" to import without them."
           },
           "503": {
             "content": {

@@ -206,11 +206,11 @@ pub struct ServiceConfig {
     /// checked by `crate::settings`). Left out: none, or the one set through the API.
     #[serde(default)]
     pub global_proxy: Option<serde_json::Value>,
-    /// Where the upstream definitions are downloaded from: a zip archive of
-    /// `<id>.yml` files, Prowlarr's `package.zip` by default; `""`: none downloaded. Left out:
-    /// the default, or the one set through the API.
+    /// Where definitions are downloaded from: a list of sources in order (`crate::upstream`), or
+    /// one as a string (several apart by spaces); `""` or `[]`: none downloaded. Left out: the
+    /// default, or the one set through the API.
     #[serde(default)]
-    pub definitions_url: Option<String>,
+    pub definitions_url: Option<serde_json::Value>,
     /// How many days of history are kept: 30 by default, 0 keeps everything. Left
     /// out: the default, or the one set through the API.
     #[serde(default)]
@@ -780,7 +780,14 @@ impl ServiceConfig {
         out.extend(self.listen.map(|a| (Name::Listen, a.to_string())));
         out.extend(self.url_base.clone().map(|b| (Name::UrlBase, b)));
         out.extend(self.global_proxy.as_ref().map(|g| (Name::GlobalProxy, g.to_string())));
-        out.extend(self.definitions_url.clone().map(|u| (Name::DefinitionsUrl, u)));
+        out.extend(self.definitions_url.as_ref().map(|u| {
+            let text = match u {
+                serde_json::Value::String(s) => s.clone(),
+                serde_json::Value::Array(a) => a.iter().map(|v| v.as_str().map_or_else(|| v.to_string(), str::to_string)).collect::<Vec<_>>().join(" "),
+                other => other.to_string(),
+            };
+            (Name::DefinitionsUrl, text)
+        }));
         out.extend(self.history_days.map(|d| (Name::HistoryDays, d.to_string())));
         out.extend(self.log_level.clone().map(|l| (Name::LogLevel, l)));
         out.extend(self.backup_folder.clone().map(|f| (Name::BackupFolder, f)));
@@ -794,10 +801,10 @@ impl ServiceConfig {
     }
 
     /// The folders of definition files the API offers, in order: the custom folder in the data
-    /// directory first (FEATURES: "Custom definitions folder"), then the downloaded ones
-    /// (`crate::upstream`), then the configured ones.
-    pub fn definition_dirs(&self) -> Vec<PathBuf> {
-        [custom_dir(&self.data_dir), crate::upstream::dir(&self.data_dir)].into_iter().chain(self.definitions.iter().cloned()).collect()
+    /// directory first (FEATURES: "Custom definitions folder"), then the downloaded ones of the
+    /// sources `sources` lists (`crate::upstream::catalogue_dirs`), then the configured ones.
+    pub fn definition_dirs(&self, sources: &str) -> Vec<PathBuf> {
+        std::iter::once(custom_dir(&self.data_dir)).chain(crate::upstream::catalogue_dirs(&self.data_dir, sources)).chain(self.definitions.iter().cloned()).collect()
     }
 }
 

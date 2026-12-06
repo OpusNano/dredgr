@@ -658,7 +658,7 @@ mod replay {
         let indexers = stored.into_iter().map(|c| (c.id, Arc::new(dredgr_server::indexer::Indexer::new(c).saving(&saver, None, None, None)))).collect();
         let mut settings = dredgr_server::settings::Settings::default();
         settings.set(dredgr_server::settings::Name::DefinitionsUrl, url, dredgr_server::settings::Source::Api).expect("url");
-        let dirs = vec![dir.join("definitions").join("custom"), dredgr_server::upstream::dir(dir)];
+        let dirs = vec![dir.join("definitions").join("custom"), dredgr_server::upstream::dir(dir, url)];
         let system = dredgr_server::api::System {
             catalogue: Arc::new(dredgr_server::catalogue::Catalogue::new(dirs)),
             store: Some(store),
@@ -708,8 +708,8 @@ mod replay {
     }
 
     /// dredgr's folder as the golden writes Prowlarr's: each definition and its version.
-    fn dredgr_folder(dir: &std::path::Path) -> Vec<(String, Option<u64>)> {
-        let mut out: Vec<(String, Option<u64>)> = std::fs::read_dir(dredgr_server::upstream::dir(dir))
+    fn dredgr_folder(dir: &std::path::Path, url: &str) -> Vec<(String, Option<u64>)> {
+        let mut out: Vec<(String, Option<u64>)> = std::fs::read_dir(dredgr_server::upstream::dir(dir, url))
             .expect("folder")
             .filter_map(|e| e.ok())
             .filter_map(|e| e.file_name().to_str().filter(|n| n.ends_with(".yml")).map(str::to_string).map(|n| (n, e.path())))
@@ -780,9 +780,9 @@ mod replay {
 
         // The start: the package downloaded (Prowlarr's folder after its start).
         let state = start(&dir, &url).await;
-        let s = dredgr_server::upstream::once(&state, &url, true).await;
+        let s = &dredgr_server::upstream::once(&state, &url, true).await[0].1;
         assert_eq!((s.failures, s.last_done.map(|d| matches!(d, dredgr_server::upstream::Done::Installed(_)))), (0, Some(true)));
-        assert_eq!(dredgr_folder(&dir), folder(step(&g, "start")));
+        assert_eq!(dredgr_folder(&dir, &url), folder(step(&g, "start")));
         assert_eq!(listed(&state).await, golden_list(&g, "list"));
 
         // Indexers on dfa and dfb; dfd, which only the index offered, cannot be added here.
@@ -804,10 +804,11 @@ mod replay {
         // it); the list as Prowlarr's index's; dfb shown dropped.
         *source.version.lock().unwrap() = (2, 200);
         let (status, r) = native(&state, "POST", "/definition-refresh", None).await;
+        let r = &r["sources"][0];
         assert_eq!(status, 200, "{r}");
         assert_eq!((r["outcome"].as_str(), r["written"].as_u64(), r["removed"].as_u64(), r["kept"].as_u64(), r["definitions"].as_u64()), (Some("installed"), Some(3), Some(0), Some(1), Some(3)), "{r}");
         assert_eq!(r["lastModified"], LAST_MODIFIED[2]);
-        assert_eq!(dredgr_folder(&dir), folder(step(&g, "version 2, update command")));
+        assert_eq!(dredgr_folder(&dir, &url), folder(step(&g, "version 2, update command")));
         assert_eq!(listed(&state).await, golden_list(&g, "version 2, update command"));
         let (_, files) = native(&state, "GET", "/definition-files", None).await;
         let dropped: Vec<&str> = files.as_array().unwrap().iter().filter(|f| f["state"] == "dropped").map(|f| f["id"].as_str().unwrap()).collect();
@@ -827,8 +828,9 @@ mod replay {
         // The source failing: nothing changes; counted.
         *source.version.lock().unwrap() = (2, 500);
         let (status, r) = native(&state, "POST", "/definition-refresh", None).await;
+        let r = &r["sources"][0];
         assert_eq!((status, r["outcome"].as_str(), r["failures"].as_u64(), r["error"].as_str()), (200, Some("failed"), Some(1), Some("answered 500")), "{r}");
-        assert_eq!(dredgr_folder(&dir), folder(step(&g, "source failing, update command")));
+        assert_eq!(dredgr_folder(&dir, &url), folder(step(&g, "source failing, update command")));
         // Prowlarr's list falls back to its folder (dfb again); dredgr's stays the folder without
         // the dropped file.
         assert_eq!(golden_list(&g, "source failing, update command"), ["dfa", "dfb", "dfc", "dfe"]);
@@ -841,18 +843,19 @@ mod replay {
         let asked = source.asked.lock().unwrap().len();
         drop(state);
         let state = start(&dir, &url).await;
-        let s = dredgr_server::upstream::once(&state, &url, true).await;
+        let s = &dredgr_server::upstream::once(&state, &url, true).await[0].1;
         assert_eq!((s.last_try, source.asked.lock().unwrap().len()), (None, asked), "not due");
-        assert_eq!(dredgr_folder(&dir), folder(step(&g, "search after the restart")));
+        assert_eq!(dredgr_folder(&dir, &url), folder(step(&g, "search after the restart")));
         assert_eq!(listed(&state).await, golden_list(&g, "restart"));
         assert_eq!(search(&state, &site_list, &ids, "seven").await, [("dfa".to_string(), 3, 2), ("dfb".to_string(), 3, 0)]);
 
         // dfb's indexer deleted: the next ask (unchanged: 304) removes the file.
         assert_eq!(native(&state, "DELETE", &format!("/indexers/{dfb}"), None).await.0, 204);
         let (status, r) = native(&state, "POST", "/definition-refresh", None).await;
+        let r = &r["sources"][0];
         assert_eq!((status, r["outcome"].as_str()), (200, Some("unchanged")), "{r}");
         assert!(source.asked.lock().unwrap().len() > asked);
-        let mut names: Vec<String> = std::fs::read_dir(dredgr_server::upstream::dir(&dir)).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+        let mut names: Vec<String> = std::fs::read_dir(dredgr_server::upstream::dir(&dir, &url)).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
         names.sort();
         assert_eq!(names, ["dfa.yml", "dfc.yml", "dfe.yml"]);
         let index: Vec<String> = index_files(2).into_iter().map(|(f, _)| f).filter(|f| f != "dfd").collect();
