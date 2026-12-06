@@ -8,7 +8,7 @@
 //! offer; a grabbed file's bytes and the requests its download made to the site; the search's
 //! request to the site where both asked it (labelled `<case> asked`: not one dredgr leaves out
 //! in a back-off). A release is
-//! compared as [`view`] reads it: its title, size, date (as an instant), seeders, peers, grabs,
+//! compared as [`view`] reads it: its title (without white space at its end), size, date (as an instant), seeders, peers, grabs,
 //! volume factors, info hash, standard categories, details link (decoded), and the magnet's info
 //! hash. Not compared: the guid, each manager's own elements and attributes (`jackettindexer`,
 //! `prowlarrindexer`, `type`, tags, an empty genre), the order of elements, the trackers Jackett
@@ -100,6 +100,23 @@ const DIFFERENT: &[(&str, &str, &str, &[&str], &str)] = &[
     ("torrentnetwork", "expired", "keyword", DREDGR, "EXPLAINED torrentnetwork-relogin: dredgr logs in again when the site no longer takes the token; Jackett fails"),
     ("torrentnetwork", "row-bad", "keyword", DREDGR, ROWS),
     ("torrentnetwork", "add-empty", "add", DREDGR, "EXPLAINED native-add-empty: the site has no releases; dredgr saves after its test, Jackett refuses"),
+    ("anilibria", "*", "rss asked", DREDGR, AL_LATEST),
+    ("anilibria", "modes-tv", "tv-rss asked", DREDGR, AL_LATEST),
+    ("anilibria", "cats", "anime asked", DREDGR, AL_LATEST),
+    ("anilibria", "cats", "tv asked", DREDGR, AL_LATEST),
+    ("anilibria", "modes", "q-dots asked", DREDGR, AL_TERM),
+    ("anilibria", "modes", "q-special asked", DREDGR, AL_TERM),
+    ("anilibria", "modes", "spaces asked", DREDGR, AL_TERM),
+    ("anilibria", "modes-tv", "tv-season asked", DREDGR, AL_TERM),
+    ("anilibria", "modes-tv", "tv-ep asked", DREDGR, AL_TERM),
+    ("anilibria", "season", "rss", DREDGR, "EXPLAINED anilibria-season: dredgr writes the season the sequel's name states (S02); Jackett S01"),
+    ("anilibria", "no-episodes", "rss", DREDGR, "EXPLAINED anilibria-episodes: dredgr writes no episodes for a label without them; Jackett the resolution (E1080)"),
+    ("anilibria", "no-english", "rss", DREDGR, "EXPLAINED anilibria-title-spaces: dredgr names a release without an English name by its Russian one; Jackett by nothing"),
+    ("anilibria", "titles-russian", "rss", DREDGR, "EXPLAINED anilibria-title-spaces: dredgr puts one space before RUS, Jackett two"),
+    ("anilibria", "unknown-type", "rss", DREDGR, "EXPLAINED anilibria-unknown-type: dredgr files a release of a kind the site's list lacks as anime; Jackett gives it no category"),
+    ("anilibria", "row-bad", "keyword", DREDGR, "EXPLAINED rows-left-out: dredgr leaves out the one torrent it cannot read and answers the others; Jackett leaves out the release's every torrent"),
+    ("anilibria", "latest-503", "rss", DREDGR, "EXPLAINED anilibria-latest-failing: dredgr fails the search when the site fails, so the indexer backs off; Jackett answers it empty"),
+    ("anilibria", "add-empty", "add", DREDGR, "EXPLAINED native-add-empty: the site has no releases; dredgr saves after its test, Jackett refuses"),
 ];
 
 const BOTH: &[&str] = &["dredgr", "Prowlarr"];
@@ -115,6 +132,8 @@ const NULL_TORRENT: &str = "EXPLAINED jackett-null-torrent: Jackett fails the wh
 
 const FUTURE: &str = "EXPLAINED jackett-future-date: Jackett dates a release from the future now";
 const ROWS: &str = "EXPLAINED rows-left-out: dredgr leaves out the one torrent it cannot read and answers the others; Prowlarr and Jackett fail the search";
+const AL_LATEST: &str = "EXPLAINED anilibria-latest-list: dredgr asks the API's list of the newest torrents once; Jackett the RSS feed, then each torrent";
+const AL_TERM: &str = "EXPLAINED anilibria-term: dredgr sends the term's words, punctuation as spaces and without the episode; Jackett the term as it sanitizes it, with the episode";
 const NO_BACKOFF: &str = "EXPLAINED jackett-no-backoff: Jackett asks the site again right after a failed search";
 
 /// What a step gave the user.
@@ -149,7 +168,9 @@ fn view(i: &Item) -> Item {
         }
     };
     let get = |k: &str| i.get(k).cloned().filter(|s| !s.is_empty());
-    put("title", get("title"));
+    // White space at a title's end left out: Jackett's Anilibria ends every title with a space,
+    // which the apps' parsers drop.
+    put("title", get("title").map(|t| t.trim_end().to_string()));
     put("size", get("size").or_else(|| i.get("enclosure").and_then(|e| e.strip_prefix("length=")).and_then(|e| e.split(' ').next()).map(str::to_string)));
     put("pubDate", get("pubDate"));
     put("seeders", get("attr:seeders"));
@@ -160,7 +181,11 @@ fn view(i: &Item) -> Item {
     put("infohash", get("attr:infohash").map(|h| h.to_ascii_lowercase()));
     put("comments", get("comments").map(|c| decoded(&c)));
     let magnet = ["guid", "attr:magneturl"].iter().filter_map(|k| i.get(*k)).find_map(|m| m.strip_prefix("magnet:?xt=urn:btih:"));
-    put("magnet", magnet.map(|m| m.split('&').next().unwrap_or("").to_ascii_lowercase()));
+    // A magnet that only repeats the info hash given (Jackett makes one from it; Prowlarr and
+    // dredgr write no `magneturl` beside a file's link) says nothing more.
+    let magnet = magnet.map(|m| m.split('&').next().unwrap_or("").to_ascii_lowercase());
+    let hash = get("attr:infohash").map(|h| h.to_ascii_lowercase());
+    put("magnet", magnet.filter(|m| hash.as_ref() != Some(m)));
     let mut cats: Vec<&str> = i.get("category").map(String::as_str).unwrap_or("").split(',').filter(|c| c.parse::<u32>().is_ok_and(|n| n < 100_000)).collect();
     cats.sort_unstable();
     put("category", Some(cats.join(",")));

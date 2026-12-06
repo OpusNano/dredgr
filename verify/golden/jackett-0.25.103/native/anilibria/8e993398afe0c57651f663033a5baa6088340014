@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+ <!-- Should be this (with ?) for valid RSS -->
+
+<rss version="2.0">
+    <channel>
+        <title>AniLiberty</title>
+        <description>Новые эпизоды на AniLiberty</description>
+        <language>ru</language>
+        <item>
+            <title><![CDATA[Провожающая в последний путь Фрирен | WEBRip 1080p | HEVC | 1-12]]></title>
+            <guid>0000000000000000000000000000a11b00000065</guid>
+            <pubDate>Fri, 16 Oct 2026 04:50:14 +0000</pubDate>
+            <torrentId>101</torrentId>
+            <releaseId>9001</releaseId>
+            <enclosure url="https://aniliberty.top/api/v1/anime/torrents/0000000000000000000000000000a11b00000065/file" type="application/x-bittorrent" length="40535930212"></enclosure>
+        </item>
+        <item>
+            <title><![CDATA[Провожающая в последний путь Фрирен | WEBRip 1080p | HEVC | 1-12]]></title>
+            <guid>0000000000000000000000000000a11b00000066</guid>
+            <pubDate>Fri, 16 Oct 2026 04:50:14 +0000</pubDate>
+            <torrentId>102</torrentId>
+            <releaseId>9001</releaseId>
+            <enclosure url="https://aniliberty.top/api/v1/anime/torrents/0000000000000000000000000000a11b00000066/file" type="application/x-bittorrent" length="18000000000"></enclosure>
+        </item>
+        <item>
+            <title><![CDATA[Магический★исследователь | WEBRip 1080p | HEVC | 1-12]]></title>
+            <guid>0000000000000000000000000000a11b00000067</guid>
+            <pubDate>Fri, 16 Oct 2026 04:50:14 +0000</pubDate>
+            <torrentId>103</torrentId>
+            <releaseId>9002</releaseId>
+            <enclosure url="https://aniliberty.top/api/v1/anime/torrents/0000000000000000000000000000a11b00000067/file" type="application/x-bittorrent" length="2100000000"></enclosure>
+        </item>
+        <item>
+            <title><![CDATA[Какая-то дорама | WEBRip 1080p | HEVC | 1-12]]></title>
+            <guid>0000000000000000000000000000a11b00000068</guid>
+            <pubDate>Fri, 16 Oct 2026 04:50:14 +0000</pubDate>
+            <torrentId>104</torrentId>
+            <releaseId>9003</releaseId>
+            <enclosure url="https://aniliberty.top/api/v1/anime/torrents/0000000000000000000000000000a11b00000068/file" type="application/x-bittorrent" length="900000000"></enclosure>
+        </item>
+    </channel>
+</rss>

@@ -55,6 +55,16 @@ pub const REFERENCES: &[Reference] = &[
     Reference { tracker: "torrentscsv", id: "torrentscsv", settings: &[] },
     Reference { tracker: "simurg", id: "simurg", settings: &[("apikey", "apikey"), ("useFreeleechToken", "usefreeleechtokenswhenavailable")] },
     Reference { tracker: "torrentnetwork", id: "torrentnetwork", settings: &[("username", "username"), ("password", "password"), ("freeleech", "filterfreeleechonly")] },
+    Reference {
+        tracker: "anilibria",
+        id: "anilibria",
+        // Jackett's ids are its labels lower-cased without spaces.
+        settings: &[
+            ("englishTitleOnly", "improvesonarrcompatibilitybyreturningtheenglishtitleinsteadoftherussiantitle."),
+            ("addSeasonToTitle", "improvesonarrcompatibilitybytryingtobetterparseseasoninformationinreleasetitles."),
+            ("addRussianToTitle", "addrustoendofalltitlestoimprovelanguagedetectionbysonarr.willcauseenglish-onlyresultstobemisidentified."),
+        ],
+    },
 ];
 
 /// The tracker's model and case table.

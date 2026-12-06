@@ -883,7 +883,7 @@ reason = "An empty answer is a right answer; refusing it would keep a working si
 compared = "dredgr-server native::tests::every_enabled_indexer_is_tested_before_it_is_saved (a change on an empty site and a Generic add on one, saved)"
 
 [[difference]]
-what = "native-add-empty: adding or changing a native tracker whose test the site answers with no releases (the AvistaZ family; AvistaZ freeleech only; PassThePopcorn; GreatPosterWall: `add-empty`, `bad-creds`; Redacted: `add-empty`, `bad-creds`; Orpheus: `add-empty`, `bad-creds`; Secret Cinema: `add-empty`, `bad-creds`; DICMusic: `add-empty`, `bad-creds`; BrokenStones: `add-empty`, `bad-creds`; AlphaRatio: `add-empty`, `bad-creds`; BakaBT; Anidex; SubsPlease; Anidub; RuTracker.org; Toloka.to; Knaben; TorrentsCSV; Shazbat; NZBIndex; Headphones VIP; MyAnonamouse; GazelleGames; Simurg: `add-empty`, where Jackett refuses it too: \"Your API Key did not work: Found 0 results in the tracker\", verify/golden/jackett-0.25.103/native/simurg.json; Torrent Network: `add-empty`, where Jackett refuses it too: \"Found no results while trying to browse this tracker\", verify/golden/jackett-0.25.103/native/torrentnetwork.json)"
+what = "native-add-empty: adding or changing a native tracker whose test the site answers with no releases (the AvistaZ family; AvistaZ freeleech only; PassThePopcorn; GreatPosterWall: `add-empty`, `bad-creds`; Redacted: `add-empty`, `bad-creds`; Orpheus: `add-empty`, `bad-creds`; Secret Cinema: `add-empty`, `bad-creds`; DICMusic: `add-empty`, `bad-creds`; BrokenStones: `add-empty`, `bad-creds`; AlphaRatio: `add-empty`, `bad-creds`; BakaBT; Anidex; SubsPlease; Anidub; RuTracker.org; Toloka.to; Knaben; TorrentsCSV; Shazbat; NZBIndex; Headphones VIP; MyAnonamouse; GazelleGames; Simurg: `add-empty`, where Jackett refuses it too: \"Your API Key did not work: Found 0 results in the tracker\", verify/golden/jackett-0.25.103/native/simurg.json; Torrent Network: `add-empty`, where Jackett refuses it too: \"Found no results while trying to browse this tracker\", verify/golden/jackett-0.25.103/native/torrentnetwork.json; Anilibria: `add-empty`, where Jackett refuses it too: \"API unavailable or unknown error\", verify/golden/jackett-0.25.103/native/anilibria.json)"
 prowlarr = "refuses it (400 \"Query successful, but no results were returned from your indexer...\"; verify/golden/.../native/avistaz.json and ptp.json: `add-empty`)"
 dredgr = "saves it; the test action (`POST /dredgr/v1/indexers/{id}/test`) still says `ok` false with the reason"
 reason = "An empty answer is a right answer (no freeleech release now is a fact about the site, not a failure); refusing it would keep a working tracker out until something is free. As dredgr's test does not back off on it."
@@ -1842,3 +1842,59 @@ jackett = "sends the genre to the site, which filters by it (verify/golden/jacke
 dredgr = "searches the term without the genre, as for every tracker: a basic search takes the term, categories, paging, age and size only (Prowlarr's rule)"
 reason = "The apps send a genre only where the caps offer one; a basic search reads the same parameters for every indexer, so its meaning does not depend on the tracker."
 compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett"
+
+[[difference]]
+what = "anilibria-latest-list: an Anilibria search without a term (the apps' RSS, the test)"
+jackett = "asks the site's RSS feed for 15 torrent ids (1 while testing) and then each torrent apart, 2.1 s between requests: 16 requests (verify/golden/jackett-0.25.103/native/anilibria.json: `rss`)"
+dredgr = "asks the API's list of the newest torrents, each with its release, once: `api/v1/anime/torrents?limit=50`, the most it gives"
+reason = "One request instead of sixteen answers in a fraction of the time and spares the site; the list holds every field the RSS feed's torrents are fetched for, in the same order (newest update first)."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native anilibria::tests"
+
+[[difference]]
+what = "anilibria-term: an Anilibria search's term with punctuation, or a TV search with a season or episode"
+jackett = "sends the term as it sanitizes it, with the episode (`S01E03`) after it (verify/golden/jackett-0.25.103/native/anilibria.json: `modes`, `modes-tv`)"
+dredgr = "sends the term's words only, any character but letters, digits, an apostrophe or a dash a space; never the season or episode"
+reason = "The site's search matches release names: `Re Zero` finds Re:Zero and `Re:Zero` nothing, and no name holds `S01E03` (py-aniliberty's notes on the live API). The apps pick the episodes from the titles."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native anilibria::tests"
+
+[[difference]]
+what = "anilibria-season: an Anilibria title with the season on (`addSeasonToTitle`) for a sequel whose name says its season (`Sousou no Frieren 2nd Season`)"
+jackett = "writes `S01`: its pattern's Roman numeral matches nothing at the name's start, so nearly every label is season 1 (verify/golden/jackett-0.25.103/native/anilibria.json: `season`)"
+dredgr = "writes the season the label's name, else the English name, states (`2nd Season`, `Season 2`, `S2`, `II` to `IX`), else `S01`"
+reason = "The season is the point of the setting: Sonarr matches the release to the right season only if the title says it."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native anilibria::tests"
+
+[[difference]]
+what = "anilibria-episodes: an Anilibria label without episodes (`Shaman King (2021) - AniLiberty.TOP [WEB-Rip 1080p]`, a film)"
+jackett = "reads the last bracket's first number as the episodes: `E1080` (verify/golden/jackett-0.25.103/native/anilibria.json: `no-episodes`)"
+dredgr = "writes episodes only when the last bracket holds a number or a range of them (`[1-28]`, `[5]`)"
+reason = "A resolution is not an episode: `E1080` makes Sonarr take a film for episode 1080."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native anilibria::tests"
+
+[[difference]]
+what = "anilibria-title-defaults: an Anilibria indexer added without the title settings"
+jackett = "has all three off: the Russian name, no season, no RUS (ConfigurationDataAnilibria.cs)"
+dredgr = "has the English name and the season on, RUS off"
+reason = "Jackett's own labels say the first two make Sonarr match the releases; with the Russian name Sonarr matches nothing, and Sonarr is what an anime indexer serves."
+compared = "dredgr-native anilibria::tests (the recordings set every setting)"
+
+[[difference]]
+what = "anilibria-title-spaces: an Anilibria title with `RUS` (`addRussianToTitle`), or with the English name asked for a release that has none"
+jackett = "writes two spaces before `RUS`; leaves the name out when there is no English one (verify/golden/jackett-0.25.103/native/anilibria.json: `titles-russian`, `no-english`)"
+dredgr = "puts one space between the parts; takes the Russian name when there is no English one"
+reason = "A title without the series' name cannot be matched to anything; the spacing is Jackett's slip."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native anilibria::tests"
+
+[[difference]]
+what = "anilibria-unknown-type: an Anilibria release of a kind not in the site's list of eight (`CLIP`)"
+jackett = "gives it no category (verify/golden/jackett-0.25.103/native/anilibria.json: `unknown-type`)"
+dredgr = "files it as `TV` (anime), as Jackett files a release without a kind"
+reason = "Every kind on the site but dorama is anime; a release without a category is one no app asks for."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native anilibria::tests"
+
+[[difference]]
+what = "anilibria-latest-failing: an Anilibria search without a term whose list the site fails (`latest-503`: 503 with its HTML page)"
+jackett = "answers the search with no releases, as if the site had none (verify/golden/jackett-0.25.103/native/anilibria.json: `latest-503`)"
+dredgr = "fails the search with the site's status, so the indexer backs off and the apps hear of it"
+reason = "An empty answer tells the apps there is nothing new; a failure tells them the truth and lets them try again."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native anilibria::tests"

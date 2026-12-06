@@ -38,6 +38,7 @@ pub mod torrentpotato;
 pub mod toloka;
 pub mod rutracker;
 pub mod anidub;
+pub mod anilibria;
 pub mod subsplease;
 pub mod anidex;
 pub mod bakabt;
@@ -169,7 +170,7 @@ pub struct Spec {
 
 /// The trackers Prowlarr has no indexer for, verified against Jackett instead (their
 /// `compared_with` is the Jackett version).
-pub const JACKETT_ONLY: &[&str] = &["simurg", "torrentnetwork"];
+pub const JACKETT_ONLY: &[&str] = &["simurg", "torrentnetwork", "anilibria"];
 
 /// Every native tracker, in the v1 batch's order, then the second batch's.
 pub const TRACKERS: &[&Spec] = &[
@@ -224,6 +225,7 @@ pub const TRACKERS: &[&Spec] = &[
     &speedapp::SPEEDAPP.spec,
     &speedapp::RETROFLIX.spec,
     &torrentnetwork::SPEC,
+    &anilibria::SPEC,
     &norbits::SPEC,
     &alpharatio::SPEC,
     &immortalseed::SPEC,
@@ -303,6 +305,8 @@ pub enum Native {
     RuTracker(rutracker::RuTracker),
     /// Anidub.
     Anidub(anidub::Anidub),
+    /// Anilibria (a public site: no login).
+    Anilibria(anilibria::Anilibria),
     /// SubsPlease.
     SubsPlease(subsplease::SubsPlease),
     /// Anidex.
@@ -476,6 +480,9 @@ impl Native {
         if spec.id == anidub::SPEC.id {
             return Ok(Native::Anidub(anidub::Anidub::new(base, get)));
         }
+        if spec.id == anilibria::SPEC.id {
+            return Ok(Native::Anilibria(anilibria::Anilibria::new(base, get)));
+        }
         if spec.id == subsplease::SPEC.id {
             return Ok(Native::SubsPlease(subsplease::SubsPlease::new(base, get)));
         }
@@ -606,6 +613,7 @@ impl Native {
             Native::Toloka(_) => &toloka::SPEC,
             Native::RuTracker(_) => &rutracker::SPEC,
             Native::Anidub(_) => &anidub::SPEC,
+            Native::Anilibria(_) => &anilibria::SPEC,
             Native::SubsPlease(_) => &subsplease::SPEC,
             Native::Anidex(_) => &anidex::SPEC,
             Native::BakaBt(_) => &bakabt::SPEC,
@@ -657,6 +665,7 @@ impl Native {
             Native::Toloka(t) => &t.caps,
             Native::RuTracker(t) => &t.caps,
             Native::Anidub(t) => &t.caps,
+            Native::Anilibria(t) => &t.caps,
             Native::SubsPlease(t) => &t.caps,
             Native::Anidex(t) => &t.caps,
             Native::BakaBt(t) => &t.caps,
@@ -732,6 +741,7 @@ impl Native {
             Native::Toloka(_) => toloka::SPACING,
             Native::RuTracker(_) => rutracker::SPACING,
             Native::Anidub(_) => anidub::SPACING,
+            Native::Anilibria(_) => anilibria::SPACING,
             Native::SubsPlease(_) => subsplease::SPACING,
             Native::Anidex(_) => anidex::SPACING,
             Native::BakaBt(_) => bakabt::SPACING,
@@ -783,6 +793,7 @@ impl Native {
             Native::Toloka(t) => &t.base,
             Native::RuTracker(t) => &t.base,
             Native::Anidub(t) => &t.base,
+            Native::Anilibria(t) => &t.base,
             Native::SubsPlease(t) => &t.base,
             Native::Anidex(t) => &t.base,
             Native::BakaBt(t) => &t.base,
@@ -834,6 +845,7 @@ impl Native {
             Native::Toloka(t) => t.secrets(),
             Native::RuTracker(t) => t.secrets(),
             Native::Anidub(t) => t.secrets(),
+            Native::Anilibria(t) => t.secrets(),
             Native::SubsPlease(t) => t.secrets(),
             Native::Anidex(t) => t.secrets(),
             Native::BakaBt(t) => t.secrets(),
@@ -885,6 +897,7 @@ impl Native {
             Native::Toloka(t) => NativeRun(Inner::Toloka(t.search(session, query, clock))),
             Native::RuTracker(t) => NativeRun(Inner::RuTracker(t.search(session, query, clock))),
             Native::Anidub(t) => NativeRun(Inner::Anidub(t.search(session, query, clock))),
+            Native::Anilibria(t) => NativeRun(Inner::Anilibria(t.search(query, clock), session)),
             Native::SubsPlease(t) => NativeRun(Inner::SubsPlease(t.search(query, clock), session)),
             Native::Anidex(t) => NativeRun(Inner::Anidex(t.search(query, clock), session)),
             Native::BakaBt(t) => NativeRun(Inner::BakaBt(t.search(session, query, clock))),
@@ -948,6 +961,7 @@ impl Native {
             Native::RuTracker(t) => Some(NativeRun(Inner::RuTrackerGrab(t.grab(session, link)))),
             Native::Anidub(t) => Some(NativeRun(Inner::AnidubGrab(t.grab(session, link)))),
             // Magnets only.
+            Native::Anilibria(_) => None,
             Native::SubsPlease(_) => None,
             // Files at the `/dl/` link, no session (observed `rows`); a magnet as it is.
             Native::Anidex(_) => None,
@@ -1036,6 +1050,8 @@ pub(crate) enum Inner<'a> {
     /// An Anidub search (logs in with a form) or grab.
     Anidub(anidub::SearchRun<'a>),
     AnidubGrab(anidub::GrabRun<'a>),
+    /// An Anilibria search (a public site: no login).
+    Anilibria(anilibria::SearchRun<'a>, &'a mut Session),
     /// A SubsPlease search (a public site: no login).
     SubsPlease(subsplease::SearchRun<'a>, &'a mut Session),
     /// An Anidex search (a public site: no login).
@@ -1145,6 +1161,7 @@ impl NativeRun<'_> {
             Inner::Toloka(_) | Inner::TolokaGrab(_) => "Toloka.to",
             Inner::RuTracker(_) | Inner::RuTrackerGrab(_) => "RuTracker.org",
             Inner::Anidub(_) | Inner::AnidubGrab(_) => "Anidub",
+            Inner::Anilibria(..) => "Anilibria",
             Inner::SubsPlease(..) => "SubsPlease",
             Inner::Anidex(..) => "Anidex",
             Inner::BakaBt(_) | Inner::BakaBtGrab(_) => "BakaBT",
@@ -1220,6 +1237,7 @@ macro_rules! each {
             Inner::TolokaGrab($r) => $call,
             Inner::RuTrackerGrab($r) => $call,
             Inner::AnidubGrab($r) => $call,
+            Inner::Anilibria($r, _) => $call,
             Inner::SubsPlease($r, _) => $call,
             Inner::Anidex($r, _) => $call,
             Inner::BakaBt($r) => $call,
@@ -1306,6 +1324,7 @@ impl Run for NativeRun<'_> {
             Inner::TolokaGrab(..) => false,
             Inner::RuTrackerGrab(..) => false,
             Inner::AnidubGrab(..) => false,
+            Inner::Anilibria(..) => false,
             Inner::SubsPlease(..) => false,
             Inner::Anidex(..) => false,
             Inner::BakaBt(r) => r.login_due(),
@@ -1348,6 +1367,7 @@ impl Run for NativeRun<'_> {
             Inner::TolokaGrab(..) => false,
             Inner::RuTrackerGrab(..) => false,
             Inner::AnidubGrab(..) => false,
+            Inner::Anilibria(..) => false,
             Inner::SubsPlease(..) => false,
             Inner::Anidex(..) => false,
             Inner::BakaBt(r) => r.logging_in(),
@@ -1390,6 +1410,7 @@ impl Run for NativeRun<'_> {
             Inner::TolokaGrab(..) => panic!("{}: no login to adopt", self.name()),
             Inner::RuTrackerGrab(..) => panic!("{}: no login to adopt", self.name()),
             Inner::AnidubGrab(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::Anilibria(..) => panic!("{}: no login to adopt", self.name()),
             Inner::SubsPlease(..) => panic!("{}: no login to adopt", self.name()),
             Inner::Anidex(..) => panic!("{}: no login to adopt", self.name()),
             Inner::BakaBt(r) => r.adopt_session(session),
@@ -1434,6 +1455,7 @@ impl Run for NativeRun<'_> {
             Inner::TolokaGrab(r) => r.session(),
             Inner::RuTrackerGrab(r) => r.session(),
             Inner::AnidubGrab(r) => r.session(),
+            Inner::Anilibria(_, s) => s,
             Inner::SubsPlease(_, s) => s,
             Inner::Anidex(_, s) => s,
             Inner::BakaBt(r) => r.session(),

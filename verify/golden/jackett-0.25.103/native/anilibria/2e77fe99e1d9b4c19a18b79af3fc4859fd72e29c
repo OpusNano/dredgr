@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+ <!-- Should be this (with ?) for valid RSS -->
+
+<rss version="2.0">
+    <channel>
+        <title>AniLiberty</title>
+        <description>Новые эпизоды на AniLiberty</description>
+        <language>ru</language>
+    </channel>
+</rss>

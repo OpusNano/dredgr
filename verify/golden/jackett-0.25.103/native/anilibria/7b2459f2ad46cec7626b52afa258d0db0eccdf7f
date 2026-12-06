@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+ <!-- Should be this (with ?) for valid RSS -->
+
+<rss version="2.0">
+    <channel>
+        <title>AniLiberty</title>
+        <description>Новые эпизоды на AniLiberty</description>
+        <language>ru</language>
+        <item>
+            <title><![CDATA[Русское название | WEBRip 1080p | HEVC | 1-12]]></title>
+            <guid>0000000000000000000000000000a11b000000c9</guid>
+            <pubDate>Fri, 16 Oct 2026 04:50:14 +0000</pubDate>
+            <torrentId>201</torrentId>
+            <releaseId>9101</releaseId>
+            <enclosure url="https://aniliberty.top/api/v1/anime/torrents/0000000000000000000000000000a11b000000c9/file" type="application/x-bittorrent" length="3000000000"></enclosure>
+        </item>
+    </channel>
+</rss>
