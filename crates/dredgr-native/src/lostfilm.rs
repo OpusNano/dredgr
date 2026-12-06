@@ -477,7 +477,6 @@ impl SearchRun<'_> {
                 self.page = Some((url, resp.body, content_type, image));
                 self.state = State::ImageDue;
             }
-            // Kept as it is (its cookies) for the next login, as a definition's page is.
             None if self.challenge_only => {
                 self.session.keep_pending(PendingLogin::new(url, resp.body, content_type, self.login.cookies().to_vec(), None));
                 self.finish(Ok(Outcome::default()));
@@ -1117,12 +1116,10 @@ mod tests {
     fn series_pages() {
         let doc = Document::parse(&series_html());
         let t = lostfilm();
-        // Every season: season 2's episodes (its whole season not out), season 1 whole.
-        assert_eq!(codes(&series_page(&t, &doc, "u", &[], None, None)), ["2:2", "2:1", "1:999"]);
+        assert_eq!(codes(&series_page(&t, &doc, "u", &[], None, None)), ["2:2", "2:1", "1:999"], "season 2's episodes (its whole season not out), season 1 whole");
         assert_eq!(codes(&series_page(&t, &doc, "u", &[], Some(1), None)), ["1:999"]);
         assert_eq!(codes(&series_page(&t, &doc, "u", &[], None, Some(1))), ["2:1"]);
-        // A phrase picks the episodes by title; one matching nothing drops its last words.
-        assert_eq!(codes(&series_page(&t, &doc, "u", &["second".into(), "zzz".into()], None, None)), ["2:2"]);
+        assert_eq!(codes(&series_page(&t, &doc, "u", &["second".into(), "zzz".into()], None, None)), ["2:2"], "a phrase matching nothing drops its last words");
         let asks = series_page(&t, &doc, "u", &["pilot".into()], None, None);
         let Ask::Files { details, published, .. } = &asks[0] else { panic!("files") };
         assert_eq!(details, "https://www.lostfilm.tv/series/X/season_2/episode_1/");
@@ -1315,7 +1312,6 @@ mod tests {
         drop(run);
         assert_eq!(session.cookies(), [("lf_session".to_string(), "s1".to_string())]);
         assert!(session.captcha().is_some());
-        // A page without one is kept for its cookies; a page that fails fails the fetch.
         let mut run = t.captcha(&mut session, clock());
         request(&mut run);
         run.feed(with_cookie(200, "PHPSESSID=cap8", "text/html", b"<html></html>"));

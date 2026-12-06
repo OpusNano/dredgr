@@ -101,7 +101,6 @@ impl Ptp {
         vec![self.user.as_str(), self.key.as_str()]
     }
 
-    /// The headers every request carries.
     fn headers(&self, json: bool) -> Vec<(String, String)> {
         let mut h = Vec::with_capacity(3);
         if json {
@@ -175,7 +174,6 @@ pub struct SearchRun<'a> {
     state: State,
     result: Option<Result<Outcome, SearchError>>,
     categories: Vec<u32>,
-    /// A 401 was asked once more.
     asked_again: bool,
 }
 
@@ -308,7 +306,6 @@ const TORRENT_FIELDS: &[(&str, Kind)] = &[
     ("FreeleechType", Kind::Text),
 ];
 
-// Places in the field lists above (`slot_names_match_the_lists` checks them).
 const TOTAL: usize = 0;
 const GROUP: usize = 0;
 const CATEGORY: usize = 1;
@@ -501,6 +498,9 @@ fn eq_upper(k: &str, upper: &str) -> bool {
     if k.is_ascii() { k.eq_ignore_ascii_case(upper) } else { k.to_uppercase() == upper }
 }
 
+/// Room for a release's titles, links, tags and cover.
+const TEXT_BYTES_PER_RELEASE: usize = 320;
+
 /// The answer's releases, in the site's order (Prowlarr keeps it, observed `rows`).
 fn read(map: &CategoryMap, resp: &Response, clock: &Clock<'_>, requested: &[u32], freeleech_only: bool, base: &str) -> Result<Outcome, SearchError> {
     let ct = resp.header("content-type").unwrap_or("");
@@ -521,13 +521,8 @@ fn read(map: &CategoryMap, resp: &Response, clock: &Clock<'_>, requested: &[u32]
         Obj::Is(Film { torrents: Some(List::Items(t)), .. }) => t.len(),
         _ => 0,
     });
-    // Room for every torrent's release and its texts (titles, links, tags and cover: about 300
-    // bytes in the bench's answer).
-    releases.reserve(torrents.sum(), 320);
-    // One release whose texts are written in place for each torrent, its buffers kept (the
-    // values are copied into `releases`); the film's values set once a film.
+    releases.reserve(torrents.sum(), TEXT_BYTES_PER_RELEASE);
     let mut r = Release { minimum_ratio: Some(1.0), minimum_seed_time: Some(345_600), ..Release::default() };
-    // Each torrent read or left out; a film without its torrents left out as one.
     let mut tally = Rows::default();
     for film in films {
         let f = match film {
@@ -581,7 +576,6 @@ fn read(map: &CategoryMap, resp: &Response, clock: &Clock<'_>, requested: &[u32]
                     continue;
                 }
             };
-            // The torrent written into `r`, and its peers; none when it is dropped.
             let read = (|| -> Result<Option<Option<u64>>, SearchError> {
                 // A value of a kind the API does not send leaves out the torrent (Prowlarr
                 // fails the search), even one the freeleech filter would drop.

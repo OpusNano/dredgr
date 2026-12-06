@@ -337,12 +337,8 @@ pub fn tv_category(name: &str) -> u32 {
     let p = P.get_or_init(|| {
         let re = |p: &str| Regex::new(p).expect("a quality pattern compiles");
         Patterns {
-            // Groups: 1 Blu-ray, 2 web, 3 HDTV, 4 BDRip, 5 BRRip, 6 DVD, 7 DSR, 8 PDTV, 9 SDTV,
-            // 10 TVRip.
             source: re(r"(?i)\b(?:(BluRay|Blu-Ray|HDDVD|BD)|(WEB[-_. ]DL|WEBDL|WebRip|iTunesHD|WebHD)|(HDTV)|(BDRip)|(BRRip)|(DVD|DVDRip|NTSC|PAL|xvidvd)|(WS[-_. ]DSR|DSR)|(PDTV)|(SDTV)|(TVRip))\b"),
-            // Groups: 1 480p, 2 576p, 3 720p, 4 1080p, 5 2160p.
             resolution: re(r"(?i)\b(?:(480p|640x480|848x480)|(576p)|(720p|1280x720)|(1080p|1920x1080)|(2160p))\b"),
-            // Groups: 1 x264, 2 h264, 3 XvidHD, 4 Xvid, 5 DivX.
             codec: re(r"(?i)\b(?:(x264)|(h264)|(XvidHD)|(Xvid)|(divx))\b"),
             raw_hd: re(r"(?i)\b(?:TrollHD|RawHD|1080i[-_. ]HDTV|Raw[-_. ]HD|MPEG[-_. ]?2)\b"),
             hr_ws: re(r"(?i)hr[-_. ]ws"),
@@ -350,21 +346,37 @@ pub fn tv_category(name: &str) -> u32 {
     });
     let name = name.trim().replace('_', " ");
     let name = name.trim();
-    // Which groups of a pattern's first match took part.
-    let groups = |re: &Regex| -> u16 {
+    let matched_groups = |re: &Regex| -> u16 {
         match re.captures(name) {
             Ok(Some(c)) => (1..re.group_count()).filter(|&i| c.get(i).is_some()).fold(0u16, |acc, i| acc | 1 << i),
             _ => 0,
         }
     };
-    let (source, resolution, codec) = (groups(&p.source), groups(&p.resolution), groups(&p.codec));
+    let (source, resolution, codec) = (matched_groups(&p.source), matched_groups(&p.resolution), matched_groups(&p.codec));
     let has = |set: u16, i: u16| set & (1 << i) != 0;
-    let (uhd, fhd, hd, sd480, sd576) = (has(resolution, 5), has(resolution, 4), has(resolution, 3), has(resolution, 1), has(resolution, 2));
+    const BLURAY: u16 = 1;
+    const WEB: u16 = 2;
+    const HDTV: u16 = 3;
+    const BDRIP: u16 = 4;
+    const BRRIP: u16 = 5;
+    const DVD: u16 = 6;
+    const DSR: u16 = 7;
+    const PDTV: u16 = 8;
+    const SDTV: u16 = 9;
+    const TVRIP: u16 = 10;
+    const P480: u16 = 1;
+    const P576: u16 = 2;
+    const P720: u16 = 3;
+    const P1080: u16 = 4;
+    const P2160: u16 = 5;
+    const XVID: u16 = 4;
+    const DIVX: u16 = 5;
+    let (uhd, fhd, hd, sd480, sd576) = (has(resolution, P2160), has(resolution, P1080), has(resolution, P720), has(resolution, P480), has(resolution, P576));
     const TV: u32 = 5000;
     const SD: u32 = 5030;
     const HD: u32 = 5040;
     const UHD: u32 = 5045;
-    if has(source, 2) {
+    if has(source, WEB) {
         if uhd {
             return UHD;
         }
@@ -375,7 +387,7 @@ pub fn tv_category(name: &str) -> u32 {
             return SD;
         }
     }
-    if has(source, 3) {
+    if has(source, HDTV) {
         return if uhd {
             UHD
         } else if fhd || hd {
@@ -384,8 +396,8 @@ pub fn tv_category(name: &str) -> u32 {
             SD
         };
     }
-    if has(source, 1) || has(source, 4) || has(source, 5) {
-        if has(codec, 4) || has(codec, 5) {
+    if has(source, BLURAY) || has(source, BDRIP) || has(source, BRRIP) {
+        if has(codec, XVID) || has(codec, DIVX) {
             return SD;
         }
         if uhd {
@@ -398,10 +410,10 @@ pub fn tv_category(name: &str) -> u32 {
             return SD;
         }
     }
-    if has(source, 6) {
+    if has(source, DVD) {
         return SD;
     }
-    if has(source, 8) || has(source, 9) || has(source, 7) || has(source, 10) {
+    if has(source, PDTV) || has(source, SDTV) || has(source, DSR) || has(source, TVRIP) {
         return if p.hr_ws.is_match(name).unwrap_or(false) { HD } else { SD };
     }
     if p.raw_hd.is_match(name).unwrap_or(false) {
@@ -636,7 +648,6 @@ mod tests {
         assert_eq!(page(Some(100), Some(1)), format!("{KEY}&per_page=100&page=0"));
         assert_eq!(page(Some(30), Some(70)), format!("{KEY}&per_page=30&page=2"));
         assert_eq!(page(Some(500), None), format!("{KEY}&per_page=500"));
-        // The key as given, escaped.
         let spaced = Nebulance::new("https://nbl.test/".into(), |_| " a&b+é ");
         assert!(spaced.search_url(&q(SearchType::Search, "")).expect("asked").contains("&api_key=+a%26b%2B%C3%A9+&"));
     }
@@ -716,9 +727,8 @@ mod tests {
         assert_eq!((one(r#","file_list":[]"#).files, one(r#","file_list":["a",null,"c"]"#).files), (Some(0), Some(3)));
         let missing: Release = read_page(r#"{"total_results":1,"items":[{"rls_name":"x 1080p WEB-DL","cat":"Episode","rls_utc":"2026-11-10"}]}"#).expect("read").remove(0);
         assert_eq!((missing.files, missing.seeders, missing.size, missing.imdb, missing.tvmaze, missing.guid.as_deref()), (Some(0), Some(0), Some(0), None, None, Some("https://nbl.test/torrents.php?id=0")));
-        // Keys without case; a key twice: the last.
-        assert_eq!(read_page(&answer(&[torrent(1, "").to_uppercase().replace("HTTPS://NBL.TEST/", "https://nbl.test/")])).expect("read")[0].grabs, Some(140));
-        assert_eq!(one(r#","rls_name":"Last 720p HDTV""#).title, "Last 720p HDTV");
+        assert_eq!(read_page(&answer(&[torrent(1, "").to_uppercase().replace("HTTPS://NBL.TEST/", "https://nbl.test/")])).expect("read")[0].grabs, Some(140), "keys without case");
+        assert_eq!(one(r#","rls_name":"Last 720p HDTV""#).title, "Last 720p HDTV", "a key twice: the last");
     }
 
     /// The answer's shapes (observed, the failing groups).
@@ -763,7 +773,6 @@ mod tests {
         assert_eq!(m, "Indexer API call returned an error [Invalid API key]");
         let Err(SearchError::Response(m)) = read_page(r#"{"error":{}}"#) else { panic!("refused") };
         assert_eq!(m, "Indexer API call returned an error []");
-        // A comma inside a text is not a trailing one.
         assert_eq!(crate::strict::without_trailing_commas(br#"{"a":"x,]","b":[1,]}"#).as_deref(), Some(&br#"{"a":"x,]","b":[1]}"#[..]));
         assert_eq!(crate::strict::without_trailing_commas(br#"{"a":"\",}"}"#), None);
     }
@@ -809,7 +818,6 @@ mod tests {
         assert!(matches!(&kinds, Err(SearchError::Row(m)) if m == "a torrent is not an object, null"), "{kinds:?}");
         let got = read(&nbl(), answer(&[torrent(1, r#","seed":"30""#), "{}".into(), torrent(3, r#","tags":[1,"x"]"#), torrent(4, "")]).as_bytes(), &[]).expect("read");
         assert_eq!(got.unread, Some(Unread { rows: 3, first: "row 0: `seed` is not a whole number".into() }));
-        // Broken JSON in a torrent still fails the answer.
-        assert!(matches!(read(&nbl(), answer(&[torrent(1, r#","seed":3x"#), torrent(2, "")]).as_bytes(), &[]), Err(SearchError::Response(_))));
+        assert!(matches!(read(&nbl(), answer(&[torrent(1, r#","seed":3x"#), torrent(2, "")]).as_bytes(), &[]), Err(SearchError::Response(_))), "broken JSON in a torrent fails the answer");
     }
 }

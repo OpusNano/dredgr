@@ -1,9 +1,8 @@
 //! NZBIndex, whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/NzbIndex.cs`
 //! speaks (read as data, the custom-code rule); a public Usenet search engine, no login, an
-//! optional API key; the first native Usenet tracker (its releases nzb files, written as
-//! Newznab's). Checked against Prowlarr in the mock: goldens `native/nzbindex.json` and
-//! `nzbindex-clock.json` (`cargo xt compare native nzbindex`), replayed by
-//! `compare_native::replay`.
+//! optional API key; its releases are nzb files, written as Newznab's. Checked against Prowlarr
+//! in the mock: goldens `native/nzbindex.json` and `nzbindex-clock.json` (`cargo xt compare
+//! native nzbindex`), replayed by `compare_native::replay`.
 //!
 //! - Search: `GET <base>api/search?max=<limit>[&key=<key>][&q=<term>][&p=<page>]`, `Accept:
 //!   application/json`; the term cleaned (a TV search's episode added), left out when blank;
@@ -49,7 +48,6 @@ pub const SPEC: Spec = Spec {
     query_limit: None,
 };
 
-/// The setting's name.
 pub const API_KEY: &str = "apiKey";
 
 const SETTINGS: &[Setting] = &[Setting {
@@ -301,7 +299,6 @@ fn whole(v: Option<&Value>, min: i64, max: i64) -> Result<i64, String> {
             Some(i) => i,
             None => {
                 let f = n.as_f64().unwrap_or(f64::NAN).round_ties_even();
-                // `as` saturates; the range check below refuses what saturated.
                 if !f.is_finite() || f < min as f64 || f > max as f64 {
                     return Err(format!("{n} is out of range"));
                 }

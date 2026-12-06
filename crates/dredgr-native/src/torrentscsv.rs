@@ -57,7 +57,6 @@ const SHORTEST: usize = 3;
 /// Redirects followed for one request, as the other trackers' clients allow.
 const MAX_REDIRECTS: u32 = 5;
 
-/// The one category: Other.
 const OTHER: u32 = 8000;
 
 /// .NET's `DateTime` range in Unix seconds: 0001-01-01 to 9999-12-31 23:59:59.
@@ -125,7 +124,6 @@ enum State {
     Done,
 }
 
-/// A TorrentsCSV search in progress.
 pub struct SearchRun<'a> {
     t: &'a TorrentsCsv,
     url: String,

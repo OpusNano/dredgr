@@ -1,9 +1,8 @@
-//! The AvistaZ family: AvistaZ, CinemaZ, PrivateHD,
-//! ExoticaZ and AnimeZ,
-//! whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/Avistaz/` and each member's file
-//! speak (read as data, the custom-code rule); no public API documentation could be read
-//! without an account. Checked against Prowlarr in the mock: goldens `native/<member>.json`
-//! (`cargo xt compare native`), replayed by `compare_native::replay`.
+//! The AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ and AnimeZ, whose protocol Prowlarr
+//! 2.7.0.5723's `Indexers/Definitions/Avistaz/` and each member's file speak (read as data, the
+//! custom-code rule); no public API documentation could be read without an account. Checked
+//! against Prowlarr in the mock: goldens `native/<member>.json` (`cargo xt compare native`),
+//! replayed by `compare_native::replay`.
 //!
 //! - Login: `POST api/v1/jackett/auth` with the form `username`, `password`, `pid` (only the PID
 //!   trimmed), asking for JSON; the answer's `token` is the session (kept as `token`). 401 or 422
@@ -169,7 +168,6 @@ const PAGE: u32 = 50;
 
 const LOGIN_PATH: &str = "api/v1/jackett/auth";
 const SEARCH_PATH: &str = "api/v1/jackett/torrents";
-/// The session value the token is kept under.
 const TOKEN: &str = "token";
 /// The stored setting Prowlarr keeps the last login's token in.
 pub(crate) const STORED_TOKEN: &str = "token";
@@ -245,7 +243,6 @@ impl AvistaZ {
         if let Some(g) = genre {
             push_pair(&mut url, "tags", g);
         }
-        // The resolution filter, unless a whole parent category is asked for.
         let cats = &q.categories;
         let has = |c: u32| cats.contains(&c);
         if !has(2000) && !has(5000) && !has(3000) {
@@ -352,7 +349,6 @@ fn token(session: &Session) -> Option<&str> {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum State {
-    /// A login is to be sent before the search.
     LoginDue,
     LoginWait,
     Search,
@@ -360,7 +356,6 @@ enum State {
     Finished,
 }
 
-/// An AvistaZ search in progress.
 pub struct SearchRun<'a> {
     t: &'a AvistaZ,
     session: &'a mut Session,
@@ -620,7 +615,6 @@ struct Page<'a> {
     data: Option<List<Obj<Row<'a>>>>,
 }
 
-// A row's text and number fields, in the places of `Row::f`.
 const TYPE: usize = 0;
 const QUALITY: usize = 1;
 const FORMAT: usize = 2;
@@ -760,7 +754,6 @@ impl<'a> Row<'a> {
     fn double(&self, i: usize) -> Result<Option<f64>, SearchError> {
         match self.get(i) {
             None => Ok(None),
-            // `Value::as_f64` of a whole number.
             Some(Field::Int(n)) => Ok(Some(*n as f64)),
             Some(v) => v.to_value().as_f64().map(Some).ok_or_else(|| SearchError::Row(format!("`{}` is not a number: {}", ROW_FIELDS[i], v.to_value()))),
         }
@@ -829,7 +822,6 @@ fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>,
         Obj::Is(Page { data: Some(List::Items(rows)) }) => rows,
         _ => return Err(SearchError::Response("the answer has no `data` list".into())),
     };
-    // A row's release and peers; none when it is dropped.
     let torrent = |row: &Obj<Row>| -> Result<Option<(Release, Option<u64>)>, SearchError> {
         let f = match row {
             Obj::Is(f) => f,
@@ -855,8 +847,6 @@ fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>,
                 }
                 out
             }
-            // Its `format`'s categories (none: no categories, the row then dropped as one
-            // whose key is not mapped).
             RowCategories::Format(_) => {
                 let mut out = Vec::new();
                 if let Some(format) = format {
@@ -875,7 +865,6 @@ fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>,
         // Dropped (observed): a row without a size, or without a title (a blank one assumed
         // the same).
         let Some(size) = f.int(SIZE)? else { return Ok(None) };
-        // AnimeZ's title is its `release_title` unless that is blank.
         let file_name = f.text(FILE_NAME)?;
         let title = match release_title.filter(|t| member.animez && !t.trim().is_empty()) {
             Some(t) => Some(t),
@@ -933,7 +922,6 @@ fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>,
             out.push(read);
         }
     }
-    // Newest first; rows of one date keep the site's order.
     out.sort_by_key(|(r, _)| std::cmp::Reverse(r.published));
     let mut releases = Releases::default();
     releases.reserve(out.len(), 256);
@@ -1040,7 +1028,6 @@ mod tests {
         let login = answer(200, &[("content-type", "application/json")], r#"{"token":"tok2"}"#);
         let file = answer(200, &[("content-type", "application/x-bittorrent")], "d4:infod4:name1:xee");
         let unauthorized = answer(401, &[("content-type", "application/json")], r#"{"message":"Unauthenticated."}"#);
-        // A token held: the file asked with it; turned away once, a login and the file again.
         let mut session = Session::default();
         session.set(TOKEN, "tok1");
         let mut sent = Vec::new();
@@ -1055,11 +1042,9 @@ mod tests {
         assert_eq!((sent[1].0, sent[1].1.as_str()), (Method::Post, "http://x/api/v1/jackett/auth"));
         assert_eq!(sent[2].2[1].1, "Bearer tok2");
         assert_eq!(token(&session), Some("tok2"));
-        // Turned away after the login too: the grab fails with the site's status.
         let mut answers = vec![unauthorized.clone(), login.clone(), unauthorized.clone()].into_iter();
         let got = crate::run_blocking(crate::NativeRun(crate::Inner::AvistaZGrab(t.grab(&mut session, "http://x/f"))), |_| answers.next().expect("an answer"));
         assert!(matches!(got, Err(SearchError::Status(401))), "{got:?}");
-        // No token: a login first; a redirect to a magnet link is the answer.
         let mut empty = Session::default();
         let mut answers = vec![login, answer(302, &[("location", "magnet:?xt=urn:btih:00")], "")].into_iter();
         let got = crate::run_blocking(crate::NativeRun(crate::Inner::AvistaZGrab(t.grab(&mut empty, "http://x/f"))), |_| answers.next().expect("an answer"));
@@ -1109,12 +1094,11 @@ mod tests {
         }
     }
 
-    /// The typed read (`crate::shape`) says what the `Value` reader before it said: a
-    /// field of another kind named with the value as a `Value` prints it (an object's keys
-    /// sorted, a key given twice its last), numbers sorted into kinds as `as_i64` and `as_f64`
-    /// do, odd language entries and ids passed over, and ExoticaZ's ordered keys (a key twice
-    /// counted twice), read from the last `data` and the last `category` as every other field
-    /// (an earlier one no longer fails the answer).
+    /// The typed read (`crate::shape`): a field of another kind is named with the value printed
+    /// as a `Value` prints it (an object's keys sorted, a key given twice its last), numbers sorted
+    /// into kinds as `as_i64` and `as_f64` do, odd language entries and ids passed over, and
+    /// ExoticaZ's ordered keys (a key twice counted twice), read from the last `data` and the last
+    /// `category` as every other field.
     #[test]
     fn shape_errors_name_the_value() {
         let good = r#"{"url":"u","category":{"1":"a"},"created_at_iso":"2026-11-10T12:00:00Z","file_name":"t","type":"Movie","file_size":1}"#;
@@ -1143,15 +1127,12 @@ mod tests {
             assert_eq!(row_error(&AVISTAZ, &with(extra)), want, "{extra}");
         }
         assert_eq!(row_error(&AVISTAZ, r#"{"data":[[1]]}"#), "a row that is not an object: [1]");
-        // Accepted: a key's last value counts; numbers of every kind as factors; odd entries.
         let read = run(&AVISTAZ, &with(r#","category":{"1":5,"1":"x"},"upload_multiply":18446744073709551615,"download_multiply":1,"audio":[{"language":"x"},{"language":5},3,null,{"language":"y","language":null},{"language":"z"}],"subtitle":[],"movie_tv":{"imdb":1234567,"tmdb":12.0,"tvdb":"81189"}"#)).expect("read");
         let r = read.releases.get(0).expect("a release").to_owned();
         assert_eq!((r.languages.as_deref(), r.subs), (Some("x\nz"), None));
         assert_eq!((r.download_volume_factor, r.upload_volume_factor), (Some(1.0), Some(18_446_744_073_709_551_615.0)));
         assert_eq!((r.imdb, r.tmdb, r.tvdb), (Some(1_234_567), Some(12), Some(81189)));
         assert!(run(&AVISTAZ, &with(r#","movie_tv":[1]"#)).expect("read").releases.get(0).is_some_and(|r| r.to_owned().imdb.is_none()));
-        // ExoticaZ: the keys in order, twice when given twice; the last `data` and `category`
-        // read, as for the base.
         let cats = |body: &str| run(&EXOTICAZ, body).map(|o| o.releases.iter().map(|r| r.categories().to_vec()).collect::<Vec<_>>());
         assert_eq!(cats(&with(r#","category":{"6":"a","2":"b","6":null}"#)).expect("read"), [vec![6040, 100_006, 6050, 100_002, 6040, 100_006]]);
         let ok = with("");
@@ -1160,7 +1141,6 @@ mod tests {
             assert!(run(&AVISTAZ, &body).is_ok(), "{body}");
         }
         assert_eq!(row_error(&EXOTICAZ, &with(r#","category":{"1":"a"},"category":[]"#)), "`category` is not an object of texts: []");
-        // Not JSON: serde_json's own error for a `Value`.
         for body in [r#"{"data":[]"#, r#"{"data":[]} x"#, "{\"data\":[\"\\ud800\"]}"] {
             let want = format!("not the API's JSON: {}", serde_json::from_str::<Value>(body).expect_err("not JSON"));
             assert!(matches!(run(&EXOTICAZ, body), Err(SearchError::Response(e)) if e == want), "{body}");

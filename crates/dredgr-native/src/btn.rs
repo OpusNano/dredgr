@@ -171,7 +171,7 @@ impl Btn {
 
     pub(crate) fn search<'a>(&'a self, query: &Query) -> SearchRun<'a> {
         let calls = self.filters(query).iter().map(|f| self.body(f, query, &call_id())).collect();
-        SearchRun { t: self, calls, next: 0, state: State::Ask, releases: Releases::default(), error: None, categories: query.categories.clone(), asked: 0, asked_401: false, seen: Vec::new(), rows: Rows::default() }
+        SearchRun { t: self, calls, next: 0, state: State::Ask, releases: Releases::default(), error: None, categories: query.categories.clone(), asked: 0, retried_401: false, seen: Vec::new(), rows: Rows::default() }
     }
 }
 
@@ -244,8 +244,7 @@ pub struct SearchRun<'a> {
     categories: Vec<u32>,
     /// Times the current call was asked.
     asked: u32,
-    /// A 401 was asked once more.
-    asked_401: bool,
+    retried_401: bool,
     /// The torrents already taken: a season's two calls answer some of them twice, and Prowlarr
     /// keeps the first (observed `tv-season`, `tv-season-paged`).
     seen: Vec<i32>,
@@ -278,8 +277,8 @@ impl SearchRun<'_> {
         let failed = match resp.status {
             200 => read(&self.t.caps.map, &resp, &self.categories, &self.t.base, &mut self.seen, &mut self.releases, &mut self.rows).err(),
             // The key turned away: asked once more, as Prowlarr does (observed `e401`).
-            401 if !self.asked_401 => {
-                self.asked_401 = true;
+            401 if !self.retried_401 => {
+                self.retried_401 = true;
                 return;
             }
             500..=599 if self.asked < ASKS_5XX => return,
@@ -337,9 +336,9 @@ fn read(map: &CategoryMap, resp: &Response, requested: &[u32], base: &str, seen:
     Ok(())
 }
 
-/// A torrent's release and peers; none when a filter drops it or it was taken already.
+/// A torrent's release and peers; none when a filter drops it or it was taken already. A torrent
+/// with a value of the wrong kind, or under a key no whole number, fails ([`SearchError::Row`]).
 fn torrent(map: &CategoryMap, t: Result<Torrent, String>, requested: &[u32], scheme: &str, seen: &mut Vec<i32>, categories: &mut Vec<u32>) -> Result<Option<(Release, Option<u64>)>, SearchError> {
-    // A torrent with a value of the wrong kind, or under a key no whole number, is left out.
     let t = &t.map_err(SearchError::Row)?;
     let origin = t.origin.as_deref().ok_or_else(|| SearchError::Row("a torrent without its origin".into()))?.to_uppercase();
     let container = t.container.as_deref().ok_or_else(|| SearchError::Row("a torrent without its container".into()))?;
@@ -554,7 +553,6 @@ impl<'de> serde::Deserialize<'de> for Torrents {
                 let mut out: Vec<Result<Torrent, String>> = Vec::new();
                 while let Some(k) = a.next_key::<std::borrow::Cow<'de, str>>()? {
                     let Each(t) = a.next_value::<Each<Torrent>>()?;
-                    // A key that is no whole number leaves out its torrent.
                     let key = parse_int32(&k);
                     let t = if key.is_some() { t } else { Err(format!("a torrent's key {k:?} is not a whole number")) };
                     match keys.iter().position(|&x| key.is_some() && x == key) {

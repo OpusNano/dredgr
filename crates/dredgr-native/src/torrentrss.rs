@@ -587,7 +587,6 @@ fn base32_hex(text: &str) -> Option<String> {
     (out.len() == 40).then_some(out)
 }
 
-/// An item's values.
 fn item(doc: &Document, n: NodeId, clock: &Clock<'_>) -> Item {
     let text = |name: &str| child(doc, n, name).map(|c| doc.text(c));
     let date_text = text("pubdate").unwrap_or_default();
@@ -822,7 +821,6 @@ fn labelled(text: &str, labels: &[&str]) -> Option<u64> {
         let end = b[from..].iter().position(|c| !c.is_ascii_digit()).map_or(b.len(), |p| from + p);
         (end > from).then(|| lower[from..end].parse().ok()).flatten()
     };
-    // `Label: N`.
     for at in 0..b.len() {
         if !lower.is_char_boundary(at) {
             continue;
@@ -840,7 +838,6 @@ fn labelled(text: &str, labels: &[&str]) -> Option<u64> {
             }
         }
     }
-    // `N Label`.
     let mut at = 0;
     while at < b.len() {
         if b[at].is_ascii_digit() && (at == 0 || !b[at - 1].is_ascii_digit()) {
@@ -1024,8 +1021,7 @@ mod tests {
         let bad = enclosed(1, "") + &enclosed(2, "").replace("Mon, 10 Nov 2025 12:00:00 +0000", "not a date");
         let (out, refusal) = run(&t, &feed(&bad));
         assert_eq!((refusal, out.expect("the dated one").releases.len()), (None, 1));
-        // Not a feed at all.
-        assert!(matches!(run(&t, "this is not xml").0, Err(SearchError::Response(_))));
+        assert!(matches!(run(&t, "this is not xml").0, Err(SearchError::Response(_))), "not a feed at all");
         assert!(run(&t, r#"<?xml version="1.0"?><rss version="2.0"></rss>"#).1.is_some());
     }
 

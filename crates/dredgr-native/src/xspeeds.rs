@@ -300,7 +300,6 @@ enum State {
     Finished,
 }
 
-/// An XSpeeds search in progress.
 pub struct SearchRun<'a> {
     t: &'a XSpeeds,
     session: &'a mut Session,
@@ -824,7 +823,6 @@ mod tests {
         assert_eq!((r[1].published, r[1].categories.clone(), r[1].download.as_deref()), (NOW, vec![5000, 100_139, 2000, 100_139], Some("https://www.xspeeds.eu/download.php?id=2")));
         assert_eq!((r[1].download_volume_factor, r[1].upload_volume_factor, r[1].description.as_deref()), (Some(0.5), Some(1.0), None));
         assert_eq!(out.unread.as_ref().map(|u| u.rows), Some(3));
-        // Free leech only: the others left out; a category asked filters.
         let free = read(&xs("true"), &page(&rows), &clock, &[]).expect("read");
         assert_eq!(free.releases.iter().map(|x| x.to_owned().title).collect::<Vec<_>>(), ["Some Film"]);
         let tv = read(&xs("false"), &page(&rows), &clock, &[5000]).expect("read");

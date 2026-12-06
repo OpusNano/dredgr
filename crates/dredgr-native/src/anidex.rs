@@ -88,7 +88,6 @@ pub const SPEC: Spec = Spec {
 /// Least time between two requests: Prowlarr's default (Anidex sets none of its own).
 pub const SPACING: Duration = Duration::from_secs(2);
 
-/// What the caps offer.
 const PAGE: u32 = 100;
 
 /// The site's categories: its id, the standard category and its name, in Prowlarr's order.
@@ -114,7 +113,6 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
 /// Redirects followed for one request, as the other trackers' clients allow.
 const MAX_REDIRECTS: u32 = 5;
 
-/// The zone the site's dates are written in.
 static UTC: FixedZone = FixedZone(0);
 
 #[derive(Debug)]
@@ -195,7 +193,6 @@ enum State {
     Done,
 }
 
-/// An Anidex search in progress.
 pub struct SearchRun<'a> {
     t: &'a Anidex,
     url: String,

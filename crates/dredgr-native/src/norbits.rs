@@ -82,7 +82,6 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
 const LOGGED_IN: &[u8] = b"logout.php";
 /// What the results table is marked by.
 const RESULTS: &[u8] = b"torrentTable";
-/// The cookie a login sets.
 const SESSION_COOKIE: &str = "uid";
 /// What a search says of a page that is not its answer right after a login.
 const NOT_RESULTS: &str = "NorBits answered the search right after logging in with a page that is neither logged in nor a list of torrents";
@@ -148,7 +147,6 @@ impl NorBits {
         };
         let mut query = String::new();
         match imdb {
-            // The id as it is, the term dropped.
             Some(id) => {
                 query.push_str("imdbsearch=");
                 query.push_str(&id);
@@ -477,11 +475,10 @@ fn read(t: &NorBits, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result
     let mut releases = Releases::default();
     releases.reserve(rows.len(), 256);
     let mut tally = Rows::default();
-    // A torrent listed twice is one release (the first kept).
-    let mut seen = std::collections::HashSet::new();
+    let mut guids_seen = std::collections::HashSet::new();
     for &row in rows.iter().skip(1) {
         if let Some(Some((release, peers))) = tally.count(torrent(t, &doc, row, clock, requested))?
-            && seen.insert(release.guid.clone())
+            && guids_seen.insert(release.guid.clone())
         {
             releases.push_with_peers(&release, peers);
         }

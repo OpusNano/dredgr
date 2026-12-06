@@ -278,9 +278,7 @@ pub struct SearchRun<'a> {
     state: State,
     result: Option<Result<Outcome, SearchError>>,
     categories: Vec<u32>,
-    /// Times the request was asked.
     asked: u32,
-    /// A 401 was asked once more.
     asked_401: bool,
 }
 
@@ -355,7 +353,6 @@ fn read(t: &HdBits, resp: &Response, clock: &Clock<'_>, requested: &[u32]) -> Re
 fn torrent(t: &HdBits, r: Result<Torrent, String>, clock: &Clock<'_>, requested: &[u32], categories: &mut Vec<u32>) -> Result<Option<(Release, Option<u64>)>, SearchError> {
     // A torrent with a value of the wrong kind is left out, counted before the freeleech filter.
     let r = &r.map_err(SearchError::Row)?;
-    // Only freeleech, when asked (`filters`).
     if t.freeleech_only && r.freeleech.as_deref() != Some("yes") {
         return Ok(None);
     }

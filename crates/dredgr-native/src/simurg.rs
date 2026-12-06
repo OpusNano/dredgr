@@ -166,7 +166,6 @@ impl Simurg {
         Request { method: Method::Get, url: url.to_string(), headers, body: None }
     }
 
-    /// Whether `url` is on the site (the key goes there only).
     fn on_site(&self, url: &str) -> bool {
         let origin = |u: &str| u.split_once("://").map(|(s, rest)| (s.to_ascii_lowercase(), rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase()));
         origin(url).is_some_and(|o| Some(o) == origin(&self.base))
@@ -214,7 +213,7 @@ impl SearchRun<'_> {
     }
 }
 
-/// A search's answer read: its rows newest first.
+/// A search's answer read: its rows newest first, ties in the site's order.
 fn read(t: &Simurg, body: &[u8], requested: &[u32], rss: bool, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
     let answer: Value = serde_json::from_slice(body).map_err(|e| SearchError::Response(format!("Simurg's answer is not JSON as expected: {e}")))?;
     let not_read = |why: &str| SearchError::Response(format!("Simurg's answer cannot be read: {why}"));
@@ -252,7 +251,6 @@ fn read(t: &Simurg, body: &[u8], requested: &[u32], rss: bool, clock: &Clock<'_>
             }
         }
     }
-    // Newest first, ties in the site's order (a stable sort).
     page.sort_by_key(|(at, ..)| std::cmp::Reverse(*at));
     if rss {
         page.truncate(RSS_KEEP);
@@ -517,8 +515,7 @@ mod tests {
         let t = simurg(false);
         assert_eq!(t.search_url(&query(Some("Dune.Messiah: 1969!"), &[7000])).unwrap(), "https://simurg.test/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Dune%20Messiah+1969&filter_cat[3]=1&filter_cat[7]=1&filter_cat[8]=1");
         assert_eq!(t.search_url(&query(None, &[])).unwrap(), "https://simurg.test/ajax.php?action=browse&order_by=time&order_way=desc");
-        // A category the site lacks asks nothing.
-        assert_eq!(t.search_url(&query(Some("x"), &[2000])), None);
+        assert_eq!(t.search_url(&query(Some("x"), &[2000])), None, "a category the site lacks asks nothing");
         let req = t.request(&t.search_url(&query(None, &[])).unwrap(), true);
         assert!(req.headers.contains(&("Authorization".into(), "token key-1".into())));
         assert!(!t.request("https://elsewhere.test/a", false).headers.iter().any(|(k, _)| k == "Authorization"));
@@ -539,15 +536,12 @@ mod tests {
         let out = read(&simurg(true), body.to_string().as_bytes(), &[], false, &clock()).unwrap();
         let rs: Vec<Release> = out.releases.iter().map(|r| r.to_owned()).collect();
         let titles: Vec<&str> = rs.iter().map(|r| r.title.as_str()).collect();
-        // Newest first; the group's time for a torrent without one; the unreadable one left out.
-        assert_eq!(titles, ["Frank Herbert - Dune & More [1965] M4B", "Frank Herbert - Dune & More [1965] EPUB", "Frank Herbert - Dune & More [1965] TXT", "A Magazine PDF"]);
+        assert_eq!(titles, ["Frank Herbert - Dune & More [1965] M4B", "Frank Herbert - Dune & More [1965] EPUB", "Frank Herbert - Dune & More [1965] TXT", "A Magazine PDF"], "newest first; the group's time for a torrent without one; the unreadable one left out");
         assert_eq!(rs[1].categories, [7020, custom_id("3")]);
-        // The group's category where the torrent names none.
-        assert_eq!(rs[0].categories, [3030, custom_id("4")]);
+        assert_eq!(rs[0].categories, [3030, custom_id("4")], "the group's category where the torrent names none");
         assert_eq!(rs[3].categories, [7010, custom_id("8")]);
         assert_eq!(rs[0].download.as_deref(), Some("https://simurg.test/ajax.php?action=download&usetoken=1&id=12"));
-        // Free already: no token spent.
-        assert_eq!(rs[1].download.as_deref(), Some("https://simurg.test/ajax.php?action=download&id=11"));
+        assert_eq!(rs[1].download.as_deref(), Some("https://simurg.test/ajax.php?action=download&id=11"), "free already: no token spent");
         assert_eq!(rs[1].details.as_deref(), Some("https://simurg.test/torrents.php?torrentid=11"));
         assert_eq!(rs[1].poster.as_deref(), Some("https://simurg.test/static/c.jpg"));
         assert_eq!((rs[1].download_volume_factor, rs[3].upload_volume_factor, rs[2].seeders), (Some(0.0), Some(0.0), Some(0)));

@@ -229,7 +229,6 @@ enum State {
     Finished,
 }
 
-/// A RevolutionTT search in progress.
 pub struct SearchRun<'a> {
     t: &'a RevolutionTt,
     session: &'a mut Session,
@@ -452,7 +451,6 @@ fn read(t: &RevolutionTt, text: &str, clock: &Clock<'_>, requested: &[u32]) -> R
     let mut releases = Releases::default();
     releases.reserve(rows.len(), 256);
     let mut tally = Rows::default();
-    // A torrent listed twice is one release (the first kept).
     let mut seen = std::collections::HashSet::new();
     for &row in &rows {
         if let Some(Some((release, peers))) = tally.count(torrent(t, &doc, row, clock, requested))?
@@ -674,12 +672,10 @@ mod tests {
         assert_eq!((r[0].title.as_str(), r[0].imdb, r[0].categories.as_slice(), r[0].size, r[0].files, r[0].grabs, r[0].seeders, r[0].leechers), ("[REQ]  Some Film ", Some(111_161), &[7000, 7020][..], Some(9_384_503_541), Some(12), Some(40), Some(12), Some(3)));
         assert_eq!((r[0].minimum_ratio, r[0].minimum_seed_time, r[0].download_volume_factor, r[0].published.0), (Some(1.0), Some(172_800), Some(1.0), 1_795_283_112));
         assert_eq!((r[0].download.as_deref(), r[1].details.as_deref()), (Some("https://revopeers.me/download.php/1/a.torrent"), Some("https://revopeers.me/details.php?id=2")));
-        // No header: the first row read; a category link of another shape read by its `cat`.
         let rows = format!("{}{}", plain("12", DETAILS), row("<a href=\"/browse.php?incldead=1&amp;cat=42\">c</a>", "<a href=\"details.php?id=3\"><b>C</b></a>", "<a href=\"download.php/3/c.torrent\">DL</a>", DATE, "1 GB<br><a>1,234</a>", ["12,345 times", "-", "n/a"]));
         let out = read(&t, &format!("<html><body><table id=\"torrents-table\"><tbody>{rows}</tbody></table></body></html>"), &clock, &[]).expect("read");
         let r: Vec<_> = out.releases.iter().map(|x| x.to_owned()).collect();
         assert_eq!((r.len(), r[1].categories.as_slice(), r[1].files, r[1].grabs, r[1].seeders, r[1].leechers), (2, &[5040][..], Some(1234), Some(12_345), Some(0), Some(0)));
-        // Banners passed over; rows that cannot be read left out, the others kept.
         let banner = "<tr><td class=\"br_right\" colspan=\"11\"><a href=\"donate.php\"><b>Donate</b></a></td></tr><tr><td colspan=\"11\">Donate</td></tr>";
         let bad_date = row("<a href=\"browse.php?cat=12\">c</a>", DETAILS, "<a href=\"download.php/1/a.torrent\">DL</a>", "<nobr>2026-11-21 18:45:12</nobr>", "1 GB<br><a>1</a>", ["1", "1", "1"]);
         let no_href = row("<a href=\"browse.php?cat=12\">c</a>", DETAILS, "<a name=\"x\">DL</a>", DATE, "1 GB<br><a>1</a>", ["1", "1", "1"]);

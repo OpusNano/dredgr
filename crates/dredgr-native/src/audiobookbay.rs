@@ -356,7 +356,7 @@ fn get(url: String) -> Request {
     Request { method: Method::Get, url, headers: vec![("Accept".into(), "text/html".into())], body: None }
 }
 
-/// Where a redirect sends `from`; none when `resp` is none.
+/// Where a redirect sends `from`; none when `resp` is not a redirect.
 fn redirect(from: &str, resp: &Response) -> Option<Result<String, SearchError>> {
     if !(300..=399).contains(&resp.status) {
         return None;
@@ -462,7 +462,6 @@ impl GrabRun {
         }
         self.result = Some(match resp.status {
             200..=299 => magnet(&String::from_utf8_lossy(&resp.body)),
-            // The post is gone: this grab fails, the indexer is fine.
             404 | 410 => Err(SearchError::NoLink(format!("the post's page answered HTTP {}", resp.status))),
             s => Err(SearchError::Status(s)),
         });
@@ -545,10 +544,9 @@ mod tests {
         assert_eq!(t.search_url(&query(SearchType::Search, None, &[]), 2).unwrap(), "https://abb.test/page/2/");
         assert_eq!(t.search_url(&query(SearchType::Book, Some("  The Way-of Kings: B. Sanderson's "), &[]), 1).unwrap(), "https://abb.test/?s=the+way+of+kings+b+sanderson+s&tt=1");
         assert_eq!(t.search_url(&query(SearchType::Search, Some("Café snake_case"), &[]), 2).unwrap(), "https://abb.test/page/2/?s=caf%C3%A9+snake_case&tt=1");
-        // Audio/Audiobook and its parent are asked; any other category is answered empty.
-        assert!(t.search_url(&query(SearchType::Search, Some("x"), &[3030]), 1).is_some());
-        assert!(t.search_url(&query(SearchType::Search, Some("x"), &[3000]), 1).is_some());
-        assert!(t.search_url(&query(SearchType::Search, Some("x"), &[2000]), 1).is_none());
+        assert!(t.search_url(&query(SearchType::Search, Some("x"), &[3030]), 1).is_some(), "Audio/Audiobook asked");
+        assert!(t.search_url(&query(SearchType::Search, Some("x"), &[3000]), 1).is_some(), "its parent asked");
+        assert!(t.search_url(&query(SearchType::Search, Some("x"), &[2000]), 1).is_none(), "any other category answered empty");
     }
 
     #[test]
@@ -578,9 +576,8 @@ mod tests {
         assert_eq!((r.seeders, r.leechers), (None, None), "the list shows no peers");
         assert_eq!(r.categories, [AUDIOBOOK]);
 
-        // A page that is not full is the last: one request.
         let (asked, out) = run(&t, &q, |_| html(200, &second));
-        assert_eq!(asked.len(), 1);
+        assert_eq!(asked.len(), 1, "a page that is not full is the last");
         assert_eq!(out.unwrap().releases.len(), 1);
     }
 
@@ -588,22 +585,19 @@ mod tests {
     fn unknown_details_and_failures() {
         let t = abb();
         let q = query(SearchType::Search, None, &[]);
-        // `?` for format and bitrate is left out; no date is the search's time; no size none.
         let odd = "<div class=\"post\"><div class=\"postTitle\"><h2><a href=\"/abss/odd/\">  Odd\u{1}\t Title  </a></h2></div>\
                    <div class=\"postContent\"><p>Format: ? / Bitrate: ?<br>Unknown</p></div></div>";
         let (_, out) = run(&t, &q, |_| html(200, &page(&[odd.to_string()])));
         let r = out.unwrap().releases.get(0).unwrap().to_owned();
-        assert_eq!(r.title, "Odd Title");
-        assert_eq!((r.size, r.published, r.genre), (None, clock().now, None));
-        // A post without its link is left out, the others kept; a failing page fails.
+        assert_eq!(r.title, "Odd Title", "`?` for format and bitrate left out");
+        assert_eq!((r.size, r.published, r.genre), (None, clock().now, None), "no size none; no date the search's time");
         let broken = "<div class=\"post\"><div class=\"postTitle\"><h2>No link</h2></div></div>".to_string();
         let (_, out) = run(&t, &q, |_| html(200, &page(&[broken.clone(), post("dune", "Dune", "")])));
-        assert_eq!(out.unwrap().releases.len(), 1);
+        assert_eq!(out.unwrap().releases.len(), 1, "a post without its link left out, the others kept");
         let (_, out) = run(&t, &q, |_| html(503, "<html>down</html>"));
         assert!(matches!(out, Err(SearchError::Status(503))), "{out:?}");
-        // A redirect to a mirror is followed.
         let (asked, out) = run(&t, &q, |r| if r.url.starts_with(BASE) { Response { status: 301, headers: vec![("location".into(), "https://abb2.test/".into())], body: Vec::new() } } else { html(200, &page(&[post("dune", "Dune", "")])) });
-        assert_eq!(asked, ["https://abb.test/", "https://abb2.test/"]);
+        assert_eq!(asked, ["https://abb.test/", "https://abb2.test/"], "a redirect to a mirror followed");
         assert_eq!(out.unwrap().releases.len(), 1);
     }
 

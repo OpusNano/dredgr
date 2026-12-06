@@ -151,7 +151,6 @@ impl Uniotaku {
         Some(format!("{}torrents_.php?{query}", self.base))
     }
 
-    /// The login's form.
     fn login_request(&self) -> Request {
         let mut body = String::new();
         push_pair(&mut body, "username", &self.username);
@@ -231,7 +230,6 @@ enum State {
     Finished,
 }
 
-/// A UniOtaku search in progress.
 pub struct SearchRun<'a> {
     t: &'a Uniotaku,
     session: &'a mut Session,
@@ -438,7 +436,6 @@ fn read(t: &Uniotaku, body: &[u8], clock: &Clock<'_>, requested: &[u32]) -> Resu
     let mut releases = Releases::default();
     releases.reserve(rows.len(), 256);
     let mut tally = Rows::default();
-    // A torrent listed twice is one release (the first kept).
     let mut seen = std::collections::HashSet::new();
     for (i, row) in rows.iter().enumerate() {
         // The n-th row published n minutes before now (Prowlarr's; the site gives no date).
@@ -722,9 +719,7 @@ mod tests {
         assert_eq!(r[0].details.as_deref(), Some("https://tracker.uniotaku.com/torrents-details.php?id=1"));
         assert_eq!((r[0].download.as_deref(), r[0].minimum_ratio, r[0].upload_volume_factor), (r[0].details.as_deref(), Some(0.7), Some(1.0)));
         assert_eq!((r[0].published, r[1].published, r[2].published), (Timestamp(NOW.0 - 60), Timestamp(NOW.0 - 120), Timestamp(NOW.0 - 480)));
-        // Filtered by the categories asked.
         assert_eq!(read_rows(&rows, &[2000]).expect("rows").len(), 0);
-        // A page none of whose rows can be read fails; other answers fail as not the site's.
         assert!(matches!(read_rows(&rows[3..5], &[]), Err(SearchError::Row(_))));
         for bad in ["", "[]", "null", "{\"data\":null}", "{\"data\":{}}", "{\"error\":\"x\"}", "\u{feff}{\"data\":[]}"] {
             assert!(matches!(read(&uo("false"), bad.as_bytes(), &Clock { now: NOW, zone: &LOCAL }, &[]), Err(SearchError::Response(_))), "{bad:?}");
@@ -767,9 +762,7 @@ mod tests {
         let (sent, out) = search(&t, &mut s, vec![ok(), answer(200, &[], ROWS)]);
         assert_eq!(sent[0], (Method::Post, "account-login.php".into(), String::new(), "username=+a%26b+&password=p+%C3%A9-fake&manter=1".into()));
         assert_eq!((sent[1].1.as_str(), sent[1].2.as_str(), out), ("torrents_.php", "uid=7; pass=s-1", Ok(1)));
-        // The session kept: one request.
         assert_eq!(search(&t, &mut s, vec![answer(200, &[], ROWS)]).0.len(), 1);
-        // Ended: the redirect followed to the login page, a login, the search again.
         let moved = || answer(302, &[("Location", "account-login.php?returnto=%2F")], "");
         let (sent, out) = search(&t, &mut s, vec![moved(), ok(), answer(200, &[], ROWS)]);
         assert_eq!((sent.iter().map(|x| (x.0, x.1.as_str())).collect::<Vec<_>>(), out), (vec![(Method::Get, "torrents_.php"), (Method::Post, "account-login.php"), (Method::Get, "torrents_.php")], Ok(1)));
@@ -777,17 +770,14 @@ mod tests {
         assert_eq!((sent.len(), sent[1].0, out), (3, Method::Post, Ok(1)));
         let (sent, out) = search(&t, &mut s, vec![answer(200, &[], "<form>"), ok(), answer(200, &[], ROWS)]);
         assert_eq!((sent.len(), out), (3, Ok(1)));
-        // Still turned away after the login: the redirect followed, the search fails.
         let (sent, out) = search(&t, &mut s, vec![moved(), ok(), moved(), answer(200, &[], "<form>")]);
         assert_eq!(sent[3].1, "account-login.php");
         assert!(matches!(out, Err(SearchError::Response(ref why)) if why.starts_with(NOT_RESULTS)), "{out:?}");
-        // Refusals: the page's red text, an error status even with both cookies, one cookie.
         let refused = |answer: Response| search(&t, &mut Session::new(), vec![answer]).1;
         let wrong = "<div class=\"login-content\"><span class=\"text-red\"> Senha incorreta </span></div>";
         assert_eq!(refused(answer(200, &[], wrong)), Err(SearchError::Login(LoginError::Rejected("Senha incorreta".into()))));
         assert_eq!(refused(answer(302, &[("Set-Cookie", "uid=7"), ("Location", "index.php")], "")), Err(SearchError::Login(LoginError::Rejected(UNKNOWN.into()))));
         assert_eq!(refused(answer(500, &[("Set-Cookie", "uid=7"), ("Set-Cookie", "pass=s-1")], "")), Err(SearchError::Login(LoginError::Status(500))));
-        // A 5xx fails at once, a 4xx with rows is read.
         let held = || Session::from_cookies(vec![("uid".into(), "7".into()), ("pass".into(), "s-1".into())]);
         assert_eq!(search(&t, &mut held(), vec![answer(503, &[], "")]).1, Err(SearchError::Status(503)));
         assert_eq!(search(&t, &mut held(), vec![answer(404, &[], ROWS)]).1, Ok(1));

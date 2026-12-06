@@ -58,7 +58,6 @@ pub const SPACING: Duration = Duration::from_secs(2);
 /// What the caps offer (the API takes no page size).
 const PAGE: u32 = 100;
 
-/// The one category: Movies.
 const MOVIES: u32 = 2000;
 
 /// .NET's `DateTime` range in Unix seconds: 0001-01-01 to 9999-12-31 23:59:59.
@@ -128,7 +127,6 @@ enum State {
     Done,
 }
 
-/// A TorrentPotato search in progress.
 pub struct SearchRun<'a> {
     url: String,
     state: State,
@@ -334,7 +332,6 @@ impl Fields for Answer {
 /// A result as Prowlarr's `Result` holds it: the properties used, and the first failure of
 /// those it only converts.
 #[derive(Default)]
-#[allow(non_camel_case_types)]
 struct Result_ {
     release_name: Newton,
     details_url: Newton,

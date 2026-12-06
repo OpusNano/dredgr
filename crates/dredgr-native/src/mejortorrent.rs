@@ -412,7 +412,6 @@ fn scene_episode(cell: &str) -> (String, Option<(u32, u32, u32)>) {
         return (out, held);
     }
     let Some(&(s, e)) = pairs.first().filter(|_| cell.starts_with(|c: char| c.is_ascii_digit())) else { return (cell.to_string(), None) };
-    // The text after the first `NxM`, which starts the cell.
     let at = cell.find(['x', 'X']).expect("a pair holds an x") + 1 + e.len();
     let rest = &cell[at..];
     let last = rest.trim_end_matches('.');
@@ -835,11 +834,11 @@ impl SearchRun<'_> {
     fn advance(&mut self) {
         let wanted = self.query.limit.filter(|&l| l > 0).map(|l| l as usize + self.query.offset.unwrap_or(0) as usize);
         let enough = wanted.is_some_and(|n| self.releases.len() >= n);
-        // Music is its page, and a page kept is read already: nothing to ask.
         if !enough && self.next_row < self.rows.len() {
             let row = &self.rows[self.next_row];
             let kept = if row.kind == Kind::Music { None } else { self.t.kept.get(&row.details, &row.shown(), self.clock.now) };
-            if row.kind == Kind::Music || kept.is_some() {
+            let page_to_ask = row.kind != Kind::Music && kept.is_none();
+            if !page_to_ask {
                 let read = self.releases_of(row, kept.as_deref());
                 self.next_row += 1;
                 self.keep(Ok(read));
@@ -1029,17 +1028,14 @@ mod tests {
         let url = |q: &Query| t.plan(q).map(|p| t.list_url(&p, 1));
         assert_eq!(url(&query(SearchType::Search, None, None, None, &[])).as_deref(), Some("https://mt.test/torrents"));
         assert_eq!(url(&query(SearchType::Search, Some("Dune: Parte Dos"), None, None, &[])).as_deref(), Some("https://mt.test/busqueda/page/1?q=Dune%25Parte%25Dos"));
-        // The year off the end, the Spanish words and an episode out, accents kept.
         let p = t.plan(&query(SearchType::Tv, Some("La Casa de Papel S02E03 castellano 2017"), Some("2"), Some("3"), &[])).unwrap();
-        assert_eq!((p.term.as_deref(), p.year.as_deref(), p.season, p.episode), (Some("La Casa de Papel"), Some("2017"), Some(2), Some(3)));
+        assert_eq!((p.term.as_deref(), p.year.as_deref(), p.season, p.episode), (Some("La Casa de Papel"), Some("2017"), Some(2), Some(3)), "the year off the end, the Spanish words and an episode out");
         assert_eq!(p.words, ["casa", "papel"]);
         assert_eq!(url(&query(SearchType::Search, Some("Señor de los anillos"), None, None, &[])).as_deref(), Some("https://mt.test/busqueda/page/1?q=Se%C3%B1or%25de%25los%25anillos"));
-        // A term with nothing left is not asked; a season alone asks the newest.
-        assert_eq!(url(&query(SearchType::Search, Some("\u{30c9}\u{30e9}\u{30b4}\u{30f3}"), None, None, &[])), None);
-        assert_eq!(url(&query(SearchType::Search, Some("spanish"), None, None, &[])), None);
-        assert_eq!(url(&query(SearchType::Tv, None, Some("1"), Some("2"), &[])).as_deref(), Some("https://mt.test/torrents"));
-        // Categories the site lacks are answered empty.
-        assert_eq!(url(&query(SearchType::Search, Some("x"), None, None, &[7000])), None);
+        assert_eq!(url(&query(SearchType::Search, Some("\u{30c9}\u{30e9}\u{30b4}\u{30f3}"), None, None, &[])), None, "nothing left");
+        assert_eq!(url(&query(SearchType::Search, Some("spanish"), None, None, &[])), None, "nothing left");
+        assert_eq!(url(&query(SearchType::Tv, None, Some("1"), Some("2"), &[])).as_deref(), Some("https://mt.test/torrents"), "a season alone asks the newest");
+        assert_eq!(url(&query(SearchType::Search, Some("x"), None, None, &[7000])), None, "a category the site lacks");
         assert!(url(&query(SearchType::Search, Some("x"), None, None, &[5000])).is_some());
     }
 
@@ -1080,8 +1076,7 @@ mod tests {
             "https://mt.test/serie/2/mando" => html(200, &series),
             u => panic!("asked {u}"),
         });
-        // Each page once; no page asked for the music or the documentary.
-        assert_eq!(asked, ["https://mt.test/torrents", "https://mt.test/pelicula/1/dune", "https://mt.test/serie/2/mando"]);
+        assert_eq!(asked, ["https://mt.test/torrents", "https://mt.test/pelicula/1/dune", "https://mt.test/serie/2/mando"], "each page once; none for the music or the documentary");
         let out = out.unwrap();
         assert_eq!(titles(&out), ["Dune: Parte Dos 2024 SPANISH BluRay 1080p", "The Mandalorian S01E01 SPANISH HDTV 720p", "The Mandalorian S01E02-E03 SPANISH HDTV 720p", "Rosalía - Motomami"]);
         let r: Vec<Release> = out.releases.to_vec();
@@ -1114,19 +1109,16 @@ mod tests {
         let (asked, out) = run(&t, &query(SearchType::Tv, Some("The Mandalorian"), None, None, &[]), answer);
         assert_eq!(asked, ["https://mt.test/busqueda/page/1?q=The%25Mandalorian", "https://mt.test/serie/2/mando", "https://mt.test/busqueda/page/2?q=The%25Mandalorian", "https://mt.test/serie/5/mando-2"], "the other film's words differ: its page is not asked");
         assert_eq!(titles(&out.unwrap()), ["The Mandalorian S01E01 SPANISH HDTV", "The Mandalorian S01E03-E05 SPANISH HDTV", "The Mandalorian Especial SPANISH HDTV", "The Mandalorian S02E01 SPANISH HDTV"]);
-        // A season keeps its episodes; an episode inside a range finds the range.
         let (_, out) = run(&t, &query(SearchType::Tv, Some("The Mandalorian"), Some("1"), None, &[]), answer);
-        assert_eq!(titles(&out.unwrap()), ["The Mandalorian S01E01 SPANISH HDTV", "The Mandalorian S01E03-E05 SPANISH HDTV"]);
+        assert_eq!(titles(&out.unwrap()), ["The Mandalorian S01E01 SPANISH HDTV", "The Mandalorian S01E03-E05 SPANISH HDTV"], "a season keeps its episodes");
         let (_, out) = run(&t, &query(SearchType::Tv, Some("The Mandalorian 2019"), Some("1"), Some("4"), &[]), answer);
-        assert_eq!(titles(&out.unwrap()), ["The Mandalorian 2019 S01E03-E05 SPANISH HDTV"]);
-        // Without matching words every row's page is asked.
+        assert_eq!(titles(&out.unwrap()), ["The Mandalorian 2019 S01E03-E05 SPANISH HDTV"], "an episode inside a range finds the range");
         let (asked, _) = run(&mt(false), &query(SearchType::Search, Some("The Mandalorian"), None, None, &[]), |u| if u.contains("pelicula/9") { html(200, &movie_page("2001", "/t/o.torrent")) } else { answer(u) });
-        assert!(asked.contains(&"https://mt.test/pelicula/9/other".to_string()));
-        // A limit stops asking once it has enough.
+        assert!(asked.contains(&"https://mt.test/pelicula/9/other".to_string()), "without matching words every row's page is asked");
         let mut q = query(SearchType::Search, Some("The Mandalorian"), None, None, &[]);
         q.limit = Some(2);
         let (asked, out) = run(&mt(true), &q, answer);
-        assert_eq!(asked.len(), 2);
+        assert_eq!(asked.len(), 2, "a limit stops asking once it has enough");
         assert_eq!(out.unwrap().releases.len(), 2);
     }
 
@@ -1158,28 +1150,23 @@ mod tests {
         let (asked, first) = at(start, &list, &episodes);
         assert_eq!(asked, ["torrents", "pelicula/1/a", "serie/2/b", "pelicula/3/c"]);
         assert_eq!(first.len(), 2);
-        // Fifteen minutes on: only the page that failed is asked again; the answer is the same.
         let (asked, again) = at(start + 900, &list, &episodes);
-        assert_eq!((asked, &again), (vec!["torrents".to_string(), "pelicula/3/c".to_string()], &first));
-        // An hour on, the series' page is read again and shows its new episode; the movie's is kept.
+        assert_eq!((asked, &again), (vec!["torrents".to_string(), "pelicula/3/c".to_string()], &first), "fifteen minutes on, only the page that failed is asked again");
         episodes.push(("1x02", "2026-12-01", "/t/b2.torrent"));
         let (asked, later) = at(start + 3600, &list, &episodes);
-        assert_eq!(asked, ["torrents", "serie/2/b", "pelicula/3/c"]);
-        assert_eq!(later.len(), 3);
-        // A row the list shows differently (here its date) is read again at once.
+        assert_eq!(asked, ["torrents", "serie/2/b", "pelicula/3/c"], "an hour on, the series' page is read again; the movie's is kept");
+        assert_eq!(later.len(), 3, "the series' new episode");
         list = list.replacen("2026-11-30", "2026-12-01", 1);
         let (asked, _) = at(start + 3700, &list, &episodes);
-        assert_eq!(asked, ["torrents", "pelicula/1/a", "pelicula/3/c"]);
-        // A day on, the movie's page too.
+        assert_eq!(asked, ["torrents", "pelicula/1/a", "pelicula/3/c"], "a row the list shows differently (its date) is read again at once");
         let (asked, _) = at(start + 3700 + 24 * 3600, &list, &episodes);
-        assert_eq!(asked, ["torrents", "pelicula/1/a", "serie/2/b", "pelicula/3/c"]);
+        assert_eq!(asked, ["torrents", "pelicula/1/a", "serie/2/b", "pelicula/3/c"], "a day on, the movie's page too");
     }
 
     #[test]
     fn failures() {
         let q = query(SearchType::Search, None, None, None, &[]);
         let list = newest(&[("2026-11-30", "pelicula/1/a", "Aaa", "(DVD)"), ("2026-11-30", "pelicula/2/b", "Bbb", "(DVD)"), ("2026-11-30", "pelicula/3/c", "Ccc", "(DVD)")]);
-        // A page gone, failing, or without its link leaves its row out.
         let (_, out) = run(&mt(true), &q, |u| match u {
             "https://mt.test/torrents" => html(200, &list),
             "https://mt.test/pelicula/1/a" => html(404, "gone"),
@@ -1188,20 +1175,18 @@ mod tests {
         });
         let out = out.unwrap();
         assert_eq!(titles(&out), ["Ccc 2000 SPANISH DVD"]);
-        assert_eq!(out.unread.map(|u| u.rows), Some(2));
-        // Every row left out fails the search; so does a page answered 503, and a list missing.
+        assert_eq!(out.unread.map(|u| u.rows), Some(2), "a page gone, failing, or without its link leaves its row out");
         let (_, out) = run(&mt(true), &q, |u| if u.ends_with("torrents") { html(200, &list) } else { html(500, "x") });
-        assert!(matches!(out, Err(SearchError::Row(_))), "{out:?}");
+        assert!(matches!(out, Err(SearchError::Row(_))), "every row left out: {out:?}");
         let (_, out) = run(&mt(true), &q, |u| if u.ends_with("torrents") { html(200, &list) } else { html(503, "x") });
         assert!(matches!(out, Err(SearchError::Status(503))), "{out:?}");
         let (_, out) = run(&mt(true), &q, |_| html(200, "<html><p>Mantenimiento</p></html>"));
         assert!(matches!(out, Err(SearchError::Response(_))), "{out:?}");
         let (_, out) = run(&mt(true), &q, |_| html(500, "x"));
         assert!(matches!(out, Err(SearchError::Status(500))), "{out:?}");
-        // A search page without rows is an empty answer.
         let (asked, out) = run(&mt(true), &query(SearchType::Search, Some("zzz"), None, None, &[]), |_| html(200, &results(&[], true)));
         assert_eq!(asked.len(), 1);
-        assert!(out.unwrap().releases.is_empty());
+        assert!(out.unwrap().releases.is_empty(), "a search page without rows is an empty answer");
     }
 
     fn grab(link: &str, mut answer: impl FnMut(&str) -> Response) -> (Vec<String>, Result<Outcome, SearchError>) {
@@ -1224,9 +1209,8 @@ mod tests {
         let (asked, out) = grab("https://mt.test/t/a.torrent", |_| torrent.clone());
         assert_eq!(asked.len(), 1);
         assert!(matches!(out.unwrap().grabbed, Some(Grabbed::File(_))));
-        // A music release's page: its `.ml-2` link followed once.
         let (asked, out) = grab("https://mt.test/musica/3/m", |u| if u.ends_with(".torrent") { torrent.clone() } else { html(200, &movie_page("", "/t/m.torrent")) });
-        assert_eq!(asked, ["https://mt.test/musica/3/m", "https://mt.test/t/m.torrent"]);
+        assert_eq!(asked, ["https://mt.test/musica/3/m", "https://mt.test/t/m.torrent"], "a music release's page: its `.ml-2` link followed once");
         assert!(matches!(out.unwrap().grabbed, Some(Grabbed::File(_))));
         let (_, out) = grab("https://mt.test/musica/3/m", |_| html(200, &movie_page("", "/musica/3/m")));
         assert!(matches!(out, Err(SearchError::NoLink(_))), "a page again: {out:?}");

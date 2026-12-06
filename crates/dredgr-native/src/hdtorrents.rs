@@ -245,7 +245,6 @@ enum State {
     Finished,
 }
 
-/// An HD-Torrents search in progress.
 pub struct SearchRun<'a> {
     t: &'a HdTorrents,
     session: &'a mut Session,
@@ -688,12 +687,10 @@ mod tests {
         assert_eq!(r.iter().map(|x| (x.seeders, x.leechers, x.grabs)).collect::<Vec<_>>(), [(Some(7), Some(2), Some(1234)), (Some(7), Some(2), Some(9)), (Some(7), Some(2), Some(9)), (None, None, Some(0))]);
         assert_eq!(r.iter().map(|x| (x.download_volume_factor, x.upload_volume_factor)).collect::<Vec<_>>(), [(Some(0.0), Some(1.0)), (Some(0.75), Some(1.0)), (Some(1.0), Some(1.0)), (Some(0.0), Some(0.0))]);
         assert_eq!(out.unread.as_ref().map(|u| u.rows), Some(2));
-        // A free rank, any case and spacing; a user bar of one cell is no rank.
         let free = |rank: &str| read(&hdt(), &page(rank, &rows), &clock, &[]).expect("read").releases.iter().next().map(|x| x.to_owned().download_volume_factor);
         assert_eq!((free("<td>Rank:  hd internal </td>"), free("")), (Some(Some(0.0)), Some(Some(0.0))));
         let one_cell = read(&hdt(), &page("", &rows).replace("<td>Hi</td>", ""), &clock, &[]).expect("read");
         assert_eq!(one_cell.releases.iter().nth(1).map(|x| x.to_owned().download_volume_factor), Some(Some(0.75)));
-        // The poster's pattern: any character before the slash, the first place it matches.
         assert_eq!(poster(BASE, "src=\\'x/a.jpg\\'"), Some("https://hdts.ru/a.jpg".into()));
         assert_eq!(poster(BASE, "SRC=\\'./a b\\'"), Some("https://hdts.ru/a b".into()));
         assert_eq!(poster(BASE, "src=./a.jpg src=\\'xx/b\\' src=\\'./c\\'"), Some("https://hdts.ru/c".into()));

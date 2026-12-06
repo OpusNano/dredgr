@@ -1,6 +1,6 @@
 [package]
 name = "dredgr-native"
-description = "dredgr's native trackers: indexers written in code rather than definitions (DESIGN 3.2)"
+description = "dredgr's native trackers: indexers written in code rather than definitions"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

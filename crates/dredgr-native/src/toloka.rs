@@ -62,7 +62,6 @@ pub const SPEC: Spec = Spec {
 /// Least time between two requests: Prowlarr's default (Toloka sets none of its own).
 pub const SPACING: Duration = Duration::from_secs(2);
 
-/// What the caps offer.
 const PAGE: u32 = 100;
 
 /// What a page holds when the session is the site's.
@@ -197,7 +196,6 @@ enum State {
     Finished,
 }
 
-/// A Toloka search in progress.
 pub struct SearchRun<'a> {
     t: &'a Toloka,
     session: &'a mut Session,
@@ -300,7 +298,6 @@ impl SearchRun<'_> {
                 if matches!(resp.status, 429 | 500..=599) {
                     return self.finish(Err(SearchError::Status(resp.status)));
                 }
-                // Any other answer is read.
                 let mut tally = Rows::default();
                 let mut rows = Vec::new();
                 read(self.t, &page, &self.clock, &mut tally, &mut rows);

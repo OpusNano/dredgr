@@ -368,7 +368,6 @@ impl SearchRun<'_> {
     }
 }
 
-/// Where a redirect answer sends the request, if it is one.
 fn redirect(from: &str, resp: &Response) -> Option<String> {
     if !matches!(resp.status, 301 | 302 | 303 | 307 | 308) {
         return None;

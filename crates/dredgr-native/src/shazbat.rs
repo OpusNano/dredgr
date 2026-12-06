@@ -63,7 +63,6 @@ pub const SPEC: Spec = Spec {
 /// Least time between two requests: Shazbat's own (5.1 s), the shows' tabs included.
 pub const SPACING: Duration = Duration::from_millis(5100);
 
-/// What the caps offer.
 const PAGE: u32 = 100;
 
 /// The shows followed when the setting is unset, and the setting's range.
@@ -180,7 +179,6 @@ impl Shazbat {
         GrabRun { session, url: link.to_string(), hops: 0, waiting: false, result: None }
     }
 
-    /// The login form.
     fn login_request(&self) -> Request {
         let url = format!("{}login", self.base);
         let mut body = String::new();

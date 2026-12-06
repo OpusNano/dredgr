@@ -498,11 +498,10 @@ fn read(t: &PreToMe, doc: &Document, clock: &Clock<'_>, requested: &[u32]) -> Re
     let mut releases = Releases::default();
     releases.reserve(rows.len(), 256);
     let mut tally = Rows::default();
-    // A torrent listed twice is one release (the first kept).
-    let mut seen = std::collections::HashSet::new();
+    let mut guids_seen = std::collections::HashSet::new();
     for &row in &rows {
         if let Some(Some((release, peers))) = tally.count(torrent(t, doc, row, clock, requested))?
-            && seen.insert(release.guid.clone())
+            && guids_seen.insert(release.guid.clone())
         {
             releases.push_with_peers(&release, peers);
         }
@@ -718,10 +717,8 @@ mod tests {
         assert_eq!((r[0].grabs, r[0].seeders, r[0].leechers, r[0].download_volume_factor, r[0].upload_volume_factor), (Some(40), Some(12), Some(3), Some(0.0), Some(1.0)));
         assert_eq!((r[0].minimum_ratio, r[0].minimum_seed_time), (Some(0.75), Some(216_000)));
         assert_eq!((r[1].published, r[1].categories.clone()), (Timestamp(NOW.0 - 172_800), vec![5040, custom_id("cat[]=7&tags=x264")]));
-        // (An empty age is now, as Prowlarr's.)
-        assert_eq!((r[2].published, r[2].categories.clone()), (NOW, vec![7020, custom_id("cat[]=27")]));
-        // Left out: the row without a title, the unreadable age, the row without details.
-        assert_eq!(out.unread.as_ref().map(|u| u.rows), Some(3));
+        assert_eq!((r[2].published, r[2].categories.clone()), (NOW, vec![7020, custom_id("cat[]=27")]), "an empty age is now, as Prowlarr's");
+        assert_eq!(out.unread.as_ref().map(|u| u.rows), Some(3), "the row without a title, the unreadable age, the row without details");
         let tv = read(&ptm("u", "p", "1"), &Document::parse(&page(&rows)), &clock, &[5000]).expect("read");
         assert_eq!(tv.releases.iter().map(|x| x.to_owned().title).collect::<Vec<_>>(), ["Upper"]);
     }

@@ -25,7 +25,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
-use dredgr_engine::date::{Clock, Timestamp};
+use dredgr_engine::date::{Clock, Timestamp, days_from_civil};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::filter::html_decode;
 use dredgr_engine::newznab::{Caps, Mode};
@@ -150,7 +150,6 @@ impl AnimeBytes {
             map: CategoryMap { mappings },
             ..Caps::default()
         };
-        // A checkbox not set has its default (`true` for the last five).
         let flag = |name: &str, default: bool| match get(name) {
             "" => default,
             v => v == "true",
@@ -457,8 +456,6 @@ fn read(t: &AnimeBytes, resp: &Response) -> Result<Read, SearchError> {
     for Both(g, why) in &groups {
         match why {
             Ok(()) => group_items(t, g, &mut items, &mut rows)?,
-            // A group that cannot be read leaves out each torrent it holds (one, when none
-            // could be counted).
             Err(why) => {
                 for _ in 0..g.torrents.as_ref().map_or(1, |t| t.len().max(1)) {
                     rows.count::<()>(Err(SearchError::Row(why.clone())))?;
@@ -467,7 +464,6 @@ fn read(t: &AnimeBytes, resp: &Response) -> Result<Read, SearchError> {
         }
     }
     let unread = rows.finish()?;
-    // Newest first, a stable sort (two torrents of one date keep the site's order).
     items.sort_by_key(|i| std::cmp::Reverse(i.release.published.0));
     Ok(Read { items, unread })
 }
@@ -544,7 +540,6 @@ fn group_items(t: &AnimeBytes, g: &Group, items: &mut Vec<Item>, rows: &mut Rows
             }
         };
         let from = items.len();
-        // The torrent's items added to `items`.
         let read = (|| -> Result<(), SearchError> {
             if t.freeleech_only && tor.down != 0.0 {
                 return Ok(());
@@ -879,13 +874,7 @@ fn upload_time(text: Option<&str>) -> Result<Timestamp, SearchError> {
     if y < 1 || !(1..=12).contains(&mo) || d < 1 || d > days_in[(mo - 1) as usize] || h > 23 || mi > 59 || s > 59 {
         return Err(fail());
     }
-    // Days from the civil date (Howard Hinnant's algorithm).
-    let (yy, m) = if mo <= 2 { (y - 1, mo + 9) } else { (y, mo - 3) };
-    let era = yy.div_euclid(400);
-    let yoe = yy - era * 400;
-    let doy = (153 * m + 2) / 5 + d - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    let days = era * 146_097 + doe - 719_468;
+    let days = days_from_civil(y, mo as u32, d as u32);
     Ok(Timestamp(days * 86_400 + h * 3600 + mi * 60 + s))
 }
 
@@ -946,7 +935,6 @@ macro_rules! object {
                         f.write_str($what)
                     }
                     fn visit_map<A: MapAccess<'de>>(self, mut $a: A) -> Result<$t, A::Error> {
-                        #[allow(unused_mut)]
                         let mut $out = <$t>::default();
                         while let Some($k) = key(&mut $a)? $body
                         Ok($out)
@@ -1247,7 +1235,6 @@ mod tests {
         assert_eq!((torrents_of(&read_ok).len(), read_ok.unread.map(|u| u.first)), (2, Some("row 0: a group's `Torrents` is null".into())));
         assert!(matches!(read(&t, &answer(&[group("null", &format!("[{}]", torrent(1, "")))])), Err(SearchError::Row(m)) if m == "a group without its name"));
 
-        // Kept with the answer: the second search, answered from it, says so as well.
         let q = Query { kind: SearchType::Search, q: Some("Left Out Kept".into()), ..Query::default() };
         let clock = Clock { now: Timestamp(1_800_000_000), zone: &dredgr_engine::date::UTC };
         let mut run = t.search(&q, clock);
@@ -1256,7 +1243,7 @@ mod tests {
         let Step::Done(Ok(first)) = run.step() else { panic!("read") };
         let Step::Done(Ok(kept)) = t.search(&q, clock).step() else { panic!("kept") };
         assert_eq!((first.releases.len(), first.unread.as_ref().map(|u| u.rows)), (2, Some(1)));
-        assert_eq!(kept, first);
+        assert_eq!(kept, first, "the second search, answered from the kept answer, says so as well");
 
         // A torrent with a value of the wrong kind (Prowlarr fails the search) is left out, the
         // next one read: its own fields, its edition's, its files'.

@@ -47,7 +47,6 @@ pub const SPEC: Spec = Spec {
 /// Least time between two requests: Prowlarr's default (SubsPlease sets none of its own).
 pub const SPACING: Duration = Duration::from_secs(2);
 
-/// What the caps offer.
 const PAGE: u32 = 100;
 
 /// The site's categories: its id and the standard category, in Prowlarr's order (no custom
@@ -162,7 +161,6 @@ enum State {
     Done,
 }
 
-/// A SubsPlease search in progress.
 pub struct SearchRun<'a> {
     t: &'a SubsPlease,
     url: String,

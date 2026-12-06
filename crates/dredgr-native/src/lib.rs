@@ -1,4 +1,4 @@
-//! dredgr-native: the trackers dredgr runs from code rather than from a definition (DESIGN 3.2).
+//! dredgr-native: the trackers dredgr runs from code rather than from a definition.
 //!
 //! Each tracker is written after reading Prowlarr's implementation of it for the tracker's
 //! protocol and edge cases (the custom-code rule) and is checked against Prowlarr in the mock
@@ -179,7 +179,7 @@ pub struct Spec {
 /// `compared_with` is the Jackett version).
 pub const JACKETT_ONLY: &[&str] = &["simurg", "torrentnetwork", "anilibria", "audiobookbay", "mejortorrent", "dontorrent", "lostfilm", "tamilmv"];
 
-/// Every native tracker, in the v1 batch's order, then the second batch's.
+/// Every native tracker.
 pub const TRACKERS: &[&Spec] = &[
     &gazellegames::SPEC,
     &myanonamouse::SPEC,
@@ -297,28 +297,18 @@ pub fn session_is_cookies(id: &str) -> bool {
 /// A configured native tracker: its settings read and checked, its caps built.
 #[derive(Debug)]
 pub enum Native {
-    /// GazelleGames.
     GazelleGames(gazellegames::GazelleGames),
-    /// MyAnonamouse.
     MyAnonamouse(myanonamouse::MyAnonamouse),
-    /// Headphones VIP.
     Headphones(headphones::Headphones),
     NzbIndex(nzbindex::NzbIndex),
-    /// Shazbat.
     Shazbat(shazbat::Shazbat),
-    /// TorrentsCSV.
     TorrentsCsv(torrentscsv::TorrentsCsv),
-    /// Knaben.
     Knaben(knaben::Knaben),
     /// TorrentPotato (an API URL of its own).
     TorrentPotato(torrentpotato::TorrentPotato),
-    /// Toloka.to.
-    /// RuTracker.org.
     Toloka(toloka::Toloka),
     RuTracker(rutracker::RuTracker),
-    /// Anidub.
     Anidub(anidub::Anidub),
-    /// LostFilm.
     LostFilm(lostfilm::LostFilm),
     /// Anilibria (a public site: no login).
     Anilibria(anilibria::Anilibria),
@@ -330,41 +320,26 @@ pub enum Native {
     DonTorrent(dontorrent::DonTorrent),
     /// 1TamilMV (a public site: no login).
     TamilMv(tamilmv::TamilMv),
-    /// SubsPlease.
     SubsPlease(subsplease::SubsPlease),
-    /// Anidex.
     Anidex(anidex::Anidex),
-    /// BakaBT.
     BakaBt(bakabt::BakaBt),
     /// A member of the AvistaZ family (AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ).
     AvistaZ(avistaz::AvistaZ),
-    /// PassThePopcorn.
     Ptp(ptp::Ptp),
-    /// BroadcasTheNet.
     Btn(btn::Btn),
-    /// HDBits.
     HdBits(hdbits::HdBits),
-    /// BeyondHD.
     BeyondHd(beyondhd::BeyondHd),
-    /// FileList.
     FileList(filelist::FileList),
-    /// IPTorrents.
     IpTorrents(iptorrents::IpTorrents),
-    /// TorrentDay.
     TorrentDay(torrentday::TorrentDay),
-    /// AnimeBytes.
     AnimeBytes(animebytes::AnimeBytes),
-    /// A Torrent RSS Feed.
     TorrentRss(torrentrss::TorrentRss),
-    /// Nebulance.
     Nebulance(nebulance::Nebulance),
-    /// M-Team - TP.
     MTeamTp(mteamtp::MTeamTp),
     /// GreatPosterWall, Secret Cinema, DICMusic, BrokenStones, DesiGaane and AlphaRatio (one login by form).
     GreatPosterWall(greatposterwall::GreatPosterWall),
     /// Redacted and Orpheus.
     Redacted(redacted::Redacted),
-    /// Simurg.
     Simurg(simurg::Simurg),
     /// Libble (a login by form, HTML pages).
     Libble(libble::Libble),
@@ -386,7 +361,6 @@ pub enum Native {
     TorrentSyndikat(torrentsyndikat::TorrentSyndikat),
     /// A member of the SpeedApp family (SpeedApp.io, RetroFlix).
     SpeedApp(speedapp::SpeedApp),
-    /// Torrent Network.
     TorrentNetwork(torrentnetwork::TorrentNetwork),
     /// NorBits (a login in three requests, HTML pages).
     NorBits(norbits::NorBits),

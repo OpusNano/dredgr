@@ -25,6 +25,14 @@ struct Entry<T> {
     page: Arc<T>,
 }
 
+impl<T> Entry<T> {
+    /// Fresh from when it was read until its time is up: a clock set back (the host's set again)
+    /// leaves nothing fresh rather than all of it.
+    fn fresh_at(&self, now: Timestamp) -> bool {
+        self.read <= now && now < self.until
+    }
+}
+
 /// Pages read, by address.
 pub(crate) struct Kept<T> {
     pages: Mutex<HashMap<String, Entry<T>>>,
@@ -46,15 +54,14 @@ impl<T> Kept<T> {
     /// The page at `address`, still fresh at `now`, read for a row the list showed as `row`.
     pub(crate) fn get(&self, address: &str, row: &str, now: Timestamp) -> Option<Arc<T>> {
         let pages = self.pages.lock().unwrap_or_else(PoisonError::into_inner);
-        // A clock gone back (the host's set again) leaves nothing fresh rather than all of it.
-        pages.get(address).filter(|e| e.row == row && e.read <= now && now < e.until).map(|e| Arc::clone(&e.page))
+        pages.get(address).filter(|e| e.row == row && e.fresh_at(now)).map(|e| Arc::clone(&e.page))
     }
 
     /// Keep `page`, read at `now` for `row`, for `life` seconds.
     pub(crate) fn put(&self, address: String, row: String, now: Timestamp, life: i64, page: Arc<T>) {
         let mut pages = self.pages.lock().unwrap_or_else(PoisonError::into_inner);
         if pages.len() >= MAX && !pages.contains_key(&address) {
-            pages.retain(|_, e| e.read <= now && now < e.until);
+            pages.retain(|_, e| e.fresh_at(now));
             if pages.len() >= MAX {
                 let oldest = pages.iter().min_by_key(|(_, e)| e.read).map(|(a, _)| a.clone());
                 if let Some(a) = oldest {

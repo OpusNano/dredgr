@@ -446,11 +446,10 @@ fn read(t: &TorrentBytes, text: &str, clock: &Clock<'_>, requested: &[u32]) -> R
     let mut releases = Releases::default();
     releases.reserve(rows.len(), 256);
     let mut tally = Rows::default();
-    // A torrent listed twice is one release (the first kept).
-    let mut seen = std::collections::HashSet::new();
+    let mut guids_seen = std::collections::HashSet::new();
     for &row in &rows {
         if let Some(Some((release, peers))) = tally.count(torrent(t, &doc, row, clock, requested))?
-            && seen.insert(release.guid.clone())
+            && guids_seen.insert(release.guid.clone())
         {
             releases.push_with_peers(&release, peers);
         }

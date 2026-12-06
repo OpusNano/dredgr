@@ -131,7 +131,6 @@ pub(crate) fn read(t: &GreatPosterWall, url: &str, resp: &Response, requested: &
         let info = match group_info(false, &g, &torrents) {
             Ok(info) => info,
             Err(why) => {
-                // Every row of a group that cannot be read is left out with it.
                 let n = match &torrents {
                     ListOf::Items(ts) => ts.len().max(1),
                     _ => 1,
@@ -193,7 +192,7 @@ fn download(t: &GreatPosterWall, id: i32) -> String {
 
 /// A row's release with what both kinds share; counts below 0 as 0 (EXPLAINED
 /// `secretcinema-out-of-range`: Prowlarr writes them as given).
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "the fields both kinds of row share, each read apart")]
 fn release(t: &GreatPosterWall, title: String, details: String, id: i32, flags: crate::redacted::Flags, categories: Vec<u32>, size: i64, seeders: i32, files: i32, snatches: Option<i32>, published: Timestamp) -> Release {
     let free = flags.free || flags.neutral || flags.personal;
     Release {
@@ -505,7 +504,6 @@ mod tests {
         assert_eq!(movie_title(None, Some("SD Gundam & bdmv Story"), Some("2023"), Some("bdmv"), Some("SD Edition")), "SD Gundam & bdmv Story (2023) COMPLETE BLURAY / DVDRip Edition");
         assert_eq!(movie_title(None, None, Some("2024"), Some("WEB"), None), "(2024) WEB");
         assert_eq!(movie_title(None, Some("Some Film"), None, Some("WEB"), None), "Some Film () WEB");
-        // Through the reader: music by category, a cue, the artist and album.
         let rows = page(&answer(&[group(901, "Caf&eacute; &lt;Live&gt;", &[
             torrent(1, "Some.Film.2024.x", "Blu-ray", "2026-11-10 12:34:56", r#","hasCue":1"#),
             torrent(2, "Some.Album.2022.WEB", "Vinyl", "2026-11-10 12:34:55", r#","category":"Music","format":"FLAC &amp; x","encoding":null,"hasCue":true"#),

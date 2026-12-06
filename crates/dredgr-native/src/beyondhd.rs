@@ -124,7 +124,6 @@ impl BeyondHd {
             ..Caps::default()
         };
         let mut types: Vec<&'static str> = Vec::new();
-        // Values checked by `Native::new` (options of the setting).
         for v in multi_values(get("searchTypes")) {
             if let Some((_, label)) = TYPES.iter().find(|(o, _)| *o == v)
                 && !types.contains(label)
@@ -252,7 +251,7 @@ impl BeyondHd {
 
     pub(crate) fn search<'a>(&'a self, query: &Query) -> SearchRun<'a> {
         let body = self.body(query);
-        SearchRun { t: self, state: if body.is_some() { State::Ask } else { State::Done }, body, result: None, categories: query.categories.clone(), words: term::Words::of(query), asked: 0, asked_401: false }
+        SearchRun { t: self, state: if body.is_some() { State::Ask } else { State::Done }, body, result: None, categories: query.categories.clone(), words: term::Words::of(query), asked: 0, retried_401: false }
     }
 }
 
@@ -273,8 +272,7 @@ pub struct SearchRun<'a> {
     words: Option<term::Words>,
     /// Times the request was asked.
     asked: u32,
-    /// A 401 was asked once more.
-    asked_401: bool,
+    retried_401: bool,
 }
 
 impl SearchRun<'_> {
@@ -297,8 +295,8 @@ impl SearchRun<'_> {
         self.result = Some(match resp.status {
             200 => read(self.t, &resp, &self.categories, self.words.as_ref()),
             // Asked once more, as Prowlarr does (observed `e401`).
-            401 if !self.asked_401 => {
-                self.asked_401 = true;
+            401 if !self.retried_401 => {
+                self.retried_401 = true;
                 self.state = State::Ask;
                 return;
             }
@@ -349,7 +347,6 @@ fn read(t: &BeyondHd, resp: &Response, requested: &[u32], words: Option<&term::W
             out.push(read);
         }
     }
-    // Newest first; rows of one date keep the site's order.
     out.sort_by_key(|(r, _)| std::cmp::Reverse(r.published));
     let mut releases = Releases::default();
     releases.reserve(out.len(), 256);
@@ -359,9 +356,9 @@ fn read(t: &BeyondHd, resp: &Response, requested: &[u32], words: Option<&term::W
     rows.end(releases)
 }
 
-/// A torrent's release and peers; none when a filter drops it.
+/// A torrent's release and peers; none when a filter drops it. A torrent with a value of the wrong
+/// kind fails ([`SearchError::Row`]) before the filters, so it counts as left out.
 fn torrent(t: &BeyondHd, r: Result<Torrent, String>, requested: &[u32], words: Option<&term::Words>, clock: &Clock<'_>, categories: &mut Vec<u32>) -> Result<Option<(Release, Option<u64>)>, SearchError> {
-    // A torrent with a value of the wrong kind is left out, counted before the filters.
     let r = r.map_err(SearchError::Row)?;
     // Only freeleech or limited, when asked (`freeleech`, `limited`).
     if (t.freeleech_only && !r.freeleech) || (t.limited_only && !r.limited) {
@@ -649,8 +646,7 @@ mod tests {
     fn rows_are_read_as_prowlarr_reads_them() {
         let t = bhd(&[]);
         let titles = |body: &str| read_page(&t, body, &[], None).expect("read").into_iter().map(|r| r.title).collect::<Vec<_>>();
-        // Newest first, ties in the site's order; no title or category dropped.
-        assert_eq!(titles(&page(&[torrent(3, ""), torrent(5, ""), torrent(31, ""), torrent(4, r#","category":"Music""#), torrent(6, r#","name":"  ""#)])), ["Some Film 5", "Some Film 3", "Some Film 31"]);
+        assert_eq!(titles(&page(&[torrent(3, ""), torrent(5, ""), torrent(31, ""), torrent(4, r#","category":"Music""#), torrent(6, r#","name":"  ""#)])), ["Some Film 5", "Some Film 3", "Some Film 31"], "newest first, ties in the site's order; no title or category dropped");
         let one = |extra: &str| read_page(&t, &page(&[torrent(1, extra)]), &[], None).expect("read").remove(0);
         let r = one("");
         assert_eq!((r.categories.as_slice(), r.imdb, r.tmdb, r.languages.as_deref(), r.subs.as_deref()), (&[2000, 100_001][..], Some(111_161), Some(278), Some("English\nFrench"), Some("English")));

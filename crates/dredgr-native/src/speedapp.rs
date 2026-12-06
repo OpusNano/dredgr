@@ -128,7 +128,6 @@ pub const MEMBERS: &[&Member] = &[&SPEEDAPP, &RETROFLIX];
 /// The setting Prowlarr keeps the login's token in (observed `kept`: `apiKey`).
 pub(crate) const STORED_TOKEN: &str = "apiKey";
 
-/// The session's name for the token.
 const TOKEN: &str = "token";
 
 /// Prowlarr's page size (its caps' limits).
@@ -243,7 +242,6 @@ fn token(session: &Session) -> Option<&str> {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum State {
-    /// A login is to be sent before the request.
     LoginDue,
     LoginWait,
     Ask,
@@ -377,7 +375,6 @@ impl<'a> Exchange<'a> {
     }
 }
 
-/// A SpeedApp search in progress.
 pub struct SearchRun<'a> {
     x: Option<Exchange<'a>>,
     clock: Clock<'a>,
@@ -830,10 +827,8 @@ mod tests {
         assert_eq!(r.published, Timestamp(1_793_889_000));
         assert_eq!((r.download_volume_factor, r.upload_volume_factor, r.minimum_seed_time), (Some(1.0), Some(1.0), Some(172_800)));
         assert_eq!((r.guid.as_deref(), r.download.as_deref()), (Some("https://speedapp.io/browse/4201"), Some("https://speedapp.io/api/torrent/4201/download")));
-        // The term's words in the title and the description together.
         assert_eq!(rows(&t, &format!("[{ROW}]"), &q(SearchType::Search, "film beta", "", vec![])).expect("read").len(), 1);
         assert_eq!(rows(&t, &format!("[{ROW}]"), &q(SearchType::Search, "film gamma", "", vec![])).expect("read").len(), 0);
-        // Two rows with one guid: the first kept; a row without `name` left out, not the search.
         let second = ROW.replace("4201, ", "4202, ").replace("[REQUEST] Some Film", "Other Film");
         assert_eq!(rows(&t, &format!("[{ROW}, {second}]"), &all).expect("read").len(), 1);
         let unnamed = ROW.replace(r#""name": "[REQUEST] Some Film 2019", "#, "");

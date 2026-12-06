@@ -74,7 +74,6 @@ pub const SPEC: Spec = Spec {
 /// Least time between two requests: Prowlarr's default (RuTracker sets none of its own).
 pub const SPACING: Duration = Duration::from_secs(2);
 
-/// What the caps offer.
 const PAGE: u32 = 100;
 
 /// The forums one search request names at most (the site's limit, Prowlarr's chunks).
@@ -244,7 +243,7 @@ enum State {
 pub struct SearchRun<'a> {
     t: &'a RuTracker,
     session: &'a mut Session,
-    /// The search's requests (one per 200 forums).
+    /// One per [`FORUMS_PER_REQUEST`] forums.
     urls: Vec<String>,
     /// The request asked now (an index of `urls`).
     next: usize,
@@ -594,7 +593,6 @@ fn rules() -> &'static TitleRules {
     })
 }
 
-/// One rule over the title.
 pub(crate) fn apply(title: String, rule: &(Regex, Replacement)) -> Result<String, String> {
     match rule.0.replace_all(&title, &rule.1) {
         Ok(std::borrow::Cow::Borrowed(_)) => Ok(title),

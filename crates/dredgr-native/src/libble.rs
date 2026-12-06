@@ -214,8 +214,8 @@ fn without_year(album: &str) -> &str {
         return album;
     }
     let before = album[..n - 4].chars().next_back().expect("five bytes");
-    // `\b` before the digits: the character before them is not a word character.
-    if before.is_alphanumeric() || before == '_' { album } else { &album[..n - 4] }
+    let word_before = before.is_alphanumeric() || before == '_';
+    if word_before { album } else { &album[..n - 4] }
 }
 
 fn is_redirect(status: u16) -> bool {
@@ -434,7 +434,6 @@ fn query_value<'h>(href: &'h str, name: &str) -> Option<&'h str> {
     query.split('&').find_map(|p| p.split_once('=').filter(|(k, _)| *k == name).map(|(_, v)| v))
 }
 
-/// Whether element `id` has the class `class`.
 fn has_class(doc: &Document, id: NodeId, class: &str) -> bool {
     doc.attr(id, "class").is_some_and(|c| c.split_ascii_whitespace().any(|x| x == class))
 }

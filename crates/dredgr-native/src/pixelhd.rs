@@ -259,7 +259,7 @@ fn count(text: &str) -> Result<u64, SearchError> {
     dredgr_engine::release::parse_count(text).map_err(|e| SearchError::Row(e.to_string()))
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "the film's heading and IMDb id and the search's state are lent apart")]
 fn torrent(t: &PixelHd, doc: &Document, row: NodeId, name: Option<&str>, imdb: Option<u64>, clock: &Clock<'_>, requested: &[u32], seen: &mut std::collections::HashSet<String>) -> Result<Option<(Release, Option<u64>)>, SearchError> {
     let sel = selectors();
     let missing = |what: &str| SearchError::Row(format!("a row without its {what}"));

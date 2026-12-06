@@ -417,7 +417,8 @@ impl<'de> serde::Deserialize<'de> for Answer {
     }
 }
 
-/// The list of hits, or null; anything else fails.
+/// The list of hits, or null; anything else fails. Each hit is read on its own: one Prowlarr
+/// cannot read is an `Err` in the list, not a failed answer.
 struct Hits(Option<Vec<Result<Option<Hit>, String>>>);
 
 impl<'de> serde::Deserialize<'de> for Hits {
@@ -433,7 +434,6 @@ impl<'de> serde::Deserialize<'de> for Hits {
             }
             fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Hits, A::Error> {
                 let mut out = Vec::new();
-                // Each hit read on its own: one Prowlarr cannot read is left out, not the answer.
                 while let Some(v) = a.next_element::<serde_json::Value>()? {
                     out.push(<MaybeHit as serde::Deserialize>::deserialize(v).map(|h| h.0).map_err(|e| e.to_string()));
                 }

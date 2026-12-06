@@ -54,7 +54,6 @@ pub const SPEC: Spec = Spec {
 /// Least time between two requests: Prowlarr's default (FileList sets none of its own).
 pub const SPACING: Duration = Duration::from_secs(2);
 
-/// What the caps offer.
 const PAGE: u32 = 100;
 
 /// The site's categories: its id, the standard category and the name its rows give, in
@@ -126,7 +125,6 @@ impl FileList {
         vec![self.user.as_str(), self.passkey.as_str()]
     }
 
-    /// The credentials every search carries.
     fn authorization(&self) -> String {
         let pair = format!("{}:{}", self.user.trim(), self.passkey.trim());
         format!("Basic {}", dredgr_engine::filter::base64_encode(pair.as_bytes()))
@@ -151,7 +149,6 @@ impl FileList {
                     let ep = q.ep.as_deref().filter(|e| !e.trim().is_empty());
                     match season.zip(ep).and_then(|(s, e)| crate::btn::daily(s, e).map(|(m, d)| (s, m, d))) {
                         Some((y, m, d)) => {
-                            // An id search skipped for a daily show.
                             if imdb.is_some() {
                                 return None;
                             }
@@ -346,8 +343,8 @@ fn torrent(t: &FileList, r: Result<Torrent, String>, requested: &[u32], words: O
 /// The site's date: Romanian wall-clock time, read in Bucharest's zone with its summer time.
 /// Prowlarr adds a fixed offset that it changes by hand in its releases around the switches
 /// (`+0300` in 2.7.0.5723, `+0200` from 2026-11-01), so its dates are an hour off whenever its
-/// offset and the season disagree (EXPLAINED `filelist-summer-time`). A text with a zone of its own fails, as in Prowlarr (`upload-z`,
-/// `upload-offset`).
+/// offset and the season disagree (EXPLAINED `filelist-summer-time`). A text with a zone of its
+/// own fails, as in Prowlarr (`upload-z`, `upload-offset`).
 fn site_date(text: &str) -> Option<Timestamp> {
     if text.bytes().any(|b| matches!(b, b'Z' | b'z' | b'+')) || text.trim_end().rsplit(' ').next().is_some_and(|w| w.starts_with('-')) {
         return None;

@@ -183,7 +183,6 @@ impl ImmortalSeed {
         Some(format!("{}browse.php?{query}", self.base))
     }
 
-    /// The login's form.
     fn login_request(&self) -> Request {
         let mut body = String::new();
         push_pair(&mut body, "username", &self.username);
@@ -441,7 +440,6 @@ fn selectors() -> &'static Selectors {
     })
 }
 
-/// A row's date, `yyyy-MM-dd hh:mm tt`.
 fn date_format() -> &'static DateFormat {
     static F: std::sync::OnceLock<DateFormat> = std::sync::OnceLock::new();
     F.get_or_init(|| DateFormat::new("yyyy-MM-dd hh:mm tt").expect("ImmortalSeed's date format compiles"))
@@ -557,7 +555,6 @@ fn torrent(t: &ImmortalSeed, doc: &Document, row: NodeId, clock: &Clock<'_>, req
     Ok(Some((release, Some(seeders + leechers))))
 }
 
-/// A site category's standard and custom categories.
 fn categories(id: &str) -> Vec<u32> {
     CATEGORIES.iter().filter(|(tracker, ..)| *tracker == id).flat_map(|&(tracker, standard, _)| [standard, custom_id(tracker)]).collect()
 }

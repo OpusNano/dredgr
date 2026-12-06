@@ -419,7 +419,6 @@ impl SearchRun<'_> {
         }
     }
 
-    /// The list asked (again) with the session.
     fn ask_list(&mut self) {
         self.hops = 0;
         self.asked = 0;
@@ -479,7 +478,6 @@ impl SearchRun<'_> {
     }
 }
 
-/// Where a redirect answer sends the request, if it is one.
 fn redirect(from: &str, resp: &Response) -> Option<String> {
     if !matches!(resp.status, 300..=303 | 307 | 308) {
         return None;
@@ -548,7 +546,6 @@ fn read_page(t: &Anidub, text: &str, url: &str, clock: &Clock<'_>, requested: &[
     Ok(())
 }
 
-/// A tab's release and its peers.
 fn tab_release(t: &Anidub, doc: &Document, tab: NodeId, title: Option<&str>, published: Result<Timestamp, SearchError>, url: &str, categories: &[u32]) -> Result<(Release, u64), SearchError> {
     let sel = selectors();
     let bad = |m: &str| SearchError::Row(m.to_string());
@@ -784,10 +781,9 @@ mod tests {
         assert_eq!(all[0].categories, [5070, custom_id("14")]);
         assert_eq!(all[1].size, Some(8));
         assert_eq!(all[2].download.as_deref(), Some("https://tr.anidub.example/engine/download.php?id=t9"));
-        // A path naming no category: not given; a tab without its size: left out.
-        assert_eq!(read("https://tr.anidub.example/Anime_TV/x.html", &html).0.len(), 0);
+        assert_eq!(read("https://tr.anidub.example/Anime_TV/x.html", &html).0.len(), 0, "a path naming no category: not given");
         let (r, tally) = read("https://tr.anidub.example/anime_tvx/1.html", &html.replace("<li class=\"red\">8.75 GB</li>", ""));
-        assert_eq!((r.len(), tally.finish().expect("some read").map(|u| u.rows)), (2, Some(1)));
+        assert_eq!((r.len(), tally.finish().expect("some read").map(|u| u.rows)), (2, Some(1)), "a tab without its size: left out");
     }
 
     /// Dates (observed `date-*`): `d-MM-yyyy, HH:mm` Moscow time exactly, `Сегодня` and `Вчера`

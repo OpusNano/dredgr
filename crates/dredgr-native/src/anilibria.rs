@@ -64,17 +64,15 @@ pub const SPEC: Spec = Spec {
     query_limit: None,
 };
 
-/// Least time between two requests. Jackett waits 2.1 s for DDoS-Guard; the site is behind
-/// Cloudflare now and answered 300 requests in a row without a 429 (py-aniliberty's notes,
-/// 2026-10). A search asks once per matching release (20 at most seen), so a short gap keeps it
-/// within the apps' patience while staying gentle: two requests a second.
+/// Least time between two requests. The site is behind Cloudflare and answered 300 requests in a
+/// row without a 429 (py-aniliberty's notes, 2026-10). A search asks once per matching release,
+/// so a short gap keeps it within the apps' patience while staying gentle.
 pub const SPACING: Duration = Duration::from_millis(500);
 
 /// The newest torrents asked for without a term: the API's most (`limit` above 50 is refused,
 /// 422).
 const LATEST: u32 = 50;
 
-/// What the caps offer.
 const PAGE: u32 = 100;
 
 /// The releases' kinds (`release.type.value`), the standard category, the name (Jackett's
@@ -560,8 +558,7 @@ mod tests {
         // The episode is not part of the term: the site matches names only.
         let tv = Query { season: Some("2".into()), ep: Some("3".into()), ..query(SearchType::Tv, Some("Frieren"), &[]) };
         assert_eq!(t.search_url(&tv).unwrap(), "https://al.test/api/v1/app/search/releases?query=Frieren");
-        // A category the site lacks is not asked.
-        assert_eq!(t.search_url(&query(SearchType::Search, Some("x"), &[2000])), None);
+        assert_eq!(t.search_url(&query(SearchType::Search, Some("x"), &[2000])), None, "a category the site lacks is not asked");
     }
 
     #[test]
@@ -570,10 +567,8 @@ mod tests {
         assert_eq!(al(true, true, false).title(Some("Фрирен"), Some("Sousou no Frieren 2nd Season"), label), format!("Sousou no Frieren 2nd Season S02E01-E10 {label}"));
         assert_eq!(al(false, false, false).title(Some("Фрирен"), Some("Frieren"), label), format!("Фрирен / E01-E10 {label}"));
         assert_eq!(al(true, true, true).title(None, Some("X"), "X [1080p][5]"), "X S01E05 X [1080p][5] RUS");
-        // No episodes in the label: the resolution is not one.
-        assert_eq!(al(true, true, false).title(None, Some("Shaman King"), "Shaman King (2021) - AniLiberty.TOP [WEB-Rip 1080p]"), "Shaman King S01 Shaman King (2021) - AniLiberty.TOP [WEB-Rip 1080p]");
-        // No English name: the Russian one.
-        assert_eq!(al(true, false, false).title(Some("Ван-Пис"), None, "A [1-2]"), "Ван-Пис E01-E02 A [1-2]");
+        assert_eq!(al(true, true, false).title(None, Some("Shaman King"), "Shaman King (2021) - AniLiberty.TOP [WEB-Rip 1080p]"), "Shaman King S01 Shaman King (2021) - AniLiberty.TOP [WEB-Rip 1080p]", "the resolution is not an episode");
+        assert_eq!(al(true, false, false).title(Some("Ван-Пис"), None, "A [1-2]"), "Ван-Пис E01-E02 A [1-2]", "no English name: the Russian one");
     }
 
     #[test]
@@ -613,8 +608,7 @@ mod tests {
         assert_eq!(a.poster.as_deref(), Some("https://al.test/storage/p.jpg"));
         assert_eq!(out.releases.get(0).unwrap().peers(), Some(7));
         assert_eq!(out.releases.get(1).unwrap().to_owned().categories, [5000, custom_id("DORAMA")]);
-        // A kind the list lacks is the TV series'.
-        assert_eq!(out.releases.get(2).unwrap().to_owned().categories, [5070, custom_id("TV")]);
+        assert_eq!(out.releases.get(2).unwrap().to_owned().categories, [5070, custom_id("TV")], "a kind the list lacks is the TV series'");
     }
 
     #[test]
@@ -637,7 +631,6 @@ mod tests {
     #[test]
     fn failures_fail_the_search() {
         let t = al(true, true, false);
-        // The list answered other than 200, or not as expected.
         for (status, body) in [(503, json!({})), (200, json!({"data": null})), (200, json!([]))] {
             let mut run = t.search(&query(SearchType::Search, None, &[]), clock());
             request(run.step());
@@ -648,17 +641,15 @@ mod tests {
         request(run.step());
         run.feed(Response { status: 200, headers: Vec::new(), body: b"<html>Checking your browser</html>".to_vec() });
         assert!(done(run.step()).is_err());
-        // A 429 on a release's torrents backs the indexer off.
         let mut run = t.search(&query(SearchType::Search, Some("x"), &[]), clock());
         request(run.step());
         run.feed(json(200, &json!([{"id": 7}])));
         request(run.step());
         run.feed(json(429, &json!({})));
-        assert!(matches!(done(run.step()), Err(SearchError::Status(429))));
-        // Nothing found is no failure.
+        assert!(matches!(done(run.step()), Err(SearchError::Status(429))), "a 429 on a release's torrents backs the indexer off");
         let mut run = t.search(&query(SearchType::Search, Some("x"), &[]), clock());
         request(run.step());
         run.feed(json(200, &json!([])));
-        assert_eq!(done(run.step()).unwrap().releases.len(), 0);
+        assert_eq!(done(run.step()).unwrap().releases.len(), 0, "nothing found is no failure");
     }
 }

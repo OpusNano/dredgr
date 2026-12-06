@@ -70,7 +70,6 @@ pub struct Headphones {
     pub(crate) base: String,
     user: String,
     pass: String,
-    /// The `Authorization` header every request carries.
     authorization: String,
     /// Generic Newznab's request and reader, at the site's API with the application key.
     feed: newznab::Indexer,
@@ -175,7 +174,6 @@ fn redirected(url: &str, resp: &Response, hops: u32) -> Option<String> {
     ((300..=399).contains(&resp.status) && hops < MAX_REDIRECTS).then(|| dredgr_engine::release::resolve_url(url, location))
 }
 
-/// A Headphones search in progress.
 pub struct SearchRun<'a> {
     t: &'a Headphones,
     query: &'a Query,

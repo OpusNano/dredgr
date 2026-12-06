@@ -254,7 +254,6 @@ impl MTeamTp {
 pub struct SearchRun<'a> {
     t: &'a MTeamTp,
     bodies: Vec<String>,
-    /// The request to ask next.
     next: usize,
     /// Times the current request was asked.
     asked: u32,
@@ -339,7 +338,6 @@ fn read(t: &MTeamTp, resp: &Response, requested: &[u32], now: Timestamp, rows: &
 /// name, the requested categories). A torrent Prowlarr cannot convert ([`SearchError::Row`]) is
 /// left out, the others kept (Prowlarr fails the search on it).
 fn torrent(t: &MTeamTp, r: Result<Torrent, String>, requested: &[u32], now: Timestamp) -> Result<Option<(i64, Release, u64)>, SearchError> {
-    // A torrent null, not an object or with a value of the wrong kind is left out.
     let r = r.map_err(SearchError::Row)?;
     // .NET's `int.Parse` and `long.Parse` of the text (spaces around and a sign allowed).
     let unread = |v: &Option<String>, what: &str| {
@@ -720,6 +718,13 @@ mod tests {
 
     /// The bodies Prowlarr sent (golden `native/mteamtp.json`, `modes-*`, `cats-*`, `freeleech`).
     #[test]
+    fn adult_categories_are_the_table_from_adult_from() {
+        let adult = |c: &(&str, u32, &str)| (6000..7000).contains(&c.1);
+        assert!(!CATEGORIES[..ADULT_FROM].iter().any(adult), "an adult category before ADULT_FROM");
+        assert!(CATEGORIES[ADULT_FROM..].iter().all(adult), "a category from ADULT_FROM on that is not adult");
+    }
+
+    #[test]
     fn the_requests_are_prowlarrs() {
         let t = mt(false);
         let tv = |text: &str, season: Option<&str>, ep: Option<&str>| Query { season: season.map(Into::into), ep: ep.map(Into::into), ..q(SearchType::Tv, text) };
@@ -822,7 +827,6 @@ mod tests {
         let neg = one(r#","numfiles":"-1","size":"-5","status":{"createdDate":"","discount":"","timesCompleted":"-1","seeders":"-3","leechers":"4"}"#);
         assert_eq!((neg.files, neg.size, neg.grabs, neg.seeders), (Some(0), Some(-5), Some(0), Some(0)));
         assert_eq!(one(r#","size":" 1234 ""#).size, Some(1234));
-        // Names: white space of every kind collapsed and trimmed.
         assert_eq!(one(r#","name":"  Spaced\tName\nWith\r\nBreaks\u3000Ideographic\u00a0No-break\u2003Em  ""#).title, "Spaced Name With Breaks Ideographic No-break Em");
         assert_eq!(one(r#","name":"Trim\u0085Next""#).title, "Trim Next");
         assert_eq!((one(r#","smallDescr":null"#).description, one(r#","extra":{"a":[1]}"#).title), (None, "Some.Film.2024.1080p-GRP".into()));
@@ -860,13 +864,10 @@ mod tests {
         assert_eq!(titles, ["New", "Tie A", "Tie B", "Old", "Undated"]);
         assert_eq!(got.releases.iter().last().map(|r| r.to_owned().published), Some(NOW));
         assert_eq!(got.unread, Some(Unread { rows: 3, first: "row 8: a torrent without its status".into() }));
-        // The requested categories filtered here: a parent takes its children.
         let movies = read_all(&json(&body), &[2040]).expect("read");
         assert_eq!(movies.releases.iter().map(|r| r.title()).collect::<Vec<_>>(), ["Tie A", "Old", "Undated"]);
-        // Every torrent unreadable fails the search with the first one's reason.
         assert!(matches!(read_all(&json(&answer(&[t(1, "x", "419", "", r#","status":null"#)])), &[]), Err(SearchError::Row(_))));
         assert!(matches!(read_all(&json(r#"{"data":{"data":[null]}}"#), &[]), Err(SearchError::Row(_))));
-        // A torrent null or not an object is left out alone.
         let kinds = read_all(&json(&format!(r#"{{"data":{{"data":[null,7,{},"x",[]]}}}}"#, t(1, "Kept", "419", "2026-11-10 12:34:56", ""))), &[]).expect("read");
         assert_eq!((kinds.releases.len(), kinds.unread), (1, Some(Unread { rows: 4, first: "row 0: a torrent is not an object, null".into() })));
     }
@@ -898,7 +899,6 @@ mod tests {
         }
         let Err(SearchError::Response(m)) = count(&json(r#"{"code":"1","message":"key無效 Invalid API key","data":null}"#)) else { panic!("refused") };
         assert_eq!(m, "Invalid response received from M-Team. Response from API: key無效 Invalid API key");
-        // The type as written must name JSON.
         let typed = |ct: &str| count(&Response { status: 200, headers: vec![("content-type".into(), ct.into())], body: one.as_bytes().to_vec() });
         assert_eq!(typed("application/json; charset=utf-8").expect("read"), 1);
         for ct in ["Application/JSON", "application/problem+json", "text/plain", "text/html; charset=utf-8", ""] {
@@ -961,17 +961,14 @@ mod tests {
         assert_eq!(sent[1], (Method::Get, "https://api.m-team.cc/api/rss/dlv2?sign=s&tid=5101".to_string(), vec![("User-Agent".to_string(), AGENT.to_string())], None));
         assert!(matches!(got, Ok(Some(Grabbed::File(_)))));
         assert!(matches!(grab(json(r#"{"CODE":"0","DATA":"https://x.test/f"}"#), file.clone()).1, Ok(Some(Grabbed::File(_)))));
-        // Backs off: not JSON, no address.
         for bad in [Response { status: 200, headers: Vec::new(), body: b"<html>login</html>".to_vec() }, token("null"), token(r#""""#), token(r#""   ""#), token("5101"), token(r#"{"url":"x"}"#)] {
             let (sent, got) = grab(bad, file.clone());
             assert!(sent.len() == 1 && matches!(got, Err(SearchError::Response(_))), "{got:?}");
         }
-        // No back-off: the token's own failure, an address that is not absolute; but a 429.
         for (bad, why) in [(token(r#""api/rss/dlv2?tid=5101""#), "relative"), (Response { status: 401, headers: Vec::new(), body: Vec::new() }, "401"), (Response { status: 500, headers: Vec::new(), body: Vec::new() }, "500")] {
             assert!(matches!(grab(bad, file.clone()).1, Err(SearchError::NoLink(_))), "{why}");
         }
         assert_eq!(grab(Response { status: 429, headers: Vec::new(), body: Vec::new() }, file.clone()).1.err(), Some(SearchError::Status(429)));
-        // The file: redirects followed, a magnet handed out, a failure the site's.
         let redirect = |to: &str| Response { status: 302, headers: vec![("location".into(), to.into())], body: Vec::new() };
         let (sent, got) = grab(token(r#""https://api.m-team.cc/f""#), redirect("/moved.torrent"));
         assert_eq!((sent.len(), sent[2].1.as_str()), (3, "https://api.m-team.cc/moved.torrent"));

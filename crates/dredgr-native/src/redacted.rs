@@ -549,7 +549,7 @@ pub(crate) fn counts(seeders: Newton, leechers: Newton) -> Result<Counts, Search
 
 /// A row's release with what both kinds share; counts below 0 as 0 (EXPLAINED
 /// `redacted-out-of-range`, `orpheus-out-of-range`: Prowlarr writes them as given).
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "the fields both kinds of row share, each read apart")]
 fn release(t: &Redacted, title: String, details: String, id: i32, flags: Flags, categories: Vec<u32>, size: i64, c: &Counts, files: i32, snatches: Option<i32>, published: Timestamp) -> Release {
     Release {
         title,

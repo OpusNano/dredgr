@@ -756,7 +756,6 @@ impl SearchRun<'_> {
         match topics {
             Ok(topics) if topics.is_empty() => self.finish(Ok(Outcome::default())),
             Ok(topics) => {
-                // A topic read lately is answered from what it showed; only the others are asked.
                 self.pages = topics.iter().map(|u| self.t.kept.get(u, "", self.clock.now).map(Ok)).collect();
                 self.queue = topics.iter().cloned().enumerate().filter(|(i, _)| self.pages[*i].is_none()).map(|(i, u)| (i, u, 0)).collect();
                 self.topics = topics;
@@ -895,8 +894,7 @@ mod tests {
         assert_eq!(term(Some("Suzhal"), Some("2"), Some("3")), "Suzhal S02E03");
         assert_eq!(term(Some("Suzhal"), Some("2"), Some("3A")), "Suzhal S02E3A");
         assert_eq!(term(Some("Bigg Boss"), Some("2024"), Some("03/05")), "Bigg Boss 2024.03.05");
-        // Not a date: February has no 30th.
-        assert_eq!(term(Some("Bigg Boss"), Some("2024"), Some("02/30")), "Bigg Boss S2024E02/30");
+        assert_eq!(term(Some("Bigg Boss"), Some("2024"), Some("02/30")), "Bigg Boss S2024E02/30", "February has no 30th");
         assert_eq!(term(None, Some("1"), Some("2")), "S01E02");
         assert_eq!(query_words("Ponniyin Selvan and the S01E02 - a 2"), ["ponniyin", "selvan", "s01e02"]);
     }
@@ -953,25 +951,21 @@ mod tests {
         let rs = t.read_topic(&page, "d", &clock());
         let names: Vec<&str> = rs.iter().map(|r| r.title.as_str()).collect();
         assert_eq!(names, ["Kanguva (2024) Tamil TRUE WEB-DL - 4K SDR - HEVC - (DD+5.1 - 640Kbps & AAC) - 14GB - ESub.mkv", "Kanguva (2024) Tamil HQ HDRip - 720p - x264 - 1.4GB - ESub.mkv", "Kanguva (2024) Tamil OST - FLAC - 450MB", "Kanguva S01 EP (01-08) Tamil 480p 700MB"]);
-        // The heading's size, as the name states none; binary units.
-        assert_eq!(rs[0].size, Some(14 * (1 << 30)));
+        assert_eq!(rs[0].size, Some(14 * (1 << 30)), "the heading's size, as the name states none; binary units");
         assert_eq!(rs[0].categories, [2000, 2010, 2045]);
         assert_eq!(rs[0].infohash.as_deref(), Some("abcdef0123456789abcdef0123456789abcdef01"));
         assert_eq!(rs[1].infohash.as_deref(), Some("1111111111111111111111111111111111111111"));
         assert_eq!(rs[1].categories, [2000, 2010, 2040]);
-        // Past the magnets: none (Jackett gives the first).
-        assert_eq!(rs[2].magnet, None);
+        assert_eq!(rs[2].magnet, None, "past the magnets: none (Jackett gives the first)");
         assert_eq!(rs[2].categories, [3000, 3040]);
         assert_eq!(rs[3].categories, [5000, 5020, 5030]);
         assert_eq!(rs[3].size, Some(700 << 20));
         assert_eq!(rs[1].download.as_deref(), Some(&*format!("{BASE}applications/core/interface/file/attachment.php?id=2")));
-        // Settings off: the prefix stays, the trailer is kept.
         let off = tmv(false, false).read_topic(&page, "d", &clock());
-        assert_eq!(off.len(), 5);
-        assert!(off[1].title.starts_with("www.1TamilMV.test - Kanguva"));
-        // A topic of a songs forum holds no releases.
+        assert_eq!(off.len(), 5, "settings off: the trailer is kept");
+        assert!(off[1].title.starts_with("www.1TamilMV.test - Kanguva"), "settings off: the prefix stays");
         let songs = page.replace("11-tamil-new-movies", "16-video-songs");
-        assert!(t.read_topic(&songs, "d", &clock()).is_empty());
+        assert!(t.read_topic(&songs, "d", &clock()).is_empty(), "a topic of a songs forum holds no releases");
     }
 
     #[test]
@@ -1009,12 +1003,10 @@ mod tests {
         let out = out.unwrap();
         assert_eq!(titles(&out), ["Newer 1080p 1GB", "Older 1080p 1GB"]);
         assert!(out.unread.is_some());
-        // Every topic failing fails the search (an indexer that kept no topic yet); the home
-        // page failing too.
         let (_, out) = run(&tmv(true, true), &query(SearchType::Search, None, None, None), |url| if url == BASE { answer(200, home) } else { answer(500, "") });
-        assert!(matches!(out, Err(SearchError::Row(_))));
+        assert!(matches!(out, Err(SearchError::Row(_))), "every topic failing (an indexer that kept no topic yet)");
         let (_, out) = run(&t, &query(SearchType::Search, None, None, None), |_| answer(503, ""));
-        assert_eq!(out.unwrap_err(), SearchError::Status(503));
+        assert_eq!(out.unwrap_err(), SearchError::Status(503), "the home page failing");
         let (_, out) = run(&t, &query(SearchType::Search, Some("x y"), None, None), |_| answer(200, "<html>"));
         assert!(matches!(out, Err(SearchError::Response(_))));
     }
@@ -1048,15 +1040,12 @@ mod tests {
         let start = 1_764_547_200;
         let (asked, found) = at(start, &home("b"));
         assert_eq!((asked, found), (vec![String::new(), topic("2001-a"), topic("2002-b"), topic("2003-c")], 2));
-        // Fifteen minutes on, only the topic that failed is asked again.
         let (asked, found) = at(start + 900, &home("b"));
-        assert_eq!((asked, found), (vec![String::new(), topic("2003-c")], 2));
-        // A topic whose title (and so its address) changed is read at once.
+        assert_eq!((asked, found), (vec![String::new(), topic("2003-c")], 2), "fifteen minutes on, only the topic that failed is asked again");
         let (asked, _) = at(start + 1000, &home("b-4k"));
-        assert_eq!(asked, [String::new(), topic("2002-b-4k"), topic("2003-c")]);
-        // An hour on, every topic read at the start; the one read since is still kept.
+        assert_eq!(asked, [String::new(), topic("2002-b-4k"), topic("2003-c")], "a topic whose title (and so its address) changed is read at once");
         let (asked, _) = at(start + 3600, &home("b-4k"));
-        assert_eq!(asked, [String::new(), topic("2001-a"), topic("2003-c")]);
+        assert_eq!(asked, [String::new(), topic("2001-a"), topic("2003-c")], "an hour on, every topic read at the start; the one read since is still kept");
     }
 
     #[test]

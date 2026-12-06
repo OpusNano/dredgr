@@ -620,7 +620,7 @@ fn free_kind(v: Option<&str>) -> i64 {
 
 /// A torrent's date key, release and peers; none when it is dropped (not a `Torrent`, not free
 /// with freeleech only, no category or not a requested one).
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "the group's fields, the search's and the torrent each read apart")]
 fn row(t: &GazelleGames, group: i32, platforms: &[Option<String>], year: Option<i32>, key: &str, torrent: Item<Torrent>, categories: &mut Vec<u32>, passkey: &str, requested: &[u32], clock: &Clock<'_>) -> Result<Option<(i64, Release, u64)>, SearchError> {
     let row = SearchError::Row;
     let id = parse_int32(key).ok_or_else(|| row(format!("a torrent's id {key:?} is not a number")))?;

@@ -193,7 +193,6 @@ impl TorrentDay {
         Some(url)
     }
 
-    /// A torrent's pages: its details and its file.
     fn details(&self, t: i64) -> String {
         format!("{}details.php?id={t}", self.base)
     }
@@ -279,8 +278,7 @@ impl SearchRun<'_> {
 /// (`latin1`) and as JSON as Newtonsoft reads it ([`relaxed`]: comments and single quotes taken,
 /// a byte-order mark or anything after the value not, `bom`, `trailing`, `two-lists`); a list of
 /// objects, or an empty object (`object-empty`); anything else fails (`null`, `empty-body`,
-/// `string`, `object`, `list-numbers`). Read through [`shape`] into the fields Prowlarr converts
-/// what is accepted and refused, and each error, is what a `Value` read gives.
+/// `string`, `object`, `list-numbers`). Read through [`shape`] into the fields Prowlarr converts.
 fn read(t: &TorrentDay, resp: &Response, requested: &[u32]) -> Result<Outcome, SearchError> {
     let body = String::from_utf8_lossy(&resp.body);
     let text = relaxed(&body);
@@ -302,7 +300,7 @@ fn read(t: &TorrentDay, resp: &Response, requested: &[u32]) -> Result<Outcome, S
     tally.end(releases)
 }
 
-/// The fields of a torrent Prowlarr converts, each key's last value as a `Value`'s map keeps it.
+/// The fields of a torrent Prowlarr converts, each key's last value.
 #[derive(Default)]
 struct Row<'a> {
     name: Option<Field<'a>>,
@@ -692,11 +690,10 @@ mod tests {
         assert_eq!(relaxed("[\"a/b\", \"it's\"]"), "[\"a/b\", \"it's\"]");
     }
 
-    /// The typed reader keeps what the `Value` reader did: a key given twice keeps its
-    /// last value (an earlier bad one fails nothing), an escaped key is its text, and each
-    /// failure names the value's kind as before.
+    /// A key given twice keeps its last value (an earlier bad one fails nothing), an escaped key
+    /// is its text, and each failure names the value's kind.
     #[test]
-    fn typed_reads_keep_the_value_readers_rules() {
+    fn keys_twice_escaped_keys_and_failures() {
         let row = ROW.trim_end_matches('}');
         let twice = rows(&format!("[{{\"name\": [1], \"t\": \"x\", {}, \"name\": \"Last\"}}]", &row[1..])).expect("read");
         assert_eq!((twice[0].title.as_str(), twice[0].guid.as_deref()), ("Last", Some("https://td.example/details.php?id=3203")));

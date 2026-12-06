@@ -23,8 +23,7 @@ pub(crate) enum Field<'a> {
     /// A whole number a `Value` gives through `as_i64`.
     Int(i64),
     Text(Cow<'a, str>),
-    /// Anything else: a number no `i64` holds, a list, an object (boxed: rare, and it would make
-    /// every field a third larger).
+    /// Anything else: a number no `i64` holds, a list, an object.
     Other(Box<Value>),
 }
 
@@ -333,7 +332,6 @@ mod tests {
         let List::Items(k) = kinds else { panic!("a list") };
         assert!(matches!(k[..], [Field::Int(1), Field::Int(-1), Field::Other(_), Field::Other(_), Field::Text(Cow::Borrowed("t")), Field::Null, Field::Bool(true)]));
         assert!(matches!(from_slice::<Obj<Pick>>(b"[1]").expect("read"), Obj::Other(v) if v.is_array()));
-        // An object's entries in order, a key twice kept twice; as a `Value` sorted, its last.
         let text = br#"{"b":1,"a":[2],"b":"x"}"#;
         let e = from_slice::<Entries<Field>>(text).expect("read");
         let Entries::Is(items) = &e else { panic!("an object") };

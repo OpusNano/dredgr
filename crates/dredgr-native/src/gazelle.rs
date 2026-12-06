@@ -59,7 +59,6 @@ pub(crate) fn search_url(t: &GreatPosterWall, q: &Query) -> Option<String> {
         push_pair(&mut url, &format!("filter_cat[{c}]"), "1");
     }
     if t.kind == Kind::AlphaRatio {
-        // AlphaRatio's own: its two settings, and the page from the offset and the limit.
         if t.freeleech {
             push_pair(&mut url, "freetorrent", "1");
         }
@@ -237,7 +236,7 @@ fn download(t: &GreatPosterWall, id: i32, flags: Flags) -> String {
 
 /// A row's release with what both kinds share; counts below 0 as 0 (EXPLAINED
 /// `dicmusic-out-of-range`: Prowlarr writes them as given).
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "the fields both kinds of row share, each read apart")]
 fn release(t: &GreatPosterWall, title: String, details: String, id: i32, flags: Flags, categories: Vec<u32>, size: i64, seeders: i32, files: i32, snatches: Option<i32>, published: Timestamp, poster: Option<&str>) -> Release {
     Release {
         title,

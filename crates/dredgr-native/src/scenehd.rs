@@ -130,7 +130,6 @@ impl SceneHd {
         Some(format!("{}/browse.php?{query}", self.base.trim_end_matches('/')))
     }
 
-    /// A torrent's pages: its details and its file (the passkey in its query).
     fn details(&self, id: i64) -> String {
         format!("{}details.php?id={id}", self.base)
     }

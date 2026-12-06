@@ -320,8 +320,8 @@ fn solve(challenge: &str) -> Option<u64> {
         text.push_str(challenge);
         text.push_str(&n.to_string());
         let d = sha256(text.as_bytes());
-        // Each byte is two hex digits, the high one first.
-        (0..POW_ZEROS).all(|i| (if i % 2 == 0 { d[i / 2] >> 4 } else { d[i / 2] & 0x0f }) == 0)
+        let hex_digit = |i: usize| if i.is_multiple_of(2) { d[i / 2] >> 4 } else { d[i / 2] & 0x0f };
+        (0..POW_ZEROS).all(|i| hex_digit(i) == 0)
     })
 }
 
@@ -329,8 +329,7 @@ fn solve(challenge: &str) -> Option<u64> {
 /// `- 2ª Temporada` (or `º`, or none), `- Miniserie` season 1.
 fn title_season(title: &str) -> (Option<&str>, Option<u32>) {
     let lower = title.to_lowercase();
-    // Byte offsets of `lower` are `title`'s: lower-casing keeps the lengths of Spanish letters.
-    let same = lower.len() == title.len();
+    let offsets_are_titles = lower.len() == title.len();
     for (at, _) in lower.match_indices('-') {
         let rest = lower[at + 1..].trim_start();
         let digits = rest.len() - rest.trim_start_matches(|c: char| c.is_ascii_digit()).len();
@@ -341,7 +340,7 @@ fn title_season(title: &str) -> (Option<&str>, Option<u32>) {
             rest.starts_with("miniserie").then_some(1)
         };
         if let Some(s) = season {
-            return (same.then(|| title[..at].trim_end()), Some(s));
+            return (offsets_are_titles.then(|| title[..at].trim_end()), Some(s));
         }
     }
     (None, None)
@@ -413,7 +412,6 @@ fn episode(cell: &str) -> Option<(u32, u32, u32, &str)> {
             let (season, from) = (num(i, s)?, num(e_at, e)?);
             let mut end = e_at + e;
             let mut to = from;
-            // The range: `\s*(-|al)\s*(\d+x)?\d+`.
             let ws = |at: usize| at + cell[at..].len() - cell[at..].trim_start().len();
             let mut j = ws(end);
             let sep = if cell[j..].starts_with('-') {
@@ -802,7 +800,6 @@ impl SearchRun<'_> {
                     let range = if to > from { format!("-E{to:02}") } else { String::new() };
                     (format!("S{season:02}E{from:02}{range}"), episode_title(rest))
                 }
-                // A cell without an episode's number: its text, after the season the title states.
                 None if self.plan.season.is_none() => (title_season.map_or(String::new(), |s| format!("S{s:02}")), dotted(&ep.cell)),
                 None => continue,
             };
@@ -1089,10 +1086,9 @@ mod tests {
         let p = t.plan(&query(SearchType::Tv, Some("La Casa de Papel S02E03 castellano"), Some("2"), Some("3"), &[])).unwrap();
         assert_eq!((p.term.as_deref(), p.season, p.episode), (Some("La Casa de Papel"), Some(2), Some(3)));
         assert_eq!(p.words, ["casa", "papel"]);
-        // Too short, or nothing left: not asked. A season alone asks the newest.
-        assert_eq!(ask(&query(SearchType::Search, Some("x"), None, None, &[])), None);
-        assert_eq!(ask(&query(SearchType::Search, Some("spanish"), None, None, &[])), None);
-        assert_eq!(ask(&query(SearchType::Tv, None, Some("1"), None, &[])).map(|r| r.url).as_deref(), Some("https://dt.test/ultimos"));
+        assert_eq!(ask(&query(SearchType::Search, Some("x"), None, None, &[])), None, "too short");
+        assert_eq!(ask(&query(SearchType::Search, Some("spanish"), None, None, &[])), None, "nothing left");
+        assert_eq!(ask(&query(SearchType::Tv, None, Some("1"), None, &[])).map(|r| r.url).as_deref(), Some("https://dt.test/ultimos"), "a season alone asks the newest");
         assert_eq!(ask(&query(SearchType::Search, Some("Dune"), None, None, &[3000])), None);
     }
 
@@ -1174,15 +1170,13 @@ mod tests {
         assert_eq!(titles(&out.unwrap()), ["The.Mandalorian.S01E02-E04.HDTV.720p.SPANISH"]);
         let (_, out) = run(&t, &query(SearchType::Tv, Some("mandalorian"), Some("2"), None, &[]), answer);
         assert_eq!(titles(&out.unwrap()), ["The.Mandalorian.S02E01.HDTV.SPANISH"]);
-        // Without matching words, the other title's page is asked too.
         let (asked, _) = run(&dt(false), &query(SearchType::Search, Some("mandalorian"), None, None, &[]), |r| match r.url.as_str() {
             "https://dt.test/pelicula/5/otra" => html(200, &movie_page("1999", &pow_button(5), None)),
             _ => answer(r),
         });
-        assert_eq!(asked.len(), 5);
-        // A limit stops before the next page (an indexer that kept no page yet).
+        assert_eq!(asked.len(), 5, "without matching words, the other title's page is asked too");
         let (asked, _) = run(&dt(true), &Query { limit: Some(1), ..query(SearchType::Search, Some("mandalorian"), None, None, &[]) }, answer);
-        assert_eq!(asked.len(), 2);
+        assert_eq!(asked.len(), 2, "a limit stops before the next page (an indexer that kept no page yet)");
     }
 
     #[test]
@@ -1213,40 +1207,34 @@ mod tests {
         let (asked, first) = at(&t, start, &list, &episodes);
         assert_eq!(asked, ["/ultimos", "/pelicula/1/a", "/serie/2/b", "/pelicula/3/c"]);
         assert_eq!(first, ["Uno.2000.HDTV.SPANISH", "Dos.S01E01.HDTV.SPANISH"]);
-        // Fifteen minutes on: only the page that failed is asked again; the answer is the same.
         let (asked, again) = at(&t, start + 900, &list, &episodes);
-        assert_eq!((asked, &again), (vec!["/ultimos".to_string(), "/pelicula/3/c".to_string()], &first));
-        // An hour on, the series' page is read again and shows its new episode; the movie's is kept.
+        assert_eq!((asked, &again), (vec!["/ultimos".to_string(), "/pelicula/3/c".to_string()], &first), "fifteen minutes on, only the page that failed is asked again");
         episodes.push(("1x02", "2026-12-01", 22));
         let (asked, later) = at(&t, start + 3600, &list, &episodes);
-        assert_eq!(asked, ["/ultimos", "/serie/2/b", "/pelicula/3/c"]);
-        assert_eq!(later.len(), 3);
-        // A row the list shows differently is read again at once.
+        assert_eq!(asked, ["/ultimos", "/serie/2/b", "/pelicula/3/c"], "an hour on, the series' page is read again; the movie's is kept");
+        assert_eq!(later.len(), 3, "the series' new episode");
         list = list.replace("Uno", "Uno [V. Extendida]");
         let (asked, _) = at(&t, start + 3700, &list, &episodes);
-        assert_eq!(asked, ["/ultimos", "/pelicula/1/a", "/pelicula/3/c"]);
-        // A day on, the movie's page too.
+        assert_eq!(asked, ["/ultimos", "/pelicula/1/a", "/pelicula/3/c"], "a row the list shows differently is read again at once");
         let (asked, _) = at(&t, start + 3700 + 24 * 3600, &list, &episodes);
-        assert_eq!(asked, ["/ultimos", "/pelicula/1/a", "/serie/2/b", "/pelicula/3/c"]);
+        assert_eq!(asked, ["/ultimos", "/pelicula/1/a", "/serie/2/b", "/pelicula/3/c"], "a day on, the movie's page too");
     }
 
     #[test]
     fn failures() {
         let t = dt(true);
         let q = query(SearchType::Search, Some("Dune"), None, None, &[]);
-        // An overloaded search is asked once more.
         let mut n = 0;
         let (asked, out) = run(&t, &q, |_| {
             n += 1;
             if n == 1 { html(503, "estamos saturados") } else { html(200, &results(&[], 0)) }
         });
-        assert_eq!(asked.len(), 2);
+        assert_eq!(asked.len(), 2, "an overloaded search is asked once more");
         assert!(out.unwrap().releases.is_empty());
         let (asked, out) = run(&t, &q, |_| html(503, "estamos saturados"));
         assert_eq!((asked.len(), out), (2, Err(SearchError::Status(503))));
         let (_, out) = run(&t, &query(SearchType::Search, None, None, None, &[]), |_| html(200, "<html><body>Mantenimiento</body></html>"));
         assert!(matches!(out, Err(SearchError::Response(_))));
-        // A row's page gone is left out; the other row answers.
         let list = newest(&[("/pelicula/1/a", "Uno", "(HDTV)"), ("/pelicula/2/b", "Dos", "(HDTV)")]);
         let (_, out) = run(&t, &query(SearchType::Search, None, None, None, &[]), |r| match r.url.as_str() {
             "https://dt.test/ultimos" => html(200, &list),
@@ -1254,15 +1242,14 @@ mod tests {
             _ => html(200, &movie_page("2000", &pow_button(2), None)),
         });
         let out = out.unwrap();
-        assert_eq!((titles(&out), out.unread.map(|u| u.rows)), (vec!["Dos.2000.HDTV.SPANISH".to_string()], Some(1)));
-        // A button with a plain link is that link; one with neither is no release.
+        assert_eq!((titles(&out), out.unread.map(|u| u.rows)), (vec!["Dos.2000.HDTV.SPANISH".to_string()], Some(1)), "a row's page gone is left out");
         let (_, out) = run(&dt(true), &query(SearchType::Search, None, None, None, &[]), |r| match r.url.as_str() {
             "https://dt.test/ultimos" => html(200, &list),
             "https://dt.test/pelicula/1/a" => html(200, &movie_page("2000", "<a href=\"/t/uno.torrent\">D</a>", None)),
             _ => html(200, &movie_page("2000", "<a href=\"#\">D</a>", None)),
         });
         let out = out.unwrap();
-        assert_eq!(out.releases.iter().map(|r| r.download().unwrap().to_string()).collect::<Vec<_>>(), ["https://dt.test/t/uno.torrent"]);
+        assert_eq!(out.releases.iter().map(|r| r.download().unwrap().to_string()).collect::<Vec<_>>(), ["https://dt.test/t/uno.torrent"], "a button with a plain link is that link; one with neither is no release");
     }
 
     fn grab(link: &str, mut answer: impl FnMut(&Request) -> Response) -> (Vec<String>, Result<Outcome, SearchError>) {
@@ -1313,15 +1300,13 @@ mod tests {
             ]
         );
         assert!(matches!(out.unwrap().grabbed, Some(Grabbed::File(_))));
-        // Refused: this release's failure; the API failing: the site's.
         let (_, out) = grab(link, |_| json(r#"{"success":false,"message":"Invalid"}"#));
-        assert!(matches!(out, Err(SearchError::NoLink(_))), "{out:?}");
+        assert!(matches!(out, Err(SearchError::NoLink(_))), "refused: this release's failure: {out:?}");
         let (_, out) = grab(link, |_| html(500, "down"));
-        assert!(matches!(out, Err(SearchError::Status(500))));
+        assert!(matches!(out, Err(SearchError::Status(500))), "the API failing: the site's");
         let (_, out) = grab(link, |r| if r.body.is_some() { json(r#"{"success":true,"challenge":"abc","download_url":"/t/a.torrent"}"#) } else { html(200, "<html></html>") });
         assert!(matches!(out, Err(SearchError::NoLink(_))), "a page where the file should be: {out:?}");
-        // A plain link is fetched as it is.
         let (asked, _) = grab("https://dt.test/t/b.torrent", |_| torrent.clone());
-        assert_eq!(asked, ["https://dt.test/t/b.torrent"]);
+        assert_eq!(asked, ["https://dt.test/t/b.torrent"], "a plain link is fetched as it is");
     }
 }
