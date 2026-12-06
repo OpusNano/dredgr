@@ -50,4 +50,3 @@ search:
       selector: size
     seeders:
       selector: seeders
-# JSON mock

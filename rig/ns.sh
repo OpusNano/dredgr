@@ -2,8 +2,8 @@
 # Manage the long-lived isolated network namespace that the whole rig runs in.
 #   rig/ns.sh up | down | status
 # RIG_NS=<name> manages a second namespace of that name instead (lowercase letters and digits):
-# its own loopback, so the same ports, apart from the rig's. The soak runs in
-# RIG_NS=soak for a day while other sessions use the rig; `rig/ns.sh down` leaves it alone.
+# its own loopback, so the same ports, apart from the rig's (the soak uses RIG_NS=soak);
+# `rig/ns.sh down` leaves it alone.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 name="${RIG_NS:-}"
@@ -24,7 +24,6 @@ case "${1:-status}" in
     echo "namespace up (holder pid $(cat "$pidfile"))" ;;
   down)
     if alive; then
-      # Kill every process that lives in the namespace, then the holder.
       ns="$(readlink "/proc/$(cat "$pidfile")/ns/net")"
       for p in /proc/[0-9]*; do
         [ "$(readlink "$p/ns/net" 2>/dev/null)" = "$ns" ] && kill "${p#/proc/}" 2>/dev/null || true

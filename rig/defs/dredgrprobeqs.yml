@@ -80,4 +80,3 @@ search:
           args: s
     description:
       text: "a={{ .Result._q1 }}|b={{ .Result._q2 }}|s={{ .Result.size }}|e={{ .Result.seeders }}"
-# JSON mock

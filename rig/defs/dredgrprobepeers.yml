@@ -54,4 +54,3 @@ search:
     # What `.Result` holds for both.
     description:
       text: "s={{ .Result.seeders }}|l={{ .Result.leechers }}"
-# JSON mock

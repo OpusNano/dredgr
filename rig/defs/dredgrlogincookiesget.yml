@@ -70,4 +70,3 @@ search:
       selector: leechers
     date:
       selector: created_unix
-# JSON mock

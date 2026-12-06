@@ -59,4 +59,3 @@ search:
       text: 3
     description:
       text: "[{{ .Result._di }}]"
-# JSON mock
