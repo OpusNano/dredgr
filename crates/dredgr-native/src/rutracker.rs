@@ -58,12 +58,14 @@ pub const SPEC: Spec = Spec {
     implementation: "RuTracker",
     description: "RuTracker.org is a RUSSIAN Semi-Private site with a thriving file-sharing community",
     language: "ru-RU",
-    links: &["https://rutracker.org/", "https://rutracker.net/", "https://rutracker.nl/"],
-    legacy: &[],
+    // rutracker.nl is a legacy address since Prowlarr's commit of 2026-11-28 (67d2bfd4e7, "Drop
+    // .nl domain"): an indexer saved there searches at rutracker.org.
+    links: &["https://rutracker.org/", "https://rutracker.net/"],
+    legacy: &["https://rutracker.nl/"],
     privacy: Privacy::SemiPrivate,
     settings: SETTINGS,
     compared_with: "2.7.0.5723",
-    declared: &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out", "rutracker-failing-list-no-login", "rutracker-utf8-page"],
+    declared: &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out", "rutracker-failing-list-no-login", "rutracker-utf8-page", "rutracker-categories-2026-11"],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -851,6 +853,31 @@ mod tests {
         assert_eq!(t.search_urls(&two), vec!["https://rutracker.org/forum/tracker.php?nm=x&f=718%2C775%2C1457%2C1940%2C272%2C271%2C84%2C189".to_string()]);
         two.categories = vec![6000];
         assert!(t.search_urls(&two).is_empty(), "no forum of the category: not asked");
+    }
+
+    /// Forums whose ids the site gave to new forums, as Prowlarr's commit of 2026-11-29 maps
+    /// them (EXPLAINED `rutracker-categories-2026-11`), and the legacy address.
+    #[test]
+    fn forums_are_the_sites_current_ones() {
+        let t = rt(&[]);
+        let cats = |forum: &str| t.caps.map.release_categories(forum);
+        // 1171 was a show's forum (TV/SD), now series in UHD; 1311 an Olympics' forum (TV/Sport),
+        // now the 2022 games' biathlon (TV/Other); 2147 the 2026 football World Cup's final tournament.
+        assert_eq!(cats("1171"), [5045, custom_id("1171")]);
+        assert_eq!(cats("1311"), [5050, custom_id("1311")]);
+        assert_eq!(cats("2147"), [5060, custom_id("2147")]);
+        assert_eq!(cats("1396"), [3000, custom_id("1396")]);
+        // Gone from the site: 893 (Japanese cartoons), 2406, 2315.
+        for gone in ["893", "2406", "2315"] {
+            assert_eq!(cats(gone), Vec::<u32>::new(), "{gone}");
+        }
+        assert_eq!(categories::CATEGORIES.len(), 1325);
+        let mut ids: Vec<&str> = categories::CATEGORIES.iter().map(|c| c.0).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), 1325, "a forum id twice");
+        assert!(categories::CATEGORIES.iter().all(|c| c.2.starts_with("|- ") || !c.2.contains('|')), "a name with a stray prefix");
+        assert_eq!(dredgr_engine::definition::current_link("https://rutracker.nl/", SPEC.links, SPEC.legacy), "https://rutracker.org/");
     }
 
     /// Titles as Prowlarr made them (golden `native/rutracker.json`, `rows`, `russian-letters`,

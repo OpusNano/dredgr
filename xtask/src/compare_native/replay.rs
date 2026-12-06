@@ -1697,6 +1697,66 @@ fn rutracker_dance<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, u16)>, 
     form_dance("/forum/login.php", upstream, prowlarr)
 }
 
+/// RuTracker forums whose mapping in dredgr (Prowlarr's commit of 2026-11-29) differs from the
+/// recorded 2.7.0.5723's (EXPLAINED `rutracker-categories-2026-11`): ids the site added, removed
+/// or gave to another forum. Checked against the new mapping by dredgr-native's
+/// `rutracker::tests::forums_are_the_sites_current_ones`.
+const RUTRACKER_MOVED_FORUMS: &[&str] = &[
+    "173", "273", "625", "812", "893", "918", "922", "926", "1007", "1038", "1039", "1171", "1277", "1311", "1315", "1336", "1339", "1340", "1346",
+    "1396", "1434", "1472", "1669", "1949", "2016", "2068", "2147", "2171", "2315", "2345", "2346", "2350", "2393", "2406", "2455", "2545", "2546",
+];
+
+/// Forums the site only renamed in the same change: their caps entries' names differ.
+const RUTRACKER_RENAMED_FORUMS: &[&str] = &[
+    "119", "136", "252", "599", "660", "773", "774", "1163", "1164", "1343", "1389", "1397", "1491", "1551", "1648", "1668", "1755", "1757", "1772",
+    "1842", "1852", "1884", "1885", "1890", "1893", "1950", "1987", "1997", "2086", "2113", "2133", "2217", "2302", "2303", "2313", "2426", "2485",
+    "2486", "2493", "2495", "2512", "2540",
+];
+
+/// A step's RuTracker requests with [`RUTRACKER_MOVED_FORUMS`] left out of each search's `f=`,
+/// the requests of one search (its forums asked 200 at a time, so the change moved where they
+/// split) joined into one and its forums sorted (the change also reordered forums within
+/// categories, an order the site ignores).
+fn rutracker_forums(requests: &[String]) -> Vec<String> {
+    let mut out: Vec<(String, Option<Vec<u32>>)> = Vec::new();
+    for request in requests {
+        let Some((head, list)) = request.split_once("&f=") else {
+            out.push((request.clone(), None));
+            continue;
+        };
+        assert!(!list.contains('&'), "a parameter after f=: {request}");
+        let ids = list.split("%2C").filter(|id| !RUTRACKER_MOVED_FORUMS.contains(id)).map(|id| id.parse().unwrap_or_else(|_| panic!("a forum id {id:?}")));
+        match out.last_mut() {
+            Some((last, Some(seen))) if last == head => seen.extend(ids),
+            _ => out.push((head.to_string(), Some(ids.collect()))),
+        }
+    }
+    out.into_iter()
+        .map(|(head, ids)| match ids {
+            Some(mut ids) => {
+                ids.sort_unstable();
+                format!("{head}&f={}", ids.iter().map(u32::to_string).collect::<Vec<_>>().join("%2C"))
+            }
+            None => head,
+        })
+        .collect()
+}
+
+/// A RuTracker caps document without the entries of forums the change moved or renamed, its
+/// forums' entries sorted (the change reordered some).
+fn rutracker_caps(caps: &str) -> String {
+    let forum = |line: &str| {
+        let id = line.trim_start().strip_prefix("<category id=\"")?.split('"').next()?.parse::<u32>().ok()?;
+        id.checked_sub(dredgr_engine::categories::custom_id("0"))
+    };
+    let changed = |id: u32| RUTRACKER_MOVED_FORUMS.iter().chain(RUTRACKER_RENAMED_FORUMS).any(|f| *f == id.to_string());
+    let mut lines: Vec<&str> = caps.lines().filter(|l| forum(l).is_none_or(|id| !changed(id))).collect();
+    let first = lines.iter().position(|l| forum(l).is_some()).unwrap_or(lines.len());
+    let end = first + lines[first..].iter().take_while(|l| forum(l).is_some()).count();
+    lines[first..end].sort_by_key(|l| forum(l));
+    lines.join("\n")
+}
+
 /// Prowlarr's requests of a Shazbat search with each show tab answered 5xx counted three times:
 /// Prowlarr asks a tab once, dredgr's transport three times as any GET (EXPLAINED
 /// `native-5xx-asked-again`).
@@ -2290,7 +2350,12 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                     if !ours.contains(&format!("code=\"{status}\"")) || !ours.contains("due to recent failures") {
                         diffs.push(format!("{label}: not Prowlarr's back-off document: {ours}"));
                     }
-                } else if let Err(first) = crate::corpus::caps_compare(s["body"].as_str().expect("caps body"), &ours) {
+                } else if let Err(first) = if t.name == "rutracker" {
+                    // EXPLAINED `rutracker-categories-2026-11`.
+                    crate::corpus::caps_compare(&rutracker_caps(s["body"].as_str().expect("caps body")), &rutracker_caps(&ours))
+                } else {
+                    crate::corpus::caps_compare(s["body"].as_str().expect("caps body"), &ours)
+                } {
                     diffs.push(format!("{label}: {first}"));
                 }
             }
@@ -2408,6 +2473,12 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                 rutracker_dance(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"].as_u64().unwrap_or(0) as u16)), true),
                 rutracker_dance(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.status)), false),
             )
+        } else {
+            (theirs, ours)
+        };
+        // RuTracker's forums as the site has them now (EXPLAINED `rutracker-categories-2026-11`).
+        let (theirs, ours) = if t.name == "rutracker" {
+            (rutracker_forums(&theirs), rutracker_forums(&ours))
         } else {
             (theirs, ours)
         };
