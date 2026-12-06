@@ -35,10 +35,11 @@ pub enum Name {
     AuthenticationRequired,
     AllowedHosts,
     TrustCgnatIpAddresses,
+    OfferBlocklistedDefinitions,
 }
 
 impl Name {
-    pub const ALL: [Name; 15] = [Name::DeadlineSeconds, Name::CertificateValidation, Name::Listen, Name::UrlBase, Name::GlobalProxy, Name::DefinitionsUrl, Name::HistoryDays, Name::LogLevel, Name::BackupFolder, Name::BackupIntervalDays, Name::BackupRetentionDays, Name::AuthenticationMethod, Name::AuthenticationRequired, Name::AllowedHosts, Name::TrustCgnatIpAddresses];
+    pub const ALL: [Name; 16] = [Name::DeadlineSeconds, Name::CertificateValidation, Name::Listen, Name::UrlBase, Name::GlobalProxy, Name::DefinitionsUrl, Name::HistoryDays, Name::LogLevel, Name::BackupFolder, Name::BackupIntervalDays, Name::BackupRetentionDays, Name::AuthenticationMethod, Name::AuthenticationRequired, Name::AllowedHosts, Name::TrustCgnatIpAddresses, Name::OfferBlocklistedDefinitions];
 
     /// The name in the API and the store.
     pub fn key(self) -> &'static str {
@@ -58,6 +59,7 @@ impl Name {
             Name::AuthenticationRequired => "authenticationRequired",
             Name::AllowedHosts => "allowedHosts",
             Name::TrustCgnatIpAddresses => "trustCgnatIpAddresses",
+            Name::OfferBlocklistedDefinitions => "offerBlocklistedDefinitions",
         }
     }
 
@@ -79,6 +81,7 @@ impl Name {
             Name::AuthenticationRequired => "authentication_required",
             Name::AllowedHosts => "allowed_hosts",
             Name::TrustCgnatIpAddresses => "trust_cgnat_ip_addresses",
+            Name::OfferBlocklistedDefinitions => "offer_blocklisted_definitions",
         }
     }
 
@@ -218,11 +221,14 @@ pub struct Values {
     pub allowed_hosts: Vec<String>,
     /// Whether 100.64.0.0/10 (carrier-grade NAT, Tailscale) counts as local; false by default.
     pub trust_cgnat_ip_addresses: bool,
+    /// Whether Jackett's definitions that Prowlarr/Indexers' blocklist names are offered
+    /// (`crate::upstream`); false by default, as Prowlarr/Indexers copies none of them.
+    pub offer_blocklisted_definitions: bool,
 }
 
 impl Default for Values {
     fn default() -> Values {
-        Values { deadline_s: 95, certificate_validation: Validation::Enabled, listen: SocketAddr::from(([127, 0, 0, 1], 9696)), url_base: String::new(), global_proxy: None, definitions_url: crate::upstream::DEFAULT_URL.to_string(), history_days: 30, log_level: crate::log::Level::Info, backup_folder: String::new(), backup_interval_days: 7, backup_retention_days: 28, authentication_method: crate::auth::Method::None, authentication_required: crate::auth::Required::Enabled, allowed_hosts: Vec::new(), trust_cgnat_ip_addresses: false }
+        Values { deadline_s: 95, certificate_validation: Validation::Enabled, listen: SocketAddr::from(([127, 0, 0, 1], 9696)), url_base: String::new(), global_proxy: None, definitions_url: crate::upstream::DEFAULT_URL.to_string(), history_days: 30, log_level: crate::log::Level::Info, backup_folder: String::new(), backup_interval_days: 7, backup_retention_days: 28, authentication_method: crate::auth::Method::None, authentication_required: crate::auth::Required::Enabled, allowed_hosts: Vec::new(), trust_cgnat_ip_addresses: false, offer_blocklisted_definitions: false }
     }
 }
 
@@ -270,13 +276,8 @@ impl Values {
             Name::AuthenticationMethod => self.authentication_method = word(text, "none, forms or external")?,
             Name::AuthenticationRequired => self.authentication_required = word(text, "enabled or disabledForLocalAddresses")?,
             Name::AllowedHosts => self.allowed_hosts = allowed_hosts(text)?,
-            Name::TrustCgnatIpAddresses => {
-                self.trust_cgnat_ip_addresses = match text {
-                    "true" => true,
-                    "false" => false,
-                    _ => return Err(format!("{text:?} is neither true nor false")),
-                }
-            }
+            Name::TrustCgnatIpAddresses => self.trust_cgnat_ip_addresses = boolean(text)?,
+            Name::OfferBlocklistedDefinitions => self.offer_blocklisted_definitions = boolean(text)?,
         }
         Ok(())
     }
@@ -299,6 +300,7 @@ impl Values {
             Name::AuthenticationRequired => self.authentication_required.word().to_string(),
             Name::AllowedHosts => self.allowed_hosts.join(","),
             Name::TrustCgnatIpAddresses => self.trust_cgnat_ip_addresses.to_string(),
+            Name::OfferBlocklistedDefinitions => self.offer_blocklisted_definitions.to_string(),
         }
     }
 
@@ -367,6 +369,15 @@ fn url_base(text: &str) -> Result<String, String> {
 /// Definition sources in order, apart by spaces or line breaks: none (no download), or
 /// `http` or `https` URLs with a host and no control characters (each sent as written), none
 /// twice. Kept apart by one space.
+/// `true` or `false`, as the store and the API's JSON write them.
+fn boolean(text: &str) -> Result<bool, String> {
+    match text {
+        "true" => Ok(true),
+        "false" => Ok(false),
+        _ => Err(format!("{text:?} is neither true nor false")),
+    }
+}
+
 fn definitions_url(text: &str) -> Result<String, String> {
     let mut out: Vec<&str> = Vec::new();
     for url in text.split_ascii_whitespace() {
@@ -467,7 +478,7 @@ mod tests {
         let s = Settings::resolve(&file, &stored).expect("resolves");
         assert_eq!(s.values, Values { deadline_s: 30, certificate_validation: Validation::Disabled, listen: "127.0.0.1:9696".parse().unwrap(), url_base: "/x".into(), global_proxy: None, definitions_url: crate::upstream::DEFAULT_URL.into(), history_days: 30, log_level: crate::log::Level::Info, backup_folder: String::new(), backup_interval_days: 7, backup_retention_days: 28, ..Values::default() });
         let sources: Vec<Source> = Name::ALL.iter().map(|&n| s.source(n)).collect();
-        assert_eq!(sources, [Source::File, Source::Api, Source::Default, Source::Api, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default]);
+        assert_eq!(sources, [Source::File, Source::Api, Source::Default, Source::Api, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default]);
         // A stored value the file overrides is not even read.
         let s = Settings::resolve(&file, &texts(&[("deadlineSeconds", "nonsense")])).expect("the file's");
         assert_eq!(s.values.deadline_s, 30);
@@ -519,6 +530,8 @@ mod tests {
             (Name::AllowedHosts, "", ""),
             (Name::TrustCgnatIpAddresses, "true", "true"),
             (Name::TrustCgnatIpAddresses, "false", "false"),
+            (Name::OfferBlocklistedDefinitions, "true", "true"),
+            (Name::OfferBlocklistedDefinitions, "false", "false"),
         ] {
             v.set(name, text).unwrap_or_else(|e| panic!("{text}: {e}"));
             assert_eq!(v.text(name), read, "{text}");
@@ -582,6 +595,8 @@ mod tests {
             (Name::AllowedHosts, "a..lan"),
             (Name::TrustCgnatIpAddresses, "yes"),
             (Name::TrustCgnatIpAddresses, "True"),
+            (Name::OfferBlocklistedDefinitions, "1"),
+            (Name::OfferBlocklistedDefinitions, ""),
         ] {
             assert!(v.set(name, text).is_err(), "{name:?} {text:?} taken");
         }

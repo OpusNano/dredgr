@@ -119,7 +119,10 @@ dredgr downloads the other definitions every day from the sources in **Definitio
 order. By default these are the two projects that write them, straight from GitHub:
 Prowlarr/Indexers first, then Jackett. dredgr keeps updating as long as either one is there. For
 a definition that several hold, the custom folder wins, then the sources in the listed order.
-Jackett's definitions that Prowlarr/Indexers leaves out on purpose (its blocklist) are not taken.
+Jackett's definitions that Prowlarr/Indexers leaves out on purpose (its blocklist) are not taken,
+unless **Offer blocklisted definitions** is on. Changing that setting downloads Jackett's archive
+again at once; turned off, a blocklisted definition an indexer uses is kept for it but no longer
+offered.
 
 A source is one of:
 
@@ -179,6 +182,7 @@ A flag wins over a variable, a variable over the file, the file over the web pag
 | When sign-in is needed | `authentication_required` | `DREDGR_AUTHENTICATION_REQUIRED` | `--authentication-required` | `authenticationRequired` | `enabled` | at once |
 | Allowed host names | `allowed_hosts` | `DREDGR_ALLOWED_HOSTS` | `--allowed-hosts` | `allowedHosts` | none | at once |
 | 100.64.0.0/10 is local | `trust_cgnat_ip_addresses` | `DREDGR_TRUST_CGNAT_IP_ADDRESSES` | `--trust-cgnat-ip-addresses` | `trustCgnatIpAddresses` | `false` | at once |
+| Offer blocklisted definitions | `offer_blocklisted_definitions` | `DREDGR_OFFER_BLOCKLISTED_DEFINITIONS` | `--offer-blocklisted-definitions` | `offerBlocklistedDefinitions` | `false` | at once |
 
 The values:
 
@@ -199,6 +203,7 @@ The values:
 | When sign-in is needed | `enabled` or `disabledForLocalAddresses`. |
 | Allowed host names | Names that count as local, such as `nas.lan,dredgr`. In the file, a list. |
 | 100.64.0.0/10 is local | `true` for Tailscale and other carrier-grade NAT. |
+| Offer blocklisted definitions | `true` also offers Jackett's definitions that Prowlarr/Indexers' blocklist leaves out. See [Definitions](#definitions). |
 
 The global proxy:
 

@@ -69,6 +69,10 @@ api_object! {
         pub allowed_hosts: Vec<String>,
         /// Whether 100.64.0.0/10 (carrier-grade NAT, Tailscale) counts as local.
         pub trust_cgnat_ip_addresses: bool,
+        /// Whether Jackett's definitions that Prowlarr/Indexers' `scripts/blocklist.txt` names
+        /// (those it does not copy from Jackett) are offered too; false by default. A change
+        /// has the next refresh download Jackett's archive again, at once.
+        pub offer_blocklisted_definitions: bool,
     }
 }
 
@@ -139,6 +143,7 @@ api_object! {
         pub authentication_required: Source,
         pub allowed_hosts: Source,
         pub trust_cgnat_ip_addresses: Source,
+        pub offer_blocklisted_definitions: Source,
     }
 }
 
@@ -160,6 +165,7 @@ api_object! {
         pub authentication_required: crate::auth::Required,
         pub allowed_hosts: Vec<String>,
         pub trust_cgnat_ip_addresses: bool,
+        pub offer_blocklisted_definitions: bool,
     }
 }
 
@@ -182,6 +188,7 @@ fn defaults() -> SettingDefaults {
         authentication_required: d.authentication_required,
         allowed_hosts: d.allowed_hosts,
         trust_cgnat_ip_addresses: d.trust_cgnat_ip_addresses,
+        offer_blocklisted_definitions: d.offer_blocklisted_definitions,
     }
 }
 
@@ -223,6 +230,9 @@ api_input! {
         pub allowed_hosts: Option<Vec<String>>,
         /// At once.
         pub trust_cgnat_ip_addresses: Option<bool>,
+        /// At once: Jackett's archive is downloaded again, its blocklisted definitions written
+        /// (or, back to false, removed but for those an indexer uses).
+        pub offer_blocklisted_definitions: Option<bool>,
     }
 }
 
@@ -235,7 +245,7 @@ fn view(call: &Call) -> Settings {
         certificate_validation: v.certificate_validation,
         listen: v.listen.to_string(),
         url_base: v.url_base.clone(),
-        sources: SettingSources { deadline_seconds: s.source(Name::DeadlineSeconds), certificate_validation: s.source(Name::CertificateValidation), listen: s.source(Name::Listen), url_base: s.source(Name::UrlBase), global_proxy: s.source(Name::GlobalProxy), definitions_url: s.source(Name::DefinitionsUrl), history_days: s.source(Name::HistoryDays), log_level: s.source(Name::LogLevel), backup_folder: s.source(Name::BackupFolder), backup_interval_days: s.source(Name::BackupIntervalDays), backup_retention_days: s.source(Name::BackupRetentionDays), authentication_method: s.source(Name::AuthenticationMethod), authentication_required: s.source(Name::AuthenticationRequired), allowed_hosts: s.source(Name::AllowedHosts), trust_cgnat_ip_addresses: s.source(Name::TrustCgnatIpAddresses) },
+        sources: SettingSources { deadline_seconds: s.source(Name::DeadlineSeconds), certificate_validation: s.source(Name::CertificateValidation), listen: s.source(Name::Listen), url_base: s.source(Name::UrlBase), global_proxy: s.source(Name::GlobalProxy), definitions_url: s.source(Name::DefinitionsUrl), history_days: s.source(Name::HistoryDays), log_level: s.source(Name::LogLevel), backup_folder: s.source(Name::BackupFolder), backup_interval_days: s.source(Name::BackupIntervalDays), backup_retention_days: s.source(Name::BackupRetentionDays), authentication_method: s.source(Name::AuthenticationMethod), authentication_required: s.source(Name::AuthenticationRequired), allowed_hosts: s.source(Name::AllowedHosts), trust_cgnat_ip_addresses: s.source(Name::TrustCgnatIpAddresses), offer_blocklisted_definitions: s.source(Name::OfferBlocklistedDefinitions) },
         defaults: defaults(),
         listen_in_use: sys.listen.to_string(),
         url_base_in_use: call.state.url_base.clone(),
@@ -251,6 +261,7 @@ fn view(call: &Call) -> Settings {
         authentication_required: v.authentication_required,
         allowed_hosts: v.allowed_hosts.clone(),
         trust_cgnat_ip_addresses: v.trust_cgnat_ip_addresses,
+        offer_blocklisted_definitions: v.offer_blocklisted_definitions,
     }
 }
 
@@ -396,6 +407,7 @@ pub(super) async fn update_settings(call: Call, input: SettingsInput) -> Result<
         (Name::AuthenticationRequired, input.authentication_required.map(|r| r.word().to_string())),
         (Name::AllowedHosts, input.allowed_hosts.map(|h| h.join(","))),
         (Name::TrustCgnatIpAddresses, input.trust_cgnat_ip_addresses.map(|t| t.to_string())),
+        (Name::OfferBlocklistedDefinitions, input.offer_blocklisted_definitions.map(|o| o.to_string())),
     ];
     let given: Vec<(Name, String)> = given.into_iter().filter_map(|(n, v)| v.map(|v| (n, v))).collect();
     let mut changes = Vec::with_capacity(given.len());

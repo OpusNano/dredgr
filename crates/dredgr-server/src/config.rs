@@ -245,6 +245,10 @@ pub struct ServiceConfig {
     /// Whether 100.64.0.0/10 counts as local, false by default.
     #[serde(default)]
     pub trust_cgnat_ip_addresses: Option<bool>,
+    /// Whether Jackett's definitions that Prowlarr/Indexers' blocklist names are offered, false
+    /// by default.
+    #[serde(default)]
+    pub offer_blocklisted_definitions: Option<bool>,
     /// The settings the environment and the flags give over the file's ([`Launch`]).
     #[serde(skip)]
     pub given: Vec<(Name, String, crate::settings::Source)>,
@@ -629,6 +633,7 @@ impl std::fmt::Debug for ServiceConfig {
             .field("authentication_required", &self.authentication_required)
             .field("allowed_hosts", &self.allowed_hosts)
             .field("trust_cgnat_ip_addresses", &self.trust_cgnat_ip_addresses)
+            .field("offer_blocklisted_definitions", &self.offer_blocklisted_definitions)
             .field("given", &self.given.iter().map(|(n, t, s)| (n, if *n == Name::GlobalProxy { SET } else { t.as_str() }, s)).collect::<Vec<_>>())
             .finish()
     }
@@ -797,6 +802,7 @@ impl ServiceConfig {
         out.extend(self.authentication_required.clone().map(|r| (Name::AuthenticationRequired, r)));
         out.extend(self.allowed_hosts.as_ref().map(|h| (Name::AllowedHosts, h.join(","))));
         out.extend(self.trust_cgnat_ip_addresses.map(|t| (Name::TrustCgnatIpAddresses, t.to_string())));
+        out.extend(self.offer_blocklisted_definitions.map(|o| (Name::OfferBlocklistedDefinitions, o.to_string())));
         out.into_iter().map(|(n, t)| (n, t, crate::settings::Source::File)).chain(self.given.iter().cloned()).collect()
     }
 

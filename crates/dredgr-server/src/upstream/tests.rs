@@ -49,15 +49,20 @@ fn modified(path: &Path) -> std::time::SystemTime {
 fn asks_on_the_schedule_and_backs_off() {
     let meta = Meta { url: "https://a/p.zip".into(), checked: 1_000_000, files: 3, ..Meta::default() };
     let ok = Status::default();
-    assert_eq!(due(Some(&meta), true, &ok), 1_000_000 + 86_400);
-    assert_eq!(due(Some(&meta), false, &ok), i64::MIN, "the folder is gone");
-    assert_eq!(due(None, true, &ok), i64::MIN, "never downloaded");
+    assert_eq!(due(Some(&meta), true, &ok, false), 1_000_000 + 86_400);
+    assert_eq!(due(Some(&meta), false, &ok, false), i64::MIN, "the folder is gone");
+    assert_eq!(due(None, true, &ok, false), i64::MIN, "never downloaded");
     let failed = |n, at| Status { last_try: Some(at), failures: n, error: Some("x".into()), last_done: None };
-    assert_eq!(due(None, false, &failed(1, 5_000)), 5_300);
-    assert_eq!(due(None, false, &failed(3, 5_000)), 5_000 + 1_200);
-    assert_eq!(due(None, false, &failed(40, 5_000)), 5_000 + 86_400, "at most a day");
-    assert_eq!(due(Some(&meta), true, &failed(1, 1_000_100)), 1_000_000 + 86_400, "the schedule when later");
-    assert_eq!(due(Some(&meta), true, &failed(1, 1_090_000)), 1_090_300, "the retry when later");
+    assert_eq!(due(None, false, &failed(1, 5_000), false), 5_300);
+    assert_eq!(due(None, false, &failed(3, 5_000), false), 5_000 + 1_200);
+    assert_eq!(due(None, false, &failed(40, 5_000), false), 5_000 + 86_400, "at most a day");
+    assert_eq!(due(Some(&meta), true, &failed(1, 1_000_100), false), 1_000_000 + 86_400, "the schedule when later");
+    assert_eq!(due(Some(&meta), true, &failed(1, 1_090_000), false), 1_090_300, "the retry when later");
+    let jackett = Meta { blocklisted: Some(false), ..meta.clone() };
+    assert_eq!(due(Some(&jackett), true, &ok, false), 1_000_000 + 86_400);
+    assert_eq!(due(Some(&jackett), true, &ok, true), i64::MIN, "filled without the blocklisted files that are now offered");
+    assert_eq!(due(Some(&meta), true, &ok, true), 1_000_000 + 86_400, "not Jackett's: the setting does not matter");
+    assert_eq!(due(Some(&jackett), true, &failed(1, 1_090_000), true), 1_090_300, "a failed ask still waits");
     assert_eq!([1, 2, 3, 4, 9, 10].map(retry_after), [300, 600, 1_200, 2_400, 76_800, 86_400]);
 }
 
@@ -215,7 +220,7 @@ async fn downloads_then_asks_whether_it_changed() {
     let done = refresh(&st, &st.system.apps, &src.url, None, 100).await.expect("downloaded");
     assert_eq!(done, Done::Installed(Installed { files: 2, written: 2, removed: 0, kept: 0, skipped: 0, blocked: 0 }));
     let meta = read_meta(&data, &src.url).expect("recorded");
-    assert_eq!(meta, Meta { url: src.url.clone(), etag: None, last_modified: Some(DAY1.into()), checked: 100, files: 2, note: None });
+    assert_eq!(meta, Meta { url: src.url.clone(), etag: None, last_modified: Some(DAY1.into()), checked: 100, files: 2, note: None, blocklisted: None });
     assert_eq!(header(&src.heads.lock().expect("heads")[0], "if-modified-since"), None, "nothing to compare with yet");
 
     let custom = data.join("definitions").join("custom");
@@ -516,4 +521,50 @@ async fn several_sources_in_order_one_failing() {
     assert_eq!(name(&st.indexer(4).expect("x").ready().await.expect("compiled")), "dredgr bench login");
     let files: Vec<(String, bool)> = st.system.catalogue.files().into_iter().map(|f| (f.id, matches!(f.state, crate::catalogue::FileState::Hidden(_)))).collect();
     assert_eq!(files, [("x".to_string(), false), ("x".to_string(), true), ("y".to_string(), false)]);
+}
+
+/// `offerBlocklistedDefinitions`: Jackett's archive is first taken without the blocklisted
+/// `therarbg.yml`; turned on, the source is due at once and asked without its `ETag`, so the
+/// unchanged archive is read again and the file written; turned off, the file an indexer uses is
+/// kept like a dropped one (no longer offered); then the `ETag` is sent again.
+#[tokio::test]
+async fn the_blocklisted_definitions_follow_the_setting() {
+    let (html, json) = (rig_def("dredgrbenchhtml"), rig_def("dredgrbenchjson"));
+    let body = archive(&[("Jackett-master/src/Jackett.Common/Definitions/a.yml", &html), ("Jackett-master/src/Jackett.Common/Definitions/therarbg.yml", &json)]);
+    let src = source(move |_, head| if header(head, "if-none-match") == Some("\"j1\"") { status("304 Not Modified", "") } else { ok_tagged("\"j1\"", &body) }).await;
+    let data = scratch("blocklisted");
+    let st = state(&data, &src.url);
+    let folder = dir(&data, &src.url);
+    let offer = |on: bool| st.system.settings.lock().expect("settings").set(crate::settings::Name::OfferBlocklistedDefinitions, &on.to_string(), crate::settings::Source::Api).expect("set");
+    let asked = |n: usize| header(&src.heads.lock().expect("heads")[n], "if-none-match").map(str::to_string);
+
+    let got = once(&st, &src.url, false).await;
+    assert_eq!(got[0].1.last_done, Some(Done::Installed(Installed { files: 1, written: 1, removed: 0, kept: 0, skipped: 0, blocked: 1 })));
+    assert_eq!(names(&folder), ["a.yml"]);
+    assert_eq!(read_meta(&data, &src.url).and_then(|m| m.blocklisted), Some(false));
+    assert!(next(&st, &src.url) > st.now(), "not due again before a day");
+
+    offer(true);
+    assert_eq!(next(&st, &src.url), i64::MIN, "due at once");
+    let got = once(&st, &src.url, true).await;
+    assert_eq!(got[0].1.last_done, Some(Done::Installed(Installed { files: 2, written: 1, removed: 0, kept: 0, skipped: 0, blocked: 0 })));
+    assert_eq!(asked(1), None, "asked without the ETag: the archive is unchanged");
+    assert_eq!(names(&folder), ["a.yml", "therarbg.yml"]);
+    assert_eq!(read_meta(&data, &src.url).and_then(|m| m.blocklisted), Some(true));
+    assert_eq!(st.system.catalogue.find("therarbg").map(|f| f.path.clone()), Some(folder.join("therarbg.yml")));
+
+    let cfg = crate::config::IndexerConfig { id: 7, name: "t".into(), definition: Some(folder.join("therarbg.yml")), torznab: None, native: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: crate::config::Source::Api };
+    crate::native::indexers::swap(&st, 7, Some(Arc::new(crate::indexer::Indexer::new(cfg))));
+    offer(false);
+    let got = once(&st, &src.url, true).await;
+    assert_eq!(got[0].1.last_done, Some(Done::Installed(Installed { files: 1, written: 0, removed: 0, kept: 1, skipped: 0, blocked: 1 })));
+    assert_eq!(asked(2), None);
+    assert_eq!(names(&folder), [".dropped", "a.yml", "therarbg.yml"], "kept for the indexer using it");
+    assert_eq!(crate::catalogue::dropped_in(&folder), HashSet::from(["therarbg.yml".to_string()]));
+    assert!(st.system.catalogue.find("therarbg").is_none(), "no longer offered");
+    assert_eq!(st.indexer(7).and_then(|ix| ix.cfg.definition.clone()), Some(folder.join("therarbg.yml")), "the indexer runs on it");
+
+    let got = once(&st, &src.url, false).await;
+    assert_eq!(got[0].1.last_done, Some(Done::Unchanged));
+    assert_eq!(asked(3).as_deref(), Some("\"j1\""), "the setting and the folder agree: asked with the ETag");
 }

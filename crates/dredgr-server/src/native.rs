@@ -2947,15 +2947,15 @@ mod tests {
         let got = ask(s, "GET", "/dredgr/v1/settings", Some("k/y+1")).await;
         assert_eq!(got.body, json!({
             "deadlineSeconds": 95, "certificateValidation": "disabled", "listen": "127.0.0.1:9696", "urlBase": "",
-            "sources": { "deadlineSeconds": "default", "certificateValidation": "file", "listen": "default", "urlBase": "default", "globalProxy": "default", "definitionsUrl": "default", "historyDays": "default", "logLevel": "default", "backupFolder": "default", "backupIntervalDays": "default", "backupRetentionDays": "default", "authenticationMethod": "default", "authenticationRequired": "default", "allowedHosts": "default", "trustCgnatIpAddresses": "default" },
+            "sources": { "deadlineSeconds": "default", "certificateValidation": "file", "listen": "default", "urlBase": "default", "globalProxy": "default", "definitionsUrl": "default", "historyDays": "default", "logLevel": "default", "backupFolder": "default", "backupIntervalDays": "default", "backupRetentionDays": "default", "authenticationMethod": "default", "authenticationRequired": "default", "allowedHosts": "default", "trustCgnatIpAddresses": "default", "offerBlocklistedDefinitions": "default" },
             "defaults": {
                 "deadlineSeconds": 95, "certificateValidation": "enabled", "listen": "127.0.0.1:9696", "urlBase": "", "globalProxy": null,
                 "definitionsUrl": crate::upstream::DEFAULT_URL, "historyDays": 30, "logLevel": "info",
-                "backupFolder": "", "backupIntervalDays": 7, "backupRetentionDays": 28, "authenticationMethod": "none", "authenticationRequired": "enabled", "allowedHosts": [], "trustCgnatIpAddresses": false,
+                "backupFolder": "", "backupIntervalDays": 7, "backupRetentionDays": 28, "authenticationMethod": "none", "authenticationRequired": "enabled", "allowedHosts": [], "trustCgnatIpAddresses": false, "offerBlocklistedDefinitions": false,
             },
             "listenInUse": "127.0.0.1:9696", "urlBaseInUse": "", "globalProxy": null,
             "definitionsUrl": crate::upstream::DEFAULT_URL, "historyDays": 30, "logLevel": "info",
-            "backupFolder": "", "backupFolderInUse": s.system.data_dir.join("backups").to_string_lossy(), "backupIntervalDays": 7, "backupRetentionDays": 28, "authenticationMethod": "none", "authenticationRequired": "enabled", "allowedHosts": [], "trustCgnatIpAddresses": false,
+            "backupFolder": "", "backupFolderInUse": s.system.data_dir.join("backups").to_string_lossy(), "backupIntervalDays": 7, "backupRetentionDays": 28, "authenticationMethod": "none", "authenticationRequired": "enabled", "allowedHosts": [], "trustCgnatIpAddresses": false, "offerBlocklistedDefinitions": false,
         }));
         assert!(!got.body.to_string().contains("k/y+1"));
 
@@ -2964,7 +2964,7 @@ mod tests {
         assert_eq!(got.status, StatusCode::OK, "{}", got.body);
         assert_eq!((got.body["deadlineSeconds"].clone(), got.body["listen"].clone(), got.body["urlBase"].clone(), got.body["historyDays"].clone()), (json!(30), json!("0.0.0.0:9697"), json!("/dredgr"), json!(0)));
         assert_eq!((got.body["listenInUse"].clone(), got.body["urlBaseInUse"].clone()), (json!("127.0.0.1:9696"), json!("")));
-        assert_eq!(got.body["sources"], json!({ "deadlineSeconds": "api", "certificateValidation": "file", "listen": "api", "urlBase": "api", "globalProxy": "default", "definitionsUrl": "default", "historyDays": "api", "logLevel": "default", "backupFolder": "api", "backupIntervalDays": "api", "backupRetentionDays": "default", "authenticationMethod": "default", "authenticationRequired": "default", "allowedHosts": "default", "trustCgnatIpAddresses": "default" }));
+        assert_eq!(got.body["sources"], json!({ "deadlineSeconds": "api", "certificateValidation": "file", "listen": "api", "urlBase": "api", "globalProxy": "default", "definitionsUrl": "default", "historyDays": "api", "logLevel": "default", "backupFolder": "api", "backupIntervalDays": "api", "backupRetentionDays": "default", "authenticationMethod": "default", "authenticationRequired": "default", "allowedHosts": "default", "trustCgnatIpAddresses": "default", "offerBlocklistedDefinitions": "default" }));
         assert_eq!((got.body["backupFolderInUse"].clone(), got.body["backupIntervalDays"].clone()), (json!(s.system.data_dir.join("elsewhere").to_string_lossy()), json!(1)), "the scheduled backups' folder and interval in use from the next check");
         assert_eq!(s.deadline.get(), Duration::from_secs(30), "in use at once");
         assert_eq!(s.system.settings.lock().expect("lock").values.history_days, 0, "in use at once");

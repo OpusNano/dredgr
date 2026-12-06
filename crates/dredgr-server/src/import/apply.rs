@@ -256,7 +256,7 @@ async fn imported(config: &crate::config::ServiceConfig, read: &super::Backup, s
             None
         } else {
             let mut failed = Vec::new();
-            for (url, got) in crate::upstream::refresh_stopped(&via, &config.data_dir, &url, now).await {
+            for (url, got) in crate::upstream::refresh_stopped(&via, &config.data_dir, &url, current.values.offer_blocklisted_definitions, now).await {
                 match got {
                     Ok(crate::upstream::Done::Installed(i)) => crate::log!(Info, "definitions: {} from {url} ({} written, {} removed)", i.files, i.written, i.removed),
                     Ok(crate::upstream::Done::Unchanged) => {}

@@ -2487,6 +2487,7 @@ Each setting's default, as `Settings` shows the value.
 - `historyDays` (integer, always present)
 - `listen` (string, always present)
 - `logLevel` ([Level](#level), always present)
+- `offerBlocklistedDefinitions` (boolean, always present)
 - `trustCgnatIpAddresses` (boolean, always present)
 - `urlBase` (string, always present)
 
@@ -2521,6 +2522,7 @@ Where each setting's value comes from. One the config file sets is changed there
 - `historyDays` ([Source](#source), always present)
 - `listen` ([Source](#source), always present)
 - `logLevel` ([Source](#source), always present)
+- `offerBlocklistedDefinitions` ([Source](#source), always present)
 - `trustCgnatIpAddresses` ([Source](#source), always present)
 - `urlBase` ([Source](#source), always present)
 
@@ -2544,6 +2546,7 @@ The service settings: each value as set, and where it comes from. The deadline a
 - `listen` (string, always present): The address and port dredgr listens on from its next start.
 - `listenInUse` (string, always present): The address and port dredgr listens on now.
 - `logLevel` ([Level](#level), always present): How much dredgr logs, to stdout and to `logs/dredgr.txt` in its data directory (1 MiB a file, the 4 before it kept as `dredgr.1.txt` to `dredgr.4.txt`).
+- `offerBlocklistedDefinitions` (boolean, always present): Whether Jackett's definitions that Prowlarr/Indexers' `scripts/blocklist.txt` names (those it does not copy from Jackett) are offered too; false by default. A change has the next refresh download Jackett's archive again, at once.
 - `sources` ([SettingSources](#settingsources), always present): Where each value comes from.
 - `trustCgnatIpAddresses` (boolean, always present): Whether 100.64.0.0/10 (carrier-grade NAT, Tailscale) counts as local.
 - `urlBase` (string, always present): The path prefix of every route from the next start (`/dredgr` behind a reverse proxy serving dredgr under that path); empty for none.
@@ -2566,6 +2569,7 @@ The settings to change; one left out (or `null`) stays as it is. Back to the def
 - `historyDays` (integer or null): Days, 0 (keep everything) to 36500; at once (older entries go within the hour).
 - `listen` (string or null): An IP address and a port other than 0 (`0.0.0.0:9696`, `[::]:9696`); at the next start.
 - `logLevel` ([Level](#level) or null): At once.
+- `offerBlocklistedDefinitions` (boolean or null): At once: Jackett's archive is downloaded again, its blocklisted definitions written (or, back to false, removed but for those an indexer uses).
 - `trustCgnatIpAddresses` (boolean or null): At once.
 - `urlBase` (string or null): Path segments of letters, digits and `-._~` (`/dredgr`; a missing first `/` is added, a last one dropped); empty for none. At the next start.
 

@@ -17,7 +17,9 @@
 //!   ([`BLOCKLIST`]);
 //! - GitHub's archive of Jackett: `src/Jackett.Common/Definitions/<id>.yml`, less the ids
 //!   Prowlarr/Indexers' blocklist names (those its script does not copy): the blocklist of a
-//!   listed Prowlarr/Indexers source, else the copy here ([`BLOCKLIST_COPY`]). Checked over the
+//!   listed Prowlarr/Indexers source, else the copy here ([`BLOCKLIST_COPY`]); all of them with
+//!   the setting `offerBlocklistedDefinitions` (a change of it is noticed through
+//!   [`Meta::blocklisted`]). Checked over the
 //!   whole corpus (2026-12-06): dredgr's loader reads every Jackett file but `hqmusic.yml`, whose
 //!   `if` has no `else` (Prowlarr's copy has one); of the 582 ids both hold, 530 files are
 //!   byte-identical and the rest differ in content Prowlarr/Indexers changed after copying.
@@ -201,6 +203,11 @@ pub struct Meta {
     pub files: usize,
     /// What the archive holds that dredgr does not read (a newer schema version).
     pub note: Option<String>,
+    /// For a Jackett archive, whether the definitions Prowlarr/Indexers' blocklist names were
+    /// taken (the setting `offerBlocklistedDefinitions` then); none for an archive of another
+    /// shape. When the setting no longer says the same, the source is due at once and asked
+    /// unconditionally: its unchanged archive must be read again.
+    pub blocklisted: Option<bool>,
 }
 
 /// `url`'s record in `data_dir`, if there is a readable one of that source.
@@ -215,13 +222,13 @@ pub fn read_meta_at(folder: &Path) -> Option<Meta> {
         serde_json::Value::Null => Some(None),
         l => l.as_str().map(|s| Some(s.to_string())),
     };
-    Some(Meta { url: v["url"].as_str()?.to_string(), etag: text("etag")?, last_modified: text("last_modified")?, checked: v["checked"].as_i64()?, files: usize::try_from(v["files"].as_u64()?).ok()?, note: text("note")? })
+    Some(Meta { url: v["url"].as_str()?.to_string(), etag: text("etag")?, last_modified: text("last_modified")?, checked: v["checked"].as_i64()?, files: usize::try_from(v["files"].as_u64()?).ok()?, note: text("note")?, blocklisted: v["blocklisted"].as_bool() })
 }
 
 fn write_meta(folder: &Path, meta: &Meta) -> std::io::Result<()> {
     let path = meta_path(folder);
     let tmp = folder.with_extension("json.new");
-    let v = serde_json::json!({ "url": meta.url, "etag": meta.etag, "last_modified": meta.last_modified, "checked": meta.checked, "files": meta.files, "note": meta.note });
+    let v = serde_json::json!({ "url": meta.url, "etag": meta.etag, "last_modified": meta.last_modified, "checked": meta.checked, "files": meta.files, "note": meta.note, "blocklisted": meta.blocklisted });
     write_synced(&tmp, v.to_string().as_bytes())?;
     std::fs::rename(&tmp, &path)
 }
@@ -293,17 +300,23 @@ impl Refresh {
     }
 }
 
-/// When a source is next asked (Unix seconds), from its record, whether its folder is there and
-/// its failures since the last success.
-pub fn due(meta: Option<&Meta>, folder: bool, status: &Status) -> i64 {
+/// When a source is next asked (Unix seconds), from its record, whether its folder is there, its
+/// failures since the last success and the setting `offerBlocklistedDefinitions`.
+pub fn due(meta: Option<&Meta>, folder: bool, status: &Status, offer: bool) -> i64 {
     let scheduled = match meta {
-        Some(m) if folder => m.checked.saturating_add(EVERY_S),
+        Some(m) if folder && current(m, offer) => m.checked.saturating_add(EVERY_S),
         _ => i64::MIN,
     };
     match (status.failures, status.last_try) {
         (n, Some(at)) if n > 0 => scheduled.max(at.saturating_add(retry_after(n))),
         _ => scheduled,
     }
+}
+
+/// Whether the folder `meta` records was filled as the setting `offerBlocklistedDefinitions`
+/// (`offer`) asks.
+fn current(meta: &Meta, offer: bool) -> bool {
+    meta.blocklisted.is_none_or(|b| b == offer)
 }
 
 /// The wait after `n` failed asks in a row: 5 min, doubled each time, at most 24 h.
@@ -314,6 +327,11 @@ pub fn retry_after(n: u32) -> i64 {
 /// The sources the setting lists now.
 fn listed(state: &crate::api::State) -> String {
     state.system.settings.lock().expect("settings lock").values.definitions_url.clone()
+}
+
+/// The setting `offerBlocklistedDefinitions` now.
+fn offered(state: &crate::api::State) -> bool {
+    state.system.settings.lock().expect("settings lock").values.offer_blocklisted_definitions
 }
 
 /// The refresh, for as long as dredgr runs: on the schedule, or when woken.
@@ -337,7 +355,7 @@ pub async fn run(state: Arc<crate::api::State>) {
 /// When `url` is next asked (Unix seconds), by its record, its folder and its failures.
 pub fn next(state: &crate::api::State, url: &str) -> i64 {
     let sys = &state.system;
-    due(read_meta(&sys.data_dir, url).as_ref(), dir(&sys.data_dir, url).is_dir(), &sys.definitions.status(url))
+    due(read_meta(&sys.data_dir, url).as_ref(), dir(&sys.data_dir, url).is_dir(), &sys.definitions.status(url), offered(state))
 }
 
 /// Ask the sources `text` lists now (`when_due`: those still due once the round under way, if
@@ -568,18 +586,18 @@ pub async fn refresh(state: &Arc<crate::api::State>, via: &Transport, url: &str,
         let used = used_in(&st, folder);
         settle_dropped(folder, holds, &|name| used.contains(name))
     });
-    let blocked = blocklist(&state.system.data_dir, &listed(state));
+    let blocked = (!offered(state)).then(|| blocklist(&state.system.data_dir, &listed(state)));
     fetch(via, &state.system.data_dir, url, meta, now, blocked, settle).await
 }
 
 /// [`refresh`] of each source `text` lists, one after another, for a dredgr that is not running
-/// (`dredgr import`): no indexer runs, so every file a source dropped is removed. Each source's
-/// outcome, in order.
-pub async fn refresh_stopped(via: &Transport, data_dir: &Path, text: &str, now: i64) -> Vec<(String, Result<Done, String>)> {
+/// (`dredgr import`): no indexer runs, so every file a source dropped is removed. `offer`: the
+/// setting `offerBlocklistedDefinitions`. Each source's outcome, in order.
+pub async fn refresh_stopped(via: &Transport, data_dir: &Path, text: &str, offer: bool, now: i64) -> Vec<(String, Result<Done, String>)> {
     let mut out = Vec::new();
     for url in sources(text) {
         let meta = read_meta(data_dir, url);
-        let got = fetch(via, data_dir, url, meta.as_ref(), now, blocklist(data_dir, text), Box::new(|folder, holds| settle_dropped(folder, holds, &|_| false))).await;
+        let got = fetch(via, data_dir, url, meta.as_ref(), now, (!offer).then(|| blocklist(data_dir, text)), Box::new(|folder, holds| settle_dropped(folder, holds, &|_| false))).await;
         out.push((url.to_string(), got));
     }
     out
@@ -596,16 +614,23 @@ fn blocklist(data_dir: &Path, text: &str) -> HashSet<String> {
 /// (none: unchanged), how many were removed and kept.
 type Settle = Box<dyn FnOnce(&Path, Option<&HashSet<String>>) -> Result<(usize, usize), String> + Send>;
 
+/// `blocked`: the definitions a Jackett archive's are not taken for; none: all are taken (the
+/// setting `offerBlocklistedDefinitions`).
+///
 /// Boxed: its two callers (a running dredgr's refresh, `dredgr import`'s) share one copy of its
 /// code (inlined, each carried its own).
-fn fetch<'a>(transport: &'a Transport, data_dir: &'a Path, url: &'a str, meta: Option<&'a Meta>, now: i64, blocked: HashSet<String>, settle: Settle) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Done, String>> + Send + 'a>> {
+fn fetch<'a>(transport: &'a Transport, data_dir: &'a Path, url: &'a str, meta: Option<&'a Meta>, now: i64, blocked: Option<HashSet<String>>, settle: Settle) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Done, String>> + Send + 'a>> {
     Box::pin(fetch_now(transport, data_dir, url, meta, now, blocked, settle))
 }
 
-async fn fetch_now(transport: &Transport, data_dir: &Path, url: &str, meta: Option<&Meta>, now: i64, blocked: HashSet<String>, settle: Settle) -> Result<Done, String> {
+async fn fetch_now(transport: &Transport, data_dir: &Path, url: &str, meta: Option<&Meta>, now: i64, blocked: Option<HashSet<String>>, settle: Settle) -> Result<Done, String> {
     let folder = dir(data_dir, url);
     let held = meta.filter(|_| folder.is_dir());
-    let (etag, since) = (held.and_then(|m| m.etag.clone()), held.and_then(|m| m.last_modified.clone()));
+    let offer = blocked.is_none();
+    // A folder filled with the other answer of `offerBlocklistedDefinitions` is filled again
+    // from the archive, unchanged as it may be.
+    let asked = held.filter(|m| current(m, offer));
+    let (etag, since) = (asked.and_then(|m| m.etag.clone()), asked.and_then(|m| m.last_modified.clone()));
     let mut at = url.to_string();
     let mut hops = 0;
     let resp = loop {
@@ -630,10 +655,11 @@ async fn fetch_now(transport: &Transport, data_dir: &Path, url: &str, meta: Opti
         }
         s => return Err(format!("answered {s}")),
     };
-    let (url, files, note) = (url.to_string(), held.map_or(0, |m| m.files), held.and_then(|m| m.note.clone()));
+    let (url, files, note, blocklisted) = (url.to_string(), held.map_or(0, |m| m.files), held.and_then(|m| m.note.clone()), held.and_then(|m| m.blocklisted));
     // One blocking task for the folder and the record (another task type cost ~4 KB of binary).
     tokio::task::spawn_blocking(move || {
-        let staged = body.map(|zip| stage(&folder, &zip, &blocked)).transpose()?;
+        let staged = body.map(|zip| stage(&folder, &zip, &blocked.unwrap_or_default())).transpose()?;
+        let blocklisted = staged.as_ref().map_or(blocklisted, |s| s.jackett.then_some(offer));
         let (removed, kept) = settle(&folder, staged.as_ref().map(|s| &s.names))?;
         let (done, note) = match staged {
             Some(s) => (Done::Installed(Installed { files: s.names.len(), written: s.written, removed, kept, skipped: s.skipped, blocked: s.blocked }), s.note),
@@ -648,7 +674,7 @@ async fn fetch_now(transport: &Transport, data_dir: &Path, url: &str, meta: Opti
         // The archive and the files read freed: given back now, not kept at the peak until a
         // quiet spell's trim (measured: RssAnon +1.7 MB after a download without this).
         crate::alloc::trim();
-        write_meta(&folder, &Meta { url, etag, last_modified, checked: now, files, note }).map_err(|e| format!("cannot record the download: {e}"))?;
+        write_meta(&folder, &Meta { url, etag, last_modified, checked: now, files, note, blocklisted }).map_err(|e| format!("cannot record the download: {e}"))?;
         Ok(done)
     })
     .await
@@ -712,21 +738,23 @@ pub fn install(dir: &Path, zip: &[u8], keep: &dyn Fn(&str) -> bool) -> Result<In
 }
 
 /// An archive's definitions written into the folder: their names, how many were written (new or
-/// changed), the entries that are not definitions taken, those blocked, and what the archive holds
-/// that is not read.
+/// changed), the entries that are not definitions taken, those blocked, what the archive holds
+/// that is not read, and whether it is Jackett's.
 struct Staged {
     names: HashSet<String>,
     written: usize,
     skipped: usize,
     blocked: usize,
     note: Option<String>,
+    jackett: bool,
 }
 
 /// The definitions an archive holds, by its shape (the module's documentation): each one's file
 /// name and entry; the blocked ones' count; the archive's blocklist (Prowlarr/Indexers'); and
-/// what it holds that is not read.
+/// what it holds that is not read; whether it is Jackett's.
 struct Taken<'z> {
     files: Vec<(String, &'z zip::Entry)>,
+    jackett: bool,
     blocked: usize,
     blocklist: Option<&'z zip::Entry>,
     versions: Option<&'z zip::Entry>,
@@ -737,7 +765,7 @@ struct Taken<'z> {
 const JACKETT_DIR: &str = "src/Jackett.Common/Definitions/";
 
 fn take<'z>(entries: &'z [zip::Entry], blocked: &HashSet<String>) -> Result<Taken<'z>, String> {
-    let mut t = Taken { files: Vec::new(), blocked: 0, blocklist: None, versions: None, newer: None };
+    let mut t = Taken { files: Vec::new(), jackett: false, blocked: 0, blocklist: None, versions: None, newer: None };
     // A flat archive: definitions at its top.
     t.files = entries.iter().filter(|e| is_definition(&e.name)).map(|e| (e.name.clone(), e)).collect();
     if !t.files.is_empty() {
@@ -767,6 +795,7 @@ fn take<'z>(entries: &'z [zip::Entry], blocked: &HashSet<String>) -> Result<Take
         return Ok(t);
     }
     // Jackett: `src/Jackett.Common/Definitions/<id>.yml`, less the blocked ids.
+    t.jackett = true;
     for (rest, e) in entries.iter().filter_map(under_top) {
         let Some(name) = rest.strip_prefix(JACKETT_DIR).filter(|n| is_definition(n)) else { continue };
         if blocked.contains(name) {
@@ -853,7 +882,7 @@ fn stage(dir: &Path, zip: &[u8], blocked: &HashSet<String>) -> Result<Staged, St
     for (tmp, path) in &pending {
         std::fs::rename(tmp, path).map_err(|e| format!("{}: {e}", path.display()))?;
     }
-    Ok(Staged { written, skipped: entries.len() - names.len() - t.blocked, blocked: t.blocked, names, note })
+    Ok(Staged { written, skipped: entries.len() - names.len() - t.blocked, blocked: t.blocked, names, note, jackett: t.jackett })
 }
 
 /// The definitions of `dir` its source no longer holds: those not in `holds` (the archive just
