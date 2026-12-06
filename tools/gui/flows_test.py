@@ -3,8 +3,10 @@ Chromium against the `imported` scenario, served by its dredgr:
 
 - dredgr stops while a screen shows: the strip says so (role alert), the screen stays; dredgr back:
   the strip goes by itself (the retry), no reload needed;
-- the theme setting: pinned dark survives a reload (theme.js before the first paint), System
-  hands back to prefers-color-scheme;
+- the theme setting: not in the sidebar; the palette's commands set it from any screen; pinned
+  dark survives a reload (theme.js before the first paint) and Settings, General shows it chosen;
+  its control there applies at once, marks nothing unsaved, sends nothing and leaving does not
+  ask; System hands back to prefers-color-scheme;
 - "Sign out" with the key: asks first (Cancel keeps it); then the gate, the key entered, the screen again;
 - under 768 px the menu button opens the navigation and following a link closes it;
 - Indexers: `/` focuses the filter; typing, the status and the sort go into the URL
@@ -178,20 +180,50 @@ class Flows(unittest.TestCase):
         p = self.page(color_scheme="light")
         p.goto(self.base + "#/system")
         p.wait_for_selector(READY)
+        self.assertEqual(p.locator(".side-foot [data-theme-value]").count(), 0)  # not in the sidebar
         bg = "getComputedStyle(document.body).backgroundColor"
         light = p.evaluate(bg)
-        p.click(".segment[data-theme-value=dark]")
+        # The palette's command, on a screen without the Settings control.
+        p.keyboard.press("Control+k")
+        p.wait_for_selector(".palette[open] [role=option]")
+        p.keyboard.type("theme dark")
+        self.assertEqual(p.evaluate("document.getElementById(document.querySelector('.palette-input')"
+                                    ".getAttribute('aria-activedescendant'))?.textContent"), "Theme: Dark")
+        p.keyboard.press("Enter")
+        p.wait_for_selector(".palette", state="hidden")
         self.assertEqual(p.get_attribute("html", "data-theme"), "dark")
         dark = p.evaluate(bg)
         self.assertNotEqual(light, dark)
+        # Kept: dark before the first paint after a reload; Settings shows it chosen.
+        p.goto(self.base + "#/settings")
         p.reload()
-        p.wait_for_selector(READY)
-        self.assertEqual(p.get_attribute("html", "data-theme"), "dark")
+        self.assertEqual(p.evaluate("document.documentElement.dataset.theme"), "dark")
+        p.wait_for_selector(READY + " #ap-theme-choice")
         self.assertEqual(p.evaluate(bg), dark)
-        self.assertEqual(p.get_attribute(".segment[data-theme-value=dark]", "aria-pressed"), "true")
-        p.click(".segment[data-theme-value=system]")
+        pressed = "[...document.querySelectorAll('#ap-theme-choice [aria-pressed=true]')].map(b => b.dataset.themeValue)"
+        self.assertEqual(p.evaluate(pressed), ["dark"])
+        # Settings' control: at once, no unsaved change, nothing sent; leaving does not ask.
+        sent = []
+        p.on("request", lambda r: sent.append(r.url) if r.method != "GET" else None)
+        p.click("#ap-theme-choice [data-theme-value=light]")
+        self.assertEqual(p.get_attribute("html", "data-theme"), "light")
+        self.assertEqual(p.evaluate(pressed), ["light"])
+        self.assertEqual(p.evaluate("localStorage.getItem('dredgr.theme')"), "light")
+        self.assertEqual(p.locator(".set-row.changed").count(), 0)
+        # The palette from Settings: the control follows.
+        p.keyboard.press("Control+k")
+        p.wait_for_selector(".palette[open] [role=option]")
+        p.keyboard.type("theme system")
+        p.keyboard.press("Enter")
+        p.wait_for_selector(".palette", state="hidden")
         self.assertIsNone(p.get_attribute("html", "data-theme"))
+        self.assertIsNone(p.evaluate("localStorage.getItem('dredgr.theme')"))
+        self.assertEqual(p.evaluate(pressed), ["system"])
         self.assertEqual(p.evaluate(bg), light)
+        p.click("a.nav-link[href='#/system']")
+        p.wait_for_selector("#content[data-screen=system][data-state=ready]")
+        self.assertEqual(p.locator("dialog[open]").count(), 0)
+        self.assertEqual(sent, [])
         self.assertEqual(self.errors, [])
 
     def test_forget_key_then_enter_it(self):

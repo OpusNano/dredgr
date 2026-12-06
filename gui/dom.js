@@ -135,3 +135,23 @@ export async function pending(el, promise, skeleton) {
     clearTimeout(t);
   }
 }
+
+// ---- the theme ----------------------------------------------------------------------------------
+// "system", "light" or "dark": this browser's choice, kept in localStorage for theme.js to apply
+// before the next first paint ("system" is no entry: prefers-color-scheme decides, tokens.css).
+// Not a server setting. Set here, not by clicking a control, so the palette's commands work on
+// every screen; a theme control on the page (`[data-theme-value]`, Settings, General) follows.
+
+/** The theme in effect: "system", "light" or "dark". */
+export const theme = () => document.documentElement.dataset.theme || "system";
+
+/** Applies and keeps theme `t`, and shows it pressed on any theme control on the page. */
+export function setTheme(t) {
+  try {
+    if (t === "system") localStorage.removeItem("dredgr.theme");
+    else localStorage.setItem("dredgr.theme", t);
+  } catch (e) { /* this page only */ }
+  if (t === "system") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = t;
+  for (const b of document.querySelectorAll("[data-theme-value]")) b.setAttribute("aria-pressed", String(b.dataset.themeValue === t));
+}

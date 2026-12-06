@@ -1,7 +1,7 @@
 // Settings, General (#/settings) and Global proxy (#/settings/proxy).
 
 import {api} from "../api.js";
-import {h, fill, icon, when} from "../dom.js";
+import {h, fill, icon, when, theme, setTheme} from "../dom.js";
 import {field, say, input, optional, secretInput, wholeProblem, whole, checkAsLeft, focusBad} from "../form.js";
 import {has} from "../openapi.js";
 import {toast} from "../toast.js";
@@ -21,8 +21,25 @@ export async function render({el, signal, route}) {
   const form = settingsForm(s, GENERAL, "set");
   // Sign-in (settings-auth.js): its own Save, PUT /auth; both forms' changes guard leaving.
   const signIn = a ? authSection(s, a) : null;
-  page.append(form.el, signIn ? signIn.el : "");
+  page.append(form.el, signIn ? signIn.el : "", appearance());
   watch({dirty: () => form.dirty() || !!signIn?.dirty(), name: null}, signal);
+}
+
+// Appearance: this browser's theme (dom.js), outside both forms: applied and kept at the click,
+// no Save, never unsaved, never sent to dredgr.
+function appearance() {
+  const now = theme();
+  const buttons = ["system", "light", "dark"].map(t => h("button", {type: "button", class: "segment", "data-theme-value": t,
+    "aria-pressed": String(t === now)}, t[0].toUpperCase() + t.slice(1)));
+  for (const b of buttons) b.addEventListener("click", () => setTheme(b.dataset.themeValue));
+  return h("section", {class: "set-section", "aria-labelledby": "ap-head"},
+    h("div", {class: "set-section-head"}, h("h2", {id: "ap-head"}, "Appearance"),
+      h("p", {class: "muted"}, "For this browser only; takes effect at once.")),
+    h("div", {class: "set-rows"}, h("div", {class: "set-row"},
+      h("div", {class: "set-what"}, h("span", {class: "label", id: "ap-theme"}, "Theme"),
+        h("p", {class: "field-hint muted", id: "ap-theme-hint"}, "System follows this device's light or dark setting.")),
+      h("div", {class: "set-control"}, h("div", {class: "segmented", role: "group", "aria-labelledby": "ap-theme",
+        "aria-describedby": "ap-theme-hint", id: "ap-theme-choice"}, buttons)))));
 }
 
 // General: each a setting's name (GET /settings), its words and how it is entered.

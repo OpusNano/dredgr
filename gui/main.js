@@ -11,7 +11,7 @@
 // A screen may export `commands()`: its actions for the command palette now (or their promise; palette.js), and
 // `findable(signal)`: items the palette finds by typing (its entry's `find` names the group).
 
-import {h, icon, fill} from "./dom.js";
+import {h, icon, fill, theme as shownTheme, setTheme} from "./dom.js";
 import {api, events, ApiError} from "./api.js";
 import * as auth from "./auth.js";
 import {healthIndicator} from "./health.js";
@@ -83,27 +83,6 @@ async function toGate(reason, a) {
 
 // ---- the frame ----------------------------------------------------------------------------------
 
-// The theme: three toggle buttons (System, Light, Dark), the pressed one in effect; kept in
-// localStorage for theme.js to apply before the next first paint.
-function themeControl() {
-  let current = "system";
-  try { current = localStorage.getItem("dredgr.theme") || "system"; } catch (e) { /* the system's */ }
-  const buttons = ["system", "light", "dark"].map(t => h("button", {type: "button", class: "segment", "data-theme-value": t,
-    "aria-pressed": String(t === current)}, t[0].toUpperCase() + t.slice(1)));
-  for (const b of buttons) b.addEventListener("click", () => {
-    const t = b.dataset.themeValue;
-    try {
-      if (t === "system") localStorage.removeItem("dredgr.theme");
-      else localStorage.setItem("dredgr.theme", t);
-    } catch (e) { /* this page only */ }
-    if (t === "system") delete document.documentElement.dataset.theme;
-    else document.documentElement.dataset.theme = t;
-    for (const o of buttons) o.setAttribute("aria-pressed", String(o === b));
-  });
-  return h("div", {class: "theme"}, h("span", {id: "theme-label", class: "label"}, "Theme"),
-    h("div", {class: "segmented", role: "group", "aria-labelledby": "theme-label"}, buttons));
-}
-
 // "Sign out" either way; with the key it asks first: without the key this browser cannot get back in.
 function forgetControl() {
   const dialog = h("dialog", {class: "dialog", "aria-labelledby": "forget-title"},
@@ -136,7 +115,7 @@ function openFrame() {
   const body = h("div", {class: "side-body", id: "side-body"},
     go,
     h("nav", {"aria-label": "Screens"}, nav),
-    h("div", {class: "side-foot"}, themeControl(), forgetControl()));
+    h("div", {class: "side-foot"}, forgetControl()));
   const title = h("h1", {id: "title", tabindex: "-1"});
   const health = healthIndicator();
   const conn = h("div", {class: "conn", role: "alert", hidden: true});
@@ -205,7 +184,7 @@ async function offer() {
   const r = route();
   const ready = frame.content.dataset.state === "ready";
   const screens = SCREENS.filter(s => (s.nav !== false || s.go) && openapi.has(s.op));
-  const theme = document.documentElement.dataset.theme || "system";
+  const theme = shownTheme();
   const own = ready && shown?.mod?.commands ? await shown.mod.commands() : [];
   const groups = [
     {name: "Actions", items: [...own.filter(c => c.group !== "View"), ...openapi.has("POST /indexers") && r.name !== "add"
@@ -217,7 +196,7 @@ async function offer() {
     {name: "General", items: [
       ...["system", "light", "dark"].filter(t => t !== theme).map(t => ({label: `Theme: ${t[0].toUpperCase() + t.slice(1)}`,
         keywords: t === "system" ? "appearance auto" : "appearance mode",
-        run: () => document.querySelector(`[data-theme-value=${t}]`)?.click()})),
+        run: () => setTheme(t)})),
       {label: auth.usesLogin() ? "Sign out" : "Sign out…", keywords: "api key forget log out", run: () => document.getElementById("forget-key")?.click()},
     ]},
   ];
