@@ -72,7 +72,7 @@ pub const GLOBAL_AUTH: &str = "127.0.21.12";
 /// The Generic Torznab indexers: (site, base URL, the tags it holds).
 pub fn torznab_sites() -> Vec<(String, String, Vec<&'static str>)> {
     let mut out = Vec::new();
-    let plain = |n: usize, site: &str| format!("http://127.0.20.{n}:{}/site/{site}/", rig::MOCK_PORT);
+    let plain = |n: usize, site: &str| rig::Range::ProxySites.site_url(n, site);
     out.push(("tdirect".to_string(), plain(1, "tdirect"), vec![]));
     out.push(("tdirect2".to_string(), plain(2, "tdirect2"), vec![]));
     for (i, p) in PROXIES.iter().enumerate() {
@@ -92,7 +92,7 @@ pub fn torznab_sites() -> Vec<(String, String, Vec<&'static str>)> {
     out.push(("tnamedirect".to_string(), format!("http://localhost:{}/site/tnamedirect/", rig::MOCK_PORT), vec![]));
     for (n, tag) in [(4, "phttp"), (5, "ps5")] {
         let site = format!("ttls{tag}");
-        out.push((site.clone(), format!("https://127.0.20.{n}:{}/site/{site}/", rig::MOCK_TLS_PORT), vec![tag]));
+        out.push((site.clone(), format!("https://{}:{}/site/{site}/", rig::Range::ProxySites.host(n), rig::MOCK_TLS_PORT), vec![tag]));
     }
     for tag in ["phttp", "ps4", "ps5"] {
         let site = format!("tname{tag}");
@@ -481,6 +481,7 @@ fn host_config(key: &str, proxy: Option<(&str, &str, u16, (&str, &str))>, bypass
 }
 
 pub fn run() -> bool {
+    assert!(PROXIES.iter().map(|p| p.2).chain([UNTAGGED.1, LATE.1, GLOBAL, GLOBAL_AUTH]).all(|h| rig::Range::Proxies.contains(h)), "a proxy outside the proxies' range");
     rig::ensure_contained();
     let _mock = rig::start_mock();
     let version = rig::pin("PROWLARR_VERSION");

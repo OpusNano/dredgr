@@ -24,6 +24,47 @@ pub fn rig_ca() -> PathBuf {
 }
 pub const PROWLARR_PORT: u16 = 9696;
 
+/// The loopback ranges `127.0.<range>.n` of the tasks that need hosts no other task uses (so
+/// Prowlarr's per-host spacing never makes one task's request wait for another's), by their
+/// third byte; the discriminants keep any two apart. Bytes below 10 belong to `compare` and the
+/// tasks that reuse its sites; another task may name a range's address only to point at that
+/// range's sites (as `compare imported` does with a backup's indexers).
+#[derive(Clone, Copy, Debug)]
+pub enum Range {
+    Arr = 12,
+    ArrBench = 13,
+    Sync = 14,
+    Backup = 16,
+    Redirect = 17,
+    GrabFail = 18,
+    Api = 19,
+    ProxySites = 20,
+    /// The mock's proxies: each address one proxy of its own.
+    Proxies = 21,
+    /// The mock's FlareSolverr instances: each address one solver of its own.
+    Solvers = 22,
+    Flare = 23,
+    SyncMore = 24,
+    ArrGrabFail = 25,
+}
+
+impl Range {
+    /// `127.0.<range>.n`.
+    pub fn host(self, n: usize) -> String {
+        format!("127.0.{}.{n}", self as u8)
+    }
+
+    /// Whether `host` is an address `127.0.<range>.n`.
+    pub fn contains(self, host: &str) -> bool {
+        host.strip_prefix(&format!("127.0.{}.", self as u8)).is_some_and(|n| n.parse::<u8>().is_ok())
+    }
+
+    /// A mock site at `host(n)`: `http://<host>:<MOCK_PORT>/site/<site>/`.
+    pub fn site_url(self, n: usize, site: &str) -> String {
+        format!("http://{}:{MOCK_PORT}/site/{site}/", self.host(n))
+    }
+}
+
 pub fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("xtask lives in the workspace").to_path_buf()
 }
@@ -1055,6 +1096,38 @@ pub fn storage_read_bytes(pid: u32) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every task builds the hosts of its own range through [`Range`]: no source file outside
+    /// this one builds `127.0.<byte>.{…}` itself for a byte of 10 or more.
+    #[test]
+    fn own_loopback_ranges_come_only_from_the_table() {
+        let (mut sources, mut dirs) = (Vec::new(), vec![root().join("xtask/src")]);
+        while let Some(dir) = dirs.pop() {
+            for entry in std::fs::read_dir(&dir).expect("xtask source directory") {
+                let path = entry.expect("entry").path();
+                if path.is_dir() {
+                    dirs.push(path);
+                } else if path.extension().is_some_and(|e| e == "rs") && path != root().join("xtask/src/rig.rs") {
+                    sources.push(path);
+                }
+            }
+        }
+        let mut found = Vec::new();
+        for path in sources {
+            let text = std::fs::read_to_string(&path).expect("source");
+            for (i, line) in text.lines().enumerate() {
+                for (at, _) in line.match_indices("127.0.") {
+                    let rest = &line[at + 6..];
+                    let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
+                    let byte: u32 = rest[..digits].parse().unwrap_or(0);
+                    if byte >= 10 && rest[digits..].starts_with(".{") {
+                        found.push(format!("{}:{}", path.display(), i + 1));
+                    }
+                }
+            }
+        }
+        assert!(found.is_empty(), "hosts built outside rig::Range: {found:?}");
+    }
 
     #[test]
     fn the_stepped_clock_only_moves_forward() {

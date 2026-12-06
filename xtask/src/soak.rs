@@ -48,9 +48,13 @@ const DEADLINE_S: u64 = 95;
 
 /// Length of a cycle: the active phase, then the quiet window.
 const ACTIVE_S: u64 = 450;
-/// Longer than dredgr's client limit (130 s), its upstream pool (90 s) and nothing in
-/// flight (every request of the active phase has ended before it starts).
+/// Longer than dredgr's client limit and its upstream pool's idle time, and nothing in flight
+/// (every request of the active phase has ended before it starts).
 const QUIET_S: u64 = 150;
+const _: () = assert!(
+    QUIET_S > dredgr_server::api::CLIENT_QUIET_LIMIT.as_secs() && QUIET_S > dredgr_server::transport::IDLE_TIMEOUT.as_secs(),
+    "the quiet window outlasts the client limit and the pool's idle time"
+);
 
 /// How long a client waits for an answer: the deadline and a margin.
 const CLIENT_TIMEOUT_S: u64 = DEADLINE_S + 30;

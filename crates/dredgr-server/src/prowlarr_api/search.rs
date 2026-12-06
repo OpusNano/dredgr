@@ -264,7 +264,7 @@ pub(super) async fn search(state: &Arc<State>, query: Option<&str>, headers: &He
     }
     let (indexers, why) = selected(state, &ids);
     if indexers.is_empty() {
-        return Err((400, json!({ "message": UNAVAILABLE, "description": format!("No selected indexer can be asked now: {}.", why.join("; ")) })));
+        return Err((400, json!({ "message": UNAVAILABLE, "description": format!("No selected indexer can be asked now: {}.", why.join("; ").trim_end_matches('.')) })));
     }
     let host = headers.get(HOST).and_then(|v| v.to_str().ok()).unwrap_or("localhost");
     let link_root: Arc<str> = format!("http://{host}{}", state.url_base).into();

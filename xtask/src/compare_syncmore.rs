@@ -131,7 +131,7 @@ pub(crate) fn mock_site(g: &Generic) -> Value {
 }
 
 pub(crate) fn site_url(n: usize, name: &str) -> String {
-    format!("http://127.0.24.{}:{}/site/{name}/", n + 1, rig::MOCK_PORT)
+    rig::Range::SyncMore.site_url(n + 1, name)
 }
 
 struct Run {

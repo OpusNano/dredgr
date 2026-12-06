@@ -111,7 +111,7 @@ pub fn site_url(site: &str) -> String {
         RESET => 251,
         _ => CASES.iter().position(|c| c.0 == site).expect("a case's site") + 1,
     };
-    format!("http://127.0.18.{n}:{}/site/{site}/", rig::MOCK_PORT)
+    rig::Range::GrabFail.site_url(n, site)
 }
 
 /// The path (under the site) of a case's first and second release.

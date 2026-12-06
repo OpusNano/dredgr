@@ -159,7 +159,7 @@ pub fn cases() -> Vec<Case> {
 
 impl Case {
     pub fn host(&self) -> String {
-        format!("127.0.23.{}", self.n)
+        rig::Range::Flare.host(self.n as usize)
     }
 
     fn base(&self) -> String {
@@ -587,6 +587,7 @@ pub(crate) fn solver_item(schema: &[Value], name: &str, url: &str, timeout: Opti
 }
 
 pub fn run() -> bool {
+    assert!(SOLVERS.iter().map(|s| s.1).chain([MIX_SOLVER_A.1, MIX_SOLVER_B.1]).all(|h| rig::Range::Solvers.contains(h)), "a solver outside the solvers' range");
     rig::ensure_contained();
     let _mock = rig::start_mock();
     let version = rig::pin("PROWLARR_VERSION");
@@ -1454,15 +1455,21 @@ mod replay {
         out
     }
 
-    /// A dredgr in process with a store, its catalogue the Cardigann cases' definition copies
-    /// (written to `defs`), as `native`'s fixtures build it.
-    fn stored_state(dir: &std::path::Path, defs: &std::path::Path) -> (Arc<State>, dredgr_server::store::Store) {
-        let store = dredgr_server::store::Store::open(dir).expect("store");
+    /// A dredgr in process with a store under `dir/data`, as `native`'s fixtures build it, its
+    /// catalogue the definition copies `(name, text)` written to `dir/defs` first.
+    fn stored_state(dir: &std::path::Path, copies: &[(String, String)]) -> (Arc<State>, dredgr_server::store::Store) {
+        let defs = dir.join("defs");
+        std::fs::create_dir_all(&defs).expect("defs");
+        for (name, text) in copies {
+            std::fs::write(defs.join(format!("{name}.yml")), text).expect("write definition");
+        }
+        let data = dir.join("data");
+        let store = dredgr_server::store::Store::open(&data).expect("store");
         let system = dredgr_server::api::System {
-            catalogue: Arc::new(dredgr_server::catalogue::Catalogue::new(vec![defs.to_path_buf()])),
+            catalogue: Arc::new(dredgr_server::catalogue::Catalogue::new(vec![defs])),
             store: Some(store.clone()),
             saver: Some(dredgr_server::store::Saver::new(store.clone())),
-            data_dir: dir.to_path_buf(),
+            data_dir: data,
             ..Default::default()
         };
         let state = Arc::new(State {
@@ -1607,19 +1614,17 @@ mod replay {
         let doc = Arc::new(golden());
         let dir = std::env::temp_dir().join(format!("dredgr-flare-replay-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        let defs = dir.join("defs");
-        std::fs::create_dir_all(&defs).expect("defs");
-        let (state, store) = stored_state(&dir.join("data"), &defs);
         let all: Vec<Case> = cases().into_iter().filter(|c| c.shape != Shape::Torznab).collect();
         assert_eq!(all.iter().map(|c| c.site).collect::<Vec<_>>(), ["cjson", "cnone", "cpost", "clogin"]);
-        let mut runs = Vec::new();
-        let mut ready = Vec::new();
+        let (mut ready, mut copies) = (Vec::new(), Vec::new());
         for c in all {
             let (site, base) = start_site(&c).await;
             let (name, text) = super::definition_copy(&c, &base).expect("a Cardigann case");
-            std::fs::write(defs.join(format!("{name}.yml")), text).expect("write definition");
+            copies.push((name.clone(), text));
             ready.push((c, site, base, name));
         }
+        let (state, store) = stored_state(&dir, &copies);
+        let mut runs = Vec::new();
         for (c, site, base, name) in ready {
             runs.push(tokio::spawn(cardigann(Arc::clone(&doc), Arc::clone(&state), c, site, base, name)));
         }
@@ -1642,9 +1647,7 @@ mod replay {
         let doc = Arc::new(golden());
         let dir = std::env::temp_dir().join(format!("dredgr-flare-solvers-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        let defs = dir.join("defs");
-        std::fs::create_dir_all(&defs).expect("defs");
-        let (state, store) = stored_state(&dir.join("data"), &defs);
+        let (state, store) = stored_state(&dir, &[]);
         let (site, _) = start_site(&cases()[0]).await;
         let mut runs = Vec::new();
         for &(name, _, fault) in SOLVERS {

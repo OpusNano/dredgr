@@ -36,7 +36,7 @@ pub(crate) const TORZNAB_KEY: &str = "torznabkey1";
 pub(crate) const DEFINITIONS: [(&str, &str); 4] = [("1337x", "public"), ("torrentleech", "form login"), ("13city", "cookie"), ("0dayfiles-api", "API key")];
 
 pub(crate) fn mock_url(n: usize, name: &str) -> String {
-    format!("http://127.0.16.{}:{}/site/{name}/", n + 1, rig::MOCK_PORT)
+    rig::Range::Backup.site_url(n + 1, name)
 }
 
 /// Set an item's field; a select field given a string takes the option of that name.

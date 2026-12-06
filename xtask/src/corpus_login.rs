@@ -136,11 +136,17 @@ pub(crate) fn site(compiled: &CompiledDefinition, url: &str, settings: &[(String
         routes.push(json!({"method": m, "path": path, "query": q, "login": true, "status": 302, "headers": [["Location", format!("/{WELCOME}")]]}));
     }
     routes.push(with_page(json!({"method": "GET", "path": WELCOME, "needs_session": true}), &welcome));
-    routes.push(with_page(json!({"method": "GET", "path": &LOGGED_OUT_TO[1..], "query": ""}), LOGGED_OUT_PAGE));
+    let logged_out = with_page(json!({"method": "GET", "path": &LOGGED_OUT_TO[1..], "query": ""}), LOGGED_OUT_PAGE);
     Ok(json!({
         "session": {"cookie": SESSION, "logged_out": {"status": 302, "headers": [["Location", LOGGED_OUT_TO]]}},
-        "routes": routes,
+        "routes": in_match_order(routes, logged_out),
     }))
+}
+
+/// The routes in the order the mock tries them (the first that matches answers): the site's
+/// own, then the logged-out page, so a login page at [`LOGGED_OUT_TO`] answers before it.
+fn in_match_order(site: Vec<Value>, logged_out: Value) -> Vec<Value> {
+    site.into_iter().chain([logged_out]).collect()
 }
 
 fn method_name(r: &Request) -> String {
@@ -377,6 +383,15 @@ fn matching_paren(s: &str, open: usize) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_login_page_at_the_logged_out_address_answers_first() {
+        let login = json!({"method": "GET", "path": &super::LOGGED_OUT_TO[1..], "query": "", "login": true});
+        let logged_out = json!({"method": "GET", "path": &super::LOGGED_OUT_TO[1..], "query": ""});
+        let routes = super::in_match_order(vec![login.clone()], logged_out);
+        let first = routes.iter().find(|r| r["path"] == login["path"] && r["query"] == "" && r["method"] == "GET");
+        assert_eq!(first, Some(&login));
+    }
 
     #[test]
     fn compound_selectors_become_elements() {

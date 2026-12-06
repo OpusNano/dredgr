@@ -45,11 +45,11 @@ pub const INDEXERS: &[(&str, &str, &str, &[usize])] = &[
 pub const LIMIT_SITE: &str = "rdlim";
 pub const GRAB_LIMIT: u64 = 2;
 
-/// The site's address: its own loopback address (no other xtask uses 127.0.17.x), so Prowlarr's
-/// per-host spacing never makes one site's request wait for another's.
+/// The site's address: a host of its own in [`rig::Range::Redirect`], so Prowlarr's per-host
+/// spacing never makes one site's request wait for another's.
 pub fn site_url(site: &str) -> String {
     let n = INDEXERS.iter().position(|i| i.0 == site).unwrap_or(INDEXERS.len()) + 1;
-    format!("http://127.0.17.{n}:{}/site/{site}/", rig::MOCK_PORT)
+    rig::Range::Redirect.site_url(n, site)
 }
 
 /// The Newznab page with its links on `base`; the first release's link carries a query.

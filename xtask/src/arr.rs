@@ -41,7 +41,7 @@ pub(crate) fn sites() -> Vec<Site> {
         .enumerate()
         .map(|(n, &kind)| {
             let name = format!("arr{kind}");
-            let url = format!("http://127.0.12.{}:{}/site/{name}/", n + 1, rig::MOCK_PORT);
+            let url = rig::Range::Arr.site_url(n + 1, &name);
             Site { kind, name, url, id: n as u64 + 1 }
         })
         .collect()
@@ -389,7 +389,7 @@ pub(crate) fn grabs(app: &Arr, m: &Sut, sites: &[Site], app_ids: &[u64], folder:
 /// The Generic Torznab site of the magnet grab: indexer 3 in both managers, prefer magnet on.
 fn magnet_site() -> Site {
     let name = "arrmagnet".to_string();
-    Site { kind: "magnet", url: format!("http://127.0.12.3:{}/site/{name}/", rig::MOCK_PORT), name, id: 3 }
+    Site { kind: "magnet", url: rig::Range::Arr.site_url(3, &name), name, id: 3 }
 }
 
 const MAGNET: &str = "magnet:?xt=urn:btih:0202020202020202020202020202020202020202&dn=Mock.Release.0002.S01E02";

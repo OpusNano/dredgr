@@ -50,7 +50,7 @@ fn sites() -> Vec<(Site, Value)> {
         .map(|k| {
             let kind = if k % 2 == 0 { "json" } else { "html" };
             let name = format!("f3{kind}{k}");
-            let url = format!("http://127.0.13.{}:{}/site/{name}/", k + 1, rig::MOCK_PORT);
+            let url = rig::Range::ArrBench.site_url(k + 1, &name);
             let latency = LATENCY_MS[k / 2];
             let config = json!({"kind": kind, "total": TOTALS[k % 5], "latency_ms": latency, "jitter_ms": latency / 10});
             (Site { kind, name, url, id: k as u64 + 1 }, config)

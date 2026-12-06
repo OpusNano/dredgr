@@ -377,7 +377,7 @@ pub fn run() -> bool {
                 fired = json!({"ran": false, "waited_real_s": waited.elapsed().as_secs(), "due_t_s": due - run.start});
                 break;
             }
-            std::thread::sleep(Duration::from_secs(2));
+            std::thread::sleep(Duration::from_millis(250));
         }
         eprintln!("  the scheduled sync: {fired}");
     });

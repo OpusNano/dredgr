@@ -13,7 +13,7 @@
 //! (status, content type, body; the API key, data folder and checkout path replaced by
 //! placeholders). Loopback only, inside the rig namespace.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
@@ -33,7 +33,7 @@ pub(crate) const CAPS: &str = "tzcaps-all.xml";
 pub(crate) const AGENT: &str = "dredgr-rig/1.0";
 
 pub(crate) fn site_url(n: usize) -> String {
-    format!("http://127.0.19.{}:{}/site/{}/", n + 1, rig::MOCK_PORT, SITES[n].0)
+    rig::Range::Api.site_url(n + 1, SITES[n].0)
 }
 
 /// A site of the mock: caps at `api?t=caps`; release 1's torrent served, release 2's a 404; the
@@ -154,12 +154,27 @@ pub fn run() -> bool {
         println!("grab {title}: {} ({} bytes)", r.status, r.body.len());
         grabs.push(json!({"title": title, "status": r.status, "contentType": content_type(&r), "torrent": r.body.as_bytes() == TORRENT.as_bytes()}));
     }
+    let mut grabbed = grabs.len() as u64;
     if let Some(r) = releases.iter().find(|r| r["indexerId"] == ok) {
         call("grab to a download client, none set", "POST", "/api/v1/search", "header", Some(json!({"guid": r["guid"], "indexerId": ok})));
         call("grab to a download client, unknown release", "POST", "/api/v1/search", "header", Some(json!({"guid": "nothing", "indexerId": ok})));
+        grabbed += 1;
     }
-    // History is written as events are handled; give it a moment before reading the stats.
-    std::thread::sleep(Duration::from_secs(2));
+    // Prowlarr writes its history as it handles the events, after answering: the stats are read
+    // once they hold every grab of the working site, failed or not.
+    let asked = Instant::now();
+    loop {
+        let stats = api(&key, "GET", &format!("/api/v1/indexerstats?indexers={ok}"), None).json();
+        let of_ok = |field: &str| stats["indexers"][0][field].as_u64().unwrap_or(0);
+        if of_ok("numberOfGrabs") + of_ok("numberOfFailedGrabs") >= grabbed {
+            break;
+        }
+        if asked.elapsed() > Duration::from_secs(30) {
+            eprintln!("the history still holds fewer than {grabbed} grabs after 30 s: {stats}");
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
 
     call("indexer status, after", "GET", "/api/v1/indexerstatus", "header", None);
     call("indexer stats", "GET", "/api/v1/indexerstats", "query", None);

@@ -271,7 +271,7 @@ pub(crate) fn generic_sites() -> Vec<Generic> {
 }
 
 pub(crate) fn site_url(n: usize, name: &str) -> String {
-    format!("http://127.0.14.{}:{}/site/{name}/", n + 1, rig::MOCK_PORT)
+    rig::Range::Sync.site_url(n + 1, name)
 }
 
 pub(crate) fn mock_site(g: &Generic) -> Value {

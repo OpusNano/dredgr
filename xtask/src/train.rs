@@ -168,10 +168,11 @@ pub fn shapes() {
                         let items = r.body.matches("<item>").count();
                         // Every training query reaches these sites, except kinds a definition
                         // does not take (answered empty without a request); asked for
-                        // categories, the rows of other categories are dropped.
+                        // categories, the rows of other categories are dropped. A `limit` below
+                        // the rows keeps every row, as Prowlarr does (`compare`'s `limit-below`).
                         if let Some(want) = site.items
                             && items != 0
-                            && !query.iter().any(|(k, _)| *k == "cat" || *k == "limit")
+                            && !query.iter().any(|(k, _)| *k == "cat")
                         {
                             assert_eq!(items, want, "items from {} for {query:?}", site.name);
                         }

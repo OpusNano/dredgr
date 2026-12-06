@@ -743,6 +743,15 @@ mod replay {
                 continue;
             }
             if path.starts_with("/api/v1/search") {
+                // EXPLAINED prowlarr-api-search: where Prowlarr leaves the indexer at its limit
+                // out of the aggregate search without a word, dredgr's 400 says why.
+                assert_eq!((answer["status"].as_u64(), answer["body"].as_str()), (Some(200), Some("[]")), "{label}: Prowlarr's answer");
+                let got = ask(&s, &format!("{path}&apikey=k")).await;
+                assert_eq!(got.status, 400, "{label}: {}", got.body);
+                let why = serde_json::from_str::<Value>(&got.body).expect("JSON")["description"].as_str().map(str::to_string);
+                assert!(why.as_deref().is_some_and(|d| d.contains(": User configurable Indexer Query Limit of ") && d.ends_with(" reached.")), "{label}: {why:?}");
+                assert_eq!(asked(&site), theirs(&answer["upstream"]), "{label}: the site is not asked");
+                assert_eq!(counted(at), before, "{label}: not counted");
                 checked += 1;
                 continue;
             }

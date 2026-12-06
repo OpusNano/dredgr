@@ -41,7 +41,7 @@ pub const CASES: &[Case] = &[
 
 fn site_url(site: &str) -> String {
     let n = CASES.iter().position(|c| c.0 == site).expect("a case") + 1;
-    format!("http://127.0.19.{n}:{}/site/{site}/", rig::MOCK_PORT)
+    rig::Range::ArrGrabFail.site_url(n, site)
 }
 
 /// The site's feed: one TV release (category 5000) and one movie release (2000), both linking to
