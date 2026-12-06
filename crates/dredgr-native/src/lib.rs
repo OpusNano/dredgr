@@ -77,6 +77,7 @@ pub mod nebulance;
 pub mod ptp;
 pub mod redacted;
 pub mod simurg;
+pub mod torrentnetwork;
 pub mod secretcinema;
 mod shape;
 mod strict;
@@ -168,7 +169,7 @@ pub struct Spec {
 
 /// The trackers Prowlarr has no indexer for, verified against Jackett instead (their
 /// `compared_with` is the Jackett version).
-pub const JACKETT_ONLY: &[&str] = &["simurg"];
+pub const JACKETT_ONLY: &[&str] = &["simurg", "torrentnetwork"];
 
 /// Every native tracker, in the v1 batch's order, then the second batch's.
 pub const TRACKERS: &[&Spec] = &[
@@ -222,6 +223,7 @@ pub const TRACKERS: &[&Spec] = &[
     &scenehd::SPEC,
     &speedapp::SPEEDAPP.spec,
     &speedapp::RETROFLIX.spec,
+    &torrentnetwork::SPEC,
     &norbits::SPEC,
     &alpharatio::SPEC,
     &immortalseed::SPEC,
@@ -357,6 +359,8 @@ pub enum Native {
     TorrentSyndikat(torrentsyndikat::TorrentSyndikat),
     /// A member of the SpeedApp family (SpeedApp.io, RetroFlix).
     SpeedApp(speedapp::SpeedApp),
+    /// Torrent Network.
+    TorrentNetwork(torrentnetwork::TorrentNetwork),
     /// NorBits (a login in three requests, HTML pages).
     NorBits(norbits::NorBits),
     /// ImmortalSeed (a form login, HTML pages).
@@ -568,6 +572,9 @@ impl Native {
         if let Some(member) = speedapp::MEMBERS.iter().find(|m| m.spec.id == spec.id) {
             return Ok(Native::SpeedApp(speedapp::SpeedApp::new(member, base, get)));
         }
+        if spec.id == torrentnetwork::SPEC.id {
+            return Ok(Native::TorrentNetwork(torrentnetwork::TorrentNetwork::new(base, get)));
+        }
         if spec.id == norbits::SPEC.id {
             return Ok(Native::NorBits(norbits::NorBits::new(base, get)));
         }
@@ -628,6 +635,7 @@ impl Native {
             Native::SceneHd(_) => &scenehd::SPEC,
             Native::TorrentSyndikat(_) => &torrentsyndikat::SPEC,
             Native::SpeedApp(t) => &t.member.spec,
+            Native::TorrentNetwork(_) => &torrentnetwork::SPEC,
             Native::NorBits(_) => &norbits::SPEC,
             Native::ImmortalSeed(_) => &immortalseed::SPEC,
             Native::PreToMe(_) => &pretome::SPEC,
@@ -678,6 +686,7 @@ impl Native {
             Native::SceneHd(t) => &t.caps,
             Native::TorrentSyndikat(t) => &t.caps,
             Native::SpeedApp(t) => &t.caps,
+            Native::TorrentNetwork(t) => &t.caps,
             Native::NorBits(t) => &t.caps,
             Native::ImmortalSeed(t) => &t.caps,
             Native::PreToMe(t) => &t.caps,
@@ -752,6 +761,7 @@ impl Native {
             Native::SceneHd(_) => scenehd::SPACING,
             Native::TorrentSyndikat(_) => torrentsyndikat::SPACING,
             Native::SpeedApp(t) => t.member.spacing,
+            Native::TorrentNetwork(_) => torrentnetwork::SPACING,
             Native::NorBits(_) => norbits::SPACING,
             Native::ImmortalSeed(_) => immortalseed::SPACING,
             Native::PreToMe(_) => pretome::SPACING,
@@ -802,6 +812,7 @@ impl Native {
             Native::SceneHd(t) => &t.base,
             Native::TorrentSyndikat(t) => &t.base,
             Native::SpeedApp(t) => &t.base,
+            Native::TorrentNetwork(t) => &t.base,
             Native::NorBits(t) => &t.base,
             Native::ImmortalSeed(t) => &t.base,
             Native::PreToMe(t) => &t.base,
@@ -852,6 +863,7 @@ impl Native {
             Native::SceneHd(t) => t.secrets(),
             Native::TorrentSyndikat(t) => t.secrets(),
             Native::SpeedApp(t) => t.secrets(),
+            Native::TorrentNetwork(t) => t.secrets(),
             Native::NorBits(t) => t.secrets(),
             Native::ImmortalSeed(t) => t.secrets(),
             Native::PreToMe(t) => t.secrets(),
@@ -902,6 +914,7 @@ impl Native {
             Native::SceneHd(t) => NativeRun(Inner::SceneHd(t.search(query, clock), session)),
             Native::TorrentSyndikat(t) => NativeRun(Inner::TorrentSyndikat(t.search(query), session)),
             Native::SpeedApp(t) => NativeRun(Inner::SpeedApp(t.search(session, query, clock))),
+            Native::TorrentNetwork(t) => NativeRun(Inner::TorrentNetwork(t.search(session, query, clock))),
             Native::NorBits(t) => NativeRun(Inner::NorBits(t.search(session, query, clock))),
             Native::ImmortalSeed(t) => NativeRun(Inner::ImmortalSeed(t.search(session, query, clock))),
             Native::PreToMe(t) => NativeRun(Inner::PreToMe(t.search(session, query, clock))),
@@ -983,6 +996,7 @@ impl Native {
             Native::SceneHd(_) => None,
             Native::TorrentSyndikat(_) => None,
             Native::SpeedApp(t) => Some(NativeRun(Inner::SpeedAppGrab(t.grab(session, link)))),
+            Native::TorrentNetwork(t) => Some(NativeRun(Inner::TorrentNetworkGrab(t.grab(session, link)))),
             Native::NorBits(t) => Some(NativeRun(Inner::NorBitsGrab(t.grab(session, link)))),
             Native::ImmortalSeed(t) => Some(NativeRun(Inner::ImmortalSeedGrab(t.grab(session, link)))),
             Native::PreToMe(t) => Some(NativeRun(Inner::PreToMeGrab(t.grab(session, link)))),
@@ -1093,6 +1107,9 @@ pub(crate) enum Inner<'a> {
     TorrentSyndikat(torrentsyndikat::SearchRun<'a>, &'a mut Session),
     SpeedApp(speedapp::SearchRun<'a>),
     SpeedAppGrab(speedapp::GrabRun<'a>),
+    /// A Torrent Network search or grab (the login when due).
+    TorrentNetwork(torrentnetwork::SearchRun<'a>),
+    TorrentNetworkGrab(torrentnetwork::GrabRun<'a>),
     NorBits(norbits::SearchRun<'a>),
     NorBitsGrab(xspeeds::GrabRun<'a>),
     ImmortalSeed(immortalseed::SearchRun<'a>),
@@ -1159,6 +1176,7 @@ impl NativeRun<'_> {
             Inner::SceneHd(..) => "SceneHD",
             Inner::TorrentSyndikat(..) => "TorrentSyndikat",
             Inner::SpeedApp(_) | Inner::SpeedAppGrab(_) => "SpeedApp",
+            Inner::TorrentNetwork(_) | Inner::TorrentNetworkGrab(_) => "TorrentNetwork",
             Inner::NorBits(_) | Inner::NorBitsGrab(_) => "NorBits",
             Inner::ImmortalSeed(_) | Inner::ImmortalSeedGrab(_) => "ImmortalSeed",
             Inner::PreToMe(_) | Inner::PreToMeGrab(_) => "PreToMe",
@@ -1250,6 +1268,8 @@ macro_rules! each {
             Inner::TorrentSyndikat($r, _) => $call,
             Inner::SpeedApp($r) => $call,
             Inner::SpeedAppGrab($r) => $call,
+            Inner::TorrentNetwork($r) => $call,
+            Inner::TorrentNetworkGrab($r) => $call,
             Inner::NorBits($r) => $call,
             Inner::NorBitsGrab($r) => $call,
             Inner::ImmortalSeed($r) => $call,
@@ -1302,6 +1322,8 @@ impl Run for NativeRun<'_> {
             Inner::RevolutionTt(r) => r.login_due(),
             Inner::SpeedApp(r) => r.login_due(),
             Inner::SpeedAppGrab(r) => r.login_due(),
+            Inner::TorrentNetwork(r) => r.login_due(),
+            Inner::TorrentNetworkGrab(r) => r.login_due(),
             Inner::NorBits(r) => r.login_due(),
             Inner::ImmortalSeed(r) => r.login_due(),
             Inner::PreToMe(r) => r.login_due(),
@@ -1342,6 +1364,8 @@ impl Run for NativeRun<'_> {
             Inner::RevolutionTt(r) => r.logging_in(),
             Inner::SpeedApp(r) => r.logging_in(),
             Inner::SpeedAppGrab(r) => r.logging_in(),
+            Inner::TorrentNetwork(r) => r.logging_in(),
+            Inner::TorrentNetworkGrab(r) => r.logging_in(),
             Inner::NorBits(r) => r.logging_in(),
             Inner::ImmortalSeed(r) => r.logging_in(),
             Inner::PreToMe(r) => r.logging_in(),
@@ -1382,6 +1406,8 @@ impl Run for NativeRun<'_> {
             Inner::RevolutionTt(r) => r.adopt_session(session),
             Inner::SpeedApp(r) => r.adopt_session(session),
             Inner::SpeedAppGrab(r) => r.adopt_session(session),
+            Inner::TorrentNetwork(r) => r.adopt_session(session),
+            Inner::TorrentNetworkGrab(r) => r.adopt_session(session),
             Inner::NorBits(r) => r.adopt_session(session),
             Inner::ImmortalSeed(r) => r.adopt_session(session),
             Inner::PreToMe(r) => r.adopt_session(session),
@@ -1428,6 +1454,8 @@ impl Run for NativeRun<'_> {
             Inner::RevolutionTt(r) => r.session(),
             Inner::SpeedApp(r) => r.session(),
             Inner::SpeedAppGrab(r) => r.session(),
+            Inner::TorrentNetwork(r) => r.session(),
+            Inner::TorrentNetworkGrab(r) => r.session(),
             Inner::NorBits(r) => r.session(),
             Inner::ImmortalSeed(r) => r.session(),
             Inner::PreToMe(r) => r.session(),

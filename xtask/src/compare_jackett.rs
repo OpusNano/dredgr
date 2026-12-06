@@ -54,6 +54,7 @@ pub struct Reference {
 pub const REFERENCES: &[Reference] = &[
     Reference { tracker: "torrentscsv", id: "torrentscsv", settings: &[] },
     Reference { tracker: "simurg", id: "simurg", settings: &[("apikey", "apikey"), ("useFreeleechToken", "usefreeleechtokenswhenavailable")] },
+    Reference { tracker: "torrentnetwork", id: "torrentnetwork", settings: &[("username", "username"), ("password", "password"), ("freeleech", "filterfreeleechonly")] },
 ];
 
 /// The tracker's model and case table.

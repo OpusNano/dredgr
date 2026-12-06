@@ -8,7 +8,7 @@
 //! - No login: every request to the site carries the API key, trimmed, as `Authorization: token
 //!   <key>` (never to another host).
 //! - Search: `GET ajax.php?action=browse&order_by=time&order_way=desc[&searchstr=..]
-//!   [&filter_cat[n]=1..]`: the term sanitized, dots as spaces; each mapped category (a parent
+//!   [&filter_cat[n]=1..]`: the term sanitized, dots as `%20`; each mapped category (a parent
 //!   asks its children). Basic searches only (Jackett's caps); no pages. Redirects fail.
 //! - Answer: a status other than 200 fails (a 401 is the key turned away). `{"status":
 //!   "success", "response": {"results": [..]}}`; a `status` other than `success` fails with the
@@ -130,9 +130,14 @@ impl Simurg {
         for (k, v) in [("action", "browse"), ("order_by", "time"), ("order_way", "desc")] {
             push_pair(&mut url, k, v);
         }
-        let term = term::sanitized(q.q.as_deref().unwrap_or("")).replace('.', " ");
-        if !term.trim().is_empty() {
+        // Dots as `%20` after the term is encoded, as Jackett sends them (observed `q-dots`).
+        let term = term::sanitized(q.q.as_deref().unwrap_or(""));
+        if !term.replace('.', " ").trim().is_empty() {
+            let start = url.len();
             push_pair(&mut url, "searchstr", term.trim());
+            let dots = url[start..].replace('.', "%20");
+            url.truncate(start);
+            url.push_str(&dots);
         }
         for c in self.caps.map.tracker_categories(&q.categories) {
             push_pair(&mut url, &format!("filter_cat[{c}]"), "1");
@@ -510,7 +515,7 @@ mod tests {
     #[test]
     fn asks_the_term_and_categories() {
         let t = simurg(false);
-        assert_eq!(t.search_url(&query(Some("Dune.Messiah: 1969!"), &[7000])).unwrap(), "https://simurg.test/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Dune+Messiah+1969&filter_cat[3]=1&filter_cat[7]=1&filter_cat[8]=1");
+        assert_eq!(t.search_url(&query(Some("Dune.Messiah: 1969!"), &[7000])).unwrap(), "https://simurg.test/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Dune%20Messiah+1969&filter_cat[3]=1&filter_cat[7]=1&filter_cat[8]=1");
         assert_eq!(t.search_url(&query(None, &[])).unwrap(), "https://simurg.test/ajax.php?action=browse&order_by=time&order_way=desc");
         // A category the site lacks asks nothing.
         assert_eq!(t.search_url(&query(Some("x"), &[2000])), None);

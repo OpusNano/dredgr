@@ -5,7 +5,9 @@
 //! Jackett's feeds differ from Prowlarr's and dredgr's in shape by design, so the comparison is
 //! of what the user gets, step by step ([`Outcome`]): whether the indexer was saved and its test
 //! passed; a search's releases, or that it failed; the search modes and parameters the caps
-//! offer; a grabbed file's bytes and the requests its download made to the site. A release is
+//! offer; a grabbed file's bytes and the requests its download made to the site; the search's
+//! request to the site where both asked it (labelled `<case> asked`: not one dredgr leaves out
+//! in a back-off). A release is
 //! compared as [`view`] reads it: its title, size, date (as an instant), seeders, peers, grabs,
 //! volume factors, info hash, standard categories, details link (decoded), and the magnet's info
 //! hash. Not compared: the guid, each manager's own elements and attributes (`jackettindexer`,
@@ -94,6 +96,10 @@ const DIFFERENT: &[(&str, &str, &str, &[&str], &str)] = &[
     ("simurg", "row-bad", "keyword", DREDGR, ROWS),
     ("simurg", "add-short-key", "add", DREDGR, "EXPLAINED simurg-key-length: dredgr saves a key of another length that the site takes; Jackett refuses any key not 116 characters long"),
     ("simurg", "add-empty", "add", DREDGR, "EXPLAINED native-add-empty: the site has no releases; dredgr saves after its test, Jackett refuses"),
+    ("torrentnetwork", "genres", "search-genre asked", DREDGR, "EXPLAINED torrentnetwork-search-genre: a basic search takes no genre in dredgr; Jackett sends it to the site"),
+    ("torrentnetwork", "expired", "keyword", DREDGR, "EXPLAINED torrentnetwork-relogin: dredgr logs in again when the site no longer takes the token; Jackett fails"),
+    ("torrentnetwork", "row-bad", "keyword", DREDGR, ROWS),
+    ("torrentnetwork", "add-empty", "add", DREDGR, "EXPLAINED native-add-empty: the site has no releases; dredgr saves after its test, Jackett refuses"),
 ];
 
 const BOTH: &[&str] = &["dredgr", "Prowlarr"];
@@ -124,6 +130,14 @@ enum Outcome {
     Caps(Vec<String>),
     /// A grab: whether a file came, its bytes' SHA-1 and the site's requests (method and URI).
     Grab(bool, String, Vec<String>),
+    /// A search's first `GET` request to the site (its URI): the search itself, past any login
+    /// (a `POST` here), before a retry or a redirect's hop.
+    Asked(String),
+}
+
+/// The first `GET` URI among `asked` (`METHOD uri`).
+fn searched(asked: impl IntoIterator<Item = String>) -> Option<String> {
+    asked.into_iter().find_map(|a| a.strip_prefix("GET ").map(str::to_string))
 }
 
 /// A release as the user gets it (see the module's comment).
@@ -326,6 +340,12 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, template: &std::p
             },
             _ => Outcome::Skipped,
         };
+        if let (Step::Search { .. }, Outcome::Feed(_)) = (step, &theirs) {
+            let asked = site.asked.lock().unwrap().iter().map(|a| format!("{} {}", a.method, a.uri)).collect::<Vec<_>>();
+            if let (Some(theirs), Some(ours)) = (searched(asked_of(s)), searched(asked)) {
+                out.push((format!("{} asked", label(s)), Outcome::Asked(theirs), Outcome::Asked(ours)));
+            }
+        }
         out.push((label(s).to_string(), theirs, mine));
     }
     ours.close().await;

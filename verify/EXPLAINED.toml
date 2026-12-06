@@ -883,7 +883,7 @@ reason = "An empty answer is a right answer; refusing it would keep a working si
 compared = "dredgr-server native::tests::every_enabled_indexer_is_tested_before_it_is_saved (a change on an empty site and a Generic add on one, saved)"
 
 [[difference]]
-what = "native-add-empty: adding or changing a native tracker whose test the site answers with no releases (the AvistaZ family; AvistaZ freeleech only; PassThePopcorn; GreatPosterWall: `add-empty`, `bad-creds`; Redacted: `add-empty`, `bad-creds`; Orpheus: `add-empty`, `bad-creds`; Secret Cinema: `add-empty`, `bad-creds`; DICMusic: `add-empty`, `bad-creds`; BrokenStones: `add-empty`, `bad-creds`; AlphaRatio: `add-empty`, `bad-creds`; BakaBT; Anidex; SubsPlease; Anidub; RuTracker.org; Toloka.to; Knaben; TorrentsCSV; Shazbat; NZBIndex; Headphones VIP; MyAnonamouse; GazelleGames; Simurg: `add-empty`, where Jackett refuses it too: \"Your API Key did not work: Found 0 results in the tracker\", verify/golden/jackett-0.25.103/native/simurg.json)"
+what = "native-add-empty: adding or changing a native tracker whose test the site answers with no releases (the AvistaZ family; AvistaZ freeleech only; PassThePopcorn; GreatPosterWall: `add-empty`, `bad-creds`; Redacted: `add-empty`, `bad-creds`; Orpheus: `add-empty`, `bad-creds`; Secret Cinema: `add-empty`, `bad-creds`; DICMusic: `add-empty`, `bad-creds`; BrokenStones: `add-empty`, `bad-creds`; AlphaRatio: `add-empty`, `bad-creds`; BakaBT; Anidex; SubsPlease; Anidub; RuTracker.org; Toloka.to; Knaben; TorrentsCSV; Shazbat; NZBIndex; Headphones VIP; MyAnonamouse; GazelleGames; Simurg: `add-empty`, where Jackett refuses it too: \"Your API Key did not work: Found 0 results in the tracker\", verify/golden/jackett-0.25.103/native/simurg.json; Torrent Network: `add-empty`, where Jackett refuses it too: \"Found no results while trying to browse this tracker\", verify/golden/jackett-0.25.103/native/torrentnetwork.json)"
 prowlarr = "refuses it (400 \"Query successful, but no results were returned from your indexer...\"; verify/golden/.../native/avistaz.json and ptp.json: `add-empty`)"
 dredgr = "saves it; the test action (`POST /dredgr/v1/indexers/{id}/test`) still says `ok` false with the reason"
 reason = "An empty answer is a right answer (no freeleech release now is a fact about the site, not a failure); refusing it would keep a working tracker out until something is free. As dredgr's test does not back off on it."
@@ -1827,4 +1827,18 @@ what = "simurg-key-length: adding a Simurg indexer with an API key that is not 1
 jackett = "refuses it without asking the site (\"Invalid API Key configured: expected length: 116, got 40\", verify/golden/jackett-0.25.103/native/simurg.json)"
 dredgr = "tests it with a search and saves it when the site takes it; a key the site turns away is refused as Jackett refuses it (`add-bad-key`)"
 reason = "The site, not a length fixed in code, says whether a key works: a site that changes its key length would otherwise be shut out until dredgr changed."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett"
+
+[[difference]]
+what = "torrentnetwork-relogin: a Torrent Network search whose token the site no longer takes (answered `{\"error\": \"no access\"}`, `expired`), or answered another `error`, 401 or 403"
+jackett = "fails the search with the site's message (\"no access\") and keeps failing with that token until the user saves the indexer again (verify/golden/jackett-0.25.103/native/torrentnetwork.json: `expired`; Jackett issues #5414 and #5972, where users had to log in again by hand)"
+dredgr = "logs in again once (a new token and passkey) and asks again; a second refusal fails the search with the site's message"
+reason = "A token that ran out is the site's routine, not a failure of the indexer: logging in again gives the user their releases instead of a back-off and a manual fix."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native torrentnetwork::tests"
+
+[[difference]]
+what = "torrentnetwork-search-genre: a basic Torrent Network search (`t=search`) with `genre`, which its caps offer only in the TV, movie, music and book searches (`genres`: `search-genre`)"
+jackett = "sends the genre to the site, which filters by it (verify/golden/jackett-0.25.103/native/torrentnetwork.json: `genres`)"
+dredgr = "searches the term without the genre, as for every tracker: a basic search takes the term, categories, paging, age and size only (Prowlarr's rule)"
+reason = "The apps send a genre only where the caps offer one; a basic search reads the same parameters for every indexer, so its meaning does not depend on the tracker."
 compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett"
