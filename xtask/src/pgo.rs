@@ -407,8 +407,17 @@ fn crate_hash(bin: &[u8], name: &str) -> Option<String> {
 }
 
 fn cargo(root: &Path, target_dir: &Path, rustflags: &str, args: &[&str]) -> bool {
-    Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
-        .current_dir(root)
+    let mut cmd = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()));
+    // What `cargo xtask` (a `cargo run`) set for xtask itself is not passed on: a crate that
+    // reads `CARGO_MANIFEST_DIR` (ring) is rebuilt when it differs, and the mock's build in
+    // target/release then made the next `cargo xtask` rebuild itself (3.5 minutes).
+    for (key, _) in std::env::vars_os() {
+        let key = key.to_string_lossy();
+        if key.starts_with("CARGO_PKG_") || key.starts_with("CARGO_MANIFEST_") || matches!(&*key, "CARGO_CRATE_NAME" | "CARGO_BIN_NAME" | "CARGO_PRIMARY_PACKAGE") {
+            cmd.env_remove(&*key);
+        }
+    }
+    cmd.current_dir(root)
         .args(["build", "--release"])
         .args(args)
         .env("CARGO_TARGET_DIR", target_dir)

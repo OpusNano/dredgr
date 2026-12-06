@@ -184,7 +184,7 @@ fn main() -> std::process::ExitCode {
                  `bench b3` only Torznab passthrough (about 65 s, not in the full bench);\n             \
                  `bench tls` only the HTTPS rows (about 3 min, not in the full bench);\n             \
                  `bench prowlarr`,\n             \
-                 `bench --ab <rev A> <rev B> [rows] [--rounds N]`: both revisions built (worktrees in .scratch/ab),\n             \
+                 `bench --ab [--pgo] <rev A> <rev B> [rows] [--rounds N]`: both revisions built (worktrees in .scratch/ab; --pgo: PGO builds, cached),\n             \
                  then `bench <rows>` (default b) A,B,A,B for N rounds (5): medians, ranges, errors, work, verdict\n             \
                  `bench both`, `bench b3-prowlarr`, `bench c2-prowlarr`, `bench d5-prowlarr`, `bench d6-prowlarr`, `bench d7-prowlarr`, `bench f2-prowlarr` or `bench tls-prowlarr` measures Prowlarr again\n             \
                  (after a pin or rig change)\n  \
@@ -207,7 +207,8 @@ fn main() -> std::process::ExitCode {
                             `soak run` (foreground, SOAK_MINUTES, 45), `soak start` (detached, 1440), `status`, `stop`, `report`;\n  \
                             `soak --short [minutes]`: a release's 30 min soak, memory judged by its rate from minute 10\n  \
                  pgo        profile-guided build: instrumented server trained in the rig, then target/pgo/use;\n  \
-                            `pgo bench` or `pgo shapes` trains on one set only (default all)\n  \
+                            `pgo bench` or `pgo shapes` trains on one set only (default all); a clean tree's\n  \
+                            build is cached per commit in target/pgo/cache (`--rebuild` builds anyway)\n  \
                  package    the release package in target/package: the PGO build from a clean tree,\n  \
                             stripped, its debug file apart, checked and started in the rig; `cargo xt package <binary>`;\n  \
                             `cargo xt package aarch64-unknown-linux-gnu|-musl`: the arm64 release build;\n  \
