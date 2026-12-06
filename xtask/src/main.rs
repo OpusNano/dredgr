@@ -5,6 +5,8 @@ mod arr_bench;
 mod arr_grabfail;
 mod baseline;
 mod bench_ab;
+#[cfg(test)]
+mod check_rules;
 mod compare;
 mod compare_jackett;
 mod compare_newznab;

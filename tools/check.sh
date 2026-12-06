@@ -18,6 +18,8 @@
 #                                      # else 1
 #   tools/check.sh --quick-stamped base  # exit 0 if a quick check covering what changed since
 #                                      # base, or the full check, passed on exactly this tree
+#   tools/check.sh --crates-for path...  # each path, a tab, then the crates the quick check
+#                                      # tests when it changes: ALL, or none (an empty field)
 #
 # Exit 0 passed, 1 tests failed, 2 clippy failed, 3 shellcheck failed (quick only).
 # A pass on a clean working tree (nothing changed, nothing untracked) leaves a stamp in .rig/check/:
@@ -52,28 +54,47 @@ fresh() {
 changed() {
     { git diff --name-only "$1" --; git ls-files --others --exclude-standard; } | sort -u
 }
-affected_crates() {
-    local f touched=() all=
-    while IFS= read -r f; do
-        case $f in
-        Cargo.toml | Cargo.lock | .cargo/* | rust-toolchain* | clippy.toml | build.rs) all=1 ;;
-        crates/*/*) touched+=("$(pkg "crates/$(cut -d/ -f2 <<<"$f")")") ;;
-        xtask/*) touched+=(xtask) ;;
-        verify/golden/*/native/* | verify/EXPLAINED.toml) touched+=(xtask) ;;
-        docs/user/*) touched+=(dredgr-server) ;;
-        verify/* | coverage/* | rig/*) all=1 ;;
-        esac
-    done < <(changed "$1")
-    if [ -n "$all" ]; then echo ALL; return; fi
-    [ ${#touched[@]} -gt 0 ] || return 0
-    cargo metadata --no-deps --format-version 1 --offline 2>/dev/null | jq -r --argjson t \
-        "$(printf '%s\n' "${touched[@]}" | jq -R . | jq -s .)" '
+touched_by() {
+    case $1 in
+    Cargo.toml | Cargo.lock | .cargo/* | rust-toolchain* | clippy.toml | build.rs) echo ALL ;;
+    crates/*/*) pkg "crates/$(cut -d/ -f2 <<<"$1")" ;;
+    xtask/* | tools/check.sh | packaging/* | LICENSE | NOTICE) echo xtask ;;
+    verify/golden/*/native/* | verify/EXPLAINED.toml) echo xtask ;;
+    docs/user/* | gui/*) echo dredgr-server ;;
+    tools/gen_diacritics.pl) echo dredgr-engine ;;
+    docs/COVERAGE.md) echo xtask ;;
+    verify/* | coverage/* | rig/*) echo ALL ;;
+    esac
+}
+with_dependents() {
+    local t
+    t=$(jq -R . | jq -s .)
+    cargo metadata --no-deps --format-version 1 --offline 2>/dev/null </dev/null | jq -r --argjson t "$t" '
         [.packages[] | {name, deps: [.dependencies[] | select(.path != null) | .name]}] as $p
         | def up($s): ($s + [$p[] | select(any(.deps[]; . as $d | $s | index($d))) | .name] | unique)
               as $n | if $n == $s then $s else up($n) end;
         up($t | unique)[]'
 }
+affected_crates() {
+    local touched
+    touched=$(changed "$1" | while IFS= read -r f; do touched_by "$f"; done | sort -u)
+    if grep -qxF ALL <<<"$touched"; then echo ALL; return; fi
+    [ -n "$touched" ] || return 0
+    with_dependents <<<"$touched"
+}
 pkg() { sed -n 's/^name *= *"\(.*\)"/\1/p' "$1/Cargo.toml" | head -n 1; }
+
+if [ "${1:-}" = "--crates-for" ]; then
+    shift
+    for f in "$@"; do
+        t=$(touched_by "$f")
+        case $t in
+        ALL | "") printf '%s\t%s\n' "$f" "$t" ;;
+        *) printf '%s\t%s\n' "$f" "$(with_dependents <<<"$t" | tr '\n' ' ' | sed 's/ $//')" ;;
+        esac
+    done
+    exit 0
+fi
 
 if [ "${1:-}" = "--stamped" ]; then
     fresh "$stamp" || exit 1

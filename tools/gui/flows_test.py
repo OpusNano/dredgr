@@ -73,6 +73,8 @@ import urllib.parse
 import urllib.request
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from fixture import SLOW_MS  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 KEY = "guifixture0000000000000000000000"
@@ -2016,7 +2018,7 @@ class Flows(unittest.TestCase):
         self.assertIn("Slow feed", p.text_content(".ss-more"))
         rows = p.locator(".rel-table tbody tr").count()
         self.assertIn(rows, (10, 20))
-        p.wait_for_timeout(3_000)
+        p.wait_for_timeout(SLOW_MS + 500)
         self.assertEqual(p.locator(".rel-table tbody tr").count(), rows)
         self.assertNotIn("Slow feed", indexer())
 
@@ -2272,7 +2274,7 @@ class Flows(unittest.TestCase):
         self.assertIn("Not waited for", p.text_content(".ss-more"))
         self.assertIn("Slow feed", p.text_content(".ss-more"))
         rows = self.rows(p)
-        p.wait_for_timeout(3_000)
+        p.wait_for_timeout(SLOW_MS + 500)
         self.assertEqual(self.rows(p), rows)
         self.assertEqual(p.locator(".rel-table tbody td.c-indexer", has_text="Slow feed").count(), 5)
         self.assertTrue(p.locator(".rel-more").is_hidden())

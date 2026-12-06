@@ -15,9 +15,10 @@ failure fails the run):
 - console: no error or warning (but the screen's `allow_console` patterns); exception: no uncaught
   one; csp: no violation; request-failed, status: no failed request, no status >= 400 (but
   `allow_failed`, `allow_status`); external: nothing but the GUI's own origin;
-- openapi: every request to a dredgr route (DREDGR_ROUTES, what dredgr answers before the GUI) is a
-  method and path of crates/dredgr-server/src/openapi.json: the feeds, the grabs and /ping are not
-  the GUI's; any other path is a GUI file (a missing one fails `status`);
+- openapi: every request to a dredgr route (DREDGR_ROUTES, what api.rs routes before the GUI) is a
+  method and path of crates/dredgr-server/src/openapi.json: the feeds, the grabs, /ping,
+  Prowlarr's API and its backup files are not the GUI's; any other path is a GUI file (a missing
+  one fails `status`);
 - viewport: laid out at the device's width (the viewport meta); overflow: no horizontal overflow;
   cls: layout shift 0; rows: no list or table above 200 rows; truncated: no text cut short (an
   ellipsis, a line clamp, a clip) without a title on it, around it or in it to read it whole;
@@ -98,7 +99,37 @@ OPENAPI = ROOT / "crates/dredgr-server/src/openapi.json"
 STATE = ROOT / ".rig/gui"
 DREDGR = ("127.0.0.1", 9696)
 SCENARIOS = ("empty", "imported", "stress", "failing", "apps", "login", "down")
-DREDGR_ROUTES = re.compile(r"^(/dredgr/v1(/.*)?|/ping|/[^/]+/(api|download)|/api/v1/indexer/[^/]+/newznab)/*$")
+
+
+def dredgr_routes(src=ROOT / "crates/dredgr-server/src"):
+    """The paths dredgr answers before the GUI, as api.rs's `handle_from` routes them: the native
+    API's prefix, the paths it compares whole, then the arms of its match on the path's segments
+    but the last (the GUI's). Raises when that code no longer reads as expected."""
+    api = (src / "api.rs").read_text()
+    m = re.search(r"pub async fn handle_from\b(.*?)\n}\n", api, re.S)
+    body = m and m.group(1)
+    prefix = re.search(r'^pub const PREFIX: &str = "(/[^"]+)";$', (src / "native.rs").read_text(), re.M)
+    segments = body and re.search(r"let segments: Vec<&str> = path\.trim_matches\('/'\)\.split\('/'\)\.collect\(\);"
+                                  r"(.*?)\n\s*_ => return crate::gui::serve\(", body, re.S)
+    if not (body and prefix and "path.strip_prefix(crate::native::PREFIX)" in body and segments):
+        raise SystemExit("shots.py: api.rs's handle_from no longer routes as dredgr_routes reads it")
+    alts = [re.escape(prefix.group(1)) + "(/.*)?", *(re.escape(w) for w in re.findall(r'if path == "(/[^"]*)"', body))]
+    for arm in re.findall(r"^\s*\[([^\]]*)\] =>", segments.group(1), re.M):
+        part = ""
+        for seg in (x.strip() for x in arm.split(",")):
+            if seg == "..":
+                part += "(/.*)?"
+            elif re.fullmatch(r'"[^"/]+"', seg):
+                part += "/" + re.escape(seg[1:-1])
+            elif re.fullmatch(r"[a-z_]+", seg):
+                part += "/[^/]+"
+            else:
+                raise SystemExit(f"shots.py: dredgr_routes cannot read api.rs's route [{arm}]")
+        alts.append(part)
+    return re.compile("^(" + "|".join(alts) + ")/*$")
+
+
+DREDGR_ROUTES = dredgr_routes()
 DOWN = re.compile(r"/dredgr/v1/")
 
 VIEWPORTS = {"desktop": {"viewport": {"width": 1440, "height": 900}},
@@ -113,6 +144,7 @@ THROTTLED_RUNS = 5
 READY_RUNS = 5
 WORKERS = 3
 WARM_MAX_S = 540
+CLOCK_AHEAD_S = 600
 SITE_GETS = {"/dredgr/v1/search"}
 QUIET_STEPS = {"wait", "hover", "sleep"}
 MAX_ROWS = 200
@@ -765,12 +797,12 @@ def scenario_up(scenario, reuse):
         subprocess.run(fixture + ["up", scenario], check=True, stdout=subprocess.DEVNULL)
         print(f"shots: scenario {scenario} up in {time.monotonic() - t:.1f} s", flush=True)
     filled = STATE / (scenario if ns == "gui" else f"{ns}-{scenario}") / "filled.json"
-    return datetime.datetime.fromtimestamp(filled.stat().st_mtime + 600, datetime.timezone.utc)
+    return datetime.datetime.fromtimestamp(filled.stat().st_mtime + CLOCK_AHEAD_S, datetime.timezone.utc)
 
 
 def fill_clock(filled):
     """The browser's time for a scenario filled at `filled` (unix seconds): 10 minutes later."""
-    return datetime.datetime.fromtimestamp(filled + 600, datetime.timezone.utc)
+    return datetime.datetime.fromtimestamp(filled + CLOCK_AHEAD_S, datetime.timezone.utc)
 
 
 def changes_dredgr(method, rel):

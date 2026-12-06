@@ -8,8 +8,8 @@
 #       Fetch upstream into <dir> (made empty first): the archives of Prowlarr/Indexers and
 #       Jackett from GitHub, the native trackers' file trees and, for each `watch` line of the
 #       baseline, the last 100 commits touching its path (GitHub's API through `gh`). The
-#       definitions dredgr would install are loaded by the engine (`examples/load.rs`). No
-#       traffic to any tracker.
+#       definitions dredgr would install (the server's `examples/install.rs`) are loaded by the
+#       engine (`examples/load.rs`). No traffic to any tracker.
 #   tools/upstream/watch.sh findings <state> <baseline> <out>
 #       Compare: one file per finding in <out> (made empty first), its first line the issue's
 #       title, the rest its body. Offline.
@@ -54,22 +54,17 @@ state() {
     rm -rf "$dir" && mkdir -p "$dir/zip" "$dir/defs/prowlarr" "$dir/defs/jackett" "$dir/commits"
     curl -sSfL --retry 3 -o "$dir/zip/indexers.zip" "$INDEXERS"
     curl -sSfL --retry 3 -o "$dir/zip/jackett.zip" "$JACKETT"
-    (cd "$dir/zip" && unzip -qo indexers.zip 'Indexers-master/VERSIONS' 'Indexers-master/scripts/blocklist.txt' 'Indexers-master/definitions/*' \
-        && unzip -qo jackett.zip 'Jackett-master/src/Jackett.Common/Definitions/*')
-    local pi=$dir/zip/Indexers-master ja=$dir/zip/Jackett-master/src/Jackett.Common/Definitions
+    (cd "$dir/zip" && unzip -qo indexers.zip 'Indexers-master/VERSIONS' 'Indexers-master/scripts/blocklist.txt' 'Indexers-master/definitions/*')
+    local pi=$dir/zip/Indexers-master
     grep -E '^[A-Z_]+=' "$pi/VERSIONS" | sort >"$dir/versions"
     find "$pi/definitions" -mindepth 1 -maxdepth 1 -type d -name 'v*' -printf '%f\n' | sort >"$dir/folders"
     sed 's/[[:space:]]//g' "$pi/scripts/blocklist.txt" | grep -E '^[A-Za-z0-9._-]+\.yml$' | sort -u >"$dir/blocklist"
-    local v
-    for v in $(schemas | tr ' ' '\n' | sort -n); do
-        if [ -d "$pi/definitions/v$v" ]; then
-            find "$pi/definitions/v$v" -maxdepth 1 -name '*.yml' -exec cp -t "$dir/defs/prowlarr" {} +
-        fi
-    done
-    find "$ja" -maxdepth 1 -name '*.yml' -printf '%f\n' | grep -vxFf "$dir/blocklist" | sed "s|^|$ja/|" | xargs -r cp -t "$dir/defs/jackett"
-    (cd "$root" && cargo build -q -p dredgr-engine --example load)
-    local load
+    (cd "$root" && cargo build -q -p dredgr-engine --example load && cargo build -q -p dredgr-server --example install)
+    local load install
     load=$(cd "$root" && cargo metadata -q --format-version 1 --no-deps | jq -r .target_directory)/debug/examples/load
+    install=$(dirname "$load")/install
+    "$install" "$dir/defs/prowlarr" "$dir/zip/indexers.zip"
+    "$install" "$dir/defs/jackett" "$dir/zip/jackett.zip" "$pi/scripts/blocklist.txt"
     : >"$dir/unloaded"
     for s in prowlarr jackett; do
         find "$dir/defs/$s" -name '*.yml' -print0 | sort -z | xargs -0 -r "$load" | sed "s/^/$s /" >>"$dir/unloaded"

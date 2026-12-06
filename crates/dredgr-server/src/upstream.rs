@@ -745,7 +745,17 @@ const NEW: &str = ".new";
 /// `.dropped`), unchanged ones left alone. Every file is read and checked before the first rename,
 /// so an archive that fails leaves the folder as it was.
 pub fn install(dir: &Path, zip: &[u8], keep: &dyn Fn(&str) -> bool) -> Result<Installed, String> {
-    let s = stage(dir, zip, &blocked_by(BLOCKLIST_COPY.iter().map(|s| s.to_string())))?;
+    install_blocking(dir, zip, &blocked_by(BLOCKLIST_COPY.iter().map(|s| s.to_string())), keep)
+}
+
+/// [`install`] with a Jackett archive's definitions taken as when a listed Prowlarr/Indexers
+/// source holds `blocklist` (its `scripts/blocklist.txt`), as a refresh takes them.
+pub fn install_listed(dir: &Path, zip: &[u8], blocklist: &str, keep: &dyn Fn(&str) -> bool) -> Result<Installed, String> {
+    install_blocking(dir, zip, &blocked_by(blocklist_names(blocklist).into_iter()), keep)
+}
+
+fn install_blocking(dir: &Path, zip: &[u8], blocked: &HashSet<String>, keep: &dyn Fn(&str) -> bool) -> Result<Installed, String> {
+    let s = stage(dir, zip, blocked)?;
     let (removed, kept) = settle_dropped(dir, Some(&s.names), keep)?;
     Ok(Installed { files: s.names.len(), written: s.written, removed, kept, skipped: s.skipped, blocked: s.blocked })
 }

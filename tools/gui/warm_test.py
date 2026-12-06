@@ -7,7 +7,9 @@ no process started (warm.py's fill, stop and running are stood in for). Run by t
 """
 
 import json
+import math
 import pathlib
+import re
 import shutil
 import sys
 import tempfile
@@ -16,6 +18,7 @@ import unittest
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import fixture  # noqa: E402
 import shots  # noqa: E402
 import warm  # noqa: E402
 
@@ -40,7 +43,35 @@ class Lendable(unittest.TestCase):
             self.assertFalse(warm.lendable({**ok, "state": state}, "k", now, True), state)
         self.assertFalse(warm.lendable({**ok, "filled": now - warm.REUSE_S}, "k", now, True), "too old")
         self.assertLess(warm.REUSE_S, shots.WARM_MAX_S)
-        self.assertLessEqual(shots.WARM_MAX_S, 600, "dredgr's time stays behind the browser's (fill + 10 min)")
+
+    def test_used_while_it_shows_what_a_fresh_one_does(self):
+        """An instance shows the pages a fresh one would until dredgr's time passes the browser's,
+        dredgr's start grace ends (a failure then climbs the ladder; webhook events begin), the
+        rate-limited site's back-off ends or the apps' sync comes due: shots.py takes none older."""
+        src = ROOT / "crates/dredgr-server/src"
+        ladder = [int(x.replace("_", "")) for x in rust_const(src / "indexer.rs", "LADDER", r"\[u64; \d+\]").strip("[]").split(",")]
+        ends = {"the browser's clock": shots.CLOCK_AHEAD_S,
+                "the start grace": seconds(rust_const(src / "indexer.rs", "GRACE_S")),
+                "the webhooks' start grace": seconds(rust_const(src / "webhook.rs", "GRACE_S")),
+                "the 429's back-off": next(s for s in ladder if s >= fixture.RATELIMIT_RETRY_S),
+                "the apps' sync": seconds(rust_const(src / "sync/status.rs", "SCHEDULE_S"))}
+        for what, s in ends.items():
+            self.assertLessEqual(shots.WARM_MAX_S, s, what)
+
+
+def rust_const(path, name, ty="i64"):
+    """The value of `pub const <name>: <ty> = ...;` in `path`, as written."""
+    m = re.search(rf"^pub const {name}: {ty} = (.*);$", path.read_text(), re.M)
+    if not m:
+        raise AssertionError(f"{path}: no `pub const {name}`")
+    return m.group(1)
+
+
+def seconds(expr):
+    """A constant written as a product of integers (`15 * 60`)."""
+    if not re.fullmatch(r"[0-9_]+( \* [0-9_]+)*", expr):
+        raise AssertionError(f"not a product of integers: {expr}")
+    return math.prod(int(x.replace("_", "")) for x in expr.split(" * "))
 
 
 class Key(unittest.TestCase):

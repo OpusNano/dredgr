@@ -63,6 +63,8 @@ STRESS_HISTORY = 10_000
 SONARR_KEY = "guisonarr0000000000000000000000a"
 SONARR_PORT = 8989
 DEAD_PORT = 18999
+SLOW_MS = 2500
+RATELIMIT_RETRY_S = 7200
 
 
 def die(msg):
@@ -318,10 +320,10 @@ def fill_failing(api, mock):
     out = {}
     out["quick"] = indexer(api, "Quick feed", "torznab", site(mock, "quick", latency_ms=50)(1))
     out["steady"] = indexer(api, "Steady feed", "torznab", site(mock, "steady", latency_ms=600)(2))
-    out["slow"] = indexer(api, "Slow feed", "torznab", site(mock, "slow", latency_ms=2500)(3))
+    out["slow"] = indexer(api, "Slow feed", "torznab", site(mock, "slow", latency_ms=SLOW_MS)(3))
     out["error500"] = indexer(api, "Server error site", "torznab", site(mock, "err500", status=500)(4))
     out["ratelimited"] = indexer(api, "Rate limited site", "torznab",
-                                 site(mock, "ratelimit", status=429, retry_after_s=7200)(5))
+                                 site(mock, "ratelimit", status=429, retry_after_s=RATELIMIT_RETRY_S)(5))
     out["hang"] = indexer(api, "Hanging site", "torznab", site(mock, "hang", fault="hang")(6), requestTimeoutSeconds=3)
     out["garbage"] = indexer(api, "Garbage answers", "torznab", site(mock, "garbage", fault="garbage")(7))
     via = tag(api, "via-proxy")

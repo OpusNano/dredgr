@@ -457,6 +457,10 @@ fn reads_the_repositories_of_prowlarr_and_jackett() {
     // ...but takes the ones blocked only for refusing Prowlarr's user agent.
     let taken = archive(&[("Jackett-master/src/Jackett.Common/Definitions/anirena.yml", "an"), ("Jackett-master/src/Jackett.Common/Definitions/magnetz.yml", "m"), ("Jackett-master/src/Jackett.Common/Definitions/rutracker-ru.yml", "r")]);
     assert_eq!(install(&root.join("j3"), &taken, &|_| false).map(|i| (i.files, i.blocked)), Ok((3, 0)));
+    // `install_listed` blocks by the blocklist given, less those taken anyway.
+    let listed = archive(&[("Jackett-master/src/Jackett.Common/Definitions/a.yml", "ja"), ("Jackett-master/src/Jackett.Common/Definitions/c.yml", "jc"), ("Jackett-master/src/Jackett.Common/Definitions/anirena.yml", "an")]);
+    assert_eq!(install_listed(&root.join("j4"), &listed, "# blocked\nc.yml\nanirena.yml\n", &|_| false).map(|i| (i.files, i.blocked)), Ok((2, 1)));
+    assert_eq!(names(&root.join("j4")), ["a.yml", "anirena.yml"]);
 
     for bad in [archive(&[("x/readme.md", "")]), archive(&[("x/definitions/v13/a.yml", "a13")]), archive(&[("x/src/Jackett.Common/Definitions/a.json", "{}")])] {
         assert!(stage(&root.join("none"), &bad, &HashSet::new()).is_err_and(|e| e.starts_with("the archive holds no definition")));

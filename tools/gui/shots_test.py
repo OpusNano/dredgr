@@ -15,6 +15,7 @@ import http.server
 import json
 import os
 import pathlib
+import re
 import shutil
 import sys
 import threading
@@ -148,9 +149,18 @@ EXPECT = {
 }
 
 
-GUI_HEADERS = (("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; base-uri 'none'; "
-                "form-action 'self'; frame-ancestors 'none'"), ("X-Content-Type-Options", "nosniff"),
-               ("Referrer-Policy", "no-referrer"), ("Cross-Origin-Opener-Policy", "same-origin"))
+
+
+def gui_headers(gui_rs=ROOT / "crates/dredgr-server/src/gui.rs"):
+    """The headers dredgr sends with every GUI file: `HEADERS` of gui.rs."""
+    m = re.search(r"^pub const HEADERS: \[\(&str, &str\); (\d+)\] = \[\n(.*?)\n\];$", gui_rs.read_text(), re.M | re.S)
+    pairs = m and re.findall(r'^\s*\("([a-z-]+)", "([^"]*)"\),$', m.group(2), re.M)
+    if not pairs or len(pairs) != int(m.group(1)):
+        raise SystemExit("shots_test.py: gui.rs's HEADERS no longer reads as gui_headers expects")
+    return tuple(pairs)
+
+
+GUI_HEADERS = gui_headers()
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8"}
 
 
