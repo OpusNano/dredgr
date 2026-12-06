@@ -2756,7 +2756,7 @@ Type: string, one of `enabled`, `disabledForLocalAddresses`, `disabled`
 
 How far a definition is verified, and against what.
 
-- `comparedWith` (string or null, always present): The Prowlarr version this file (or native tracker) was compared with; null when this file's text never was (a custom definition, or one changed since dredgr's comparison run): its level is then what loading it shows.
+- `comparedWith` (string or null, always present): The Prowlarr version this file (or native tracker) was compared with (the Jackett version for a `jackettOnly` tracker); null when this file's text never was (a custom definition, or one changed since dredgr's comparison run): its level is then what loading it shows.
 - `declaredDifferences` (array of string, always present): Differences from Prowlarr found for this definition and kept deliberately (`custom category order`: the site's own categories are listed in the definition's order).
 - `level` ([VerificationLevel](#verificationlevel), always present)
 - `stoppedBy` (string or null, always present): Why the comparison stopped below the next level, as the run recorded it; null at L3, and when the file was never compared.
@@ -2770,8 +2770,9 @@ How far a definition file is verified, on dredgr's coverage ladder; each level i
 - `L2`: The requests it sends the site, logins included, equal Prowlarr's for every query of the test matrix.
 - `L3`: The releases it reads from a page made from its own selectors equal Prowlarr's.
 - `prowlarrOnly`: A native tracker: its requests, logins, answers, errors and grabs equal Prowlarr's in a model of the site made from Prowlarr's own code for it; never checked against the site itself (no account), so both may misread it alike.
+- `jackettOnly`: A native tracker Prowlarr lacks: its requests, answers, errors and grabs give the user what Jackett's give in a model of the site made from Jackett's own code for it; never checked against the site itself (no account), so both may misread it alike.
 
-Type: string, one of `L0`, `L1`, `L2`, `L3`, `prowlarrOnly`
+Type: string, one of `L0`, `L1`, `L2`, `L3`, `prowlarrOnly`, `jackettOnly`
 
 ### Webhook
 

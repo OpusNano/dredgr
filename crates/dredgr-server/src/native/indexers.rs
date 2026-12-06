@@ -171,6 +171,10 @@ api_enum! {
         /// a model of the site made from Prowlarr's own code for it; never checked against the
         /// site itself (no account), so both may misread it alike.
         ProwlarrOnly = "prowlarrOnly",
+        /// A native tracker Prowlarr lacks: its requests, answers, errors and grabs give the user
+        /// what Jackett's give in a model of the site made from Jackett's own code for it; never
+        /// checked against the site itself (no account), so both may misread it alike.
+        JackettOnly = "jackettOnly",
     }
 }
 
@@ -178,7 +182,8 @@ api_object! {
     /// How far a definition is verified, and against what.
     pub struct Verification {
         pub level: VerificationLevel,
-        /// The Prowlarr version this file (or native tracker) was compared with; null when this
+        /// The Prowlarr version this file (or native tracker) was compared with (the Jackett
+        /// version for a `jackettOnly` tracker); null when this
         /// file's text never was (a custom definition, or one changed since dredgr's comparison
         /// run): its level is then what loading it shows.
         pub compared_with: Option<String>,
@@ -463,7 +468,7 @@ fn definition_of(s: &Summary) -> Definition {
 }
 
 /// A native tracker as `/definitions` lists it: its settings from its schema, its level
-/// `prowlarrOnly`.
+/// `prowlarrOnly`, or `jackettOnly` for one Prowlarr lacks.
 fn native_definition(spec: &dredgr_native::Spec) -> Definition {
     use dredgr_engine::definition::Privacy as P;
     use dredgr_native::SettingKind;
@@ -507,7 +512,7 @@ fn native_definition(spec: &dredgr_native::Spec) -> Definition {
         query_limit: spec.query_limit,
         grab_limit: None,
         limits_unit: if spec.query_limit.is_some() { LimitsUnit::Hour } else { LimitsUnit::Day },
-        verification: Verification { level: VerificationLevel::ProwlarrOnly, compared_with: Some(spec.compared_with.into()), declared_differences: spec.declared.iter().map(|d| (*d).to_string()).collect(), stopped_by: None },
+        verification: Verification { level: if dredgr_native::JACKETT_ONLY.contains(&spec.id) { VerificationLevel::JackettOnly } else { VerificationLevel::ProwlarrOnly }, compared_with: Some(spec.compared_with.into()), declared_differences: spec.declared.iter().map(|d| (*d).to_string()).collect(), stopped_by: None },
     }
 }
 

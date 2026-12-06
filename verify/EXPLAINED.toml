@@ -883,7 +883,7 @@ reason = "An empty answer is a right answer; refusing it would keep a working si
 compared = "dredgr-server native::tests::every_enabled_indexer_is_tested_before_it_is_saved (a change on an empty site and a Generic add on one, saved)"
 
 [[difference]]
-what = "native-add-empty: adding or changing a native tracker whose test the site answers with no releases (the AvistaZ family; AvistaZ freeleech only; PassThePopcorn; GreatPosterWall: `add-empty`, `bad-creds`; Redacted: `add-empty`, `bad-creds`; Orpheus: `add-empty`, `bad-creds`; Secret Cinema: `add-empty`, `bad-creds`; DICMusic: `add-empty`, `bad-creds`; BrokenStones: `add-empty`, `bad-creds`; AlphaRatio: `add-empty`, `bad-creds`; BakaBT; Anidex; SubsPlease; Anidub; RuTracker.org; Toloka.to; Knaben; TorrentsCSV; Shazbat; NZBIndex; Headphones VIP; MyAnonamouse; GazelleGames)"
+what = "native-add-empty: adding or changing a native tracker whose test the site answers with no releases (the AvistaZ family; AvistaZ freeleech only; PassThePopcorn; GreatPosterWall: `add-empty`, `bad-creds`; Redacted: `add-empty`, `bad-creds`; Orpheus: `add-empty`, `bad-creds`; Secret Cinema: `add-empty`, `bad-creds`; DICMusic: `add-empty`, `bad-creds`; BrokenStones: `add-empty`, `bad-creds`; AlphaRatio: `add-empty`, `bad-creds`; BakaBT; Anidex; SubsPlease; Anidub; RuTracker.org; Toloka.to; Knaben; TorrentsCSV; Shazbat; NZBIndex; Headphones VIP; MyAnonamouse; GazelleGames; Simurg: `add-empty`, where Jackett refuses it too: \"Your API Key did not work: Found 0 results in the tracker\", verify/golden/jackett-0.25.103/native/simurg.json)"
 prowlarr = "refuses it (400 \"Query successful, but no results were returned from your indexer...\"; verify/golden/.../native/avistaz.json and ptp.json: `add-empty`)"
 dredgr = "saves it; the test action (`POST /dredgr/v1/indexers/{id}/test`) still says `ok` false with the reason"
 reason = "An empty answer is a right answer (no freeleech release now is a fact about the site, not a failure); refusing it would keep a working tracker out until something is free. As dredgr's test does not back off on it."
@@ -1738,7 +1738,7 @@ reason = "A placeholder is not a release: an app would list it, and an RSS sync 
 compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
 
 [[difference]]
-what = "jackett-unsupported-search: a search by an id or in a mode the tracker's caps do not offer (TorrentsCSV: `imdbid`, music, book), or with a parameter they do not offer (`year` on a movie search)"
+what = "jackett-unsupported-search: a search by an id or in a mode the tracker's caps do not offer (TorrentsCSV: `imdbid`, music, book; Simurg: book, music, movie, TV, `modes-b`), or with a parameter they do not offer (`year` on a movie search)"
 jackett = "answers a Torznab error: 201 (`does not support the requested query`) with status 200, or 203 with status 400 for an IMDb id on a TV search; with `year`, searches the term without it (verify/golden/jackett-0.25.103/native/torrentscsv.json: `tv-imdb`, `movie-imdb`, `music`, `book`, `movie-year`)"
 prowlarr = "answers an empty feed without asking the site, as dredgr"
 dredgr = "answers an empty feed without asking the site"
@@ -1800,3 +1800,31 @@ prowlarr = "writes the name in the details link as it is, and the info hash's sp
 dredgr = "writes the name in the details link as it is, and the info hash's spaces in the magnet as spaces"
 reason = "Keeps Prowlarr's behaviour: the name is the site's, and a magnet with spaces in its hash is broken for every client however it is written."
 compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
+
+[[difference]]
+what = "simurg-unknown-category: a Simurg torrent whose category name is none of the site's four (E-Books, Audiobooks, Comics, Magazines) and whose format tells none either (`unknown-kind`: a `TXT` torrent in `Podcasts`)"
+jackett = "gives it no category and leaves it out of the feed (verify/golden/jackett-0.25.103/native/simurg.json: `unknown-kind`)"
+dredgr = "gives it as Books (7000)"
+reason = "Every category of the site is a kind of book (audiobooks included), so Books is the nearest true answer; leaving the release out hides a torrent the site shows. A category added to the site later still reaches the user."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native simurg::tests"
+
+[[difference]]
+what = "simurg-format-category: a Simurg torrent whose category its format tells (no known category name: `EPUB`, `MOBI`, `AZW3`, `PDF` E-Books; `CBR`, `CBZ` Comics; `MP3`, `M4B` Audiobooks), searched by the site's custom category (`cats`: `custom`, 100003)"
+jackett = "gives it the standard category only, so a search by the custom category leaves it out (verify/golden/jackett-0.25.103/native/simurg.json: `cats`)"
+dredgr = "gives it the standard category and the site's custom one, as for a torrent that names its category"
+reason = "The format says the same thing as the name; a torrent must be found the same way whichever the site wrote."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett"
+
+[[difference]]
+what = "simurg-token-free: a Simurg grab with \"Use Freeleech Tokens when Available\" on, of a torrent that cannot use a token (`canUseToken` false) or is free already (freeleech, neutral, personal freeleech, freeload) (`tokens`)"
+jackett = "asks for the file with `usetoken=1` for every torrent: its link is built before the free flags are read and it never reads `canUseToken` (verify/golden/jackett-0.25.103/native/simurg.json: `tokens`)"
+dredgr = "asks with `usetoken=1` only for a torrent that can use a token and is not free; with none left the file is asked again without it, as Jackett"
+reason = "A token spent on a free torrent is lost to the user for nothing, and one asked where the site says none can be used is a refusal waiting to happen."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native simurg::tests"
+
+[[difference]]
+what = "simurg-key-length: adding a Simurg indexer with an API key that is not 116 characters long (`add-short-key`: 40, a key the site takes)"
+jackett = "refuses it without asking the site (\"Invalid API Key configured: expected length: 116, got 40\", verify/golden/jackett-0.25.103/native/simurg.json)"
+dredgr = "tests it with a search and saves it when the site takes it; a key the site turns away is refused as Jackett refuses it (`add-bad-key`)"
+reason = "The site, not a length fixed in code, says whether a key works: a site that changes its key length would otherwise be shut out until dredgr changed."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett"

@@ -51,7 +51,10 @@ pub struct Reference {
 
 /// The trackers recorded against Jackett. TorrentsCSV is the check of the harness: Prowlarr has
 /// it too, and its replay against Jackett's recording must agree with Prowlarr's.
-pub const REFERENCES: &[Reference] = &[Reference { tracker: "torrentscsv", id: "torrentscsv", settings: &[] }];
+pub const REFERENCES: &[Reference] = &[
+    Reference { tracker: "torrentscsv", id: "torrentscsv", settings: &[] },
+    Reference { tracker: "simurg", id: "simurg", settings: &[("apikey", "apikey"), ("useFreeleechToken", "usefreeleechtokenswhenavailable")] },
+];
 
 /// The tracker's model and case table.
 pub fn tracker(r: &Reference) -> &'static Tracker {

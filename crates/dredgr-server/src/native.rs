@@ -5335,8 +5335,8 @@ mod tests {
         fx.done().await;
     }
 
-    /// A native tracker through the API: listed among the definitions at `prowlarrOnly`
-    /// with its schema; made only with its required settings (all named), tested first unless
+    /// A native tracker through the API: listed among the definitions at `prowlarrOnly` (one
+    /// Prowlarr lacks at `jackettOnly`) with its schema; made only with its required settings (all named), tested first unless
     /// `forceSave` (a failing test saves nothing and says why, the site's own words kept), the
     /// token of the test's login kept and saved, so the first search does not log in; the user
     /// name shown, the password and PID never; a change tested again, an unchanged one not.
@@ -5357,6 +5357,9 @@ mod tests {
         let want = [("username", "text", false, true, None), ("password", "password", true, true, None), ("pid", "password", true, true, None), ("freeleechOnly", "checkbox", false, false, Some("false"))];
         assert_eq!(shape, want.map(|(n, t, s, r, d)| (n.to_string(), t.to_string(), s, r, d.map(str::to_string))));
         assert_eq!(ask(s, "GET", "/dredgr/v1/definitions/avistaz", Some("k/y+1")).await.body, az);
+        // One Prowlarr lacks says it was compared with Jackett.
+        let simurg = all.body.as_array().unwrap().iter().find(|d| d["id"] == "simurg").expect("simurg listed");
+        assert_eq!((simurg["verification"]["level"].as_str(), simurg["verification"]["comparedWith"].as_str()), (Some("jackettOnly"), Some("0.25.103")));
         let ids: Vec<&str> = all.body.as_array().unwrap().iter().map(|d| d["id"].as_str().unwrap()).collect();
         assert!(ids.is_sorted(), "{ids:?}");
         // The rest of the AvistaZ family: listed alike, each with its name and site.

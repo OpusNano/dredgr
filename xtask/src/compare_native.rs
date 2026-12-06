@@ -42,6 +42,7 @@ mod headphones;
 mod nzbindex;
 mod shazbat;
 mod torrentpotato;
+mod simurg;
 mod torrentscsv;
 mod knaben;
 mod toloka;
@@ -217,7 +218,7 @@ pub const RECORDED_ONLY: &[Tracker] = &[];
 
 /// Trackers Prowlarr lacks: their model and case table, recorded and replayed against Jackett
 /// only (`compare jackett`, [`crate::compare_jackett::REFERENCES`]), never against Prowlarr.
-pub const JACKETT_ONLY: &[Tracker] = &[];
+pub const JACKETT_ONLY: &[Tracker] = &[simurg::TRACKER];
 
 /// Trackers whose API is at one fixed name whatever address the indexer is added at (Knaben's
 /// `https://api.knaben.org/v1`): the tracker, the API's host, the base URL its groups are

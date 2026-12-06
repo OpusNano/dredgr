@@ -764,7 +764,7 @@ function verified(ix) {
   // One line (it comes after the panel is drawn: a second line would move what is below it), cut
   // short only in a narrow panel; the whole as the tooltip.
   return h("span", {class: "clip level", title: words.levelTitle(v)}, words.LEVELS[v.level] || v.level,
-    v.level === "prowlarrOnly" ? null : h("span", {class: "muted"}, ` · level ${v.level.slice(1)} of 3`));
+    v.level === "prowlarrOnly" || v.level === "jackettOnly" ? null : h("span", {class: "muted"}, ` · level ${v.level.slice(1)} of 3`));
 }
 
 // Read once, when a detail first needs it (about 0.9 MB; the first read after dredgr starts takes

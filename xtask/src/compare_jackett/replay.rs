@@ -32,6 +32,8 @@ use crate::rig;
 /// dredgr differs from both (its difference from Prowlarr explained already); [`PROWLARR`]:
 /// Jackett answers as dredgr. Any difference in that step is accepted; each row must be met in
 /// each comparison it names.
+/// A tracker Prowlarr lacks has only the comparison with dredgr: [`BOTH`] then marks
+/// Jackett's own behaviour, [`DREDGR`] dredgr's choice.
 const DIFFERENT: &[(&str, &str, &str, &[&str], &str)] = &[
     ("torrentscsv", "modes-a", "rss", BOTH, EMPTY),
     ("torrentscsv", "modes-a", "q-blank", BOTH, EMPTY),
@@ -81,6 +83,17 @@ const DIFFERENT: &[(&str, &str, &str, &[&str], &str)] = &[
     ("torrentscsv", "name-number", "name-number", DREDGR, ROWS),
     ("torrentscsv", "hash-number", "hash-number", DREDGR, ROWS),
     ("torrentscsv", "not-object", "not-object", DREDGR, ROWS),
+    ("simurg", "modes-b", "book-q", BOTH, UNSUPPORTED),
+    ("simurg", "modes-b", "book-author", BOTH, UNSUPPORTED),
+    ("simurg", "modes-b", "music-q", BOTH, UNSUPPORTED),
+    ("simurg", "modes-b", "movie-q", BOTH, UNSUPPORTED),
+    ("simurg", "modes-b", "tv-q", BOTH, UNSUPPORTED),
+    ("simurg", "cats", "custom", DREDGR, "EXPLAINED simurg-format-category: a torrent whose category its format tells is in the site's custom category too in dredgr, not in Jackett"),
+    ("simurg", "tokens", "grab", DREDGR, "EXPLAINED simurg-token-free: dredgr asks no token for a torrent that cannot use one or is free already; Jackett asks one for every torrent"),
+    ("simurg", "unknown-kind", "keyword", DREDGR, "EXPLAINED simurg-unknown-category: dredgr gives a torrent of no known category or format as Books; Jackett leaves it out"),
+    ("simurg", "row-bad", "keyword", DREDGR, ROWS),
+    ("simurg", "add-short-key", "add", DREDGR, "EXPLAINED simurg-key-length: dredgr saves a key of another length that the site takes; Jackett refuses any key not 116 characters long"),
+    ("simurg", "add-empty", "add", DREDGR, "EXPLAINED native-add-empty: the site has no releases; dredgr saves after its test, Jackett refuses"),
 ];
 
 const BOTH: &[&str] = &["dredgr", "Prowlarr"];
@@ -401,6 +414,24 @@ fn every_declared_difference_is_explained() {
         let names = row.4.strip_prefix("EXPLAINED ").and_then(|r| r.split_once(':')).map(|(n, _)| n).unwrap_or_else(|| panic!("{row:?}: no EXPLAINED name"));
         for name in names.split(", ") {
             assert!(explained.contains(&format!("what = \"{name}: ")), "{row:?}: {name} is not in verify/EXPLAINED.toml");
+        }
+    }
+}
+
+/// What the API says of a tracker recorded against Jackett alone (`/definitions`) is what its
+/// golden shows: listed as Jackett-only, the Jackett it was compared with, the differences
+/// declared in EXPLAINED.
+#[test]
+fn jackett_only_trackers_say_so() {
+    let explained = std::fs::read_to_string(rig::root().join("verify/EXPLAINED.toml")).expect("EXPLAINED.toml");
+    let names: Vec<&str> = native::JACKETT_ONLY.iter().map(|t| t.name).collect();
+    assert_eq!(names, dredgr_native::JACKETT_ONLY, "the trackers recorded against Jackett alone");
+    for t in native::JACKETT_ONLY {
+        let spec = dredgr_native::spec(t.name).unwrap_or_else(|| panic!("{}: not a native tracker of dredgr's", t.name));
+        assert_eq!(spec.compared_with, rig::pin("JACKETT_VERSION"), "{}: compared_with", t.name);
+        assert!(REFERENCES.iter().any(|r| r.tracker == t.name), "{}: not recorded against Jackett", t.name);
+        for d in spec.declared {
+            assert!(explained.contains(&format!("what = \"{d}: ")), "{}: {d} is not in verify/EXPLAINED.toml", t.name);
         }
     }
 }
