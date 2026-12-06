@@ -1,6 +1,8 @@
-//! RevolutionTT, a general tracker, whose protocol Prowlarr 2.7.0.5723's
+//! RevoPeers, a general tracker, whose protocol Prowlarr 2.7.0.5723's
 //! `Indexers/Definitions/RevolutionTT.cs` speaks (read as data, the custom-code rule); no page of
-//! the site could be read without an account. Checked against Prowlarr in the mock: goldens
+//! the site could be read without an account. Formerly RevolutionTT (revott.me), it took the name
+//! RevoPeers at revopeers.me in 2026-07 with the same pages (Jackett 0.25.103's RevoPeers asks
+//! the same paths and reads the same table). Checked against Prowlarr in the mock: goldens
 //! `native/revolutiontt.json` and `revolutiontt-clock.json` (`cargo xt compare native
 //! revolutiontt`), replayed by `compare_native::replay`.
 //!
@@ -38,16 +40,18 @@ const SETTINGS: &[Setting] = &[
 
 pub const SPEC: Spec = Spec {
     id: "revolutiontt",
-    name: "RevolutionTT",
+    name: "RevoPeers",
     implementation: "RevolutionTT",
-    description: "The Revolution has begun",
+    description: "RevoPeers is a Private site for MOVIES / TV / GENERAL",
     language: "en-US",
-    links: &["https://revott.me/"],
-    legacy: &["https://revolutiontt.me/"],
+    // The site renamed itself RevoPeers and took in GimmePeers; the id and implementation stay so
+    // existing indexers and Prowlarr imports keep working (EXPLAINED `revolutiontt-revopeers`).
+    links: &["https://revopeers.me/"],
+    legacy: &["https://revott.me/", "https://revolutiontt.me/", "https://www.gimmepeers.com/"],
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "2.7.0.5723",
-    declared: &["native-login-first", "native-force-save", "rows-left-out", "revolutiontt-not-a-results-page", "revolutiontt-rows", "revolutiontt-links", "revolutiontt-no-download-link", "revolutiontt-counts"],
+    declared: &["revolutiontt-revopeers", "native-login-first", "native-force-save", "rows-left-out", "revolutiontt-not-a-results-page", "revolutiontt-rows", "revolutiontt-links", "revolutiontt-no-download-link", "revolutiontt-counts"],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -584,7 +588,7 @@ mod tests {
     use super::{FAILED, NOT_RESULTS, RevolutionTt, read};
     use crate::{Inner, NativeRun, run_blocking};
 
-    const BASE: &str = "https://revott.me/";
+    const BASE: &str = "https://revopeers.me/";
     const NOW: Timestamp = Timestamp(1_795_000_000);
     const LOCAL: FixedZone = FixedZone(3600);
 
@@ -595,6 +599,17 @@ mod tests {
             "password" => Box::leak(pass.clone().into_boxed_str()),
             _ => "",
         })
+    }
+
+    /// An indexer saved at one of the site's old addresses (RevolutionTT's, GimmePeers') is sent
+    /// to RevoPeers'; one the user set elsewhere (a proxy) is kept.
+    #[test]
+    fn old_addresses_move_to_revopeers() {
+        let link = |base| dredgr_engine::definition::current_link(base, super::SPEC.links, super::SPEC.legacy);
+        for old in ["https://revott.me/", "https://revolutiontt.me/", "https://www.gimmepeers.com/", BASE] {
+            assert_eq!(link(old), BASE, "{old}");
+        }
+        assert_eq!(link("https://rtt.example/"), "https://rtt.example/");
     }
 
     fn q(kind: SearchType, text: &str, season: &str, ep: &str, imdb: &str, categories: Vec<u32>) -> Query {
@@ -658,7 +673,7 @@ mod tests {
         let r: Vec<_> = out.releases.iter().map(|x| x.to_owned()).collect();
         assert_eq!((r[0].title.as_str(), r[0].imdb, r[0].categories.as_slice(), r[0].size, r[0].files, r[0].grabs, r[0].seeders, r[0].leechers), ("[REQ]  Some Film ", Some(111_161), &[7000, 7020][..], Some(9_384_503_541), Some(12), Some(40), Some(12), Some(3)));
         assert_eq!((r[0].minimum_ratio, r[0].minimum_seed_time, r[0].download_volume_factor, r[0].published.0), (Some(1.0), Some(172_800), Some(1.0), 1_795_283_112));
-        assert_eq!((r[0].download.as_deref(), r[1].details.as_deref()), (Some("https://revott.me/download.php/1/a.torrent"), Some("https://revott.me/details.php?id=2")));
+        assert_eq!((r[0].download.as_deref(), r[1].details.as_deref()), (Some("https://revopeers.me/download.php/1/a.torrent"), Some("https://revopeers.me/details.php?id=2")));
         // No header: the first row read; a category link of another shape read by its `cat`.
         let rows = format!("{}{}", plain("12", DETAILS), row("<a href=\"/browse.php?incldead=1&amp;cat=42\">c</a>", "<a href=\"details.php?id=3\"><b>C</b></a>", "<a href=\"download.php/3/c.torrent\">DL</a>", DATE, "1 GB<br><a>1,234</a>", ["12,345 times", "-", "n/a"]));
         let out = read(&t, &format!("<html><body><table id=\"torrents-table\"><tbody>{rows}</tbody></table></body></html>"), &clock, &[]).expect("read");

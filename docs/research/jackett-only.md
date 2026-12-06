@@ -27,7 +27,7 @@ Jackett or Prowlarr/Indexers, and none is a native indexer in Prowlarr.
 | LostFilm | semi-private, Russian TV | native, #53 | Alive and actively maintained; unique Russian TV source. Captcha login, a chain of pages per release. |
 | Magnetico | self-hosted DHT crawler | skip | Few users, unverified names without categories; the original project is archived. Cheap to add on request (one JSON route). |
 | MejorTorrent | public, Spanish | native, #51 | Alive, maintained in Jackett, never in Prowlarr. |
-| RevoPeers | private | covered, #46 | RevolutionTT renamed (revopeers.me); dredgr's `revolutiontt` needs the new address only. |
+| RevoPeers | private | covered | RevolutionTT renamed (revopeers.me); dredgr's `revolutiontt` speaks to it at the new address (#46). |
 | Simurg | private, ebooks and audiobooks | native, #47 | New (2026-08) and maintained; a Gazelle API, cheap on dredgr's Gazelle base. |
 | TamilMV | public, Tamil and Indian | native, #54 | Alive and maintained; the only source of these. Weekly domain changes, one page per topic. |
 | TorrentNetwork | private, German | native, #48 | Alive (back after each outage, latest 2026-10); a small JSON API. |

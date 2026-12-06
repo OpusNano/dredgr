@@ -156,7 +156,9 @@ mod tests {
                 }
                 _ => {
                     let of: Vec<&dredgr_native::Spec> = dredgr_native::TRACKERS.iter().copied().filter(|s| s.implementation == implementation).collect();
-                    let spec = of.iter().find(|s| item["name"] == s.name);
+                    // By name where one implementation serves several sites (SpeedApp's); the
+                    // only one otherwise, whatever dredgr names it (RevolutionTT, now RevoPeers).
+                    let spec = of.iter().find(|s| item["name"] == s.name).or_else(|| of.first().filter(|_| of.len() == 1));
                     spec.and_then(|s| ours.iter().find(|d| d["kind"] == "native" && d["id"] == s.id))
                 }
             };

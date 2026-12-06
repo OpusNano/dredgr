@@ -1373,6 +1373,13 @@ reason = "The links name the torrent on the site; an address glued twice is no l
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS: guid, comments, link; MORE_ITEMS: the category's rows); dredgr-native torrentbytes::tests::rows_are_read_as_observed"
 
 [[difference]]
+what = "revolutiontt-revopeers: RevolutionTT's new name and address; the site became RevoPeers at `https://revopeers.me/` and took in GimmePeers (Jackett moved its indexer there on 2026-07-02, Jackett/Jackett#16934; Jackett 0.25.103's RevoPeers asks the same `login.php`, `takelogin.php` and `browse.php` and reads the same `#torrents-table`)"
+prowlarr = "names it RevolutionTT at `https://revott.me/`, with `https://revolutiontt.me/` moved there (2.7.0.5723)"
+dredgr = "names it RevoPeers at `https://revopeers.me/` and moves an indexer saved at `https://revott.me/`, `https://revolutiontt.me/` or `https://www.gimmepeers.com/` there, as Jackett does; the id `revolutiontt` and implementation `RevolutionTT` stay, so saved indexers and Prowlarr imports keep working"
+reason = "The site's current address is the one that answers; an indexer left at the old one fails once its redirect goes, and the user looks for the site under the name it now has."
+compared = "dredgr-native revolutiontt (SPEC); the protocol unchanged by Jackett's build, not by the site (no traffic to it)"
+
+[[difference]]
 what = "revolutiontt-not-a-results-page: a RevolutionTT search answered, right after a fresh login, with a redirect or a page without `/logout.php` (the site's sign of a logged-in page) and without the results table: a 403 or maintenance page, the login page, an empty body, JSON"
 prowlarr = "logs in again and reads the page it then gets as no releases: 200 without items, no back-off, and the same login on every search while it lasts (verify/golden/.../native/revolutiontt.json)"
 dredgr = "fails the search, naming the page; the indexer backs off and its health says why"
