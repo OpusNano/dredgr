@@ -498,9 +498,9 @@ pub static ROUTES: &[Route] = &[
         "GET" "/indexers/{id}/captcha" => get_captcha -> indexers::CaptchaCheck,
         id: "getIndexerCaptcha", tag: "indexers", public: false,
         summary: "The captcha waiting for an answer.",
-        description: "For an indexer whose definition's login can show a captcha: the captcha its last login met (a search, a grab or a test, which then failed) or the last `POST /indexers/{id}/captcha` fetched, until it is answered or replaced; null when none waits. Nothing is asked of the site.",
+        description: "For an indexer whose login can show a captcha (a definition's, or LostFilm's): the captcha its last login met (a search, a grab or a test, which then failed) or the last `POST /indexers/{id}/captcha` fetched, until it is answered or replaced; null when none waits. Nothing is asked of the site.",
         params: [("id", u32, "The indexer's id, as in its feed's URL (`/{id}/api`).")],
-        errors: [(400, "The indexer's login shows no captcha (not a definition, or its definition has none), or its definition cannot be used."), (404, "No indexer has this id.")],
+        errors: [(400, "The indexer's login shows no captcha (a Torznab or Newznab feed, a definition without one, a tracker written in code other than LostFilm), or the indexer cannot be used."), (404, "No indexer has this id.")],
     },
     route! {
         "POST" "/indexers/{id}/captcha" => fetch_captcha -> indexers::CaptchaCheck,
@@ -508,7 +508,7 @@ pub static ROUTES: &[Route] = &[
         summary: "Fetch the site's login page and its captcha now.",
         description: "Asks the site for its login page and the captcha image it shows, and keeps both in the indexer's session in place of any captcha kept before; the indexer's cookies stay as they were. The next login (`POST /indexers/{id}/captcha/answer`, or a search when the session ends) submits that page with the answer, without asking for the page again. Null when the page shows no captcha this time: the next login then submits it as it is. Sent even while the indexer is in back-off, and changes no back-off. Use it when an indexer is added (dredgr saves a definition's indexer without logging in) or when the captcha shown is unreadable.",
         params: [("id", u32, "The indexer's id, as in its feed's URL (`/{id}/api`).")],
-        errors: [(400, "The indexer's login shows no captcha (not a definition, or its definition has none), or its definition cannot be used."), (404, "No indexer has this id."), (502, "The site did not give the login page or the image; the detail says why.")],
+        errors: [(400, "The indexer's login shows no captcha (a Torznab or Newznab feed, a definition without one, a tracker written in code other than LostFilm), or the indexer cannot be used."), (404, "No indexer has this id."), (502, "The site did not give the login page or the image; the detail says why.")],
     },
     route! {
         "POST" "/indexers/{id}/captcha/answer" => answer_captcha(indexers::CaptchaAnswer) -> indexers::IndexerTest,

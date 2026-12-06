@@ -1004,6 +1004,22 @@ impl Native {
     }
 
 
+    /// Whether the tracker's login can meet a captcha it shows for the user to answer
+    /// ([`Native::captcha`]).
+    pub fn takes_captcha(&self) -> bool {
+        matches!(self, Native::LostFilm(_))
+    }
+
+    /// Fetch the login page and the captcha it shows now, kept in `session` for the next login
+    /// to send with its answer; none for a tracker whose login shows none
+    /// ([`Native::takes_captcha`]).
+    pub fn captcha<'a>(&'a self, session: &'a mut Session, clock: Clock<'a>) -> Option<NativeRun<'a>> {
+        match self {
+            Native::LostFilm(t) => Some(NativeRun(Inner::LostFilm(t.captcha(session, clock)))),
+            _ => None,
+        }
+    }
+
     /// Start a grab of `link` on `session`, for a tracker whose files need its session (AnimeZ's
     /// token); none for one whose files are fetched as linked (the caller does that).
     pub fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<NativeRun<'a>> {

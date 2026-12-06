@@ -2082,6 +2082,13 @@ reason = "A loose term would otherwise cost hundreds of requests, past the apps'
 compared = "dredgr-native lostfilm (MAX_SERIES, MAX_CHAINS)"
 
 [[difference]]
+what = "lostfilm-captcha-cookies: the LostFilm login answering a captcha (`captcha-answered`, `captcha-wrong`)"
+jackett = "takes the answer in its config form and sends it without the cookies the captcha came with (verify/golden/jackett-0.25.103/native/lostfilm.json: the login has no `Cookie`)"
+dredgr = "shows the captcha its login met (or `POST /indexers/{id}/captcha` fetched: the login page, then the image of `img#captcha_pictcha`), and sends the answer with every cookie the page and image set"
+reason = "A captcha's answer is checked against the session that showed the image; without its cookie the site cannot tell which image was answered. The definitions' captcha logins send them too (observed through Prowlarr, `cargo xtask login`, `cap-retry`)."
+compared = "xtask compare_jackett::replay: every_group_answers_as_jackett (the same outcomes); dredgr-native lostfilm::tests (the cookies sent)"
+
+[[difference]]
 what = "tamilmv-topics: a 1TamilMV search whose list holds more topics than are read (`many`: 24 topics on the home page and in the search API's answer)"
 jackett = "reads the home page's first 20 topics, and every topic of a search's answer (up to 100 per page) until 100 releases are found, one page 1.1 s after the other (verify/golden/jackett-0.25.103/native/tamilmv.json: `many`)"
 dredgr = "reads the first 20 topics of either list, newest first, five pages at a time"

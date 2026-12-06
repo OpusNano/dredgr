@@ -9,7 +9,11 @@
 //! - Login: `POST <base>ajaxik.php`, form `act=users&type=login&mail=..&pass=..&rem=1`, no
 //!   cookies; the site's JSON says `"success": true` and sets the session's cookies, or gives
 //!   an `error` code: 3 a wrong e-mail or password, 1, 2 and 4 a captcha it wants (shown after
-//!   failed logins). The username is the account's e-mail. A page showing the guests' login
+//!   failed logins) or a wrong answer to it. The username is the account's e-mail.
+//! - Captcha: the login page (`GET <base>login`) and its `img#captcha_pictcha` image, fetched
+//!   with the login's cookies and kept in the session for the user to answer (dredgr's captcha
+//!   API, as for a definition's login); the next login adds `need_captcha=1&captcha=<answer>`
+//!   and sends the cookies the page and image set (EXPLAINED `lostfilm-captcha-cookies`). A page showing the guests' login
 //!   link (`href="/login"`), a redirect to `login`, or `v_search.php` answering `log in first`
 //!   logs in once more and asks again, once per search.
 //! - Newest: `GET <base>new`, each `div.row`'s first link an episode's page.
@@ -49,7 +53,7 @@ use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, Timestamp, days_from_civil};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
-use dredgr_engine::login::{LoginError, Session};
+use dredgr_engine::login::{CaptchaImage, LoginError, PendingLogin, Session};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, parse_size, resolve_url};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, Step};
@@ -123,8 +127,9 @@ const LOG_IN_FIRST: &str = "log in first";
 /// A files page without files saying why: the content is blocked in Russia.
 const GEO_BLOCKED: &str = "Контент недоступен на территории Российской Федерации";
 
-/// The login's refusal when the site wants a captcha (its `error` 1, 2 or 4).
-pub const CAPTCHA: &str = "The site asks for a captcha after failed logins: log in once on the site in a browser, then save the indexer again";
+/// The login's refusal when the site wants a captcha (its `error` 1, 2 or 4) and its login
+/// page shows none dredgr can read.
+pub const CAPTCHA: &str = "The site asks for a captcha after failed logins, but its login page shows none: log in once on the site in a browser, then save the indexer again";
 
 /// The login's refusal for its `error` 3.
 pub const WRONG: &str = "E-mail or password is incorrect";
@@ -184,16 +189,41 @@ impl LostFilm {
         if state == State::Next && session.is_empty() {
             state = State::LoginDue;
         }
-        SearchRun { t: self, session, plan: plan.unwrap_or_default(), queue, current: None, url: String::new(), hops: 0, chains: 0, state, logged_in: false, login: Session::new(), releases: Releases::default(), tally: Rows::default(), result: None, clock }
+        SearchRun { t: self, session, plan: plan.unwrap_or_default(), queue, current: None, url: String::new(), hops: 0, chains: 0, state, logged_in: false, login: Session::new(), page: None, challenge_only: false, releases: Releases::default(), tally: Rows::default(), result: None, clock }
     }
 
-    fn login_request(&self) -> Request {
+    /// Fetch the login page and the captcha it shows now, kept in `session` for the next login
+    /// to answer, in place of any kept before; the session's cookies are left as they were. The
+    /// run ends with nothing found, or fails when the page or image cannot be had. A page without
+    /// a captcha is kept all the same: the next login sends its cookies.
+    pub(crate) fn captcha<'a>(&'a self, session: &'a mut Session, clock: Clock<'a>) -> SearchRun<'a> {
+        let mut run = self.search(session, &Query::default(), clock);
+        run.queue.clear();
+        run.state = State::PageDue;
+        run.challenge_only = true;
+        run
+    }
+
+    /// The login: with the answer to the captcha the last login met, when one was given
+    /// (`&need_captcha=1&captcha=..` after the other fields, observed: Jackett's recording of
+    /// `captcha-answered`), and the cookies its page and image came with, which Jackett does not
+    /// send (EXPLAINED `lostfilm-captcha-cookies`).
+    fn login_request(&self, captcha: Option<&str>, cookies: Option<String>) -> Request {
         let mut body = String::new();
         for (k, v) in [("act", "users"), ("type", "login"), ("mail", self.username.as_str()), ("pass", self.password.as_str()), ("rem", "1")] {
             push_pair(&mut body, k, v);
         }
-        let headers = vec![form(), ("Referer".to_string(), format!("{}login", self.base))];
+        if let Some(answer) = captcha {
+            push_pair(&mut body, "need_captcha", "1");
+            push_pair(&mut body, "captcha", answer);
+        }
+        let mut headers = vec![form(), ("Referer".to_string(), self.login_page())];
+        headers.extend(cookies.map(|c| ("Cookie".to_string(), c)));
         Request { method: Method::Post, url: self.ajax(), headers, body: Some(body) }
+    }
+
+    fn login_page(&self) -> String {
+        format!("{}login", self.base)
     }
 
     fn ajax(&self) -> String {
@@ -247,6 +277,12 @@ enum Ask {
 enum State {
     LoginDue,
     LoginWait,
+    /// The login page is to be fetched, for the captcha the site wants.
+    PageDue,
+    PageWait,
+    /// The captcha's image is to be fetched ([`SearchRun::page`] says where).
+    ImageDue,
+    ImageWait,
     Next,
     Wait,
     Finished,
@@ -269,6 +305,11 @@ pub struct SearchRun<'a> {
     /// A login ran (or was adopted) in this search: a logged-out page is not logged in for again.
     logged_in: bool,
     login: Session,
+    /// The login page fetched for its captcha: its address, bytes, `Content-Type` and the
+    /// image's address.
+    page: Option<(String, Vec<u8>, Option<String>, String)>,
+    /// Only the login page and its captcha are fetched ([`LostFilm::captcha`]).
+    challenge_only: bool,
     releases: Releases,
     tally: Rows,
     result: Option<Result<Outcome, SearchError>>,
@@ -280,8 +321,24 @@ impl SearchRun<'_> {
         match self.state {
             State::LoginDue => {
                 self.state = State::LoginWait;
-                self.login = Session::new();
-                Step::Request(self.t.login_request())
+                // A kept captcha is sent with its answer and its page's cookies; one without an
+                // answer is dropped and the login starts afresh, so that it meets the captcha
+                // again (a new image kept) or, when the site no longer wants one, logs in.
+                let pending = self.session.take_pending().filter(|p| p.captcha().is_none() || p.answer().is_some());
+                self.login = Session::from_cookies(pending.as_ref().map(|p| p.cookies().to_vec()).unwrap_or_default());
+                Step::Request(self.t.login_request(pending.as_ref().and_then(PendingLogin::answer), self.login.header()))
+            }
+            State::PageDue => {
+                self.state = State::PageWait;
+                let headers = self.login.header().map(|c| ("Cookie".to_string(), c)).into_iter().collect();
+                Step::Request(Request { method: Method::Get, url: self.t.login_page(), headers, body: None })
+            }
+            State::ImageDue => {
+                self.state = State::ImageWait;
+                let (page, .., image) = self.page.as_ref().expect("the login page");
+                let mut headers = vec![("Referer".to_string(), page.clone())];
+                headers.extend(self.login.header().map(|c| ("Cookie".to_string(), c)));
+                Step::Request(Request { method: Method::Get, url: image.clone(), headers, body: None })
             }
             State::Next => {
                 if self.current.is_none() {
@@ -297,7 +354,7 @@ impl SearchRun<'_> {
                 Step::Request(self.request())
             }
             State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait | State::LoginWait => panic!("LostFilm: stepped while an answer is owed"),
+            State::Wait | State::LoginWait | State::PageWait | State::ImageWait => panic!("LostFilm: stepped while an answer is owed"),
         }
     }
 
@@ -334,6 +391,8 @@ impl SearchRun<'_> {
     pub fn feed(&mut self, resp: Response) {
         match self.state {
             State::LoginWait => self.feed_login(resp),
+            State::PageWait => self.feed_page(resp),
+            State::ImageWait => self.feed_image(resp),
             State::Wait => {
                 self.state = State::Next;
                 let ask = self.current.clone().expect("an ask is out");
@@ -384,7 +443,12 @@ impl SearchRun<'_> {
             return;
         }
         let why = match answer.get("error").and_then(serde_json::Value::as_i64) {
-            Some(1 | 2 | 4) => CAPTCHA.to_string(),
+            // A captcha wanted, or the answer sent was wrong: the login page's captcha is
+            // fetched for the user to answer.
+            Some(1 | 2 | 4) => {
+                self.state = State::PageDue;
+                return;
+            }
             Some(3) => WRONG.to_string(),
             _ => {
                 let text = String::from_utf8_lossy(&resp.body);
@@ -393,6 +457,52 @@ impl SearchRun<'_> {
             }
         };
         self.finish(Err(SearchError::Login(LoginError::Rejected(why))))
+    }
+
+    /// The login page, for its captcha (`img#captcha_pictcha`, as Jackett's `LostFilm.cs` reads
+    /// it). **Probe**: a redirect or another status than 2xx is not followed; it fails the
+    /// login.
+    fn feed_page(&mut self, resp: Response) {
+        self.login.absorb(&resp.headers);
+        if !(200..=299).contains(&resp.status) {
+            return self.captcha_failed(resp.status, "the login page");
+        }
+        let url = self.t.login_page();
+        let text = String::from_utf8_lossy(&resp.body);
+        let doc = Document::parse(&text);
+        let src = selectors().captcha.select_first(&doc, DOCUMENT).and_then(|n| doc.attr(n, "src")).map(str::trim).filter(|s| !s.is_empty()).map(|s| resolve_url(&url, s));
+        let content_type = resp.header("content-type").map(str::to_string);
+        match src {
+            Some(image) => {
+                self.page = Some((url, resp.body, content_type, image));
+                self.state = State::ImageDue;
+            }
+            // Kept as it is (its cookies) for the next login, as a definition's page is.
+            None if self.challenge_only => {
+                self.session.keep_pending(PendingLogin::new(url, resp.body, content_type, self.login.cookies().to_vec(), None));
+                self.finish(Ok(Outcome::default()));
+            }
+            None => self.finish(Err(SearchError::Login(LoginError::Rejected(CAPTCHA.to_string())))),
+        }
+    }
+
+    /// The captcha's image: kept with its page and every cookie so far (the image's own among
+    /// them) in the session, for the user to answer and the next login to send.
+    fn feed_image(&mut self, resp: Response) {
+        self.login.absorb(&resp.headers);
+        if !(200..=299).contains(&resp.status) {
+            return self.captcha_failed(resp.status, "the captcha's image");
+        }
+        let (url, body, content_type, _) = self.page.take().expect("the login page");
+        let image = CaptchaImage { content_type: resp.header("content-type").unwrap_or("").to_string(), data: resp.body };
+        self.session.keep_pending(PendingLogin::new(url, body, content_type, self.login.cookies().to_vec(), Some(image)));
+        self.finish(if self.challenge_only { Ok(Outcome::default()) } else { Err(SearchError::Login(LoginError::Captcha)) });
+    }
+
+    /// The login page or its image answered `status`: the captcha cannot be shown.
+    fn captcha_failed(&mut self, status: u16, what: &str) {
+        let e = if self.challenge_only { SearchError::Status(status) } else { SearchError::Login(LoginError::Rejected(format!("{CAPTCHA} ({what} answered HTTP {status})"))) };
+        self.finish(Err(e));
     }
 
     /// The session is gone: logged in and the ask asked again, once a search; after that the
@@ -518,7 +628,7 @@ impl SearchRun<'_> {
     }
 
     pub fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::LoginWait)
+        !self.challenge_only && matches!(self.state, State::LoginDue | State::LoginWait | State::PageDue | State::PageWait | State::ImageDue | State::ImageWait)
     }
 
     pub fn adopt_session(&mut self, session: Session) {
@@ -564,6 +674,7 @@ struct Selectors {
     desc: Selector,
     file: Selector,
     p: Selector,
+    captcha: Selector,
 }
 
 fn selectors() -> &'static Selectors {
@@ -591,6 +702,7 @@ fn selectors() -> &'static Selectors {
             desc: s("div.inner-box--desc"),
             file: s("div.inner-box--link > a"),
             p: s("p"),
+            captcha: s("img#captcha_pictcha"),
         }
     })
 }
@@ -1059,5 +1171,170 @@ mod tests {
         assert_eq!(out.releases.len(), 1, "{asked:#?}");
         assert_eq!(logins, 1, "{asked:#?}");
         assert_eq!(asked.iter().filter(|a| a.contains("v_search.php")).count(), 2, "{asked:#?}");
+    }
+
+    fn with_cookie(status: u16, cookie: &str, content_type: &str, body: &[u8]) -> Response {
+        let headers = vec![("Set-Cookie".to_string(), format!("{cookie}; path=/")), ("Content-Type".to_string(), content_type.to_string())];
+        Response { status, headers, body: body.to_vec() }
+    }
+
+    fn request(run: &mut SearchRun<'_>) -> Request {
+        match run.step() {
+            Step::Request(r) => r,
+            Step::Done(d) => panic!("a request expected, the run ended: {d:?}"),
+        }
+    }
+
+    fn done(run: &mut SearchRun<'_>) -> Result<Outcome, SearchError> {
+        match run.step() {
+            Step::Done(d) => d,
+            Step::Request(r) => panic!("the run should have ended, it asks {}", r.url),
+        }
+    }
+
+    fn header<'r>(r: &'r Request, name: &str) -> Option<&'r str> {
+        r.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_str())
+    }
+
+    const CAPTCHA_PAGE: &str = r#"<html><body><a href="/login">Вход</a><form><img id="captcha_pictcha" src="/simple_captcha.php?sid=42"><input name="captcha"></form></body></html>"#;
+
+    /// A login the site turns away for a captcha: the login page, then its image with the page's
+    /// cookies and the page as `Referer`; the run fails for the captcha and the session keeps
+    /// it, with every cookie so far and the session's own cookies untouched.
+    fn meet_captcha(session: &mut Session) {
+        let t = lostfilm();
+        let mut run = t.search(session, &q("", None, None), clock());
+        assert!(run.login_due());
+        let login = request(&mut run);
+        run.feed(with_cookie(200, "pre=1", "application/json", br#"{"error":1,"result":"ok"}"#));
+        assert!(run.logging_in(), "the captcha's fetch is part of the login");
+        let page = request(&mut run);
+        assert_eq!((page.method, page.url.as_str(), header(&page, "cookie")), (Method::Get, "https://www.lostfilm.tv/login", Some("pre=1")));
+        run.feed(with_cookie(200, "PHPSESSID=cap7", "text/html; charset=UTF-8", CAPTCHA_PAGE.as_bytes()));
+        let image = request(&mut run);
+        assert_eq!(image.url, "https://www.lostfilm.tv/simple_captcha.php?sid=42");
+        assert_eq!(header(&image, "cookie"), Some("pre=1; PHPSESSID=cap7"));
+        assert_eq!(header(&image, "referer"), Some("https://www.lostfilm.tv/login"));
+        run.feed(with_cookie(200, "img=2", "image/png", b"\x89PNG"));
+        assert!(run.failed() && !run.logging_in());
+        assert_eq!(done(&mut run), Err(SearchError::Login(LoginError::Captcha)));
+        assert!(!login.body.as_deref().unwrap_or("").contains("captcha"), "{login:?}");
+        let c = session.captcha().expect("the captcha kept");
+        assert_eq!((c.content_type.as_str(), c.data.as_slice()), ("image/png", b"\x89PNG".as_slice()));
+    }
+
+    #[test]
+    fn a_captcha_met_is_kept_then_answered() {
+        let t = lostfilm();
+        let mut session = Session::from_cookies(vec![("old".into(), "1".into())]);
+        session.clear();
+        meet_captcha(&mut session);
+        assert!(session.is_empty(), "the session's cookies are not the captcha's");
+        assert!(session.answer_captcha("x7k"));
+        assert!(session.captcha().is_none(), "answered");
+        let mut run = t.search(&mut session, &q("", None, None), clock());
+        let login = request(&mut run);
+        assert_eq!(login.body.as_deref(), Some("act=users&type=login&mail=user%40example.org&pass=secret&rem=1&need_captcha=1&captcha=x7k"));
+        assert_eq!(header(&login, "cookie"), Some("pre=1; PHPSESSID=cap7; img=2"));
+        run.feed(with_cookie(200, "lf_session=s1", "application/json", br#"{"success":true,"result":"ok"}"#));
+        assert!(!run.logging_in() && !run.failed());
+        assert_eq!(run.session().cookies(), [("pre".to_string(), "1".to_string()), ("PHPSESSID".to_string(), "cap7".to_string()), ("img".to_string(), "2".to_string()), ("lf_session".to_string(), "s1".to_string())]);
+        let new = request(&mut run);
+        assert_eq!(new.url, "https://www.lostfilm.tv/new");
+        drop(run);
+        assert!(session.take_pending().is_none(), "the answer was used");
+    }
+
+    #[test]
+    fn a_wrong_answer_meets_a_new_captcha() {
+        let t = lostfilm();
+        let mut session = Session::new();
+        meet_captcha(&mut session);
+        session.answer_captcha("wrong");
+        let mut run = t.search(&mut session, &q("", None, None), clock());
+        let login = request(&mut run);
+        assert!(login.body.as_deref().is_some_and(|b| b.ends_with("&captcha=wrong")));
+        run.feed(ok(r#"{"error":2,"result":"ok"}"#));
+        let page = request(&mut run);
+        assert_eq!(page.url, "https://www.lostfilm.tv/login");
+        assert_eq!(header(&page, "cookie"), Some("pre=1; PHPSESSID=cap7; img=2"), "the login's cookies go on");
+        run.feed(ok(CAPTCHA_PAGE));
+        request(&mut run);
+        run.feed(with_cookie(200, "img=3", "image/gif", b"GIF89a"));
+        assert_eq!(done(&mut run), Err(SearchError::Login(LoginError::Captcha)));
+        drop(run);
+        assert_eq!(session.captcha().map(|c| c.data.as_slice()), Some(b"GIF89a".as_slice()));
+    }
+
+    #[test]
+    fn an_unanswered_captcha_is_dropped_by_the_next_login() {
+        let t = lostfilm();
+        let mut session = Session::new();
+        meet_captcha(&mut session);
+        let mut run = t.search(&mut session, &q("", None, None), clock());
+        let login = request(&mut run);
+        assert_eq!(login.body.as_deref(), Some("act=users&type=login&mail=user%40example.org&pass=secret&rem=1"));
+        assert_eq!(header(&login, "cookie"), None);
+        run.feed(with_cookie(200, "lf_session=s1", "application/json", br#"{"success":true}"#));
+        assert!(!run.failed());
+    }
+
+    #[test]
+    fn a_captcha_wanted_but_not_shown_is_refused() {
+        let t = lostfilm();
+        let mut session = Session::new();
+        let mut run = t.search(&mut session, &q("", None, None), clock());
+        request(&mut run);
+        run.feed(ok(r#"{"error":4}"#));
+        request(&mut run);
+        run.feed(ok("<html><body><form><input name=\"mail\"></form></body></html>"));
+        assert_eq!(done(&mut run), Err(SearchError::Login(LoginError::Rejected(CAPTCHA.into()))));
+        let mut run = t.search(&mut session, &q("", None, None), clock());
+        request(&mut run);
+        run.feed(ok(r#"{"error":1}"#));
+        request(&mut run);
+        run.feed(Response { status: 503, headers: Vec::new(), body: Vec::new() });
+        assert_eq!(done(&mut run), Err(SearchError::Login(LoginError::Rejected(format!("{CAPTCHA} (the login page answered HTTP 503)")))));
+        drop(run);
+        assert!(session.captcha().is_none());
+    }
+
+    #[test]
+    fn a_captcha_fetched_on_request() {
+        let t = lostfilm();
+        let mut session = Session::from_cookies(vec![("lf_session".into(), "s1".into())]);
+        let mut run = t.captcha(&mut session, clock());
+        assert!(!run.login_due() && !run.logging_in(), "no login turn: the session's cookies are not touched");
+        let page = request(&mut run);
+        assert_eq!((page.url.as_str(), header(&page, "cookie")), ("https://www.lostfilm.tv/login", None));
+        run.feed(with_cookie(200, "PHPSESSID=cap7", "text/html", CAPTCHA_PAGE.as_bytes()));
+        let image = request(&mut run);
+        assert_eq!(header(&image, "cookie"), Some("PHPSESSID=cap7"));
+        run.feed(Response { status: 200, headers: vec![("Content-Type".into(), "image/png".into())], body: b"png".to_vec() });
+        assert_eq!(done(&mut run), Ok(Outcome::default()));
+        drop(run);
+        assert_eq!(session.cookies(), [("lf_session".to_string(), "s1".to_string())]);
+        assert!(session.captcha().is_some());
+        // A page without one is kept for its cookies; a page that fails fails the fetch.
+        let mut run = t.captcha(&mut session, clock());
+        request(&mut run);
+        run.feed(with_cookie(200, "PHPSESSID=cap8", "text/html", b"<html></html>"));
+        assert_eq!(done(&mut run), Ok(Outcome::default()));
+        drop(run);
+        assert!(session.captcha().is_none());
+        session.clear();
+        let mut login = t.search(&mut session, &q("", None, None), clock());
+        session_is_sent(&mut login, "PHPSESSID=cap8");
+        let mut run = t.captcha(&mut session, clock());
+        request(&mut run);
+        run.feed(Response { status: 502, headers: Vec::new(), body: Vec::new() });
+        assert_eq!(done(&mut run), Err(SearchError::Status(502)));
+    }
+
+    fn session_is_sent(run: &mut SearchRun<'_>, cookie: &str) {
+        let login = request(run);
+        assert_eq!(header(&login, "cookie"), Some(cookie));
+        assert!(!login.body.as_deref().unwrap_or("").contains("captcha"));
+        run.feed(ok(r#"{"success":true}"#));
     }
 }

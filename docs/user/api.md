@@ -659,7 +659,7 @@ Answers:
 
 **The captcha waiting for an answer.**
 
-For an indexer whose definition's login can show a captcha: the captcha its last login met (a search, a grab or a test, which then failed) or the last `POST /indexers/{id}/captcha` fetched, until it is answered or replaced; null when none waits. Nothing is asked of the site.
+For an indexer whose login can show a captcha (a definition's, or LostFilm's): the captcha its last login met (a search, a grab or a test, which then failed) or the last `POST /indexers/{id}/captcha` fetched, until it is answered or replaced; null when none waits. Nothing is asked of the site.
 
 Parameters:
 
@@ -668,7 +668,7 @@ Parameters:
 Answers:
 
 - `200`: Success ([CaptchaCheck](#captchacheck) as `application/json`)
-- `400`: The indexer's login shows no captcha (not a definition, or its definition has none), or its definition cannot be used ([Problem](#problem) as `application/problem+json`)
+- `400`: The indexer's login shows no captcha (a Torznab or Newznab feed, a definition without one, a tracker written in code other than LostFilm), or the indexer cannot be used ([Problem](#problem) as `application/problem+json`)
 - `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
 - `404`: No indexer has this id ([Problem](#problem) as `application/problem+json`)
 - other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
@@ -686,7 +686,7 @@ Parameters:
 Answers:
 
 - `200`: Success ([CaptchaCheck](#captchacheck) as `application/json`)
-- `400`: The indexer's login shows no captcha (not a definition, or its definition has none), or its definition cannot be used ([Problem](#problem) as `application/problem+json`)
+- `400`: The indexer's login shows no captcha (a Torznab or Newznab feed, a definition without one, a tracker written in code other than LostFilm), or the indexer cannot be used ([Problem](#problem) as `application/problem+json`)
 - `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
 - `404`: No indexer has this id ([Problem](#problem) as `application/problem+json`)
 - `502`: The site did not give the login page or the image; the detail says why ([Problem](#problem) as `application/problem+json`)

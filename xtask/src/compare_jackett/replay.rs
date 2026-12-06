@@ -491,13 +491,17 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, template: &std::p
             _ if theirs == Outcome::Skipped => Outcome::Skipped,
             (Step::Add { force: false } | Step::Retry, _) => {
                 let spec = dredgr_native::spec(t.name).expect("a native tracker");
+                let kept = settings(table, spec).into_iter().filter(|(k, _)| !JACKETT_CAPTCHA.contains(&k.as_str()));
                 let body = serde_json::json!({"name": name, "kind": "native", "definition": t.name, "baseUrl": base,
-                    "settings": settings(table, spec).into_iter().map(|(k, v)| serde_json::json!({"name": k, "value": native::with_base(&v, &base)})).collect::<Vec<_>>()});
-                let (status, _, answer) = ours.send("POST", "/dredgr/v1/indexers".into(), Some(body)).await;
+                    "settings": kept.map(|(k, v)| serde_json::json!({"name": k, "value": native::with_base(&v, &base)})).collect::<Vec<_>>()});
+                let (status, _, answer) = ours.send("POST", "/dredgr/v1/indexers".into(), Some(body.clone())).await;
                 if status == 201 {
                     id = serde_json::from_slice::<Value>(&answer).ok().and_then(|a| a["id"].as_u64());
                 }
-                Outcome::Saved(status == 201)
+                match table.settings.iter().find(|(k, _)| *k == JACKETT_CAPTCHA[0]).and_then(|(_, v)| v.as_str()) {
+                    Some(text) if status != 201 => Outcome::Saved(answered_add(&ours, body, &answer, text, &mut id).await),
+                    _ => Outcome::Saved(status == 201),
+                }
             }
             (_, None) => Outcome::Skipped,
             (Step::Test, Some(n)) => {
@@ -540,6 +544,29 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, template: &std::p
     ours.close().await;
     drop(served);
     out
+}
+
+/// Jackett's config items that answer a captcha (LostFilm's): its answer, then the cookie its
+/// image came with. No settings of dredgr's, which takes the answer through its captcha flow
+/// (EXPLAINED `lostfilm-captcha-cookies`).
+const JACKETT_CAPTCHA: [&str; 2] = ["captchaText", "captchaCookie"];
+
+/// An add that Jackett's config form answered a captcha for, as a user of dredgr does it: the
+/// add refused for the captcha its test met (`refusal`), saved untested, the captcha fetched
+/// and answered with `text`. Whether that answer's login and test went through.
+async fn answered_add(ours: &Ours, body: Value, refusal: &[u8], text: &str, id: &mut Option<u64>) -> bool {
+    let refusal = String::from_utf8_lossy(refusal);
+    assert!(refusal.contains("captcha"), "the add was refused for something else than a captcha: {refusal}");
+    let (status, _, saved) = ours.send("POST", "/dredgr/v1/indexers?forceSave=true".into(), Some(body)).await;
+    assert_eq!(status, 201, "the forced save: {}", String::from_utf8_lossy(&saved));
+    let n = serde_json::from_slice::<Value>(&saved).ok().and_then(|a| a["id"].as_u64()).expect("the saved indexer's id");
+    *id = Some(n);
+    let (status, _, check) = ours.send("POST", format!("/dredgr/v1/indexers/{n}/captcha"), None).await;
+    let check: Value = serde_json::from_slice(&check).unwrap_or_default();
+    assert_eq!(status, 200, "the captcha's fetch: {check}");
+    let captcha = check["captcha"]["id"].as_str().unwrap_or_else(|| panic!("no captcha fetched: {check}"));
+    let (status, _, test) = ours.send("POST", format!("/dredgr/v1/indexers/{n}/captcha/answer"), Some(serde_json::json!({"captchaId": captcha, "answer": text}))).await;
+    status == 200 && serde_json::from_slice::<Value>(&test).is_ok_and(|a| a["ok"] == true)
 }
 
 /// Every group of every tracker recorded against Jackett through dredgr: the same outcomes

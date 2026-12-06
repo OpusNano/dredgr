@@ -51,9 +51,27 @@ pub struct PendingLogin {
 }
 
 impl PendingLogin {
+    /// A login page a tracker written in code fetched (LostFilm's): its address, bytes,
+    /// `Content-Type`, the cookies it and its captcha came with, and the captcha, not yet
+    /// answered. Kept with [`Session::keep_pending`]; the tracker's next login sends what it
+    /// needs of it ([`PendingLogin::answer`], [`PendingLogin::cookies`]).
+    pub fn new(url: String, body: Vec<u8>, content_type: Option<String>, cookies: Vec<(String, String)>, captcha: Option<CaptchaImage>) -> PendingLogin {
+        PendingLogin { url, body, content_type, cookies, captcha, answer: None }
+    }
+
     /// The captcha shown on the page, if any.
     pub fn captcha(&self) -> Option<&CaptchaImage> {
         self.captcha.as_ref()
+    }
+
+    /// The answer given to the captcha ([`Session::answer_captcha`]), if any.
+    pub fn answer(&self) -> Option<&str> {
+        self.answer.as_deref()
+    }
+
+    /// The cookies the page and its captcha came with: the login that answers it sends them.
+    pub fn cookies(&self) -> &[(String, String)] {
+        &self.cookies
     }
 }
 

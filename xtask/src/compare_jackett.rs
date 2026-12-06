@@ -68,7 +68,7 @@ pub const REFERENCES: &[Reference] = &[
     Reference { tracker: "audiobookbay", id: "audiobookbay", settings: &[] },
     Reference { tracker: "mejortorrent", id: "mejortorrent", settings: &[("matchWords", "matchwordsintitle")] },
     Reference { tracker: "dontorrent", id: "dontorrent", settings: &[("matchWords", "matchwordsintitle")] },
-    Reference { tracker: "lostfilm", id: "lostfilm", settings: &[("username", "username"), ("password", "password")] },
+    Reference { tracker: "lostfilm", id: "lostfilm", settings: &[("username", "username"), ("password", "password"), ("captchaText", "captchatext"), ("captchaCookie", "captchacookie")] },
     Reference { tracker: "tamilmv", id: "tamilmv", settings: &[("stripPrefix", "stripwebsiteprefixfromtorrenttitles"), ("filterSamples", "filterouttrailers,samples,andpromoreleases")] },
 ];
 

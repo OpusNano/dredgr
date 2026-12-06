@@ -880,12 +880,13 @@ impl Indexer {
     }
 
     /// Whether the indexer's login can show a captcha (a definition's `form` login with
-    /// `login.captcha`); None until its definition is compiled.
+    /// `login.captcha`, a native tracker that says so); None until it is compiled.
     pub fn takes_captcha(&self) -> Option<bool> {
         let ready = self.ready_now()?;
         Some(match &ready.engine {
             Engine::Definition { def, .. } => def.definition.login.as_ref().is_some_and(|l| l.captcha.is_some() && l.method.as_deref() == Some("form")),
-            _ => false,
+            Engine::Native(native) => native.takes_captcha(),
+            Engine::Torznab(_) => false,
         })
     }
 
@@ -896,14 +897,19 @@ impl Indexer {
     /// this time (it is kept all the same, and the next login submits it, as Prowlarr's).
     pub async fn fetch_captcha(&self, ctx: &crate::api::State, deadline: Instant) -> Result<Option<Captcha>, Failure> {
         let ready = self.ready_for(ctx, deadline, false).await?;
-        let Engine::Definition { def, config } = &ready.engine else {
-            return Err(Failure { unsupported: true, ..Failure::new("only a definition's login shows a captcha") });
-        };
         let (mut session, mut seen) = self.session_copy();
         let clock = Clock { now: Timestamp(ctx.now()), zone: &ctx.zone };
-        {
-            let mut run = def.captcha(config, &mut session, clock);
-            self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, &mut SearchTimes::default(), &mut Glimpse::default(), false, RETRIES_5XX).await?;
+        let unsupported = || Failure { unsupported: true, ..Failure::new("this indexer's login shows no captcha") };
+        match &ready.engine {
+            Engine::Definition { def, config } => {
+                let mut run = def.captcha(config, &mut session, clock);
+                self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, &mut SearchTimes::default(), &mut Glimpse::default(), false, RETRIES_5XX).await?;
+            }
+            Engine::Native(native) => {
+                let mut run = native.captcha(&mut session, clock).ok_or_else(unsupported)?;
+                self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, &mut SearchTimes::default(), &mut Glimpse::default(), false, RETRIES_5XX).await?;
+            }
+            Engine::Torznab(_) => return Err(unsupported()),
         }
         // Into the session as it stands now, whatever another run stored meanwhile: the page
         // the user is shown is the one the next login sends.

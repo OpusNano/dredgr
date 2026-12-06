@@ -1831,14 +1831,11 @@ fn captcha_of(c: crate::indexer::Captcha) -> Captcha {
 async fn captcha_indexer(call: &Call) -> Result<Arc<crate::indexer::Indexer>, Problem> {
     let raw = call.param("id");
     let ix = raw.parse::<u32>().ok().filter(|_| !raw.starts_with('+')).and_then(|id| call.state.indexer(id)).ok_or_else(|| Problem::new(StatusCode::NOT_FOUND, format!("No indexer has the id {raw:?}.")))?;
-    if ix.cfg.definition.is_none() {
-        return Err(bad(format!("Indexer {} is not run from a definition: its site shows no captcha.", ix.id)));
-    }
     if let Err(e) = ix.ready().await {
-        return Err(bad(format!("Indexer {}'s definition cannot be used: {}", ix.id, ix.redact(&e))));
+        return Err(bad(format!("Indexer {} cannot be used: {}", ix.id, ix.redact(&e))));
     }
     if ix.takes_captcha() != Some(true) {
-        return Err(bad(format!("Indexer {}'s definition has no captcha in its login.", ix.id)));
+        return Err(bad(format!("Indexer {}'s login shows no captcha.", ix.id)));
     }
     Ok(ix)
 }

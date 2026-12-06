@@ -242,7 +242,40 @@ fn groups() -> Vec<Group> {
         variant("add-refused", site_full(r#"{"error":3,"result":"ok"}"#, &newest(), "lf_session=dredgr-lf-session-0001", Files::Ok), Vec::new()),
         variant("add-captcha", site_full(r#"{"error":1,"result":"ok"}"#, &newest(), "lf_session=dredgr-lf-session-0001", Files::Ok), Vec::new()),
         variant("add-empty", site_full(OK_LOGIN, &[], "lf_session=dredgr-lf-session-0001", Files::Ok), Vec::new()),
+        // The captcha answered (Jackett: in its config form; dredgr: through its captcha flow),
+        // right and wrong.
+        answered("captcha-answered", CAPTCHA_ANSWER, vec![search("rss", &[("t", "search")])]),
+        answered("captcha-wrong", "dredgr-wrong", Vec::new()),
     ]
+}
+
+/// The captcha's answer the site takes.
+const CAPTCHA_ANSWER: &str = "dredgr7";
+
+/// The cookie the site's login page hands out with its captcha.
+const CAPTCHA_COOKIE: &str = "PHPSESSID=dredgr-captcha-0001";
+
+/// The site after failed logins: a login without the captcha's answer is refused with `error`
+/// 1; the login page shows the captcha (`img#captcha_pictcha`), its image served apart.
+fn captcha_site() -> Value {
+    let mut s = site();
+    let routes = s["routes"].as_array_mut().expect("routes");
+    routes.insert(0, json!({"method": "POST", "path": "ajaxik.php", "body_has": format!("captcha={CAPTCHA_ANSWER}"), "status": 200, "content_type": JSON, "body": OK_LOGIN, "login": true}));
+    let login = routes.iter_mut().find(|r| r["body_has"] == "type=login").expect("the login route");
+    login["body"] = json!(r#"{"error":1,"result":"ok"}"#);
+    login["login"] = json!(false);
+    let form = r#"<form id="lf-login"><input name="mail"><input name="pass"><img id="captcha_pictcha" src="/simple_captcha.php?sid=42" alt=""><input name="captcha"></form>"#;
+    let cookie = json!([["Set-Cookie", format!("{CAPTCHA_COOKIE}; path=/")]]);
+    routes.push(json!({"method": "GET", "path": "login", "status": 200, "content_type": HTML, "headers": cookie, "body": GUEST.replace("</body>", &format!("{form}</body>"))}));
+    routes.push(json!({"method": "GET", "path": "simple_captcha.php", "query": "sid=42", "status": 200, "content_type": "image/png", "body": "\u{89}PNG dredgr captcha", "body_latin1": true}));
+    s
+}
+
+/// A group whose add answers the captcha with `answer`, then `steps`.
+fn answered(name: &'static str, answer: &'static str, steps: Vec<Step>) -> Group {
+    let mut g = variant(name, captcha_site(), steps);
+    g.settings.extend([("captchaText", json!(answer)), ("captchaCookie", json!(CAPTCHA_COOKIE))]);
+    g
 }
 
 /// The site whose series search answers this page.

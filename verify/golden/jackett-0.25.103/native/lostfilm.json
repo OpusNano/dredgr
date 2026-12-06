@@ -1,5 +1,5 @@
 {
-  "digest": "5b895e834d220f8d9b7480ef4c9e3d59d701a1da",
+  "digest": "f4da0aa542298e59306765a591e5429407d62b8f",
   "groups": [
     {
       "base": "http://127.11.15.143:18100/",
@@ -21,7 +21,7 @@
         },
         {
           "body": null,
-          "ms": 483,
+          "ms": 499,
           "status": 204,
           "step": "add",
           "upstream": [
@@ -338,7 +338,7 @@
         },
         {
           "body": null,
-          "ms": 324,
+          "ms": 317,
           "status": 204,
           "step": "test",
           "upstream": [
@@ -579,7 +579,7 @@
           ]
         },
         {
-          "at": 1796571660,
+          "at": 1796576716,
           "body": null,
           "case": "rss",
           "headers": [
@@ -773,7 +773,7 @@
               "type": "semi-private"
             }
           ],
-          "ms": 318,
+          "ms": 322,
           "params": [
             [
               "t",
@@ -1020,7 +1020,7 @@
           ]
         },
         {
-          "at": 1796571661,
+          "at": 1796576716,
           "body": null,
           "case": "keyword",
           "headers": [
@@ -1214,7 +1214,7 @@
               "type": "semi-private"
             }
           ],
-          "ms": 317,
+          "ms": 316,
           "params": [
             [
               "t",
@@ -1419,7 +1419,7 @@
           ]
         },
         {
-          "at": 1796571661,
+          "at": 1796576716,
           "body": null,
           "case": "tv-season",
           "headers": [
@@ -1499,7 +1499,7 @@
               "type": "semi-private"
             }
           ],
-          "ms": 307,
+          "ms": 306,
           "params": [
             [
               "t",
@@ -1616,7 +1616,7 @@
           ]
         },
         {
-          "at": 1796571661,
+          "at": 1796576717,
           "body": null,
           "case": "tv-ep",
           "headers": [
@@ -1838,7 +1838,7 @@
         },
         {
           "body": null,
-          "ms": 485,
+          "ms": 511,
           "status": 204,
           "step": "add",
           "upstream": [
@@ -2129,7 +2129,7 @@
           ]
         },
         {
-          "at": 1796571660,
+          "at": 1796576715,
           "body": null,
           "case": "tv-season-ongoing",
           "headers": [
@@ -2222,7 +2222,7 @@
           ]
         },
         {
-          "at": 1796571660,
+          "at": 1796576715,
           "body": null,
           "case": "tv-ep-only",
           "headers": [
@@ -2244,7 +2244,7 @@
             ]
           ],
           "items": [],
-          "ms": 307,
+          "ms": 306,
           "params": [
             [
               "t",
@@ -2315,7 +2315,7 @@
           ]
         },
         {
-          "at": 1796571660,
+          "at": 1796576716,
           "body": null,
           "case": "episode-title",
           "headers": [
@@ -2395,7 +2395,7 @@
               "type": "semi-private"
             }
           ],
-          "ms": 317,
+          "ms": 315,
           "params": [
             [
               "t",
@@ -2535,7 +2535,7 @@
           ]
         },
         {
-          "at": 1796571661,
+          "at": 1796576716,
           "body": null,
           "case": "two-series",
           "headers": [
@@ -2786,7 +2786,7 @@
               "type": "semi-private"
             }
           ],
-          "ms": 312,
+          "ms": 310,
           "params": [
             [
               "t",
@@ -3060,7 +3060,7 @@
           ]
         },
         {
-          "at": 1796571661,
+          "at": 1796576716,
           "body": null,
           "case": "none",
           "headers": [
@@ -3153,7 +3153,7 @@
           ]
         },
         {
-          "at": 1796571661,
+          "at": 1796576717,
           "body": null,
           "case": "tv-rss",
           "headers": [
@@ -3347,7 +3347,7 @@
               "type": "semi-private"
             }
           ],
-          "ms": 314,
+          "ms": 315,
           "params": [
             [
               "t",
@@ -3594,7 +3594,7 @@
           ]
         },
         {
-          "at": 1796571662,
+          "at": 1796576717,
           "body": null,
           "case": "movie-q",
           "headers": [
@@ -3788,7 +3788,7 @@
               "type": "semi-private"
             }
           ],
-          "ms": 310,
+          "ms": 309,
           "params": [
             [
               "t",
@@ -3993,7 +3993,7 @@
           ]
         },
         {
-          "at": 1796571662,
+          "at": 1796576717,
           "body": null,
           "case": "cat-movies",
           "headers": [
@@ -4015,7 +4015,7 @@
             ]
           ],
           "items": [],
-          "ms": 305,
+          "ms": 306,
           "params": [
             [
               "t",
@@ -4056,7 +4056,7 @@
         },
         {
           "body": null,
-          "ms": 490,
+          "ms": 491,
           "status": 204,
           "step": "add",
           "upstream": [
@@ -4347,7 +4347,7 @@
           ]
         },
         {
-          "at": 1796571660,
+          "at": 1796576715,
           "body": null,
           "case": "rss",
           "headers": [
@@ -4541,7 +4541,7 @@
               "type": "semi-private"
             }
           ],
-          "ms": 344,
+          "ms": 338,
           "params": [
             [
               "t",
@@ -4812,7 +4812,7 @@
             ]
           ],
           "item": 0,
-          "ms": 324,
+          "ms": 325,
           "status": 200,
           "step": "grab",
           "upstream": [
@@ -4917,7 +4917,7 @@
         },
         {
           "body": null,
-          "ms": 490,
+          "ms": 503,
           "status": 204,
           "step": "add",
           "upstream": [
@@ -5211,7 +5211,7 @@
           "step": "site"
         },
         {
-          "at": 1796571660,
+          "at": 1796576715,
           "body": null,
           "case": "rss",
           "headers": [
@@ -5291,7 +5291,7 @@
               "type": "semi-private"
             }
           ],
-          "ms": 335,
+          "ms": 342,
           "params": [
             [
               "t",
@@ -5559,7 +5559,7 @@
         },
         {
           "body": null,
-          "ms": 493,
+          "ms": 491,
           "status": 204,
           "step": "add",
           "upstream": [
@@ -5853,7 +5853,7 @@
           "step": "site"
         },
         {
-          "at": 1796571663,
+          "at": 1796576719,
           "body": null,
           "case": "tv-ep",
           "headers": [
@@ -5933,7 +5933,7 @@
               "type": "semi-private"
             }
           ],
-          "ms": 342,
+          "ms": 336,
           "params": [
             [
               "t",
@@ -6156,7 +6156,7 @@
         },
         {
           "body": null,
-          "ms": 485,
+          "ms": 496,
           "status": 204,
           "step": "add",
           "upstream": [
@@ -6450,7 +6450,7 @@
           "step": "site"
         },
         {
-          "at": 1796571664,
+          "at": 1796576719,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (lostfilm): Unexpected character encountered while parsing value: &lt;. Path '', line 0, position 0.\" />",
           "case": "keyword",
           "headers": [
@@ -6472,7 +6472,7 @@
             ]
           ],
           "items": null,
-          "ms": 338,
+          "ms": 334,
           "params": [
             [
               "t",
@@ -6537,7 +6537,7 @@
         },
         {
           "body": null,
-          "ms": 486,
+          "ms": 508,
           "status": 204,
           "step": "add",
           "upstream": [
@@ -6831,7 +6831,7 @@
           "step": "site"
         },
         {
-          "at": 1796571665,
+          "at": 1796576720,
           "body": null,
           "case": "rss",
           "headers": [
@@ -6853,7 +6853,7 @@
             ]
           ],
           "items": [],
-          "ms": 5353,
+          "ms": 3221,
           "params": [
             [
               "t",
@@ -6968,7 +6968,7 @@
         },
         {
           "body": "{\n  \"config\": [\n    {\n      \"id\": \"sitelink\",\n      \"type\": \"inputstring\",\n      \"name\": \"Site Link\",\n      \"value\": \"http://127.11.17.247:18100/\"\n    },\n    {\n      \"id\": \"username\",\n      \"type\": \"inputstring\",\n      \"name\": \"Username\",\n      \"value\": \"dredgr@example.org\"\n    },\n    {\n      \"id\": \"password\",\n      \"type\": \"inputstring\",\n      \"name\": \"Password\",\n      \"value\": \"dredgr\\\"pass\\\\word\"\n    },\n    {\n      \"id\": \"captchatext\",\n      \"type\": \"inputstring\",\n      \"name\": \"Captcha Text\",\n      \"value\": \"\"\n    },\n    {\n      \"id\": \"captchacookie\",\n      \"type\": \"hiddendata\",\n      \"name\": \"Captcha Cookie\",\n      \"value\": \"\"\n    },\n    {\n      \"id\": \"cookieheader\",\n      \"type\": \"hiddendata\",\n      \"name\": \"CookieHeader\",\n      \"value\": \"\"\n    },\n    {\n      \"id\": \"lasterror\",\n      \"type\": \"hiddendata\",\n      \"name\": \"LastError\",\n      \"value\": null\n    },\n    {\n      \"id\": \"tags\",\n      \"type\": \"inputtags\",\n      \"name\": \"Tags\",\n      \"value\": \"\"\n    }\n  ],\n  \"result\": \"error\",\n  \"error\": \"E-mail or password is incorrect\",\n  \"stacktrace\": \"   at Jackett.Common.Indexers.Definitions.LostFilm.<>c__DisplayClass40_0.<ApplyConfiguration>b__0() in ./Jackett.Common/Indexers/Definitions/LostFilm.cs:line 215\\n   at Jackett.Common.Indexers.BaseIndexer.ConfigureIfOK(String cookies, Boolean isLoggedin, Func`1 onError) in ./Jackett.Common/Indexers/BaseIndexer.cs:line 165\\n   at Jackett.Common.Indexers.Definitions.LostFilm.ApplyConfiguration(JToken configJson) in ./Jackett.Common/Indexers/Definitions/LostFilm.cs:line 208\\n   at Jackett.Server.Controllers.IndexerApiController.UpdateConfig(ConfigItem[] config) in ./Jackett.Server/Controllers/IndexerApiController.cs:line 97\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.TaskOfIActionResultExecutor.Execute(ActionContext actionContext, IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeActionMethodAsync>g__Awaited|12_0(ControllerActionInvoker invoker, ValueTask`1 actionResultValueTask)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeNextActionFilterAsync>g__Awaited|10_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeInnerFilterAsync>g__Awaited|13_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\\n   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)\\n   at Jackett.Server.Middleware.CustomExceptionHandler.Invoke(HttpContext httpContext) in ./Jackett.Server/Middleware/CustomExceptionHandler.cs:line 26\"\n}",
-          "ms": 346,
+          "ms": 356,
           "status": 500,
           "step": "add",
           "upstream": [
@@ -7046,7 +7046,7 @@
         },
         {
           "body": "{\n  \"config\": [\n    {\n      \"id\": \"sitelink\",\n      \"type\": \"inputstring\",\n      \"name\": \"Site Link\",\n      \"value\": \"http://127.11.250.209:18100/\"\n    },\n    {\n      \"id\": \"username\",\n      \"type\": \"inputstring\",\n      \"name\": \"Username\",\n      \"value\": \"dredgr@example.org\"\n    },\n    {\n      \"id\": \"password\",\n      \"type\": \"inputstring\",\n      \"name\": \"Password\",\n      \"value\": \"dredgr\\\"pass\\\\word\"\n    },\n    {\n      \"id\": \"captchatext\",\n      \"type\": \"inputstring\",\n      \"name\": \"Captcha Text\",\n      \"value\": \"\"\n    },\n    {\n      \"id\": \"captchacookie\",\n      \"type\": \"hiddendata\",\n      \"name\": \"Captcha Cookie\",\n      \"value\": \"\"\n    },\n    {\n      \"id\": \"cookieheader\",\n      \"type\": \"hiddendata\",\n      \"name\": \"CookieHeader\",\n      \"value\": \"\"\n    },\n    {\n      \"id\": \"lasterror\",\n      \"type\": \"hiddendata\",\n      \"name\": \"LastError\",\n      \"value\": null\n    },\n    {\n      \"id\": \"tags\",\n      \"type\": \"inputtags\",\n      \"name\": \"Tags\",\n      \"value\": \"\"\n    }\n  ],\n  \"result\": \"error\",\n  \"error\": \"Captcha is incorrect\",\n  \"stacktrace\": \"   at Jackett.Common.Indexers.Definitions.LostFilm.<>c__DisplayClass40_0.<ApplyConfiguration>b__0() in ./Jackett.Common/Indexers/Definitions/LostFilm.cs:line 215\\n   at Jackett.Common.Indexers.BaseIndexer.ConfigureIfOK(String cookies, Boolean isLoggedin, Func`1 onError) in ./Jackett.Common/Indexers/BaseIndexer.cs:line 165\\n   at Jackett.Common.Indexers.Definitions.LostFilm.ApplyConfiguration(JToken configJson) in ./Jackett.Common/Indexers/Definitions/LostFilm.cs:line 208\\n   at Jackett.Server.Controllers.IndexerApiController.UpdateConfig(ConfigItem[] config) in ./Jackett.Server/Controllers/IndexerApiController.cs:line 97\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.TaskOfIActionResultExecutor.Execute(ActionContext actionContext, IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeActionMethodAsync>g__Awaited|12_0(ControllerActionInvoker invoker, ValueTask`1 actionResultValueTask)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeNextActionFilterAsync>g__Awaited|10_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeInnerFilterAsync>g__Awaited|13_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\\n   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)\\n   at Jackett.Server.Middleware.CustomExceptionHandler.Invoke(HttpContext httpContext) in ./Jackett.Server/Middleware/CustomExceptionHandler.cs:line 26\"\n}",
-          "ms": 346,
+          "ms": 352,
           "status": 500,
           "step": "add",
           "upstream": [
@@ -7124,7 +7124,7 @@
         },
         {
           "body": "{\n  \"result\": \"error\",\n  \"error\": \"Test search in LostFilm.tv => Found no results while trying to browse this tracker. This may be an issue with the indexer, or other indexer settings such as search freeleech only etc.\",\n  \"stacktrace\": \"   at Jackett.Common.Services.IndexerManagerService.TestIndexer(String name) in ./Jackett.Common/Services/IndexerManagerService.cs:line 354\\n   at Jackett.Server.Controllers.IndexerApiController.UpdateConfig(ConfigItem[] config) in ./Jackett.Server/Controllers/IndexerApiController.cs:line 101\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.TaskOfIActionResultExecutor.Execute(ActionContext actionContext, IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeActionMethodAsync>g__Awaited|12_0(ControllerActionInvoker invoker, ValueTask`1 actionResultValueTask)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeNextActionFilterAsync>g__Awaited|10_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeInnerFilterAsync>g__Awaited|13_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\\n   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)\\n   at Jackett.Server.Middleware.CustomExceptionHandler.Invoke(HttpContext httpContext) in ./Jackett.Server/Middleware/CustomExceptionHandler.cs:line 26\"\n}",
-          "ms": 430,
+          "ms": 454,
           "status": 500,
           "step": "add",
           "upstream": [
@@ -7204,6 +7204,853 @@
               "response_headers": [],
               "status": 200,
               "uri": "/new"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.11.28.23:18100/",
+      "host": "127.11.28.23",
+      "name": "captcha-answered",
+      "settings": [
+        [
+          "username",
+          "dredgr@example.org"
+        ],
+        [
+          "password",
+          "dredgr\"pass\\word"
+        ],
+        [
+          "captchaText",
+          "dredgr7"
+        ],
+        [
+          "captchaCookie",
+          "PHPSESSID=dredgr-captcha-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "body": null,
+          "ms": 485,
+          "status": 204,
+          "step": "add",
+          "upstream": [
+            {
+              "body": "act=users&type=logout",
+              "body_file": "lostfilm/e75af376be737f0590a5ffa251ea6179983bb224",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/ajaxik.php"
+            },
+            {
+              "body": "act=users&type=login&mail=dredgr%40example.org&pass=dredgr%22pass%5Cword&rem=1&need_captcha=1&captcha=dredgr7",
+              "body_file": "lostfilm/97ac90e73a3632c76f763ca6896dc90cc1df13ee",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ],
+                [
+                  "referer",
+                  "http://127.11.28.23:18100/ajaxik.php"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/ajaxik.php"
+            },
+            {
+              "body": null,
+              "body_file": "lostfilm/666834cf6981e2586efd57b7d63b157acdcc209b",
+              "content_type": "text/html; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ],
+                [
+                  "referer",
+                  "http://127.11.28.23:18100/"
+                ],
+                [
+                  "cookie",
+                  "lf_session=dredgr-lf-session-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/new"
+            },
+            {
+              "body": null,
+              "body_file": "lostfilm/601a38f78250f1a6895519626eeaddb50e2b91c9",
+              "content_type": "text/html; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ],
+                [
+                  "cookie",
+                  "lf_session=dredgr-lf-session-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/series/Prison_Break/season_5/episode_9/"
+            },
+            {
+              "body": null,
+              "body_file": "lostfilm/effc53b93c769f57abe5eed968931d6f7457b0d8",
+              "content_type": "text/html; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ],
+                [
+                  "cookie",
+                  "lf_session=dredgr-lf-session-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/v_search.php?c=119&s=5&e=9"
+            },
+            {
+              "body": null,
+              "body_file": "lostfilm/49a2cb2d5d80c4d4078fdb02fabe76f0735f6b36",
+              "content_type": "text/html; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ],
+                [
+                  "cookie",
+                  "lf_session=dredgr-lf-session-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/V/?c=119&s=5&e=9"
+            },
+            {
+              "body": null,
+              "body_file": "lostfilm/47effe9ba74c3b53795c6b76cc4e87442aea56dd",
+              "content_type": "text/html; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ],
+                [
+                  "cookie",
+                  "lf_session=dredgr-lf-session-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/series/Prison_Break/season_5/episode_8/"
+            },
+            {
+              "body": null,
+              "body_file": "lostfilm/6cb3a0e435d104bd0bf019d1ea604501e7e997b5",
+              "content_type": "text/html; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ],
+                [
+                  "cookie",
+                  "lf_session=dredgr-lf-session-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/v_search.php?c=119&s=5&e=8"
+            },
+            {
+              "body": null,
+              "body_file": "lostfilm/f749e784fbdf00e41a0a4374354f2f604bbaa5ff",
+              "content_type": "text/html; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ],
+                [
+                  "cookie",
+                  "lf_session=dredgr-lf-session-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/V/?c=119&s=5&e=8"
+            },
+            {
+              "body": null,
+              "body_file": "lostfilm/2b3936c8607e69e8f69281fb1a3a7aea9af20b94",
+              "content_type": "text/html; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ],
+                [
+                  "cookie",
+                  "lf_session=dredgr-lf-session-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/series/Prison_Break/season_4/episode_2/"
+            },
+            {
+              "body": null,
+              "body_file": "lostfilm/1a0c6c2c53ba10e5b29526363b3d39186f5e78ec",
+              "content_type": "text/html; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ],
+                [
+                  "cookie",
+                  "lf_session=dredgr-lf-session-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/v_search.php?c=119&s=4&e=2"
+            },
+            {
+              "body": null,
+              "body_file": "lostfilm/c3897f117bd7ed5922f395710d2bdc51065b439e",
+              "content_type": "text/html; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ],
+                [
+                  "cookie",
+                  "lf_session=dredgr-lf-session-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/V/?c=119&s=4&e=2"
+            }
+          ]
+        },
+        {
+          "at": 1796576724,
+          "body": null,
+          "case": "rss",
+          "headers": [
+            [
+              "cache-control",
+              "no-store,no-cache"
+            ],
+            [
+              "content-type",
+              "application/rss+xml; charset=utf-8"
+            ],
+            [
+              "pragma",
+              "no-cache"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:uploadvolumefactor": "1",
+              "category": "5000",
+              "comments": "http://127.11.28.23:18100/series/Prison_Break/season_5/episode_9/",
+              "description": "",
+              "enclosure": "length=567541760 type=application/x-bittorrent",
+              "guid": "http://127.11.28.23:18100/td.php?s=119-5-9-sd",
+              "jackettindexer": "LostFilm.tv",
+              "order": "title guid jackettindexer type comments pubDate size description link category enclosure attr:category attr:seeders attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Tue, 23 May 2017 00:00:00 +0200",
+              "size": "567541760",
+              "title": "Prison Break - S5E9 - Ogygia - rus SD (LostFilm)",
+              "type": "semi-private"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:uploadvolumefactor": "1",
+              "category": "5000",
+              "comments": "http://127.11.28.23:18100/series/Prison_Break/season_5/episode_9/",
+              "description": "",
+              "enclosure": "length=2254857830 type=application/x-bittorrent",
+              "guid": "http://127.11.28.23:18100/td.php?s=119-5-9-1080",
+              "jackettindexer": "LostFilm.tv",
+              "order": "title guid jackettindexer type comments pubDate size description link category enclosure attr:category attr:seeders attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Tue, 23 May 2017 00:00:00 +0200",
+              "size": "2254857830",
+              "title": "Prison Break - S5E9 - Ogygia - rus 1080p WEBDL (LostFilm)",
+              "type": "semi-private"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:uploadvolumefactor": "1",
+              "category": "5000",
+              "comments": "http://127.11.28.23:18100/series/Prison_Break/season_5/episode_9/",
+              "description": "",
+              "enclosure": "length=1127428915 type=application/x-bittorrent",
+              "guid": "http://127.11.28.23:18100/td.php?s=119-5-9-720",
+              "jackettindexer": "LostFilm.tv",
+              "order": "title guid jackettindexer type comments pubDate size description link category enclosure attr:category attr:seeders attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Tue, 23 May 2017 00:00:00 +0200",
+              "size": "1127428915",
+              "title": "Prison Break - S5E9 - Ogygia - rus 720p HDTV (LostFilm)",
+              "type": "semi-private"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:uploadvolumefactor": "1",
+              "category": "5000",
+              "comments": "http://127.11.28.23:18100/series/Prison_Break/season_5/episode_8/",
+              "description": "",
+              "enclosure": "length=567541760 type=application/x-bittorrent",
+              "guid": "http://127.11.28.23:18100/td.php?s=119-5-8-sd",
+              "jackettindexer": "LostFilm.tv",
+              "order": "title guid jackettindexer type comments pubDate size description link category enclosure attr:category attr:seeders attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Tue, 16 May 2017 00:00:00 +0200",
+              "size": "567541760",
+              "title": "Prison Break - S5E8 - Progeny - rus SD (LostFilm)",
+              "type": "semi-private"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:uploadvolumefactor": "1",
+              "category": "5000",
+              "comments": "http://127.11.28.23:18100/series/Prison_Break/season_5/episode_8/",
+              "description": "",
+              "enclosure": "length=2254857830 type=application/x-bittorrent",
+              "guid": "http://127.11.28.23:18100/td.php?s=119-5-8-1080",
+              "jackettindexer": "LostFilm.tv",
+              "order": "title guid jackettindexer type comments pubDate size description link category enclosure attr:category attr:seeders attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Tue, 16 May 2017 00:00:00 +0200",
+              "size": "2254857830",
+              "title": "Prison Break - S5E8 - Progeny - rus 1080p WEBDL (LostFilm)",
+              "type": "semi-private"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:uploadvolumefactor": "1",
+              "category": "5000",
+              "comments": "http://127.11.28.23:18100/series/Prison_Break/season_5/episode_8/",
+              "description": "",
+              "enclosure": "length=1127428915 type=application/x-bittorrent",
+              "guid": "http://127.11.28.23:18100/td.php?s=119-5-8-720",
+              "jackettindexer": "LostFilm.tv",
+              "order": "title guid jackettindexer type comments pubDate size description link category enclosure attr:category attr:seeders attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Tue, 16 May 2017 00:00:00 +0200",
+              "size": "1127428915",
+              "title": "Prison Break - S5E8 - Progeny - rus 720p HDTV (LostFilm)",
+              "type": "semi-private"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:uploadvolumefactor": "1",
+              "category": "5000",
+              "comments": "http://127.11.28.23:18100/series/Prison_Break/season_4/episode_2/",
+              "description": "",
+              "enclosure": "length=567541760 type=application/x-bittorrent",
+              "guid": "http://127.11.28.23:18100/td.php?s=119-4-2-sd",
+              "jackettindexer": "LostFilm.tv",
+              "order": "title guid jackettindexer type comments pubDate size description link category enclosure attr:category attr:seeders attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Mon, 08 Sep 2008 00:00:00 +0200",
+              "size": "567541760",
+              "title": "Prison Break - S4E2 - Breaking and Entering - rus SD (LostFilm)",
+              "type": "semi-private"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:uploadvolumefactor": "1",
+              "category": "5000",
+              "comments": "http://127.11.28.23:18100/series/Prison_Break/season_4/episode_2/",
+              "description": "",
+              "enclosure": "length=2254857830 type=application/x-bittorrent",
+              "guid": "http://127.11.28.23:18100/td.php?s=119-4-2-1080",
+              "jackettindexer": "LostFilm.tv",
+              "order": "title guid jackettindexer type comments pubDate size description link category enclosure attr:category attr:seeders attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Mon, 08 Sep 2008 00:00:00 +0200",
+              "size": "2254857830",
+              "title": "Prison Break - S4E2 - Breaking and Entering - rus 1080p WEBDL (LostFilm)",
+              "type": "semi-private"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "2",
+              "attr:seeders": "1",
+              "attr:uploadvolumefactor": "1",
+              "category": "5000",
+              "comments": "http://127.11.28.23:18100/series/Prison_Break/season_4/episode_2/",
+              "description": "",
+              "enclosure": "length=1127428915 type=application/x-bittorrent",
+              "guid": "http://127.11.28.23:18100/td.php?s=119-4-2-720",
+              "jackettindexer": "LostFilm.tv",
+              "order": "title guid jackettindexer type comments pubDate size description link category enclosure attr:category attr:seeders attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Mon, 08 Sep 2008 00:00:00 +0200",
+              "size": "1127428915",
+              "title": "Prison Break - S4E2 - Breaking and Entering - rus 720p HDTV (LostFilm)",
+              "type": "semi-private"
+            }
+          ],
+          "ms": 340,
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "lostfilm/666834cf6981e2586efd57b7d63b157acdcc209b",
+              "content_type": "text/html; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ],
+                [
+                  "referer",
+                  "http://127.11.28.23:18100/"
+                ],
+                [
+                  "cookie",
+                  "lf_session=dredgr-lf-session-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/new"
+            },
+            {
+              "body": null,
+              "body_file": "lostfilm/601a38f78250f1a6895519626eeaddb50e2b91c9",
+              "content_type": "text/html; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ],
+                [
+                  "cookie",
+                  "lf_session=dredgr-lf-session-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/series/Prison_Break/season_5/episode_9/"
+            },
+            {
+              "body": null,
+              "body_file": "lostfilm/effc53b93c769f57abe5eed968931d6f7457b0d8",
+              "content_type": "text/html; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ],
+                [
+                  "cookie",
+                  "lf_session=dredgr-lf-session-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/v_search.php?c=119&s=5&e=9"
+            },
+            {
+              "body": null,
+              "body_file": "lostfilm/49a2cb2d5d80c4d4078fdb02fabe76f0735f6b36",
+              "content_type": "text/html; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ],
+                [
+                  "cookie",
+                  "lf_session=dredgr-lf-session-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/V/?c=119&s=5&e=9"
+            },
+            {
+              "body": null,
+              "body_file": "lostfilm/47effe9ba74c3b53795c6b76cc4e87442aea56dd",
+              "content_type": "text/html; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ],
+                [
+                  "cookie",
+                  "lf_session=dredgr-lf-session-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/series/Prison_Break/season_5/episode_8/"
+            },
+            {
+              "body": null,
+              "body_file": "lostfilm/6cb3a0e435d104bd0bf019d1ea604501e7e997b5",
+              "content_type": "text/html; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ],
+                [
+                  "cookie",
+                  "lf_session=dredgr-lf-session-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/v_search.php?c=119&s=5&e=8"
+            },
+            {
+              "body": null,
+              "body_file": "lostfilm/f749e784fbdf00e41a0a4374354f2f604bbaa5ff",
+              "content_type": "text/html; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ],
+                [
+                  "cookie",
+                  "lf_session=dredgr-lf-session-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/V/?c=119&s=5&e=8"
+            },
+            {
+              "body": null,
+              "body_file": "lostfilm/2b3936c8607e69e8f69281fb1a3a7aea9af20b94",
+              "content_type": "text/html; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ],
+                [
+                  "cookie",
+                  "lf_session=dredgr-lf-session-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/series/Prison_Break/season_4/episode_2/"
+            },
+            {
+              "body": null,
+              "body_file": "lostfilm/1a0c6c2c53ba10e5b29526363b3d39186f5e78ec",
+              "content_type": "text/html; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ],
+                [
+                  "cookie",
+                  "lf_session=dredgr-lf-session-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/v_search.php?c=119&s=4&e=2"
+            },
+            {
+              "body": null,
+              "body_file": "lostfilm/c3897f117bd7ed5922f395710d2bdc51065b439e",
+              "content_type": "text/html; charset=UTF-8",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ],
+                [
+                  "cookie",
+                  "lf_session=dredgr-lf-session-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/V/?c=119&s=4&e=2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.11.227.155:18100/",
+      "host": "127.11.227.155",
+      "name": "captcha-wrong",
+      "settings": [
+        [
+          "username",
+          "dredgr@example.org"
+        ],
+        [
+          "password",
+          "dredgr\"pass\\word"
+        ],
+        [
+          "captchaText",
+          "dredgr-wrong"
+        ],
+        [
+          "captchaCookie",
+          "PHPSESSID=dredgr-captcha-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "body": "{\n  \"config\": [\n    {\n      \"id\": \"sitelink\",\n      \"type\": \"inputstring\",\n      \"name\": \"Site Link\",\n      \"value\": \"http://127.11.227.155:18100/\"\n    },\n    {\n      \"id\": \"username\",\n      \"type\": \"inputstring\",\n      \"name\": \"Username\",\n      \"value\": \"dredgr@example.org\"\n    },\n    {\n      \"id\": \"password\",\n      \"type\": \"inputstring\",\n      \"name\": \"Password\",\n      \"value\": \"dredgr\\\"pass\\\\word\"\n    },\n    {\n      \"id\": \"captchatext\",\n      \"type\": \"inputstring\",\n      \"name\": \"Captcha Text\",\n      \"value\": \"dredgr-wrong\"\n    },\n    {\n      \"id\": \"captchacookie\",\n      \"type\": \"hiddendata\",\n      \"name\": \"Captcha Cookie\",\n      \"value\": \"PHPSESSID=dredgr-captcha-0001\"\n    },\n    {\n      \"id\": \"cookieheader\",\n      \"type\": \"hiddendata\",\n      \"name\": \"CookieHeader\",\n      \"value\": \"\"\n    },\n    {\n      \"id\": \"lasterror\",\n      \"type\": \"hiddendata\",\n      \"name\": \"LastError\",\n      \"value\": null\n    },\n    {\n      \"id\": \"tags\",\n      \"type\": \"inputtags\",\n      \"name\": \"Tags\",\n      \"value\": \"\"\n    }\n  ],\n  \"result\": \"error\",\n  \"error\": \"Captcha is incorrect\",\n  \"stacktrace\": \"   at Jackett.Common.Indexers.Definitions.LostFilm.<>c__DisplayClass40_0.<ApplyConfiguration>b__0() in ./Jackett.Common/Indexers/Definitions/LostFilm.cs:line 215\\n   at Jackett.Common.Indexers.BaseIndexer.ConfigureIfOK(String cookies, Boolean isLoggedin, Func`1 onError) in ./Jackett.Common/Indexers/BaseIndexer.cs:line 165\\n   at Jackett.Common.Indexers.Definitions.LostFilm.ApplyConfiguration(JToken configJson) in ./Jackett.Common/Indexers/Definitions/LostFilm.cs:line 208\\n   at Jackett.Server.Controllers.IndexerApiController.UpdateConfig(ConfigItem[] config) in ./Jackett.Server/Controllers/IndexerApiController.cs:line 97\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.TaskOfIActionResultExecutor.Execute(ActionContext actionContext, IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeActionMethodAsync>g__Awaited|12_0(ControllerActionInvoker invoker, ValueTask`1 actionResultValueTask)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeNextActionFilterAsync>g__Awaited|10_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeInnerFilterAsync>g__Awaited|13_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\\n   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)\\n   at Jackett.Server.Middleware.CustomExceptionHandler.Invoke(HttpContext httpContext) in ./Jackett.Server/Middleware/CustomExceptionHandler.cs:line 26\"\n}",
+          "ms": 341,
+          "status": 500,
+          "step": "add",
+          "upstream": [
+            {
+              "body": "act=users&type=logout",
+              "body_file": "lostfilm/e75af376be737f0590a5ffa251ea6179983bb224",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/ajaxik.php"
+            },
+            {
+              "body": "act=users&type=login&mail=dredgr%40example.org&pass=dredgr%22pass%5Cword&rem=1&need_captcha=1&captcha=dredgr-wrong",
+              "body_file": "lostfilm/a473e8006572b230996299bd2a03a3661fd89532",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ],
+                [
+                  "referer",
+                  "http://127.11.227.155:18100/ajaxik.php"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/ajaxik.php"
             }
           ]
         }

@@ -8013,7 +8013,7 @@
     },
     "/indexers/{id}/captcha": {
       "get": {
-        "description": "For an indexer whose definition's login can show a captcha: the captcha its last login met (a search, a grab or a test, which then failed) or the last `POST /indexers/{id}/captcha` fetched, until it is answered or replaced; null when none waits. Nothing is asked of the site.",
+        "description": "For an indexer whose login can show a captcha (a definition's, or LostFilm's): the captcha its last login met (a search, a grab or a test, which then failed) or the last `POST /indexers/{id}/captcha` fetched, until it is answered or replaced; null when none waits. Nothing is asked of the site.",
         "operationId": "getIndexerCaptcha",
         "parameters": [
           {
@@ -8047,7 +8047,7 @@
                 }
               }
             },
-            "description": "The indexer's login shows no captcha (not a definition, or its definition has none), or its definition cannot be used."
+            "description": "The indexer's login shows no captcha (a Torznab or Newznab feed, a definition without one, a tracker written in code other than LostFilm), or the indexer cannot be used."
           },
           "401": {
             "content": {
@@ -8120,7 +8120,7 @@
                 }
               }
             },
-            "description": "The indexer's login shows no captcha (not a definition, or its definition has none), or its definition cannot be used."
+            "description": "The indexer's login shows no captcha (a Torznab or Newznab feed, a definition without one, a tracker written in code other than LostFilm), or the indexer cannot be used."
           },
           "401": {
             "content": {
