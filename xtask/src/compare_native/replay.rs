@@ -1757,6 +1757,27 @@ fn rutracker_caps(caps: &str) -> String {
     lines.join("\n")
 }
 
+/// GazelleGames platforms dredgr maps that the recorded 2.7.0.5723 does not (EXPLAINED
+/// `gazellegames-switch-2`), as a search asks them (`artistcheck[]=`) and as the caps name them.
+const GAZELLEGAMES_ADDED_PLATFORMS: &[(&str, &str)] = &[("Switch+2", "Switch 2")];
+
+/// A step's GazelleGames requests without the added platforms' `artistcheck[]`.
+fn gazellegames_platforms(requests: &[String]) -> Vec<String> {
+    requests
+        .iter()
+        .map(|r| r.split('&').filter(|p| !GAZELLEGAMES_ADDED_PLATFORMS.iter().any(|(asked, _)| p.strip_prefix("artistcheck[]=") == Some(asked))).collect::<Vec<_>>().join("&"))
+        .collect()
+}
+
+/// A GazelleGames caps document without the added platforms' entries.
+fn gazellegames_caps(caps: &str) -> String {
+    let entries: Vec<String> = GAZELLEGAMES_ADDED_PLATFORMS
+        .iter()
+        .map(|(_, name)| format!("<category id=\"{}\" name=\"{name}\" />", dredgr_engine::categories::custom_id(name)))
+        .collect();
+    caps.lines().filter(|l| !entries.iter().any(|e| l.trim() == e)).collect::<Vec<_>>().join("\n")
+}
+
 /// Prowlarr's requests of a Shazbat search with each show tab answered 5xx counted three times:
 /// Prowlarr asks a tab once, dredgr's transport three times as any GET (EXPLAINED
 /// `native-5xx-asked-again`).
@@ -2353,6 +2374,9 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                 } else if let Err(first) = if t.name == "rutracker" {
                     // EXPLAINED `rutracker-categories-2026-11`.
                     crate::corpus::caps_compare(&rutracker_caps(s["body"].as_str().expect("caps body")), &rutracker_caps(&ours))
+                } else if t.name == "gazellegames" {
+                    // EXPLAINED `gazellegames-switch-2`.
+                    crate::corpus::caps_compare(&gazellegames_caps(s["body"].as_str().expect("caps body")), &gazellegames_caps(&ours))
                 } else {
                     crate::corpus::caps_compare(s["body"].as_str().expect("caps body"), &ours)
                 } {
@@ -2479,6 +2503,12 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         // RuTracker's forums as the site has them now (EXPLAINED `rutracker-categories-2026-11`).
         let (theirs, ours) = if t.name == "rutracker" {
             (rutracker_forums(&theirs), rutracker_forums(&ours))
+        } else {
+            (theirs, ours)
+        };
+        // GazelleGames' platforms as the site has them now (EXPLAINED `gazellegames-switch-2`).
+        let (theirs, ours) = if t.name == "gazellegames" {
+            (gazellegames_platforms(&theirs), gazellegames_platforms(&ours))
         } else {
             (theirs, ours)
         };

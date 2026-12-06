@@ -101,6 +101,7 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
     ("Pokemon Mini", 1090, "Pokemon Mini"),
     ("SNES", 1090, "SNES"),
     ("Switch", 1090, "Switch"),
+    ("Switch 2", 1090, "Switch 2"),
     ("Virtual Boy", 1090, "Virtual Boy"),
     ("Wii", 1030, "Wii"),
     ("Wii U", 1130, "Wii U"),
@@ -932,6 +933,19 @@ mod tests {
         let t = ggn(&[("apikey", "k"), ("searchGroupNames", "true"), ("freeleechOnly", "true")]);
         assert_eq!(t.search_url(&q(SearchType::Search, "Some.Game")), Some(format!("{SEARCH}&groupname=Some+Game&freetorrent=1")));
         assert!(GazelleGames::new(BASE.into(), |_| "kéy").is_err());
+    }
+
+    /// The Switch 2, a platform the site added after Prowlarr 2.7.0.5723 (EXPLAINED
+    /// `gazellegames-switch-2`): a console search asks it beside the Switch, and its groups'
+    /// releases are Console/Other from the platform.
+    #[test]
+    fn switch_2_is_a_console() {
+        let t = ggn(&[("apikey", "k")]);
+        let asked = t.search_url(&Query { categories: vec![1000], ..Query::default() }).expect("a console search");
+        assert!(asked.contains("&artistcheck[]=Switch&artistcheck[]=Switch+2&artistcheck[]=Virtual+Boy&"), "{asked}");
+        let mut categories = Vec::new();
+        t.caps.map.add_desc_categories("Switch 2", &mut categories, 0);
+        assert!(categories.contains(&1090), "{categories:?}");
     }
 
     /// The test's passkey first, then the search; the key trimmed in `X-API-Key`, files

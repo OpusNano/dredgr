@@ -15,6 +15,13 @@ reason = "The site's passkey is the user's current one; a test after a reset mus
 compared = "xtask compare_native::replay (DIFFERENT_GRABS: `passkey-reset`, `user-passkey-spaces`); dredgr-native gazellegames::tests"
 
 [[difference]]
+what = "gazellegames-switch-2: the Switch 2, a GazelleGames platform the site added after Prowlarr 2.7.0.5723"
+prowlarr = "2.7.0.5723 does not map it: a console search does not ask it, and its groups' releases take only the torrent's own numbered category; its commit of 2026-12-01 (7f0f5c6817, \"Update categories for GGn\") maps it to Console/Other, as the Switch"
+dredgr = "maps it as that commit does: Console/Other, asked after the Switch"
+reason = "Every release the site has: a console search must find the Switch 2's, and they are console releases like the Switch's. Prowlarr follows in its next release."
+compared = "xtask compare_native::replay (GAZELLEGAMES_ADDED_PLATFORMS: its `artistcheck[]` and caps entry left out of both sides); dredgr-native gazellegames::tests::switch_2_is_a_console"
+
+[[difference]]
 what = "gazellegames-out-of-range: a GazelleGames torrent whose size, seeders or files are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
 prowlarr = "writes the negative value as it is (size -5, seeders -3 with peers -1) and the sum cast to a signed 32-bit number (verify/golden/.../native/gazellegames.json: `size-neg`, `seed-neg`, `leech-sum`)"
 dredgr = "writes a value below 0 as 0 and the sum as it is; peers is never below 0"
