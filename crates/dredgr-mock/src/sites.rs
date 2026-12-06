@@ -215,8 +215,8 @@ pub fn html_page(site: &str, total: usize, range: std::ops::Range<usize>) -> Str
 
 /// The details page of release `id` (1-based) in the style of a classic PHP tracker, about
 /// 25 kB: navigation, a details table whose "Download" row links the file at
-/// `download/<id>.torrent` (`a.index`, the link a definition's `download` selector picks; row
-/// H1-dl), a description with a MediaInfo block, a file list and comments. Other links of class
+/// `download/<id>.torrent` (`a.index`, the link a definition's `download` selector picks), a
+/// description with a MediaInfo block, a file list and comments. Other links of class
 /// `index` (the file list's) do not lead to the file.
 pub fn details_page(site: &str, id: u64) -> String {
     let r = release(site, id.saturating_sub(1) as usize);
@@ -779,8 +779,8 @@ pub fn torznab_feed(site: &str, base: &str, total: usize, offset: usize, range: 
 }
 
 /// A valid single-file torrent for release `id`: four pieces (about 260 bytes) by default, or
-/// exactly `size` bytes when given (more pieces, with a `comment` taking up the last few bytes),
-/// for grabs of a realistic size (H1: 50 kB). Its `length` always matches its piece count.
+/// exactly `size` bytes when given and above about 300 (more pieces, with a `comment` taking up
+/// the last few bytes), for grabs of a realistic size. Its `length` always matches its piece count.
 pub fn torrent_file(site: &str, id: u64, size: Option<usize>) -> Vec<u8> {
     let r = release(site, id.saturating_sub(1) as usize);
     let name = format!("{}.mkv", r.title);
@@ -788,16 +788,14 @@ pub fn torrent_file(site: &str, id: u64, size: Option<usize>) -> Vec<u8> {
     let head = format!("d8:announce{}:{announce}", announce.len());
     const PIECE: u64 = 262_144;
     let info = |pieces: usize| format!("4:infod6:lengthi{}e4:name{}:{name}12:piece lengthi{PIECE}e6:pieces{}:", pieces as u64 * PIECE, name.len(), pieces * 20);
-    // Bytes of the torrent with `pieces` pieces and no comment.
-    let plain = |pieces: usize| head.len() + info(pieces).len() + pieces * 20 + 2;
+    let len_without_comment = |pieces: usize| head.len() + info(pieces).len() + pieces * 20 + 2;
     let digits = |n: usize| n.to_string().len();
     let (pieces, comment) = match size {
         None => (4, None),
         Some(size) => {
-            // The most pieces that leave room for nothing or for a whole comment entry
-            // (`7:comment<n>:` and n bytes): exact for every size above about 300 bytes.
+            // A comment entry is `7:comment<n>:` and n bytes.
             let fits = |p: usize| -> Option<Option<usize>> {
-                let left = size.checked_sub(plain(p))?;
+                let left = size.checked_sub(len_without_comment(p))?;
                 if left == 0 {
                     return Some(None);
                 }
@@ -806,7 +804,7 @@ pub fn torrent_file(site: &str, id: u64, size: Option<usize>) -> Vec<u8> {
             (1..=size / 20).rev().find_map(|p| fits(p).map(|c| (p, c))).unwrap_or((1, None))
         }
     };
-    let mut out = Vec::with_capacity(plain(pieces) + comment.map_or(0, |n| 10 + digits(n) + n));
+    let mut out = Vec::with_capacity(len_without_comment(pieces) + comment.map_or(0, |n| 10 + digits(n) + n));
     out.extend_from_slice(head.as_bytes());
     if let Some(n) = comment {
         out.extend_from_slice(format!("7:comment{n}:").as_bytes());
@@ -910,7 +908,6 @@ mod tests {
         assert_eq!(v["TotalResults"], "100");
         let t = &films[0]["Torrents"][0];
         assert!(t["Size"].is_string() && t["Seeders"].is_string() && t["Scene"].is_boolean());
-        // A range starting inside a film opens it again with the rest of its torrents.
         let v: serde_json::Value = serde_json::from_str(&json_page_ptp("s", 100, 1..4)).unwrap();
         let counts: Vec<usize> = v["Movies"].as_array().unwrap().iter().map(|f| f["Torrents"].as_array().unwrap().len()).collect();
         assert_eq!(counts, [2, 1]);

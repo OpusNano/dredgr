@@ -76,8 +76,8 @@ impl Pki {
         if !cert_path.exists() || !key_path.exists() {
             let key = KeyPair::generate().map_err(|e| e.to_string())?;
             let cert = ca_params(RIG_CA).self_signed(&key).map_err(|e| e.to_string())?;
-            // Written aside and renamed, key first: a second mock starting at the same moment
-            // (the soak's) never reads half a file, and `ca.pem` never names a key not yet there.
+            // Renamed into place, key first: a mock starting at the same moment never reads half
+            // a file or a `ca.pem` whose key is not there yet.
             let write = |path: &Path, text: &str| -> Result<(), String> {
                 let tmp = path.with_extension(format!("tmp{}", std::process::id()));
                 std::fs::write(&tmp, text).and_then(|()| std::fs::rename(&tmp, path)).map_err(|e| format!("{}: {e}", path.display()))
@@ -204,7 +204,6 @@ mod tests {
         let first = Pki::load_or_create(&dir).expect("made");
         let pem = std::fs::read_to_string(dir.join("ca.pem")).expect("ca.pem");
         assert_eq!(pem_der(&pem).as_ref(), Some(&first.ca_der));
-        // A second mock reads the same CA, and its leaves chain to the written certificate.
         let second = Pki::load_or_create(&dir).expect("read");
         assert_eq!(second.ca_der, first.ca_der);
         let mut roots = rustls::RootCertStore::empty();
@@ -224,8 +223,6 @@ mod tests {
             let e = check(&second, "127.0.9.1", cert).expect_err("refused");
             assert!(e.contains(why), "{cert:?}: {e}");
         }
-        // One certificate per name and kind, whether sessions resume or not; its thumbprints
-        // (the site's, then its issuer's) stay the same.
         let prints = second.thumbprints("127.0.9.1", Cert::UnknownCa).expect("thumbprints");
         assert_eq!(prints.len(), 2);
         assert!(prints.iter().all(|p| p.len() == 40 && p.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())), "{prints:?}");

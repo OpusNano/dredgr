@@ -30,7 +30,6 @@ pub struct SolverConfig {
     pub user_agent: String,
     /// `version` in every answer.
     pub version: String,
-    /// Delay before any answer.
     pub delay_ms: u64,
     /// How long the browser tries an unsolvable challenge before giving up (at most the call's
     /// `maxTimeout`); a real one tries until `maxTimeout`.
@@ -280,7 +279,7 @@ enum Unsolved {
 
 /// Open the page as a browser would: once, and when the site's challenge answered, again with
 /// the clearance cookie the challenge leaves. The page's bytes and whether a challenge was met.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "the browser's state, passed through each fetch as it is")]
 async fn browse(state: &Arc<State>, cfg: &SolverConfig, solver: &str, t: &Target, post: Option<&str>, jar: &mut Vec<Cookie>, fetched: &mut Vec<u64>, max: u64) -> Result<(Bytes, bool), Unsolved> {
     let clearance = {
         let headers = request(t, cfg, jar, post).headers;

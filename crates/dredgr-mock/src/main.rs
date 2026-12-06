@@ -154,7 +154,7 @@ struct SiteConfig {
     /// corpus run serves each definition a page of its own shape without rows).
     fallback: Option<Route>,
     /// The size in bytes of the torrent files the site serves; about 260 bytes when absent
-    /// (`sites::torrent_file`). The grab row H1 asks for 50 kB.
+    /// (`sites::torrent_file`).
     torrent_bytes: Option<usize>,
     /// The certificate of HTTPS connections to `host` (the TLS listener). Changing it
     /// closes that host's idle HTTPS connections, so that the next request meets the new one.
@@ -752,8 +752,8 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
 /// the `page` parameter (not on the search terms, which the bench makes unique per request).
 /// Downloads and Torznab feeds are built every time (small, or rare in the bench).
 fn page_key(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str) -> Option<String> {
-    // The UNIT3D JSON page holds absolute links, so it depends on the scheme and host too.
-    let origin = if matches!(cfg.style, Style::Unit3d | Style::Avistaz) && cfg.kind == Kind::Json { origin } else { "" };
+    let links_absolute = matches!(cfg.style, Style::Unit3d | Style::Avistaz) && cfg.kind == Kind::Json;
+    let origin = if links_absolute { origin } else { "" };
     let listing = match cfg.kind {
         Kind::Json if cfg.style == Style::Ptp => query_param(query, "action") != Some("download"),
         Kind::Json if cfg.style == Style::Torrentday => !rest.starts_with("download.php/"),
@@ -793,7 +793,6 @@ fn site_page(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str
             if let Some(file) = rest.strip_prefix("download/") {
                 return torrent(file.trim_end_matches(".torrent").parse().ok());
             }
-            // A release's details page (row H1-dl: what a `download` block's selectors read).
             if rest == "details.php" {
                 return match query_param(query, "id").and_then(|v| v.parse::<u64>().ok()) {
                     Some(id) if id >= 1 && id as usize <= cfg.total => (StatusCode::OK, "text/html; charset=utf-8", Bytes::from(sites::details_page(name, id))),
@@ -882,7 +881,7 @@ fn site_of(state: &State, path: &str, headers: &hyper::HeaderMap) -> Option<(Str
 }
 
 /// The answer of the site a request is for (by `/site/<name>/` or by host), logged.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "one request's connection facts, each logged; a struct would only repack them")]
 async fn serve_site(state: Arc<State>, conn: u64, conn_req: u64, tls: bool, via: Option<Arc<str>>, recv_us: u64, parts: hyper::http::request::Parts, body: Bytes) -> Result<MockResponse, std::io::Error> {
     let path = parts.uri.path();
     let query = parts.uri.query().unwrap_or("");
@@ -980,7 +979,6 @@ async fn serve_site(state: Arc<State>, conn: u64, conn_req: u64, tls: bool, via:
             Fault::Garbage => respond(StatusCode::OK, "application/octet-stream", &b"\x00\xff\xfe<<<not a document>>>\x00"[..]),
             fault => {
                 let page_site = cfg.pages_of.clone().unwrap_or_else(|| name.clone());
-                // The page as sent: compressed when the site says so (D9), and kept that way.
                 let build = || {
                     let (status, content_type, data) = site_page(&page_site, &cfg, &origin, rest, query);
                     match cfg.encoding {
@@ -1212,7 +1210,6 @@ where
     record.resumed = Some(stream.get_ref().1.handshake_kind() == Some(rustls::HandshakeKind::Resumed));
     let (name, cert) = (record.name.clone(), (record.cert, made_for));
     done(&state, record);
-    // Closed once idle when its host's certificate is set to another.
     let mut changes = state.tls_generation.subscribe();
     let watcher = state.clone();
     let close = Box::pin(async move {
