@@ -303,8 +303,8 @@ pub async fn test_at_start(state: &Arc<State>) {
 }
 
 /// Await every future, polled together on this task; their outputs in order (one task and no
-/// `futures` dependency for the few apps a test all asks).
-async fn join_all<F: Future>(futures: Vec<F>) -> Vec<F::Output> {
+/// `futures` dependency for the few apps a test all asks, and a search's pages asked at once).
+pub(crate) async fn join_all<F: Future>(futures: Vec<F>) -> Vec<F::Output> {
     let mut futures: Vec<Pin<Box<F>>> = futures.into_iter().map(Box::pin).collect();
     let mut out: Vec<Option<F::Output>> = futures.iter().map(|_| None).collect();
     std::future::poll_fn(|cx| {

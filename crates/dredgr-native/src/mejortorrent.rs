@@ -343,7 +343,7 @@ pub(crate) fn words(text: &str) -> Vec<String> {
 }
 
 /// A Latin letter without its accent.
-fn unaccented(c: char) -> char {
+pub(crate) fn unaccented(c: char) -> char {
     match c {
         'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' => 'a',
         'é' | 'è' | 'ê' | 'ë' => 'e',

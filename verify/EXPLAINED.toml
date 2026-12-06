@@ -883,7 +883,7 @@ reason = "An empty answer is a right answer; refusing it would keep a working si
 compared = "dredgr-server native::tests::every_enabled_indexer_is_tested_before_it_is_saved (a change on an empty site and a Generic add on one, saved)"
 
 [[difference]]
-what = "native-add-empty: adding or changing a native tracker whose test the site answers with no releases (the AvistaZ family; AvistaZ freeleech only; PassThePopcorn; GreatPosterWall: `add-empty`, `bad-creds`; Redacted: `add-empty`, `bad-creds`; Orpheus: `add-empty`, `bad-creds`; Secret Cinema: `add-empty`, `bad-creds`; DICMusic: `add-empty`, `bad-creds`; BrokenStones: `add-empty`, `bad-creds`; AlphaRatio: `add-empty`, `bad-creds`; BakaBT; Anidex; SubsPlease; Anidub; RuTracker.org; Toloka.to; Knaben; TorrentsCSV; Shazbat; NZBIndex; Headphones VIP; MyAnonamouse; GazelleGames; Simurg: `add-empty`, where Jackett refuses it too: \"Your API Key did not work: Found 0 results in the tracker\", verify/golden/jackett-0.25.103/native/simurg.json; Torrent Network: `add-empty`, where Jackett refuses it too: \"Found no results while trying to browse this tracker\", verify/golden/jackett-0.25.103/native/torrentnetwork.json; Anilibria: `add-empty`, where Jackett refuses it too: \"API unavailable or unknown error\", verify/golden/jackett-0.25.103/native/anilibria.json; AudioBook Bay: `add-empty`, where Jackett refuses it too: \"Could not find releases from this URL\", verify/golden/jackett-0.25.103/native/audiobookbay.json; MejorTorrent: `add-empty`, where Jackett refuses it too: \"Could not find releases from this URL\", verify/golden/jackett-0.25.103/native/mejortorrent.json; DonTorrent: `add-empty`, where Jackett refuses it too, verify/golden/jackett-0.25.103/native/dontorrent.json)"
+what = "native-add-empty: adding or changing a native tracker whose test the site answers with no releases (the AvistaZ family; AvistaZ freeleech only; PassThePopcorn; GreatPosterWall: `add-empty`, `bad-creds`; Redacted: `add-empty`, `bad-creds`; Orpheus: `add-empty`, `bad-creds`; Secret Cinema: `add-empty`, `bad-creds`; DICMusic: `add-empty`, `bad-creds`; BrokenStones: `add-empty`, `bad-creds`; AlphaRatio: `add-empty`, `bad-creds`; BakaBT; Anidex; SubsPlease; Anidub; RuTracker.org; Toloka.to; Knaben; TorrentsCSV; Shazbat; NZBIndex; Headphones VIP; MyAnonamouse; GazelleGames; Simurg: `add-empty`, where Jackett refuses it too: \"Your API Key did not work: Found 0 results in the tracker\", verify/golden/jackett-0.25.103/native/simurg.json; Torrent Network: `add-empty`, where Jackett refuses it too: \"Found no results while trying to browse this tracker\", verify/golden/jackett-0.25.103/native/torrentnetwork.json; Anilibria: `add-empty`, where Jackett refuses it too: \"API unavailable or unknown error\", verify/golden/jackett-0.25.103/native/anilibria.json; AudioBook Bay: `add-empty`, where Jackett refuses it too: \"Could not find releases from this URL\", verify/golden/jackett-0.25.103/native/audiobookbay.json; MejorTorrent: `add-empty`, where Jackett refuses it too: \"Could not find releases from this URL\", verify/golden/jackett-0.25.103/native/mejortorrent.json; DonTorrent: `add-empty`, where Jackett refuses it too, verify/golden/jackett-0.25.103/native/dontorrent.json; 1TamilMV: `add-empty`, where Jackett refuses it too: \"Could not find releases from 1TamilMV\", verify/golden/jackett-0.25.103/native/tamilmv.json)"
 prowlarr = "refuses it (400 \"Query successful, but no results were returned from your indexer...\"; verify/golden/.../native/avistaz.json and ptp.json: `add-empty`)"
 dredgr = "saves it; the test action (`POST /dredgr/v1/indexers/{id}/test`) still says `ok` false with the reason"
 reason = "An empty answer is a right answer (no freeleech release now is a fact about the site, not a failure); refusing it would keep a working tracker out until something is free. As dredgr's test does not back off on it."
@@ -2059,3 +2059,38 @@ jackett = "follows every series the site's search finds and every episode or sea
 dredgr = "follows at most 5 series and 20 episodes or seasons a search, in the site's order (newest first)"
 reason = "A loose term would otherwise cost hundreds of requests, past the apps' timeouts; a series' page offers its whole seasons first, so the bound rarely leaves out what the apps ask."
 compared = "dredgr-native lostfilm (MAX_SERIES, MAX_CHAINS)"
+
+[[difference]]
+what = "tamilmv-topics: a 1TamilMV search whose list holds more topics than are read (`many`: 24 topics on the home page and in the search API's answer)"
+jackett = "reads the home page's first 20 topics, and every topic of a search's answer (up to 100 per page) until 100 releases are found, one page 1.1 s after the other (verify/golden/jackett-0.25.103/native/tamilmv.json: `many`)"
+dredgr = "reads the first 20 topics of either list, newest first, five pages at a time"
+reason = "Each topic is a page of its own: a loose term's hundred topics took Jackett two minutes, past the apps' timeouts, where twenty answer in four rounds. The search API answers newest first, so the topics left out are the oldest."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native tamilmv::tests"
+
+[[difference]]
+what = "tamilmv-magnets: a 1TamilMV topic with more torrent attachments than magnets (`magnets`)"
+jackett = "gives each attachment past the magnets the page's first magnet and its info hash (verify/golden/jackett-0.25.103/native/tamilmv.json: `magnets`)"
+dredgr = "gives such an attachment no magnet: the n-th magnet goes with the n-th attachment only"
+reason = "The first magnet is another release's (another quality's file): a client fetching it would download the wrong torrent, and the info hash would key the release as that one."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native tamilmv::tests"
+
+[[difference]]
+what = "tamilmv-peers: the seeders and peers of a 1TamilMV release (every search)"
+jackett = "writes 1 seeder and 1 peer for every release (verify/golden/jackett-0.25.103/native/tamilmv.json)"
+dredgr = "writes no seeders or peers"
+reason = "The forum's pages show no counts; a made-up number is not read from the site, and the apps skip their minimum seeders for a release without a count."
+compared = "xtask compare_jackett::replay (MADE_UP): every_group_answers_as_jackett; dredgr-native tamilmv::tests"
+
+[[difference]]
+what = "tamilmv-search-failing: 1TamilMV's search API answering an error after the add (`search-500`)"
+jackett = "answers the search empty on a status other than 200 (verify/golden/jackett-0.25.103/native/tamilmv.json: `search-500`; an answer that is no JSON fails it in both, `search-other`)"
+dredgr = "fails the search"
+reason = "An empty answer tells the apps the site has nothing, so they neither back off nor try again; a failure is reported and backed off."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native tamilmv::tests"
+
+[[difference]]
+what = "tamilmv-tv: a 1TamilMV release named by its season and episode, `S01E03` (`episodes`)"
+jackett = "files it under movies (2000, Movies/Foreign 2010 and its quality's): its pattern of a season, `\\bs\\d+\\b`, wants a word's end right after `S01`, which `S01E03` lacks (verify/golden/jackett-0.25.103/native/tamilmv.json: `episodes`)"
+dredgr = "files it under TV (5000, TV/Foreign 5020 and its quality's), as a season pack `S01` or `EP (01-08)` is in both"
+reason = "Sonarr searches TV's categories: an episode filed under movies is dropped from its searches and its RSS."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native tamilmv::tests"

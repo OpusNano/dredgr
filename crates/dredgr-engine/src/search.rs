@@ -2937,6 +2937,13 @@ pub trait Run {
     fn step(&mut self) -> Step;
     /// The answer to the request of the last [`Step::Request`] ([`SearchRun::feed`]).
     fn feed(&mut self, response: Response);
+    /// Requests to send at the same time as the one the last [`Step::Request`] gave, taken
+    /// right after that step: none by default. A driver sends them all at once and feeds every
+    /// answer in order, the step's own first, before stepping again; a run asks this only of
+    /// pages that do not depend on each other (TamilMV's topic pages) and bounds how many.
+    fn alongside(&mut self) -> Vec<Request> {
+        Vec::new()
+    }
     /// Whether the next step is the first request of a login that another run of the same
     /// indexer may have done meanwhile ([`SearchRun::login_due`]).
     fn login_due(&self) -> bool;

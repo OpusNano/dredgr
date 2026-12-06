@@ -1141,28 +1141,40 @@ impl Indexer {
             let step = run.step();
             times.engine += t.elapsed();
             match step {
-                Step::Request(req) => match self.transport.send_with(&ctx.hosts, gap, &req, deadline, Some(&stop), &mut times.send, retries_5xx).await {
-                    Ok(resp) => {
-                        last_429 = retry_of(&resp);
-                        last.take(&resp);
-                        let t = std::time::Instant::now();
-                        run.feed(resp);
-                        times.engine += t.elapsed();
-                        if login_turn.is_some() && !run.logging_in() {
-                            if !run.failed() {
-                                let mut shared = self.session.lock().expect("session lock");
-                                let changed = shared.session.cookies() != run.session().cookies();
-                                shared.session = run.session().clone();
-                                shared.logins += 1;
-                                *seen = shared.logins;
-                                if changed {
-                                    self.save_session(&shared.session);
-                                }
-                            }
-                            login_turn = None;
+                Step::Request(req) => match run.alongside() {
+                    more if !more.is_empty() => {
+                        let answers = self.send_together(ctx, gap, req, more, deadline, &stop, times, retries_5xx).await.map_err(Failure::transport)?;
+                        for resp in answers {
+                            last_429 = retry_of(&resp);
+                            last.take(&resp);
+                            let t = std::time::Instant::now();
+                            run.feed(resp);
+                            times.engine += t.elapsed();
                         }
                     }
-                    Err(e) => return Err(Failure::transport(e)),
+                    _ => match self.transport.send_with(&ctx.hosts, gap, &req, deadline, Some(&stop), &mut times.send, retries_5xx).await {
+                        Ok(resp) => {
+                            last_429 = retry_of(&resp);
+                            last.take(&resp);
+                            let t = std::time::Instant::now();
+                            run.feed(resp);
+                            times.engine += t.elapsed();
+                            if login_turn.is_some() && !run.logging_in() {
+                                if !run.failed() {
+                                    let mut shared = self.session.lock().expect("session lock");
+                                    let changed = shared.session.cookies() != run.session().cookies();
+                                    shared.session = run.session().clone();
+                                    shared.logins += 1;
+                                    *seen = shared.logins;
+                                    if changed {
+                                        self.save_session(&shared.session);
+                                    }
+                                }
+                                login_turn = None;
+                            }
+                        }
+                        Err(e) => return Err(Failure::transport(e)),
+                    },
                 },
                 Step::Done(Ok(o)) => return Ok(o),
                 Step::Done(Err(e)) => {
@@ -1187,6 +1199,29 @@ impl Indexer {
                 }
             }
         }
+    }
+
+    /// Send `first` and `more` at once (each waits for the host's turn as any request does) and
+    /// answer them in that order; the first transport failure fails them all. The send times
+    /// add the slowest request's, the wall time a user waits; the attempts every request's.
+    /// Only a search's pages that do not depend on each other come here ([`Run::alongside`]),
+    /// never a login's.
+    #[allow(clippy::too_many_arguments)]
+    async fn send_together(&self, ctx: &crate::api::State, gap: Duration, first: dredgr_engine::search::Request, more: Vec<dredgr_engine::search::Request>, deadline: Instant, stop: &Stop<'_>, times: &mut SearchTimes, retries_5xx: u32) -> Result<Vec<dredgr_engine::search::Response>, TransportError> {
+        let reqs: Vec<_> = std::iter::once(first).chain(more).collect();
+        let sends = reqs.iter().map(|req| async move {
+            let mut t = SendTimes::default();
+            let resp = self.transport.send_with(&ctx.hosts, gap, req, deadline, Some(stop), &mut t, retries_5xx).await;
+            (resp, t)
+        });
+        let done = crate::sync::run::join_all(sends.collect()).await;
+        let slowest = done.iter().map(|(_, t)| *t).max_by_key(|t| t.queue + t.head + t.body).unwrap_or_default();
+        times.send.queue += slowest.queue;
+        times.send.head += slowest.head;
+        times.send.body += slowest.body;
+        times.send.left_turn = slowest.left_turn;
+        times.send.attempts += done.iter().map(|(_, t)| t.attempts).sum::<u32>();
+        done.into_iter().map(|(resp, _)| resp).collect()
     }
 
     /// A Torznab search: one request as the engine plans it (none for a search the site cannot

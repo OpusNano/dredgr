@@ -131,6 +131,15 @@ const DIFFERENT: &[(&str, &str, &str, &[&str], &str)] = &[
     ("mejortorrent", "details-404", "rss", DREDGR, "EXPLAINED rows-left-out: dredgr leaves out the row whose page is gone and answers the others; Jackett fails the search"),
     ("mejortorrent", "episode-text", "rss", DREDGR, "EXPLAINED mejortorrent-title-spaces: dredgr writes one space where an episode ends in a dash; Jackett two"),
     ("mejortorrent", "add-empty", "add", DREDGR, "EXPLAINED native-add-empty: the site has no releases; dredgr saves after its test, Jackett refuses"),
+    ("tamilmv", "episodes", "rss", DREDGR, "EXPLAINED tamilmv-tv: dredgr files `S01E03` and `S01E04` under TV; Jackett under movies"),
+    ("tamilmv", "episodes", "tv", DREDGR, "EXPLAINED tamilmv-tv: dredgr answers TV (5000) with the episodes; Jackett none"),
+    ("tamilmv", "episodes", "tv-ep", DREDGR, "EXPLAINED tamilmv-tv: dredgr files `S01E03` under TV; Jackett under movies"),
+    ("tamilmv", "magnets", "rss", DREDGR, "EXPLAINED tamilmv-magnets: dredgr gives the attachment past the page's one magnet none; Jackett that magnet"),
+    ("tamilmv", "settings-off", "rss", DREDGR, "EXPLAINED tamilmv-magnets: dredgr gives the trailer, past the topic's three magnets, none; Jackett the first"),
+    ("tamilmv", "settings-off", "keyword", DREDGR, "EXPLAINED tamilmv-magnets: dredgr gives the trailer, past the topic's three magnets, none; Jackett the first"),
+    ("tamilmv", "many", "keyword", DREDGR, "EXPLAINED tamilmv-topics: dredgr reads the search's first 20 topics; Jackett all 24"),
+    ("tamilmv", "search-500", "keyword", DREDGR, "EXPLAINED tamilmv-search-failing: dredgr fails the search when the search API answers 500; Jackett answers it empty"),
+    ("tamilmv", "add-empty", "add", DREDGR, "EXPLAINED native-add-empty: the site has no releases; dredgr saves after its test, Jackett refuses"),
     ("dontorrent", "modes", "tv-ep", DREDGR, "EXPLAINED dontorrent-season: dredgr answers the episode asked; Jackett none"),
     ("dontorrent", "modes", "tv-ep-range", DREDGR, "EXPLAINED dontorrent-season: dredgr finds episode 4 in `S01E03-E04`; Jackett none"),
     ("dontorrent", "modes", "tv-ep-pair", DREDGR, "EXPLAINED dontorrent-season: dredgr finds episode 6 in `S01E05-E06`; Jackett none"),
@@ -356,7 +365,8 @@ type Invented = (&'static str, &'static [&'static str]);
 /// the quality, 100 MiB to 50 GiB (EXPLAINED `mejortorrent-made-up`). DonTorrent's show no
 /// seeders or peers, and a series' page no size: Jackett writes 1 and 2 and a size guessed from
 /// the kind and the quality, times the episodes (EXPLAINED `dontorrent-made-up`). LostFilm's
-/// show no seeders or peers: Jackett writes 1 and 2 (EXPLAINED `lostfilm-made-up`).
+/// show no seeders or peers: Jackett writes 1 and 2 (EXPLAINED `lostfilm-made-up`). 1TamilMV's
+/// neither: Jackett writes 1 and 1 (EXPLAINED `tamilmv-peers`).
 const MADE_UP: &[(&str, &[Invented])] = &[
     ("audiobookbay", &[("seeders", &["1"]), ("peers", &["1"])]),
     (
@@ -369,6 +379,7 @@ const MADE_UP: &[(&str, &[Invented])] = &[
     ),
     ("dontorrent", &[("seeders", &["1"]), ("peers", &["2"]), ("size", &DONTORRENT_SIZES)]),
     ("lostfilm", &[("seeders", &["1"]), ("peers", &["2"])]),
+    ("tamilmv", &[("seeders", &["1"]), ("peers", &["1"])]),
 ];
 
 /// The sizes Jackett guesses for DonTorrent's releases of the model: a 4K movie 20 GiB; an

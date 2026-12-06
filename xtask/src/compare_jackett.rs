@@ -69,6 +69,7 @@ pub const REFERENCES: &[Reference] = &[
     Reference { tracker: "mejortorrent", id: "mejortorrent", settings: &[("matchWords", "matchwordsintitle")] },
     Reference { tracker: "dontorrent", id: "dontorrent", settings: &[("matchWords", "matchwordsintitle")] },
     Reference { tracker: "lostfilm", id: "lostfilm", settings: &[("username", "username"), ("password", "password")] },
+    Reference { tracker: "tamilmv", id: "tamilmv", settings: &[("stripPrefix", "stripwebsiteprefixfromtorrenttitles"), ("filterSamples", "filterouttrailers,samples,andpromoreleases")] },
 ];
 
 /// The tracker's model and case table.
@@ -107,7 +108,8 @@ fn config_for(form: &Value, r: &Reference, group: &Group, base: &str) -> Value {
             continue;
         }
         let id = r.settings.iter().find(|(n, _)| n == name).map(|(_, id)| *id).unwrap_or_else(|| panic!("{}/{}: no Jackett item for the setting {name}", r.tracker, group.name));
-        let item = items.iter_mut().find(|i| i["id"] == id).unwrap_or_else(|| panic!("{}: no item {id} in Jackett's config form", r.id));
+        let ids: Vec<String> = items.iter().map(|i| i["id"].to_string()).collect();
+        let item = items.iter_mut().find(|i| i["id"] == id).unwrap_or_else(|| panic!("{}: no item {id} in Jackett's config form (its items: {})", r.id, ids.join(", ")));
         item["value"] = serde_json::from_str(&native::with_base(&value.to_string(), base)).expect("a setting's JSON");
     }
     json!(items)
