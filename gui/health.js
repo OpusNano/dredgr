@@ -1,21 +1,12 @@
-// The health indicator in every screen's header: what GET /health/checks finds, as a count
-// coloured, iconed and worded by its worst level; pressed, the issues themselves in a popover under
-// it (over the screen, which does not move; Esc or a click elsewhere closes it); on Health, the
-// page's own list instead. It sits in a box of fixed size at the header's end, so its answer moves
-// nothing (CLS 0). While dredgr does not answer it says "Offline" on every screen.
-// Read again when dredgr says the checks may find something else (live.js), once the tab shows.
-// The Health screen uses read() and issueList() too.
-
 import {api, watch} from "./api.js";
 import {h, icon, fill, plural} from "./dom.js";
 
 const LEVELS = {error: "Error", warning: "Warning", notice: "Notice"};
 const ORDER = ["error", "warning", "notice"];
 
-let live = null; // the indicator on show
+let live = null;
 let readAt = 0;
 
-// Where an issue's subjects are seen (several indexers not failing: no list; the message names them).
 function show(issue) {
   const set = {definitionsRefused: ["/definitions", "the files"], restartPending: ["", "the settings"]}[issue.check];
   if (set) return [" ", h("a", {href: `#/settings${set[0]}`, class: "issue-link"}, `Show ${set[1]}`)];
@@ -45,7 +36,6 @@ export function healthIndicator() {
     hidden: true});
   const panel = h("section", {id: "health-panel", class: "health-panel", popover: "auto", "aria-labelledby": "health-title"});
   const slot = h("div", {class: "health-slot"}, button);
-  // On Health the issues are on the page: pressed, it leads there instead of covering them.
   button.addEventListener("click", e => {
     const card = document.getElementById("sys-issues");
     if (!card || offline) return;
@@ -88,7 +78,6 @@ export function healthIndicator() {
     const said = plural(issues.length, worst === "notice" ? "notice" : "issue");
     fill(button, icon(worst), h("span", null, said));
     button.setAttribute("aria-label", `Health: ${said} (${n.map(([l, c]) => plural(c, l)).join(", ")})`);
-    // What it counts: dredgr's health checks (one for all the failing indexers), not indexers.
     button.title = `dredgr's health checks: ${said}. Press for the list.`;
     fill(panel, title(`Health: ${said}`), issueList(issues));
   }
@@ -98,18 +87,15 @@ export function healthIndicator() {
     if (stopped || document.visibilityState !== "visible" || (auto === true && Date.now() - readAt < 5000)) return;
     try {
       await read();
-    } catch (e) {
-      // unreachable and unauthorized are the shell's to show; a problem leaves the last answer
-    }
+    } catch (e) {}
   }
 
-  let watching = false; // read again when they changed, from the shell's first read on (after the screen's data)
+  let watching = false;
   const me = live = {
     slot, panel, poll,
     set(x) {
       issues = x;
       render();
-      // On Health the page reads them, and sets this too.
       if (!watching) watch(end.signal, ["health"], () => document.getElementById("sys-issues") || poll(), {from: readAt});
       watching = true;
     },

@@ -1,15 +1,5 @@
-// History: what the indexers were asked, newest first: every
-// search, RSS sync and grab that counted against a site's limits (GET /history), who asked, what
-// came of it, how long it took; for a search that found nothing, the site's last answer (a true
-// "nothing found" told from a login page). Styles: history.css.
-//
-// The server pages it both ways (`before`: the `next` of the page before, `after`: the `prev` of
-// the page after; 50 a page) and says how many match (`total`): the URL holds the filters the API
-// takes (indexer, event, outcome, app: Stats links an app's entries, `app=` those without a name)
-// and the page, #/history/{entryId}?in=3&event=rss&ok=no&app=Sonarr&before=812 (or after=).
-// No sort: a page is a slice of time.
-// The first page is read again when a query or grab is recorded (live.js), at most every 5 s, while the tab shows.
-// Stats (stats.js) is the other view of it: the tabs above both.
+// GET /history pages both ways (`before`: the `next` of the page before, `after`: the `prev` of
+// the page after) and says how many match (`total`).
 
 import {api, watch} from "../api.js";
 import {h, icon, fill, when, clock, count, plural, pending} from "../dom.js";
@@ -26,7 +16,6 @@ const OUTCOMES = {"": "Any outcome", yes: "Worked", no: "Failed"};
 const KINDS = {search: "Search", tvsearch: "TV search", movie: "Movie search", music: "Music search", book: "Book search"};
 const UPSTREAM = {asked: "Contacted", shared: "Shared: an identical search under way or just done answered both",
   none: "Not asked: answered by dredgr (a page the site does not have, a magnet or redirect handed out)"};
-// The feed parameters shown in words; any other is shown under its own name.
 const WORDS = {imdbid: "IMDb", tvdbid: "TVDB", tmdbid: "TMDB", tvmazeid: "TVmaze", rid: "TVRage", traktid: "Trakt",
   doubanid: "Douban", artist: "Artist", album: "Album", label: "Label", track: "Track", year: "Year", genre: "Genre",
   author: "Author", title: "Title", publisher: "Publisher", offset: "From", limit: "Limit"};
@@ -36,12 +25,12 @@ let sheet = null;
 const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
   href: new URL("../history.css", import.meta.url).href, onload: done, onerror: done})));
 
-let ui = null; // the parts of the screen on show
-let want = null; // what the URL asks for
-let names = new Map(); // indexer id -> name (GET /indexers)
-let page = null; // {key, entries, next, prev, total} on show
-let reading = null; // the page read under way: {key, abort}
-const single = new Map(); // entry id -> an entry read alone (a link to one not on the page)
+let ui = null;
+let want = null;
+let names = new Map();
+let page = null;
+let reading = null;
+const single = new Map();
 
 function parse(params, query) {
   const id = params[0];
@@ -77,8 +66,6 @@ function read(s, signal) {
     successful: s.ok && String(s.ok === "yes"), source: s.app, before: s.before, after: s.after, limit: PAGE}});
 }
 
-// ---- the screen ----------------------------------------------------------------------------------
-
 export async function render({el, params, query, signal}) {
   want = parse(params, query);
   ui = null;
@@ -103,8 +90,10 @@ export function update({params, query}) {
   return true;
 }
 
-// A page read up from `after` with nothing newer is the newest: shown as that page, under its URL
-// (so it is read again as entries come). True when it is short of one and must be read again.
+/**
+ * A page read up from `after` with nothing newer is the newest: the URL drops `after`. True when
+ * that page is short of a full one and must be read again.
+ */
 function atTop(got) {
   if (!want.after || got.prev !== null) return false;
   want = {...want, after: ""};
@@ -112,7 +101,6 @@ function atTop(got) {
   return got.entries.length < PAGE;
 }
 
-// Reads the page the URL names; the rows on show stay (marked busy) until it comes: nothing jumps.
 async function load(quiet = false) {
   const key = keyOf(want);
   if (reading?.key === key) return;
@@ -128,7 +116,7 @@ async function load(quiet = false) {
     page = {key, ...got, error: null};
   } catch (e) {
     if (e.name === "AbortError") return;
-    if (quiet) return; // a poll: the shell says when dredgr does not answer; the rows stay
+    if (quiet) return;
     page = {key, entries: [], next: null, prev: null, total: 0, error: e};
   } finally {
     ui?.signal.removeEventListener("abort", stop);
@@ -143,8 +131,8 @@ async function load(quiet = false) {
 
 function poll(signal, from) {
   watch(signal, ["history"], () => {
-    if (want.before || want.after || page.error) return; // an older page stays as it is; a failed one waits for the user
-    page = {...page, key: ""}; // read again even though the URL is the same
+    if (want.before || want.after || page.error) return;
+    page = {...page, key: ""};
     return load(true);
   }, {least: EVERY, from});
 }
@@ -159,7 +147,6 @@ function table(body) {
     h("tbody", null, body));
 }
 
-// The two views of the history (also in stats.js).
 const views = () => has("GET /stats") ? h("nav", {class: "view-tabs", "aria-label": "History views"},
   h("a", {href: "#/history", "aria-current": "page"}, "Entries"), h("a", {href: "#/stats"}, "Stats")) : null;
 
@@ -172,7 +159,6 @@ function segments(label, words, key) {
   return {buttons, el: h("div", {class: "segmented", role: "group", "aria-label": label}, buttons)};
 }
 
-// A filter changed: the URL replaced (no history entry each), the newest page of the new filters.
 function refine(change) {
   want = {...want, before: "", after: "", ...change};
   history.replaceState(history.state, "", href(want));
@@ -187,7 +173,6 @@ function build(el, signal) {
   indexer.addEventListener("change", () => refine({in: indexer.value}));
   const events = segments("Event", EVENTS, "event");
   const outcomes = segments("Outcome", OUTCOMES, "ok");
-  // The app filter is set by a link (Stats' apps); shown while set, a click clears it.
   const app = h("button", {type: "button", class: "btn", hidden: true});
   app.addEventListener("click", () => { refine({app: null}); ui.events[0].focus(); });
   const tbody = h("tbody");
@@ -204,7 +189,6 @@ function build(el, signal) {
   el.replaceChildren(root);
   ui = {root, indexer, events: events.buttons, outcomes: outcomes.buttons, app, table: tbl, tbody, none, pager, detail, signal, shown: null};
 
-  // A row's whole width opens it (its request is the link, for the keyboard and new tabs).
   tbody.addEventListener("click", e => {
     const tr = e.target.closest("tr[data-id]");
     if (!tr || e.target.closest("a, button") || getSelection().toString()) return;
@@ -234,14 +218,11 @@ function draw(closed) {
     fill(ui.app, h("span", null, "App: ", want.app ? h("bdi", null, want.app) : "not named"), icon("close"));
     ui.app.setAttribute("aria-label", `Only ${want.app || "requests without a User-Agent"}: show every app's`);
   }
-  // The page on show is the one asked for, or the last one while it comes.
   const entries = page.entries;
   const f = document.activeElement;
   const keep = tbody.contains(f) ? f.closest("tr")?.dataset.id : null;
   fill(tbody, entries.map(row));
   if (keep) tbody.querySelector(`tr[data-id="${keep}"] a`)?.focus({preventScroll: true});
-  // Only the page asked for says "none": while another comes, an empty old one (the filters just
-  // cleared) is not "nothing asked yet" (that hid the toolbar and lost the focus put there).
   const current = page.key === keyOf(want);
   const empty = current && !entries.length && !page.error && !filtered(want) && !want.before && !want.after;
   ui.root.querySelector(".toolbar").hidden = empty;
@@ -258,7 +239,6 @@ function draw(closed) {
   } else if (!entries.length && current) {
     const clear = h("button", {type: "button", class: "btn"}, "Clear filters");
     clear.addEventListener("click", () => { refine(NONE); ui.events[0].focus(); });
-    // An old link: the entries it named are gone (pruned, their indexer deleted).
     fill(none, want.before || want.after ? [h("h2", null, want.before ? "No older entries" : "No newer entries"),
       h("a", {class: "btn", href: href({...want, before: "", after: "", id: null})}, "Newest entries")]
       : [h("h2", null, "No entry matches these filters"), clear]);
@@ -267,12 +247,10 @@ function draw(closed) {
     : h("a", {class: "btn", href: href({...want, id: null, before: "", after: "", ...to}), rel}, text);
   pager.hidden = page.next === null && page.prev === null;
   fill(pager, link(page.prev === null ? null : {after: String(page.prev)}, "Newer", "prev"),
-    link(page.next === null ? null : {before: String(page.next)}, "Older", "next"), // the buttons first: the times' width moves neither
+    link(page.next === null ? null : {before: String(page.next)}, "Older", "next"),
     h("span", {class: "muted"}, entries.length ? [clock(entries[0].at), " – ", clock(entries.at(-1).at), ` · ${plural(page.total, "entry", "entries")}`] : ""));
   drawDetail(closed);
 }
-
-// ---- a row ----------------------------------------------------------------------------------------
 
 const nameOf = id => names.get(id) ?? `Indexer ${id}`;
 
@@ -280,7 +258,6 @@ function ms(n) {
   return n < 1000 ? `${count(n)} ms` : n < 10_000 ? `${(n / 1000).toFixed(1)} s` : n < 120_000 ? `${Math.round(n / 1000)} s` : `${Math.round(n / 60_000)} min`;
 }
 
-// What was asked, in words: the terms (or the release's title for a grab) and what narrowed them.
 function request(e) {
   if (e.event === "grab") return [e.query || null, []];
   const p = new URLSearchParams(e.query);
@@ -320,8 +297,6 @@ function row(e) {
     h("td", {class: "c-time num"}, ms(e.elapsedMs)));
 }
 
-// ---- an entry's detail, beside the list (a phone: alone) --------------------------------------------
-
 function drawDetail(closed) {
   const {detail, root} = ui;
   const open = want.id !== null;
@@ -343,12 +318,11 @@ function drawDetail(closed) {
   fill(detail, h("a", {class: "back-link", href: to}, h("span", null, "All entries")),
     h("div", {class: "detail-head"}, head, h("a", {class: "btn icon-btn detail-close", href: to, "aria-label": "Close the details"}, icon("close"))),
     e ? body(e) : state === "missing" ? h("p", {class: "detail-body"}, "No entry has this id: it may be older than the history keeps, or its indexer deleted.") : null);
-  if (was.id === want.id) return; // the same entry, arrived: the focus stays where it is
+  if (was.id === want.id) return;
   if (matchMedia("(max-width: 767.98px)").matches) scrollTo({top: 0});
   head.focus({preventScroll: true});
 }
 
-// A link to an entry not on the page: read alone (the entries older than the next id, one).
 async function readOne(id) {
   try {
     const got = await api("history", {signal: ui.signal, query: {before: id + 1, limit: 1}});
@@ -403,7 +377,6 @@ function skeleton() {
       table(Array.from({length: 8}, () => h("tr", null, COLUMNS.map(c => h("td", {class: c[1]}, bar())))))));
 }
 
-// The palette: the failures alone, every entry again, the newest page, closing the detail.
 export function commands() {
   if (!ui) return [];
   const out = [];

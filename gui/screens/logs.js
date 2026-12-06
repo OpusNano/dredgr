@@ -1,10 +1,3 @@
-// Logs: dredgr's log, newest first (GET /logs, 100 a page, Older
-// adding the next), filtered by level (#/logs?level=warn: that level and the ones above it), and
-// where it is written (GET /system/status's logFile, the 4 older files, standard output) with
-// the level setting (GET /settings: the level and where it is set). New entries come on top as
-// they are written (live.js's follow; at most LIVE shown, then Older waits for a Refresh); Refresh
-// reads the newest again. Styles: system.css (Health's).
-
 import {api} from "../api.js";
 import {h, icon, fill, path, pending} from "../dom.js";
 import {has} from "../openapi.js";
@@ -16,7 +9,7 @@ let sheet = null;
 const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
   href: new URL("../system.css", import.meta.url).href, onload: done, onerror: done})));
 
-// The levels as Settings names them; each adds to the one before (openapi.json's LogLevel).
+// Each adds to the one before (openapi.json's LogLevel).
 const LEVELS = {error: "Errors", warn: "Warnings", info: "Information", debug: "Debug"};
 // The filter: a level and the ones above it ("": every entry).
 const SHOWN = {"": "All", info: "Information", warn: "Warnings", error: "Errors"};
@@ -39,12 +32,10 @@ export async function render({el, query, signal}) {
 
 const read = (level, before, signal) => api("logs", {signal, query: {level, before, limit: PAGE}});
 
-// The palette's: the page's actions.
 export const commands = () => [[".log-refresh", "Read the log again", "refresh newest"], [".log-copy", "Copy the log file's path", "clipboard dredgr.txt"]]
   .map(([sel, label, keywords]) => [document.querySelector(sel), label, keywords]).filter(([b]) => b)
   .map(([b, label, keywords]) => ({label, keywords, run: () => b.click()}));
 
-// The page with data or, as the skeleton, without (the same frame: nothing moves when it comes);
 // `set` null: dredgr has no settings to read (no Level row), undefined: not read yet; `page`
 // null: not read yet, or no route reads the log.
 function draw(s, set, level, page, signal) {
@@ -84,7 +75,6 @@ function draw(s, set, level, page, signal) {
         h("span", null, label, h("span", {class: "muted"}, ` · ${more}`)), icon("chevron", "go")))))));
 }
 
-// The log's panel: the level filter and Refresh, the entries, Older.
 function log(level, page, signal) {
   const list = h("ol", {class: "log-lines", "aria-label": "Log entries, newest first"});
   const note = h("p", {class: "log-none", hidden: true, role: "status"});
@@ -100,13 +90,13 @@ function log(level, page, signal) {
     return b;
   }));
   let next = null;
-  let reading = 0, held = []; // entries written while the newest are read: added after, if newer
+  let reading = 0, held = [];
   const add = e => {
     list.prepend(entry(e));
     note.hidden = true;
     if (list.childElementCount <= LIVE) return;
     while (list.childElementCount > LIVE) list.lastElementChild.remove();
-    next = null; // what Older would read on from is gone: Refresh first
+    next = null;
     older.hidden = true;
   };
   const show = (got, more) => {
@@ -133,9 +123,8 @@ function log(level, page, signal) {
       const got = await read(level, before, signal);
       show(got, more);
       if (!more && !got.error) {
-        // Those of the page's newest millisecond are told apart by their text.
-        const top = got.entries[0], same = new Set(got.entries.filter(x => x.at === top?.at).map(x => x.message));
-        for (const e of held) if (!top || e.at > top.at || (e.at === top.at && !same.has(e.message))) add(e);
+        const top = got.entries[0], newestMessages = new Set(got.entries.filter(x => x.at === top?.at).map(x => x.message));
+        for (const e of held) if (!top || e.at > top.at || (e.at === top.at && !newestMessages.has(e.message))) add(e);
       }
     } catch (e) {
       if (!signal.aborted) show({error: e}, more);
@@ -163,8 +152,6 @@ function entry(e) {
     h("span", {class: "log-msg"}, e.message));
 }
 
-// Local time to the second (the date too when not today), the full one to the millisecond as its
-// tooltip: entries a moment apart told apart.
 const hms = new Intl.DateTimeFormat("en", {timeStyle: "medium"});
 const dhms = new Intl.DateTimeFormat("en", {month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit"});
 const full = new Intl.DateTimeFormat("en", {year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit", fractionalSecondDigits: 3});

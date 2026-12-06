@@ -1,27 +1,20 @@
-// An indexer row's menu, read with its first opening (off the list's
-// first load): one popover for every row, put beside the button that opened it. Each row's button
-// names it as its popovertarget, so a press on a button does not close it first (light dismiss
-// spares its invokers); the click is handled by indexers.js: open, toggle, or move to its row.
-
 import {h, fill} from "../dom.js";
 import {has} from "../openapi.js";
 import {list as L} from "./indexers.js";
 
 export function rowMenu() {
   const el = h("div", {class: "menu", id: "ix-menu", role: "menu", popover: "auto", "aria-label": "Indexer actions"});
-  let id = null; // the indexer it is open for
+  let id = null;
   const button = () => L.ui?.tbody.querySelector(`tr[data-id="${id}"] [data-part=menu]`);
   const items = () => [...el.querySelectorAll("[role=menuitem]")];
   const close = () => { if (el.matches(":popover-open")) el.hidePopover(); };
-  const onScroll = () => close(); // it would stay where the button was
+  const onScroll = () => close();
   el.addEventListener("toggle", e => {
     if (e.newState === "open") return;
     const b = button();
     b?.setAttribute("aria-expanded", "false");
     removeEventListener("scroll", onScroll, true);
     removeEventListener("resize", onScroll);
-    // Closed with Escape, a click elsewhere or an action: focus back on its button, unless the
-    // action took it somewhere (a dialog) or the click went to another control.
     const a = document.activeElement;
     if (!a || a === document.body || el.contains(a)) b?.focus({preventScroll: true});
   });
@@ -54,14 +47,13 @@ export function rowMenu() {
       const r = L.data.byId.get(which);
       if (!r) return;
       const was = el.matches(":popover-open") ? id : null;
-      if (was === which) return close(); // its own button again
+      if (was === which) return close();
       button()?.setAttribute("aria-expanded", "false");
       id = which;
       const ix = r.ix;
       const file = ix.source === "file";
       const why = file ? "Listed in the config file: change it there." : L.busy.has(which) ? "A change is being saved." : "";
       fill(el,
-        // Reads, the state's change, the delete: each after a line.
         has("PATCH /indexers/{id}") ? item(file ? "Settings" : "Edit", () => { location.hash = `#/edit/${which}`; }) : null,
         item(L.testing.has(which) ? "Testing…" : "Test", () => L.runTest(which), L.testing.has(which), "A test runs."),
         has("GET /search") ? item("Search", () => { location.hash = `#/search?in=${which}`; }) : null,
@@ -72,7 +64,6 @@ export function rowMenu() {
         file ? h("p", {class: "menu-note"}, "Listed in the config file: change it there.") : null);
       if (was === null) el.showPopover();
       anchor.setAttribute("aria-expanded", "true");
-      // Below the button, its right edges level; above it when the window's end is too near.
       const b = anchor.getBoundingClientRect();
       const m = el.getBoundingClientRect();
       const top = b.bottom + 4 + m.height > innerHeight - 8 ? Math.max(8, b.top - 4 - m.height) : b.bottom + 4;

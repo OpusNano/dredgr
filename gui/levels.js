@@ -1,6 +1,3 @@
-// How far a definition is verified (GET /definitions' `verification`), in words: shared by the
-// Indexers detail and the picker of Add indexer.
-
 export const LEVELS = {
   L3: "Same releases as Prowlarr",
   L2: "Same requests as Prowlarr",
@@ -19,7 +16,6 @@ const MEANS = {
   jackettOnly: "A native tracker Prowlarr lacks: matches a model of the site made from Jackett's code, never the site itself.",
 };
 
-/** The level's words, then what they mean and what it was compared with: a tooltip. */
 export function levelTitle(v) {
   return [
     `${LEVELS[v.level] || v.level}.`,

@@ -1,8 +1,3 @@
-// The parts every form of the GUI builds its fields from: a
-// labelled field with its hint and error tied to the control, the error said or cleared, a text
-// input, a secret's input with its show button, "(optional)" after a label, the whole-number
-// check the option fields share, the tags (the question before changes are discarded: discard.js).
-
 import {h, icon, fill} from "./dom.js";
 import {api} from "./api.js";
 import {has} from "./openapi.js";
@@ -25,7 +20,6 @@ export function focusBad(control) {
 /** Leaving a form with changes: discard.js asks whether to (read then); unread, the form stays. */
 export const ask = name => import("./discard.js").then(m => m.discard(name), () => false);
 
-/** A labelled field: its hint and error tied to the control (aria-describedby). */
 export function field(id, label, control, hint, extra) {
   const err = h("p", {class: "field-error", id: `${id}-error`});
   control.setAttribute("aria-describedby", [hint ? `${id}-hint` : null, `${id}-error`].filter(Boolean).join(" "));
@@ -41,7 +35,6 @@ export function say(f, text) {
 
 export const input = (id, attrs) => h("input", {id, class: "input", autocomplete: "off", spellcheck: "false", ...attrs});
 
-/** A secret's field: written, hidden, with a button that shows it while asked. */
 export function secretInput(id, what, attrs) {
   const control = input(id, {type: "password", class: "input mono", ...attrs});
   const reveal = h("button", {type: "button", class: "btn icon-btn", "aria-label": `Show the ${what} as typed`, title: `Show the ${what} as typed`, "aria-pressed": "false",
@@ -56,6 +49,7 @@ export function secretInput(id, what, attrs) {
 }
 
 const fmt = new Intl.NumberFormat("en");
+const NO_REAL_LIMIT = 2 ** 31 - 1;
 
 /**
  * Why `text` is not a whole number from `min` to `max`, or null; empty is null too (the caller says
@@ -66,8 +60,7 @@ export function wholeProblem(text, min, max) {
   if (!t) return null;
   const n = /^\d+$/.test(t) ? Number(t) : NaN;
   if (n >= min && n <= max) return null;
-  // A bound past any real use (2^31 - 1) is not worth reading out.
-  return max >= 2147483647 ? `Enter a whole number, ${fmt.format(min)} or more.` : `Enter a whole number from ${fmt.format(min)} to ${fmt.format(max)}.`;
+  return max >= NO_REAL_LIMIT ? `Enter a whole number, ${fmt.format(min)} or more.` : `Enter a whole number from ${fmt.format(min)} to ${fmt.format(max)}.`;
 }
 
 /** The whole number `text` holds (wholeProblem said it is one), or null when empty. */
@@ -124,7 +117,6 @@ export function tagPicker(p, tags, held, hint) {
     return box;
   };
   for (const t of tags) pick(t.id, t.label, held.includes(t.id));
-  // The tag typed in the field: ticked in the list (added to it when new).
   let fresh = null, adder = null;
   const problem = () => {
     const v = fresh.control.value.trim();

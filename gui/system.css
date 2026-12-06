@@ -1,5 +1,3 @@
-/* Health (screens/system.js): the panels one under another; Indexers and Apps side by side
-   when there is room. A count is a row: dot, status word, the number, a chevron when it leads on. */
 .overview { display: grid; gap: var(--s4); max-width: 56rem; }
 .overview .panel { max-width: none; min-width: 0; }
 .glance { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); align-items: start; }
@@ -13,14 +11,12 @@ a.tally-row:hover { background: var(--bg-subtle); }
 .tally-row .n { font-variant-numeric: tabular-nums; font-weight: var(--weight-strong); }
 .tally-row .go { width: 1rem; height: 1rem; color: var(--fg-muted); transform: rotate(-90deg); }
 .tally-row.off, .tally-row.zero { color: var(--fg-muted); }
-#sys-issues:focus { outline: 2px solid var(--focus); outline-offset: 2px; } /* led here by the header's count */
+#sys-issues:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
 .tally-row.zero .n { font-weight: normal; }
 .glance-none { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s3) var(--s4); }
 @media (max-width: 767.98px) {
   .tally-row, .glance-none { padding-inline: var(--s3); }
 }
-/* Logs (screens/logs.js): a note over the facts; the file with its Copy button; the ways
-   elsewhere as Health's rows without a count. */
 .log-note { padding: var(--s3) var(--s4); border-bottom: 1px solid var(--border); }
 .log-file { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); }
 .log-file .path { min-width: 0; }
@@ -29,7 +25,6 @@ a.tally-row:hover { background: var(--bg-subtle); }
 @media (max-width: 767.98px) {
   .log-note { padding-inline: var(--s3); }
 }
-/* Logs' entries: the time, the level, the message as written (its own lines kept). */
 .log .toolbar { padding: var(--s3) var(--s4) 0; }
 .log-lines { margin: 0; padding: 0; list-style: none; font-family: var(--mono); font-size: var(--text-sm); }
 .log-line { display: grid; grid-template-columns: max-content 4.5rem minmax(0, 1fr); gap: var(--s3); padding: var(--s1) var(--s4); border-top: 1px solid var(--border); }

@@ -1,12 +1,4 @@
-// Stats: the history summed (GET /stats), one event at a time
-// (searches, RSS syncs, grabs): how many, how many failed, the mean and 95th percentile time of
-// those that worked, over the last day, week, 30 days or everything kept; in all, by app and by
-// indexer. A view of History (the tabs above both): an indexer's or an app's count leads to its entries there.
-// Styles: history.css.
-//
-// The URL holds it all: #/stats?period=day&event=rss&sort=-p95&page=2. The API answers every
-// indexer at once (no paging; 500 are about 380 KB, Known gaps); the table shows 50 a page, sorted
-// here. Read again when a query or grab is recorded (live.js), at most every 60 s, while the tab shows, the window moved on to now.
+// GET /stats answers every indexer at once (no paging): the table pages and sorts here.
 
 import {api, watch} from "../api.js";
 import {h, icon, fill, clock, count, plural, pending} from "../dom.js";
@@ -32,10 +24,10 @@ let sheet = null;
 const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
   href: new URL("../history.css", import.meta.url).href, onload: done, onerror: done})));
 
-let ui = null; // the parts on show
-let want = null; // what the URL asks for
-let data = null; // {period, stats, error} on show
-let reading = null; // {period, abort}
+let ui = null;
+let want = null;
+let data = null;
+let reading = null;
 
 function parse(query) {
   const pick = (k, o, d) => Object.hasOwn(o, query.get(k)) ? query.get(k) : d;
@@ -62,8 +54,6 @@ function read(period, signal) {
   return api("stats", {signal, query: {since}});
 }
 
-// ---- the screen ----------------------------------------------------------------------------------
-
 export async function render({el, query, signal}) {
   want = parse(query);
   ui = null;
@@ -83,7 +73,6 @@ export function update({query}) {
   return true;
 }
 
-// The window asked for; what is on show stays (marked busy) until it comes.
 async function load(quiet = false) {
   const period = want.period;
   if (reading?.period === period && !quiet) return;
@@ -97,7 +86,7 @@ async function load(quiet = false) {
     data = {period, stats: await read(period, abort.signal), error: null};
   } catch (e) {
     if (e.name === "AbortError") return;
-    if (quiet) return; // a poll: the shell says when dredgr does not answer; the numbers stay
+    if (quiet) return;
     data = {period, stats: null, error: e};
   } finally {
     ui?.signal.removeEventListener("abort", stop);
@@ -112,7 +101,6 @@ function poll(signal, from) {
   watch(signal, ["history"], () => data.error ? undefined : load(true), {least: EVERY, from});
 }
 
-// A choice changed: the URL replaced (no history entry each), the first page.
 function refine(change) {
   want = {...want, page: 1, ...change};
   history.replaceState(history.state, "", href(want));
@@ -120,7 +108,6 @@ function refine(change) {
   draw();
 }
 
-// The two views of the history (also in history.js).
 export const views = () => h("nav", {class: "view-tabs", "aria-label": "History views"},
   has("GET /history") ? h("a", {href: "#/history"}, "Entries") : null, h("a", {href: "#/stats", "aria-current": "page"}, "Stats"));
 
@@ -176,8 +163,6 @@ function build(el, signal) {
   });
 }
 
-// ---- the numbers ---------------------------------------------------------------------------------
-
 function ms(n) {
   if (n == null) return h("span", {class: "muted", title: "None worked"}, "–");
   return n < 1000 ? `${count(n)} ms` : n < 10_000 ? `${(n / 1000).toFixed(1)} s` : n < 120_000 ? `${Math.round(n / 1000)} s` : `${Math.round(n / 60_000)} min`;
@@ -215,7 +200,7 @@ function sorted(rows) {
   const by = BY[key];
   const k = NULLABLE[key];
   return rows.toSorted((a, b) => {
-    if (k && (a.s[k] == null || b.s[k] == null)) return (a.s[k] == null) - (b.s[k] == null); // none worked: last either way
+    if (k && (a.s[k] == null || b.s[k] == null)) return (a.s[k] == null) - (b.s[k] == null);
     return (desc ? by(b, a) : by(a, b)) || a.name.localeCompare(b.name, "en") || a.id - b.id;
   });
 }
@@ -255,8 +240,6 @@ function draw() {
     fill(ui.none, asked ? h("p", null, `No ${many} in ${words}.`)
       : [h("h2", null, data.period === "all" ? "Nothing asked yet" : `Nothing asked in ${words}`),
         h("p", {class: "muted"}, "Searches, RSS syncs and grabs sent to your indexers are counted here.")],
-      // As History's: nothing asked leads to Search, the one way to make an entry here; a shorter
-      // period also offers all (whether older entries exist is not known before asking).
       h("p", {class: "empty-actions"}, asked || !has("GET /search") ? null : h("a", {class: "btn primary", href: "#/search"}, h("span", null, "Search")), wider));
   }
   if (!rows.length) return;
@@ -265,7 +248,7 @@ function draw() {
   const figure = (label, value, tip) => h("div", {class: "stats-figure", title: tip || null}, h("dt", null, label), h("dd", null, value));
   fill(ui.figures,
     figure(many[0].toUpperCase() + many.slice(1), count(all.count)),
-    figure("Failed", [h("span", {class: "muted"}, `${count(all.failed)} · `), percent(rate(all))]), // as a row's
+    figure("Failed", [h("span", {class: "muted"}, `${count(all.failed)} · `), percent(rate(all))]),
     figure("Mean", ms(all.averageMs), TIPS.mean),
     figure("Indexers used", count(rows.length), `Indexers with a ${one} in ${words}`));
 
@@ -288,9 +271,6 @@ function draw() {
     to(page + 1, "Next", "next"));
 }
 
-// A row: its name, the count (to its entries in History, `to` the filter naming them: the indexer
-// or the app; the apps that asked in the tooltip), the failed share and how many (to the
-// failures), the mean and p95 time.
 function line(name, s, of, sources) {
   const tip = sources?.filter(a => a[EVENTS[want.event][1]].count)
     .map(a => `${a.source || "Not named"} ${count(a[EVENTS[want.event][1]].count)}`).join(" · ") || null;
@@ -299,7 +279,6 @@ function line(name, s, of, sources) {
   return h("tr", null,
     h("td", {class: "c-name"}, name),
     h("td", {class: "c-count num"}, to({}, count(s.count), tip)),
-    // Every one failed: the red dot, so a dead indexer does not read as a quiet one.
     h("td", {class: "c-failed num"}, s.failed ? to({ok: "no"}, [s.failed === s.count ? icon("error") : null,
       h("span", {class: "muted"}, `${count(s.failed)} · `), percent(rate(s))])
       : h("span", {class: "muted"}, "0")),
@@ -320,7 +299,6 @@ function skeleton() {
           Array.from({length: 2}, () => h("tr", null, COLUMNS.map(c => h("td", {class: c[2]}, bar()))))))));
 }
 
-// The palette: the other periods and events, the entries.
 export function commands() {
   if (!ui) return [];
   const out = [];

@@ -1,7 +1,3 @@
-/* The bar of ticked indexers and its dialogs (screens/indexers-bulk.js): read with that
-   module at the first tick, so no page reads it before (0.5 KB off every first load). */
-/* The bar floats over the list's bottom, at its left edge (a count or a button that changes moves only
-   what is after it); the list makes room so its end stays reachable. */
 .bulk {
   position: fixed; bottom: var(--s4); left: calc(var(--sidebar) + var(--s6)); right: var(--s6); z-index: 15;
   width: fit-content; max-width: calc(100vw - var(--sidebar) - 2 * var(--s6)); margin: 0;
@@ -18,14 +14,13 @@ body:has(.bulk:not([hidden])) .toasts { bottom: calc(var(--s4) + 4rem); }
 .bulk-btn { padding: 0 var(--s3); }
 .bulk-clear { width: var(--control); border-color: transparent; background: transparent; color: var(--fg); }
 .bulk-clear:not(.icon-btn) { width: auto; padding: 0 var(--s3); border-color: var(--border); color: var(--fg); }
-/* Dialogs of the bar: the tag boxes in a list that scrolls; the names a delete takes. */
 .tag-options { display: grid; max-height: min(16rem, 40vh); overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); }
 .tag-option { display: flex; align-items: center; gap: var(--s3); min-height: var(--row); padding: 0 var(--s3); cursor: pointer; }
 .tag-option + .tag-option { border-top: 1px solid var(--border); }
 .tag-option:hover { background: var(--bg-muted); }
 .tag-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .tag-held { font-size: var(--text-sm); white-space: nowrap; }
-.tag-held.changes { color: var(--fg); font-weight: var(--weight-strong); } /* a change to come: the main colour, the accent is for actions */
+.tag-held.changes { color: var(--fg); font-weight: var(--weight-strong); }
 .name-list { display: grid; gap: var(--s1); padding-left: var(--s4); list-style: disc; }
 .name-list li { overflow-wrap: anywhere; }
 @media (max-width: 1099.98px) {

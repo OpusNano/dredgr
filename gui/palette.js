@@ -1,39 +1,28 @@
-// The command palette: Ctrl-K or Cmd-K, or
-// the "Go to" button, opens one field over the page that finds a screen, an indexer or an action and
-// runs it with Enter. Loaded at its first opening (first load stays as it was).
-//
-// What it offers comes from the shell each time it opens (main.js, `open(ctx)`):
+// What it offers comes from the shell each time it opens (main.js, `toggle(ctx)`):
 //   ctx.groups  [{name, items}]: the screen's own actions first, then the screens, then general
 //               ones (theme, the key); shown without typing
 //   ctx.finds   [{name, load(signal) -> items}]: what only shows once something is typed (indexers;
 //               read when the palette opens, so they are there by the first keystroke)
 // An item: {label, target?, after?, keywords?, icon?, tone?, hint?, hintTone?, danger?, run()}; `target` (a
 // name from a tracker) is shown isolated (<bdi>), the words around it stay in their order.
-//
-// ARIA: the field is a combobox owning a listbox (options in groups); the active option follows
-// aria-activedescendant, so the focus stays in the field while arrows move.
 
 import {h, icon, fill, count} from "./dom.js";
 
-// Its styles (palette.css) before the module is ready: the first opening shows it styled.
 await new Promise(done => document.head.append(h("link", {rel: "stylesheet", href: new URL("palette.css", import.meta.url).href,
   onload: done, onerror: done})));
 
-const PER_FIND = 20; // a find's matches shown at most (the best first): the list stays short
+const PER_FIND = 20;
 let ui = null;
 let ctx = null;
 let lists = []; // [{name, items, find}] for this opening
 let active = 0; // index into `shown`
-let shown = []; // the items in the list, in order
+let shown = [];
 let abort = null;
-let more = []; // what a capped find left out, said at the foot (always in view)
+let more = [];
 
 const fold = s => String(s).normalize("NFKD").replace(/\p{M}/gu, "").toLocaleLowerCase();
 const text = it => [it.label, it.target, it.after].filter(Boolean).join(it.target ? " " : "");
 
-// How well `tokens` (folded, at least one) match the item: 0 is no match. Each token must be in the
-// label (best at its start, then at a word's start) or in the keywords; one token may also match as
-// letters in order ("ptp" finds PassThePopcorn).
 function score(tokens, it) {
   it.folded ??= fold(text(it));
   it.all ??= it.folded + "\n" + fold(it.keywords || "");
@@ -42,7 +31,7 @@ function score(tokens, it) {
     const i = it.folded.indexOf(t);
     if (i === 0) s += 4;
     else if (i > 0 && /[\s\-_.:/(]/.test(it.folded[i - 1])) s += 3;
-    else if (t.length === 1) return 0; // one letter only at a word's start: "a" is not every name with an a
+    else if (t.length === 1) return 0;
     else if (i > 0) s += 2;
     else if (it.all.includes(t)) s += 1;
     else if (tokens.length === 1 && inOrder(t, it.folded)) s += 0.5;
@@ -109,7 +98,7 @@ function build() {
 /** Opens the palette with what the shell offers now (closes it when it is open: Ctrl-K again). */
 export function toggle(offer) {
   ui ||= build();
-  if (!ui.dialog.isConnected) document.body.append(ui.dialog); // the frame was rebuilt
+  if (!ui.dialog.isConnected) document.body.append(ui.dialog);
   if (ui.dialog.open) return ui.dialog.close();
   ctx = offer;
   ui.back = document.activeElement;
@@ -160,7 +149,6 @@ function draw() {
     const items = found.slice(0, l.find ? PER_FIND : Infinity).map(f => f[1]);
     groups.push({name: l.name, items, best: found[0][0], more: found.length - items.length});
   }
-  // While typing, the group with the best match first (an indexer's name before an action's word).
   if (tokens.length) groups.sort((a, b) => b.best - a.best);
   shown = [];
   const kids = groups.map((g, gi) => {
@@ -196,7 +184,6 @@ function setActive(i, scroll = true) {
   } else ui.input.removeAttribute("aria-activedescendant");
 }
 
-// The line at the foot: what typing finds, and the keys.
 function hint() {
   const finds = lists.filter(l => l.find);
   const what = finds.map(l => l.failed ? `${l.name} could not be read` : l.items ? `${count(l.items.length)} ${l.name.toLowerCase()}` : null).filter(Boolean);

@@ -1,5 +1,3 @@
-/* The GUI's layout and components. Colours, type and space only from tokens.css. */
-
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; } /* over any display a class gives */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -17,7 +15,6 @@ h1 { font-size: var(--text-lg); font-weight: var(--weight-head); }
 h2 { font-size: 0.875rem; font-weight: var(--weight-head); }
 h3 { font-size: var(--text); font-weight: var(--weight-head); }
 ul { padding: 0; list-style: none; }
-/* A disclosure's marker: the GUI's chevron (as the back links'), pointing down when open. */
 summary { list-style: none; }
 summary::before { content: ""; display: inline-block; width: 0.375rem; height: 0.375rem; margin: 0 0.5rem 0.15em 0.125rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
 [open] > summary::before { transform: rotate(45deg); }
@@ -32,7 +29,6 @@ code { background: var(--bg-muted); box-shadow: inset 0 0 0 1px var(--border); b
   clip-path: inset(50%); white-space: nowrap; border: 0;
 }
 
-/* Focus: one ring everywhere, drawn only for the keyboard. */
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 [tabindex="-1"]:focus { outline: none; }
 
@@ -40,7 +36,6 @@ code { background: var(--bg-muted); box-shadow: inset 0 0 0 1px var(--border); b
   width: 1rem; height: 1rem; flex: none;
   fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
 }
-/* Status: a small dot of its colour, always beside a word (dom.js); "off" a ring. */
 .icon.dot { width: 0.75rem; height: 0.75rem; fill: currentColor; stroke: none; }
 .dot-ok { color: var(--ok); }
 .dot-warning { color: var(--warn); }
@@ -55,7 +50,6 @@ code { background: var(--bg-muted); box-shadow: inset 0 0 0 1px var(--border); b
 }
 .skip:focus { top: var(--s2); }
 
-/* ---- controls ---- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
   min-height: var(--control); padding: 0 var(--s3);
@@ -66,12 +60,10 @@ code { background: var(--bg-muted); box-shadow: inset 0 0 0 1px var(--border); b
 .btn:hover { background: var(--bg-muted); }
 .btn:disabled { cursor: progress; opacity: 0.7; }
 .btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
-/* Filled buttons darken on hover: lightening took the indigo under 4.5:1 with white. */
 .btn:is(.primary, .danger-btn):hover { filter: brightness(0.92); }
 .btn.quiet { border-color: transparent; background: transparent; color: var(--fg-muted); justify-content: flex-start; padding: 0 var(--s2); font-weight: normal; }
 .btn.danger-btn { background: var(--danger-fill); border-color: var(--danger-fill); color: var(--on-danger); }
 .btn.quiet:hover { background: var(--bg-muted); color: var(--fg); }
-/* In the sidebar's foot like a screen's link: its text in line with theirs (the border's 1 px off). */
 #forget-key { padding: 0 calc(var(--s2) - 1px); font-weight: var(--weight-strong); }
 .icon-btn { width: var(--control); padding: 0; }
 
@@ -83,19 +75,17 @@ code { background: var(--bg-muted); box-shadow: inset 0 0 0 1px var(--border); b
 }
 .input.mono { font-family: var(--mono); }
 .input::placeholder { color: var(--fg-muted); }
-.input[type="password"]::placeholder { font-family: var(--font); } /* "Saved: …" is words, not a key */
+.input[type="password"]::placeholder { font-family: var(--font); }
 .input:focus-visible { outline-offset: -1px; border-color: var(--focus); }
 .input[aria-invalid="true"] { border-color: var(--danger); }
 .input[aria-invalid="true"]:focus-visible { outline-color: var(--danger); }
-.select { padding: 0 var(--s2) 0 var(--s1); } /* plus the browser's 4 px: in line with an input's text */
+.select { padding: 0 var(--s2) 0 var(--s1); } /* the browser adds 4 px: in line with an input's text */
 .input-row { display: flex; gap: var(--s2); }
 .input-row > * { height: var(--control); }
 .field-error { display: flex; align-items: flex-start; gap: var(--s2); color: var(--danger); }
 .field-error:empty { display: none; }
 .field-error .icon { margin-top: 0.25em; }
 
-/* ---- the frame: a sidebar on wide screens, a top bar under 768 px ---- */
-/* The sidebar's surface drawn by the frame too, so it runs the page's whole length (a long page). */
 .app {
   display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); min-height: 100vh;
   background: linear-gradient(90deg, var(--bg-subtle) calc(var(--sidebar) - 1px), var(--border) 0 var(--sidebar), var(--bg) 0);
@@ -105,7 +95,6 @@ code { background: var(--bg-muted); box-shadow: inset 0 0 0 1px var(--border); b
   display: flex; flex-direction: column;
   background: var(--bg-subtle); border-right: 1px solid var(--border);
 }
-/* The brand row as high as the screen's header, so the two read as one line. */
 .side-top { display: flex; align-items: center; justify-content: space-between; height: var(--header); padding: 0 var(--s3); }
 .brand {
   display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--control); padding: 0 var(--s1);
@@ -115,7 +104,6 @@ code { background: var(--bg-muted); box-shadow: inset 0 0 0 1px var(--border); b
 .brand img { width: 18px; height: 18px; }
 .menu-button, .go-small { display: none; }
 .side-buttons { display: flex; gap: var(--s2); }
-/* The palette's way in: a field-like button above the screens, its key shown. */
 .go-button {
   display: flex; align-items: center; gap: var(--s2); width: 100%; min-height: var(--control); margin: var(--s1) 0 var(--s3);
   padding: 0 var(--s2); border: 1px solid var(--border); border-radius: var(--radius);
@@ -143,7 +131,6 @@ code { background: var(--bg-muted); box-shadow: inset 0 0 0 1px var(--border); b
 .segment[aria-pressed="true"] { background: var(--bg-muted); color: var(--fg); font-weight: var(--weight-strong); box-shadow: inset 0 0 0 1px var(--border-strong); }
 
 main { min-width: 0; padding: 0 var(--s6) var(--s6); }
-/* The screen's header: its title and the health indicator, over a hairline across the screen. */
 .bar {
   display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: var(--header);
   margin: 0 calc(-1 * var(--s6)) var(--s5); padding: 0 var(--s6); border-bottom: 1px solid var(--border);
@@ -162,15 +149,12 @@ main { min-width: 0; padding: 0 var(--s6) var(--s6); }
     border-bottom: 1px solid var(--border); box-shadow: var(--shadow);
   }
   .side-body.open { display: flex; }
-  /* The page under the open menu dimmed, as under a dialog, and held still; a press there closes
-     the menu (main.js). */
   :root:has(.side-body.open) { overflow: hidden; }
   .side-body.open::after { content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 100vh; background: var(--scrim); }
   main { padding: 0 var(--s4) var(--s5); }
   .bar { margin: 0 calc(-1 * var(--s4)) var(--s4); padding: 0 var(--s4); }
 }
 
-/* ---- health: the indicator at the header's end and its popover ---- */
 .health-slot { flex: none; display: flex; justify-content: flex-end; width: 9.5rem; }
 .health {
   display: inline-flex; align-items: center; gap: var(--s2); min-height: 1.75rem; padding: 0 var(--s2);
@@ -201,7 +185,6 @@ main { min-width: 0; padding: 0 var(--s6) var(--s6); }
   .issue .message { grid-column: 2; }
 }
 
-/* ---- dredgr not answering, over a screen on show ---- */
 .conn {
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3);
   margin-bottom: var(--s3); padding: var(--s2) var(--s3);
@@ -210,12 +193,10 @@ main { min-width: 0; padding: 0 var(--s6) var(--s6); }
 .conn > span:first-of-type { font-weight: var(--weight-strong); }
 .countdown { color: var(--fg-muted); }
 
-/* ---- a screen's own states: not found, could not load, not answering ---- */
 .state { display: grid; justify-items: start; gap: var(--s3); max-width: 36rem; padding-bottom: var(--s5); }
 .danger { color: var(--danger); }
 .retry-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
 
-/* ---- panels and facts ---- */
 .panel { max-width: 56rem; border: 1px solid var(--border); border-radius: var(--radius); }
 .panel-title { padding: var(--s2) var(--s4); border-bottom: 1px solid var(--border); font-size: var(--text); }
 .facts { display: grid; }
@@ -224,7 +205,7 @@ main { min-width: 0; padding: 0 var(--s6) var(--s6); }
 .fact dt { color: var(--fg-muted); }
 @media (max-width: 767.98px) {
   .fact { grid-template-columns: minmax(0, 1fr); gap: 0; padding: var(--s2) var(--s3); }
-  .panel-title { padding: var(--s2) var(--s3); } /* in line with the rows (after .panel-title's own) */
+  .panel-title { padding: var(--s2) var(--s3); }
 }
 .skeleton-bar { display: inline-block; width: 12rem; max-width: 100%; height: 0.8em; vertical-align: middle; border-radius: var(--radius-sm); background: var(--bg-muted); }
 @media (prefers-reduced-motion: no-preference) {
@@ -232,7 +213,6 @@ main { min-width: 0; padding: 0 var(--s6) var(--s6); }
   @keyframes pulse { to { opacity: 0.45; } }
 }
 
-/* ---- dialogs ---- */
 .dialog {
   width: min(26rem, calc(100vw - 2 * var(--s4))); padding: var(--s5);
   border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-raised); color: var(--fg);
@@ -242,10 +222,8 @@ main { min-width: 0; padding: 0 var(--s6) var(--s6); }
 .dialog form { display: grid; gap: var(--s3); }
 .dialog-actions { display: flex; justify-content: flex-end; gap: var(--s2); margin-top: var(--s2); }
 
-
 .noscript { padding: var(--s4); }
 
-/* ---- lists: toolbar, table, pager (Indexers) ---- */
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin-bottom: var(--s3); }
 .filter-box { position: relative; flex: 0 1 18rem; min-width: 8rem; height: var(--control); }
 .filter-box .input { padding-right: 2rem; }
@@ -254,14 +232,14 @@ main { min-width: 0; padding: 0 var(--s6) var(--s6); }
   min-width: 1.25rem; padding: 0 0.3rem; border: 1px solid var(--border); border-radius: var(--radius-sm);
   color: var(--fg-muted); font: var(--text-sm) / 1.4 var(--mono); text-align: center; pointer-events: none;
 }
-@media (hover: none) { .key-hint { display: none; } } /* no keyboard to press it on */
+@media (hover: none) { .key-hint { display: none; } }
 .filter-box:focus-within .key-hint, .filter-box:has(.input:not(:placeholder-shown)) .key-hint { display: none; }
 .toolbar .segmented { height: var(--control); }
-.ix[data-detail="true"] .filter-box { flex-basis: 12rem; } /* the toolbar keeps one line beside the detail */
+.ix[data-detail="true"] .filter-box { flex-basis: 12rem; }
 .toolbar .segment { padding: 0 var(--s3); display: inline-flex; align-items: center; gap: var(--s2); }
 .seg-count { color: var(--fg-muted); font-weight: normal; }
 .segment.alert .seg-count { color: var(--warn); font-weight: var(--weight-strong); }
-.segment.alert.severe .seg-count { color: var(--danger); } /* one in back-off: as its rows' dots */
+.segment.alert.severe .seg-count { color: var(--danger); }
 .toolbar .select { width: auto; max-width: 12rem; }
 .ix-count { margin-left: auto; }
 .skeleton-box { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-subtle); }
@@ -284,17 +262,16 @@ main { min-width: 0; padding: 0 var(--s6) var(--s6); }
 .sort > span { overflow: clip; text-overflow: ellipsis; }
 .sort:hover { background: var(--bg-muted); color: var(--fg); }
 .sort-icon { width: 0.875rem; height: 0.875rem; color: var(--fg-muted); }
-th:not([aria-sort]) .sort-icon { opacity: 0; } /* the arrow only on the sorted column, and as a hint on hover */
+th:not([aria-sort]) .sort-icon { opacity: 0; }
 th:not([aria-sort]) .sort:is(:hover, :focus-visible) .sort-icon { opacity: 1; }
 .table tbody tr { cursor: pointer; }
 .table tbody tr:hover td { background: var(--bg-subtle); }
-/* The row whose detail is open: grey and a thin bar of the accent; ticked rows its tint. */
 .table tbody tr.selected td { background: var(--bg-muted); }
 .table tbody tr.selected td:first-child { box-shadow: inset 2px 0 0 var(--accent-fill); }
 .row-link { color: var(--fg); text-decoration: none; }
 .row-link:hover { text-decoration: underline; }
 .row-link:focus-visible { outline-offset: -2px; }
-.is-off :is(td, .row-link) { color: var(--fg-muted); } /* the whole row dimmed, its status word says why */
+.is-off :is(td, .row-link) { color: var(--fg-muted); }
 .num { text-align: right !important; font-variant-numeric: tabular-nums; }
 th.num .sort { flex-direction: row-reverse; }
 col.c-status { width: 11.5rem; }
@@ -302,7 +279,7 @@ col.c-kind { width: 7.5rem; }
 col.c-priority { width: 5.5rem; }
 col.c-tags { width: 9rem; }
 col.c-failure { width: 30%; }
-td.c-kind, td.c-failure { color: var(--fg-muted); } /* second to the name and status */
+td.c-kind, td.c-failure { color: var(--fg-muted); }
 .row-why { display: none; }
 .table .c-priority { text-align: right; }
 .c-priority .sort { flex-direction: row-reverse; }
@@ -310,7 +287,6 @@ td.c-kind, td.c-failure { color: var(--fg-muted); } /* second to the name and st
 .status { display: inline-flex; align-items: center; gap: var(--s1); max-width: 100%; }
 .status > span { flex: none; }
 .status > .status-more { flex: 0 1 auto; min-width: 0; overflow: clip; text-overflow: ellipsis; }
-/* A working or switched-off row stays quiet; a problem's word in the main colour, its dot coloured. */
 .status.ok, .status.off { color: var(--fg-muted); }
 .detail-status .status.ok, .status.warn, .status.danger { color: var(--fg); }
 .status-more { font-weight: normal; }
@@ -325,18 +301,13 @@ td.c-kind, td.c-failure { color: var(--fg-muted); } /* second to the name and st
 .pager [aria-disabled="true"] { opacity: 0.5; cursor: default; }
 .pager [aria-disabled="true"]:hover { background: var(--bg); }
 
-/* The list narrows when the detail shows beside it: columns give way by importance. */
 .ix-list { container: ixlist / inline-size; min-width: 0; }
 @container ixlist (max-width: 60rem) { .c-tags { display: none; } col.c-failure { width: 28%; } }
 @container ixlist (max-width: 46rem) { .c-failure, .c-kind { display: none; } .row-why { display: block; overflow: clip; text-overflow: ellipsis; } }
 @container ixlist (max-width: 32rem) { .c-priority, .status-more { display: none; } col.c-status { width: 7.5rem; } }
 
-/* ---- a detail panel beside a list ---- */
-/* --list: as wide as its columns read well, the detail adding its own. */
 .ix { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-items: start; max-width: var(--list, 80rem); }
 .ix[data-detail="true"] { grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem); max-width: calc(var(--list, 80rem) + 27rem); }
-/* Taller than the window, it scrolls inside: a shade at its foot while more is below (the cover, at
-   the content's end, scrolls over the shade there). */
 .ix-detail {
   position: sticky; top: var(--s4); max-height: calc(100vh - 2 * var(--s4)); overflow-y: auto;
   border: 1px solid var(--border); border-radius: var(--radius);
@@ -345,7 +316,6 @@ td.c-kind, td.c-failure { color: var(--fg-muted); } /* second to the name and st
 }
 .back-link { display: none; color: var(--fg-muted); }
 .back-link:hover { color: var(--fg); }
-/* Muted words alone read as a caption. */
 .back-link::before { content: ""; width: 0.375rem; height: 0.375rem; margin-left: 0.25rem; border: solid currentColor; border-width: 0 0 1.5px 1.5px; transform: rotate(45deg); }
 .detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s2); padding: var(--s3) var(--s3) var(--s3) var(--s4); border-bottom: 1px solid var(--border); }
 .detail-head h2 { min-width: 0; padding-top: 0.3rem; font-size: var(--text-lg); overflow-wrap: anywhere; }
@@ -371,24 +341,22 @@ td.c-kind, td.c-failure { color: var(--fg-muted); } /* second to the name and st
   .ix[data-detail="true"] { grid-template-columns: minmax(0, 1fr) 20rem; }
 }
 @media (max-width: 767.98px) {
-  :root { --sticky-top: calc(var(--header) + 1px); scroll-padding-top: calc(var(--sticky-top) + var(--s2)); } /* a field focused never under the top bar */
+  :root { --sticky-top: calc(var(--header) + 1px); scroll-padding-top: calc(var(--sticky-top) + var(--s2)); }
   .detail-close { display: none; }
   .filter-box { flex: 1 1 100%; }
   .toolbar .segmented { flex: 1 1 100%; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
   .toolbar .segment { justify-content: center; padding: 0 var(--s1); gap: var(--s1); }
-  /* The detail takes the screen; the list comes back with "All indexers" or Back. */
   .ix[data-detail="true"] { grid-template-columns: minmax(0, 1fr); }
   .ix[data-detail="true"] .ix-list { display: none; }
   .ix-detail { position: static; max-height: none; overflow: visible; border: 0; }
   .back-link { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--control); margin-bottom: var(--s2); text-decoration: none; font-weight: var(--weight-strong); }
   .back-link:hover { text-decoration: underline; }
   .prio-row { flex-wrap: wrap; row-gap: var(--s1); }
-  .prio-row .muted { flex-basis: 100%; } /* the hint under the field, not broken beside it */
+  .prio-row .muted { flex-basis: 100%; }
   .detail-head { padding: 0 0 var(--s3); }
   .detail-body { padding: var(--s4) 0; }
   .detail-body .fact { grid-template-columns: minmax(0, 1fr); padding: var(--s2) 0; }
 }
-/* ---- actions (Indexers): a row's menu, the detail's switch and fields, notes ---- */
 col.c-actions { width: 2.75rem; }
 .table td.c-actions, .table th.c-actions { padding: 0 var(--s1); text-align: center; overflow: visible; }
 .row-menu { width: 1.75rem; min-height: 1.75rem; border-color: transparent; background: transparent; color: var(--fg-muted); }
@@ -435,7 +403,7 @@ col.c-actions { width: 2.75rem; }
 .test-result .status { min-width: 0; }
 .test-line { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-muted); }
 .test-result .status > span:not(.visually-hidden) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#ix-test { flex: none; min-width: 7.5rem; } /* "Testing…" as wide as "Test": nothing beside it moves */
+#ix-test { flex: none; min-width: 7.5rem; }
 .prio-row { display: flex; align-items: center; gap: var(--s3); }
 .prio-input { width: 5.5rem; flex: none; }
 .prio-state { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 1.25rem; margin-left: calc(-1 * var(--s2)); }
@@ -452,27 +420,23 @@ col.c-actions { width: 2.75rem; }
   .spinner { animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(1turn); } }
   .switch-thumb { transition: transform 0.12s ease-out; }
-  /* What opens over the screen grows in from where it stands; hovers stay instant. */
   dialog[open], :popover-open, .side-body.open { animation: pop 0.12s ease-out; }
   dialog[open]::backdrop { animation: fade 0.12s; }
   @keyframes pop { from { opacity: 0; transform: scale(0.98); } }
   @keyframes fade { from { opacity: 0; } }
 }
-/* ---- ticked rows and their bar (Indexers) ---- */
 col.c-pick { width: 2.5rem; }
 .table td.c-pick, .table th.c-pick { padding: 0 0 0 var(--s3); text-overflow: clip; user-select: none; }
 .pick { width: 0.875rem; height: 0.875rem; margin: 0; vertical-align: middle; accent-color: var(--accent-fill); cursor: pointer; }
 .table tbody tr.picked td { background: var(--accent-bg); }
 .table tbody tr.picked:hover td { background: var(--accent-bg); }
-.table tbody tr.picked.selected td { background: var(--bg-muted); } /* the open one, not ticked-looking */
-/* The bar itself and its dialogs: bulk.css, read with indexers-bulk.js at the first tick. */
+.table tbody tr.picked.selected td { background: var(--bg-muted); }
 .link-btn { min-height: var(--control); padding: 0 var(--s1); border-color: transparent; background: transparent; color: var(--accent); font-weight: normal; }
 .link-btn:hover { background: transparent; text-decoration: underline; }
 .field-hint { margin-top: var(--s1); font-size: var(--text-sm); }
 .field .field-error { margin-top: var(--s1); }
 .clip { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
-/* ---- a form's problem after Save or a refused upload (Import, the forms) ---- */
 .import-problem:empty { display: none; }
 .import-problem {
   display: flex; align-items: flex-start; gap: var(--s2); padding: var(--s3) var(--s4);
@@ -480,7 +444,6 @@ col.c-pick { width: 2.5rem; }
 }
 .import-problem > .icon { flex: none; margin-top: 0.25em; }
 .import-problem.warn { border-color: color-mix(in srgb, var(--warn) 35%, transparent); background: var(--warn-bg); }
-/* A test that worked (a new indexer's Test), where a refused one shows. */
 .import-problem.ok { border-color: color-mix(in srgb, var(--ok) 35%, transparent); background: var(--ok-bg); }
 .import-problem > div { display: grid; gap: var(--s1); min-width: 0; }
 .problem-head { font-weight: var(--weight-strong); }
@@ -488,13 +451,11 @@ col.c-pick { width: 2.5rem; }
 .problem-ways { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s1); }
 .panel-title .count { font-weight: normal; }
 
-/* ---- Add indexer: the picker, then the form ---------------------------------------------------- */
 .empty-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
-/* The toolbar's way to add: words while the toolbar has room, the icon alone beside a detail in less. */
 .add-btn { flex: none; }
-.add-btn .icon { display: none; } /* the words say it; the icon only when they give way */
+.add-btn .icon { display: none; }
 .ix-count + .add-btn { margin-left: 0; }
-@media (min-width: 768px) { /* beside the detail; a phone shows the detail alone, the words fit */
+@media (min-width: 768px) {
   @container ixlist (max-width: 42rem) { .add-words { display: none; } .add-btn { width: var(--control); padding: 0; } .add-btn .icon { display: block; } }
 }
 
@@ -507,27 +468,22 @@ col.c-pick { width: 2.5rem; }
 .add-facts > span { white-space: nowrap; }
 .add-fields { display: grid; gap: var(--s4); }
 .add-fields .input-row .input { flex: 1; min-width: 0; }
-/* The fields in one fieldset, so an indexer the config file lists shows them all read only. */
 .add-all { display: grid; gap: var(--s4); margin: 0; padding: 0; border: 0; min-width: 0; }
 .add-all:disabled .input, .add-all:disabled .check { cursor: not-allowed; }
 .add-all:disabled .input { background: var(--bg-subtle); }
-/* A secret's state beside its label when editing: "Set", or "Removed" (pressed Remove) in the warning colour. */
 .secret-state { margin-left: var(--s1); font-weight: normal; }
 .secret-state.gone { color: var(--warn); border-color: currentColor; background: var(--bg); }
 .optional { font-weight: normal; color: var(--fg-muted); }
 .field > .field-error + .field-hint { margin-top: var(--s1); }
-.check-field .field-hint { margin-top: 0; padding-left: calc(1rem + var(--s2)); } /* under the label's words */
+.check-field .field-hint { margin-top: 0; padding-left: calc(1rem + var(--s2)); }
 @media (max-width: 767.98px) { .add-pick .toolbar .select { flex: 1 1 0; max-width: none; } }
 .check-field .check { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--control); font-weight: var(--weight-strong); cursor: pointer; }
 .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
-/* A long form: Save stays in reach */
 .add-fields > .form-actions { position: sticky; bottom: 0; z-index: 1; padding: var(--s3) 0; border-top: 1px solid var(--border); background: var(--bg); }
-#add-save, #add-test { min-width: 7rem; } /* "Testing…" as wide as "Save": nothing beside it moves */
+#add-save, #add-test { min-width: 7rem; }
 .add-status { flex: 1 1 14rem; min-height: calc(1em * var(--leading)); }
-/* A definition's settings: a section of the form; its text to read, quiet; a multi-select's
-   boxes in columns; a number's field as wide as a number. */
 .add-settings { display: grid; gap: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--border); }
-.add-settings h3 { font-size: 0.875rem; } /* a section, above its fields' labels */
+.add-settings h3 { font-size: 0.875rem; }
 .add-settings h3 + .muted { margin-top: calc(-1 * var(--s3)); }
 .setting-info { display: flex; align-items: flex-start; gap: var(--s2); padding: var(--s1) 0 var(--s1) var(--s3); border-left: 2px solid var(--border); font-size: var(--text-sm); color: var(--fg-muted); }
 .setting-info > div { display: grid; gap: var(--s1); min-width: 0; }
@@ -539,15 +495,12 @@ fieldset.multi > .field-hint { margin: 0 0 var(--s1); }
 .multi-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0 var(--s4); }
 .multi-options .check { display: flex; align-items: center; gap: var(--s2); min-height: var(--control); cursor: pointer; overflow-wrap: anywhere; }
 .input.short { max-width: 12rem; }
-select.input:not(#add-site):has(option[value=""]:checked) { color: var(--fg-muted); } /* "Choose one" is no value */
+select.input:not(#add-site):has(option[value=""]:checked) { color: var(--fg-muted); }
 .add-settings .check.long { font-weight: normal; }
-/* A long label (a definition's checkbox) wraps beside its box, the box on its first line. */
 .add-settings .check-field .check { align-items: flex-start; padding: calc((var(--control) - var(--text) * var(--leading)) / 2) 0; min-height: 0; }
 .add-settings .check-field .check .pick { flex: none; margin-top: calc((var(--text) * var(--leading) - 1rem) / 2); }
 .add-settings + .check-field { padding-top: var(--s4); border-top: 1px solid var(--border); }
 #add-site { text-overflow: ellipsis; }
-/* The options every kind shares: tags as boxes that wrap, a new one typed beside Add;
-   a group's numbers side by side; the rarely changed ones behind "More options". */
 .tag-picks { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .tag-picks:empty { display: none; }
 .tag-pick { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--control); padding: 0 var(--s2); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; overflow-wrap: anywhere; }

@@ -1,9 +1,5 @@
-// The key gate (shown by login.js's enter()): one screen asking for dredgr's API key, read
-// with gate.css only when it shows, so a page with a kept key loads neither.
-
 import {h, icon} from "./dom.js";
 
-// Styled before it draws: never shown unstyled.
 const styled = new Promise(done => document.head.append(h("link", {rel: "stylesheet",
   href: new URL("gate.css", import.meta.url).href, onload: done, onerror: done})));
 
@@ -30,7 +26,6 @@ export async function gate(root, verify, reason, keep) {
       input.focus();
     });
     const error = h("p", {id: "gate-error", class: "field-error", role: "alert"});
-    // Why the gate shows again (the kept key refused): a note over the field, not the field's own error.
     const note = reason === "refused" ? h("p", {class: "gate-note", role: "status"}, icon("warning"),
       h("span", null, "The saved key no longer works. Enter the current one.")) : null;
     const submit = h("button", {type: "submit", class: "btn primary"}, "Continue");

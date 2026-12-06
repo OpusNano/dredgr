@@ -1,12 +1,8 @@
-/* Search (screens/search.js): the form, a status of fixed height, the indexers' outcomes when
-   opened, the releases. Under 40rem of width a release is its title over one line of facts. */
 .search { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
-/* The controls, the status and the outcomes one width, the options': the start's box ends where they do. */
 .search-form, .search-status, .parts { max-width: 60rem; }
 .search-form { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .search-box { flex: 1 1 18rem; }
 .search-form .btn { flex: none; }
-/* The indexers to search: a menu under its button; the ticked ones, disabled ones last. */
 .ip { position: relative; width: 14rem; }
 .ip > summary { display: flex; align-items: center; gap: var(--s2); cursor: pointer; }
 .ip > summary::before { display: none; }
@@ -17,7 +13,6 @@
 .ip-list .check { display: flex; align-items: center; gap: var(--s2); min-height: var(--control); padding: 0 var(--s2); overflow-wrap: anywhere; cursor: pointer; }
 .scope-skeleton { width: 14rem; height: var(--control); }
 
-/* Two lines, always: a part arriving or a failure said moves nothing below. */
 .search-status {
   display: flex; align-items: center; gap: var(--s3); min-width: 0;
   padding: var(--s2) var(--s3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-subtle);
@@ -48,7 +43,7 @@
 .part-detail::first-letter { text-transform: uppercase; } /* dredgr's reasons begin in lower case */
 .part-ms { text-align: right; font-variant-numeric: tabular-nums; }
 
-.rel-wrap { --list: 96rem; } /* long titles, as History */
+.rel-wrap { --list: 96rem; }
 .rel-list { container: rels / inline-size; min-width: 0; }
 .rel-table col.c-indexer { width: 9rem; }
 @container rels (min-width: 64rem) { .rel-table col.c-indexer { width: 13rem; } }
@@ -58,7 +53,7 @@
 .rel-table col.c-grabs { width: 5rem; }
 .rel-table col.c-actions { width: 5.5rem; }
 .rel-table td.c-actions { text-align: right; white-space: nowrap; }
-.rel-table .c-actions .btn { border-color: transparent; background: transparent; } /* a marked row keeps its tint */
+.rel-table .c-actions .btn { border-color: transparent; background: transparent; }
 .rel-table .c-actions .btn:hover { border-color: var(--border); background: var(--bg); }
 .rel-title { display: block; overflow: hidden; text-overflow: ellipsis; }
 .rel-meta { display: none; font-size: var(--text-sm); }
@@ -68,7 +63,7 @@
 @container rels (max-width: 52rem) { .rel-table .c-age { display: none; } }
 @container rels (max-width: 40rem) {
   .rel-table .c-indexer, .rel-table .c-size, .rel-table .c-age, .rel-table .c-peers { display: none; }
-  .rel-table thead { display: none; } /* the order is a list here; a release says what each fact is */
+  .rel-table thead { display: none; }
   .rel-table td.c-title { height: auto; padding-block: var(--s2); white-space: normal; }
   .rel-title { overflow-wrap: anywhere; }
   .rel-meta { display: block; }
@@ -82,14 +77,11 @@
   .part-detail { grid-column: 1 / -1; }
   .part-detail:empty { display: none; }
   .ip { flex: 1 1 10rem; width: auto; }
-  /* The words take the whole width; the buttons a row of their own under them. */
   .search-status { flex-wrap: wrap; row-gap: var(--s1); }
   .ss-text { flex-basis: 100%; }
   .ss-buttons { margin-left: auto; }
 }
 
-/* The options: a line under the form saying what is set, opened for the type's fields, the
-   categories and the releases per indexer. The skeleton keeps its line (CLS 0). */
 .search-opts, .so-skeleton { flex-basis: 100%; min-width: 0; }
 .so-skeleton { height: calc(1em * var(--leading) + 2 * var(--s2)); }
 .search-opts > summary { padding: var(--s2) 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -100,17 +92,14 @@
 .so-row .so-ref { flex-basis: 19rem; }
 .so-row .so-limit { flex-basis: 12rem; }
 .so-ref .select { flex: none; width: 7.5rem; }
-/* A family a row: its category, its subcategories folded beside it, opened under their summary. */
 .so-fam { display: grid; grid-template-columns: 9rem minmax(0, 1fr); align-items: start; gap: 0 var(--s4); }
 .so-fam > .check { display: flex; align-items: center; gap: var(--s2); min-height: var(--control); cursor: pointer; }
 .so-subs > summary { display: flex; align-items: center; min-height: var(--control); padding: 0; }
 .so-cats .check:has(:disabled) { color: var(--fg-muted); cursor: default; }
 
-/* Narrowing what came; the order as a list only where the columns are hidden. */
 .rel-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-bottom: var(--s3); }
 .rel-tools .select { width: 13rem; }
 .rel-tools .rel-order { display: none; }
-/* Fills the row's end, its text at the right: a count growing as results come moves no box (CLS 0). */
 .rel-shown { flex: 1 0 auto; text-align: end; font-variant-numeric: tabular-nums; }
 .rel-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s4); }
 .rel-more { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); padding-top: var(--s3); }
@@ -118,14 +107,13 @@
   .rel-tools .filter-box { flex: 1 1 100%; }
   .rel-tools .select { flex: 1 1 9rem; width: auto; }
   .rel-tools .rel-order { display: block; }
-  .rel-shown { flex-basis: 100%; text-align: start; } /* its own line: a count growing moves nothing */
+  .rel-shown { flex-basis: 100%; text-align: start; }
   .rel-shown:empty { display: none; }
 }
 
-/* A release's detail beside the list, as Indexers' (app.css); on a phone it takes the screen. */
 .rel-acts { flex-wrap: wrap; }
 .rel-desc { padding-top: var(--s3); border-top: 1px solid var(--border); white-space: pre-line; overflow-wrap: anywhere; }
 @media (max-width: 767.98px) {
   .search[data-detail="true"] > :not(.rel-wrap), .rel-wrap[data-detail="true"] > .rel-list { display: none; }
 }
-.pager > span.muted { min-width: 10rem; text-align: center; font-variant-numeric: tabular-nums; } /* Next stays put */
+.pager > span.muted { min-width: 10rem; text-align: center; font-variant-numeric: tabular-nums; }

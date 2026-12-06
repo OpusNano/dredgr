@@ -1,7 +1,3 @@
-// What the Proxies and Tags screens share, as Apps does it (apps-list.js):
-// their styles (proxies.css), the read again when what they show changed (live.js), a row's whole
-// width opening its detail and Escape closing it, the question before a delete, an API failure in words.
-
 import {h} from "../dom.js";
 import {watch} from "../api.js";
 
@@ -54,5 +50,4 @@ export function ask(id, title, what, yes = "Delete") {
   }));
 }
 
-/** A status's reason as a sentence: capitalised, a full stop at the end ("No reason given." for none). */
 export const sentence = t => t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "No reason given.";

@@ -1,10 +1,3 @@
-// The options every kind of indexer shares, one part of a form: empty for
-// an add, filled for an edit; loaded by the forms only. Priority, tags (form.js's tagPicker),
-// the sync profile (with a choice), then "More options": limits, timeout, redirect (Generic Torznab
-// only: `supportsRedirect`), torrent options (not Newznab), VIP expiry; each checked against
-// IndexerInput's range. `body()` gives what differs from dredgr's default, `body(true)` every value
-// (PUT). A definition's add starts with its /definitions limits, sent unless emptied.
-
 import {h, fill, count} from "../dom.js";
 import {field, input, optional, wholeProblem, whole, tagPicker} from "../form.js";
 import {has} from "../openapi.js";
@@ -14,7 +7,6 @@ const DEFAULTS = {priority: 25, tags: [], syncProfileId: 1, requestTimeoutSecond
   limitsUnit: "day", redirect: false, vipExpiration: null,
   torrent: {minimumSeeders: null, seedRatio: null, seedTimeMinutes: null, packSeedTimeMinutes: null, preferMagnetUrl: false}};
 
-/** The words for a sync profile's searches and seeders, as its select's hint says them. */
 function profileWords(p, usenet) {
   const on = [p.enableRss && "RSS", p.enableAutomaticSearch && "automatic search", p.enableInteractiveSearch && "interactive search"]
     .filter(Boolean);
@@ -47,20 +39,17 @@ export function options({kind, tags, profiles, ix = null, offer = null}) {
     return fld;
   };
 
-  // Priority: always a value (25 unless changed).
   const prio = number("opt-priority", "Priority", now.priority, "1 = the apps' first choice of equal releases, 50 = last. Usually 25.", 1, 50);
   checks.find(c => c[0] === prio)[1] = () => prio.control.value.trim() ? wholeProblem(prio.control.value, 1, 50) : "Enter a priority from 1 to 50.";
 
   const tagPart = tags ? tagPicker("opt", tags, now.tags, "Apps with tags use only the indexers sharing one. A proxy serves the indexers sharing its tag.") : null;
   if (tagPart?.check) checks.push(tagPart.check);
-  // Where it goes as saved: an edit's, after the first paint (not in the first load).
   if (tagPart && ix && has("GET /sync/targets")) {
     const to = h("p", {class: "field-hint muted", id: "opt-sends"}, "Sends to, as saved: …");
     requestAnimationFrame(() => setTimeout(() => import("../targets.js").then(m => { const show = () => fill(to, "Sends to, as saved: ", m.sendsTo(ix, 0, show)); show(); })));
     tagPart.box.append(to);
   }
 
-  // The sync profile, when there is a choice (one profile: every indexer has it).
   const profileOf = id => profiles?.find(p => p.id === id) || profiles?.find(p => p.id === 1);
   let profile = null;
   if (profiles && profiles.length > 1) {
@@ -74,8 +63,6 @@ export function options({kind, tags, profiles, ix = null, offer = null}) {
   }
   const profileNow = () => profileOf(profile ? Number(profile.control.value) : now.syncProfileId);
 
-  // More options. Inside a group the labels go without "(optional)": the group's hint says what
-  // empty means, and a label on two lines would put its field out of line with its neighbours'.
   const query = number("opt-query", "Queries at most", now.queryLimit, null, 1, MAX);
   const grab = number("opt-grab", "Grabs at most", now.grabLimit, null, 1, MAX);
   const unit = h("select", {id: "opt-unit", class: "input select short", "aria-describedby": "opt-limits-hint"},
@@ -101,7 +88,6 @@ export function options({kind, tags, profiles, ix = null, offer = null}) {
     const n = p ? ` (${count(p.minimumSeeders)})` : "";
     return `The apps leave releases with fewer seeders. Empty: the sync profile's${n}.`;
   };
-  // A decimal comma ("1,5") taken as the dot it means.
   const ratioOf = () => ratio.control.value.trim().replace(/^(\d*),(\d+)$/, "$1.$2");
   if (!usenet) {
     const t = now.torrent;
@@ -139,7 +125,7 @@ export function options({kind, tags, profiles, ix = null, offer = null}) {
     const pq = whole(query.control.value), pg = whole(grab.control.value);
     const out = {
       priority: whole(prio.control.value),
-      // Ascending, as dredgr holds them; not read (no /tags): the indexer's own, unchanged.
+      // Ascending, as dredgr holds them.
       tags: tagPart ? tagPart.ids() : [...now.tags],
       syncProfileId: profile ? Number(profile.control.value) : now.syncProfileId,
       requestTimeoutSeconds: whole(timeout.control.value),
@@ -155,14 +141,12 @@ export function options({kind, tags, profiles, ix = null, offer = null}) {
     };
     return out;
   };
-  // A value set under "More options" opens it (an indexer being edited shows what it has).
   const v0 = values();
   if (v0.queryLimit !== null || v0.grabLimit !== null || v0.requestTimeoutSeconds !== null || v0.vipExpiration || v0.redirect && redirect
     || v0.torrent && Object.entries(v0.torrent).some(([k, x]) => x !== DEFAULTS.torrent[k])) more.open = true;
 
   return {
     box, checks,
-    /** Makes the tags typed but not yet made (and the one still in the field). */
     prepare: () => tagPart?.prepare(),
     /** The options to send: every one (`all`), or only those that differ from dredgr's default. */
     body(all = false) {

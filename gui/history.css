@@ -1,14 +1,9 @@
-/* History (screens/history.js): the entries as a table, the detail beside it as Indexers'
-   (app.css); columns fall away as the list narrows, under 40rem an entry is its request over a
-   line of facts. */
-.hist { --list: 96rem; } /* long requests; past that rows are hard to follow across */
+.hist { --list: 96rem; }
 .hist-list { container: hist / inline-size; min-width: 0; }
 .hist-table col.c-when { width: 7.5rem; }
 .hist-table col.c-indexer { width: 11rem; }
 .hist-table col.c-event { width: 6rem; }
 .hist-table col.c-outcome { width: 13rem; }
-/* From 64rem the request (mostly a few words; cut, its title holds it) stops at 17rem and the
-   outcome, a failure's reason being the most useful words, takes the rest (cut, its cell's title). */
 @container hist (min-width: 64rem) { .hist-table col.c-outcome { width: auto; } .hist-table col.c-request { width: 17rem; } }
 .hist-table col.c-time { width: 5rem; }
 .hist-table .c-time { text-align: right; }
@@ -16,7 +11,7 @@
 .hist-table .status { width: 100%; }
 .status > .status-why { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .hist-meta, .hist-why { display: none; font-size: var(--text-sm); white-space: normal; }
-.hist-meta > * { white-space: nowrap; } /* wraps between its items */
+.hist-meta > * { white-space: nowrap; }
 .hist .reason::first-letter, .hist-why::first-letter { text-transform: uppercase; } /* dredgr's reasons begin in lower case */
 .hist-skel-select { width: 12rem; height: var(--control); }
 .hist-skel-seg { width: 16rem; }
@@ -40,7 +35,6 @@
   .hist[data-detail="true"] .hist-list { display: none; }
 }
 
-/* The two views, Entries and Stats: links over both, the current one underlined in the accent. */
 .view-tabs { display: flex; gap: var(--s4); margin-bottom: var(--s3); border-bottom: 1px solid var(--border); }
 .view-tabs a {
   display: inline-flex; align-items: center; min-height: var(--control); margin-bottom: -1px; padding: 0 var(--s1);
@@ -49,12 +43,10 @@
 .view-tabs a:hover { color: var(--fg); }
 .view-tabs a[aria-current="page"] { border-bottom-color: var(--accent-fill); color: var(--fg); font-weight: var(--weight-strong); }
 
-/* Stats (screens/stats.js): the figures, then by app and by indexer; a period read again dims what
-   is on show until it comes. */
 .stats { container: stats / inline-size; min-width: 0; }
 .stats[aria-busy] .stats-main { opacity: 0.6; }
 .stats-main { display: grid; gap: var(--s5); }
-.stats-main, .stats .toolbar { max-width: 60rem; } /* a name near its numbers */
+.stats-main, .stats .toolbar { max-width: 60rem; }
 .stats-window { margin-left: auto; }
 .stats-figures {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: 4rem; margin: 0;
@@ -72,7 +64,7 @@
 .stats-table col.c-mean, .stats-table col.c-p95 { width: 6.5rem; }
 .stats-table .row-link { display: block; overflow: hidden; text-overflow: ellipsis; }
 .stats-table .c-failed .dot { margin-right: var(--s1); vertical-align: -1px; }
-.stats-table td a:not(.row-link) { color: inherit; text-decoration: none; } /* a column of links: underlined on hover */
+.stats-table td a:not(.row-link) { color: inherit; text-decoration: none; }
 .stats-table td a:not(.row-link):hover { text-decoration: underline; }
 .stats .segment, .hist .segment { white-space: nowrap; }
 .stats-skel-period { width: 17rem; }
@@ -86,10 +78,9 @@
   .stats-table col.c-failed { width: 6rem; }
   .stats-table col.c-p95 { width: 4.5rem; }
   .stats-table .num { padding-left: var(--s1); }
-  /* A name wraps, never cut: the number that tells two apart is often at its end. */
   .stats-table td.c-name { height: auto; padding-block: var(--s2); white-space: normal; overflow-wrap: anywhere; }
   .stats-table .c-name .row-link { white-space: normal; }
   .stats-window { flex-basis: 100%; margin-left: 0; }
 }
 @media (max-width: 767.98px) { .hist .toolbar .select { flex: 1 1 100%; width: 100%; min-width: 0; max-width: none; } }
-.stats .pager > span.muted { min-width: 10rem; text-align: center; font-variant-numeric: tabular-nums; } /* Next stays put */
+.stats .pager > span.muted { min-width: 10rem; text-align: center; font-variant-numeric: tabular-nums; }

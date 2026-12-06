@@ -1,9 +1,3 @@
-// Settings, tabs at #/settings/<tab>: General and Global proxy
-// (settings-general.js, rows in settings-form.js), Definitions (definitions.js), Backups (backup.js),
-// Webhooks (webhooks.js, webhook-form.js). A setting from the config file, environment or a flag is
-// shown, not changed; one set here can be reset (DELETE /settings/{name}). A form saves only what
-// changed, all or nothing. This module: the tabs and what they share. Styles: settings.css.
-
 import {h, fill, icon, pending} from "../dom.js";
 import {has} from "../openapi.js";
 import {mount} from "../toast.js";
@@ -25,8 +19,8 @@ let sheet = null;
 export const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
   href: new URL("../settings.css", import.meta.url).href, onload: done, onerror: done})));
 
-let sub = null; // {tab, mod} on show
-let shownForm = null; // {dirty(), name} of the form on show (General, Global proxy, a tab's)
+let sub = null;
+let shownForm = null;
 
 /** The tab's form with changes not saved: tells leave() (one form at a time per tab). */
 export const watch = (form, signal) => {
@@ -42,19 +36,15 @@ export const watch = (form, signal) => {
 export function leave() {
   const own = sub?.mod?.leave?.();
   if (own) return own;
-  // discard.js asks (read then; unread, the tab stays), not form.js: this module stays small.
   return shownForm?.dirty() ? import("../discard.js").then(m => m.discard(shownForm.name), () => false) : null;
 }
 
 const tabOf = params => TABS.find(t => t.route === (params[0] ?? "") && tabOn(t));
 
-/** A tab's reads: after 300 ms the tabs and a skeleton of setting rows (dom.js pending's rule). */
 export const loading = (el, promise, route) => pending(el, promise, () => h("div", {class: "set-page", "aria-busy": "true"}, tabs(route),
   h("div", {class: "set"}, h("div", {class: "set-rows"}, Array.from({length: 4}, () =>
     h("div", {class: "set-row"}, h("span", {class: "skeleton-bar"}), h("div", {class: "input skeleton-box"})))))));
 
-/** The tabs over every view of Settings; the current one marked. Too wide (a phone), they scroll,
- *  an edge that has more fading out. */
 export function tabs(route) {
   const nav = h("nav", {class: "set-tabs", "aria-label": "Settings"},
     TABS.filter(tabOn).map(t => h("a", {href: `#/settings${t.route ? `/${t.route}` : ""}`, "aria-current": t.route === route ? "page" : null}, t.label)));
@@ -67,7 +57,6 @@ export function tabs(route) {
   return nav;
 }
 
-/** A form's answer beside its Save: done (a dot and the words) or not (the words in red). */
 export const said = (status, ok, ...words) => fill(status, icon(ok ? "ok" : "error"), h("span", {class: ok ? null : "said-bad"}, words));
 
 export async function render(ctx) {
@@ -84,7 +73,6 @@ export async function render(ctx) {
   const [mod] = await Promise.all([tab.load(params.slice(1)), styled()]);
   sub = {tab, mod};
   await mod.render({...ctx, params: params.slice(1), route: tab.route});
-  // On a phone the tabs scroll: the current one in view.
   el.querySelector(".set-tabs [aria-current]")?.scrollIntoView({block: "nearest", inline: "nearest"});
 }
 
@@ -109,8 +97,6 @@ export function urlProblem(v) {
   } catch (e) { return "Enter a whole address, starting with http:// or https://."; }
 }
 
-/** A problem box (`.import-problem`) saying `head` and `detail`; `ways` (buttons) under it. Scrolled
- *  into view: it may sit under the window's edge (a restore's, under the drop zone). */
 export function problemBox(box, head, detail, ...ways) {
   ways = ways.filter(Boolean);
   requestAnimationFrame(() => box.scrollIntoView({block: "nearest"}));

@@ -1,8 +1,4 @@
-/* The captcha dialog, loaded with captcha.js (not on every first load). Colours, type
-   and space only from tokens.css. */
-
-/* The site's image in a box of fixed size, read larger than sent (captchas are
-   small); what happened in a place of fixed height (two lines; the whole as its tooltip). */
+/* Captchas are small: the image is shown larger than sent. */
 .captcha-dialog { width: min(28rem, calc(100vw - 2 * var(--s4))); }
 .captcha-image {
   display: grid; place-items: center; height: 7rem; padding: var(--s2); overflow: hidden;
@@ -10,7 +6,6 @@
 }
 .captcha-img { height: 100%; width: auto; max-width: 100%; object-fit: contain; background: var(--image-ground); }
 .captcha-tools { display: flex; justify-content: flex-end; margin-top: calc(-1 * var(--s1)); }
-/* Labels change while busy ("Fetching…", "Log in"): widths fixed, so nothing beside them moves. */
 #captcha-new { min-width: 9rem; }
 .captcha-tools.idle { visibility: hidden; }
 #captcha-go { min-width: 9.5rem; }
@@ -22,5 +17,4 @@
 .captcha-note .icon { vertical-align: -0.05em; margin-right: var(--s1); }
 .captcha-note.tone-danger { color: var(--danger); }
 .captcha-note.tone-danger span { color: var(--fg); }
-/* Nothing to type until a new image is in: the field looks it. */
 .captcha-dialog .input:disabled { background: var(--bg-subtle); cursor: not-allowed; }

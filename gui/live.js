@@ -1,19 +1,14 @@
-// Live updates: dredgr's event stream (GET /events) for the whole GUI, one connection. A
-// screen says which lists it shows (watch) and is called when one changed, instead of reading
-// them every 30 s. While the tab is hidden the call waits and runs once when it shows again.
-// Events are not kept: each time the stream is up (at first, after a cut) its `ready` says how
-// long ago each list changed, and a watcher that read one longer ago is called; after the stream
-// fell behind, every one. A stream that cannot be opened is what tells the shell dredgr stopped
-// answering. Loaded after the first paint (api.js's watch). follow() is the log's own stream (Logs).
+// dredgr keeps no events: each time GET /events is up (at first, after a cut) its `ready` says how
+// long ago each list changed, and `missed` that the stream fell behind.
 
 import {BASE, events} from "./api.js";
 import {headers} from "./auth.js";
 
-const FIRST = 2000, MOST = 30_000; // a cut stream is tried again after 2 s, doubling to 30 s
+const FIRST = 2000, MOST = 30_000;
 
 const watchers = new Set();
 const heard = new Map(); // list -> when a `changed` last named it
-let main = null; // {up}: the shared stream, once asked for
+let main = null;
 
 /** Read one stream of `path` for good: `take(name, data)` for each event, `cut()` when it ended
  * (then it is opened again after a pause). */
@@ -25,7 +20,6 @@ function stream(path, signal, {take, cut}) {
       res = await fetch(new URL(path, BASE), {headers: {Accept: "text/event-stream", ...headers()}, signal,
         cache: "no-store"});
     } catch (e) {
-      // Not answering: the shell says so and tries again itself (no other call may notice now).
       if (!signal?.aborted) events.dispatchEvent(new Event("unreachable"));
     }
     if (res?.ok && res.body) {
@@ -50,7 +44,7 @@ function stream(path, signal, {take, cut}) {
             take(name, JSON.parse(data.join("\n")));
           }
         }
-      } catch (e) { /* cut, or an event not JSON: read again from a new stream */ }
+      } catch (e) {}
     }
     if (signal?.aborted) return;
     cut();
@@ -74,7 +68,7 @@ async function call(w) {
   w.last = w.from = Date.now();
   try {
     await w.run();
-  } catch (e) { /* not answering is the shell's to show; the next change calls again */ }
+  } catch (e) {}
   w.busy = false;
   if (w.owed && !w.signal.aborted) owe(w);
 }
@@ -83,7 +77,6 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") for (const w of watchers) if (w.owed) owe(w);
 });
 
-// The shared stream, opened by the first watch().
 function connect() {
   if (main) return;
   main = {up: false};
@@ -112,7 +105,7 @@ function connect() {
  * data shown was asked for (default now): a change heard since is owed at once. Ends with `signal`.
  */
 export function watch(signal, lists, run, {least = 0, from = Date.now()} = {}) {
-  if (signal.aborted) return; // gone while this loaded
+  if (signal.aborted) return;
   connect();
   const w = {signal, lists, run, least, from, last: 0, owed: false, busy: false, timer: 0};
   watchers.add(w);

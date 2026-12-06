@@ -1,11 +1,9 @@
-/* The Add indexer picker (screens/picker.js; out of app.css: only the picker uses it).
-   Columns give way by importance as the list narrows. */
-.add-pick { container: pick / inline-size; min-width: 0; max-width: 96rem; } /* as History */
+.add-pick { container: pick / inline-size; min-width: 0; max-width: 96rem; }
 .pick-table col.c-name { width: 22%; }
 .pick-table col.c-proto { width: 6.5rem; }
 .pick-table col.c-privacy { width: 7.5rem; }
-.pick-table col.c-lang { width: 11rem; } /* "Hungarian (Hungary)" whole */
-.pick-table col.c-level { width: 16.5rem; } /* the longest level's words whole */
+.pick-table col.c-lang { width: 11rem; }
+.pick-table col.c-level { width: 16.5rem; }
 .pick-table .used { margin: 0 0 0 var(--s2); color: var(--fg-muted); }
 @container pick (max-width: 72rem) { .pick-table .c-lang { display: none; } .pick-table col.c-name { width: 30%; } }
 @container pick (max-width: 56rem) { .pick-table .c-level { display: none; } }

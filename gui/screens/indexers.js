@@ -1,10 +1,3 @@
-// Indexers. GET /indexers holds what the list and detail
-// show (/tags, /syncprofiles name the ids); no API paging, so paged here: 50 rows in the DOM at most.
-// The URL holds the state (#/indexers/{id}?q=&status=&tag=&sort=&page=): typing, status, tag, sort
-// replace it; a page and a selection are links. A change PATCHes only its value, shows at
-// once, rolls back on dredgr's problem. Bulk: the bar and its calls in indexers-bulk.js (read
-// with the first tick). Verified: GET /definitions (~0.9 MB) on a first detail. Captchas: captcha.js.
-
 import {api, watch} from "../api.js";
 import {h, icon, fill, when, clock, count, plural, pending, path} from "../dom.js";
 import {has} from "../openapi.js";
@@ -22,12 +15,11 @@ const STATUS = {
 };
 const CAPTCHA = {cls: "warn", icon: "warning", label: "Captcha waiting"};
 const RANK = {backoff: 0, failing: 1, ok: 2, unused: 3, disabled: 4};
-// "Failing" holds back-off too: every enabled indexer whose site has not answered since it failed.
 const GROUP = {backoff: "failing"};
-const FILTERS = {all: "All", failing: "Failing", ok: "OK", unused: "Unused", disabled: "Disabled"}; // Unused: "Not used yet" (a phone fits five)
+const FILTERS = {all: "All", failing: "Failing", ok: "OK", unused: "Unused", disabled: "Disabled"};
 const KIND = {definition: "Definition", torznab: "Generic Torznab", newznab: "Generic Newznab", native: "Native"};
 const protocol = ix => ix.kind === "newznab" ? "Usenet" : "Torrent";
-const COLUMNS = [ // key, header, class (widths and the container queries that hide some: app.css)
+const COLUMNS = [ // key, header, class
   ["name", "Name", "c-name"],
   ["status", "Status", "c-status"],
   ["protocol", "Protocol", "c-kind"],
@@ -36,7 +28,6 @@ const COLUMNS = [ // key, header, class (widths and the container queries that h
   ["failure", "Last used / failed", "c-failure"],
 ];
 const SORTS = new Set(COLUMNS.map(c => c[0]));
-// What runs on an indexer: one change at a time (enable, disable, priority, delete), and tests.
 const busy = new Map(); // id -> "enable" | "disable" | "priority" | "delete"
 const testing = new Set();
 const tests = new Map(); // id -> the last test this page ran, with `at`
@@ -45,27 +36,25 @@ const asked = new Map(); // id -> the failure its captcha was asked for
 const BUSY = {enable: "Enabling…", delete: "Deleting…", test: "Testing…"};
 const collate = new Intl.Collator("en", {sensitivity: "base", numeric: true}).compare;
 
-const picked = new Set(); // ids ticked for a bulk action
-let anchor = null; // the row ticked last: a shift-click ticks the range from it
-let bulk = null; // indexers-bulk.js once loaded (a promise of it)
-let bulkIn = null; // it, once it and its styles are in: the bar (its) may show (never unstyled)
+const picked = new Set();
+let anchor = null;
+let bulk = null;
+let bulkIn = null;
 const loadBulk = () => bulk ||= import("./indexers-bulk.js").then(m => {
   bulkIn = m;
   showBar();
   return m;
-}, e => { bulk = null; throw e; }); // not read (dredgr down): the next tick asks again
+}, e => { bulk = null; throw e; });
 const showBar = () => ui && bulkIn?.bar(ui).show();
 let run = null; // the bulk action under way: {label, done, total, stop}
-let levels = null; // definition id -> its verification (GET /definitions), once read
-let words = null; // levels.js, read with them (not on the first load: only a detail shows a level)
-let levelsAsked = null; // the read under way
-let levelsRetry = 0; // after a failed read: when the next detail may ask again
+let levels = null; // definition id -> its verification (GET /definitions)
+let words = null;
+let levelsAsked = null;
+let levelsRetry = 0;
 
 let data = null; // {rows, byId, labels: Map, tags: [{id, label}], allTags, profiles: Map, at}
-let ui = null; // the parts of the screen on show
-let want = null; // the state the URL asks for
-
-// ---- the data ----------------------------------------------------------------------------------
+let ui = null;
+let want = null;
 
 function statusOf(ix, now) {
   if (!ix.enable) return "disabled";
@@ -95,7 +84,6 @@ function prepare(indexers, tags, profiles, old) {
   };
 }
 
-// One indexer as dredgr now has it, in place of the row's (a change saved, rolled back, a test).
 function put(ix) {
   if (set(ix) && ui) draw();
 }
@@ -125,10 +113,8 @@ const ORDER = {
   protocol: (a, b) => collate(protocol(a.ix), protocol(b.ix)),
   priority: (a, b) => a.ix.priority - b.ix.priority,
   tags: (a, b) => collate(a.tagLabels.join(" ") || "￿", b.tagLabels.join(" ") || "￿"),
-  failure: (a, b) => lastAt(b.ix.status) - lastAt(a.ix.status), // the latest first
+  failure: (a, b) => lastAt(b.ix.status) - lastAt(a.ix.status),
 };
-
-// ---- the URL -----------------------------------------------------------------------------------
 
 function parse(params, query) {
   const sort = query.get("sort") || "name";
@@ -155,15 +141,11 @@ function href(s) {
   return `#/indexers${s.id === null ? "" : `/${s.id}`}${qs ? `?${qs}` : ""}`;
 }
 
-// A change of filter or sort: the URL replaced, the list drawn again at its first page, the rows a
-// window shows before the next paint.
 function refine(change) {
   want = {...want, page: 1, ...change};
   history.replaceState(history.state, "", href(want));
   draw(undefined, true);
 }
-
-// ---- the screen ----------------------------------------------------------------------------------
 
 function load(signal) {
   const opt = (op, path) => has(op) ? api(path, {signal}) : Promise.resolve([]);
@@ -173,11 +155,10 @@ function load(signal) {
 export async function render({el, params, query, signal}) {
   want = parse(params, query);
   ui = null;
-  picked.clear(); // ticks belong to the visit: none waits for the next one
+  picked.clear();
   anchor = null;
   mount();
   document.addEventListener("dredgr:captcha", learnt, {signal});
-  // Saved for a captcha (indexer-form.js): one waits, its image on the way (captcha.js's USED).
   const cap = history.state?.captcha;
   if (cap != null) {
     captchas.set(cap, has("POST /indexers/{id}/captcha/answer") && {used: true});
@@ -188,7 +169,6 @@ export async function render({el, params, query, signal}) {
   data = prepare(indexers, tags, profiles, data);
   build(el, signal);
   poll(signal, asked);
-  // A link to one indexer opens the page it is on (the page asked for, if it is there).
   if (want.id !== null) {
     const at = visible().shown.findIndex(r => r.ix.id === want.id);
     if (at >= 0 && Math.floor(at / PAGE) + 1 !== want.page) {
@@ -207,8 +187,6 @@ export function update({params, query}) {
   return true;
 }
 
-// The list read again when dredgr says it changed (an indexer made, changed, removed, its status;
-// live.js), once the tab shows. Failures are the shell's to show (dredgr not answering: its strip).
 function poll(signal, from) {
   watch(signal, ["indexers", "tags", "syncProfiles"], async () => {
     try {
@@ -222,7 +200,6 @@ function poll(signal, from) {
   }, {from});
 }
 
-// The skeleton: the toolbar and a table of the final layout, without data (no shift when it comes).
 function skeleton() {
   const bar = () => h("span", {class: "skeleton-bar"});
   return h("div", {class: "ix", "aria-busy": "true"},
@@ -244,8 +221,6 @@ function table(body, heads, pickAll) {
 function build(el, signal) {
   const filter = h("input", {type: "search", id: "ix-filter", class: "input", placeholder: "Filter by name or tag", "aria-label": "Filter indexers",
     "aria-keyshortcuts": "/", autocomplete: "off", spellcheck: "false", value: want.q});
-  // The keystroke paints first, the list right after (500 rows at 4x CPU took 120 ms in the same
-  // task, over the 100 ms budget); keystrokes typed meanwhile are taken together.
   let typed = false;
   filter.addEventListener("input", () => {
     if (typed) return;
@@ -297,16 +272,15 @@ function build(el, signal) {
   el.replaceChildren(root);
   ui = {root, filter, statusButtons, tagSelect, heads, tbody, countLine, pager, none, detail, menu: null, bar: null, pickAll, panel: null};
 
-  // A row's whole width selects it (its name is the link, for the keyboard and for new tabs); its
-  // last cell holds the button of its menu.
   tbody.addEventListener("click", e => {
     const tr = e.target.closest("tr[data-id]");
     const more = e.target.closest("[data-part=menu]");
     if (more) {
-      e.preventDefault(); // its popovertarget only keeps a press on it from closing the menu first
+      // A popover's light dismiss spares its invokers: the popovertarget only keeps a press on the
+      // button from closing the menu first.
+      e.preventDefault();
       return openMenu(more, Number(tr.dataset.id));
     }
-    // The checkbox's whole cell ticks it (a larger target); shift ticks the range from the last.
     if (tr && e.target.closest(".c-pick")) {
       const id = Number(tr.dataset.id);
       const box = tr.querySelector("[data-part=pick]");
@@ -330,7 +304,6 @@ function build(el, signal) {
       e.preventDefault();
       setPick(Number(tr.dataset.id), !picked.has(Number(tr.dataset.id)), e.shiftKey);
     } else if (e.key === "Escape" && !(typing && t === filter && filter.value)) {
-      // The detail first, then the ticks.
       if (want.id !== null) {
         e.preventDefault();
         location.hash = href({...want, id: null});
@@ -347,15 +320,13 @@ function build(el, signal) {
   });
 }
 
-// ---- a row's menu (indexers-menu.js, read with its first opening) ------------------------------
-
 let menuMod = null;
 function openMenu(anchor, id) {
   (menuMod ||= import("./indexers-menu.js")).then(m => {
     if (!ui || !anchor.isConnected) return;
     if (!ui.menu) ui.root.append((ui.menu = m.rowMenu()).el);
     ui.menu.open(anchor, id);
-  }, () => { menuMod = null; }); // not read (dredgr down): the next press asks again
+  }, () => { menuMod = null; });
 }
 
 function visible() {
@@ -370,18 +341,17 @@ function visible() {
   return {shown, counts};
 }
 
-// `closed`: the id whose detail was open before this change, when the selection changed. `soon`
-// (a filter or sort changed, the focus in the toolbar or a header): only the rows one window can
-// show (rows are at least 36 px) before the next paint, the rest of the page right after it. A sort
-// over 50 rows took 80 to 112 ms to the next paint at 4x CPU, by the machine's load (budget 100).
-// Every other redraw draws the page whole: an action looks its row up at once.
 let drawing = 0;
 
+/**
+ * `closed`: the id whose detail was open before this change, when the selection changed. With
+ * `soon`, only the rows one window can show (rows are at least 36 px) before the next paint, the
+ * rest right after it.
+ */
 function draw(closed, soon = false) {
   const {filter, statusButtons, tagSelect, heads, tbody, countLine, pager, none} = ui;
   if (document.activeElement !== filter && filter.value !== want.q) filter.value = want.q;
   const {shown, counts} = visible();
-  // Only what the filters show stays ticked: an action never reaches a row out of sight.
   if (picked.size) {
     const on = new Set(shown.map(r => r.ix.id));
     for (const id of picked) if (!on.has(id)) picked.delete(id);
@@ -393,8 +363,6 @@ function draw(closed, soon = false) {
     b.classList.toggle("alert", b.dataset.status === "failing" && counts.failing > 0);
     b.classList.toggle("severe", b.dataset.status === "failing" && counts.backoff > 0);
   }
-  // The tags' options and the headers' arrows only when they change (each redraw is on the clock of
-  // the click that caused it).
   if (ui.tagsDrawn !== data.tags || ui.tagDrawn !== want.tag) {
     fill(tagSelect, h("option", {value: ""}, "All tags"),
       data.tags.map(t => h("option", {value: String(t.id), selected: t.id === want.tag}, t.label)));
@@ -418,9 +386,7 @@ function draw(closed, soon = false) {
   const first = (page - 1) * PAGE;
   const slice = shown.slice(first, first + PAGE);
   const total = data.rows.length;
-  // The count says something the "All" segment does not only while a filter narrows the list.
   fill(countLine, shown.length === total ? "" : `${count(shown.length)} of ${plural(total, "indexer")}`);
-  // A redraw (a poll, a change saved) keeps the focus on the same control of the same row.
   const f = document.activeElement;
   const keep = tbody.contains(f) ? [f.closest("tr")?.dataset.id, f.dataset.part] : null;
   const gen = ++drawing;
@@ -428,7 +394,7 @@ function draw(closed, soon = false) {
   fill(tbody, slice.slice(0, now).map(row));
   if (now < slice.length) {
     requestAnimationFrame(() => setTimeout(() => {
-      if (gen !== drawing || ui?.tbody !== tbody) return; // drawn again meanwhile, or left
+      if (gen !== drawing || ui?.tbody !== tbody) return;
       tbody.append(...slice.slice(now).map(row));
       showPicks();
     }, 0));
@@ -470,7 +436,6 @@ function clearButton() {
   return b;
 }
 
-// A length of time, short: "45 s", "12 min", "3 h", "2 d".
 function span(ms) {
   const s = Math.max(0, Math.round(ms / 1000));
   return s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : s < 172800 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 86400)} d`;
@@ -490,8 +455,6 @@ function statusCell(r) {
       : r.status === "failing" && !cap ? more(st.failingSince, `for ${span(Date.now() - Date.parse(st.failingSince))}`) : null);
 }
 
-// A row is a clone of one built once, filled in: a sort or a page redraws 50 of them, and cloning
-// takes about half the script time of building each element.
 let rowShape = null;
 
 function row(r) {
@@ -522,13 +485,11 @@ function row(r) {
   link.title = ix.name;
   if (selected) link.setAttribute("aria-current", "true");
   link.textContent = ix.name;
-  // Under the name where the failure column gives way.
   if (r.status === "failing" || r.status === "backoff") name.append(h("span", {class: "row-why muted", dir: "auto", title: st.lastFailureReason}, st.lastFailureReason));
   status.append(statusCell(r));
   kind.textContent = protocol(ix);
   priority.textContent = count(ix.priority);
   for (const t of r.tagLabels) tags.append(h("span", {class: "tag"}, t));
-  // The later of the last success and failure; a failure's reason first, when muted after it.
   const ok = ms(st.lastSuccess) > ms(st.lastFailure);
   if (st.lastFailureReason && !ok) failure.title = st.lastFailureReason;
   failure.append(...(ok ? ["Used", h("span", {class: "muted"}, " · ", when(st.lastSuccess))]
@@ -540,9 +501,6 @@ function row(r) {
   return tr;
 }
 
-// ---- ticked rows and the bar of their actions ------------------------------------------------------
-
-// Ticks `id` (or not); with `range`, every row the filters show from the last ticked one to it.
 function setPick(id, on, range) {
   const shown = ui?.shown || [];
   const to = shown.findIndex(r => r.ix.id === id);
@@ -559,8 +517,6 @@ function clearPicks() {
   showPicks();
 }
 
-// The ticks on the rows in place (no redraw: a tick is one class and one box), the header's box,
-// the bar.
 function showPicks() {
   if (!ui) return;
   let all = true;
@@ -581,10 +537,6 @@ function showPicks() {
   if (picked.size) loadBulk().catch(() => {});
 }
 
-// ---- the detail panel: how it is doing, what to do with it, its feed, what it is ------------------
-// (its settings: the Edit form). Built once for the indexer selected; a redraw (a poll, a change)
-// refreshes its parts in place, so the focus and a priority being typed stay.
-
 function drawDetail(closed) {
   const selectionChanged = closed !== undefined;
   const {detail, root} = ui;
@@ -593,7 +545,6 @@ function drawDetail(closed) {
   detail.hidden = !open;
   if (!open) {
     ui.panel = null;
-    // Focus back on the row it came from (or the first, when that row is not on this page).
     if (selectionChanged) (ui.tbody.querySelector(`tr[data-id="${closed}"] .row-link`) || ui.tbody.querySelector(".row-link"))?.focus();
     return;
   }
@@ -625,7 +576,6 @@ function panel(id) {
   const test = h("button", {type: "button", class: "btn", id: "ix-test"});
   const edit = has("PATCH /indexers/{id}") ? h("a", {class: "btn", id: "ix-edit", href: `#/edit/${id}`}) : null;
   test.addEventListener("click", () => { if (!testing.has(id)) runTest(id); });
-  // Search this indexer alone.
   const find = has("GET /search") ? h("a", {class: "btn icon-btn", id: "ix-search", href: `#/search?in=${id}`,
     "aria-label": "Search this indexer", title: "Search this indexer"}, icon("search")) : null;
   const fileNote = h("p", {class: "muted"}, "Listed in the config file: change it there.");
@@ -634,11 +584,10 @@ function panel(id) {
   const prio = h("input", {type: "number", id: "ix-priority", class: "input prio-input", min: "1", max: "50", step: "1",
     inputmode: "numeric", "aria-describedby": "ix-priority-hint ix-priority-error"});
   const prioError = h("p", {id: "ix-priority-error", class: "field-error"});
-  // Saving, then saved: in a slot of fixed size beside the field (nothing moves).
   const saved = h("span", {class: "prio-state", role: "status"});
   prio.addEventListener("change", () => savePriority(id, prio, prioError));
   prio.addEventListener("keydown", e => {
-    if (e.key === "Enter") prio.dispatchEvent(new Event("change")); // saved without leaving the field
+    if (e.key === "Enter") prio.dispatchEvent(new Event("change"));
   });
   const facts = h("dl", {class: "facts"});
   const del = h("button", {type: "button", class: "btn danger-outline", id: "ix-delete"}, h("span", null, "Delete indexer"));
@@ -656,7 +605,7 @@ function panel(id) {
         await navigator.clipboard.writeText(feed);
         copy.setAttribute("aria-label", "Copied");
         copy.title = "Copied";
-        copy.replaceChildren(icon("ok")); // seen, as Search's and Logs' copies show it
+        copy.replaceChildren(icon("ok"));
       } catch (e) {
         feedInput.focus();
       }
@@ -702,8 +651,6 @@ function refreshPanel(r) {
   fill(p.facts, facts(r));
 }
 
-// What the last test this page ran found, at the end of the status's first line (moving nothing);
-// why it failed is the status's reason, which the test also set.
 function testLine(id) {
   const t = tests.get(id);
   if (!t) return null;
@@ -712,7 +659,6 @@ function testLine(id) {
     : t.refused ? ["danger", "Not enabled: test failed", t.reason]
     : t.captcha ? ["warn", "Captcha waiting", "The site's login asks for a captcha; dredgr cannot log in until it is answered."]
     : ["danger", "Test failed", t.reason || ""];
-  // Muted, no dot: the box holds one status.
   return h("span", {class: `test-line ${cls}`, title: [`Tested ${absFmt.format(at)}`, more].filter(Boolean).join(". ")}, text,
     more ? h("span", {class: "visually-hidden"}, `: ${more}`) : null);
 }
@@ -720,15 +666,9 @@ function testLine(id) {
 const none = text => h("span", {class: "muted"}, text);
 const fact = (label, value) => value === null ? null : h("div", {class: "fact"}, h("dt", null, label), h("dd", null, value));
 
-// The status in a box of fixed height, so a test, an enable or a poll that changes it moves nothing
-// below (CLS 0): its word and how long; why (the cause first: what the user acts on; two lines, the
-// whole text as tooltip and for screen readers); since and until when, on one line.
 function statusBox(r, result) {
   const ix = r.ix;
   const st = ix.status;
-  // A captcha waiting is what the user acts on: its word over dredgr's status (OK until a login fails).
-  // Until captcha.js has asked, dredgr's reason decides (as the row's), so the box has its final
-  // shape from the first paint: the prompt arriving later moved what is below (CLS).
   const cap = captchaWaits(r);
   const s = cap ? CAPTCHA : STATUS[r.status];
   const failingNow = r.status === "backoff" || r.status === "failing";
@@ -760,23 +700,16 @@ function verified(ix) {
   if (levels === null) return h("span", {class: "muted"}, "…");
   const v = levels.get(ix.definition);
   if (!v) return none(levelsRetry ? "Not known now" : "Unknown");
-  // The words first; the level on the ladder after them (L3 is the top; a native tracker has none).
-  // One line (it comes after the panel is drawn: a second line would move what is below it), cut
-  // short only in a narrow panel; the whole as the tooltip.
   return h("span", {class: "clip level", title: words.levelTitle(v)}, words.LEVELS[v.level] || v.level,
     v.level === "prowlarrOnly" || v.level === "jackettOnly" ? null : h("span", {class: "muted"}, ` · level ${v.level.slice(1)} of 3`));
 }
 
-// Read once, when a detail first needs it (about 0.9 MB; the first read after dredgr starts takes
-// seconds): kept for the page's life. A failure shows "Not known now"; a detail drawn a minute
-// later asks again.
 function readLevels() {
   if (levelsAsked) return;
   if (!has("GET /definitions")) {
     levels = new Map();
     return;
   }
-  // levels.js asked for once they come: after the detail's first paint, off the first load.
   levelsAsked = api("definitions").then(list => import("../levels.js").then(m => [list, m])).then(([list, m]) => {
     words = m;
     levels = new Map(list.map(d => [d.id, d.verification]));
@@ -791,8 +724,6 @@ function readLevels() {
   });
 }
 
-// Its numbers over the last 7 days (GET /stats), read when its detail shows and again after a
-// minute; the line kept from the start (moving nothing when they come), leading to its entries.
 const used = new Map(); // id -> {at, s} (s: its IndexerStats, undefined: none, null: not read)
 function activity(id) {
   if (!has("GET /stats")) return null;
@@ -816,12 +747,11 @@ function activity(id) {
   return h(has("GET /history") ? "a" : "span", {class: "clip", href: has("GET /history") ? `#/history?in=${id}` : null, title: text}, text);
 }
 
-// The facts again, of the indexer whose detail shows.
 function again() {
   const r = ui?.panel && data?.byId.get(ui.panel.id);
   if (r) fill(ui.panel.facts, facts(r));
 }
-let where; // ../targets.js, read after the first paint: where the indexer goes
+let where;
 
 function facts(r) {
   const ix = r.ix;
@@ -842,9 +772,6 @@ function facts(r) {
   ];
 }
 
-// ---- the captcha ------------------------------------------------------------------------------
-
-// A captcha waiting (`captchaWaiting`): its image asked once per failure.
 const captcha = () => import("../captcha.js");
 function askCaptcha(ix) {
   const st = ix.status;
@@ -853,22 +780,18 @@ function askCaptcha(ix) {
   requestAnimationFrame(() => setTimeout(() => captcha().then(m => m.ask(ix.id))));
 }
 
-// The status decides, with what captcha.js learnt (the image); `used` (just saved for one) alone.
 const captchaWaits = r => {
   if (!has("POST /indexers/{id}/captcha/answer")) return false;
   const known = captchas.get(r.ix.id);
   return r.ix.status.captchaWaiting ? known || true : known?.used ? known : false;
 };
 
-// What captcha.js learnt ("dredgr:captcha"): a captcha waiting is offered only when it can be answered.
-// An image for one just saved for a captcha keeps that mark: until the list is read again its status
-// says none waits, and the box would lose its prompt and get it back (two shifts under the dialog).
 function learnt({detail: {id, waiting, test}}) {
   if (waiting && captchas.get(id)?.used) waiting = {...waiting, used: true};
   if (waiting !== undefined) captchas.set(id, has("POST /indexers/{id}/captcha/answer") && waiting);
   if (test) {
     tests.set(id, {...test, at: new Date().toISOString()});
-    api(`indexers/${id}`).then(put, () => {}); // its status after the test
+    api(`indexers/${id}`).then(put, () => {});
   }
   redraw();
 }
@@ -876,18 +799,12 @@ function learnt({detail: {id, waiting, test}}) {
 const answer = id => captcha().then(m => m.answerCaptcha({id, name: nameOf(id), captcha: captchas.get(id)?.id ? captchas.get(id) : null, fetch: !captchas.get(id)?.id,
   back: () => ui?.panel?.id === id ? (captchas.get(id) !== null && document.getElementById("ix-captcha")) || ui.panel.test : null}));
 
-// ---- the actions ------------------------------------------------------------------------------
-
-// dredgr's own words for a failure: the detail (the note's title already says what failed; the
-// problem's title is mostly the status's phrase, "Bad Request").
-// A refused test: its reason alone.
+// The problem's title is mostly the status's phrase ("Bad Request"): its detail comes first.
 export const describe = e => e.kind === "unreachable" ? "dredgr is not answering."
   : testReason(e) || e.problem?.detail || e.problem?.title || String(e.message || e);
 export const nameOf = id => data?.byId.get(id)?.ix.name ?? `Indexer ${id}`;
 const redraw = () => { if (ui) draw(); };
 
-// The panel's control for `id` when its detail shows, else the row's menu button: where the focus
-// goes back to after a note or a dialog.
 function home(id, part) {
   return (ui?.panel?.id === id && ui.panel[part]) || ui?.tbody.querySelector(`tr[data-id="${id}"] [data-part=menu]`) || ui?.filter;
 }
@@ -902,8 +819,8 @@ async function change(id, patch, {what, force = false, failed, quiet = false}) {
   if (!r || busy.has(id)) return r ? "busy" : "gone";
   const before = r.ix;
   busy.set(id, what);
-  // Shown at once, except an enable: dredgr tests the site first and may refuse it, so until it
-  // answers only the switch and the row say it is under way (nothing moves twice).
+  // dredgr tests the site before it enables it and may refuse it: an enable is not shown before it
+  // answers.
   if (what === "enable") redraw();
   else put({...before, ...patch});
   try {
@@ -923,7 +840,6 @@ async function change(id, patch, {what, force = false, failed, quiet = false}) {
   }
 }
 
-// Deleted by someone else meanwhile.
 function gone(id, quiet) {
   const name = nameOf(id);
   drop(id);
@@ -937,7 +853,7 @@ async function switchOne(id, on, {force = false, quiet = false} = {}) {
   let error = null;
   const result = await change(id, {enable: on}, {what: on ? "enable" : "disable", force, quiet, failed: e => {
     error = e;
-    // A refused enable leaves no trace in dredgr (its test ran on a copy): kept beside Test.
+    // A refused enable leaves no trace in dredgr: its test ran on a copy.
     if (on && e.type) tests.set(id, {ok: false, refused: true, reason: describe(e), at: new Date().toISOString()});
   }});
   if (result === "saved") tests.get(id)?.refused && tests.delete(id);
@@ -969,10 +885,9 @@ async function savePriority(id, input, error) {
   input.removeAttribute("aria-invalid");
   fill(error);
   if (n === ix.priority) return;
-  // Untested: the priority is not the site's business, and a site failing now must not keep it.
   const slot = ui?.panel?.id === id ? ui.panel.saved : null;
   const ok = "saved" === await change(id, {priority: n}, {what: "priority", force: true, failed: e => {
-    input.value = String(data.byId.get(id)?.ix.priority ?? ""); // what dredgr still has; the note says why
+    input.value = String(data.byId.get(id)?.ix.priority ?? "");
     toast(`The priority of ${nameOf(id)} was not changed`, {tone: "danger", detail: describe(e), back: () => input});
   }});
   if (!slot?.isConnected) return;
@@ -999,7 +914,7 @@ async function testOne(id, {reread = true, quiet = false} = {}) {
   }
   let now = null;
   if (found && reread) {
-    try { now = await api(`indexers/${id}`); } catch (e) { /* the next poll brings its status */ }
+    try { now = await api(`indexers/${id}`); } catch (e) {}
   }
   testing.delete(id);
   if (failure?.status === 404) {
@@ -1020,14 +935,13 @@ async function runTest(id) {
     if (failure.kind !== "unauthorized") toast(`${name} could not be tested`, {tone: "danger", detail: describe(failure)});
     return;
   }
-  if (ui?.panel?.id === id) return; // its detail shows the result
+  if (ui?.panel?.id === id) return;
   if (found.ok) toast(`${name} works: ${plural(found.releases, "release")}.`);
   else if (found.captcha) toast(`${name}: the site's login asks for a captcha`, {tone: "warn", detail: "dredgr cannot log in until it is answered.",
     action: captchas.get(id) ? {label: "Answer it", run: () => answer(id)} : null});
   else toast(`${name} failed its test`, {tone: "danger", detail: found.reason || "No reason given."});
 }
 
-// Asks first (the question in indexers-bulk.js, with the bulk one's); `back` takes the focus on a no.
 const confirmDelete = (id, back) => loadBulk().then(m => m.confirmDelete(id, back, {remove, home, root: ui?.root}),
   () => toast(`${nameOf(id)} was not deleted`, {tone: "danger", detail: "dredgr is not answering."}));
 
@@ -1061,7 +975,6 @@ async function deleteOne(id, {quiet = false} = {}) {
 async function remove(id) {
   if (!data?.byId.has(id) || busy.has(id)) return;
   const name = nameOf(id);
-  // The focus goes to the row that takes its place (the next, or the one before at the end).
   const shown = ui ? visible().shown : [];
   const at = shown.findIndex(r => r.ix.id === id);
   const next = shown[at + 1] || shown[at - 1];
@@ -1080,9 +993,6 @@ async function remove(id) {
   (next && ui.tbody.querySelector(`tr[data-id="${next.ix.id}"] .row-link`) || ui.filter).focus();
 }
 
-// ---- for indexers-bulk.js (the bar and the bulk calls, read with the first tick) and the menu --------
-
-/** What indexers-bulk.js and indexers-menu.js work on: this list's state and the ways to change and draw it. */
 export const list = {
   busy, testing, tests, captchas, picked, set, drop, redraw, load, prepare, draw, showPicks, clearPicks, collate,
   runTest, setEnable, confirmDelete, captchaWaits, answer, href, refine, FILTERS,
@@ -1092,12 +1002,8 @@ export const list = {
   get run() { return run; }, set run(r) { run = r; showBar(); },
 };
 
-// ---- for the command palette (palette.js through main.js) ------------------------------------
-
-/** This screen's actions now (indexers-commands.js, read when the palette opens: off the first load). */
 export const commands = () => import("./indexers-commands.js").then(m => m.commands(), () => []);
 
-/** Every indexer for the palette to find by name, definition or tag; opening one shows its detail. */
 export async function findable(signal) {
   let rows = data?.rows;
   if (!rows || !ui) {
@@ -1111,7 +1017,6 @@ export async function findable(signal) {
   });
 }
 
-// The detail of `id`, with the filters kept when it is among the rows they show (on its page).
 function openIndexer(id) {
   const at = ui && data?.byId.has(id) ? (ui.shown || []).findIndex(r => r.ix.id === id) : -1;
   location.hash = at >= 0 ? href({...want, id, page: Math.floor(at / PAGE) + 1}) : `#/indexers/${id}`;

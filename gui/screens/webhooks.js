@@ -1,11 +1,3 @@
-// Settings, Webhooks (#/settings/webhooks): where dredgr sends its health
-// and grab events (GET /webhooks), the detail beside the list (#/settings/webhooks/{id}): what it is
-// sent, a test, edit and delete. The form is webhook-form.js (#/settings/webhooks/add, .../edit/{id}),
-// loaded by settings.js in this one's place.
-// Status: each webhook's `status` (what dredgr's sendings and tests found since it started); a test
-// run here shows as such. Read again when it changed (live.js). The list and detail are Proxies'
-// (proxies.css).
-
 import {api} from "../api.js";
 import {h, icon, fill, clock, when, pending} from "../dom.js";
 import {has} from "../openapi.js";
@@ -14,7 +6,7 @@ import {poll, rows, ask, describe, styled, sentence} from "./listing.js";
 import {tabs} from "./settings.js";
 
 const STATUS = {
-  failing: {label: "Failing", icon: "warning", cls: "warn"}, // amber, as the other screens' "Failing" (P6c2)
+  failing: {label: "Failing", icon: "warning", cls: "warn"},
   failed: {label: "Test failed", icon: "error", cls: "danger"},
   ok: {label: "Works", icon: "ok", cls: "ok"},
   idle: {label: "Sent nothing", icon: "off", cls: "off"},
@@ -22,16 +14,15 @@ const STATUS = {
 };
 const COLUMNS = [["Name", "c-name"], ["URL", "c-addr"], ["Events", "c-events"], ["Status", "c-status"]];
 
-const busy = new Map(); // id -> "test" | "delete"
-const tests = new Map(); // id -> {ok, reason, at}
-let data = null; // {hooks, byId, labels, at}
+const busy = new Map();
+const tests = new Map();
+let data = null;
 let ui = null;
 let want = {id: null};
 
 const isForm = params => params[0] === "add" || params[0] === "edit";
 const href = id => `#/settings/webhooks${id === null ? "" : `/${id}`}`;
 const sends = w => w.onHealthIssue || w.onHealthRestored || w.onGrab;
-/** What it is sent, in words. */
 export const events = w => [w.onHealthIssue && (w.includeHealthWarnings ? "Issues and warnings" : "Issues"),
   w.onHealthRestored && "Restored", w.onGrab && "Grabs"].filter(Boolean).join(", ") || "Nothing";
 
@@ -136,8 +127,6 @@ function row(w) {
     h("td", {class: "c-status", title: w.status.failingSince ? sentence(w.status.lastFailureReason) : null}, statusCell(w)));
 }
 
-// ---- the detail ---------------------------------------------------------------------------------
-
 function drawDetail(closed) {
   const {detail, root} = ui;
   const open = want.id !== null;
@@ -196,7 +185,7 @@ function refresh(w) {
   const k = statusOf(w), s = STATUS[k], t = tests.get(w.id), st = w.status;
   const reason = k === "failing" ? sentence(st.lastFailureReason) : k === "failed" ? t.reason || "No reason given."
     : k === "ok" ? t ? "The receiver took the test's event." : "The receiver took the last event sent." : k === "idle" ? "It is sent no events: edit it to choose some."
-    : "Nothing sent to it since dredgr started."; // one line, as most answers to a test (no shift)
+    : "Nothing sent to it since dredgr started.";
   const failed = st.lastFailure && k !== "failing" ? [" · last failed ", when(st.lastFailure)] : null;
   const times = doing === "test" ? "Testing…" : t ? ["Tested ", clock(t.at), failed]
     : k === "failing" ? ["Failing since ", clock(st.failingSince), st.lastFailure !== st.failingSince ? [" · last failed ", when(st.lastFailure)] : null]
@@ -216,8 +205,6 @@ function refresh(w) {
     fact("Sign-in", w.username ? [h("span", {class: "mono"}, w.username), h("span", {class: "muted"}, " · Basic")] : none_("None")),
     fact("Tags", tags.length ? [h("span", {class: "tags"}, tags), h("span", {class: "muted"}, " · grabs of their indexers only")] : none_("None: every grab")));
 }
-
-// ---- the actions --------------------------------------------------------------------------------
 
 const nameOf = id => data?.byId.get(id)?.name ?? `Webhook ${id}`;
 const home = (id, part) => (ui?.panel?.id === id && ui.panel[part]) || ui?.tbody.querySelector(`tr[data-id="${id}"] .row-link`);
@@ -254,7 +241,7 @@ async function runTest(id) {
   } catch (e) { failure = e; }
   if (failure?.status === 404) return gone(id);
   // A test clears or sets its failing: the webhook read again.
-  if (found) try { put(await api(`webhooks/${id}`)); } catch (e) { /* the list's next read */ }
+  if (found) try { put(await api(`webhooks/${id}`)); } catch (e) {}
   busy.delete(id);
   redraw();
   if (failure) {

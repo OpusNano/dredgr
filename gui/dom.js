@@ -1,7 +1,5 @@
-// The only way the GUI builds DOM: text goes in as text nodes, never
-// as markup. Names, messages and titles come from trackers and sites; nothing here parses HTML.
-// tools/gui/lint.py refuses innerHTML, outerHTML, insertAdjacentHTML, document.write and inline
-// style attributes in the GUI's scripts.
+// Text goes in as text nodes, never as markup: names, messages and titles come from trackers and
+// sites.
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -30,16 +28,12 @@ export function h(tag, p, ...kids) {
   return el;
 }
 
-/** Replaces the children of `el` with `kids` (text or nodes). */
 export function fill(el, ...kids) {
   el.replaceChildren();
   append(el, kids);
   return el;
 }
 
-// Icons only where they say what words cannot fit: a status dot beside its
-// word, a chevron, close, menu, the sort arrows, and the icon-only buttons of dense rows. 24 px
-// stroke paths; the status names are dots (filled; "off" a ring), always beside a word.
 const DOT = "M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z";
 const DOTS = new Set(["ok", "warning", "error", "notice", "off"]);
 const ICONS = {
@@ -58,7 +52,6 @@ const ICONS = {
   plus: ["M12 5v14", "M5 12h14"],
 };
 
-// Each icon built once, then cloned: a list redraw makes two per row.
 const built = new Map();
 
 /** An icon, hidden from assistive technology (the text beside it says the same). */
@@ -92,7 +85,6 @@ const rel = new Intl.RelativeTimeFormat("en", {numeric: "auto"});
 const abs = new Intl.DateTimeFormat("en", {dateStyle: "medium", timeStyle: "medium"});
 const STEPS = [[60, "second"], [60, "minute"], [24, "hour"], [7, "day"], [4.348, "week"], [12, "month"], [Infinity, "year"]];
 
-/** A relative time ("5 minutes ago") with the absolute one as its tooltip, in a <time>. */
 export function when(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return h("span", null, String(iso));
@@ -109,7 +101,6 @@ export function when(iso) {
 const hm = new Intl.DateTimeFormat("en", {timeStyle: "short"});
 const dhm = new Intl.DateTimeFormat("en", {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
 
-/** A moment as a clock time ("10:55 PM"; with the date when it is not today), the full one as its tooltip. */
 export function clock(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return h("span", null, String(iso));
@@ -120,13 +111,8 @@ export function clock(iso) {
 const num = new Intl.NumberFormat("en");
 export const count = n => num.format(n);
 
-/** "1 indexer", "2 indexers". */
 export const plural = (n, one, many) => `${count(n)} ${n === 1 ? one : many || one + "s"}`;
 
-/**
- * Shows `skeleton()` in `el` only if `promise` takes longer than 300 ms (nothing
- * for quick loads), then whatever the caller renders. Resolves to the promise's value.
- */
 export async function pending(el, promise, skeleton) {
   const t = setTimeout(() => fill(el, skeleton()), 300);
   try {
@@ -136,16 +122,9 @@ export async function pending(el, promise, skeleton) {
   }
 }
 
-// ---- the theme ----------------------------------------------------------------------------------
-// "system", "light" or "dark": this browser's choice, kept in localStorage for theme.js to apply
-// before the next first paint ("system" is no entry: prefers-color-scheme decides, tokens.css).
-// Not a server setting. Set here, not by clicking a control, so the palette's commands work on
-// every screen; a theme control on the page (`[data-theme-value]`, Settings, General) follows.
-
 /** The theme in effect: "system", "light" or "dark". */
 export const theme = () => document.documentElement.dataset.theme || "system";
 
-/** Applies and keeps theme `t`, and shows it pressed on any theme control on the page. */
 export function setTheme(t) {
   try {
     if (t === "system") localStorage.removeItem("dredgr.theme");

@@ -1,13 +1,3 @@
-// Settings, Definitions (#/settings/definitions): where the downloaded definitions come from
-// (the `definitionsUrl` setting, sources in order) and how each source's refresh went (GET
-// /definition-refresh) with Refresh now (POST), and the files of the definition folders (GET
-// /definition-files): those not offered first, with why. The files are not paged by the API (a few
-// hundred): at most 100 rows show, a filter by id narrows them. The URL holds the filter
-// (?show=all|offered&q=...).
-// The folders' common part is said once over the list; a row shows its path under it (the whole in
-// its title), and a refusal's reason without the path it starts with: line and field, then the
-// loader's words, a quoted selector or filter in a one-line block that scrolls.
-
 import {api} from "../api.js";
 import {h, fill, icon, when, count, plural, path} from "../dom.js";
 import {has} from "../openapi.js";
@@ -19,14 +9,14 @@ const ROWS = 100;
 const STATE = {
   refused: ["Refused", "error", "dredgr's loader refuses it: its id is not offered."],
   dropped: ["Dropped", "warning", "Its source holds it no more: kept while an indexer uses it."],
-  hidden: ["Hidden", "off", "A file of the same id in an earlier folder is used instead."], // its reason: that file
+  hidden: ["Hidden", "off", "A file of the same id in an earlier folder is used instead."],
   offered: ["Offered", "ok", ""],
 };
 const SHOW = {problems: "Not offered", offered: "Offered", all: "All"};
 
 let ui = null;
-let files = null; // DefinitionFile[] or null (not read)
-let base = ""; // the folders' common part, up to its last "/" ("" when they share none)
+let files = null;
+let base = "";
 let want = {show: "problems", q: ""};
 
 const parse = query => ({show: SHOW[query?.get("show")] ? query.get("show") : "problems", q: query?.get("q") || ""});
@@ -64,7 +54,6 @@ export function commands() {
   return ui?.refresh && !ui.busy ? [{label: "Refresh the definitions now", keywords: "download update source", run: () => ui.refresh.click()}] : [];
 }
 
-// Every address a URL, none twice.
 function urlsProblem(v) {
   const urls = v.split(/\s+/).filter(Boolean);
   for (const u of urls) {
@@ -75,18 +64,16 @@ function urlsProblem(v) {
   return twice ? `${twice} is listed twice.` : null;
 }
 
-// A new source is asked at once: its outcome shows a moment later.
 async function reread(signal) {
   if (!has("GET /definition-refresh")) return;
   try {
     const r = await api("definition-refresh", {signal});
     if (ui) drawRefresh(r);
-  } catch (e) { /* the shell says when dredgr does not answer */ }
+  } catch (e) {}
 }
 
 const fact = (label, value) => h("div", {class: "fact"}, h("dt", null, label), h("dd", null, value));
 
-// Each source's state, in the setting's order; one Refresh now for all.
 function drawRefresh(r) {
   const sources = r.sources || [];
   const button = sources.length && has("POST /definition-refresh") ? h("button", {type: "button", class: "btn", id: "def-refresh"},
@@ -156,12 +143,10 @@ async function run(button) {
     try {
       files = await api("definition-files", {signal});
       drawFiles();
-    } catch (e) { /* kept as it was */ }
+    } catch (e) {}
   }
   ui.refresh?.focus();
 }
-
-// ---- the files ----------------------------------------------------------------------------------
 
 function buildFiles() {
   const by = Object.fromEntries(Object.keys(STATE).map(k => [k, 0]));
@@ -187,7 +172,6 @@ function buildFiles() {
   h("table", {class: "table def-table"}, h("thead", null, h("tr", null, h("th", {scope: "col", class: "c-def"}, "Definition"),
     h("th", {scope: "col", class: "c-state"}, "State"), h("th", {scope: "col", class: "c-why"}, "Why"))), tbody), more);
   ui.files = {segs, q, tbody, more};
-  // "/" focuses the filter, as on every list with one (Indexers, the picker, Search).
   const onKey = e => {
     const t = e.target;
     if (e.key !== "/" || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !q.isConnected
@@ -218,13 +202,11 @@ function drawFiles() {
   const needle = want.q.toLowerCase();
   const order = Object.keys(STATE);
   const found = files.filter(f => !needle || f.id.toLowerCase().includes(needle));
-  // The counts are of what the filter finds.
   for (const b of segs) fill(b.lastChild, count(found.filter(f => b.dataset.value === "all" || (b.dataset.value === "offered") === (f.state === "offered")).length));
   const hit = found.filter(f => want.show === "all" || (want.show === "offered") === (f.state === "offered"))
     .sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || a.id.localeCompare(b.id));
   fill(tbody, hit.slice(0, ROWS).map(f => {
     const [word, dot] = STATE[f.state] || [f.state, "off"];
-    // Narrow, the Why column goes: the reason under the file instead.
     return h("tr", null,
       h("td", {class: "c-def"}, h("span", {class: "mono"}, f.id), h("span", {class: "def-file muted", title: f.file}, path(short(f.file))),
         h("div", {class: "def-why def-why-under", dir: "auto"}, why(f))),
@@ -237,9 +219,7 @@ function drawFiles() {
 
 const short = file => base && file.startsWith(base) ? file.slice(base.length) : file;
 
-// A file's reason as a reader wants it: a hidden one names the file used instead; a refusal's
-// errors (one a line, each "<file>: line N (field): words") lose the path, keep line and field in
-// mono, and a quoted selector or filter longer than a few words goes in a block that scrolls.
+// A refusal's reason holds one error a line, each "<file>: line N (field): words".
 function why(f) {
   if (f.state === "hidden" && f.reason) return h("p", null, path(short(f.reason)), " is used instead.");
   const text = f.reason || STATE[f.state]?.[2];

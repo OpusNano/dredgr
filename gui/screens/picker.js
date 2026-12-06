@@ -1,8 +1,3 @@
-// The Add screen's picker: one list of everything an indexer can
-// be made of (screens/add.js reads it), found by name, id or description, filtered by protocol,
-// privacy and language, all in the URL; pages of 50. Typing and the filters replace the URL (no
-// history entry each), a page is a link; a row opens its form.
-
 import {api} from "../api.js";
 import {h, fill, count, plural, pending} from "../dom.js";
 import {LEVELS, levelTitle} from "../levels.js";
@@ -10,15 +5,13 @@ import {PRIVACY, collate, langName, fold, read, nav} from "./add.js";
 
 const PAGE = 50;
 const PROTOCOLS = {all: "All", torrent: "Torrent", usenet: "Usenet"};
-let ui = null; // the picker's parts while it shows
-let want = null; // the picker's state the URL asks for
-let sheet = null; // picker.css, loaded with the picker (out of every first load)
+let ui = null;
+let want = null;
+let sheet = null;
 const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
   href: new URL("../picker.css", import.meta.url).href, onload: done, onerror: done})));
 
 const hrefOf = it => `#/add/${it.kind}${it.id ? "/" + encodeURIComponent(it.id) : ""}`;
-
-// ---- the URL ---------------------------------------------------------------------------------------
 
 function parse(query) {
   const page = Number.parseInt(query.get("page") || "1", 10);
@@ -42,7 +35,6 @@ function href(s) {
   return `#/add${qs ? "?" + qs : ""}`;
 }
 
-// Typing and the filters replace the URL and start at page 1.
 function refine(change) {
   want = {...want, ...change, page: 1};
   history.replaceState(history.state, "", href(want));
@@ -59,7 +51,6 @@ export function update({params, query}) {
   return true;
 }
 
-/** The palette's actions here. */
 export function commands() {
   if (!ui) return [];
   const out = [];
@@ -74,12 +65,9 @@ export function commands() {
   return out;
 }
 
-// ---- the picker ------------------------------------------------------------------------------------
-
 export async function picker(el, query, signal) {
   want = parse(query);
   nav.back = href(want);
-  // The indexers already made, to mark what is in use; not needed to choose, so a failure is quiet.
   const made = api("indexers", {signal}).catch(e => {
     if (e.name === "AbortError" || e.kind === "unauthorized") throw e;
     return [];
@@ -93,8 +81,7 @@ export async function picker(el, query, signal) {
   }
   build(el, cat, uses, signal);
   draw();
-  // Typing is what the picker is for: the field takes the focus where a keyboard is likely (a
-  // touch screen would open its keyboard over the list). After the shell's own focus on the title.
+  // A touch screen would open its keyboard over the list.
   if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
     setTimeout(() => { if (ui?.el === el && !signal.aborted) ui.filter.focus(); }, 0);
   }
@@ -104,7 +91,7 @@ const sameSite = (a, b) => {
   try { return new URL(a).host.toLowerCase() === new URL(b).host.toLowerCase(); } catch (e) { return false; }
 };
 
-const COLUMNS = [ // header, class (widths and the container queries that hide some: app.css)
+const COLUMNS = [
   ["Name", "c-name"], ["Protocol", "c-proto"], ["Privacy", "c-privacy"], ["Language", "c-lang"],
   ["Verified", "c-level"], ["Description", "c-desc"],
 ];
@@ -116,8 +103,6 @@ function table(body) {
     h("tbody", null, body));
 }
 
-// The toolbar and a table of the final layout, without data; the first read after dredgr starts
-// takes seconds, which the count's place says.
 function pickerSkeleton() {
   const bar = () => h("span", {class: "skeleton-bar"});
   return h("div", {class: "add-pick", "aria-busy": "true"},
@@ -139,7 +124,6 @@ function build(el, cat, uses, signal) {
       if (ui?.filter === filter) refine({q: filter.value.trim()});
     }, 0));
   });
-  // Enter takes the first match, the arrow down the list.
   filter.addEventListener("keydown", e => {
     if (e.key === "Enter") {
       const first = ui.tbody.querySelector(".row-link");
@@ -181,13 +165,11 @@ function build(el, cat, uses, signal) {
   fill(el, root);
   ui = {el, root, cat, uses, filter, protoButtons, privacy, lang, tbody, tbl, countLine, none, pager};
 
-  // A row's whole width chooses it (its name is the link, for the keyboard and for new tabs).
   tbody.addEventListener("click", e => {
     const tr = e.target.closest("tr");
     if (!tr || e.target.closest("a") || getSelection().toString()) return;
     tr.querySelector("a")?.click();
   });
-  // Up and down move between the rows' links; up from the first goes back to the field.
   tbody.addEventListener("keydown", e => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp" || !e.target.matches(".row-link")) return;
     e.preventDefault();
@@ -211,8 +193,6 @@ function build(el, cat, uses, signal) {
   });
 }
 
-// Every query word must be found (in the name, the id or the description); the best matches first:
-// the name starting with the query, then holding it, then holding every word, then the rest.
 function matches() {
   const q = fold(want.q.trim());
   const words = q.split(/\s+/).filter(Boolean);
@@ -220,12 +200,9 @@ function matches() {
   const out = [];
   for (const it of ui.cat.items) {
     if (want.protocol !== "all" && it.protocol !== want.protocol) continue;
-    // A Generic site can be any site: it stays whatever privacy or language is asked.
     if (!it.generic && want.privacy && it.privacy !== want.privacy) continue;
     if (!it.generic && want.lang && it.language !== want.lang) continue;
     if (words.length && !words.every(w => it.text.includes(w))) continue;
-    // A Generic site found by its protocol's words ("nzb") comes after names starting with the query,
-    // before the rest: it is what a site of any name needs.
     out.push(words.length ? {it, r: it.generic ? Math.min(rank(it), 0.5) : rank(it)} : {it, r: it.generic ? 0 : 1});
   }
   return out.sort((a, b) => a.r - b.r || collate(a.it.name, b.it.name)).map(x => x.it);

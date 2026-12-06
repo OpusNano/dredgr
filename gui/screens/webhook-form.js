@@ -1,7 +1,3 @@
-// Add or edit a webhook: #/settings/webhooks/add, .../edit/{id}. Save sends
-// every value (PUT replaces; no password typed keeps it), only a change; dredgr sends it a test event
-// first, and a failed test offers "Save without testing" (forceSave).
-
 import {api} from "../api.js";
 import {h, fill, pending} from "../dom.js";
 import {field, say, input, optional, secretInput, tagPicker, ask, checkAsLeft, focusBad} from "../form.js";
@@ -170,7 +166,6 @@ function build(el, signal, hooks, tags, w) {
         say(name, "Another webhook has this name.");
         return name.control.focus();
       }
-      // A failed test (its problem type): the reason alone, not the words for API clients.
       const failed = e.type === "test-failed" && testReason(e);
       const anyway = failed ? h("button", {type: "button", class: "btn", id: "wh-anyway"}, "Save without testing") : null;
       anyway?.addEventListener("click", () => save(true));

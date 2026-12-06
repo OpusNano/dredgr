@@ -1,7 +1,5 @@
-// The Apps list (apps.js routes here): an app per *arr instance, no filter, sort or pages; the detail
-// beside it. Status as Indexers', Sync off, or Not checked: no sync or test since dredgr started
-// (`lastCheck`). Sync and Test count for the status: the app is read again after. A sync's report shows in a box under the status once
-// one runs (a sync waits for the app's tests). Read again when it changed (live.js). Sync profiles under it.
+// `lastCheck`: the last sync or test since dredgr started, null before any. A sync waits for the
+// app's tests.
 
 import {api, watch} from "../api.js";
 import {h, icon, fill, when, clock, count, plural, pending, path} from "../dom.js";
@@ -21,14 +19,14 @@ const BUSY = {test: "Testing…", sync: "Syncing…", delete: "Deleting…"};
 const COLUMNS = [["Name", "c-name"], ["Address", "c-addr"], ["Status", "c-status"], ["Sync", "c-level"], ["Last sync", "c-sync"], ["Tags", "c-tags"]];
 const collate = new Intl.Collator("en", {sensitivity: "base", numeric: true}).compare;
 
-const busy = new Map(); // id -> "test" | "sync" | "delete"
-const tests = new Map(); // id -> this page's last test: {ok, version, reason, at}
-const syncs = new Map(); // id -> this page's last sync: {report, at} or {error, at}
-let names = null; // indexer id -> name, for a sync's report
-let all = false; // Test all under way
-let data = null; // {apps (by name), byId, labels, at}
+const busy = new Map();
+const tests = new Map();
+const syncs = new Map();
+let names = null;
+let all = false;
+let data = null;
 let ui = null;
-let want = null; // {id}
+let want = null;
 
 function statusOf(a, now = Date.now()) {
   const st = a.status;
@@ -88,8 +86,6 @@ export function update({params}) {
   return true;
 }
 
-// The list read again when dredgr says it changed (made, changed, synced, tested; live.js), once
-// Test all, which shows its own outcomes, has ended.
 function poll(signal, from) {
   watch(signal, ["apps", "tags", "syncProfiles"], async () => {
     while (all && !signal.aborted) await new Promise(r => setTimeout(r, 500));
@@ -137,7 +133,6 @@ function build(el, signal) {
   el.replaceChildren(root);
   ui = {root, tbody, tbl, none, detail, testAll, add, toolbar: root.querySelector(".toolbar"), panel: null, profiles: root.querySelector("#profiles")};
 
-  // A row's whole width opens its detail (the name is the link).
   tbody.addEventListener("click", e => {
     const tr = e.target.closest("tr[data-id]");
     if (!tr || e.target.closest("a, button") || getSelection().toString()) return;
@@ -168,8 +163,6 @@ function draw(closed) {
   tbl.hidden = toolbar.hidden = empty;
   if (ui.profiles) {
     ui.profiles.hidden = empty;
-    // A profile's row keeps the focus through a read again (a save's own event comes after its
-    // dialog closed and focused the row: the race that failed test_sync_profiles now and then).
     const had = ui.profiles.contains(f) ? f.closest("tr")?.dataset.profile : null;
     fill(ui.profiles.querySelector("tbody"), data.profiles.map(profileRow));
     if (back !== null) ui.profiles.querySelector(`tr[data-profile="${back}"] .row-link`)?.focus();
@@ -190,13 +183,10 @@ function draw(closed) {
   if (want.profile !== undefined) openProfile();
 }
 
-// ---- the sync profiles: a table under the apps; a profile's dialog in profiles.js ----------------
-
 const PCOLS = [["Name", "c-name"], ["Searches", "c-searches"], ["Minimum seeders", "c-seeders"], ["Indexers", "c-held"]];
 
 function profileBox() {
   return h("section", {class: "profiles", id: "profiles", "aria-labelledby": "profiles-title"},
-    // As the apps' toolbar above: what it is on the left (here under its heading), the action on the right.
     h("div", {class: "toolbar"}, h("div", {class: "apps-lead"}, h("h2", {id: "profiles-title"}, "Sync profiles"),
       h("p", {class: "muted"}, "Each indexer has one: which of the apps' searches it serves, and its minimum seeders. New indexers get the default.")),
       has("POST /syncprofiles") ? h("a", {class: "btn", href: "#/apps/profiles/new"}, h("span", null, "Add profile")) : null),
@@ -217,7 +207,7 @@ function profileRow(p) {
 }
 
 let dialogOpen = false;
-let back = null; // the profile whose row takes the focus once its dialog is closed
+let back = null;
 async function openProfile() {
   if (dialogOpen) return;
   dialogOpen = true;
@@ -226,9 +216,7 @@ async function openProfile() {
   const [m] = await Promise.all([import("./profiles.js"), p?.indexerIds.length && !names && has("GET /indexers")
     && api("indexers").then(l => { names = new Map(l.map(ix => [ix.id, ix.name])); }, () => {})]);
   m.profileDialog({p, id, names, done: async (changed, saved) => {
-    if (changed) try { data.profiles = (await api("syncprofiles")).toSorted((a, b) => a.id - b.id); } catch (e) { /* the next read */ }
-    // Open until here: a draw meanwhile (a read again on dredgr's event) opened it again, for a
-    // profile just deleted. Gone elsewhere meanwhile (a link, another profile): left there.
+    if (changed) try { data.profiles = (await api("syncprofiles")).toSorted((a, b) => a.id - b.id); } catch (e) {}
     dialogOpen = false;
     if (location.hash !== at) return redraw();
     back = saved;
@@ -255,7 +243,6 @@ function statusCell(a) {
       : k === "failing" ? more(st.failingSince, `for ${span(Date.now() - Date.parse(st.failingSince))}`) : null);
 }
 
-// The kind after the name only when it says more ("Radarr", not "Radarr · Radarr").
 const kindAfter = a => {
   const k = KIND[a.kind] || a.kind;
   return a.name.trim().toLowerCase() === k.toLowerCase() ? null : h("span", {class: "muted"}, ` · ${k}`);
@@ -263,7 +250,6 @@ const kindAfter = a => {
 
 function row(a) {
   const st = a.status;
-  // A sync tried while it fails (none has worked since) failed.
   const tried = st.lastSync && st.failingSince && Date.parse(st.lastSync) >= Date.parse(st.failingSince) - 1000;
   const last = st.lastSync ? h("span", {class: tried ? "muted" : null}, tried ? "Tried " : null, when(st.lastSync)) : h("span", {class: "muted"}, "Not yet");
   return h("tr", {"data-id": String(a.id), class: [a.id === want.id ? "selected" : "", a.syncLevel === "disabled" ? "is-off" : ""].join(" ").trim() || null},
@@ -275,8 +261,6 @@ function row(a) {
     h("td", {class: "c-sync", title: [tried ? "It failed" : "", st.nextSync ? `Next: ${abs(st.nextSync)}` : ""].filter(Boolean).join(". ") || null}, last),
     h("td", {class: "c-tags"}, a.tags.length ? tagsOf(a).map(t => h("span", {class: "tag"}, t)) : h("span", {class: "muted"}, "All indexers")));
 }
-
-// ---- the detail: built once per app, its parts refreshed in place (the focus stays) -----------------
 
 function drawDetail(closed) {
   const {detail, root} = ui;
@@ -351,12 +335,10 @@ function refresh(a) {
   fill(p.facts, facts(a));
 }
 
-// This page's last test, at the end of the status's first line.
 function testLine(id) {
   const t = tests.get(id);
   if (!t) return null;
   const tip = `Tested ${absFmt.format(new Date(t.at))}`;
-  // Muted, no dot: the box holds one status (as Indexers').
   return t.ok
     ? h("span", {class: "test-line ok", title: tip}, t.version ? `Works: ${t.version}` : "Works")
     : h("span", {class: "test-line danger", title: [tip, t.reason].filter(Boolean).join(". ")}, "Test failed",
@@ -366,7 +348,6 @@ function testLine(id) {
 const none = text => h("span", {class: "muted"}, text);
 const fact = (label, value) => value === null ? null : h("div", {class: "fact"}, h("dt", null, label), h("dd", null, value));
 
-// The status box (word, reason, times), as Indexers'; the reason whole, so no "Last failure" fact repeats it.
 function statusBox(a, result) {
   const st = a.status;
   const k = statusOf(a);
@@ -393,8 +374,6 @@ function statusBox(a, result) {
     why, line);
 }
 
-// Under the status, once Sync now ran or runs: its outcome (a summary opening to the indexers by name,
-// the warnings, the problems); null before (no box).
 function syncLine(a) {
   const s = syncs.get(a.id);
   const app = KIND[a.kind] || "the app";
@@ -402,7 +381,7 @@ function syncLine(a) {
     return [h("p", {class: "sync-head"}, h("span", {class: "spinner", "aria-hidden": "true"}), h("strong", null, "Syncing…")),
       h("p", {class: "muted sync-note"}, `${app} tests each indexer it is sent; this can take a while.`)];
   }
-  if (!s) return null; // nothing to report: Sync now's title says what it does, the status when the next one is
+  if (!s) return null;
   const at = clock(s.at);
   if (s.error) {
     return [h("p", {class: "sync-head status danger"}, icon("error"), h("strong", null, "Sync failed "), at),
@@ -415,7 +394,6 @@ function syncLine(a) {
   const tone = r.problems.length ? "danger" : r.warnings.length ? "warn" : "ok";
   const list = (label, ids) => ids.length ? h("div", {class: "sync-part"}, h("h3", null, label),
     h("ul", null, ids.map(id => h("li", null, h("a", {href: `#/indexers/${id}`, dir: "auto"}, names?.get(id) ?? `Indexer ${id}`))))) : null;
-  // A note about an indexer: its name (a link), then dredgr's words.
   const named = n => n.indexerId === null ? n.text
     : [h("a", {href: `#/indexers/${n.indexerId}`, dir: "auto"}, names?.get(n.indexerId) ?? `Indexer ${n.indexerId}`), ": ", n.text];
   const notes = (label, items, cls) => items.length ? h("div", {class: "sync-part"}, h("h3", {class: cls}, label),
@@ -449,13 +427,10 @@ function facts(a) {
   ];
 }
 
-// ---- the actions ------------------------------------------------------------------------------
-
 const describe = e => e.kind === "unreachable" ? "dredgr is not answering." : e.problem?.detail || e.problem?.title || String(e.message || e);
 const nameOf = id => data?.byId.get(id)?.name ?? `App ${id}`;
 const home = (id, part) => (ui?.panel?.id === id && ui.panel[part]) || ui?.tbody.querySelector(`tr[data-id="${id}"] .row-link`);
 
-// Deleted by someone else meanwhile.
 function gone(id) {
   const name = nameOf(id);
   drop(id);
@@ -464,12 +439,11 @@ function gone(id) {
   toast(`${name} is gone`, {tone: "warn", detail: "It was deleted elsewhere."});
 }
 
-// The app read again after an action that counts for its status.
 async function reread(id) {
   try {
     put(await api(`apps/${id}`));
   } catch (e) {
-    if (e.status === 404) drop(id); // the next poll or the caller says so
+    if (e.status === 404) drop(id);
   }
 }
 
@@ -508,7 +482,7 @@ async function runSync(id) {
     const ids = [...report.addedIndexerIds, ...report.updatedIndexerIds, ...report.deletedIndexerIds,
       ...[...report.warnings, ...report.problems].map(n => n.indexerId).filter(i => i !== null)];
     if (ids.some(i => !names?.has(i)) && has("GET /indexers")) {
-      try { names = new Map((await api("indexers")).map(ix => [ix.id, ix.name])); } catch (e) { /* ids shown */ }
+      try { names = new Map((await api("indexers")).map(ix => [ix.id, ix.name])); } catch (e) {}
     }
   } catch (e) {
     failure = e;
@@ -519,7 +493,7 @@ async function runSync(id) {
   await reread(id);
   busy.delete(id);
   redraw();
-  if (ui?.panel?.id === id) return; // its detail shows the outcome
+  if (ui?.panel?.id === id) return;
   if (failure) toast(`${name} was not synced`, {tone: "danger", detail: describe(failure)});
   else {
     const n = report.addedIndexerIds.length + report.updatedIndexerIds.length + report.deletedIndexerIds.length;
@@ -547,7 +521,7 @@ async function runAll() {
   try {
     const [apps, tags, profiles] = await load();
     data = prepare(apps.map(a => busy.has(a.id) && data.byId.get(a.id) || a), tags, profiles);
-  } catch (e) { /* the shell says when dredgr does not answer */ }
+  } catch (e) {}
   all = false;
   redraw();
   if (failure) {
@@ -609,12 +583,9 @@ async function remove(id) {
     history.replaceState(history.state, "", href(null));
   }
   draw();
-  // The focus to the row that takes its place, or the next control there is.
   const next = data.apps[at] || data.apps[at - 1];
   (next && ui.tbody.querySelector(`tr[data-id="${next.id}"] .row-link`) || document.getElementById("title"))?.focus();
 }
-
-// ---- for the command palette --------------------------------------------------------------------
 
 /** This screen's actions now: on the app whose detail shows, testing every app, adding one. */
 export function commands() {

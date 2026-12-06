@@ -1,7 +1,3 @@
-// Settings' form of rows: each setting a row, its source said (one set at
-// start is shown, not changed; one set here can be reset), only what changed saved, all or nothing.
-// The General tab, the Definitions' source and the Backups' schedule are made of it.
-
 import {api} from "../api.js";
 import {h, fill, icon} from "../dom.js";
 import {say, input, wholeProblem, whole, checkAsLeft, focusBad} from "../form.js";
@@ -10,20 +6,19 @@ import {toast} from "../toast.js";
 import {problemBox, said} from "./settings.js";
 
 export const SOURCE = {file: "the config file", environment: "a DREDGR_* environment variable", flag: "a command-line flag"};
-const LATER = new Set(["listen", "urlBase"]); // at the next start
+const LATER = new Set(["listen", "urlBase"]); // dredgr applies these at its next start
 
 
 export const describe = e => e.kind === "unreachable" ? "dredgr is not answering. Nothing was saved; try again once it is back."
   : e.problem?.detail || e.problem?.title || String(e.message || e);
 
-/** A Save button idle until something changes: aria-disabled keeps its focus; a press says "Nothing changed". */
+/** aria-disabled, not disabled: a disabled button loses the focus. A press says "Nothing changed". */
 export function idle(b, yes, words = "Save") {
   fill(b, words);
   b.setAttribute("aria-disabled", String(yes));
   b.classList.toggle("idle", yes);
 }
 
-// One row's control and how its value is read and checked.
 function control(r, id, value, locked) {
   const attrs = {disabled: locked};
   if (r.kind === "choice") {
@@ -53,9 +48,9 @@ function control(r, id, value, locked) {
 export function settingsForm(start, sections, id, onSaved, save_) {
   let s = start;
   const el = h("div", {class: "set-form"});
-  let rows = []; // {r, c, f, was}
+  let rows = [];
   let saving = false;
-  let mark = () => {}; // the changed rows marked, Save idle when none
+  let mark = () => {};
   const value = r => s[r.name];
   const changed = () => rows.filter(x => !x.locked && JSON.stringify(x.c.get()) !== JSON.stringify(x.was));
   const snapshot = () => new Map(changed().map(x => [x.r.name, x.c.input ? x.c.input.value : x.c.get()]));
@@ -70,7 +65,6 @@ export function settingsForm(start, sections, id, onSaved, save_) {
         sec.title ? h("div", {class: "set-section-head"}, h("h2", {id: `${id}-${sec.title.replace(/\W+/g, "-")}`}, sec.title),
           sec.note ? h("p", {class: "muted"}, sec.note) : null) : null,
         h("div", {class: "set-rows"}, sec.rows.map(r => row(r, typed))))),
-      // Nothing to save when every row is set at start.
       h("div", {class: "form-actions", hidden: rows.every(x => x.locked)}, submit, status), problem);
     fill(el, f);
     checkAsLeft(f, rows.filter(x => x.c.check).map(x => [x.f, x.c.check]));
@@ -85,12 +79,11 @@ export function settingsForm(start, sections, id, onSaved, save_) {
     };
     mark();
     f.addEventListener("input", () => {
-      fill(status); // what it said is of the form before
+      fill(status);
       mark();
     });
   }
 
-  // A row's default as the row shows a value (GET /settings' `defaults`), after a colon.
   function byDefault(r) {
     const d = s.defaults?.[r.name];
     if (d == null) return null;
@@ -115,14 +108,12 @@ export function settingsForm(start, sections, id, onSaved, save_) {
       h("span", null, r.always || "In use until the next start", ": ", h("bdi", {class: "mono"}, s[r.inUse] || "none"))) : null;
     const ids = [`${rid}-hint`, source && `${rid}-source`, now && `${rid}-now`, `${rid}-error`].filter(Boolean).join(" ");
     const choice = r.kind === "choice";
-    // A choice of several is its own group, the name its legend; any other control has a label.
     if (!choice) c.focus.setAttribute("aria-describedby", ids);
     const name = choice ? h("legend", {class: "label"}, r.label) : h("label", {class: "label", for: rid}, r.label);
     const what = h("div", {class: "set-what"}, name, hint, source, now);
     const box = choice ? h("fieldset", {class: "set-row wide", "aria-describedby": ids}, what, h("div", {class: "set-control"}, c.el, err))
       : h("div", {class: "set-row"}, what, h("div", {class: "set-control"}, c.el, err));
     if (r.kind === "select") {
-      // The level's meaning under it, as chosen.
       const means = h("p", {class: "field-hint muted", "aria-live": "polite"});
       const say_ = () => fill(means, r.choices[c.get()]?.[1] || "");
       say_();
@@ -157,7 +148,7 @@ export function settingsForm(start, sections, id, onSaved, save_) {
       s = await api("settings", {method: "PATCH", body: Object.fromEntries(todo.map(x => [x.r.name, x.c.get()]))});
       const later = todo.filter(x => LATER.has(x.r.name));
       build();
-      el.querySelector(`#${id}-save`)?.focus(); // where it was: the form is new
+      el.querySelector(`#${id}-save`)?.focus();
       said(el.querySelector(`#${id}-said`), true, todo.length === 1 ? `${todo[0].r.label}: saved.` : "Settings saved.",
         later.length ? ` ${later.map(x => x.r.label).join(" and ")}: from the next start of dredgr.` : "");
       onSaved?.(s);

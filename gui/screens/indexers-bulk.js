@@ -1,36 +1,20 @@
-// What the bar of ticked indexers does, loaded with the first
-// tick: enable, disable, test, priority, tags, delete, each over the ticked rows the filters show.
-//
-// A run sends dredgr's bulk calls (PATCH /indexers, POST /indexers/test, DELETE /indexers)
-// for CHUNK indexers at a time (changeMany, testMany, deleteMany below): each part
-// shown as it goes, the bar counting, Stop sending no more. One note at the end says what was done
-// and what was not, and why (the first reasons by name). Indexers listed in the config file are left as they
-// are (changed there), and so are those already as asked. An enable is tested by dredgr:
-// the refused ones can be enabled anyway, untested. Priority and tags are saved untested, as one
-// row's priority: they are not the site's business, and a site down must not keep its old ones.
-
 import {api, ApiError} from "../api.js";
 import {h, icon, fill, count, plural} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast} from "../toast.js";
 import {list as L, nameOf, describe} from "./indexers.js";
 
-// Its styles (bulk.css: the bar and its dialogs), read here so no page reads them before a tick
-// the module is ready once they are, and indexers.js shows the bar then.
 await new Promise(done => document.head.append(h("link", {rel: "stylesheet", href: new URL("../bulk.css", import.meta.url).href,
   onload: done, onerror: done})));
 
-const CHUNK = 50; // indexers per call: dredgr tests them several at once; the bar counts parts
-const NAMED = 3; // failures named in a note; the rest counted
-
-// ---- the bar and what it works on (indexers.js's list; here, off the screen's first load) -----------
+const CHUNK = 50;
+const NAMED = 3;
 
 const indexerOf = id => L.data?.byId.get(id)?.ix;
 const isRunning = () => L.run !== null;
 const setRun = r => { L.run = r; };
 const restFocus = () => (L.ui?.tbody.querySelector(".row-link") || L.ui?.filter)?.focus();
 
-/** The bar of the list `ui` (made with its first showing, under the list's root). */
 export function bar(ui) {
   if (!ui.bar) {
     ui.bar = bulkBar(ui);
@@ -39,8 +23,6 @@ export function bar(ui) {
   return ui.bar;
 }
 
-// At the window's bottom while rows are ticked (fixed: nothing in the list moves): how many, the
-// whole match, the actions; during a run its progress and Stop.
 function bulkBar(ui) {
   const {picked} = L;
   const label = h("p", {class: "bulk-count", role: "status"});
@@ -82,7 +64,6 @@ function bulkBar(ui) {
       if (run) {
         fill(label, h("span", {class: "spinner", "aria-hidden": "true"}), ` ${run.label} ${count(run.done)} of ${count(run.total)}…`);
       } else {
-        // Ticks out of sight (other pages) said, so an action's reach is never a surprise.
         const here = ui.tbody.querySelectorAll("tr.picked").length;
         fill(label, `${count(picked.size)} selected`, picked.size > here
           ? h("span", {class: "muted"}, ` · ${count(picked.size - here)} on other pages`) : null);
@@ -98,20 +79,16 @@ function bulkBar(ui) {
   };
 }
 
-/** A tag made meanwhile, so its rows name it before the next read. */
 function learnTag(t) {
   const data = L.data;
   if (!data || data.labels.has(t.id)) return;
   data.labels.set(t.id, t.label);
   data.allTags = [...data.allTags, {...t, indexerIds: []}].sort((a, b) => L.collate(a.label, b.label));
 }
-/** Rows ticked no more (done with, or deleted). */
 function unpick(ids) {
   for (const id of ids) L.picked.delete(id);
   L.showPicks();
 }
-// The ids `go` of `ids` that a bulk call may take (shown, not `taken`), and [id, "gone" | "busy"]
-// for the others.
 function split(ids, taken) {
   const go = [];
   const left = [];
@@ -123,7 +100,6 @@ function split(ids, taken) {
   return {go, left};
 }
 const problemOf = p => new ApiError("problem", p.status, p);
-// Gone elsewhere meanwhile (a bulk call's 404): out of the list, quietly (the run's note counts it).
 function forget(id) {
   L.drop(id);
   L.picked.delete(id);
@@ -157,13 +133,13 @@ async function changeMany(ids, body, {what, force = false, show = null}) {
       else if (problem.status === 404) forget(id);
       else set(before.get(id));
       out.push([id, indexer ? "saved" : problem.status === 404 ? "gone" : "failed", indexer ? null : problemOf(problem)]);
-      // A refused enable leaves no trace in dredgr (its test ran on a copy): kept beside Test.
+      // A refused enable leaves no trace in dredgr: its test ran on a copy.
       if (what !== "enable") continue;
       if (indexer) tests.get(id)?.refused && tests.delete(id);
       else if (problemOf(problem).type) tests.set(id, {ok: false, refused: true, reason: describe(problemOf(problem)), at: new Date().toISOString()});
     }
   } finally {
-    for (const [id, ix] of before) if (busy.delete(id)) set(ix); // not answered: as it was
+    for (const [id, ix] of before) if (busy.delete(id)) set(ix);
     L.redraw();
   }
   return out;
@@ -223,7 +199,6 @@ async function deleteMany(ids) {
   return out;
 }
 
-/** The list read again now (after a bulk action: tags, statuses); false if it could not be. */
 async function reload() {
   try {
     const [indexers, tags, profiles] = await L.load();
@@ -236,7 +211,6 @@ async function reload() {
   }
 }
 
-/** Runs the bar's action `key` over the indexers `ids`; `from` is the button pressed (focus returns there). */
 export async function start(key, ids, from) {
   if (isRunning()) return;
   const back = () => (from.isConnected ? from : null);
@@ -247,11 +221,6 @@ export async function start(key, ids, from) {
   if (key === "delete") return deleteAll(ids, back);
 }
 
-// ---- running and saying what happened -------------------------------------------------------------
-
-// work(part) for the ids in parts of CHUNK, one after the other, the bar showing "label n of m";
-// true when Stop (or the key refused) cut it short. A part whose call failed: each of its ids in
-// `fails` with the reason.
 async function each(label, ids, work, fails) {
   const run = {label, done: 0, total: ids.length, stop: false};
   setRun(run);
@@ -261,7 +230,7 @@ async function each(label, ids, work, fails) {
       try {
         await work(part);
       } catch (e) {
-        if (e.kind === "unauthorized") break; // the shell asks for the key; the rest not tried
+        if (e.kind === "unauthorized") break;
         for (const id of part) fails.push([id, describe(e)]);
       }
       run.done += part.length;
@@ -273,8 +242,6 @@ async function each(label, ids, work, fails) {
   return run.done < ids.length;
 }
 
-// Splits the ticked ids into those an action changes and those it leaves: listed in the config file,
-// gone meanwhile, or already as asked (`already(ix)`).
 function sort(ids, already) {
   const go = [];
   let file = 0;
@@ -294,10 +261,7 @@ const named = fails => {
   return [some.join("; "), fails.length > NAMED ? `; and ${count(fails.length - NAMED)} more` : "", "."].join("");
 };
 
-/**
- * One note for a run: `did` ("Disabled") with the count done, or how many failed and why; what was
- * left and why. `fails`: [[id, reason]]. `tried`: how many were tried.
- */
+/** `fails`: [[id, reason]]; `tried`: how many were tried. */
 function report({did, not, tried, done, fails, file = 0, same = 0, sameWords = "", stopped = false, action = null, back}) {
   const left = [
     stopped ? `Stopped: ${count(tried - done - fails.length)} not tried.` : "",
@@ -314,7 +278,6 @@ function report({did, not, tried, done, fails, file = 0, same = 0, sameWords = "
   }
 }
 
-// The control that had the focus went away (a row deleted, the bar hidden): the list takes it.
 function settle(back) {
   const a = document.activeElement;
   if (a && a !== document.body) return;
@@ -322,8 +285,6 @@ function settle(back) {
   if (b && !b.closest("[hidden]")) b.focus();
   else restFocus();
 }
-
-// ---- enable, disable, test ------------------------------------------------------------------------
 
 async function switchAll(ids, on, force, back) {
   const {go, file, same} = sort(ids, ix => ix.enable === on);
@@ -336,7 +297,7 @@ async function switchAll(ids, on, force, back) {
       if (result === "saved") done++;
       else if (error) {
         fails.push([id, describe(error)]);
-        if (on && !force && error.type) refused.push(id); // its test refused it: a value would fail again
+        if (on && !force && error.type) refused.push(id);
       }
     }
   }, fails);
@@ -358,7 +319,7 @@ async function testAll(ids, back) {
       else fails.push([id, failure ? describe(failure) : found.captcha ? "the site's login asks for a captcha" : found.reason || "no reason given"]);
     }
   }, fails);
-  await reload(); // the statuses the tests set
+  await reload();
   if (fails.length) {
     toast(`${count(fails.length)} of ${plural(go.length, "indexer")} failed ${fails.length === 1 ? "its" : "their"} test`,
       {tone: "danger", detail: [named(fails), stopped ? `Stopped: ${count(go.length - passed - fails.length)} not tested.` : ""].filter(Boolean).join(" "), back});
@@ -368,8 +329,6 @@ async function testAll(ids, back) {
   }
   settle(back);
 }
-
-// ---- dialogs --------------------------------------------------------------------------------------
 
 /**
  * A modal question: resolves true for `ok`, false for Cancel or Escape. `check()` may refuse the
@@ -405,8 +364,6 @@ function fieldError(el, text) {
   fill(el, text ? [icon("error"), h("span", null, text)] : null);
   return !text;
 }
-
-// ---- priority -------------------------------------------------------------------------------------
 
 async function priorityAll(ids, back) {
   const values = new Set(ids.map(id => indexerOf(id)?.priority).filter(p => p !== undefined));
@@ -444,23 +401,17 @@ async function priorityAll(ids, back) {
   settle(back);
 }
 
-// ---- tags -----------------------------------------------------------------------------------------
-// Each tag a box with three states, as the ticked indexers hold it: all of them (ticked), none
-// (clear), some (a dash, left as it is). A press goes some -> all -> none -> some (the dash only
-// for a tag some held to begin with). New tags are made when the answer is given.
-
 const LABEL = /^[A-Za-z0-9-]+$/;
 
 async function tagsAll(ids, back) {
-  const held = new Map(); // tag id -> how many of the ticked hold it
+  const held = new Map();
   for (const id of ids) for (const t of indexerOf(id)?.tags || []) held.set(t, (held.get(t) || 0) + 1);
-  const options = []; // {id (null for new), label, start, state, box}
+  const options = [];
   const list = h("div", {class: "tag-options", role: "group", "aria-label": "Tags"});
   const empty = h("p", {class: "muted"}, "No tags yet.");
   function addOption(id, label, start, state = start) {
     const box = h("input", {type: "checkbox", class: "pick", id: `bulk-tag-${options.length}`});
     const n = id === null ? 0 : held.get(id) || 0;
-    // Beside each tag what saving does with it: how many hold it while unchanged, else the change.
     const effect = h("span", {class: "muted tag-held"});
     const show = () => {
       box.checked = o.state === "all";
@@ -551,12 +502,10 @@ async function tagsAll(ids, back) {
       else if (e) fails.push([id, describe(e)]);
     }
   }, fails);
-  await reload(); // the tag filter's list and counts
+  await reload();
   report({did: "Tags changed on", not: "changed", tried: go.length, done, fails, file, same: already, sameWords: "already tagged so", stopped, back});
   settle(back);
 }
-
-// ---- delete ---------------------------------------------------------------------------------------
 
 async function deleteAll(ids, back) {
   const {go, file} = sort(ids);
@@ -587,8 +536,6 @@ async function deleteAll(ids, back) {
   settle(back);
 }
 
-/** One indexer's delete, asked first (indexers.js reads it here, off its first load); `back`
- * takes the focus on a no. */
 export function confirmDelete(id, back, {remove, home, root}) {
   const name = nameOf(id);
   const dialog = h("dialog", {class: "dialog", "aria-labelledby": "ix-delete-title", "aria-describedby": "ix-delete-what"},

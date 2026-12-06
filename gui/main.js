@@ -1,15 +1,10 @@
-// The shell: the key gate or login or the frame (navigation, the screen's
-// header with the health indicator, the screen), the router, and the states every screen shares:
-// dredgr not answering, the key refused, a problem loading.
-//
-// Routing is by hash (#/system, #/indexers/12?tag=3): the document is always {base}/, so relative
-// URLs hold under any URL base and dredgr serves one file for every screen. A screen is a module
-// under screens/ exporting `title` and `render({el, params, query, signal})`, loaded when first
-// shown; it throws ApiError on failure and the shell shows the state. A screen that also exports
-// `update({params, query})` takes a change of its own URL (a filter, a selection) in place: it
-// returns true when it did, and the shell then leaves the screen, its data and the focus alone.
-// A screen may export `commands()`: its actions for the command palette now (or their promise; palette.js), and
-// `findable(signal)`: items the palette finds by typing (its entry's `find` names the group).
+// A screen is a module under screens/ exporting `title` and `render({el, params, query, signal})`;
+// it throws ApiError on failure and the shell shows the state. A screen that also exports
+// `update({params, query})` takes a change of its own URL in place: it returns true when it did,
+// and the shell then leaves the screen, its data and the focus alone. A screen may export
+// `commands()`: its actions for the command palette (or their promise), `findable(signal)`:
+// items the palette finds by typing (its entry's `find` names the group), and `leave()`: null, or
+// a promise of whether to leave its changes not saved.
 
 import {h, icon, fill, theme as shownTheme, setTheme} from "./dom.js";
 import {api, events, ApiError} from "./api.js";
@@ -17,7 +12,6 @@ import * as auth from "./auth.js";
 import {healthIndicator} from "./health.js";
 import * as openapi from "./openapi.js";
 
-// The screens, in navigation order; each hidden when dredgr lacks its operation (openapi.js).
 const SCREENS = [
   {route: "indexers", label: "Indexers", op: "GET /indexers", find: 1, load: () => import("./screens/indexers.js")},
   {route: "search", label: "Search", op: "GET /search", keywords: "find release query",
@@ -25,7 +19,6 @@ const SCREENS = [
   {route: "apps", label: "Apps", op: "GET /apps", find: 1, load: () => import("./screens/apps.js")},
   {route: "history", label: "History", op: "GET /history", keywords: "queries grabs rss activity log",
     load: () => import("./screens/history.js")},
-  // History's other view: its tabs lead here; in the palette's Go to (`go`).
   {route: "stats", label: "Stats", op: "GET /stats", nav: false, go: true, parent: "history",
     keywords: "statistics history numbers failures times", load: () => import("./screens/stats.js")},
   {route: "proxies", label: "Indexer proxies", op: "GET /proxies", find: 1, keywords: "flaresolverr socks http cloudflare",
@@ -33,17 +26,13 @@ const SCREENS = [
   {route: "tags", label: "Tags", op: "GET /tags", find: 1, keywords: "labels", load: () => import("./screens/tags.js")},
   {route: "system", label: "Health", op: "GET /system/status", keywords: "system status version",
     load: () => import("./screens/system.js")},
-  // A notice of where the log is until the API can read it.
   {route: "logs", label: "Logs", op: "GET /system/status", keywords: "log file level debug", load: () => import("./screens/logs.js")},
   {route: "settings", label: "Settings", op: "GET /settings", keywords: "configuration options backup restore webhooks definitions global proxy",
     load: () => import("./screens/settings.js")},
-  // Not in the navigation: reached from the Indexers empty state and the palette.
   {route: "import", label: "Import from Prowlarr", op: "POST /import", nav: false, parent: "indexers",
     load: () => import("./screens/import.js")},
-  // Not in the navigation: Indexers' toolbar, its empty state and the palette lead here.
   {route: "add", label: "Add indexer", op: "POST /indexers", nav: false, parent: "indexers",
     load: () => import("./screens/add.js")},
-  // Not in the navigation: an indexer's detail, its row menu and the palette lead here.
   {route: "edit", label: "Edit indexer", op: "PATCH /indexers/{id}", nav: false, parent: "indexers",
     load: () => import("./screens/edit.js")},
 ];
@@ -54,11 +43,11 @@ const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 const PALETTE_KEY = MAC ? "⌘K" : "Ctrl K";
 
 const root = document.body;
-let frame = null; // the frame's parts while it shows
+let frame = null;
 let shown = null; // {abort, name, mod} of the screen on show
-let focusTitle = false; // after the first screen, a navigation moves focus to the new title
+let focusTitle = false;
 let gating = false;
-let palette = null; // palette.js once loaded (a promise of it)
+let palette = null;
 
 function route() {
   const [path, q = ""] = location.hash.replace(/^#\/?/, "").split("?");
@@ -68,8 +57,6 @@ function route() {
 
 const describe = e => e instanceof ApiError && e.problem
   ? [e.problem.title, e.problem.detail].filter(Boolean).join(": ") || `HTTP ${e.status}` : String(e?.message || e);
-
-// ---- the key ----------------------------------------------------------------------------------
 
 async function toGate(reason, a) {
   if (gating) return;
@@ -81,9 +68,6 @@ async function toGate(reason, a) {
   openFrame();
 }
 
-// ---- the frame ----------------------------------------------------------------------------------
-
-// "Sign out" either way; with the key it asks first: without the key this browser cannot get back in.
 function forgetControl() {
   const dialog = h("dialog", {class: "dialog", "aria-labelledby": "forget-title"},
     h("form", {method: "dialog"},
@@ -107,7 +91,6 @@ function openFrame() {
   const nav = h("ul", {class: "nav-list"});
   const menu = h("button", {type: "button", class: "btn icon-btn menu-button", "aria-expanded": "false",
     "aria-controls": "side-body", "aria-label": "Menu"}, icon("menu"));
-  // The palette's way in for the pointer, showing its key: in the sidebar, or an icon in the top bar.
   const go = h("button", {type: "button", class: "go-button", "aria-keyshortcuts": "Control+K Meta+K"},
     h("span", null, "Go to…"), h("kbd", {class: "go-key", "aria-hidden": "true"}, PALETTE_KEY));
   const goSmall = h("button", {type: "button", class: "btn icon-btn go-small", "aria-label": "Go to…"}, icon("search"));
@@ -124,7 +107,7 @@ function openFrame() {
   const skip = h("a", {href: "#main", class: "skip"}, "Skip to the screen");
   skip.addEventListener("click", e => { e.preventDefault(); main.focus(); });
   menu.addEventListener("click", () => setMenu(menu.getAttribute("aria-expanded") !== "true"));
-  // The phone's menu: a press on the scrim under it (its ::after, so the menu's own target) closes it.
+  // The phone menu's scrim is the body's ::after, so a press on it targets the body itself.
   body.addEventListener("click", e => { if (e.target === body && e.clientY > body.getBoundingClientRect().bottom) setMenu(false); });
   root.replaceChildren(skip, h("div", {class: "app"},
     h("header", {class: "side"},
@@ -136,7 +119,7 @@ function openFrame() {
   frame = {nav, menu, body, title, health, conn, content, retry: 0, retryTimer: 0, tick: 0, status: false};
   renderNav();
   // Health after the screen's own data: dredgr's first health check after a start holds other
-  // answers back (GET /indexers waited 0.36 s behind it, release build).
+  // answers back.
   show().finally(() => frame?.health.poll(true));
   loadStatus();
 }
@@ -158,14 +141,13 @@ function closeFrame() {
   frame = null;
 }
 
-// The process behind the page: which operations it documents (openapi.js).
 async function loadStatus() {
   try {
     const s = await api("system/status");
     if (!frame) return;
     frame.status = true;
     await openapi.sync(s);
-  } catch (e) { /* the screen and the connection state say it */ }
+  } catch (e) {}
 }
 
 function renderNav() {
@@ -175,10 +157,6 @@ function renderNav() {
     h("a", {href: `#/${s.route}`, class: "nav-link", "aria-current": s.route === current ? "page" : null},
       h("span", null, s.label)))));
 }
-
-// ---- the command palette (palette.js, loaded at its first opening) --------------------------
-// What it offers is gathered when it opens: the screen's own actions, the screens, the general
-// ones; the indexers are found by typing.
 
 async function offer() {
   const r = route();
@@ -213,13 +191,10 @@ async function togglePalette() {
 
 document.addEventListener("keydown", e => {
   if (e.key?.toLowerCase() !== "k" || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || !frame) return;
-  // Not over another dialog (a delete being confirmed): Escape that first.
   if (document.querySelector("dialog[open]:not(.palette)")) return;
   e.preventDefault();
   togglePalette();
 });
-
-// ---- the screen ---------------------------------------------------------------------------------
 
 function setTitle(text) {
   fill(frame.title, text);
@@ -265,7 +240,7 @@ async function show() {
       el.dataset.state = "ready";
     } catch (e) {
       if (shown !== mine || e.name === "AbortError") return;
-      if (e instanceof ApiError && e.kind === "unauthorized") return; // the gate shows
+      if (e instanceof ApiError && e.kind === "unauthorized") return;
       if (e instanceof ApiError && e.kind === "unreachable") unreachableState();
       else state("error", h("h2", null, `${def.label} could not be loaded`),
         h("p", null, describe(e)), retryButton("Try again", show));
@@ -280,11 +255,6 @@ function retryButton(text, f) {
   b.addEventListener("click", f);
   return b;
 }
-
-// ---- dredgr not answering ---------------------------------------------------------------------
-// The screen itself says so when it could not load; over a screen already on show (its data
-// getting old), a strip above the header does. Either way dredgr is tried again with growing
-// pauses, and the screen loads again once it answers.
 
 function unreachableState() {
   frame.health.offline(true);
@@ -314,7 +284,7 @@ async function probe() {
   for (const c of document.querySelectorAll(".countdown")) c.textContent = "Trying…";
   frame.retry++;
   try {
-    await api("system/status"); // "reachable" then does the rest
+    await api("system/status");
   } catch (e) {
     if (frame && e.kind === "unreachable") countdown();
   }
@@ -322,7 +292,7 @@ async function probe() {
 
 events.addEventListener("unreachable", () => {
   if (!frame || frame.conn.hidden === false || frame.content.dataset.state === "unreachable") return;
-  if (frame.content.dataset.state !== "ready") return; // the screen's own failure shows it
+  if (frame.content.dataset.state !== "ready") return;
   fill(frame.conn, icon("error"), h("span", null, "dredgr is not answering; what shows may be out of date."),
     h("span", {class: "countdown"}), retryButton("Try now", probe));
   frame.conn.hidden = false;
@@ -346,12 +316,10 @@ events.addEventListener("reachable", () => {
 
 events.addEventListener("unauthorized", () => { if (frame) toGate("refused"); });
 
-// Leaving a screen with changes not saved (a form): its `leave()` asks, the URL back meanwhile; the
-// way out the user took (a link, the palette, Back) follows once they say so.
 let leaving = false, asking = false;
 window.addEventListener("hashchange", () => {
   if (!frame) return;
-  if (asking) return history.replaceState(history.state, "", shown.href); // one question at a time
+  if (asking) return history.replaceState(history.state, "", shown.href);
   const ask = leaving || frame.content.dataset.state !== "ready" ? null : shown?.mod?.leave?.();
   leaving = false;
   if (!ask) return show();

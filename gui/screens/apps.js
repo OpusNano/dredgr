@@ -1,7 +1,3 @@
-// Apps: routes to the list and an app's detail with the
-// sync profiles (apps-list.js; #/apps/{id}, #/apps/profiles/{id|new}) or the app form (app-form.js;
-// #/apps/add[/{kind}], #/apps/edit/{id}), each loaded with its route. Styles: apps.css.
-
 import {h} from "../dom.js";
 
 export const title = "Apps";
@@ -19,7 +15,7 @@ export const styled = () => sheet ||= new Promise(done => document.head.append(h
   href: new URL("../apps.css", import.meta.url).href, onload: done, onerror: done})));
 
 const list = () => import("./apps-list.js");
-let shown = null; // the module on show
+let shown = null;
 
 const isForm = params => params[0] === "add" || params[0] === "edit";
 

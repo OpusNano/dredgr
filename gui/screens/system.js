@@ -1,10 +1,3 @@
-// Health (the route keeps its first name, #/system): what the health
-// checks find (read and drawn through health.js, so the header's indicator says the same), the
-// indexers and apps at a glance (counted as their screens word a status; each count leads to them)
-// and what runs (GET /system/status). All read at once and drawn once (nothing moves as answers
-// arrive); again when what it shows changed (live.js), once the tab shows, the focus kept on the link that had it.
-// Styles: system.css.
-
 import {api, watch} from "../api.js";
 import {h, icon, fill, when, count, plural, pending, path} from "../dom.js";
 import {has} from "../openapi.js";
@@ -16,10 +9,6 @@ let sheet = null;
 const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
   href: new URL("../system.css", import.meta.url).href, onload: done, onerror: done})));
 
-// The status words of Indexers and Apps (their own screens' STATUS; back-off is counted as failing,
-// as Indexers' filter does). [key, label, icon, class]
-// Not used yet (no search since it was added or dredgr started) is neither OK nor failing: counted
-// on its own, quiet, as Apps' Not checked.
 const IX = [["ok", "OK", "ok", "ok"], ["failing", "Failing", "warning", "warn"], ["unused", "Not used yet", "notice", "off"],
   ["disabled", "Disabled", "off", "off"]];
 const APPS = [["ok", "OK", "ok", "ok"], ["failing", "Failing", "warning", "warn"], ["off", "Sync off", "off", "off"],
@@ -44,8 +33,6 @@ export async function render({el, signal}) {
   const from = Date.now();
   const [data] = await pending(el, Promise.all([load(signal), styled()]), skeleton);
   draw(el, data);
-  // Read again when what it counts changed (live.js). A failure: the shell and the indicator say
-  // why; the last answer stays.
   watch(signal, ["health", "indexers", "apps"], () => load(signal).then(d => signal.aborted || draw(el, d), () => {}), {from});
 }
 
@@ -72,13 +59,9 @@ function draw(el, [s, issues, indexers, apps]) {
   if (focused) [...el.querySelectorAll("a")].find(a => a.getAttribute("href") === focused)?.focus();
 }
 
-// A Failing count's dot says what the health checks make of it: red when an issue naming those
-// indexers (apps) is an error, as the Issues list above says it; amber otherwise.
 const worst = (rest, k, issues, of) => k === "failing" && issues?.some(i => i.level === "error" && i[of]?.length)
   ? [rest[0], "error", "danger"] : rest;
 
-// A count per status, each a link to what it counts (none: quiet, no link); with nothing at all,
-// one sentence and the way to add one (the indexers' primary: nothing works without one).
 function glance(id, name, all, rows, add) {
   return h("section", {class: "panel", "aria-labelledby": `glance-${id}`},
     h("h2", {id: `glance-${id}`, class: "panel-title"}, name, h("span", {class: "count muted"}, ` · ${count(all.length)}`)),
@@ -91,7 +74,6 @@ function glance(id, name, all, rows, add) {
 
 const ROWS = ["Version", "Started", "Platform", "App syncs", "URL base", "Data directory"];
 
-// The same panel with data or, as the skeleton, without.
 function facts(s) {
   const none = text => h("span", {class: "muted"}, text);
   const values = s && [s.version, when(s.startTime), `${s.os}, ${s.arch}`, s.appSyncsPending ? "Queued or running" : none("None waiting"),

@@ -1,9 +1,3 @@
-// Short notes about what an action did where it was not in view, and failures: a stack at the
-// window's bottom, over the screen (fixed: nothing moves, CLS 0). A note that something worked goes
-// by itself after 6 s (not while pointed at or focused); a failure stays until closed and may carry
-// the action that helps ("Enable anyway"). The region is a polite live region; a failure is an
-// alert. At most 4 show, the oldest going first.
-
 import {h, icon} from "./dom.js";
 
 // A refused test's own words as a sentence: ApiError.type is test-failed or captcha.
@@ -12,8 +6,6 @@ export const testReason = e => (e = e?.type && e.problem.reason) && e[0].toUpper
 const LIFE = 6000;
 const MAX = 4;
 let region = null;
-// The notes' styles (toast.css), read with the first note: no screen's first load carries
-// them, and a note goes into the page only once they are there (an unstyled one would move it).
 let sheet = null;
 const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
   href: new URL("toast.css", import.meta.url).href, onload: done, onerror: done})));

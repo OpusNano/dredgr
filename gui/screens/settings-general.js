@@ -1,5 +1,3 @@
-// Settings, General (#/settings) and Global proxy (#/settings/proxy).
-
 import {api} from "../api.js";
 import {h, fill, icon, when, theme, setTheme} from "../dom.js";
 import {field, say, input, optional, secretInput, wholeProblem, whole, checkAsLeft, focusBad} from "../form.js";
@@ -9,7 +7,6 @@ import {tabs, watch, problemBox, loading, said} from "./settings.js";
 import {settingsForm, SOURCE, describe, idle} from "./settings-form.js";
 import {authSection} from "./settings-auth.js";
 
-// listing.js's, here so Settings does not load that file for one line (the first load).
 const sentence = t => t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "No reason given.";
 
 export async function render({el, signal, route}) {
@@ -19,14 +16,11 @@ export async function render({el, signal, route}) {
   const page = h("div", {class: "set"});
   fill(el, h("div", {class: "set-page"}, tabs(""), page));
   const form = settingsForm(s, GENERAL, "set");
-  // Sign-in (settings-auth.js): its own Save, PUT /auth; both forms' changes guard leaving.
   const signIn = a ? authSection(s, a) : null;
   page.append(form.el, signIn ? signIn.el : "", appearance());
   watch({dirty: () => form.dirty() || !!signIn?.dirty(), name: null}, signal);
 }
 
-// Appearance: this browser's theme (dom.js), outside both forms: applied and kept at the click,
-// no Save, never unsaved, never sent to dredgr.
 function appearance() {
   const now = theme();
   const buttons = ["system", "light", "dark"].map(t => h("button", {type: "button", class: "segment", "data-theme-value": t,
@@ -42,7 +36,6 @@ function appearance() {
         "aria-describedby": "ap-theme-hint", id: "ap-theme-choice"}, buttons)))));
 }
 
-// General: each a setting's name (GET /settings), its words and how it is entered.
 const GENERAL = [
   {title: "Requests", rows: [
     {name: "deadlineSeconds", label: "Request deadline", kind: "whole", min: 1, max: 600, unit: "seconds",
@@ -81,8 +74,6 @@ function baseProblem(v) {
   return !v || /^\/?[A-Za-z0-9._~-]+(\/[A-Za-z0-9._~-]+)*\/?$/.test(v) ? null : "Use letters, digits, “-”, “.”, “_” and “~” between the slashes, as /dredgr.";
 }
 
-// ---- the global proxy ---------------------------------------------------------------------------
-
 const KINDS = {http: ["HTTP", "Plain sites' requests go to it whole; HTTPS sites through a tunnel (CONNECT)."],
   socks5: ["SOCKS5", "The proxy looks up the sites' addresses."], socks4: ["SOCKS4", "dredgr looks up the sites' addresses (IPv4 only)."]};
 
@@ -94,11 +85,9 @@ function hostProblem(v) {
   return null;
 }
 
-// The global proxy: carries every indexer no proxy of Proxies carries, the apps' calls and the
-// definitions' download, except to the hosts it bypasses. Not tested before it is saved (the API's
-// rule); the health check names it when it fails. `done`: what the save before said, beside Save.
+// The API saves the global proxy untested. `done`: what the save before said, beside Save.
 function proxyPage(el, s, outer, done) {
-  const life = new AbortController(); // this page's form; a save builds the next
+  const life = new AbortController();
   const signal = life.signal;
   outer.addEventListener("abort", () => life.abort(), {signal});
   const g = s.globalProxy;
@@ -159,15 +148,14 @@ function proxyPage(el, s, outer, done) {
   const snap = () => JSON.stringify([...f.elements].map(c => c.type === "checkbox" || c.type === "radio" ? c.checked : c.value ?? ""));
   const start = snap();
   let saving = false;
-  const mark = () => idle(submit, snap() === start); // Save idle until something changes
+  const mark = () => idle(submit, snap() === start);
   mark();
   f.addEventListener("input", () => {
-    fill(status); // what it said is of the form before
+    fill(status);
     mark();
   });
   watch({dirty: () => !saving && snap() !== start, name: "the global proxy"}, signal);
 
-  // Whether dredgr finds it failing (its status: what the connections through it found).
   if (g?.status?.failingSince) fill(failing, h("section", {class: "detail-status tone-danger", "aria-label": "Status"},
     h("p", {class: "status danger"}, icon("error"), h("strong", null, "Failing"), h("span", {class: "muted status-more"}, " · since ", when(g.status.failingSince))),
     h("p", {class: "reason", dir: "auto"}, sentence(g.status.lastFailureReason))));

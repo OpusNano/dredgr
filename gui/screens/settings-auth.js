@@ -1,9 +1,3 @@
-// Settings, General: the Sign-in section: how the GUI signs in (forms or
-// external), whether local addresses skip it with the hosts and CGNAT of that rule, the username
-// and the password. One Save, one PUT /auth (all or nothing); signed in with the login, every change
-// needs the current password. A change of the method reloads the page: who is let in
-// is decided again (login.js). The answer's fresh cookie keeps the changer signed in.
-
 import {api} from "../api.js";
 import * as auth from "../auth.js";
 import {h, fill, icon} from "../dom.js";
@@ -21,7 +15,6 @@ function hostsProblem(v) {
   return bad === undefined ? null : `“${bad}” is not a host name: letters, digits, “-” and “.”, no port.`;
 }
 
-/** The section over GET /settings `s` and GET /auth `a`: {el, dirty()}. */
 export function authSection(s, a) {
   const el = h("section", {class: "set-section", "aria-labelledby": "au-head"});
   let form = null;
@@ -38,7 +31,6 @@ export function authSection(s, a) {
     const picked = (box, was) => box.querySelector("input:checked")?.value ?? was;
     const group = (label, hint, control, note) => h("fieldset", {class: "set-row wide"},
       h("div", {class: "set-what"}, h("legend", {class: "label"}, label), hint ? h("p", {class: "field-hint muted"}, hint) : null, note), h("div", {class: "set-control"}, control));
-    // A field as a row: its label and hint on the left (field()'s box keeps the control and error).
     const row = (f, hint) => {
       const id = f.control.id;
       f.control.setAttribute("aria-describedby", [hint && `${id}-hint`, `${id}-error`].filter(Boolean).join(" "));
@@ -46,7 +38,7 @@ export function authSection(s, a) {
         h("div", {class: "set-control"}, f.box));
     };
 
-    const login = auth.usesLogin(); // signed in with the login (or as local): the current password checks each change
+    const login = auth.usesLogin(); // PUT /auth needs the current password when signed in with the login (or as local)
     const method = radios("au-method", METHODS, a.method, !!fixed("authenticationMethod"));
     const required = radios("au-required", REQUIRED, a.required, !!fixed("authenticationRequired"));
     const hosts = field("au-hosts", "Allowed hosts", input("au-hosts", {class: "input mono", dir: "ltr", value: (s.allowedHosts || []).join(", "),
@@ -62,7 +54,6 @@ export function authSection(s, a) {
     const current = login ? pw("au-current", "Current password", "current-password") : null;
     const fresh = pw("au-new", a.passwordSet ? "New password" : "Password", "new-password");
     const again = pw("au-again", "Confirm", "new-password");
-    // Each row by the PUT /auth field it changes: marked while changed and not saved.
     const marks = {method: group("How to sign in", a.method === "none" ? "None chosen: this browser asks for the API key." : "The API key stays for the apps either way.", method, lockNote("authenticationMethod")),
       required: group("Required", null, required, lockNote("authenticationRequired")),
       allowedHosts: row(hosts, "Host names this machine has on your network, separated by commas; IP addresses and localhost always count. A browser naming another signs in."),
@@ -95,7 +86,6 @@ export function authSection(s, a) {
     if (current) checks.push([current, () => current.control.value ? null : "Enter your password as it is now."]);
     checkAsLeft(f, checks);
     const hostList = () => hosts.control.value.split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
-    // What changed, as PUT /auth takes it.
     const body = () => {
       const b = {};
       if (m() !== a.method) b.method = m();
@@ -117,7 +107,7 @@ export function authSection(s, a) {
     };
     mark();
     f.addEventListener("input", () => {
-      fill(status); // what it said is of the form before
+      fill(status);
       mark();
     });
 

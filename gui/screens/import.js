@@ -1,12 +1,6 @@
-// First run: Prowlarr's backup imported through POST /import, and
-// the report of what came over. Not in the navigation: the Indexers empty state and the palette
-// lead here.
-//
-// #/import is the picker (a file chosen or dropped is sent at once: the import is all or nothing
-// and refused into a dredgr that holds anything, so there is nothing to confirm); #/import/report
-// the last report. The API gives the report once, so it is kept in localStorage (`dredgr.import`)
-// with the file's name and the time. The import is not tied to the screen: leaving the page's
-// screen does not cancel it, and the report shows when it ends if the screen is back by then.
+// A file is sent at once: the import is all or nothing and refused into a dredgr that holds
+// anything, so there is nothing to confirm. The API gives the report once, so it is kept in
+// localStorage (`dredgr.import`).
 
 import {api, ApiError} from "../api.js";
 import {h, icon, fill, clock, when, count, plural} from "../dom.js";
@@ -19,9 +13,9 @@ const KEY = "dredgr.import";
 const LIMIT = 268435456; // POST /import's documented limit (256 MiB)
 const CLI = "dredgr import <backup.zip> --config <file>";
 
-let job = null; // {file, done: promise} while an import runs
-let ui = null; // the picker's parts while it shows
-let missed = null; // [error, file] of an import that failed while the screen was elsewhere
+let job = null;
+let ui = null;
+let missed = null;
 
 function kept() {
   try {
@@ -30,11 +24,9 @@ function kept() {
   } catch (e) { return null; }
 }
 
-// As Search writes a release's size: a decimal only under 100.
 const size = n => n >= 1048576 ? `${n < 104857600 ? (n / 1048576).toFixed(1) : Math.round(n / 1048576)} MiB`
   : n >= 1024 ? `${Math.round(n / 1024)} KiB` : plural(n, "byte");
 
-// Its styles (import.css), before anything shows: no shift once they arrive.
 let sheet = null;
 const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
   href: new URL("../import.css", import.meta.url).href, onload: done, onerror: done})));
@@ -58,17 +50,13 @@ export async function render({el, params, signal}) {
   picker(el, signal, own);
 }
 
-/** The palette's actions here. */
 export function commands() {
   if (!ui?.choose.isConnected || job) return [];
   return [{label: "Choose Prowlarr's backup…", keywords: "import file zip", run: () => ui.input.click()}];
 }
 
-// ---- the picker -----------------------------------------------------------------------------------
-
 function picker(el, signal, own) {
   const input = h("input", {type: "file", accept: ".zip,application/zip", hidden: true, id: "import-file"});
-  // dredgr known not to be empty: the way on is the notice's, the file stays a second choice.
   const choose = h("button", {type: "button", class: own ? "btn" : "btn primary", "aria-describedby": "import-hint"},
     h("span", null, "Choose backup file…"));
   const zone = h("div", {class: "drop"},
@@ -77,8 +65,6 @@ function picker(el, signal, own) {
     h("p", {id: "import-hint", class: "muted"}, "The .zip from Prowlarr: System → Backup. At most 256\u00a0MiB."), input);
   const status = h("p", {class: "import-status", role: "status"});
   const problem = h("div", {class: "import-problem", role: "alert"});
-  // Said before a file is chosen; a refusal under the zone then says it again with dredgr's words,
-  // so this one goes (two boxes saying one thing).
   const notice = own ? h("p", {class: "import-notice"}, icon("warning"), h("span", null,
     `dredgr already has ${plural(own, "indexer")}, so it would refuse the import. Import into a new dredgr (a new data directory).`,
     h("a", {class: "btn primary", href: "#/indexers"}, "Go to Indexers"))) : null;
@@ -152,7 +138,6 @@ function idle() {
   fill(ui.status);
 }
 
-/** A refusal under the drop zone: what went wrong, the detail, and the ways on. */
 function refuse(head, detail, ...ways) {
   if (!ui) return;
   idle();
@@ -164,7 +149,6 @@ function refuse(head, detail, ...ways) {
 }
 
 async function start(file) {
-  // What dredgr would refuse anyway, said before sending.
   if (!/\.zip$/i.test(file.name) && !/zip/.test(file.type)) {
     return refuse(["“", h("bdi", null, file.name), "” is not a .zip file."], "Choose the .zip Prowlarr's backup made.");
   }
@@ -178,7 +162,7 @@ async function start(file) {
   try {
     const r = await (mine.done = api("import", {method: "POST", body: file, type: "application/zip"}));
     const entry = {at: new Date().toISOString(), file: file.name, size: file.size, report: r};
-    try { localStorage.setItem(KEY, JSON.stringify(entry)); } catch (e) { /* shown once, below */ }
+    try { localStorage.setItem(KEY, JSON.stringify(entry)); } catch (e) {}
     job = null;
     if (ui) {
       ui = null;
@@ -189,7 +173,7 @@ async function start(file) {
     }
   } catch (e) {
     job = null;
-    if (e instanceof ApiError && e.kind === "unauthorized") return; // the gate shows
+    if (e instanceof ApiError && e.kind === "unauthorized") return;
     if (ui) return failed(e, file);
     missed = [e, file];
     toast("The import from Prowlarr failed", {tone: "danger",
@@ -210,7 +194,6 @@ function failed(e, file) {
     case 0: return refuse("dredgr is not answering.",
       "The import happens completely or not at all: once dredgr answers, Indexers shows whether it did.", again(), " ", indexers());
     case 400: return refuse("dredgr cannot read this backup.", detail);
-    // The way out first; what dredgr holds (its detail names every one) folded away.
     case 409: return refuse("dredgr is not empty, so nothing was imported.",
       ["Import into a dredgr without indexers, apps, tags, sync profiles, proxies or webhooks: a new data directory, or delete them first.",
         detail ? h("details", {class: "problem-more"}, h("summary", null, "What dredgr holds"), h("span", {dir: "auto"}, detail)) : null], indexers());
@@ -221,8 +204,6 @@ function failed(e, file) {
     default: return refuse(e.problem?.title || `The import failed (HTTP ${e.status}).`, detail, again());
   }
 }
-
-// ---- the report ---------------------------------------------------------------------------------
 
 const SETTINGS = {
   listen: "Address", urlBase: "URL base", certificateValidation: "Certificate validation", historyDays: "History kept, days",
@@ -243,12 +224,11 @@ function settingValue(name, value) {
         if (p.bypass_local) bits.push("and local addresses");
         return h("span", {title: value}, bits.join(", ").replace(", and local", " and local"));
       }
-    } catch (e) { /* shown as stored */ }
+    } catch (e) {}
   }
   return h("span", {class: "mono"}, value);
 }
 
-// dredgr's words, starting with a capital.
 const sentence = t => t ? t[0].toUpperCase() + t.slice(1) : t;
 
 function report(el, entry = kept()) {

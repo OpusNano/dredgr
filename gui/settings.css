@@ -1,6 +1,3 @@
-/* Settings (screens/settings.js, definitions.js, backup.js, webhooks.js, webhook-form.js):
-   loaded with the screen. The tabs as History's; a setting a row: its name and words on the
-   left, the control on the right (stacked when narrow), as Linear's settings. */
 .set-page { display: grid; gap: var(--s4); min-width: 0; }
 .set-tabs { display: flex; gap: var(--s4); min-height: calc(var(--control) + 1px); border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
 .set-tabs a {
@@ -11,7 +8,6 @@
 .set-tabs a[aria-current="page"] { border-bottom-color: var(--accent-fill); color: var(--fg); font-weight: var(--weight-strong); }
 .set-tabs a:focus-visible { outline-offset: -2px; }
 @media (max-width: 767.98px) { .set-tabs { gap: var(--s3); } .set-tabs a { padding: 0; } }
-/* Scrolled tabs: the edge with more fades out (settings.js). */
 .set-tabs.more-end { mask-image: linear-gradient(to left, transparent, #000 3rem); }
 .set-tabs.more-start { mask-image: linear-gradient(to right, transparent, #000 3rem); }
 .set-tabs.more-start.more-end { mask-image: linear-gradient(to right, transparent, #000 3rem calc(100% - 3rem), transparent); }
@@ -28,8 +24,6 @@
 .set-what > legend { padding: 0; } /* a legend not first in its fieldset: a block, without the browser's 2 px */
 .set-what { display: grid; gap: 2px; min-width: 0; }
 .set-what .field-hint { margin-top: 0; }
-/* A row changed and not saved yet: a bar at its start, the words beside its name (a line of
-   their own moved what is below: CLS); Save idle until one is. */
 .set-row.changed { border-inline-start: 3px solid var(--accent); padding-inline-start: calc(var(--s4) - 3px); }
 .set-row.changed > .set-what { grid-template-columns: auto 1fr; }
 .set-row.changed > .set-what > :not(:first-child) { grid-column: 1 / -1; }
@@ -38,7 +32,6 @@
 .set-control { display: grid; gap: var(--s1); min-width: 0; }
 .set-control .input { width: 100%; }
 .set-control .input:disabled, .set-control .pick:disabled { cursor: not-allowed; }
-/* Disabled and read-only: filled, a dim edge, dim words; in both themes. */
 .set-control .input:disabled, .add-all:disabled .input { background: var(--bg-muted); border-color: var(--border); color: var(--fg-muted); }
 .set .pick:disabled, .add-form .pick:disabled { opacity: 0.5; cursor: not-allowed; }
 .set .check:has(.pick:disabled), .add-form .check:has(.pick:disabled) { color: var(--fg-muted); cursor: not-allowed; }
@@ -49,7 +42,7 @@
 .set-source > span { min-width: 0; overflow-wrap: anywhere; }
 .set-source > .icon { flex: none; }
 .set-failing:empty { display: none; }
-.set .detail-status { padding: var(--s3) var(--s4); } /* in line with the rows' text */
+.set .detail-status { padding: var(--s3) var(--s4); }
 .set-fields > .form-actions { position: sticky; bottom: 0; z-index: 1; padding: var(--s3) 0; border-top: 1px solid var(--border); background: var(--bg); }
 .set-said:has(.icon) { display: flex; align-items: center; gap: var(--s2); color: var(--fg); }
 .said-bad { color: var(--danger); }
@@ -67,8 +60,6 @@
 .def-source-url { margin: 0; overflow-wrap: anywhere; font-weight: 600; }
 #bk-download { min-width: 10rem; }
 #bk-make { min-width: 10.5rem; }
-/* The backups' folder: made, name (wrapped, never cut), size, then download, restore, delete; under 44rem without
-   the name (each dialog says it), the buttons wrapping. */
 .bk-list th:first-child { width: 8rem; }
 .bk-list th:nth-child(3) { width: 5rem; }
 .bk-list th:last-child { width: 19.5rem; }
@@ -86,7 +77,6 @@
   .fact { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
 
-/* The definition files: a filter, then id with its file, state and why. */
 .set-toolbar { margin-bottom: 0; }
 .set-toolbar .segment { white-space: nowrap; }
 .set-toolbar .filter-box { flex: 1 1 12rem; min-width: 0; max-width: 18rem; }
@@ -101,7 +91,6 @@
 .def-why-under { display: none; margin-top: var(--s1); font-size: var(--text-sm); }
 @container set (max-width: 36rem) { .def-table .c-def { width: 62%; } .def-table .c-why { display: none; } .def-why-under { display: block; } }
 
-/* The restore's drop zone, as the import's. */
 .drop {
   display: grid; justify-items: center; gap: var(--s3); padding: var(--s6) var(--s4); text-align: center;
   border: 1px dashed var(--border-strong); border-radius: var(--radius); background: var(--bg-subtle);
@@ -110,7 +99,6 @@
 .drop-words { font-weight: var(--weight-strong); }
 @media (hover: none) { .drop-words { display: none; } .drop { justify-items: start; padding: 0; border: 0; background: none; text-align: start; } }
 
-/* Webhooks: the list is Proxies' (proxies.css); the events column, the method's two choices. */
 .wh-table col.c-events { width: 28%; }
 .wh-table .c-events { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @container ixlist (max-width: 32rem) { .wh-table .c-events { display: none; } }

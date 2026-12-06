@@ -1,9 +1,3 @@
-// The captcha a site's login shows: a modal dialog with the
-// site's image, the answer and a new image, loaded the first time one is shown (its look in
-// captcha.css, loaded with it). Opened from an indexer's detail (its status says a captcha waits),
-// a test's result, the palette, and an Add or edit form whose save dredgr refused for a captcha
-// (saved untested first, then the image fetched).
-//
 // The answer is POST /indexers/{id}/captcha/answer: dredgr logs in with it and tests the site at
 // once; the test's outcome is the answer's. Refused, the site may show a new image (taken at once)
 // or none: then "New image" asks the site's login page again (POST /indexers/{id}/captcha), only
@@ -11,8 +5,6 @@
 //
 // What is learnt is told to the screens by a "dredgr:captcha" event on `document` ({id, waiting:
 // the captcha, null when none waits, undefined when not known; test: a test's outcome or null}).
-// The image is shown only as a data: URL of an image type, its data checked as base64; the site's
-// words only as text.
 
 import {api} from "./api.js";
 import {h, icon, fill, plural} from "./dom.js";
@@ -22,19 +14,20 @@ import {field, say, input} from "./form.js";
 const TYPE = /^image\/[a-z0-9.+-]+$/i;
 const B64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
-/** The image of captcha `c` as a data: URL, or null when its type or data is not an image's. */
 export const imageUrl = c => TYPE.test(c?.contentType || "") && B64.test(c?.imageData || "")
   ? `data:${c.contentType.toLowerCase()};base64,${c.imageData}` : null;
 
 const tell = (id, waiting, test = null) => document.dispatchEvent(new CustomEvent("dredgr:captcha", {detail: {id, waiting, test}}));
 const stop = t => /[.!?…]$/.test(t) ? t : `${t}.`;
-// The login needs a captcha and none is held (the last one answered wrong or replaced): the
-// screens keep offering one, which then asks the site for a new image.
+/**
+ * The login needs a captcha and none is held (the last one answered wrong or replaced): the
+ * screens keep offering one, which then asks the site for a new image.
+ */
 export const USED = {used: true};
 const why = e => e.kind === "unreachable" ? "dredgr is not answering." : e.problem?.detail || e.message;
 
-let current = null; // the dialog on show: one at a time
-let sheet = null; // captcha.css, loaded with the first dialog
+let current = null;
+let sheet = null;
 
 const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
   href: new URL("captcha.css", import.meta.url).href, onload: done, onerror: done})));
@@ -56,7 +49,6 @@ export function answerCaptcha({id, name, captcha = null, fetch = false, saved = 
   const again = fresh ? h("button", {type: "button", class: "btn", id: "captcha-new"}, h("span", null, "New image")) : null;
   const answer = field("captcha-answer", "Characters in the image",
     input("captcha-answer", {autocapitalize: "off", enterkeyhint: "go", maxlength: "64"}));
-  // A fixed place for what happened (a refusal, the site's reason): its arrival moves nothing.
   const note = h("p", {class: "captcha-note", id: "captcha-note", role: "status", dir: "auto"});
   const go = h("button", {type: "submit", class: "btn primary", id: "captcha-go"});
   const form = h("form", {method: "dialog", novalidate: true},
@@ -67,7 +59,7 @@ export function answerCaptcha({id, name, captcha = null, fetch = false, saved = 
   const dialog = h("dialog", {class: "dialog captcha-dialog", id: "captcha-dialog", "aria-labelledby": "captcha-title",
     "aria-describedby": "captcha-note"}, form);
 
-  let shown = null; // the captcha the image is of (its id is the answer's)
+  let shown = null;
   let busy = ""; // "fetch" | "answer"
   let mode = "answer"; // what the primary button does: "answer", "fetch" (a new image), "close"
 
@@ -86,7 +78,6 @@ export function answerCaptcha({id, name, captcha = null, fetch = false, saved = 
     else fill(holder, h("span", {class: "muted"}, mode === "fetch" ? "That image is used up: ask the site for a new one." : "No image waits."));
     answer.control.disabled = mode !== "answer" || !shown;
     if (again) {
-      // The image used up, the main button asks for a new one: this one would say it twice.
       again.parentElement.classList.toggle("idle", mode === "fetch" && busy !== "fetch");
       again.setAttribute("aria-disabled", String(!!busy));
       fill(again, busy === "fetch" ? h("span", {class: "spinner", "aria-hidden": "true"}) : null, h("span", null, "New image"));
@@ -97,7 +88,6 @@ export function answerCaptcha({id, name, captcha = null, fetch = false, saved = 
   };
   const focusNext = () => (mode === "answer" && shown ? answer.control : go).focus();
 
-  // A new image from the site (its login page asked again).
   const fetchNew = async () => {
     if (busy || !fresh) return;
     busy = "fetch";
@@ -153,7 +143,7 @@ export function answerCaptcha({id, name, captcha = null, fetch = false, saved = 
         set(`Not logged in: ${reason} The site shows a new image.`, "danger");
       } else {
         // The answer was taken and the site said no (or the login worked and the search failed):
-        // no captcha waits now. A new image only when asked for.
+        // no captcha waits now.
         shown = null;
         mode = fresh ? "fetch" : "close";
         answer.control.value = "";
@@ -183,10 +173,9 @@ export function answerCaptcha({id, name, captcha = null, fetch = false, saved = 
   };
 
   let done = {ok: false, test: null};
-  // Opened by a save refused for a captcha: what was saved, said here (a note would wait under it).
   let opening = saved ? `${saved} without a test. ${HINT}` : HINT;
   form.addEventListener("submit", e => {
-    if (e.submitter !== go) { // Cancel: closes, a request under way goes on (its outcome as a note)
+    if (e.submitter !== go) {
       dialog.returnValue = "cancel";
       return;
     }
@@ -219,7 +208,7 @@ export function answerCaptcha({id, name, captcha = null, fetch = false, saved = 
   mode = captcha || fetch ? "answer" : fresh ? "fetch" : "close";
   set(captcha || fetch ? opening : "No captcha waits.");
   draw();
-  styled().then(() => { // shown styled, never in its unstyled first look
+  styled().then(() => {
     document.body.append(dialog);
     dialog.showModal();
     if (fetch && !captcha) fetchNew();
@@ -228,7 +217,6 @@ export function answerCaptcha({id, name, captcha = null, fetch = false, saved = 
   return current;
 }
 
-// The notes (toast.js), read when one is needed.
 function notify(text, tone = "ok", detail = "") {
   import("./toast.js").then(m => m.toast(text, {tone, detail}));
 }

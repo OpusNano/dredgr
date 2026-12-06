@@ -1,12 +1,3 @@
-// An indexer's form: new (#/add/{kind}[/{id}], add.js) or changed (#/edit/{id}, edit.js): Generic
-// and presets, definitions and natives from the settings schema, shared options (options.js). New:
-// POST /indexers, only what differs from the defaults. Edit:
-// filled from GET /indexers/{id}; secrets show as set (empty keeps, typed replaces, "Remove" empties);
-// PATCH with only what changed (input.js). dredgr tests an enabled indexer and refuses a
-// failing one; only the text tells a failed test from a bad value, so after a 400 to an enabled one
-// "Save without testing" is offered (forceSave). 409: the name (editing: its detail). A config-file
-// indexer is read only. Leaving with changes asks first (`leave()`, main.js).
-
 import {api} from "../api.js";
 import {h, icon, fill, count, pending, plural} from "../dom.js";
 import {has} from "../openapi.js";
@@ -17,17 +8,13 @@ import {options} from "./options.js";
 import {GENERIC, PRIVACY, collate, langName, readPresets, readDefinition, nav} from "./add.js";
 
 let shown = null; // the form on show: {dirty(), name()}
-// The notes (toast.js): not needed to show a form, so read once its use begins (a change, a press on
-// Save), its region in the page by then (screen readers hear a region's first note only so).
+// Screen readers announce a live region's notes only once the region is in the page: the notes'
+// region is mounted at the form's first change, before any note.
 let notes = null;
 const ready = () => notes ||= import("../toast.js").then(m => { m.mount(); return m; });
 const toast = (...a) => ready().then(m => m.toast(...a));
-// Why a save was refused (save-problem.js): read with the notes, at the form's first change.
 const problems = () => import("./save-problem.js");
 
-// ---- the routes ----------------------------------------------------------------------------------
-
-/** #/add/{kind}[/{id}]: the form for a new indexer of what the picker offered. */
 export async function addForm({el, params, signal}) {
   const [kind, id, more] = params;
   shown = null;
@@ -48,7 +35,6 @@ export async function addForm({el, params, signal}) {
     h("a", {class: "btn primary", href: nav.back}, "Choose what to add")));
 }
 
-/** #/edit/{id}: the form filled from the indexer; its definition read too (its settings' schema). */
 export async function editForm({el, id, signal}) {
   shown = null;
   const n = /^\d{1,10}$/.test(id ?? "") ? Number(id) : NaN;
@@ -64,7 +50,6 @@ export async function editForm({el, id, signal}) {
   }
   names.delete(ix.name.toLowerCase());
   if (ix.kind === "torznab" || ix.kind === "newznab") return genericForm(el, names, shared, {kind: ix.kind, ix}, signal);
-  // A definition dredgr no longer has: its settings cannot be shown, and are sent back as they are.
   const gone = {kind: ix.kind, id: ix.definition, name: ix.definition || ix.name, description: null, links: [ix.baseUrl],
     settings: [], privacy: null, language: null, verification: null};
   return definitionForm(el, names, shared, it || {def: gone, protocol: "torrent", privacy: null, language: null, missing: true}, signal, ix);
@@ -74,8 +59,6 @@ export async function editForm({el, id, signal}) {
 export function leave() {
   return shown?.dirty() ? ask(shown.name()) : null;
 }
-
-// ---- the parts ----------------------------------------------------------------------------------
 
 function formSkeleton() {
   const bar = () => h("span", {class: "skeleton-bar"});
@@ -88,7 +71,6 @@ function facts(it) {
     .filter(Boolean).join(" · ");
 }
 
-// The facts line: each fact whole on a line (a narrow screen breaks between them, not inside).
 function head(name, description, line, lineTitle) {
   return h("div", {class: "add-head"},
     h("h2", {id: "add-title", dir: "auto"}, name),
@@ -109,9 +91,7 @@ export function urlProblem(text, {query = false, user = "the API key goes below"
   return null;
 }
 
-// The words of a definition's text to show (its `info` settings): it may hold HTML, which is never
-// parsed. Tags are dropped, a line break or a list item starts a new line, a link keeps its words
-// and shows its address after them; character references are read. Shown as text (pre-line).
+// A definition's `info` text may hold HTML: it is never parsed, only reduced to its words.
 const ENTITIES = {amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " "};
 export function infoText(html) {
   const plain = s => s.replace(/<[^>]*>/g, "");
@@ -141,9 +121,6 @@ const INFO = {
   info_category_8000: ["Categories", "The site does not say what its releases are: dredgr files every one of them under Other (8000)."],
 };
 
-// What every form needs besides its own data: the indexers' names (a taken one is refused in
-// place), /tags and /syncprofiles for the options. A read that fails is quiet: the names are then
-// checked by dredgr (409), the tags or profiles not offered.
 async function readNames(el, signal, also) {
   const quiet = (op, path, f) => has(op) ? api(path, {signal}).then(f,
     e => { if (e.name === "AbortError" || e.kind === "unauthorized") throw e; return null; }) : Promise.resolve(null);
@@ -154,7 +131,6 @@ async function readNames(el, signal, also) {
   return [n || new Set(), extra, {tags: t, profiles: p}];
 }
 
-// A name no indexer has: the site's own, or with a number after it when the user has one of it.
 function freeName(names, name) {
   if (!name) return "";
   let n = 1, v = name;
@@ -183,11 +159,9 @@ function secretField(id, what, label, hint, {set = false, removable = false, hid
   const words = () => [hint && !/[.!?:]$/.test(hint) ? `${hint}.` : hint, gone ? "Removed when you save; type a value to set a new one instead."
     : "Leave it empty to keep the saved one."].filter(Boolean).join(" ");
   const row = s.row || (set && removable ? h("div", {class: "input-row"}, c) : null);
-  // Beside the label, whether it is set (an empty field alone would look unset).
   const state = set ? h("span", {class: "tag secret-state"}, "Set") : null;
   const fld = field(id, set ? [label, " ", state] : label, c, set ? words() : hint, row);
   if (set && removable) {
-    // Its value says whether it is pressed: the form's "changed" sees it (page()).
     const remove = h("button", {type: "button", class: "btn", value: "", "aria-describedby": `${id}-hint`}, "Remove");
     const show = () => {
       remove.value = gone ? "remove" : "";
@@ -212,8 +186,6 @@ function secretField(id, what, label, hint, {set = false, removable = false, hid
   return {fld, control: c, typed: read, kept: () => set && !gone,
     value: () => read() ? read() : gone ? "" : null};
 }
-
-// ---- the Generic form: a site that answers the Torznab or Newznab API itself, or a preset of one
 
 function genericForm(el, names, shared, {kind, preset: it = null, ix = null}, signal) {
   const preset = it?.preset || null;
@@ -250,18 +222,15 @@ function genericForm(el, names, shared, {kind, preset: it = null, ix = null}, si
     body: () => {
       const generic = {apiPath: path.control.value.trim() || "/api", apiKey: key.value(),
         additionalParameters: params.control.value.trim() || null};
-      if (ix && generic.apiKey === null) delete generic.apiKey; // kept: as the indexer has it (input.js)
+      if (ix && generic.apiKey === null) delete generic.apiKey; // absent: kept as the indexer has it
       return {name: name[0].control.value.trim(), kind, baseUrl: url.control.value.trim(), generic, ...opts.body(!!ix)};
     },
   });
 }
 
-// ---- a definition's or a native tracker's form -----------------------------------------------------
-// The address from its links (or one's own), then its settings in the definition's order, each by
-// its type. New: a setting left at the definition's default is not sent (the indexer then keeps
-// following the definition's default). Editing: the indexer's settings sent back in their order,
-// changed ones with their new value, secrets not typed as null (kept); a setting it did not have is
-// added when it now differs from the default.
+// New: a setting left at the definition's default is not sent, so the indexer keeps following the
+// definition's default. Editing: the indexer's settings are sent back in their order, a secret not
+// typed as null (kept).
 
 function definitionForm(el, names, shared, it, signal, ix = null) {
   const def = it.def;
@@ -269,10 +238,9 @@ function definitionForm(el, names, shared, it, signal, ix = null) {
   const name = nameField(names, ix ? ix.name : freeName(names, def.name));
   const checks = [name];
   const fields = [name[0].box];
-  const had = new Map((ix?.settings || []).map(x => [x.name, x])); // the indexer's, by name
+  const had = new Map((ix?.settings || []).map(x => [x.name, x]));
 
-  // The address: one of the definition's links, or another one; a native without links (Torrent
-  // RSS Feed) takes a feed's whole address, its query included.
+  // A native without links (Torrent RSS Feed) takes a feed's whole address, its query included.
   let address;
   if (!def.links.length) {
     const url = field("add-url", "Feed address", input("add-url", {type: "url", class: "input mono", required: true, value: ix?.baseUrl || "",
@@ -281,7 +249,7 @@ function definitionForm(el, names, shared, it, signal, ix = null) {
     checks.push([url, () => urlProblem(url.control.value.trim(), {query: true, user: "the login goes under Settings"})]);
     address = () => url.control.value.trim();
   } else {
-    const own = ix && !def.links.includes(ix.baseUrl); // editing one at an address the definition does not list
+    const own = ix && !def.links.includes(ix.baseUrl);
     const site = h("select", {id: "add-site", class: "input select mono", "aria-describedby": "add-site-hint"},
       def.links.map(l => h("option", {value: l, selected: l === ix?.baseUrl}, l)), h("option", {value: "", selected: own}, "Another address…"));
     const url = field("add-url", "Another address", input("add-url", {type: "url", class: "input mono", required: true, value: own ? ix.baseUrl : "",
@@ -300,8 +268,6 @@ function definitionForm(el, names, shared, it, signal, ix = null) {
     address = () => site.value || url.control.value.trim();
   }
 
-  // The settings. Each value setting gives `form()`, the value the form holds (null: a secret kept
-  // or left unset), and its default (a setting the indexer did not have is sent only when it differs).
   const values = [];
   const shown = [];
   def.settings.forEach((s, i) => {
@@ -309,9 +275,7 @@ function definitionForm(el, names, shared, it, signal, ix = null) {
     const label = s.label || s.name;
     const dflt = s.default;
     const was = had.get(s.name);
-    // What the form starts with: the indexer's value, or the default (a secret's is never shown).
     const start = was && !was.secret ? was.value : dflt;
-    // A value the indexer holds as a secret (it should not, for these types): sent only when changed.
     const kept = v => was?.secret && v === (dflt ?? "") ? null : v;
     if (s.type.startsWith("info")) {
       const [title, words] = INFO[s.type] && !s.default ? INFO[s.type] : [s.label, infoText(s.default)];
@@ -323,7 +287,6 @@ function definitionForm(el, names, shared, it, signal, ix = null) {
     }
     if (s.type === "checkbox") {
       const box = h("input", {type: "checkbox", id, class: "pick", checked: start === "true", "aria-describedby": s.help ? `${id}-hint` : null});
-      // A label of a sentence or more (the definition's) reads better in the body's weight.
       shown.push(h("div", {class: "check-field"}, h("label", {class: label.length > 60 ? "check long" : "check", for: id}, box, h("span", {dir: "auto"}, label)),
         s.help ? h("p", {class: "field-hint muted", id: `${id}-hint`, dir: "auto"}, s.help) : null));
       values.push({s, dflt: dflt === "true" ? "true" : "false", form: () => kept(String(box.checked))});
@@ -340,7 +303,6 @@ function definitionForm(el, names, shared, it, signal, ix = null) {
       shown.push(set);
       values.push({s, dflt: (dflt || "").split(",").filter(Boolean).join(","), form: () => {
         const v = boxes.filter(b => b.checked).map(b => b.value);
-        // The same choice as it started: its text as it was (the order the indexer had it in).
         return kept(v.length === on.size && v.every(x => on.has(x)) ? [...on].join(",") : v.join(","));
       }});
       return;
@@ -355,14 +317,13 @@ function definitionForm(el, names, shared, it, signal, ix = null) {
       values.push({s, dflt: dflt ?? "", form: () => kept(sel.value)});
       return;
     }
-    // text, password, number (a decimal number as text) and any type this GUI does not know: text.
-    // Hidden as typed: a password, and a definition's credential its type calls text (an API key,
-    // a cookie, a passkey: dredgr keeps every such text secret, but a user name need not be hidden).
+    // dredgr keeps every credential a definition types as text secret (an API key, a cookie, a
+    // passkey): those are hidden as typed, but not a user name.
     const password = s.type === "password" || s.secret && /key$|cookie|pass|token$|^pin$|^pid$/i.test(s.name);
     const number = s.type === "number";
     const words = native && !s.required ? optional(label) : label;
     let read, control, fld, secret = null;
-    if (was ? was.secret : s.secret && ix) { // editing a secret: never shown, kept unless typed
+    if (was ? was.secret : s.secret && ix) {
       secret = secretField(id, label.toLowerCase(), words, s.help, {set: was?.set, removable: !s.required, hidden: password, raw: password,
         attrs: number ? {inputmode: "decimal", class: "input short"} : {}});
       ({control, fld} = secret);
@@ -396,7 +357,6 @@ function definitionForm(el, names, shared, it, signal, ix = null) {
       h("p", null, `dredgr has no definition “${def.id}” now, so its settings cannot be shown here; saving keeps them as they are.`))));
   }
 
-  // New: what differs from the default. Editing: the indexer's own list first, in its order.
   const settingsOf = () => {
     if (!ix) {
       return values.map(x => [x, x.form()]).filter(([x, v]) => v !== null && v !== x.dflt).map(([x, value]) => ({name: x.s.name, value}));
@@ -421,7 +381,6 @@ function definitionForm(el, names, shared, it, signal, ix = null) {
         .filter(Boolean).join(" · "), v ? levelTitle(v) : null),
     fields,
     checks,
-    // A site with a login: its first field (the name is filled already); a public one: the name.
     focus: el => (!ix && def.privacy !== "public" && el.querySelector(".add-settings input:not([type=checkbox])")) || name[0].control,
     body: () => ({name: name[0].control.value.trim(), kind: def.kind, definition: def.id, baseUrl: address(), settings: settingsOf(),
       ...opts.body(!!ix)}),
@@ -429,12 +388,10 @@ function definitionForm(el, names, shared, it, signal, ix = null) {
   });
 }
 
-// ---- the frame ----------------------------------------------------------------------------------
-// Shared: the fields given, Enabled, Save and Cancel, and the save itself. Save is dredgr's test then
-// the save; a 400 to an enabled one offers "Save without testing" (forceSave); a 409 is the name.
-// A new indexer also has Test: dredgr tests what the form holds and saves nothing (POST
-// /indexer-test), its answer below the buttons where a refused save shows; the tags still to make
-// are left out (a tag not yet made carries no proxy).
+// dredgr tests an enabled indexer before saving it and answers 400 when the test fails: only the
+// text tells a failed test from a bad value, so a 400 to an enabled one offers "Save without
+// testing" (forceSave). POST /indexer-test saves nothing; it leaves out the tags still to make (a
+// tag not yet made carries no proxy).
 
 function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, prepare = null}) {
   const [name] = checks[0];
@@ -444,9 +401,7 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
   const submit = h("button", {type: "submit", class: "btn primary", id: "add-save"}, "Save");
   const test = !ix && has("POST /indexer-test") ? h("button", {type: "button", class: "btn", id: "add-test"}, "Test") : null;
   const status = h("p", {class: "add-status muted", role: "status"});
-  // Below the buttons: an answer arriving seconds after the click moves nothing above it.
   const problem = h("div", {class: "import-problem", role: "alert", id: "add-problem"});
-  // An indexer the config file lists: every field as it is, nothing to save.
   const note = file ? h("div", {class: "setting-info", id: "add-file"}, h("div", null,
     h("p", {class: "setting-info-title"}, "Listed in the config file"),
     h("p", null, "This indexer comes from dredgr's config file: change it there. dredgr reads the file at each start."))) : null;
@@ -458,17 +413,15 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
           : "The apps search it once saved. dredgr tests the site first."))),
     h("div", {class: "form-actions"}, file ? null : submit, test, h("a", {class: "btn", href: away}, file ? "Back" : "Cancel"), status),
     problem);
-  // Read only: everything in view, "More options" too.
   if (file) for (const d of f.querySelectorAll("details")) d.open = true;
   fill(el, h("div", {class: "add-form"},
     ix ? h("a", {class: "back-link always", href: away}, h("span", null, "Back to the indexer"))
       : h("a", {class: "back-link always", href: nav.back}, h("span", null, "Choose another")),
     top, note, f));
 
-  // Changes not saved: the form's values against what it started with (leaving asks, main.js).
   const snap = () => JSON.stringify([...f.elements].map(c => c.type === "checkbox" ? c.checked : c.value ?? ""));
   const start = snap();
-  let done = false; // saved (or leaving after a save): nothing to ask
+  let done = false;
   let saving = false;
   let testing = false;
   const mine = {dirty: () => !file && !done && !saving && snap() !== start, name: () => ix?.name};
@@ -483,9 +436,6 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
   for (const type of ["input", "change", "submit"]) f.addEventListener(type, () => { ready(); problems(); }, {once: true});
   checkAsLeft(el.querySelector(".add-form"), checks, ready);
 
-  // Done: the indexer's detail, with a note (left meanwhile: the note leads there). Saved for a
-  // captcha: no note (the dialog says it), and the detail told in the entry's state that one waits,
-  // so it shows the captcha from its first paint, not once the image comes (that moved it).
   const finish = (saved, words, captcha = false) => {
     done = true;
     if (signal.aborted) {
@@ -496,7 +446,6 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
     location.hash = `#/indexers/${saved.id}`;
     if (captcha) history.replaceState({...history.state, captcha: saved.id}, "");
   };
-  // Every field checked, its problem said; the earlier answer cleared. The first bad field, or null.
   const checked = () => {
     let bad = null;
     for (const [fld, check] of checks) {
@@ -522,19 +471,17 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
     try {
       await prepare?.(); // the new tags, made first: the indexer names them by id
       body = ix ? {...inputOf(ix), ...bodyOf(), enable: on} : {...bodyOf(), enable: on};
-      // Only a real change is saved (a save tests the site and syncs the apps).
+      // A save tests the site and syncs the apps: only a real change is sent.
       if (ix && !force && same(body, inputOf(ix))) return finish(ix, `Nothing changed in ${ix.name}.`);
       const saved = await api(ix ? `indexers/${ix.id}` : "indexers", {method: ix ? "PATCH" : "POST", body: ix ? patchOf(inputOf(ix), body) : body, query: force ? {forceSave: "true"} : null});
       const verb = ix ? "Saved" : "Added";
-      // Refused for a captcha: saved untested, now the site's image (captcha.js) over the detail, the
-      // dialog saying what was saved (a note would wait under it).
       const now = captcha && !signal.aborted;
       finish(saved, on && force ? `${verb} ${saved.name} without testing it.` : `${verb} ${saved.name}.`, now);
       if (now) import("../captcha.js").then(m => m.answerCaptcha({id: saved.id, name: saved.name, fetch: true, saved: verb,
         back: () => document.getElementById("ix-captcha") || document.getElementById("ix-test")}));
     } catch (e) {
       if (e.name === "AbortError" || e.kind === "unauthorized") return;
-      if (signal.aborted) { // left meanwhile: a note says it
+      if (signal.aborted) {
         toast(ix ? `The changes to ${ix.name} were not saved` : `${body.name} was not added`, {tone: "danger",
           detail: e.kind === "unreachable" ? "dredgr is not answering. Nothing was saved; try again once it is back." : e.problem?.detail || e.message});
         return;

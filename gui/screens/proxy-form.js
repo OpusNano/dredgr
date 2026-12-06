@@ -1,9 +1,3 @@
-// Add or edit a proxy or a FlareSolverr: #/proxies/add (a proxy: HTTP,
-// SOCKS4 or SOCKS5), #/proxies/add/flaresolverr, #/proxies/edit/{id}. Save sends every value (PUT
-// replaces; no password typed keeps it), only a change; dredgr tests it first on the indexers it
-// would carry, and a failed test offers "Save without testing". Under the tags, the indexers they
-// bind (those an earlier proxy carries say so). A proxy of the config file is changed there.
-
 import {api} from "../api.js";
 import {h, icon, fill, plural, pending} from "../dom.js";
 import {field, say, input, optional, secretInput, tagPicker, ask, checkAsLeft, wholeProblem, whole, focusBad} from "../form.js";
@@ -12,7 +6,7 @@ import {toast, testReason} from "../toast.js";
 import {has} from "../openapi.js";
 import {KIND, KIND_MEANS} from "./proxies.js";
 
-let shown = null; // the form on show: {dirty(), name}
+let shown = null;
 
 const title = text => {
   fill(document.getElementById("title") || h("i"), text);
@@ -29,7 +23,7 @@ function skeleton() {
 
 const soft = (signal, path) => api(path, {signal}).catch(e => {
   if (e.name === "AbortError" || e.kind === "unauthorized") throw e;
-  return null; // offered without it
+  return null;
 });
 
 /** `params` as proxies.js got them: ["add"], ["add", "flaresolverr"] or ["edit", id]. */
@@ -51,7 +45,7 @@ export async function render({el, params: [what, arg, more], signal}) {
   build(el, signal, proxies, tags?.toSorted((a, b) => a.label.localeCompare(b.label)), ixs, p, p ? p.kind === "flaresolverr" : arg === "flaresolverr");
 }
 
-// What the API takes for each kind; lists ascending to compare (PUT /proxies/{id} as the proxy is).
+// PUT /proxies/{id}'s body as the proxy is, tags ascending to compare.
 const up = l => l.toSorted((a, b) => a - b);
 const inputOf = p => p.kind === "flaresolverr" ? {name: p.name, kind: p.kind, url: p.url, timeoutSeconds: p.timeoutSeconds, tags: up(p.tags)}
   : {name: p.name, kind: p.kind, host: p.host, port: p.port, username: p.username, tags: up(p.tags)};
@@ -84,7 +78,6 @@ function build(el, signal, proxies, tags, ixs, p, fs) {
         checked: k === (p ? p.kind : "http"), "aria-describedby": `px-kind-${k}-hint`}), h("span", null, KIND[k])),
       h("p", {class: "field-hint muted", id: `px-kind-${k}-hint`}, KIND_MEANS[k]))));
   const kind = () => fs ? "flaresolverr" : kinds.querySelector("[name=px-kind]:checked").value;
-  // A proxy's: host, port, user name, password. A FlareSolverr's: URL and timeout.
   const host = fs ? null : field("px-host", "Host", input("px-host", {class: "input mono", required: true, value: p?.host ?? "",
     placeholder: "e.g. proxy.example.org"}), "A name or an IP address, without a scheme or port.");
   const port = fs ? null : field("px-port", "Port", input("px-port", {class: "input mono px-port", inputmode: "numeric", required: true,
@@ -100,7 +93,7 @@ function build(el, signal, proxies, tags, ixs, p, fs) {
   const tagPart = tags ? tagPicker("px", tags, p ? p.tags : [], `It carries the indexers that share one of these tags.`) : null;
   const binds = tagPart && ixs ? h("p", {class: "muted px-binds", "aria-live": "polite"}) : null;
   const submit = h("button", {type: "submit", class: "btn primary", id: "px-save"}, "Save");
-  const idle = "Save tests it first."; // Save is the test: the API tests saved proxies only
+  const idle = "Save tests it first."; // the API tests saved proxies only
   const status = h("p", {class: "add-status muted", role: "status"}, idle);
   const problem = h("div", {class: "import-problem", role: "alert", id: "px-problem"});
   const away = p ? `#/proxies/${p.id}` : "#/proxies";
@@ -119,7 +112,6 @@ function build(el, signal, proxies, tags, ixs, p, fs) {
   kindShown();
   kinds?.addEventListener("change", kindShown);
 
-  // The indexers the tags ticked bind; those a proxy (or FlareSolverr) listed before this one carries.
   const showBinds = () => {
     const ids = tagPart.ids();
     const hit = ids.length ? ixs.filter(i => i.tags.some(t => ids.includes(t))) : [];
@@ -167,7 +159,6 @@ function build(el, signal, proxies, tags, ixs, p, fs) {
     if (shown === mine) shown = null;
   });
   checkAsLeft(el.querySelector(".add-form"), checks);
-  // A changed protocol checks the sign-in again (SOCKS5 needs both).
   kinds?.addEventListener("change", () => { if (pass.control.getAttribute("aria-invalid") === "true") say(pass, checks.find(c => c[0] === pass)[1]()); });
 
   const body = () => {
@@ -177,7 +168,7 @@ function build(el, signal, proxies, tags, ixs, p, fs) {
         username: user.control.value.trim()};
     v.tags = tagPart ? tagPart.ids() : p ? up(p.tags) : [];
     if (!fs && k !== "socks4" && s.control.value) v.password = s.control.value;
-    if (!fs && k === "socks4" && p?.passwordSet) v.password = ""; // SOCKS4 takes none
+    if (!fs && k === "socks4" && p?.passwordSet) v.password = "";
     return v;
   };
 
@@ -223,7 +214,6 @@ function build(el, signal, proxies, tags, ixs, p, fs) {
         say(name, "Another proxy has this name.");
         return name.control.focus();
       }
-      // A failed test (its problem type): the reason alone, not the words for API clients.
       const failed = e.type === "test-failed" && testReason(e);
       const anyway = failed ? h("button", {type: "button", class: "btn", id: "px-anyway"}, "Save without testing") : null;
       anyway?.addEventListener("click", () => save(true));

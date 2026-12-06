@@ -1,10 +1,3 @@
-// Add an indexer, reached from Indexers and the palette.
-// #/add?q=&protocol=&privacy=&lang=&page= is the picker (picker.js): Generic Torznab and Newznab, the
-// presets (GET /presets), the definitions and natives (GET /definitions, ~0.9 MB, read on first
-// open, kept). A choice opens #/add/{kind}[/{id}] (torznab, newznab, preset/, definition/, native/):
-// indexer-form.js, shared with edit. Routes to the one the URL names (each loaded alone: the
-// forms' first load); holds what both read: presets, catalogue, one definition.
-
 import {api} from "../api.js";
 import {has} from "../openapi.js";
 
@@ -25,14 +18,11 @@ export const langName = tag => {
     return langNames.of(tag) || tag;
   } catch (e) { return tag; }
 };
-// Letters without their accents, in lower case: "Señor" is found by "senor".
 export const fold = s => String(s).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-// Kept for the page's life once read; a read under way is shared, a failed one tried again next time.
-let presets = null; // the presets' items, once read (GET /presets: small, all a preset's form needs)
-let catalogue = null; // {items, byKey, langs}: everything, once /definitions is read too
+let presets = null;
+let catalogue = null;
 const reads = {};
-/** The picker's last URL, for the form's way back to it. */
 export const nav = {back: "#/add"};
 
 const once = (name, f) => reads[name] ||= f().finally(() => { delete reads[name]; });
@@ -73,7 +63,6 @@ export function read() {
   }));
 }
 
-// One definition for its form: from the catalogue when read, else alone (a few KB, not 0.9 MB).
 // Null when there is none of that kind and id.
 export function readDefinition(kind, id) {
   if (catalogue || !has("GET /definitions/{id}")) return read().then(cat => cat.byKey.get(`${kind}/${id}`) || null);
@@ -81,9 +70,7 @@ export function readDefinition(kind, id) {
     e => { if (e.status === 404) return null; throw e; });
 }
 
-// ---- the routes ----------------------------------------------------------------------------------
-
-let shown = null; // the module on show: the picker's or the forms'
+let shown = null;
 
 export async function render({el, params, query, signal}) {
   shown = null;
@@ -93,7 +80,5 @@ export async function render({el, params, query, signal}) {
 }
 
 export const update = ctx => shown?.update?.(ctx) ?? false;
-/** The palette's actions here. */
 export const commands = () => shown?.commands?.() ?? [];
-/** Leaving a form with changes asks first (main.js). */
 export const leave = () => shown?.leave?.() ?? null;

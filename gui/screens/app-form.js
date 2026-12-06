@@ -1,7 +1,3 @@
-// Add or edit an app: #/apps/add, #/apps/add/{kind}, #/apps/edit/{id}.
-// Save sends every value (PUT replaces; no key keeps it), only a change; dredgr tests it unless its
-// sync is off: a failed test offers "Save without testing". Leaving with changes asks first.
-
 import {api} from "../api.js";
 import {h, icon, fill, pending} from "../dom.js";
 import {field, say, input, optional, secretInput, tagPicker, ask, checkAsLeft, focusBad} from "../form.js";
@@ -20,14 +16,13 @@ const KINDS = {
   whisparr: {what: "Adult films", port: 6969, family: 6000, cats: range(6000, 6090, 6060)},
 };
 
-let shown = null; // the form on show: {dirty(), name}
+let shown = null;
 
 const title = text => {
   fill(document.getElementById("title") || h("i"), text);
   document.title = `${text} · dredgr`;
 };
 
-/** #/apps/add[/{kind}] and #/apps/edit/{id}: `params` as apps.js got them. */
 export async function render({el, params: [what, arg, more], signal}) {
   shown = null;
   const editing = what === "edit";
@@ -35,7 +30,7 @@ export async function render({el, params: [what, arg, more], signal}) {
   if (!editing && arg === undefined) return choose(el, signal);
   const reads = Promise.all([api("apps", {signal}), has("GET /tags") ? api("tags", {signal}).catch(e => {
     if (e.name === "AbortError" || e.kind === "unauthorized") throw e;
-    return null; // the app's tags kept as they are, none offered
+    return null;
   }) : null]);
   const [apps, tags] = await pending(el, reads, skeleton);
   const app = editing ? apps.find(a => String(a.id) === arg) : null;
@@ -55,7 +50,6 @@ function skeleton() {
     h("div", {class: "field"}, h("span", {class: "skeleton-bar"}), h("div", {class: "input skeleton-box"}))));
 }
 
-// The kind first: one link each, with how many dredgr syncs already.
 async function choose(el, signal) {
   const apps = await pending(el, api("apps", {signal}), skeleton);
   fill(el, h("div", {class: "add-form"},
@@ -71,8 +65,6 @@ async function choose(el, signal) {
   if (matchMedia("(hover: hover) and (pointer: fine)").matches) el.querySelector(".kind-choice")?.focus();
 }
 
-// The categories' boxes: the kind's family in view, the others folded (open when one is held).
-// A number dredgr has no name for is kept as held.
 function catPicker(id, legend, hint, held, family) {
   const nums = [...new Set([...categories(), ...held])].sort((a, b) => a - b);
   const top = n => n - n % 1000;
@@ -94,7 +86,6 @@ function catPicker(id, legend, hint, held, family) {
   const fs = h("fieldset", {class: "field multi", id, "aria-describedby": `${id}-hint ${id}-error`},
     h("legend", {class: "label"}, legend), h("p", {class: "field-hint muted", id: `${id}-hint`}, hint),
     h("div", {class: "multi-options"}, nums.filter(n => top(n) === family).map(box)), others, err);
-  // How many of the folded ones are ticked, in the summary: none hides there unseen.
   const count = () => {
     const n = boxes.filter(b => b.checked && top(Number(b.value)) !== family).length;
     fill(ticked, n ? ` · ${n} ticked` : "");
@@ -134,7 +125,6 @@ function form(el, signal, apps, tags, a, kind) {
   const s = secretInput("app-key", "API key", a ? {placeholder: "Saved: type to replace it"} : {required: true});
   const key = field("app-key", a ? ["API key ", h("span", {class: "tag secret-state"}, "Set")] : "API key", s.control,
     `In ${app}: Settings, General, Security.${a ? " Leave it empty to keep the saved one." : ""}`, s.row);
-  // A new app reaches dredgr as the others do, when they agree.
   const theirs = [...new Set(apps.map(x => x.dredgrUrl))];
   const back = field("app-dredgr", optional("dredgr address"), input("app-dredgr", {type: "url", inputmode: "url", class: "input mono",
     value: a ? a.dredgrUrl : theirs.length === 1 ? theirs[0] : "", placeholder: "http://localhost:9696"}),
@@ -156,8 +146,6 @@ function form(el, signal, apps, tags, a, kind) {
     h("p", {class: "field-hint muted", id: `${id}-hint`}, hint));
   const standard = sonarr ? check("app-standard", "Search anime by standard numbering too", a ? a.animeStandardFormatSearch : true,
     "Sonarr then searches anime by season and episode as well as by absolute episode number.") : null;
-  // Sonarr's anime settings in a group of their own (two category grids alike are easy to mix up),
-  // folded while as Sonarr has them by default; its summary says what they are.
   const animeNow = () => [anime.ids().map(categoryName).join(", ") || "No categories", standard.querySelector("input").checked ? "standard numbering too" : ""].filter(Boolean).join(" · ");
   const animeSum = sonarr ? h("span", {class: "muted"}) : null;
   const animeBox = sonarr ? h("details", {class: "opt-more", open: !same(a ? up(a.animeSyncCategories) : [5070], [5070]) || a?.animeStandardFormatSearch === false || null},

@@ -1,6 +1,3 @@
-// The question before a form's changes are discarded. A module of its own,
-// read when a form with changes is left, so the forms' first loads do not carry it.
-
 import {h} from "./dom.js";
 
 /** Leaving a form with changes not saved: a promise of whether to leave, asked. */

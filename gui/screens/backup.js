@@ -1,10 +1,4 @@
-// Settings, Backups (#/settings/backup): a backup made now and saved by the
-// browser (GET /backup, read with the key in its header, never in a link), the scheduled backups'
-// settings, and a restore (POST /restore): asked first (it replaces everything dredgr holds), then
-// its report while dredgr starts again with it, until the new process answers. The backups' folder
-// the schedule's status, a backup made into it now (POST /backups), the failed-backup health
-// issue as Health shows it, and its backups (GET /backups), newest first, each saved the same way
-// (GET /backups/{name}), restored by name (POST /backups/{name}/restore) or deleted, asked first.
+// A backup is read with the key in its header, never with the key in a link.
 
 import {api, ApiError, watch as listen} from "../api.js";
 import {h, fill, icon, clock, when, count, plural} from "../dom.js";
@@ -14,26 +8,23 @@ import {toast} from "../toast.js";
 import {tabs, watch, problemBox, loading, said} from "./settings.js";
 import {settingsForm} from "./settings-form.js";
 
-// listing.js's question, read when asked (off the first load, as live.js through api.js's watch).
 const ask = (...a) => import("./listing.js").then(m => m.ask(...a));
 const describe = e => e.kind === "unreachable" ? "dredgr is not answering." : e.problem?.detail || e.problem?.title || String(e.message || e);
 
 const LIMIT = 268435456; // POST /restore's documented limit (256 MiB)
 const CLI = "dredgr restore <backup.zip> --config <file>";
-const WAIT = 120_000; // how long a restart is awaited before saying so
+const WAIT = 120_000;
 
 let ui = null;
-let drops = null; // the drop listeners' AbortController
-let job = null; // {file, phase: "sending" | "restarting" | "back" | "slow", report} of the restore under way or last done
+let drops = null;
+let job = null;
 
-// As Search writes a release's size: a decimal only under 100.
 const size = n => n >= 1048576 ? `${n < 104857600 ? (n / 1048576).toFixed(1) : Math.round(n / 1048576)} MiB`
   : n >= 1024 ? `${Math.round(n / 1024)} KiB` : plural(n, "byte");
 
 export async function render({el, signal}) {
   ui = null;
   const from = Date.now();
-  // The folder read with the settings and drawn with them: nothing moves as its answer comes.
   const [s, folder] = await loading(el, Promise.all([has("GET /settings") ? api("settings", {signal}) : null,
     has("GET /backups") ? readMade(signal) : null]), "backup");
   const now = has("GET /backup") ? h("section", {class: "set-section", "aria-labelledby": "bk-now-title"},
@@ -51,7 +42,7 @@ export async function render({el, signal}) {
   now?.querySelector("#bk-download").addEventListener("click", e => download(e.currentTarget, "backup", "Download backup"));
   if (made) {
     drawMade(folder);
-    listen(signal, ["backups", "settings"], () => drawMade(), {least: 1000, from}); // made or removed on the schedule, the schedule changed
+    listen(signal, ["backups", "settings"], () => drawMade(), {least: 1000, from});
   }
   if (restore) drawRestore();
   signal.addEventListener("abort", () => { if (ui?.el === el) ui = null; });
@@ -63,9 +54,8 @@ const scheduleForm = s => settingsForm(s, [{title: "Scheduled backups", note: "d
     hint: "Older ones are removed within the hour; the newest is always kept. With backups off, none is removed."},
   {name: "backupFolder", label: "Folder", kind: "text", mono: true, placeholder: "backups", inUse: "backupFolderInUse", always: "Written to",
     hint: "Empty: backups in the data directory; a relative path is relative to it."},
-]}], "bk", null, "Save schedule"); // secondary: Download backup is the page's primary
+]}], "bk", null, "Save schedule");
 
-// After a restore the schedule is the backup's: the form built again from the new process's settings.
 async function reread() {
   const {signal} = ui || {};
   if (ui?.made) drawMade();
@@ -76,7 +66,7 @@ async function reread() {
     ui.schedule.replaceWith(form.el);
     ui.schedule = form.el;
     watch(form, signal);
-  } catch (e) { /* kept as it was */ }
+  } catch (e) {}
 }
 
 export function commands() {
@@ -91,16 +81,12 @@ export function commands() {
   return out;
 }
 
-// ---- the folder ---------------------------------------------------------------------------------
-
-let drawn = 0; // the newest drawMade's number: an older answer arriving later is dropped
-let acting = false; // a make or delete under way
+let drawn = 0;
+let acting = false;
 
 const fact = (t, v) => h("div", {class: "fact"}, h("dt", null, t), h("dd", null, v));
 
-// The folder: the schedule's status and a backup made into the folder now, the health issue
-// when its last run failed (as Health shows it), and the backups with download, restore and delete.
-// [backups, schedule, health issues], or {e} the failure.
+// Resolves to [backups, schedule, health issues], or {e} the failure.
 const readMade = signal => Promise.all([api("backups", {signal}),
   has("GET /backups/schedule") ? api("backups/schedule", {signal}) : null,
   has("GET /health/checks") ? read(signal).catch(() => null) : null]).catch(e => ({e}));
@@ -113,7 +99,7 @@ async function drawMade(got) {
   if (!box.isConnected || n !== drawn || got.e?.name === "AbortError") return;
   if (got.e) return fill(box, head, h("p", {class: "muted", dir: "auto"}, describe(got.e)));
   const [list, sc, issues] = got;
-  const k = document.activeElement?.dataset?.k; // the button with focus, found again once drawn
+  const k = document.activeElement?.dataset?.k;
   const failing = issues ? issues.filter(i => i.check === "backupFailing") : sc?.failure ? [{level: "warning", message: sc.failure}] : [];
   const make = has("POST /backups") ? h("button", {type: "button", class: "btn", id: "bk-make", "data-k": "make"}, h("span", null, "Back up to the folder")) : null;
   make?.addEventListener("click", () => act(make, "Backing up…", () => api("backups", {method: "POST"}), b => ["Backup made.", `${b.name}, ${size(b.size)}.`], "The backup was not made"));
@@ -150,7 +136,6 @@ async function drawMade(got) {
   if (k) (box.querySelector(`[data-k="${CSS.escape(k)}"]`) || make)?.focus();
 }
 
-// A make or delete: the button busy meanwhile, a toast either way, the folder drawn again.
 async function act(button, doing, call, done, fail) {
   if (acting) return;
   acting = true;
@@ -162,7 +147,7 @@ async function act(button, doing, call, done, fail) {
     toast(said_, {detail});
   } catch (e) {
     if (e.name === "AbortError" || e.kind === "unauthorized") return;
-    if (e.status !== 404) toast(fail, {tone: "danger", detail: describe(e)}); // a 404: gone already
+    if (e.status !== 404) toast(fail, {tone: "danger", detail: describe(e)});
   } finally {
     acting = false;
     if (button.isConnected) {
@@ -173,11 +158,8 @@ async function act(button, doing, call, done, fail) {
   }
 }
 
-// ---- the backup ---------------------------------------------------------------------------------
-
 let saving = false;
 
-// A backup saved by the browser: one made now (`backup`) or a scheduled one (`backups/<name>`).
 async function download(button, path, label) {
   if (saving) return;
   saving = true;
@@ -212,8 +194,6 @@ async function download(button, path, label) {
   }
 }
 
-// ---- the restore --------------------------------------------------------------------------------
-
 function drawRestore() {
   const box = ui.restore;
   const head = h("div", {class: "set-section-head"}, h("h2", {id: "bk-restore-title"}, "Restore"));
@@ -233,7 +213,6 @@ function drawRestore() {
     input.value = "";
     if (f) start(f, problem);
   });
-  // The page's drop listeners, one set at a time (a failed restore draws this again).
   drops?.abort();
   const mine = drops = new AbortController();
   ui.signal.addEventListener("abort", () => mine.abort(), {once: true});
@@ -266,7 +245,7 @@ async function start(file, problem) {
     "dredgr's indexers, apps, tags, sync profiles, proxies, webhooks, settings and history are replaced by the backup's, and dredgr starts again. The searches and syncs under way stop.", "Restore");
   if (!yes) return file.listed ? undefined : document.getElementById("bk-choose")?.focus();
   let before = null;
-  try { before = (await api("system/status")).startTime; } catch (e) { /* compared below only when known */ }
+  try { before = (await api("system/status")).startTime; } catch (e) {}
   job = {file, phase: "sending", report: null};
   redraw();
   if (file.listed) ui?.restore?.scrollIntoView({block: "nearest"});
@@ -299,7 +278,7 @@ async function back(mine, before) {
         return reread();
       }
     } catch (e) {
-      if (e.kind === "unauthorized") return; // the backup's API key: the gate asks for it
+      if (e.kind === "unauthorized") return;
       if (e.status === 404 && job === mine) {
         mine.phase = "moved";
         return redraw();
@@ -323,8 +302,6 @@ const CONFIG = {
 
 const at = url => h("a", {href: url}, h("bdi", {class: "mono"}, url));
 
-// Not answering here: the restored dredgr's address when its port differs from this page's (the report's
-// `listen`: this page's host at that port, its URL base), else its log.
 function slow(r) {
   const port = /:(\d+)$/.exec(r?.listen || "")?.[1];
   const here = location.port || (location.protocol === "https:" ? "443" : "80");
@@ -363,9 +340,8 @@ function report() {
   ];
 }
 
-// dredgr's reason under a heading that says it was refused and nothing changed: without its own
-// "not a backup dredgr can restore: ", "Nothing was changed." and the API route it names (the way out
-// is a button here), its first letter capital.
+// dredgr's reason without the phrases the heading here says (refused, nothing changed) and the API
+// route it names (the way out is a button here), its first letter capital.
 const tidy = d => d && d.replace(/^not a backup dredgr can restore: /, "").replace(/\s*Nothing was changed\.$/, "")
   .replace(/:? (GET|POST|PUT|PATCH|DELETE) \/[\w/{}-]+/g, "").replace(/^\p{Ll}/u, c => c.toUpperCase());
 

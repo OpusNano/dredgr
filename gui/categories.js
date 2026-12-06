@@ -1,5 +1,4 @@
-// The Newznab standard categories by number (the specs' table, as dredgr's engine holds it): the
-// apps' sync categories in words (Apps and the app form).
+// The Newznab standard categories (the specs' table).
 
 const NAMES = {
   1000: "Console", 1010: "Console/NDS", 1020: "Console/PSP", 1030: "Console/Wii", 1040: "Console/XBox",
@@ -21,8 +20,6 @@ const NAMES = {
   8000: "Other", 8010: "Other/Misc", 8020: "Other/Hashed",
 };
 
-/** Every standard category's number. */
 export const categories = () => Object.keys(NAMES).map(Number);
 
-/** A category's name, or its number when it is not a standard one. */
 export const categoryName = n => NAMES[n] || String(n);

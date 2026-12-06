@@ -1,9 +1,3 @@
-// Who is let in, when nobody is (main.js's toGate()), read with gate.css only
-// then, off every first load: GET /auth decides (auth.js). Under the method forms with a user the
-// sign-in, slowed after failures; else the key gate (gate.js); after the key, while
-// no login is set, the first run's "Set a login" (forms or external; none is not offered,
-// as in Prowlarr).
-
 import {h, icon} from "./dom.js";
 import {api} from "./api.js";
 import * as auth from "./auth.js";
@@ -14,7 +8,6 @@ const styled = new Promise(done => document.head.append(h("link", {rel: "stylesh
 const why = e => e.kind === "unreachable" ? "dredgr is not answering. Is it running?"
   : [e.problem?.title, e.problem?.detail].filter(Boolean).join(": ") || String(e.message || e);
 
-// A screen: the card with dredgr's name, its fields, the error under them and the button.
 function screen(root, title, parts, button) {
   const error = h("p", {class: "field-error", role: "alert"});
   const submit = h("button", {type: "submit", class: "btn primary"}, button);
@@ -23,7 +16,6 @@ function screen(root, title, parts, button) {
     h("h1", null, title), parts, error, submit);
   root.replaceChildren(h("main", {class: "gate", id: "main"}, form));
   const say = text => error.replaceChildren(...(text ? [icon("error"), h("span", null, text)] : []));
-  // Runs `go` with the button busy; its error (thrown) is said.
   const busy = async (label, go) => {
     submit.disabled = true;
     submit.textContent = label;
@@ -56,7 +48,6 @@ export async function enter(root, reason, a) {
   if (!auth.signedIn()) {
     const login = auth.usesLogin();
     document.title = `${login ? "Sign in" : "API key"} · dredgr`;
-    // A key kept from before the login: no note.
     await (login ? signIn(root, first ? null : reason) : (await import("./gate.js")).gate(root, verify, reason, auth.keep));
   }
   if (a && !a.loginSet) {
@@ -65,7 +56,6 @@ export async function enter(root, reason, a) {
   }
 }
 
-// The gate's check of a key: null when dredgr takes it, else the reason to show.
 async function verify(key) {
   try {
     await api("system/status", {key});
@@ -75,7 +65,6 @@ async function verify(key) {
   }
 }
 
-// The sign-in: resolves once dredgr opens a session.
 async function signIn(root, reason) {
   await styled;
   return new Promise(done => {
@@ -84,7 +73,7 @@ async function signIn(root, reason) {
     const note = reason === "refused" ? h("p", {class: "gate-note", role: "status"}, icon("warning"), h("span", null, "Signed out. Sign in again.")) : null;
     const stay = check("login-stay", "Stay signed in");
     const {form, submit, say, busy} = screen(root, "Sign in", [note, ul, user, pl, pass, stay], "Sign in");
-    let until = 0; // slowed (429): no try before then
+    let until = 0;
     const slowed = () => {
       const left = Math.ceil((until - Date.now()) / 1000);
       submit.disabled = left > 0;
@@ -120,7 +109,7 @@ async function signIn(root, reason) {
   });
 }
 
-// The first run's "Set a login", with the key: resolves once one is set.
+// Offers forms or external, not none, as Prowlarr does.
 async function setLogin(root) {
   await styled;
   return new Promise(done => {

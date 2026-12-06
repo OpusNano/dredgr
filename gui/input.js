@@ -1,7 +1,4 @@
-// An indexer as PUT /indexers/{id} takes it; the edit form (indexer-form.js) sends
-// only what it changed (PATCH), so another client's change meanwhile is kept.
-
-/** `ix` (GET /indexers/{id}) as PUT takes it, secrets left out (kept); flows_test.py: complete, round trips. */
+/** `ix` (GET /indexers/{id}) as PUT takes it, secrets left out (null: dredgr keeps them). */
 export function inputOf(ix) {
   const own = ix.kind === "definition" || ix.kind === "native";
   const t = ix.torrent;

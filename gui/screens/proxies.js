@@ -1,11 +1,3 @@
-// Proxies: the proxies and FlareSolverrs that carry indexers' requests to
-// their sites (GET /proxies), in the order dredgr chooses them (the lowest id of those sharing a tag
-// with an indexer carries it), the detail beside the list (#/proxies/{id}): what it carries and why,
-// a test (each site reached through it), edit and delete. The form is proxy-form.js (#/proxies/add,
-// #/proxies/add/flaresolverr, #/proxies/edit/{id}). Status: each proxy's `status` (what dredgr's
-// connections and tests found since it started); a test run here adds the sites it tried. Read again
-// when it changed, the health too (live.js). Styles: proxies.css.
-
 import {api} from "../api.js";
 import {h, icon, fill, clock, when, count, plural, pending, path} from "../dom.js";
 import {has} from "../openapi.js";
@@ -23,7 +15,6 @@ export const KIND_MEANS = {
 
 
 const STATUS = {
-  // Amber as an indexer's or app's "Failing"; red for what the user ran and saw fail (P6c2).
   failing: {label: "Failing", icon: "warning", cls: "warn"},
   failed: {label: "Test failed", icon: "error", cls: "danger"},
   ok: {label: "Works", icon: "ok", cls: "ok"},
@@ -33,21 +24,19 @@ const STATUS = {
 const BUSY = {test: "Testing…", delete: "Deleting…"};
 const COLUMNS = [["Name", "c-name"], ["Kind", "c-kind"], ["Address", "c-addr"], ["Status", "c-status"], ["Indexers", "c-carries"], ["Tags", "c-tags"]];
 
-const busy = new Map(); // id -> "test" | "delete"
-const tests = new Map(); // id -> this page's last test: ProxyTest and {at}
-let data = null; // {proxies (by id), byId, labels, ixs (id -> indexer), at}
+const busy = new Map();
+const tests = new Map();
+let data = null;
 let ui = null;
-let want = null; // {id}
+let want = null;
 
 const isForm = params => params[0] === "add" || params[0] === "edit";
 const solver = p => p.kind === "flaresolverr";
 const carried = p => [...new Set([...p.indexerIds, ...p.namedIndexerIds])];
-/** Where it listens: host and port (an IPv6 address in brackets), or a FlareSolverr's URL. */
 export const address = p => solver(p) ? p.url : `${p.host.includes(":") ? `[${p.host}]` : p.host}:${p.port}`;
 const href = id => `#/proxies${id === null ? "" : `/${id}`}`;
 const ixName = id => data.ixs.get(id)?.name ?? `Indexer ${id}`;
 
-// Failing as dredgr sees it; else this page's test; else the last outcome dredgr saw.
 function statusOf(p) {
   if (p.status.failingSince) return "failing";
   const t = tests.get(p.id);
@@ -71,7 +60,7 @@ function parse(params) {
   return {id: Number.isInteger(id) && id >= 0 && params.length === 1 ? id : NaN};
 }
 
-let form = null; // proxy-form.js while it shows
+let form = null;
 
 export async function render(ctx) {
   ui = form = null;
@@ -187,8 +176,6 @@ function row(p) {
     h("td", {class: "c-tags"}, p.tags.length ? tagChips(p) : none_("No tags")));
 }
 
-// ---- the detail: built once per proxy, its parts refreshed in place (the focus stays) ---------------
-
 function drawDetail(closed) {
   const {detail, root} = ui;
   const open = want.id !== null;
@@ -247,7 +234,6 @@ function refresh(p) {
   fill(x.status, statusBox(p));
   const t = tests.get(p.id);
   x.sites.hidden = !t?.sites.length;
-  // A site's reason the status already says (the health check's words) is not said again.
   const said = flat(x.status.querySelector(".reason")?.textContent);
   if (t?.sites.length) fill(x.sites, h("h3", null, "Sites tried"), h("ul", null, t.sites.map(s => site(s, said))));
   fill(x.facts, facts(p));
@@ -262,7 +248,6 @@ function site(s, said) {
     s.detail && flat(s.detail) !== said ? h("p", {class: "px-site-detail", dir: "auto"}, s.detail) : null);
 }
 
-// Why it carries nothing, when it does not.
 function idle(p) {
   if (!p.tags.length) return "It has no tags: it would carry the indexers sharing one.";
   const shared = [...data.ixs.values()].filter(i => i.tags?.some(t => p.tags.includes(t)));
@@ -270,7 +255,6 @@ function idle(p) {
   return `The indexers with its tags go through ${solver(p) ? "a FlareSolverr" : "a proxy"} listed above it.`;
 }
 
-// The status box (word, the reason whole, times), as Apps' and Indexers'.
 function statusBox(p) {
   const k = statusOf(p);
   const s = STATUS[k];
@@ -297,12 +281,11 @@ const ixLinks = ids => ids.map((id, n) => [n ? ", " : null, h("a", {href: `#/ind
 
 function facts(p) {
   const fs = solver(p);
-  // Indexers sharing one of its tags that another of its kind, listed above, carries.
   const other = [...data.ixs.values()].filter(i => i.tags?.some(t => p.tags.includes(t)) && !p.indexerIds.includes(i.id))
     .map(i => [i, data.proxies.find(q => solver(q) === fs && q.indexerIds.includes(i.id))]).filter(([, q]) => q);
   return [
     fact("Kind", [KIND[p.kind] || p.kind, h("span", {class: "muted"}, `: ${KIND_MEANS[p.kind] || ""}`)]),
-    fact(fs ? "URL" : "Address", fs ? path(address(p)) : h("span", {class: "mono"}, address(p))), // a URL wraps after a "/"
+    fact(fs ? "URL" : "Address", fs ? path(address(p)) : h("span", {class: "mono"}, address(p))),
     fs ? fact("Timeout", `${count(p.timeoutSeconds)} s to solve a challenge`)
       : fact("Sign-in", p.username ? [h("span", {class: "mono"}, p.username), h("span", {class: "muted"}, p.passwordSet ? " · password set" : " · no password")]
         : p.passwordSet ? "A password, no user name" : none_("None")),
@@ -313,8 +296,6 @@ function facts(p) {
       h("span", {class: "muted"}, " through "), h("a", {href: href(q.id), dir: "auto"}, q.name)])) : null,
   ];
 }
-
-// ---- the actions --------------------------------------------------------------------------------
 
 const nameOf = id => data?.byId.get(id)?.name ?? `Proxy ${id}`;
 const home = (id, part) => (ui?.panel?.id === id && ui.panel[part]) || ui?.tbody.querySelector(`tr[data-id="${id}"] .row-link`);
@@ -327,7 +308,6 @@ function gone(id) {
   toast(`${name} is gone`, {tone: "warn", detail: "It was deleted elsewhere."});
 }
 
-// A proxy read again (its status after a test).
 function put(p) {
   if (!data?.byId.has(p.id)) return;
   data.proxies[data.proxies.findIndex(x => x.id === p.id)] = p;
@@ -354,7 +334,7 @@ async function runTest(id) {
   }
   if (failure?.status === 404) return gone(id);
   // What the test found of the proxy itself is in its status now.
-  if (found) try { put(await api(`proxies/${id}`)); } catch (e) { /* the list's next read */ }
+  if (found) try { put(await api(`proxies/${id}`)); } catch (e) {}
   busy.delete(id);
   redraw();
   if (failure) {
@@ -406,9 +386,6 @@ async function remove(id) {
   (next && ui.tbody.querySelector(`tr[data-id="${next.id}"] .row-link`) || document.getElementById("title"))?.focus();
 }
 
-// ---- for the command palette --------------------------------------------------------------------
-
-/** This screen's actions now: on the proxy whose detail shows, adding one. */
 export function commands() {
   if (form) return [];
   if (!ui || !data) return [];
@@ -428,7 +405,6 @@ export function commands() {
   return out;
 }
 
-/** Every proxy for the palette to find by name or kind; opening one shows its detail. */
 export async function findable(signal) {
   const list = data && ui ? data.proxies : await api("proxies", {signal});
   return list.map(p => ({label: "", target: p.name, keywords: `proxy ${KIND[p.kind] || p.kind}`, hint: KIND[p.kind] || p.kind,

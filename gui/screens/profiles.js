@@ -1,7 +1,3 @@
-// A sync profile's dialog, over the Apps list at #/apps/profiles/{id|new}:
-// its name, the apps' searches it serves, the minimum seeders; who holds it; delete (asked in place;
-// not offered for the default or while indexers hold it: named, linked). A change re-syncs the apps.
-
 import {api} from "../api.js";
 import {h, icon, fill, plural} from "../dom.js";
 import {has} from "../openapi.js";
@@ -46,7 +42,6 @@ export function profileDialog({p, id, names, done}) {
   const seeders = field("profile-seeders", "Minimum seeders", input("profile-seeders", {inputmode: "numeric", class: "input short", value: now.minimumSeeders}),
     "The apps skip torrents with fewer seeders, unless the indexer sets its own minimum.");
   const problem = h("div", {class: "import-problem", role: "alert"});
-  // Save the one submit button: Enter in a field saves.
   const save = h("button", {type: "submit", class: "btn primary", value: "save"}, "Save");
   const cancel = h("button", {type: "button", class: "btn"}, "Cancel");
   cancel.addEventListener("click", close);
@@ -81,7 +76,7 @@ export function profileDialog({p, id, names, done}) {
       ...Object.fromEntries(boxes.map(([k, box]) => [k, box.checked]))};
     if (p && Object.entries(body).every(([k, v]) => p[k] === v)) return close();
     save.setAttribute("aria-disabled", "true");
-    fill(save, "Saving…"); // as every form's save says it
+    fill(save, "Saving…");
     try {
       const out = await api(fresh ? "syncprofiles" : `syncprofiles/${p.id}`, {method: fresh ? "POST" : "PUT", body});
       changed = true;
@@ -100,7 +95,7 @@ export function profileDialog({p, id, names, done}) {
     }
   });
 
-  // Delete: asked in place of the buttons; refused while indexers hold it (dredgr's 409 names them).
+  // dredgr's 409 names the indexers that hold it.
   del?.addEventListener("click", () => {
     const no = h("button", {type: "button", class: "btn"}, "Cancel");
     const yes = h("button", {type: "button", class: "btn danger-btn", id: "profile-delete-yes"}, "Delete");

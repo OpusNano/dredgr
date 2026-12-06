@@ -1,9 +1,3 @@
-// Tags: every tag (GET /tags) with what holds it, the detail beside the list
-// (#/tags/{id}): what the tag binds there, by name and linked, a rename, and a delete, which dredgr
-// refuses while anything holds the tag (the button says so first). A tag is added from the toolbar
-// (POST /tags answers the tag already of that label, which is then shown). Read again when it
-// changed (live.js). Styles: proxies.css.
-
 import {api} from "../api.js";
 import {h, icon, fill, count, plural, pending} from "../dom.js";
 import {has} from "../openapi.js";
@@ -14,19 +8,17 @@ import {poll, rows, ask, describe, styled} from "./listing.js";
 export const title = "Tags";
 
 const LABEL = /^[a-z0-9-]+$/;
-const SHOWN = 10; // indexers named in a detail; the rest through Indexers' filter
-let data = null; // {tags (by label), byId, names: {ix, app, proxy, hook} (id -> name), at}
+const SHOWN = 10;
+let data = null;
 let ui = null;
-let want = null; // {id}
-let busy = null; // the id being renamed or deleted
+let want = null;
+let busy = null;
 
-// [member, column, one, many, names key, link]
 const HOLDERS = [["indexerIds", "Indexers", "indexer", "indexers", "ix", id => `#/indexers/${id}`],
   ["appIds", "Apps", "app", "apps", "app", id => `#/apps/${id}`],
   ["proxyIds", "Proxies", "proxy", "proxies", "proxy", id => `#/proxies/${id}`],
   ["webhookIds", "Webhooks", "webhook", "webhooks", "hook", null]];
 const held = t => HOLDERS.reduce((n, [m]) => n + t[m].length, 0);
-// What a tag links: an indexer and an app, proxy or webhook holding it; else why it links nothing.
 const unlinked = t => !t.indexerIds.length ? held(t) ? "No indexer has it: an app with tags gets only the indexers sharing one." : null
   : held(t) > t.indexerIds.length ? null : "No app, proxy or webhook has it: it changes nothing for its indexers.";
 const href = id => `#/tags${id === null ? "" : `/${id}`}`;
@@ -34,7 +26,7 @@ const cols = () => HOLDERS.filter(([m]) => m !== "webhookIds" || data.tags.some(
 
 const named = (list, signal) => list.then(l => new Map(l.map(x => [x.id, x.name])), e => {
   if (e.name === "AbortError" || e.kind === "unauthorized") throw e;
-  return new Map(); // ids shown
+  return new Map();
 });
 const load = signal => Promise.all([api("tags", {signal}),
   ...[["GET /indexers", "indexers"], ["GET /apps", "apps"], ["GET /proxies", "proxies"], ["GET /webhooks", "webhooks"]]
@@ -109,7 +101,7 @@ function build(el, signal) {
   signal.addEventListener("abort", () => { if (ui?.root === root) ui = null; });
 }
 
-// The toolbar's field: a label typed, Add tag. dredgr answers the tag of that label if there is one.
+// POST /tags answers the tag of that label if there is one.
 function addForm() {
   const fld = field("tag-new", "New tag", input("tag-new", {maxlength: 64, placeholder: "New tag", "aria-label": "New tag"}), null);
   const button = h("button", {type: "submit", class: "btn primary", id: "tag-add"}, "Add tag");
@@ -166,7 +158,7 @@ function draw(closed) {
   if (keep) list.querySelector(`tr[data-id="${keep}"] .row-link`)?.focus({preventScroll: true});
   const empty = data.tags.length === 0;
   list.hidden = empty;
-  ui.root.querySelector(".px-lead").hidden = empty; // the empty block says it
+  ui.root.querySelector(".px-lead").hidden = empty;
   none.hidden = !empty;
   if (empty) {
     fill(none, h("h2", null, "No tags yet"),
@@ -181,8 +173,6 @@ function row(t, columns) {
       unlinked(t) ? h("span", {class: "muted tg-flag", title: unlinked(t)}, "Links nothing") : null),
     columns.map(([m]) => h("td", {class: "c-held num"}, t[m].length ? count(t[m].length) : h("span", {class: "muted"}, "0"))));
 }
-
-// ---- the detail ---------------------------------------------------------------------------------
 
 function drawDetail(closed) {
   const {detail, root} = ui;
@@ -264,7 +254,6 @@ function renameForm(id) {
   return {form, fld};
 }
 
-// The tag read again after an answer saying it changed or went meanwhile.
 async function refetch(id) {
   try {
     const t = await api(`tags/${id}`);
@@ -281,7 +270,6 @@ async function refetch(id) {
   }
 }
 
-// What the tag binds where it is held, in a sentence each.
 const MEANS = {
   indexerIds: "Apps with this tag get them; proxies with it carry them.",
   appIds: "Each gets only the indexers sharing one of its tags.",
@@ -292,7 +280,6 @@ const MEANS = {
 function refresh(t) {
   const x = ui.panel;
   fill(x.title, t.label);
-  // The field follows the label only when the label changed: a label being typed stays.
   if (x.rename && x.label !== t.label) x.rename.fld.control.value = t.label;
   x.label = t.label;
   fill(x.holders, unlinked(t) ? h("p", null, h("strong", null, "Links nothing. "), unlinked(t)) : null, HOLDERS.map(([m, col, one, many, key, link]) => {
@@ -351,9 +338,6 @@ async function confirmDelete(id) {
   (next && ui.list.querySelector(`tr[data-id="${next.id}"] .row-link`) || document.getElementById("title"))?.focus();
 }
 
-// ---- for the command palette --------------------------------------------------------------------
-
-/** This screen's actions now: on the tag whose detail shows, adding one. */
 export function commands() {
   if (!ui || !data) return [];
   const out = [];
@@ -367,7 +351,6 @@ export function commands() {
   return out;
 }
 
-/** Every tag for the palette to find by label; opening one shows its detail. */
 export async function findable(signal) {
   const tags = data && ui ? data.tags : await api("tags", {signal});
   return tags.map(t => ({label: "", target: t.label, keywords: "tag", hint: held(t) ? plural(held(t), "holder") : "Unused",

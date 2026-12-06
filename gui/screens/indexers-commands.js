@@ -1,7 +1,3 @@
-// Indexers' actions for the command palette, read when the
-// palette opens (off the list's first load): on the indexer whose detail shows, on the ticked ones;
-// then (group "View") the filters, ticking and closing. The list's state: indexers.js's `list`.
-
 import {count} from "../dom.js";
 import {has} from "../openapi.js";
 import {list as L} from "./indexers.js";
@@ -9,8 +5,6 @@ import {list as L} from "./indexers.js";
 const BULK_WORDS = {enable: ["Enable", ""], disable: ["Disable", ""], test: ["Test", ""],
   priority: ["Set the priority of", "…"], tags: ["Change the tags of", "…"], delete: ["Delete", "…"]};
 
-/** This screen's actions now: on the indexer whose detail shows, on the ticked ones; then (group
- * "View") the filters, ticking and closing. */
 export function commands() {
   if (!L.ui || !L.data) return [];
   const out = [];
