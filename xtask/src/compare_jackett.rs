@@ -68,6 +68,7 @@ pub const REFERENCES: &[Reference] = &[
     Reference { tracker: "audiobookbay", id: "audiobookbay", settings: &[] },
     Reference { tracker: "mejortorrent", id: "mejortorrent", settings: &[("matchWords", "matchwordsintitle")] },
     Reference { tracker: "dontorrent", id: "dontorrent", settings: &[("matchWords", "matchwordsintitle")] },
+    Reference { tracker: "lostfilm", id: "lostfilm", settings: &[("username", "username"), ("password", "password")] },
 ];
 
 /// The tracker's model and case table.
@@ -86,6 +87,11 @@ pub fn digest(r: &Reference) -> String {
     let doc = json!({"format": FORMAT, "jackett": rig::pin("JACKETT_VERSION"), "name": t.name, "id": r.id, "settings": r.settings, "groups": Phase::Cases.groups(t)});
     hex(&dredgr_engine::sha1::sha1(doc.to_string().as_bytes()))
 }
+
+/// Config forms Jackett cannot build in the rig: its setup asks the site's default address
+/// (LostFilm's for a captcha), which fails here. The form's item ids, sent with the group's
+/// values instead (Jackett's ids are its items' names in lower case, without spaces).
+const FORMS: &[(&str, &[&str])] = &[("lostfilm", &["sitelink", "username", "password", "captchaimage", "captchatext", "captchacookie"])];
 
 /// Jackett's config of a group: its config items with the group's base URL as `sitelink` and
 /// the group's settings under Jackett's ids. A setting Jackett has no item for fails the run.
@@ -127,7 +133,10 @@ fn record_group(j: &rig::Jackett, r: &Reference, t: &Tracker, group: &Group, hos
     let base = native::site_at(t, host);
     let name = format!("{}-{}", t.name, group.name);
     let feed = |query: &str| j.url(&format!("/api/v2.0/indexers/{}/results/torznab/api?{query}&apikey={}", r.id, j.key));
-    let form = j.admin("GET", &format!("/api/v2.0/indexers/{}/config", r.id), None).json();
+    let mut form = j.admin("GET", &format!("/api/v2.0/indexers/{}/config", r.id), None).json();
+    if let (false, Some((_, ids))) = (form.is_array(), FORMS.iter().find(|f| f.0 == r.tracker)) {
+        form = json!(ids.iter().map(|id| json!({"id": id, "value": ""})).collect::<Vec<_>>());
+    }
     let config = config_for(&form, r, group, &base).to_string();
     let mut saved = false;
     // A save was refused, and no try after it is to come: the steps that need the indexer are

@@ -142,6 +142,11 @@ const DIFFERENT: &[(&str, &str, &str, &[&str], &str)] = &[
     ("dontorrent", "details-404", "rss", DREDGR, "EXPLAINED rows-left-out: dredgr leaves out the row whose page is gone and answers the others; Jackett fails the search"),
     ("dontorrent", "newest-other", "rss", DREDGR, "EXPLAINED dontorrent-newest-other: dredgr fails the search on a page without the list; Jackett answers it empty"),
     ("dontorrent", "add-empty", "add", DREDGR, "EXPLAINED native-add-empty: the site has no releases; dredgr saves after its test, Jackett refuses"),
+    ("lostfilm", "modes-b", "tv-season-ongoing", DREDGR, "EXPLAINED lostfilm-season-episodes: dredgr answers the episodes out of a season whose whole-season release is not; Jackett none"),
+    ("lostfilm", "modes-b", "tv-ep-only asked", DREDGR, "EXPLAINED lostfilm-episode-no-season: dredgr asks the series' page of every season; Jackett an episode's page without its season, which does not exist"),
+    ("lostfilm", "modes-b", "tv-ep-only", DREDGR, "EXPLAINED lostfilm-episode-no-season: dredgr answers the episode asked in every season; Jackett none"),
+    ("lostfilm", "new-500", "rss", DREDGR, "EXPLAINED lostfilm-new-failing: dredgr fails the search when the newest page answers HTTP 500; Jackett answers it empty"),
+    ("lostfilm", "add-empty", "add", DREDGR, "EXPLAINED native-add-empty: the site has no releases; dredgr saves after its test, Jackett refuses"),
 ];
 
 const BOTH: &[&str] = &["dredgr", "Prowlarr"];
@@ -324,6 +329,7 @@ fn compare(t: &str, group: &str, steps: &[(String, Outcome, Outcome)], met: &mut
     let mut out = Vec::new();
     for (step, theirs, ours) in steps {
         let theirs = &single_slash(t, theirs);
+        let theirs = &site_days(t, theirs);
         let (theirs, ours) = &made_up(t, theirs, ours);
         let d = differences(theirs, ours, date_slack(t));
         if d.is_empty() {
@@ -349,7 +355,8 @@ type Invented = (&'static str, &'static [&'static str]);
 /// show no seeders, peers or size: Jackett writes 1 and 2 and a size guessed from the kind and
 /// the quality, 100 MiB to 50 GiB (EXPLAINED `mejortorrent-made-up`). DonTorrent's show no
 /// seeders or peers, and a series' page no size: Jackett writes 1 and 2 and a size guessed from
-/// the kind and the quality, times the episodes (EXPLAINED `dontorrent-made-up`).
+/// the kind and the quality, times the episodes (EXPLAINED `dontorrent-made-up`). LostFilm's
+/// show no seeders or peers: Jackett writes 1 and 2 (EXPLAINED `lostfilm-made-up`).
 const MADE_UP: &[(&str, &[Invented])] = &[
     ("audiobookbay", &[("seeders", &["1"]), ("peers", &["1"])]),
     (
@@ -361,6 +368,7 @@ const MADE_UP: &[(&str, &[Invented])] = &[
         ],
     ),
     ("dontorrent", &[("seeders", &["1"]), ("peers", &["2"]), ("size", &DONTORRENT_SIZES)]),
+    ("lostfilm", &[("seeders", &["1"]), ("peers", &["2"])]),
 ];
 
 /// The sizes Jackett guesses for DonTorrent's releases of the model: a 4K movie 20 GiB; an
@@ -387,6 +395,22 @@ fn single_slash(t: &str, theirs: &Outcome) -> Outcome {
         }
     };
     Outcome::Feed(Some(a.iter().map(|item| item.iter().map(|(k, v)| (k.clone(), if k == "comments" { fix(v) } else { v.clone() })).collect()).collect()))
+}
+
+/// Trackers whose sites give days, not times, and the offset of the site's zone: Jackett dates
+/// a release at midnight in its own machine's zone, dredgr at midnight in the site's (EXPLAINED
+/// `lostfilm-moscow-date`). Jackett's midnight is read at the site's offset before comparing,
+/// so the day must still agree.
+const SITE_DAYS: &[(&str, &str)] = &[("lostfilm", "+0300")];
+
+/// `theirs` with its midnight dates at the site's offset, for a tracker of [`SITE_DAYS`].
+fn site_days(t: &str, theirs: &Outcome) -> Outcome {
+    let (Outcome::Feed(Some(a)), Some((_, offset))) = (theirs, SITE_DAYS.iter().find(|d| d.0 == t)) else { return theirs.clone() };
+    let fix = |v: &String| match v.rsplit_once(' ') {
+        Some((at, _)) if at.ends_with(" 00:00:00") => format!("{at} {offset}"),
+        _ => v.clone(),
+    };
+    Outcome::Feed(Some(a.iter().map(|item| item.iter().map(|(k, v)| (k.clone(), if k == "pubDate" { fix(v) } else { v.clone() })).collect()).collect()))
 }
 
 /// `theirs` without what Jackett makes up for a tracker of [`MADE_UP`]: a release's field

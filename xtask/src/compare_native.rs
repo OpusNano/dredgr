@@ -91,6 +91,7 @@ mod anilibria;
 mod audiobookbay;
 mod mejortorrent;
 mod dontorrent;
+mod lostfilm;
 mod torrentrss;
 mod ptp;
 #[cfg(test)]
@@ -223,7 +224,7 @@ pub const RECORDED_ONLY: &[Tracker] = &[];
 
 /// Trackers Prowlarr lacks: their model and case table, recorded and replayed against Jackett
 /// only (`compare jackett`, [`crate::compare_jackett::REFERENCES`]), never against Prowlarr.
-pub const JACKETT_ONLY: &[Tracker] = &[simurg::TRACKER, torrentnetwork::TRACKER, anilibria::TRACKER, audiobookbay::TRACKER, mejortorrent::TRACKER, dontorrent::TRACKER];
+pub const JACKETT_ONLY: &[Tracker] = &[simurg::TRACKER, torrentnetwork::TRACKER, anilibria::TRACKER, audiobookbay::TRACKER, mejortorrent::TRACKER, dontorrent::TRACKER, lostfilm::TRACKER];
 
 /// Trackers whose API is at one fixed name whatever address the indexer is added at (Knaben's
 /// `https://api.knaben.org/v1`): the tracker, the API's host, the base URL its groups are

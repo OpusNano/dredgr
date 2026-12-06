@@ -38,6 +38,7 @@ pub mod torrentpotato;
 pub mod toloka;
 pub mod rutracker;
 pub mod anidub;
+pub mod lostfilm;
 pub mod anilibria;
 pub mod audiobookbay;
 pub mod mejortorrent;
@@ -174,7 +175,7 @@ pub struct Spec {
 
 /// The trackers Prowlarr has no indexer for, verified against Jackett instead (their
 /// `compared_with` is the Jackett version).
-pub const JACKETT_ONLY: &[&str] = &["simurg", "torrentnetwork", "anilibria", "audiobookbay", "mejortorrent", "dontorrent"];
+pub const JACKETT_ONLY: &[&str] = &["simurg", "torrentnetwork", "anilibria", "audiobookbay", "mejortorrent", "dontorrent", "lostfilm"];
 
 /// Every native tracker, in the v1 batch's order, then the second batch's.
 pub const TRACKERS: &[&Spec] = &[
@@ -189,6 +190,7 @@ pub const TRACKERS: &[&Spec] = &[
     &toloka::SPEC,
     &rutracker::SPEC,
     &anidub::SPEC,
+    &lostfilm::SPEC,
     &subsplease::SPEC,
     &anidex::SPEC,
     &bakabt::SPEC,
@@ -284,6 +286,7 @@ pub fn session_is_cookies(id: &str) -> bool {
     id == toloka::SPEC.id ||
     id == rutracker::SPEC.id ||
     id == anidub::SPEC.id ||
+    id == lostfilm::SPEC.id ||
     id == bakabt::SPEC.id ||
     id == greatposterwall::SPEC.id || id == secretcinema::SPEC.id || id == dicmusic::SPEC.id || id == brokenstones::SPEC.id || id == desigaane::SPEC.id || id == libble::SPEC.id || id == hdtorrents::SPEC.id || id == speedcd::SPEC.id || id == xspeeds::SPEC.id || id == torrentbytes::SPEC.id || id == revolutiontt::SPEC.id || id == norbits::SPEC.id || id == alpharatio::SPEC.id || id == immortalseed::SPEC.id || id == pretome::SPEC.id || id == uniotaku::SPEC.id
 }
@@ -312,6 +315,8 @@ pub enum Native {
     RuTracker(rutracker::RuTracker),
     /// Anidub.
     Anidub(anidub::Anidub),
+    /// LostFilm.
+    LostFilm(lostfilm::LostFilm),
     /// Anilibria (a public site: no login).
     Anilibria(anilibria::Anilibria),
     /// AudioBook Bay (a public site: no login).
@@ -493,6 +498,9 @@ impl Native {
         if spec.id == anidub::SPEC.id {
             return Ok(Native::Anidub(anidub::Anidub::new(base, get)));
         }
+        if spec.id == lostfilm::SPEC.id {
+            return lostfilm::LostFilm::new(base, get).map(Native::LostFilm);
+        }
         if spec.id == anilibria::SPEC.id {
             return Ok(Native::Anilibria(anilibria::Anilibria::new(base, get)));
         }
@@ -635,6 +643,7 @@ impl Native {
             Native::Toloka(_) => &toloka::SPEC,
             Native::RuTracker(_) => &rutracker::SPEC,
             Native::Anidub(_) => &anidub::SPEC,
+            Native::LostFilm(_) => &lostfilm::SPEC,
             Native::Anilibria(_) => &anilibria::SPEC,
             Native::AudioBookBay(_) => &audiobookbay::SPEC,
             Native::MejorTorrent(_) => &mejortorrent::SPEC,
@@ -690,6 +699,7 @@ impl Native {
             Native::Toloka(t) => &t.caps,
             Native::RuTracker(t) => &t.caps,
             Native::Anidub(t) => &t.caps,
+            Native::LostFilm(t) => &t.caps,
             Native::Anilibria(t) => &t.caps,
             Native::AudioBookBay(t) => &t.caps,
             Native::MejorTorrent(t) => &t.caps,
@@ -769,6 +779,7 @@ impl Native {
             Native::Toloka(_) => toloka::SPACING,
             Native::RuTracker(_) => rutracker::SPACING,
             Native::Anidub(_) => anidub::SPACING,
+            Native::LostFilm(_) => lostfilm::SPACING,
             Native::Anilibria(_) => anilibria::SPACING,
             Native::AudioBookBay(_) => audiobookbay::SPACING,
             Native::MejorTorrent(_) => mejortorrent::SPACING,
@@ -824,6 +835,7 @@ impl Native {
             Native::Toloka(t) => &t.base,
             Native::RuTracker(t) => &t.base,
             Native::Anidub(t) => &t.base,
+            Native::LostFilm(t) => &t.base,
             Native::Anilibria(t) => &t.base,
             Native::AudioBookBay(t) => &t.base,
             Native::MejorTorrent(t) => &t.base,
@@ -879,6 +891,7 @@ impl Native {
             Native::Toloka(t) => t.secrets(),
             Native::RuTracker(t) => t.secrets(),
             Native::Anidub(t) => t.secrets(),
+            Native::LostFilm(t) => t.secrets(),
             Native::Anilibria(t) => t.secrets(),
             Native::AudioBookBay(t) => t.secrets(),
             Native::MejorTorrent(t) => t.secrets(),
@@ -934,6 +947,7 @@ impl Native {
             Native::Toloka(t) => NativeRun(Inner::Toloka(t.search(session, query, clock))),
             Native::RuTracker(t) => NativeRun(Inner::RuTracker(t.search(session, query, clock))),
             Native::Anidub(t) => NativeRun(Inner::Anidub(t.search(session, query, clock))),
+            Native::LostFilm(t) => NativeRun(Inner::LostFilm(t.search(session, query, clock))),
             Native::Anilibria(t) => NativeRun(Inner::Anilibria(t.search(query, clock), session)),
             Native::AudioBookBay(t) => NativeRun(Inner::AudioBookBay(t.search(query, clock), session)),
             Native::MejorTorrent(t) => NativeRun(Inner::MejorTorrent(t.search(query, clock), session)),
@@ -1000,6 +1014,8 @@ impl Native {
             Native::Toloka(t) => Some(NativeRun(Inner::TolokaGrab(t.grab(session, link)))),
             Native::RuTracker(t) => Some(NativeRun(Inner::RuTrackerGrab(t.grab(session, link)))),
             Native::Anidub(t) => Some(NativeRun(Inner::AnidubGrab(t.grab(session, link)))),
+            // The file host's link, which carries its own key: fetched as it is.
+            Native::LostFilm(_) => None,
             // Magnets only.
             Native::Anilibria(_) => None,
             // The post's page, read for its info hash: a magnet (no session).
@@ -1096,6 +1112,8 @@ pub(crate) enum Inner<'a> {
     /// An Anidub search (logs in with a form) or grab.
     Anidub(anidub::SearchRun<'a>),
     AnidubGrab(anidub::GrabRun<'a>),
+    /// A LostFilm search (logs in with the site's JSON form).
+    LostFilm(lostfilm::SearchRun<'a>),
     /// An Anilibria search (a public site: no login).
     Anilibria(anilibria::SearchRun<'a>, &'a mut Session),
     /// An AudioBook Bay search or grab (a public site: no login).
@@ -1216,6 +1234,7 @@ impl NativeRun<'_> {
             Inner::Toloka(_) | Inner::TolokaGrab(_) => "Toloka.to",
             Inner::RuTracker(_) | Inner::RuTrackerGrab(_) => "RuTracker.org",
             Inner::Anidub(_) | Inner::AnidubGrab(_) => "Anidub",
+            Inner::LostFilm(_) => "LostFilm",
             Inner::Anilibria(..) => "Anilibria",
             Inner::AudioBookBay(..) | Inner::AudioBookBayGrab(..) => "AudioBook Bay",
             Inner::MejorTorrent(..) | Inner::MejorTorrentGrab(..) => "MejorTorrent",
@@ -1295,6 +1314,7 @@ macro_rules! each {
             Inner::TolokaGrab($r) => $call,
             Inner::RuTrackerGrab($r) => $call,
             Inner::AnidubGrab($r) => $call,
+            Inner::LostFilm($r) => $call,
             Inner::Anilibria($r, _) => $call,
             Inner::AudioBookBay($r, _) => $call,
             Inner::AudioBookBayGrab($r, _) => $call,
@@ -1385,6 +1405,7 @@ impl Run for NativeRun<'_> {
             Inner::Toloka(r) => r.login_due(),
             Inner::RuTracker(r) => r.login_due(),
             Inner::Anidub(r) => r.login_due(),
+            Inner::LostFilm(r) => r.login_due(),
             Inner::TolokaGrab(..) => false,
             Inner::RuTrackerGrab(..) => false,
             Inner::AnidubGrab(..) => false,
@@ -1428,6 +1449,7 @@ impl Run for NativeRun<'_> {
             Inner::Toloka(r) => r.logging_in(),
             Inner::RuTracker(r) => r.logging_in(),
             Inner::Anidub(r) => r.logging_in(),
+            Inner::LostFilm(r) => r.logging_in(),
             Inner::TolokaGrab(..) => false,
             Inner::RuTrackerGrab(..) => false,
             Inner::AnidubGrab(..) => false,
@@ -1471,6 +1493,7 @@ impl Run for NativeRun<'_> {
             Inner::Toloka(r) => r.adopt_session(session),
             Inner::RuTracker(r) => r.adopt_session(session),
             Inner::Anidub(r) => r.adopt_session(session),
+            Inner::LostFilm(r) => r.adopt_session(session),
             Inner::TolokaGrab(..) => panic!("{}: no login to adopt", self.name()),
             Inner::RuTrackerGrab(..) => panic!("{}: no login to adopt", self.name()),
             Inner::AnidubGrab(..) => panic!("{}: no login to adopt", self.name()),
@@ -1516,6 +1539,7 @@ impl Run for NativeRun<'_> {
             Inner::Toloka(r) => r.session(),
             Inner::RuTracker(r) => r.session(),
             Inner::Anidub(r) => r.session(),
+            Inner::LostFilm(r) => r.session(),
             Inner::TolokaGrab(r) => r.session(),
             Inner::RuTrackerGrab(r) => r.session(),
             Inner::AnidubGrab(r) => r.session(),

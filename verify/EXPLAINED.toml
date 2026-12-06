@@ -2017,3 +2017,45 @@ jackett = "answers no releases (verify/golden/jackett-0.25.103/native/dontorrent
 dredgr = "fails the search: the page is not the list"
 reason = "A page that is not the list says nothing about the releases; answering it empty tells the apps the site works and has nothing, so they never back off while it is down or changed."
 compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native dontorrent::tests"
+
+[[difference]]
+what = "lostfilm-made-up: the seeders and peers of a LostFilm release (every search)"
+jackett = "writes 1 seeder and 2 peers for every release (verify/golden/jackett-0.25.103/native/lostfilm.json)"
+dredgr = "writes no seeders or peers"
+reason = "The site's pages show no counts; a made-up number is not read from the site, and the apps skip their minimum seeders for a release without a count."
+compared = "xtask compare_jackett::replay (MADE_UP): every_group_answers_as_jackett; dredgr-native lostfilm::tests"
+
+[[difference]]
+what = "lostfilm-moscow-date: the date of a LostFilm release (every search)"
+jackett = "dates it at midnight of the episode's day in the zone of the machine Jackett runs on (verify/golden/jackett-0.25.103/native/lostfilm.json: `+0200` in the rig)"
+dredgr = "dates it at midnight of that day in Moscow (UTC+3)"
+reason = "The site is Russian and gives days without a time; their midnight is Moscow's whatever machine reads them, so the release's instant does not change with the reader's zone."
+compared = "xtask compare_jackett::replay (SITE_DAYS): every_group_answers_as_jackett; dredgr-native lostfilm::tests"
+
+[[difference]]
+what = "lostfilm-season-episodes: a LostFilm season search whose season is still running, its whole-season release not out (`modes-b`: `tv-season-ongoing`)"
+jackett = "answers nothing: a greyed-out whole-season button ends its reading of the season's page (verify/golden/jackett-0.25.103/native/lostfilm.json)"
+dredgr = "answers the season's episodes that are out"
+reason = "Sonarr's season search wants the episodes when no season pack exists; Jackett's own code means to fall back to them, but stops instead."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native lostfilm::tests"
+
+[[difference]]
+what = "lostfilm-episode-no-season: a LostFilm search for an episode without a season (`modes-b`: `tv-ep-only`)"
+jackett = "asks `<series>/seasons/episode_<n>`, a page that does not exist, and answers nothing (verify/golden/jackett-0.25.103/native/lostfilm.json)"
+dredgr = "reads the series' page of every season and answers that episode of each season"
+reason = "An episode number alone is what an absolute-numbered search sends; the episodes of that number are its only possible answer."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native lostfilm::tests"
+
+[[difference]]
+what = "lostfilm-new-failing: the LostFilm newest page answering HTTP 500 (`new-500`)"
+jackett = "reads the error page as a list without rows and answers no releases (verify/golden/jackett-0.25.103/native/lostfilm.json)"
+dredgr = "fails the search with the site's status"
+reason = "An error page says nothing about the releases; answering it empty tells the apps the site works and has nothing, so they never back off while it is down."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett"
+
+[[difference]]
+what = "lostfilm-bounded: a LostFilm search finding many series or episodes (not in the model)"
+jackett = "follows every series the site's search finds and every episode or season of their pages, two or three requests each (Jackett 0.25.103's `LostFilm.cs`)"
+dredgr = "follows at most 5 series and 20 episodes or seasons a search, in the site's order (newest first)"
+reason = "A loose term would otherwise cost hundreds of requests, past the apps' timeouts; a series' page offers its whole seasons first, so the bound rarely leaves out what the apps ask."
+compared = "dredgr-native lostfilm (MAX_SERIES, MAX_CHAINS)"
